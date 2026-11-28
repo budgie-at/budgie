@@ -26,12 +26,17 @@ export interface FakeAppleScriptApiInterface {
 
 export type FakeAppleScriptType = (api: FakeAppleScriptApiInterface) => Promise<void>;
 
+export enum FakeAppleTokenCountOutcomeEnum {
+    COUNTED = 'COUNTED',
+    MISSING = 'MISSING',
+    REJECTED = 'REJECTED'
+}
+
 export interface FakeAppleConfigurationInterface {
     readonly availability?: AppleAvailabilityType;
     readonly supportedLocales?: readonly string[];
     readonly tokenCount?: number;
-    readonly isTokenCountMissing?: boolean;
-    readonly isTokenCountRejected?: boolean;
+    readonly tokenCountOutcome?: FakeAppleTokenCountOutcomeEnum;
     readonly isCancelHeld?: boolean;
     readonly script?: FakeAppleScriptType;
     readonly emitOnStart?: () => FakeAppleEventInputType | null;
@@ -41,7 +46,7 @@ interface FakeAppleStateInterface {
     availability: AppleAvailabilityType;
     supportedLocales: readonly string[];
     tokenCount: number | null;
-    isTokenCountRejected: boolean;
+    tokenCountOutcome: FakeAppleTokenCountOutcomeEnum;
     isCancelHeld: boolean;
     script: FakeAppleScriptType;
     emitOnStart: () => FakeAppleEventInputType | null;
@@ -69,7 +74,7 @@ const createFakeAppleFoundationModelsModule = () => {
         availability: DEFAULT_AVAILABILITY,
         supportedLocales: ['en'],
         tokenCount: 7,
-        isTokenCountRejected: false,
+        tokenCountOutcome: FakeAppleTokenCountOutcomeEnum.COUNTED,
         isCancelHeld: false,
         script: DEFAULT_SCRIPT,
         emitOnStart: () => null,
@@ -109,7 +114,9 @@ const createFakeAppleFoundationModelsModule = () => {
         availability: () => state.availability,
         supportsLocale: locale => state.supportedLocales.includes(locale),
         tokenCount: () =>
-            state.isTokenCountRejected ? Promise.reject(new Error('token count failed')) : Promise.resolve(state.tokenCount),
+            state.tokenCountOutcome === FakeAppleTokenCountOutcomeEnum.REJECTED
+                ? Promise.reject(new Error('token count failed'))
+                : Promise.resolve(state.tokenCount),
         start: request => {
             starts.push(request);
             state.activeRequestId = request.requestId;
@@ -172,8 +179,9 @@ const createFakeAppleFoundationModelsModule = () => {
         scriptFailures.length = 0;
         state.availability = configuration.availability ?? DEFAULT_AVAILABILITY;
         state.supportedLocales = configuration.supportedLocales ?? ['en'];
-        state.tokenCount = configuration.isTokenCountMissing === true ? null : (configuration.tokenCount ?? 7);
-        state.isTokenCountRejected = configuration.isTokenCountRejected ?? false;
+        state.tokenCount =
+            configuration.tokenCountOutcome === FakeAppleTokenCountOutcomeEnum.MISSING ? null : (configuration.tokenCount ?? 7);
+        state.tokenCountOutcome = configuration.tokenCountOutcome ?? FakeAppleTokenCountOutcomeEnum.COUNTED;
         state.isCancelHeld = configuration.isCancelHeld ?? false;
         state.script = configuration.script ?? DEFAULT_SCRIPT;
         state.emitOnStart = configuration.emitOnStart ?? (() => null);

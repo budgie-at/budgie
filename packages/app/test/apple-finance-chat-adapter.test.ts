@@ -13,6 +13,7 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
+import * as Result from 'effect/Result';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
 import { vi } from 'vitest';
@@ -28,7 +29,7 @@ import { AppleFinanceChatAdapter } from '../src/finance-chat/service/apple-finan
 import { AppleFoundationModelsAvailabilityService } from '../src/finance-chat/service/apple-foundation-models-availability.service';
 import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
-import { fakeApple } from './fixture/fake-apple-foundation-models-module';
+import { FakeAppleTokenCountOutcomeEnum, fakeApple } from './fixture/fake-apple-foundation-models-module';
 import { buildFinanceChatRequest } from './fixture/finance-chat-request';
 import { inertDbLayer } from './fixture/inert-db-layer';
 
@@ -109,10 +110,10 @@ describe('AppleFinanceChatAdapter', () => {
             fakeApple.configure({ tokenCount: 7 });
             expect(yield* adapter.countTokens('hello').pipe(Effect.provide(inertDbLayer))).toBe(7);
 
-            fakeApple.configure({ isTokenCountMissing: true });
+            fakeApple.configure({ tokenCountOutcome: FakeAppleTokenCountOutcomeEnum.MISSING });
             expect(yield* adapter.countTokens('123456789').pipe(Effect.provide(inertDbLayer))).toBe(3);
 
-            fakeApple.configure({ isTokenCountRejected: true });
+            fakeApple.configure({ tokenCountOutcome: FakeAppleTokenCountOutcomeEnum.REJECTED });
             expect(yield* adapter.countTokens('123456789').pipe(Effect.provide(inertDbLayer))).toBe(3);
         })
     );
@@ -372,12 +373,12 @@ describe('AppleFinanceChatAdapter', () => {
         })
     );
 
-    it.effect('retries a rate limit that start emits before it resolves and succeeds after a pause', () =>
+    it.effect.each([[true], [false]] as const)('handles a rate limit that start emits before it resolves (clears: %s)', ([isCleared]) =>
         Effect.gen(function* () {
             fakeApple.configure({
-                emitOnStart: () => (fakeApple.calls.starts.length === 1 ? RATE_LIMITED_EVENT : null),
+                emitOnStart: () => (!isCleared || fakeApple.calls.starts.length === 1 ? RATE_LIMITED_EVENT : null),
                 script: api => {
-                    if (fakeApple.calls.starts.length > 1) {
+                    if (isCleared && fakeApple.calls.starts.length > 1) {
                         api.emit({ type: AppleEventTypeEnum.DONE, text: 'second try' });
                     }
 
@@ -385,35 +386,25 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             });
 
-            const exit = yield* runWithClock(collect());
+            const exit = yield* runWithClock(collect().pipe(Effect.result));
 
-            expect(exit).toEqual(
-                Exit.succeed([
-                    { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
-                    { type: FinanceChatEventEnum.ANSWER_DONE, text: 'second try' }
-                ])
-            );
-            expect(fakeApple.calls.starts).toHaveLength(2);
-        })
-    );
-
-    it.effect('reports the model as not ready when rate limiting never clears', () =>
-        Effect.gen(function* () {
-            fakeApple.configure({
-                script: api => {
-                    api.emit(RATE_LIMITED_EVENT);
-
-                    return Promise.resolve();
-                }
-            });
-
-            const exit = yield* runWithClock(collect().pipe(Effect.flip));
-
-            expect(Exit.isSuccess(exit) && exit.value).toMatchObject({
-                _tag: 'ChatModelUnavailableError',
-                reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY
-            });
-            expect(fakeApple.calls.starts).toHaveLength(3);
+            if (isCleared) {
+                expect(exit).toEqual(
+                    Exit.succeed(
+                        Result.succeed([
+                            { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                            { type: FinanceChatEventEnum.ANSWER_DONE, text: 'second try' }
+                        ])
+                    )
+                );
+                expect(fakeApple.calls.starts).toHaveLength(2);
+            } else {
+                expect(Exit.isSuccess(exit) && Result.isFailure(exit.value) && exit.value.failure).toMatchObject({
+                    _tag: 'ChatModelUnavailableError',
+                    reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY
+                });
+                expect(fakeApple.calls.starts).toHaveLength(3);
+            }
         })
     );
 

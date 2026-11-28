@@ -11,6 +11,8 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
 
+import { isArray, isDefined, isObject, isString } from '@rnw-community/shared';
+
 import { TestLayer } from '../../harness';
 
 import type { FinanceChatModelInterface, FinanceChatRequestInterface } from '@budgie/ai';
@@ -47,9 +49,9 @@ const SUPPORTED_KEYWORDS: ReadonlySet<string> = new Set([
     'minLength'
 ]);
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> => isObject(value);
 
-const isStringArray = (value: unknown): value is readonly string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
+const isStringArray = (value: unknown): value is readonly string[] => isArray(value) && value.every(isString);
 
 const collectViolations = (node: unknown, path: string): readonly string[] => {
     if (!isRecord(node)) {
@@ -60,21 +62,21 @@ const collectViolations = (node: unknown, path: string): readonly string[] => {
         .filter(keyword => !SUPPORTED_KEYWORDS.has(keyword))
         .map(keyword => `${path}: unsupported keyword ${keyword}`);
     const closedViolations =
-        node['additionalProperties'] === undefined || node['additionalProperties'] === false ? [] : [`${path}: open additionalProperties`];
+        !isDefined(node['additionalProperties']) || node['additionalProperties'] === false ? [] : [`${path}: open additionalProperties`];
     const violations = [...keywordViolations, ...closedViolations];
     const { anyOf } = node;
 
-    if (Array.isArray(anyOf)) {
+    if (isArray(anyOf)) {
         return [...violations, ...anyOf.flatMap((branch, index) => collectViolations(branch, `${path}.anyOf[${index}]`))];
     }
 
-    if (typeof node['const'] === 'string' || isStringArray(node['enum'])) {
+    if (isString(node['const']) || isStringArray(node['enum'])) {
         return violations;
     }
 
     const { type } = node;
 
-    if (typeof type !== 'string' || !SUPPORTED_TYPES.has(type)) {
+    if (!isString(type) || !SUPPORTED_TYPES.has(type)) {
         return [...violations, `${path}: unsupported type ${JSON.stringify(type)}`];
     }
 
