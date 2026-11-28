@@ -17,6 +17,7 @@ export interface FakeCompletionStepInterface {
     readonly result?: Partial<CompletionResultType>;
     readonly rejection?: string;
     readonly isPending?: boolean;
+    readonly isStopRejected?: boolean;
 }
 
 const buildCompletionResult = (overrides: Partial<CompletionResultType> = {}): CompletionResultType => ({
@@ -53,7 +54,8 @@ const buildCompletionResult = (overrides: Partial<CompletionResultType> = {}): C
 
 export const makeFakeLlamaChatContext = (steps: readonly FakeCompletionStepInterface[], promptTokens = 100) => {
     const completions: CompletionParamsType[] = [];
-    const state = { completionCount: 0, stopCount: 0, settleCount: 0, resolvePending: emptyFn };
+    const events: string[] = [];
+    const state = { completionCount: 0, stopCount: 0, settleCount: 0, isStopRejected: false, resolvePending: emptyFn };
 
     const context: LlamaChatContext = {
         getFormattedChat: () => Promise.resolve(FORMATTED_CHAT),
@@ -71,6 +73,7 @@ export const makeFakeLlamaChatContext = (steps: readonly FakeCompletionStepInter
             const step = steps[state.completionCount];
 
             state.completionCount += 1;
+            state.isStopRejected = step.isStopRejected === true;
             step.partials?.forEach(content => callback?.({ token: content, content }));
 
             if (step.isPending === true) {
@@ -78,6 +81,7 @@ export const makeFakeLlamaChatContext = (steps: readonly FakeCompletionStepInter
 
                 state.resolvePending = () => {
                     state.settleCount += 1;
+                    events.push('settled');
                     pending.resolve(buildCompletionResult({ interrupted: true }));
                 };
 
@@ -94,9 +98,9 @@ export const makeFakeLlamaChatContext = (steps: readonly FakeCompletionStepInter
             state.stopCount += 1;
             Effect.runFork(Effect.sleep(STOP_SETTLE_MS).pipe(Effect.andThen(Effect.sync(() => void state.resolvePending()))));
 
-            return Promise.resolve();
+            return state.isStopRejected ? Promise.reject(new Error('stop failed')) : Promise.resolve();
         }
     };
 
-    return { context, completions, state };
+    return { context, completions, state, events };
 };

@@ -18,6 +18,7 @@ import * as Stream from 'effect/Stream';
 
 import { emptyFn, getErrorMessage, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
+import { NativeCallError } from '../../@generic/error/native-call.error';
 import { ChatService } from '../../ai/service/chat.service';
 import { FINANCE_CHAT_SAMPLING, FINANCE_CHAT_TEXT_RESET, STOP_TOKENS } from '../../ai/utils/ai-constants.util';
 
@@ -97,7 +98,8 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                 return Effect.suspend(() =>
                     state.isSettled
                         ? Effect.void
-                        : Effect.promise(() => context.stopCompletion()).pipe(
+                        : Effect.tryPromise({ try: () => context.stopCompletion(), catch: cause => NativeCallError.make({ cause }) }).pipe(
+                              Effect.ignore,
                               Effect.andThen(Effect.promise(() => settled.then(emptyFn, emptyFn)))
                           )
                 );

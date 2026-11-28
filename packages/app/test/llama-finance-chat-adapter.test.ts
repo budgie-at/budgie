@@ -277,18 +277,44 @@ describe('LlamaFinanceChatAdapter', () => {
         })
     );
 
-    it.live('waits for the native completion to settle before releasing the model on interruption', () =>
+    it.live.each([{ isStopRejected: false }, { isStopRejected: true }])(
+        'holds the model permit until the native completion settles on interruption ($isStopRejected)',
+        ({ isStopRejected }) =>
+            Effect.gen(function* () {
+                const { fake, permit, executeTool, layer } = setup([{ isPending: true, isStopRejected }]);
+                const adapter = yield* LlamaFinanceChatAdapter.pipe(Effect.provide(layer));
+                const fiber = yield* Stream.runDrain(adapter.respond(REQUEST, executeTool)).pipe(Effect.provide(layer), Effect.forkChild);
+
+                yield* Effect.sleep('20 millis');
+                yield* fiber.pipe(Fiber.interrupt, Effect.forkChild);
+                yield* Effect.forkChild(
+                    permit.withPermit(
+                        Effect.sync(() => {
+                            fake.events.push('permit-acquired');
+                        })
+                    )
+                );
+                yield* Effect.sleep('150 millis');
+
+                expect(fake.state.stopCount).toBe(1);
+                expect(fake.events).toEqual(['settled', 'permit-acquired']);
+            })
+    );
+
+    it.live('does not stop the native completion when interrupted after the round already settled', () =>
         Effect.gen(function* () {
-            const { fake, permit, executeTool, layer } = setup([{ isPending: true }]);
+            const { fake, layer } = setup([toolCallStep('call_a')]);
             const adapter = yield* LlamaFinanceChatAdapter.pipe(Effect.provide(layer));
-            const fiber = yield* Stream.runDrain(adapter.respond(REQUEST, executeTool)).pipe(Effect.provide(layer), Effect.forkChild);
+            const fiber = yield* Stream.runDrain(adapter.respond(REQUEST, () => Effect.never)).pipe(
+                Effect.provide(layer),
+                Effect.forkChild
+            );
 
             yield* Effect.sleep('20 millis');
             yield* Fiber.interrupt(fiber);
 
-            expect(fake.state.stopCount).toBe(1);
-            expect(fake.state.settleCount).toBe(1);
-            yield* permit.withPermit(Effect.void);
+            expect(fake.state.settleCount).toBe(0);
+            expect(fake.state.stopCount).toBe(0);
         })
     );
 
