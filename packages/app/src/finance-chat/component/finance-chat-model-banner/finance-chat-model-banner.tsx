@@ -46,6 +46,7 @@ export const FinanceChatModelBanner = () => {
             <HapticPressable
                 accessibilityRole="button"
                 accessibilityLabel={t`Change`}
+                className="min-h-[32px] justify-center"
                 onPress={handleChange}
                 testID={FinanceChatSelector.ModelBannerChange}
             >

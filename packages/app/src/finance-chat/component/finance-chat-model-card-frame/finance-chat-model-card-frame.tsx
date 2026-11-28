@@ -23,7 +23,7 @@ interface Props {
 }
 
 export const FinanceChatModelCardFrame = ({ model, title, isSelected, isDisabled, disabledReason, onPress, children }: Props) => {
-    const accessibilityState = { selected: isSelected, disabled: isDisabled };
+    const accessibilityState = { checked: isSelected, disabled: isDisabled };
     const borderClassName = isSelected ? 'border-primary' : 'border-transparent';
 
     return (

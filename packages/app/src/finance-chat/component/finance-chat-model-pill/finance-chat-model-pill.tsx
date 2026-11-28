@@ -23,11 +23,15 @@ export const FinanceChatModelPill = () => {
         <HapticPressable
             accessibilityLabel={t`Chat model: ${modelName}`}
             accessibilityRole="button"
-            className="min-h-[32px] flex-row items-center gap-x-[4px] rounded-full bg-surface-disc px-[10px]"
+            className="min-h-[32px] min-w-0 shrink flex-row items-center gap-x-[4px] rounded-full bg-surface-disc px-[10px]"
             onPress={handlePress}
             testID={FinanceChatSelector.ModelPill}
         >
-            <Text className="text-primary text-[13px] font-medium" numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            <Text
+                className="text-primary shrink text-[13px] font-medium"
+                numberOfLines={1}
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+            >
                 {modelName}
             </Text>
             <Icon icon={UserIconNameEnum.ChevronDown} className="text-primary" size={14} />
