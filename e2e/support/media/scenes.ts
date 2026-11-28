@@ -178,6 +178,17 @@ async function openVoiceEntry(ctx: Ctx, modelTimeout: number): Promise<void> {
     await b.expectId(ctx, 'VoiceInputOverlay.RecordButton', 15_000);
 }
 
+/** The AI build's seed has Ask Budgie off: enable it, open it from the action menu, and wait for the composer, which is hidden from accessibility until the model is ready. */
+async function openFinanceChat(ctx: Ctx, modelTimeout: number): Promise<void> {
+    await open(ctx, 'budgie://settings/ai-features', 'AiFeaturesPage.isAiChatEnabled', 30_000);
+    await b.tapId(ctx, 'AiFeaturesPage.isAiChatEnabled');
+    await home(ctx);
+    await b.expectId(ctx, 'ActionButton', 120_000);
+    await t.openActionMenu(ctx);
+    await b.tapId(ctx, 'ActionItem.ChatButton');
+    await b.expectId(ctx, 'FinanceChat.Composer.Input', modelTimeout);
+}
+
 async function typeMerchant(ctx: Ctx, title: string): Promise<void> {
     await open(ctx, 'budgie://create-transaction/expense', 'TransactionForm.MerchantInput');
     await b.byId(ctx.screen, 'TransactionForm.MerchantInput').pressSequentially(title);
@@ -554,6 +565,32 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     },
     // The AI build only (ios-e2e-ai-build.yml): the on-device model downloads before the AI item enables.
     'voice-transaction-entry-1': { smoke: false, run: ctx => openVoiceEntry(ctx, 600_000) },
+    'finance-chat-1': {
+        smoke: false,
+        run: async ctx => {
+            await openFinanceChat(ctx, 600_000);
+            await b.expectId(ctx, 'FinanceChat.EmptyState', 10_000);
+            await b.expectId(ctx, 'FinanceChat.Suggestion.0', 10_000);
+        }
+    },
+    'finance-chat-answer-1': {
+        smoke: false,
+        run: async ctx => {
+            await openFinanceChat(ctx, 600_000);
+            await b.tapId(ctx, 'FinanceChat.Suggestion.0');
+            await b.expectId(ctx, 'FinanceChat.Row.Assistant', 300_000);
+            await b.expectId(ctx, 'FinanceChat.Sources', 10_000);
+        }
+    },
+    'finance-chat-model-1': {
+        smoke: false,
+        run: async ctx => {
+            await openFinanceChat(ctx, 600_000);
+            await b.tapId(ctx, 'FinanceChat.ModelPill');
+            await b.expectId(ctx, 'FinanceChat.ModelSheet', 15_000);
+            await b.expectId(ctx, 'FinanceChat.ModelOption.QWEN_1_7B', 5_000);
+        }
+    },
 
     // The New Account screen's polish captures: default, collapsed title, search with and without matches, largest Dynamic Type, the bank list.
     'new-account-top': { run: newAccount },
