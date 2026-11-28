@@ -253,3 +253,4 @@ export { seedRunwayHistory } from './finance-query/seed-runway-history';
 export { seedEuroHryvniaAccounts } from './finance-query/seed-euro-hryvnia-accounts';
 export { createFinanceBudget } from './finance-query/create-finance-budget';
 export { seedFinanceSnapshotFixture } from './finance-query/seed-finance-snapshot-fixture';
+export { buildTitleSearchQuery } from './finance-query/build-title-search-query';
