@@ -516,7 +516,9 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 }
 
                 return yield* Db.query(db => {
-                    const categoryTitleSql = sql<string | null>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`;
+                    const categoryTitleSql = sql<
+                        string | null
+                    >`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`;
 
                     return buildLedgerEntriesQuery(db, {
                         transactionId: TransactionEntityTable.id,
@@ -530,10 +532,11 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         instrumentId: InstrumentEntityTable.id,
                         instrumentCode: InstrumentEntityTable.code,
                         instrumentSymbol: InstrumentEntityTable.symbol,
-                        categoryTitle:
-                            sql<string | null>`CASE WHEN COUNT(DISTINCT ${TransactionEntryEntityTable.categoryId}) = 1 THEN MIN(${categoryTitleSql}) END`.as(
-                                'category_title'
-                            )
+                        categoryTitle: sql<
+                            string | null
+                        >`CASE WHEN COUNT(DISTINCT ${TransactionEntryEntityTable.categoryId}) = 1 THEN MIN(${categoryTitleSql}) END`.as(
+                            'category_title'
+                        )
                     })
                         .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
                         .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))

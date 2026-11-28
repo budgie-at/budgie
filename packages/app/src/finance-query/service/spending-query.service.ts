@@ -33,7 +33,12 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                 return totals;
             }),
 
-            byCategory: (kind: SpendingKindEnum, filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum) =>
+            byCategory: (
+                kind: SpendingKindEnum,
+                filters: TransactionFilterInterface,
+                defaultInstrumentId: number,
+                language: LanguageEnum
+            ) =>
                 Effect.map(
                     pickByKind(
                         kind,
@@ -85,7 +90,11 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                             merchantByKey.set(
                                 merchantKey,
                                 isDefined(existing)
-                                    ? { ...existing, amount: existing.amount + amount, transactionCount: existing.transactionCount + transactionCount }
+                                    ? {
+                                          ...existing,
+                                          amount: existing.amount + amount,
+                                          transactionCount: existing.transactionCount + transactionCount
+                                      }
                                     : { id: null, title: isNotEmptyString(displayTitle) ? displayTitle : null, amount, transactionCount }
                             );
                         });
@@ -95,19 +104,17 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                 ),
 
             findTransactions: (query: TransactionTitleSearchQueryInterface) =>
-                Effect.map(
-                    statisticsRepository.findTransactionsByTitleQuery(query),
-                    (rows): readonly SpendingTransactionInterface[] =>
-                        rows.map(row => ({
-                            transactionId: row.transactionId,
-                            type: row.type,
-                            operatedAt: row.operatedAt,
-                            title: getEnableBankingTransactionDisplayTitle(row),
-                            categoryTitle: row.categoryTitle,
-                            amount: row.amount,
-                            baseAmount: row.instrumentId === query.defaultInstrumentId ? null : row.baseAmount,
-                            instrument: { id: row.instrumentId, code: row.instrumentCode, symbol: row.instrumentSymbol }
-                        }))
+                Effect.map(statisticsRepository.findTransactionsByTitleQuery(query), (rows): readonly SpendingTransactionInterface[] =>
+                    rows.map(row => ({
+                        transactionId: row.transactionId,
+                        type: row.type,
+                        operatedAt: row.operatedAt,
+                        title: getEnableBankingTransactionDisplayTitle(row),
+                        categoryTitle: row.categoryTitle,
+                        amount: row.amount,
+                        baseAmount: row.instrumentId === query.defaultInstrumentId ? null : row.baseAmount,
+                        instrument: { id: row.instrumentId, code: row.instrumentCode, symbol: row.instrumentSymbol }
+                    }))
                 )
         };
     })

@@ -182,7 +182,8 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
                     .map(account => {
                         const accountTitle = account.title;
                         const formattedBalance = formatAmount(account.balance, account.instrument.symbol, context);
-                        const hasBalanceAnswer = account.type !== AccountTypeEnum.DEBT && account.instrument.type !== InstrumentTypeEnum.CRYPTO;
+                        const hasBalanceAnswer =
+                            account.type !== AccountTypeEnum.DEBT && account.instrument.type !== InstrumentTypeEnum.CRYPTO;
 
                         return {
                             ...toTitleRecord(account),

@@ -164,9 +164,11 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
             ): readonly WidgetAccountTypeTotalInterface[] => {
                 const totals = new Map<AccountTypeEnum, number>();
 
-                accounts.filter(account => account.includeInNetWorth).forEach(account => {
-                    totals.set(account.type, (totals.get(account.type) ?? 0) + convertFromMicroUnits(account.convertedBalance));
-                });
+                accounts
+                    .filter(account => account.includeInNetWorth)
+                    .forEach(account => {
+                        totals.set(account.type, (totals.get(account.type) ?? 0) + convertFromMicroUnits(account.convertedBalance));
+                    });
 
                 return [...totals.entries()]
                     .filter(([, amount]) => amount !== 0)

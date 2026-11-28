@@ -63,8 +63,12 @@ describe('statistics title search', () => {
 
             yield* spend(account.id, 10, 'Сільпо', juneAt(3));
 
-            const upper = yield* statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('СІЛЬПО', { language: LanguageEnum.UK }));
-            const lower = yield* statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('сільпо', { language: LanguageEnum.UK }));
+            const upper = yield* statisticsRepository.findTransactionsByTitleQuery(
+                buildTitleSearchQuery('СІЛЬПО', { language: LanguageEnum.UK })
+            );
+            const lower = yield* statisticsRepository.findTransactionsByTitleQuery(
+                buildTitleSearchQuery('сільпо', { language: LanguageEnum.UK })
+            );
 
             expect(upper.map(({ title }) => title)).toEqual(['Сільпо']);
             expect(lower.map(({ title }) => title)).toEqual(['Сільпо']);
@@ -141,7 +145,9 @@ describe('statistics title search', () => {
 
             yield* spend(hryvniaAccount.id, 1000, 'Silpo', juneAt(3));
 
-            const [row] = yield* statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('silpo', { defaultInstrumentId: euro.id }));
+            const [row] = yield* statisticsRepository.findTransactionsByTitleQuery(
+                buildTitleSearchQuery('silpo', { defaultInstrumentId: euro.id })
+            );
 
             expect(row).toMatchObject({
                 amount: convertToMicroUnits(1000),
@@ -187,7 +193,9 @@ describe('statistics title search', () => {
 
             const rows = yield* statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('silpo'));
 
-            expect(rows.map(({ title, amount }) => ({ title, amount }))).toEqual([{ title: 'Silpo split', amount: convertToMicroUnits(7) }]);
+            expect(rows.map(({ title, amount }) => ({ title, amount }))).toEqual([
+                { title: 'Silpo split', amount: convertToMicroUnits(7) }
+            ]);
         }).pipe(Effect.provide(TestLayer))
     );
 

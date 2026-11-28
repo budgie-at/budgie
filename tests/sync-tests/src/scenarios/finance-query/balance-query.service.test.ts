@@ -96,7 +96,9 @@ describe('BalanceQueryService', () => {
             const sharedAccount = yield* seed.account({ title: 'Partner card', instrumentId: euro.id });
 
             yield* testDb.$client.unsafe('UPDATE accounts SET sync_zone = ? WHERE id = ?', [HOUSEHOLD_SYNC_ZONE, sharedAccount.id]);
-            yield* testDb.$client.unsafe('DELETE FROM sync_outbox WHERE sync_id = (SELECT sync_id FROM accounts WHERE id = ?)', [sharedAccount.id]);
+            yield* testDb.$client.unsafe('DELETE FROM sync_outbox WHERE sync_id = (SELECT sync_id FROM accounts WHERE id = ?)', [
+                sharedAccount.id
+            ]);
 
             const accounts = yield* balanceQueryService.accounts(euro.id);
 

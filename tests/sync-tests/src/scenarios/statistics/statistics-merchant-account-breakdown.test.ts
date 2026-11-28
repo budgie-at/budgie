@@ -1,10 +1,4 @@
-import {
-    AccountTypeEnum,
-    HOUSEHOLD_SYNC_ZONE,
-    LanguageEnum,
-    StatisticsRepository,
-    convertToMicroUnits
-} from '@budgie/contracts';
+import { AccountTypeEnum, HOUSEHOLD_SYNC_ZONE, LanguageEnum, StatisticsRepository, convertToMicroUnits } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -52,7 +46,9 @@ describe('statistics merchant and account breakdowns', () => {
 
             const rows = yield* statisticsRepository.getIncomeByMerchantQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID);
 
-            expect(rows.map(({ title, amount }) => ({ title, amount }))).toEqual([{ title: 'ACME SALARY', amount: convertToMicroUnits(900) }]);
+            expect(rows.map(({ title, amount }) => ({ title, amount }))).toEqual([
+                { title: 'ACME SALARY', amount: convertToMicroUnits(900) }
+            ]);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -159,7 +155,9 @@ describe('statistics merchant and account breakdowns', () => {
             yield* spend(inactiveAccount.id, 15, 'Closed shop', juneAt(10));
             yield* spend(householdAccount.id, 25, 'Shared groceries', juneAt(10));
             yield* testDb.$client.unsafe('UPDATE accounts SET sync_zone = ? WHERE id = ?', [HOUSEHOLD_SYNC_ZONE, householdAccount.id]);
-            yield* testDb.$client.unsafe('DELETE FROM sync_outbox WHERE sync_id = (SELECT sync_id FROM accounts WHERE id = ?)', [householdAccount.id]);
+            yield* testDb.$client.unsafe('DELETE FROM sync_outbox WHERE sync_id = (SELECT sync_id FROM accounts WHERE id = ?)', [
+                householdAccount.id
+            ]);
 
             const sum = (rows: readonly { readonly amount: number }[]) => rows.reduce((total, row) => total + row.amount, 0);
             const merchantTotal = sum(yield* statisticsRepository.getExpenseByMerchantQuery(JUNE_FILTERS, euro.id));

@@ -44,8 +44,18 @@ describe('SpendingQueryService', () => {
             yield* spend(account.id, 10, 'Taxi', juneAt(4));
             yield* spend(account.id, 500, 'ACME SALARY', juneAt(2), { categoryId: food.id, type: TransactionTypeEnum.INCOME });
 
-            const expenseGroups = yield* spendingQueryService.byCategory(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID, LanguageEnum.EN);
-            const incomeGroups = yield* spendingQueryService.byCategory(SpendingKindEnum.INCOME, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID, LanguageEnum.EN);
+            const expenseGroups = yield* spendingQueryService.byCategory(
+                SpendingKindEnum.EXPENSE,
+                JUNE_FILTERS,
+                DEFAULT_INSTRUMENT_ID,
+                LanguageEnum.EN
+            );
+            const incomeGroups = yield* spendingQueryService.byCategory(
+                SpendingKindEnum.INCOME,
+                JUNE_FILTERS,
+                DEFAULT_INSTRUMENT_ID,
+                LanguageEnum.EN
+            );
 
             expect(expenseGroups).toEqual([
                 { id: food.id, title: 'Food', amount: convertToMicroUnits(30), transactionCount: 1 },
@@ -152,7 +162,9 @@ describe('SpendingQueryService', () => {
 
             const found = yield* spendingQueryService.findTransactions(buildTitleSearchQuery('albert', { defaultInstrumentId: euro.id }));
 
-            expect(found.map(({ title, amount, baseAmount, instrument }) => ({ title, amount, baseAmount, code: instrument.code }))).toEqual([
+            expect(
+                found.map(({ title, amount, baseAmount, instrument }) => ({ title, amount, baseAmount, code: instrument.code }))
+            ).toEqual([
                 { title: 'ALBERT HEIJN', amount: convertToMicroUnits(7), baseAmount: null, code: euro.code },
                 { title: 'Albert Heijn UA', amount: convertToMicroUnits(1000), baseAmount: convertToMicroUnits(20), code: hryvnia.code },
                 { title: 'Albert Heijn', amount: convertToMicroUnits(5), baseAmount: null, code: euro.code }

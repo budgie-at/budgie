@@ -24,36 +24,34 @@ export class BalanceQueryService extends Context.Service<BalanceQueryService>()(
 
         return {
             accounts: (defaultInstrumentId: number) =>
-                Effect.map(
-                    accountBalanceRepository.getHomeAccountRows(defaultInstrumentId),
-                    (rows): readonly BalanceAccountInterface[] =>
-                        rows.map(
-                            ({
-                                account,
-                                instrument,
-                                balance,
-                                convertedBalance,
-                                isValued,
-                                isSharedByOther,
-                                debtOutstandingAmount,
-                                convertedDebtOutstandingAmount
-                            }) => ({
-                                id: account.id,
-                                title: account.title,
-                                type: account.type,
-                                isActive: account.isActive,
-                                includeInNetWorth: account.includeInNetWorth,
-                                isSharedByOther: isSharedByOther === 1,
-                                isValued,
-                                instrument: { id: instrument.id, code: instrument.code, symbol: instrument.symbol, type: instrument.type },
-                                balance,
-                                convertedBalance,
-                                debtOutstanding:
-                                    account.type === AccountTypeEnum.DEBT
-                                        ? { amount: debtOutstandingAmount, convertedAmount: convertedDebtOutstandingAmount }
-                                        : null
-                            })
-                        )
+                Effect.map(accountBalanceRepository.getHomeAccountRows(defaultInstrumentId), (rows): readonly BalanceAccountInterface[] =>
+                    rows.map(
+                        ({
+                            account,
+                            instrument,
+                            balance,
+                            convertedBalance,
+                            isValued,
+                            isSharedByOther,
+                            debtOutstandingAmount,
+                            convertedDebtOutstandingAmount
+                        }) => ({
+                            id: account.id,
+                            title: account.title,
+                            type: account.type,
+                            isActive: account.isActive,
+                            includeInNetWorth: account.includeInNetWorth,
+                            isSharedByOther: isSharedByOther === 1,
+                            isValued,
+                            instrument: { id: instrument.id, code: instrument.code, symbol: instrument.symbol, type: instrument.type },
+                            balance,
+                            convertedBalance,
+                            debtOutstanding:
+                                account.type === AccountTypeEnum.DEBT
+                                    ? { amount: debtOutstandingAmount, convertedAmount: convertedDebtOutstandingAmount }
+                                    : null
+                        })
+                    )
                 ),
 
             netWorth: (defaultInstrumentId: number) =>

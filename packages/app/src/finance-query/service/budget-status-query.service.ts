@@ -46,9 +46,12 @@ export class BudgetStatusQueryService extends Context.Service<BudgetStatusQueryS
             }),
 
             active: Effect.fn('BudgetStatusQueryService.active')(function* (now: Date) {
-                const [mainBudgets, eventBudgets] = yield* Effect.all([budgetRepository.findAllMain, budgetRepository.findActiveEvents(now)], {
-                    concurrency: 'unbounded'
-                });
+                const [mainBudgets, eventBudgets] = yield* Effect.all(
+                    [budgetRepository.findAllMain, budgetRepository.findActiveEvents(now)],
+                    {
+                        concurrency: 'unbounded'
+                    }
+                );
                 const startedEventBudgets = eventBudgets.filter(budget => !isDefined(budget.startsAt) || budget.startsAt <= now);
 
                 return yield* Effect.forEach(

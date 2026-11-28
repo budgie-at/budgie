@@ -8,7 +8,9 @@ import { FINANCE_NOW, seedEuroHryvniaAccounts, TestLayer } from '../../harness';
 
 import type { RecurringManualInputInterface } from '@budgie/recurring';
 
-const createSeries = (overrides: Partial<RecurringManualInputInterface> & Pick<RecurringManualInputInterface, 'title' | 'instrumentId' | 'anchorDate'>) =>
+const createSeries = (
+    overrides: Partial<RecurringManualInputInterface> & Pick<RecurringManualInputInterface, 'title' | 'instrumentId' | 'anchorDate'>
+) =>
     Effect.flatMap(RecurringService, recurringService =>
         recurringService.createManual({
             kind: RecurringSeriesKindEnum.EXPENSE,
@@ -66,7 +68,12 @@ describe('RecurringQueryService', () => {
             const recurringQueryService = yield* RecurringQueryService;
             const { euro } = yield* seedEuroHryvniaAccounts();
 
-            yield* createSeries({ title: 'NETFLIX', instrumentId: euro.id, anchorDate: new Date(2026, 4, 18), amount: convertToMicroUnits(12) });
+            yield* createSeries({
+                title: 'NETFLIX',
+                instrumentId: euro.id,
+                anchorDate: new Date(2026, 4, 18),
+                amount: convertToMicroUnits(12)
+            });
             yield* createSeries({ title: 'Gym', instrumentId: euro.id, anchorDate: new Date(2026, 4, 3), amount: convertToMicroUnits(30) });
             yield* createSeries({
                 title: 'ACME SALARY',
