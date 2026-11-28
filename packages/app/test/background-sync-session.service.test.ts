@@ -18,10 +18,12 @@ import type { SyncEntityInterface } from '@budgie/contracts';
 const nativeState = vi.hoisted(() => {
     const expireListeners = new Set<() => void>();
     const appStateListeners = new Set<(state: string) => void>();
+    const platform: { OS: 'ios' | 'android' } = { OS: 'ios' };
 
     return {
         expireListeners,
         appStateListeners,
+        platform,
         appState: {
             currentState: 'active',
             addEventListener: vi.fn((_event: string, listener: (state: string) => void) => {
@@ -55,7 +57,7 @@ const nativeState = vi.hoisted(() => {
 });
 
 vi.mock('../modules/background-sync', () => ({ BackgroundSyncModule: nativeState.backgroundSyncModule }));
-vi.mock('react-native', () => ({ AppState: nativeState.appState }));
+vi.mock('react-native', () => ({ AppState: nativeState.appState, Platform: nativeState.platform }));
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 
 const state = {
@@ -114,6 +116,7 @@ describe('BackgroundSyncSessionService', () => {
     beforeEach(() => {
         state.pendingSyncs = [];
         state.interruptBackgroundCalls = 0;
+        nativeState.platform.OS = 'ios';
         nativeState.appState.currentState = 'active';
         nativeState.expireListeners.clear();
         nativeState.appStateListeners.clear();
@@ -255,6 +258,43 @@ describe('BackgroundSyncSessionService', () => {
             expect(active).toBe(false);
             expect(yield* session.isActive).toBe(false);
             expect(state.interruptBackgroundCalls).toBe(1);
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
+
+    it.effect('sends 10-second progress heartbeats while active on iOS and stops on completion', () =>
+        Effect.gen(function* () {
+            state.pendingSyncs = [buildPendingSync({ backwardSyncLimitAt: null })];
+            const session = yield* BackgroundSyncSessionService;
+
+            yield* session.start();
+            yield* waitUntil(session.isActive);
+            nativeState.backgroundSyncModule.update.mockClear();
+
+            yield* TestClock.adjust('10 seconds');
+            expect(nativeState.backgroundSyncModule.update).toHaveBeenCalledTimes(1);
+
+            yield* TestClock.adjust('10 seconds');
+            expect(nativeState.backgroundSyncModule.update).toHaveBeenCalledTimes(2);
+
+            state.pendingSyncs = [];
+            yield* TestClock.adjust('10 seconds');
+            expect(nativeState.backgroundSyncModule.stop).toHaveBeenCalledTimes(1);
+            expect(yield* session.isActive).toBe(false);
+
+            yield* TestClock.adjust('20 seconds');
+            expect(nativeState.backgroundSyncModule.update).toHaveBeenCalledTimes(2);
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
+
+    it.effect('does not run iOS progress heartbeat on Android', () =>
+        Effect.gen(function* () {
+            nativeState.platform.OS = 'android';
+            state.pendingSyncs = [buildPendingSync({ backwardSyncLimitAt: null })];
+            const session = yield* BackgroundSyncSessionService;
+
+            yield* session.ensureActive(true);
+            yield* TestClock.adjust('30 seconds');
+            expect(nativeState.backgroundSyncModule.update).toHaveBeenCalledTimes(1);
         }).pipe(Effect.provide(makeTestLayer()))
     );
 });
