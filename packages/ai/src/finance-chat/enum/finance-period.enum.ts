@@ -1,0 +1,11 @@
+export enum FinancePeriodEnum {
+    THIS_WEEK = 'THIS_WEEK',
+    LAST_WEEK = 'LAST_WEEK',
+    THIS_MONTH = 'THIS_MONTH',
+    LAST_MONTH = 'LAST_MONTH',
+    THIS_QUARTER = 'THIS_QUARTER',
+    LAST_QUARTER = 'LAST_QUARTER',
+    THIS_YEAR = 'THIS_YEAR',
+    LAST_YEAR = 'LAST_YEAR',
+    LAST_N_DAYS = 'LAST_N_DAYS'
+}
