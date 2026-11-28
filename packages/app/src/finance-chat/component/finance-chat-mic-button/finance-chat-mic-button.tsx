@@ -10,6 +10,8 @@ import { sttSnapshotAtom } from '../../../ai/constant/ai-snapshot-atoms.constant
 import { AiModelDownloadStatusEnum } from '../../../ai/enum/ai-model-download-status.enum';
 import { AiSubsystemStatusEnum } from '../../../ai/enum/ai-subsystem-status.enum';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
+import { financeChatPhaseAtom } from '../../constant/finance-chat-atoms.constant';
+import { FinanceChatPhaseEnum } from '../../enum/finance-chat-phase.enum';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { askFinanceChat } from '../../utils/ask-finance-chat.util';
 import { FinanceChatCircleButton } from '../finance-chat-circle-button/finance-chat-circle-button';
@@ -21,6 +23,7 @@ export const FinanceChatMicButton = () => {
     const isVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
     const { status: downloadStatus } = useAtomValue(aiModelDownloadSummaryAtom);
     const { status: sttStatus } = useAtomValue(sttSnapshotAtom);
+    const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const isAvailable =
         isVoiceInputEnabled && downloadStatus === AiModelDownloadStatusEnum.READY && sttStatus !== AiSubsystemStatusEnum.ERROR;
 
@@ -49,6 +52,7 @@ export const FinanceChatMicButton = () => {
             icon={UserIconNameEnum.Mic}
             label={t`Dictate`}
             onPress={handleStart}
+            isDisabled={isAnswering}
             testID={FinanceChatSelector.Composer.Mic}
         />
     );

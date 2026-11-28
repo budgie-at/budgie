@@ -1,7 +1,7 @@
 import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useRecording } from '../../../ai/hook/use-recording.hook';
@@ -17,6 +17,8 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
     const { t } = useLingui();
     const stt = useStt();
     const isFinishedRef = useRef(false);
+    const isUnmountedRef = useRef(false);
+    const [isRecording, setIsRecording] = useState(false);
 
     const finish = () => {
         if (isFinishedRef.current) {
@@ -27,8 +29,14 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
         appRuntime.runFork(
             logAndContinue(
                 stt.stopStream().pipe(
-                    Effect.catchCause(cause => Effect.as(Effect.logError(cause), '')),
-                    Effect.flatMap(transcript => Effect.sync(() => void onFinish(transcript)))
+                    Effect.catchDefect(defect => Effect.as(Effect.logError(defect), '')),
+                    Effect.flatMap(transcript =>
+                        Effect.sync(() => {
+                            if (!isUnmountedRef.current) {
+                                onFinish(transcript);
+                            }
+                        })
+                    )
                 )
             )
         );
@@ -42,14 +50,16 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
     };
 
     const handleMount = useEffectEvent(() => {
+        isUnmountedRef.current = false;
         appRuntime.runFork(
             logAndContinue(
                 stt.startStream().pipe(
-                    Effect.catchCause(cause => Effect.as(Effect.logError(cause), false)),
+                    Effect.catch(error => Effect.as(Effect.logError(error), false)),
                     Effect.flatMap(isStarted =>
                         Effect.sync(() => {
                             if (isStarted) {
                                 recording.start();
+                                setIsRecording(true);
                             } else {
                                 isFinishedRef.current = true;
                                 onFinish('');
@@ -62,6 +72,7 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
     });
 
     const handleUnmount = useEffectEvent(() => {
+        isUnmountedRef.current = true;
         if (!isFinishedRef.current) {
             recording.cancel();
             stt.cancelStream();
@@ -80,6 +91,7 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
             label={t`Stop dictation`}
             onPress={handleStopPress}
             isFilled
+            isDisabled={!isRecording}
             testID={FinanceChatSelector.Composer.StopDictation}
         />
     );
