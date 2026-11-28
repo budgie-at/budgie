@@ -146,6 +146,7 @@ import { ReceiptScanService } from '../../receipt/service/receipt-scan.service';
 import { RecurringReminderService } from '../../recurring/service/recurring-reminder.service';
 import { RuleApplicationDrainerService } from '../../rule/service/rule-application-drainer.service';
 import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
+import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { p2pTransferTitleResolverLayer } from '../../sync/layer/p2p-transfer-title-resolver.layer';
 import { syncFileReaderLayer } from '../../sync/layer/sync-file-reader.layer';
@@ -299,6 +300,7 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     BudgetAlertMonitorService.layer,
     BudgetProjectionService.layer,
     SpendingQueryService.layer,
+    BalanceQueryService.layer,
     BudgetFundSuggestionService.layer,
     OnboardingService.layer,
     TransactionRepository.layer,
