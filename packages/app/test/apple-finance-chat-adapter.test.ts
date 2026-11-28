@@ -13,7 +13,6 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
-import * as Result from 'effect/Result';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
 import { vi } from 'vitest';
@@ -373,12 +372,12 @@ describe('AppleFinanceChatAdapter', () => {
         })
     );
 
-    it.effect.each([[true], [false]] as const)('handles a rate limit that start emits before it resolves (clears: %s)', ([isCleared]) =>
+    it.effect('retries a rate limit that start emits before it resolves and succeeds after a pause', () =>
         Effect.gen(function* () {
             fakeApple.configure({
-                emitOnStart: () => (!isCleared || fakeApple.calls.starts.length === 1 ? RATE_LIMITED_EVENT : null),
+                emitOnStart: () => (fakeApple.calls.starts.length === 1 ? RATE_LIMITED_EVENT : null),
                 script: api => {
-                    if (isCleared && fakeApple.calls.starts.length > 1) {
+                    if (fakeApple.calls.starts.length > 1) {
                         api.emit({ type: AppleEventTypeEnum.DONE, text: 'second try' });
                     }
 
@@ -386,25 +385,35 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             });
 
-            const exit = yield* runWithClock(collect().pipe(Effect.result));
+            const exit = yield* runWithClock(collect());
 
-            if (isCleared) {
-                expect(exit).toEqual(
-                    Exit.succeed(
-                        Result.succeed([
-                            { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
-                            { type: FinanceChatEventEnum.ANSWER_DONE, text: 'second try' }
-                        ])
-                    )
-                );
-                expect(fakeApple.calls.starts).toHaveLength(2);
-            } else {
-                expect(Exit.isSuccess(exit) && Result.isFailure(exit.value) && exit.value.failure).toMatchObject({
-                    _tag: 'ChatModelUnavailableError',
-                    reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY
-                });
-                expect(fakeApple.calls.starts).toHaveLength(3);
-            }
+            expect(exit).toEqual(
+                Exit.succeed([
+                    { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                    { type: FinanceChatEventEnum.ANSWER_DONE, text: 'second try' }
+                ])
+            );
+            expect(fakeApple.calls.starts).toHaveLength(2);
+        })
+    );
+
+    it.effect('reports the model as not ready when rate limiting never clears', () =>
+        Effect.gen(function* () {
+            fakeApple.configure({
+                script: api => {
+                    api.emit(RATE_LIMITED_EVENT);
+
+                    return Promise.resolve();
+                }
+            });
+
+            const exit = yield* runWithClock(collect().pipe(Effect.flip));
+
+            expect(Exit.isSuccess(exit) && exit.value).toMatchObject({
+                _tag: 'ChatModelUnavailableError',
+                reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY
+            });
+            expect(fakeApple.calls.starts).toHaveLength(3);
         })
     );
 
