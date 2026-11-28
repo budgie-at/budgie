@@ -257,3 +257,4 @@ export { buildTitleSearchQuery } from './finance-query/build-title-search-query'
 export { seedStarbucksRefund } from './finance-query/seed-starbucks-refund';
 export { financeToolTestLayer } from './finance-chat/finance-tool-test-layer';
 export { toFieldRecord } from './finance-chat/to-field-record';
+export { makeLlamaServerFinanceChatModel } from './finance-chat/llama-server-finance-chat-model';
