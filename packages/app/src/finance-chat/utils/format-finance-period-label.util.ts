@@ -1,3 +1,3 @@
-import { format } from 'date-fns/format';
+import { formatFinanceDay } from './format-finance-day.util';
 
-export const formatFinancePeriodLabel = (from: Date, to: Date): string => `${format(from, 'yyyy-MM-dd')}..${format(to, 'yyyy-MM-dd')}`;
+export const formatFinancePeriodLabel = (from: Date, to: Date): string => `${formatFinanceDay(from)}..${formatFinanceDay(to)}`;

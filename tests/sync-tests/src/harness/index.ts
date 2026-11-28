@@ -252,6 +252,8 @@ export { seedDirectTransfer } from './finance-query/seed-direct-transfer';
 export { seedRunwayHistory } from './finance-query/seed-runway-history';
 export { seedEuroHryvniaAccounts } from './finance-query/seed-euro-hryvnia-accounts';
 export { createFinanceBudget } from './finance-query/create-finance-budget';
+export { seedEuroHryvniaAccountsWithHidden } from './finance-query/seed-euro-hryvnia-accounts-with-hidden';
+export { expectEmptyAndRejectedToolCase } from './finance-chat/expect-empty-and-rejected-tool-case';
 export { seedFinanceSnapshotFixture } from './finance-query/seed-finance-snapshot-fixture';
 export { buildTitleSearchQuery } from './finance-query/build-title-search-query';
 export { seedStarbucksRefund } from './finance-query/seed-starbucks-refund';

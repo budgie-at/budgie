@@ -3,7 +3,8 @@ import {
     FinanceChatEventEnum,
     FinanceChatModel,
     FinanceChatRoleEnum,
-    QWEN_1_7B_FINANCE_CHAT_PROFILE
+    QWEN_1_7B_FINANCE_CHAT_PROFILE,
+    runFinanceToolCalls
 } from '@budgie/ai';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
@@ -96,14 +97,7 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
                     }));
 
                     if (toolCalls.length > 0 && round < MAX_ROUNDS - 1) {
-                        const toolMessages = yield* Effect.forEach(toolCalls, call =>
-                            Effect.sync(() =>
-                                Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TOOL_STARTED, tool: call.function.name })
-                            ).pipe(
-                                Effect.andThen(executeTool(call.function.name, call.function.arguments)),
-                                Effect.map((output): EvalMessageInterface => ({ role: 'tool', content: output, tool_call_id: call.id }))
-                            )
-                        );
+                        const toolMessages = yield* runFinanceToolCalls(toolCalls, queue, executeTool);
 
                         return yield* converse(request, executeTool, queue, [
                             ...messages,

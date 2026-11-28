@@ -12,51 +12,48 @@ import { emptyFn } from '@rnw-community/shared';
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { aiCoordinatorSnapshotAtom } from '../src/ai/constant/ai-snapshot-atoms.constant';
-import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
-import { AiSubsystemStatusEnum } from '../src/ai/enum/ai-subsystem-status.enum';
 import { DrainerStateEnum } from '../src/ai/enum/drainer-state.enum';
 import { AiCoordinatorService } from '../src/ai/service/ai-coordinator.service';
 import { AiEmbeddingStatusService } from '../src/ai/service/ai-embedding-status.service';
 import { AiModelDownloadService } from '../src/ai/service/ai-model-download.service';
 import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.service';
-import { ChatService } from '../src/ai/service/chat.service';
 import { EmbeddingDrainerService } from '../src/ai/service/embedding-drainer.service';
-import { LlamaModelService } from '../src/ai/service/llama-model.service';
 import { TranslationDrainerService } from '../src/ai/service/translation-drainer.service';
 import { EmbeddingProgressStore } from '../src/ai/store/embedding-progress.store';
 import { TranslationProgressStore } from '../src/ai/store/translation-progress.store';
 import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
+import { mockChatServiceLayer } from './fixture/mock-chat-service-layer';
 
 import type { DrainerSnapshotInterface } from '../src/ai/interface/drainer-snapshot.interface';
-import type { LlamaSubsystemSnapshotInterface } from '../src/ai/interface/llama-subsystem-snapshot.interface';
 
-vi.mock('react-native', () => ({
-    AppState: { currentState: 'background', addEventListener: () => ({ remove: () => undefined }) }
+vi.mock('react-native', () => import('./fixture/react-native-module'));
+
+vi.mock('expo-constants', () => import('./fixture/expo-constants-module'));
+
+vi.mock('../src/ai/service/ai-embedding-status.service', async () => ({
+    AiEmbeddingStatusService: (await import('./fixture/mock-modules')).tagModule('Status')
 }));
-
-vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
-
-const { tagModule } = vi.hoisted(() => ({
-    tagModule: async (name: string) => {
-        const Context = await import('effect/Context');
-        const Layer = await import('effect/Layer');
-
-        return Object.assign(Context.Service<object>(`test/${name}`), { layer: Layer.empty });
-    }
+vi.mock('../src/ai/service/ai-model-download.service', async () => ({
+    AiModelDownloadService: (await import('./fixture/mock-modules')).tagModule('Download')
 }));
-
-vi.mock('../src/ai/service/ai-embedding-status.service', async () => ({ AiEmbeddingStatusService: await tagModule('Status') }));
-vi.mock('../src/ai/service/ai-model-download.service', async () => ({ AiModelDownloadService: await tagModule('Download') }));
-vi.mock('../src/ai/service/ai-model-residency.service', async () => ({ AiModelResidencyService: await tagModule('Residency') }));
-vi.mock('../src/ai/service/chat.service', async () => ({ ChatService: await tagModule('Chat') }));
-vi.mock('../src/ai/service/embedding-drainer.service', async () => ({ EmbeddingDrainerService: await tagModule('EmbeddingDrainer') }));
+vi.mock('../src/ai/service/ai-model-residency.service', async () => ({
+    AiModelResidencyService: (await import('./fixture/mock-modules')).tagModule('Residency')
+}));
+vi.mock('../src/ai/service/chat.service', async () => ({ ChatService: (await import('./fixture/mock-modules')).tagModule('Chat') }));
+vi.mock('../src/ai/service/embedding-drainer.service', async () => ({
+    EmbeddingDrainerService: (await import('./fixture/mock-modules')).tagModule('EmbeddingDrainer')
+}));
 vi.mock('../src/ai/service/translation-drainer.service', async () => ({
-    TranslationDrainerService: await tagModule('TranslationDrainer')
+    TranslationDrainerService: (await import('./fixture/mock-modules')).tagModule('TranslationDrainer')
 }));
-vi.mock('../src/ai/store/embedding-progress.store', async () => ({ EmbeddingProgressStore: await tagModule('EmbeddingStore') }));
-vi.mock('../src/ai/store/translation-progress.store', async () => ({ TranslationProgressStore: await tagModule('TranslationStore') }));
+vi.mock('../src/ai/store/embedding-progress.store', async () => ({
+    EmbeddingProgressStore: (await import('./fixture/mock-modules')).tagModule('EmbeddingStore')
+}));
+vi.mock('../src/ai/store/translation-progress.store', async () => ({
+    TranslationProgressStore: (await import('./fixture/mock-modules')).tagModule('TranslationStore')
+}));
 
 const counters = { downloadStarts: 0, residencySuspends: 0, isDownloadSuspendFailing: false };
 
@@ -74,23 +71,7 @@ const downloadLayer = Layer.mock(AiModelDownloadService)({
     modelPath: () => null
 });
 
-const chatLayer = Layer.unwrap(
-    Effect.map(AiModelDownloadService, download =>
-        Layer.mock(ChatService)({
-            interrupt: Effect.void,
-            isReady: false,
-            model: new LlamaModelService(
-                {
-                    name: AiSubsystemNameEnum.CHAT,
-                    contextSize: 1,
-                    embedding: false,
-                    snapshot: Atom.make<LlamaSubsystemSnapshotInterface>({ status: AiSubsystemStatusEnum.IDLE, errorMessage: null })
-                },
-                download
-            )
-        })
-    )
-).pipe(Layer.provide(downloadLayer));
+const chatLayer = mockChatServiceLayer(downloadLayer, { interrupt: Effect.void }, false);
 
 const coordinatorLayer = Layer.effect(AiCoordinatorService, AiCoordinatorService.make).pipe(
     Layer.provide([

@@ -19,18 +19,14 @@ interface InitParamsInterface {
     readonly flash_attn_type?: string;
 }
 
-const { initLlamaMock, tagModule } = vi.hoisted(() => ({
-    initLlamaMock: vi.fn<(params: InitParamsInterface) => Promise<object>>(),
-    tagModule: async (name: string) => {
-        const Context = await import('effect/Context');
-        const Layer = await import('effect/Layer');
-
-        return Object.assign(Context.Service<object>(`test/${name}`), { layer: Layer.empty });
-    }
+const { initLlamaMock } = vi.hoisted(() => ({
+    initLlamaMock: vi.fn<(params: InitParamsInterface) => Promise<object>>()
 }));
 
 vi.mock('llama.rn', () => ({ initLlama: initLlamaMock }));
-vi.mock('../src/ai/service/ai-model-download.service', async () => ({ AiModelDownloadService: await tagModule('Download') }));
+vi.mock('../src/ai/service/ai-model-download.service', async () => ({
+    AiModelDownloadService: (await import('./fixture/mock-modules')).tagModule('Download')
+}));
 
 const FAKE_CONTEXT = { release: () => Promise.resolve() };
 

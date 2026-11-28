@@ -8,6 +8,7 @@ import {
     FinanceChatRoleEnum,
     FinanceToolArgumentsError,
     QWEN_1_7B_FINANCE_CHAT_PROFILE,
+    runFinanceToolCalls,
     stripThinkingTags
 } from '@budgie/ai';
 import * as Context from 'effect/Context';
@@ -27,7 +28,6 @@ import type { LlamaChatContext } from '../../ai/interface/llama-chat-context.typ
 import type { LlamaAssistantToolMessageInterface } from '../interface/llama-assistant-tool-message.interface';
 import type { LlamaConversationInterface } from '../interface/llama-conversation.interface';
 import type { LlamaToolCallInterface } from '../interface/llama-tool-call.interface';
-import type { LlamaToolResultMessageInterface } from '../interface/llama-tool-result-message.interface';
 import type { LlamaFinanceMessage } from '../type/llama-finance-message.type';
 import type { FinanceChatModelError, FinanceChatModelEvent, FinanceChatRequestInterface, FinanceChatToolSpecInterface } from '@budgie/ai';
 import type { Db } from '@budgie/contracts';
@@ -172,18 +172,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
 
                     Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET });
 
-                    const toolMessages = yield* Effect.forEach(toolCalls, call =>
-                        Effect.sync(() =>
-                            Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TOOL_STARTED, tool: call.function.name })
-                        ).pipe(
-                            Effect.andThen(executeTool(call.function.name, call.function.arguments)),
-                            Effect.map((output): LlamaToolResultMessageInterface => ({
-                                role: 'tool',
-                                content: output,
-                                tool_call_id: call.id
-                            }))
-                        )
-                    );
+                    const toolMessages = yield* runFinanceToolCalls(toolCalls, queue, executeTool);
                     const assistantMessage: LlamaAssistantToolMessageInterface = {
                         role: 'assistant',
                         content: FINANCE_CHAT_TEXT_RESET,

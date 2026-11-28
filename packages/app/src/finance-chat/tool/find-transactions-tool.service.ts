@@ -1,6 +1,5 @@
 import { FinanceChatToolEnum, FinancePeriodSchema, makeFinanceToolDefinition } from '@budgie/ai';
 import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
-import { format } from 'date-fns/format';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -17,6 +16,7 @@ import {
 } from '../constant/finance-tool-text.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { FinanceToolContextService } from '../service/finance-tool-context.service';
+import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
 import type { FinanceToolResultInterface } from '@budgie/ai';
@@ -60,7 +60,7 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                 const result: FinanceToolResultInterface = {
                     summary: [{ key: 'matches', value: String(shown.length) }],
                     rows: shown.map(transaction => [
-                        { key: 'date', value: format(transaction.operatedAt, 'yyyy-MM-dd') },
+                        { key: 'date', value: formatFinanceDay(transaction.operatedAt) },
                         { key: 'type', value: transaction.type.toLowerCase() },
                         { key: 'title', value: transaction.title },
                         { key: 'category', value: transaction.categoryTitle ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY] },

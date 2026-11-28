@@ -10,6 +10,7 @@ import {
     seed,
     seedBitcoinCryptoAccount,
     seedEuroHryvniaAccounts,
+    seedEuroHryvniaAccountsWithHidden,
     seedExchangeRate,
     seedLedgerBalance,
     seedRunwayHistory,
@@ -23,18 +24,7 @@ describe('BalanceQueryService', () => {
     it.effect('returns active and inactive accounts with converted balances and net worth flags', () =>
         Effect.gen(function* () {
             const balanceQueryService = yield* BalanceQueryService;
-            const { euro, euroAccount, hryvniaAccount } = yield* seedEuroHryvniaAccounts();
-            const hiddenAccount = yield* seed.account({
-                title: 'Hidden',
-                type: AccountTypeEnum.CASH,
-                instrumentId: euro.id,
-                isActive: false,
-                includeInNetWorth: false
-            });
-
-            yield* seedLedgerBalance(euroAccount.id, convertToMicroUnits(100));
-            yield* seedLedgerBalance(hryvniaAccount.id, convertToMicroUnits(1000));
-            yield* seedLedgerBalance(hiddenAccount.id, convertToMicroUnits(5));
+            const { euro } = yield* seedEuroHryvniaAccountsWithHidden();
 
             const accounts = yield* balanceQueryService.accounts(euro.id);
             const byTitle = new Map(accounts.map(account => [account.title, account]));

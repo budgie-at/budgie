@@ -1,5 +1,4 @@
 import { FinanceChatToolEnum, makeFinanceToolDefinition } from '@budgie/ai';
-import { format } from 'date-fns/format';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -10,6 +9,7 @@ import { isDefined } from '@rnw-community/shared';
 import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
 import { FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
 import { FinanceToolContextService } from '../service/finance-tool-context.service';
+import { formatFinanceDay } from '../utils/format-finance-day.util';
 
 import type { FinanceToolResultInterface } from '@budgie/ai';
 
@@ -53,7 +53,7 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                               }
                           ]
                         : []),
-                    ...(isDefined(computation.runsOutAt) ? [{ key: 'runs_out', value: format(computation.runsOutAt, 'yyyy-MM-dd') }] : [])
+                    ...(isDefined(computation.runsOutAt) ? [{ key: 'runs_out', value: formatFinanceDay(computation.runsOutAt) }] : [])
                 ];
                 const result: FinanceToolResultInterface = {
                     summary: [

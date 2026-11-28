@@ -1,4 +1,5 @@
 import { FinancePeriodEnum } from '@budgie/ai';
+import { addDays } from 'date-fns/addDays';
 import { endOfDay } from 'date-fns/endOfDay';
 import { endOfMonth } from 'date-fns/endOfMonth';
 import { endOfQuarter } from 'date-fns/endOfQuarter';
@@ -11,7 +12,6 @@ import { startOfMonth } from 'date-fns/startOfMonth';
 import { startOfQuarter } from 'date-fns/startOfQuarter';
 import { startOfWeek } from 'date-fns/startOfWeek';
 import { startOfYear } from 'date-fns/startOfYear';
-import { subDays } from 'date-fns/subDays';
 import { subMonths } from 'date-fns/subMonths';
 import { subQuarters } from 'date-fns/subQuarters';
 import { subWeeks } from 'date-fns/subWeeks';
@@ -51,7 +51,7 @@ const buildRange = (period: FinancePeriod, now: Date): Omit<ResolvedFinancePerio
     }
 
     if ('days' in period) {
-        return toDate(startOfDay(subDays(now, period.days - 1)), now);
+        return toDate(startOfDay(addDays(now, 1 - period.days)), now);
     }
 
     const endOfToday = endOfDay(now);

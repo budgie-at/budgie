@@ -9,45 +9,32 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
-import * as Atom from 'effect/reactivity/Atom';
 import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 import { vi } from 'vitest';
 
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
-import { AiSubsystemStatusEnum } from '../src/ai/enum/ai-subsystem-status.enum';
 import { AiNotReadyError } from '../src/ai/error/ai-not-ready.error';
 import { AiModelDownloadService } from '../src/ai/service/ai-model-download.service';
-import { ChatService } from '../src/ai/service/chat.service';
-import { LlamaModelService } from '../src/ai/service/llama-model.service';
 import { CHAT_CONTEXT_SIZE, STOP_TOKENS } from '../src/ai/utils/ai-constants.util';
 import { LlamaFinanceChatAdapter } from '../src/finance-chat/service/llama-finance-chat-adapter.service';
 
 import { makeFakeLlamaChatContext } from './fixture/fake-llama-chat-context';
 import { inertDbLayer } from './fixture/inert-db-layer';
+import { mockChatServiceLayer } from './fixture/mock-chat-service-layer';
 
 import type { LlamaChatContext } from '../src/ai/interface/llama-chat-context.type';
-import type { LlamaSubsystemSnapshotInterface } from '../src/ai/interface/llama-subsystem-snapshot.interface';
 import type { FakeCompletionStepInterface } from './fixture/fake-llama-chat-context';
 import type { FinanceChatRequestInterface } from '@budgie/ai';
 
-vi.mock('react-native', () => ({
-    AppState: { currentState: 'background', addEventListener: () => ({ remove: () => undefined }) }
+vi.mock('react-native', () => import('./fixture/react-native-module'));
+
+vi.mock('expo-constants', () => import('./fixture/expo-constants-module'));
+
+vi.mock('../src/ai/service/ai-model-download.service', async () => ({
+    AiModelDownloadService: (await import('./fixture/mock-modules')).tagModule('Download')
 }));
-
-vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
-
-const { tagModule } = vi.hoisted(() => ({
-    tagModule: async (name: string) => {
-        const Context = await import('effect/Context');
-        const Layer = await import('effect/Layer');
-
-        return Object.assign(Context.Service<object>(`test/${name}`), { layer: Layer.empty });
-    }
-}));
-
-vi.mock('../src/ai/service/ai-model-download.service', async () => ({ AiModelDownloadService: await tagModule('Download') }));
-vi.mock('../src/ai/service/chat.service', async () => ({ ChatService: await tagModule('Chat') }));
+vi.mock('../src/ai/service/chat.service', async () => ({ ChatService: (await import('./fixture/mock-modules')).tagModule('Chat') }));
 
 const downloadLayer = Layer.mock(AiModelDownloadService)({ modelPath: () => null });
 
@@ -55,24 +42,7 @@ const chatLayerOf = (
     useContext: <Value, Failure, Requirements>(
         use: (context: LlamaChatContext) => Effect.Effect<Value, Failure, Requirements>
     ) => Effect.Effect<Value, Failure | AiNotReadyError, Requirements>
-) =>
-    Layer.unwrap(
-        Effect.map(AiModelDownloadService, download =>
-            Layer.mock(ChatService)({
-                useContext,
-                isReady: true,
-                model: new LlamaModelService(
-                    {
-                        name: AiSubsystemNameEnum.CHAT,
-                        contextSize: 1,
-                        embedding: false,
-                        snapshot: Atom.make<LlamaSubsystemSnapshotInterface>({ status: AiSubsystemStatusEnum.IDLE, errorMessage: null })
-                    },
-                    download
-                )
-            })
-        )
-    ).pipe(Layer.provide(downloadLayer));
+) => mockChatServiceLayer(downloadLayer, { useContext }, true);
 
 const notReadyChatLayer = chatLayerOf(() => AiNotReadyError.make({ subsystem: AiSubsystemNameEnum.CHAT }));
 

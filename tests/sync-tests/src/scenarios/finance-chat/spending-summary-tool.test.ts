@@ -2,7 +2,15 @@ import { SpendingSummaryTool } from '@app/finance-chat/tool/spending-summary-too
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seed, seedFinanceSnapshotFixture, toFieldRecord } from '../../harness';
+import {
+    FINANCE_NOW,
+    financeToolTestLayer,
+    freezeDateClock,
+    expectEmptyAndRejectedToolCase,
+    seed,
+    seedFinanceSnapshotFixture,
+    toFieldRecord
+} from '../../harness';
 
 const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
 
@@ -87,15 +95,13 @@ describe('SPENDING_SUMMARY tool', () => {
     it.effect('says so when the period has no transactions and rejects unknown arguments', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
-            yield* seedFinanceSnapshotFixture();
-
-            const empty = yield* tool.run({ period: 'LAST_YEAR' });
-            const rejected = yield* Effect.flip(tool.run({ period: 'THIS_MONTH', currency: 'USD' }));
+            const empty = yield* expectEmptyAndRejectedToolCase(
+                tool.run,
+                { period: 'LAST_YEAR' },
+                { period: 'THIS_MONTH', currency: 'USD' }
+            );
 
             expect(toFieldRecord(empty.summary)['total']).toBe('€0.00');
-            expect(empty.rows).toEqual([]);
-            expect(empty.note).toContain('Nothing was found');
-            expect(rejected._tag).toBe('SchemaError');
         }).pipe(Effect.provide(toolLayer))
     );
 });

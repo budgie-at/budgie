@@ -19,9 +19,9 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 
 import type { FinanceChatRequestInterface } from '@budgie/ai';
 
-vi.mock('react-native', async () => (await import('./fixture/mock-modules')).reactNativeModule());
+vi.mock('react-native', () => import('./fixture/react-native-module'));
 
-vi.mock('expo-constants', async () => (await import('./fixture/mock-modules')).expoConstantsModule());
+vi.mock('expo-constants', () => import('./fixture/expo-constants-module'));
 
 vi.mock('../src/finance-chat/service/llama-finance-chat-adapter.service', async () => ({
     LlamaFinanceChatAdapter: (await import('./fixture/mock-modules')).tagModule('LlamaAdapter')
