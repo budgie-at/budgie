@@ -5,11 +5,13 @@ import { View } from 'react-native';
 
 import { BottomChromeInsetProvider, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 
+import { StickyFooterBand } from '../../../@generic/component/sticky-footer-band/sticky-footer-band';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatSessionService } from '../../service/finance-chat-session.service';
+import { FinanceChatFooterContent } from '../finance-chat-footer-content/finance-chat-footer-content';
 import { FinanceChatHeader } from '../finance-chat-header/finance-chat-header';
 import { FinanceChatMessageList } from '../finance-chat-message-list/finance-chat-message-list';
 
@@ -39,6 +41,9 @@ export const FinanceChatScreen = () => {
                     <ScreenChromeFrame>
                         <FinanceChatMessageList />
                         <FinanceChatHeader />
+                        <StickyFooterBand>
+                            <FinanceChatFooterContent />
+                        </StickyFooterBand>
                     </ScreenChromeFrame>
                 </BottomChromeInsetProvider>
             </ScreenChromeThemeProvider>
