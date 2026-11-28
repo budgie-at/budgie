@@ -85,6 +85,18 @@ const testLayer = (
 
 const messages = () => appAtomRegistry.get(financeChatMessagesAtom);
 
+const timeoutThenAnswer = () => {
+    const calls = { count: 0 };
+
+    return () => {
+        calls.count += 1;
+
+        return calls.count === 1
+            ? Stream.fail(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.QUESTION }))
+            : Stream.fromIterable([DONE]);
+    };
+};
+
 describe('FinanceChatConversationService', () => {
     beforeEach(() => {
         appAtomRegistry.set(financeChatMessagesAtom, []);
@@ -154,14 +166,7 @@ describe('FinanceChatConversationService', () => {
     );
 
     it.effect('turns a typed failure into an error row and retries the same question', () => {
-        const calls = { count: 0 };
-        const ask = () => {
-            calls.count += 1;
-
-            return calls.count === 1
-                ? Stream.fail(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.QUESTION }))
-                : Stream.fromIterable([DONE]);
-        };
+        const ask = timeoutThenAnswer();
 
         return Effect.gen(function* () {
             const service = yield* FinanceChatConversationService;
@@ -249,14 +254,7 @@ describe('FinanceChatConversationService', () => {
     );
 
     it.effect('drops a trailing error row when a new question is asked', () => {
-        const calls = { count: 0 };
-        const ask = () => {
-            calls.count += 1;
-
-            return calls.count === 1
-                ? Stream.fail(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.QUESTION }))
-                : Stream.fromIterable([DONE]);
-        };
+        const ask = timeoutThenAnswer();
 
         return Effect.gen(function* () {
             const service = yield* FinanceChatConversationService;
