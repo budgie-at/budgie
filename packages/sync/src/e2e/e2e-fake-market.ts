@@ -4,6 +4,8 @@ const MILLISECONDS_PER_SECOND = 1000;
 const MILLISECONDS_PER_DAY = 86_400_000;
 const SECONDS_PER_DAY = 86_400;
 const E2E_CRYPTO_PRICE = 100;
+const E2E_EURO_USDT_PRICE = 1.08;
+const EURO_USDT_SYMBOL_PATTERN = /[?&]symbol=EURUSDT(?:&|$)/u;
 const E2E_CRYPTO_SWING = 0.03;
 const E2E_CRYPTO_MARKET_CAP = 1_000_000;
 const E2E_CRYPTO_VOLUME = 10_000;
@@ -19,8 +21,8 @@ const dailyTimestamps = (fromMs: number, toMs: number): number[] => {
     );
 };
 
-const priceAt = (timestampMs: number): number =>
-    Math.round(E2E_CRYPTO_PRICE * (1 + E2E_CRYPTO_SWING * Math.sin(timestampMs / MILLISECONDS_PER_DAY)) * 100) / 100;
+const priceAt = (timestampMs: number, basePrice = E2E_CRYPTO_PRICE): number =>
+    Math.round(basePrice * (1 + E2E_CRYPTO_SWING * Math.sin(timestampMs / MILLISECONDS_PER_DAY)) * 100) / 100;
 
 const coinGeckoMarketChart = (_body: string, url: string) => {
     const timestamps = dailyTimestamps(urlParam(url, 'from') * MILLISECONDS_PER_SECOND, urlParam(url, 'to') * MILLISECONDS_PER_SECOND);
@@ -32,8 +34,14 @@ const coinGeckoMarketChart = (_body: string, url: string) => {
     };
 };
 
-const binanceKlines = (_body: string, url: string) =>
-    dailyTimestamps(urlParam(url, 'startTime'), urlParam(url, 'endTime')).map(timestamp => [timestamp, String(priceAt(timestamp))]);
+const binanceKlines = (_body: string, url: string) => {
+    const basePrice = EURO_USDT_SYMBOL_PATTERN.test(url) ? E2E_EURO_USDT_PRICE : E2E_CRYPTO_PRICE;
+
+    return dailyTimestamps(urlParam(url, 'startTime'), urlParam(url, 'endTime')).map(timestamp => [
+        timestamp,
+        String(priceAt(timestamp, basePrice))
+    ]);
+};
 
 const E2E_SECURITIES = [
     { symbol: 'BGTX', currency: 'USD', shortname: 'Budgie Example', longname: 'Budgie Example Holdings', exchDisp: 'E2E Exchange' },
