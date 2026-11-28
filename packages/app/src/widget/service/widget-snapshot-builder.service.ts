@@ -1,14 +1,10 @@
-import { BudgetPaceStatusEnum, BudgetRepository, computeSafePerDay, getInclusiveEnd } from '@budgie/budget';
+import { BudgetPaceStatusEnum, computeSafePerDay, getInclusiveEnd } from '@budgie/budget';
 import {
-    AccountBalanceRepository,
     AccountTypeEnum,
     CategoryRepository,
     DEFAULT_TRANSACTION_FILTER,
-    InstrumentRepository,
     LanguageEnum,
-    RUNWAY_WINDOW_MONTHS,
     SettingsRepository,
-    StatisticsRepository,
     convertFromMicroUnits
 } from '@budgie/contracts';
 import { setupI18n } from '@lingui/core';
@@ -27,18 +23,18 @@ import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveN
 import { ACCOUNT_TYPE } from '../../account/constant/account-type.constant';
 import { BUDGET_PACE_STATUS_LABEL } from '../../budget/constant/budget-pace-status-label.constant';
 import { BUDGET_PACE_VARIANT } from '../../budget/constant/budget-pace-variant.constant';
-import { BudgetProjectionService } from '../../budget/service/budget-projection.service';
 import { resolveBudgetBarTone } from '../../budget/utils/resolve-budget-bar-tone.util';
-import { resolveBudgetWindow } from '../../budget/utils/resolve-budget-window.util';
+import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
+import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
+import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
 import { i18nLoadLanguageMessages } from '../../i18n/utils/i18n.util';
 import { languageToLocale } from '../../i18n/utils/language-to-locale.util';
-import { RUNWAY_MINIMUM_MONTHS } from '../../runway/constant/runway-minimum-months.constant';
-import { computeRunway } from '../../runway/utils/compute-runway.util';
-import { fillRunwaySeriesMonths } from '../../runway/utils/fill-runway-series-months.util';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 
+import type { BalanceAccountInterface } from '../../finance-query/interface/balance-account.interface';
+import type { RunwayComputationInterface } from '../../runway/interface/runway-computation.interface';
 import type { WidgetAccountTypeTotalInterface } from '../interface/widget-account-type-total.interface';
 import type { WidgetBudgetStatInterface } from '../interface/widget-budget-stat.interface';
 import type { WidgetBudgetStatsInputInterface } from '../interface/widget-budget-stats-input.interface';
@@ -56,12 +52,10 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
     {
         make: Effect.gen(function* () {
             const settingsRepository = yield* SettingsRepository;
-            const accountBalanceRepository = yield* AccountBalanceRepository;
-            const statisticsRepository = yield* StatisticsRepository;
-            const instrumentRepository = yield* InstrumentRepository;
             const categoryRepository = yield* CategoryRepository;
-            const budgetRepository = yield* BudgetRepository;
-            const budgetProjectionService = yield* BudgetProjectionService;
+            const spendingQueryService = yield* SpendingQueryService;
+            const balanceQueryService = yield* BalanceQueryService;
+            const budgetStatusQueryService = yield* BudgetStatusQueryService;
             const emptyRunway: WidgetRunwaySnapshotInterface = { isPositive: true, label: '' };
             const topCategoryCount = 3;
             const topAccountTypeCount = 4;
@@ -164,14 +158,14 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
             });
 
             const buildAccountTypeTotals = (
-                rows: Effect.Success<ReturnType<typeof accountBalanceRepository.getHomeAccountRows>>,
+                accounts: readonly BalanceAccountInterface[],
                 symbol: string,
                 context: WidgetSnapshotContextInterface
             ): readonly WidgetAccountTypeTotalInterface[] => {
                 const totals = new Map<AccountTypeEnum, number>();
 
-                rows.filter(row => row.account.includeInNetWorth).forEach(row => {
-                    totals.set(row.account.type, (totals.get(row.account.type) ?? 0) + convertFromMicroUnits(row.convertedBalance));
+                accounts.filter(account => account.includeInNetWorth).forEach(account => {
+                    totals.set(account.type, (totals.get(account.type) ?? 0) + convertFromMicroUnits(account.convertedBalance));
                 });
 
                 return [...totals.entries()]
@@ -185,7 +179,7 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
             };
 
             const buildRunwayLabel = (
-                computation: ReturnType<typeof computeRunway>,
+                computation: RunwayComputationInterface,
                 symbol: string,
                 context: WidgetSnapshotContextInterface
             ): string => {
@@ -310,38 +304,18 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
                 isCryptoIncluded: boolean,
                 context: WidgetSnapshotContextInterface
             ) {
-                const [seriesRows, liquidRows] = yield* Effect.all(
-                    [
-                        statisticsRepository.getRunwaySeriesQuery(
-                            DEFAULT_TRANSACTION_FILTER,
-                            instrument.id,
-                            RUNWAY_WINDOW_MONTHS,
-                            isCryptoIncluded
-                        ),
-                        accountBalanceRepository.getLiquidTotal(instrument.id, isCryptoIncluded)
-                    ],
-                    { concurrency: 'unbounded' }
-                );
-                const referenceDate = yield* DateTime.nowAsDate;
-                const series = fillRunwaySeriesMonths(seriesRows, referenceDate);
-                const computation = computeRunway({
-                    series,
-                    liquid: liquidRows.at(0)?.total ?? 0,
-                    irregularMonthlyAmounts: [],
-                    isAllIn: true,
-                    referenceDate
-                });
+                const runway = yield* balanceQueryService.runway(instrument.id, isCryptoIncluded);
 
-                if (computation.monthsUsed < RUNWAY_MINIMUM_MONTHS) {
+                if (!runway.hasEnoughHistory) {
                     return null;
                 }
 
-                const runway: WidgetRunwaySnapshotInterface = {
-                    isPositive: computation.isPositive,
-                    label: buildRunwayLabel(computation, instrument.symbol, context)
+                const snapshot: WidgetRunwaySnapshotInterface = {
+                    isPositive: runway.computation.isPositive,
+                    label: buildRunwayLabel(runway.computation, instrument.symbol, context)
                 };
 
-                return runway;
+                return snapshot;
             });
 
             const buildNetWorth = Effect.fn('WidgetSnapshotBuilderService.buildNetWorth')(function* (
@@ -351,30 +325,27 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
             ) {
                 const now = yield* DateTime.nowAsDate;
                 const monthStart = startOfMonth(now);
-                const [netWorthRows, homeRows, monthRows] = yield* Effect.all(
+                const [netWorthAmount, accounts, monthTotals] = yield* Effect.all(
                     [
-                        accountBalanceRepository.getNetWorth(instrument.id),
-                        accountBalanceRepository.getHomeAccountRows(instrument.id),
-                        statisticsRepository.getTotalIncomeAndExpenseQuery(
-                            { ...DEFAULT_TRANSACTION_FILTER, date: { from: monthStart, to: null } },
-                            instrument.id
-                        )
+                        balanceQueryService.netWorth(instrument.id),
+                        balanceQueryService.accounts(instrument.id),
+                        spendingQueryService.totals({ ...DEFAULT_TRANSACTION_FILTER, date: { from: monthStart, to: null } }, instrument.id)
                     ],
                     { concurrency: 'unbounded' }
                 );
 
-                if (!isNotEmptyArray(homeRows)) {
+                if (!isNotEmptyArray(accounts)) {
                     return null;
                 }
 
-                const total = convertFromMicroUnits(netWorthRows.at(0)?.netWorth ?? 0);
-                const monthlyNet = convertFromMicroUnits((monthRows.at(0)?.income ?? 0) - (monthRows.at(0)?.expense ?? 0));
+                const total = convertFromMicroUnits(netWorthAmount);
+                const monthlyNet = convertFromMicroUnits(monthTotals.income - monthTotals.expense);
                 const runway = yield* buildRunway(instrument, isRunwayCryptoIncluded, context);
                 const netWorth: WidgetNetWorthSnapshotInterface = {
                     formattedTotal: formatWithSymbol(total, instrument.symbol, context),
                     formattedDelta: formatDelta(monthlyNet, instrument.symbol, context),
                     deltaColor: resolveDeltaColor(monthlyNet),
-                    accountTypes: buildAccountTypeTotals(homeRows, instrument.symbol, context),
+                    accountTypes: buildAccountTypeTotals(accounts, instrument.symbol, context),
                     runway: runway ?? emptyRunway
                 };
 
@@ -382,24 +353,19 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
             });
 
             const buildBudget = Effect.fn('WidgetSnapshotBuilderService.buildBudget')(function* (context: WidgetSnapshotContextInterface) {
-                const budget = yield* budgetRepository.findMain;
-
-                if (!isDefined(budget) || !isPositiveNumber(budget.instrumentId)) {
-                    return null;
-                }
-
                 const now = yield* DateTime.nowAsDate;
-                const { periodStart, nextPeriodStart } = resolveBudgetWindow(budget, now);
-                const [instrument, projection] = yield* Effect.all(
-                    [instrumentRepository.findById(budget.instrumentId), budgetProjectionService.project(budget, now)],
-                    { concurrency: 'unbounded' }
-                );
+                const status = yield* budgetStatusQueryService.main(now);
 
-                if (!isPositiveNumber(projection.overall.limit)) {
+                if (!isDefined(status) || !isPositiveNumber(status.projection.overall.limit)) {
                     return null;
                 }
 
-                const symbol = instrument?.symbol ?? DEFAULT_INSTRUMENT.symbol;
+                const {
+                    budget,
+                    projection,
+                    symbol,
+                    window: { periodStart, nextPeriodStart }
+                } = status;
                 const spentAmount = convertFromMicroUnits(projection.overall.spent);
                 const limitAmount = convertFromMicroUnits(projection.overall.limit);
                 const progressRatio = isPositiveNumber(limitAmount) ? spentAmount / limitAmount : 1;
@@ -546,12 +512,10 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
     static readonly layer = Layer.effect(WidgetSnapshotBuilderService, WidgetSnapshotBuilderService.make).pipe(
         Layer.provide([
             SettingsRepository.layer,
-            AccountBalanceRepository.layer,
-            StatisticsRepository.layer,
-            InstrumentRepository.layer,
             CategoryRepository.layer,
-            BudgetRepository.layer,
-            BudgetProjectionService.layer
+            SpendingQueryService.layer,
+            BalanceQueryService.layer,
+            BudgetStatusQueryService.layer
         ])
     );
 }
