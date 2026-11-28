@@ -1,0 +1,82 @@
+import { FinanceChatToolEnum, makeFinanceToolDefinition } from '@budgie/ai';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
+
+import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+
+import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
+import { FINANCE_TOOL_MAX_ROWS } from '../constant/finance-tool-limit.constant';
+import {
+    FINANCE_TOOL_ACCOUNT_FLAG,
+    FINANCE_TOOL_DESCRIPTION,
+    FINANCE_TOOL_FLAG_SEPARATOR,
+    FINANCE_TOOL_NOTE
+} from '../constant/finance-tool-text.constant';
+import { FinanceToolContextService } from '../service/finance-tool-context.service';
+
+import type { BalanceAccountInterface } from '../../finance-query/interface/balance-account.interface';
+import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
+import type { FinanceToolResultInterface } from '@budgie/ai';
+
+export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()('@budgie/app/AccountBalancesTool', {
+    make: Effect.gen(function* () {
+        const balanceQueryService = yield* BalanceQueryService;
+        const toolContextService = yield* FinanceToolContextService;
+
+        const buildRow = (account: BalanceAccountInterface, context: FinanceToolContextInterface) => {
+            const flags = [
+                !account.isActive && FINANCE_TOOL_ACCOUNT_FLAG.INACTIVE,
+                !account.includeInNetWorth && FINANCE_TOOL_ACCOUNT_FLAG.EXCLUDED_FROM_NET_WORTH,
+                account.isSharedByOther && FINANCE_TOOL_ACCOUNT_FLAG.SHARED,
+                !account.isValued && FINANCE_TOOL_ACCOUNT_FLAG.NOT_VALUED
+            ].filter(isNotEmptyString);
+            const isForeign = account.instrument.id !== context.instrumentId;
+
+            return [
+                { key: 'name', value: account.title },
+                { key: 'balance', value: context.formatAmount(account.balance, account.instrument.symbol) },
+                ...(isForeign && account.isValued ? [{ key: 'inBase', value: context.formatAmount(account.convertedBalance) }] : []),
+                ...(isNotEmptyArray(flags) ? [{ key: 'flags', value: flags.join(FINANCE_TOOL_FLAG_SEPARATOR) }] : []),
+                ...(isDefined(account.debtOutstanding)
+                    ? [{ key: 'debt_outstanding', value: context.formatAmount(account.debtOutstanding.amount, account.instrument.symbol) }]
+                    : [])
+            ];
+        };
+
+        return makeFinanceToolDefinition(
+            FinanceChatToolEnum.ACCOUNT_BALANCES,
+            FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.ACCOUNT_BALANCES],
+            Schema.Struct({}),
+            Effect.fn('AccountBalancesTool.run')(function* () {
+                const context = yield* toolContextService.load();
+                const [accounts, netWorth] = yield* Effect.all(
+                    [balanceQueryService.accounts(context.instrumentId), balanceQueryService.netWorth(context.instrumentId)],
+                    { concurrency: 'unbounded' }
+                );
+                const sortedAccounts = [...accounts].sort(
+                    (first, second) =>
+                        Number(second.isActive) - Number(first.isActive) ||
+                        Math.abs(second.convertedBalance) - Math.abs(first.convertedBalance)
+                );
+                const result: FinanceToolResultInterface = {
+                    summary: [
+                        { key: 'net_worth', value: context.formatAmount(netWorth) },
+                        { key: 'accounts', value: String(accounts.length) }
+                    ],
+                    rows: sortedAccounts.slice(0, FINANCE_TOOL_MAX_ROWS).map(account => buildRow(account, context)),
+                    resolvedPeriod: null,
+                    resolvedNames: [],
+                    note: isNotEmptyArray(accounts) ? null : FINANCE_TOOL_NOTE.NO_ACCOUNTS
+                };
+
+                return result;
+            })
+        );
+    })
+}) {
+    static readonly layer = Layer.effect(AccountBalancesTool, AccountBalancesTool.make).pipe(
+        Layer.provide([BalanceQueryService.layer, FinanceToolContextService.layer])
+    );
+}
