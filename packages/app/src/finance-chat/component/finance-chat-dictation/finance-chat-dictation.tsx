@@ -45,8 +45,17 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
     const recording = useRecording({ onAudioBuffer: stt.insertAudio, onSilenceDetected: finish });
 
     const handleStopPress = () => {
-        recording.stop();
-        finish();
+        if (isRecording) {
+            recording.stop();
+            finish();
+
+            return;
+        }
+
+        isFinishedRef.current = true;
+        recording.cancel();
+        stt.cancelStream();
+        onFinish('');
     };
 
     const handleMount = useEffectEvent(() => {
@@ -55,8 +64,13 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
             logAndContinue(
                 stt.startStream().pipe(
                     Effect.catch(error => Effect.as(Effect.logError(error), false)),
+                    Effect.catchDefect(defect => Effect.as(Effect.logError(defect), false)),
                     Effect.flatMap(isStarted =>
                         Effect.sync(() => {
+                            if (isFinishedRef.current) {
+                                return;
+                            }
+
                             if (isStarted) {
                                 recording.start();
                                 setIsRecording(true);
@@ -73,7 +87,9 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
 
     const handleUnmount = useEffectEvent(() => {
         isUnmountedRef.current = true;
+
         if (!isFinishedRef.current) {
+            isFinishedRef.current = true;
             recording.cancel();
             stt.cancelStream();
         }
@@ -91,7 +107,6 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
             label={t`Stop dictation`}
             onPress={handleStopPress}
             isFilled
-            isDisabled={!isRecording}
             testID={FinanceChatSelector.Composer.StopDictation}
         />
     );
