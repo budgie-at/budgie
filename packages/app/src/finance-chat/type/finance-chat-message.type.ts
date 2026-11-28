@@ -1,0 +1,20 @@
+import type { FinanceChatFailureEnum } from '../enum/finance-chat-failure.enum';
+import type { FinanceChatMessageKindEnum } from '../enum/finance-chat-message-kind.enum';
+import type { FinanceChatSourceInterface } from '@budgie/ai';
+
+export type FinanceChatMessage =
+    | { readonly kind: FinanceChatMessageKindEnum.USER; readonly id: string; readonly text: string }
+    | {
+          readonly kind: FinanceChatMessageKindEnum.ASSISTANT;
+          readonly id: string;
+          readonly text: string;
+          readonly sources: readonly FinanceChatSourceInterface[];
+      }
+    | { readonly kind: FinanceChatMessageKindEnum.FALLBACK; readonly id: string }
+    | { readonly kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE; readonly id: string; readonly question: string }
+    | {
+          readonly kind: FinanceChatMessageKindEnum.ERROR;
+          readonly id: string;
+          readonly failure: FinanceChatFailureEnum;
+          readonly question: string;
+      };
