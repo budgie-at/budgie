@@ -17,6 +17,7 @@ describe('COMPARE_PERIODS tool', () => {
             const result = yield* tool.run({ period: 'THIS_MONTH', previousPeriod: 'LAST_MONTH' });
 
             expect(toFieldRecord(result.summary)).toEqual({
+                kind: 'expense',
                 current: '€170.00',
                 previous: '€200.00',
                 change: '-€30.00',
@@ -39,6 +40,7 @@ describe('COMPARE_PERIODS tool', () => {
             const result = yield* tool.run({ period: 'LAST_MONTH', previousPeriod: { from: '2026-04-01', to: '2026-04-30' } });
 
             expect(toFieldRecord(result.summary)).toEqual({
+                kind: 'expense',
                 current: '€260.00',
                 previous: '€0.00',
                 change: '€260.00',
@@ -64,6 +66,26 @@ describe('COMPARE_PERIODS tool', () => {
             expect(toFieldRecord(result.summary)).toMatchObject({ current: '€130.00', previous: '€200.00', change: '-€70.00' });
             expect(result.rows).toEqual([]);
             expect(result.resolvedNames).toEqual(['Food']);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('compares income when the kind is income', () =>
+        Effect.gen(function* () {
+            const tool = yield* ComparePeriodsTool;
+            yield* seedFinanceSnapshotFixture();
+
+            const result = yield* tool.run({ period: 'THIS_MONTH', previousPeriod: 'LAST_MONTH', kind: 'INCOME' });
+
+            expect(toFieldRecord(result.summary)).toEqual({
+                kind: 'income',
+                current: '€3,000.00',
+                previous: '€3,000.00',
+                change: '€0.00',
+                change_percent: '0%'
+            });
+            expect(result.rows.map(toFieldRecord)).toEqual([
+                { category: 'Uncategorized', current: '€3,000.00', previous: '€3,000.00', change: '€0.00' }
+            ]);
         }).pipe(Effect.provide(toolLayer))
     );
 });

@@ -8,7 +8,6 @@ import * as Schema from 'effect/Schema';
 import { isDefined } from '@rnw-community/shared';
 
 import { RecurringQueryService } from '../../finance-query/service/recurring-query.service';
-import { FINANCE_TOOL_MAX_ROWS } from '../constant/finance-tool-limit.constant';
 import { FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
 import { FinanceToolContextService } from '../service/finance-tool-context.service';
 
@@ -41,7 +40,6 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
                     ],
                     rows: [...charges]
                         .sort((first, second) => second.monthlyEquivalent - first.monthlyEquivalent)
-                        .slice(0, FINANCE_TOOL_MAX_ROWS)
                         .map(charge => [
                             { key: 'name', value: charge.title },
                             { key: 'amount', value: context.formatAmount(charge.amount) },

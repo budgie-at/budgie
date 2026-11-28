@@ -9,7 +9,6 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { SpendingKindEnum } from '../../finance-query/enum/spending-kind.enum';
 import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
-import { FINANCE_TOOL_MAX_ROWS } from '../constant/finance-tool-limit.constant';
 import {
     FINANCE_TOOL_ARGUMENT,
     FINANCE_TOOL_DESCRIPTION,
@@ -94,7 +93,6 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                     ],
                     rows: [...keptGroups]
                         .sort((first, second) => second.amount - first.amount)
-                        .slice(0, FINANCE_TOOL_MAX_ROWS)
                         .map(group => [
                             { key: 'name', value: group.title ?? FINANCE_TOOL_UNTITLED[groupBy] },
                             { key: 'amount', value: context.formatAmount(group.amount) },

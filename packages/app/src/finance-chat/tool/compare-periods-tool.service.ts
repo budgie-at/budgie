@@ -40,6 +40,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
         const argumentsSchema = Schema.Struct({
             period: FinancePeriodSchema,
             previousPeriod: FinancePeriodSchema,
+            kind: Schema.optionalKey(Schema.Enum(SpendingKindEnum).annotate({ description: FINANCE_TOOL_ARGUMENT.KIND })),
             filter: Schema.optionalKey(Schema.String.annotate({ description: FINANCE_TOOL_ARGUMENT.COMPARE_FILTER }))
         });
 
@@ -71,6 +72,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             argumentsSchema,
             Effect.fn('ComparePeriodsTool.run')(function* (args: typeof argumentsSchema.Type) {
                 const context = yield* toolContextService.load();
+                const kind = args.kind ?? SpendingKindEnum.EXPENSE;
                 const current = resolveFinancePeriod(args.period, context.now);
                 const previousFull = resolveFinancePeriod(args.previousPeriod, context.now);
                 const matchedEnd = endOfDay(addDays(previousFull.from, differenceInCalendarDays(current.to, current.from)));
@@ -93,24 +95,22 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                     [
                         spendingQueryService.totals(currentOutcome.filters, context.instrumentId),
                         spendingQueryService.totals(previousFilters, context.instrumentId),
-                        spendingQueryService.byCategory(
-                            SpendingKindEnum.EXPENSE,
-                            currentOutcome.filters,
-                            context.instrumentId,
-                            context.language
-                        ),
-                        spendingQueryService.byCategory(SpendingKindEnum.EXPENSE, previousFilters, context.instrumentId, context.language)
+                        spendingQueryService.byCategory(kind, currentOutcome.filters, context.instrumentId, context.language),
+                        spendingQueryService.byCategory(kind, previousFilters, context.instrumentId, context.language)
                     ],
                     { concurrency: 'unbounded' }
                 );
-                const delta = currentTotals.expense - previousTotals.expense;
-                const percentText = isPositiveNumber(previousTotals.expense)
-                    ? `${percentFormat.format(Math.round((delta / previousTotals.expense) * 100))}%`
+                const currentAmount = kind === SpendingKindEnum.EXPENSE ? currentTotals.expense : currentTotals.income;
+                const previousAmount = kind === SpendingKindEnum.EXPENSE ? previousTotals.expense : previousTotals.income;
+                const delta = currentAmount - previousAmount;
+                const percentText = isPositiveNumber(previousAmount)
+                    ? `${percentFormat.format(Math.round((delta / previousAmount) * 100))}%`
                     : 'n/a';
                 const result: FinanceToolResultInterface = {
                     summary: [
-                        { key: 'current', value: context.formatAmount(currentTotals.expense) },
-                        { key: 'previous', value: context.formatAmount(previousTotals.expense) },
+                        { key: 'kind', value: kind.toLowerCase() },
+                        { key: 'current', value: context.formatAmount(currentAmount) },
+                        { key: 'previous', value: context.formatAmount(previousAmount) },
                         { key: 'change', value: context.formatAmount(delta) },
                         { key: 'change_percent', value: percentText }
                     ],

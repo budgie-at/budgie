@@ -7,7 +7,6 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
-import { FINANCE_TOOL_MAX_ROWS } from '../constant/finance-tool-limit.constant';
 import {
     FINANCE_TOOL_ACCOUNT_FLAG,
     FINANCE_TOOL_DESCRIPTION,
@@ -65,7 +64,7 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
                         { key: 'net_worth', value: context.formatAmount(netWorth) },
                         { key: 'accounts', value: String(accounts.length) }
                     ],
-                    rows: sortedAccounts.slice(0, FINANCE_TOOL_MAX_ROWS).map(account => buildRow(account, context)),
+                    rows: sortedAccounts.map(account => buildRow(account, context)),
                     resolvedPeriod: null,
                     resolvedNames: [],
                     note: isNotEmptyArray(accounts) ? null : FINANCE_TOOL_NOTE.NO_ACCOUNTS
