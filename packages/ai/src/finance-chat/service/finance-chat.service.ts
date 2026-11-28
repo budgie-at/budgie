@@ -1,5 +1,6 @@
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
+import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import { pipe } from 'effect/Function';
 import * as Layer from 'effect/Layer';
@@ -11,9 +12,11 @@ import * as Stream from 'effect/Stream';
 import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { FINANCE_CHAT_CHARACTERS_PER_TOKEN, FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
+import { ChatTimeoutScopeEnum } from '../enum/chat-timeout-scope.enum';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatFallbackReasonEnum } from '../enum/finance-chat-fallback-reason.enum';
 import { FinanceChatRoleEnum } from '../enum/finance-chat-role.enum';
+import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
 
 import { FinanceChatModel } from './finance-chat-model.service';
@@ -47,6 +50,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const sanitizedMaxLength = 60;
         const controlTokenPattern = /<\/?(?:tool_call|tool_response|think)>|<\|[^|>]*\|>|<\/?(?:start|end)_of_turn>/giu;
         const whitespacePattern = /\s+/gu;
+        const roundTimeoutSeconds = 30;
+        const questionTimeoutSeconds = 90;
         const emptyParameters: JsonSchema.JsonSchema = { type: 'object', properties: {}, additionalProperties: false };
         const fallbackEvent: FinanceChatEvent = {
             type: FinanceChatEventEnum.ANSWER_FALLBACK,
@@ -250,6 +255,10 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     Effect.map(sources =>
                         model.respond(request, executeTool(sources, calls, decodeFailures, request.profile)).pipe(
                             Stream.flatMap(event => toOutputEvents(event, sources)),
+                            Stream.timeoutOrElse({
+                                duration: Duration.seconds(roundTimeoutSeconds),
+                                orElse: () => Stream.fail(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.ROUND }))
+                            }),
                             Stream.catchTag('FinanceToolArgumentsError', () => Stream.succeed(fallbackEvent))
                         )
                     )
@@ -268,18 +277,29 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             profile
         });
 
+        const questionDeadline = Effect.gen(function* () {
+            yield* Effect.sleep(Duration.seconds(questionTimeoutSeconds));
+
+            return yield* ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.QUESTION });
+        });
+
         const startAsk = Effect.fn('FinanceChatService.startAsk')(function* (input: FinanceChatAskInterface) {
             const profile = yield* model.profile;
             const turns = yield* trimHistory(input.history, profile);
-
             const calls = yield* Ref.make(0);
             const decodeFailures = yield* Ref.make(0);
+            const attempt = (attemptTurns: readonly FinanceChatTurnInterface[]) =>
+                runAttempt(buildRequest(input, profile, attemptTurns), calls, decodeFailures);
 
-            return runAttempt(buildRequest(input, profile, turns), calls, decodeFailures);
+            return attempt(turns).pipe(
+                Stream.catchTag('ChatContextExceededError', error =>
+                    isNotEmptyArray(turns) ? attempt(Arr.drop(turns, Math.ceil(turns.length / 2))) : Stream.fail(error)
+                )
+            );
         });
 
         const ask = (input: FinanceChatAskInterface): Stream.Stream<FinanceChatEvent, FinanceChatError, Db> =>
-            Stream.unwrap(startAsk(input));
+            Stream.unwrap(startAsk(input)).pipe(Stream.interruptWhen(questionDeadline));
 
         return { ask };
     })
