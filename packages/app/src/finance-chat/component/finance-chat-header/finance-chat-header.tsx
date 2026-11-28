@@ -8,6 +8,7 @@ import { GoBackButton } from '../../../@generic/component/go-back-button/go-back
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { goBackOrReplace } from '../../../@generic/utils/go-back-or-replace.util';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
+import { FinanceChatModelPill } from '../finance-chat-model-pill/finance-chat-model-pill';
 import { FinanceChatNewChatButton } from '../finance-chat-new-chat-button/finance-chat-new-chat-button';
 
 export const FinanceChatHeader = () => {
@@ -29,6 +30,7 @@ export const FinanceChatHeader = () => {
             >
                 <Trans>Ask Budgie</Trans>
             </Text>
+            <FinanceChatModelPill />
             <FinanceChatNewChatButton />
         </ScreenChromeHeader>
     );

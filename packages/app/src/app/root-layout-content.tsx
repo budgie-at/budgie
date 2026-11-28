@@ -90,6 +90,7 @@ const MORPHING_SHEET_ROUTES = [
     'voice-review',
     'budget-safe-to-spend',
     'passive-income-info',
+    'finance-chat-model',
     'budget-limit-changes',
     'date-picker',
     'bank-integration-key',

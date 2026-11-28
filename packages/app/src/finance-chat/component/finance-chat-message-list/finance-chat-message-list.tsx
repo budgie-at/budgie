@@ -8,6 +8,7 @@ import { financeChatLiveToolAtom, financeChatMessagesAtom, financeChatPhaseAtom 
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { buildFinanceChatListItems } from '../../utils/build-finance-chat-list-items.util';
 import { FinanceChatEmptyState } from '../finance-chat-empty-state/finance-chat-empty-state';
+import { FinanceChatModelBanner } from '../finance-chat-model-banner/finance-chat-model-banner';
 import { FinanceChatRow } from '../finance-chat-row/finance-chat-row';
 
 import type { FinanceChatListItem } from '../../type/finance-chat-list-item.type';
@@ -41,6 +42,7 @@ export const FinanceChatMessageList = () => {
             estimatedItemSize={72}
             contentContainerStyle={contentContainerStyle}
             maintainScrollAtEnd={maintainScrollAtEnd}
+            ListHeaderComponent={<FinanceChatModelBanner />}
             ListEmptyComponent={<FinanceChatEmptyState />}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
