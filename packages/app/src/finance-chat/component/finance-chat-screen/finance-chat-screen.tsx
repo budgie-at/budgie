@@ -13,6 +13,7 @@ import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatSessionService } from '../../service/finance-chat-session.service';
 import { FinanceChatFooterContent } from '../finance-chat-footer-content/finance-chat-footer-content';
 import { FinanceChatHeader } from '../finance-chat-header/finance-chat-header';
+import { FinanceChatLiveAnnouncer } from '../finance-chat-live-announcer/finance-chat-live-announcer';
 import { FinanceChatMessageList } from '../finance-chat-message-list/finance-chat-message-list';
 
 export const FinanceChatScreen = () => {
@@ -44,6 +45,7 @@ export const FinanceChatScreen = () => {
                         <StickyFooterBand>
                             <FinanceChatFooterContent />
                         </StickyFooterBand>
+                        <FinanceChatLiveAnnouncer />
                     </ScreenChromeFrame>
                 </BottomChromeInsetProvider>
             </ScreenChromeThemeProvider>
