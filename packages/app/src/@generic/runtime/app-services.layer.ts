@@ -139,6 +139,7 @@ import { cloudSyncLayer } from '../../cloud-sync/layer/cloud-sync.layer';
 import { ExchangeRateBackgroundService } from '../../exchange-rate/service/exchange-rate-background.service';
 import { DatabaseExportService } from '../../export/service/database-export.service';
 import { financeChatLayer } from '../../finance-chat/layer/finance-chat.layer';
+import { FinanceChatConversationService } from '../../finance-chat/service/finance-chat-conversation.service';
 import { FinanceChatSessionService } from '../../finance-chat/service/finance-chat-session.service';
 import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
 import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
@@ -246,6 +247,7 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     AiModelResidencyService.layer,
     financeChatLayer,
     FinanceChatSessionService.layer,
+    FinanceChatConversationService.layer,
     TranslationProgressStore.layer,
     EmbeddingProgressStore.layer,
     TranslationDrainerService.layer,
