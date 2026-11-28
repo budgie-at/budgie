@@ -313,6 +313,7 @@ export { HistoricalExchangeRateEntityTable } from './historical-exchange-rate/ta
 
 export type { HistoricalExchangeRateEntityInterface } from './historical-exchange-rate/entity/historical-exchange-rate-entity.interface';
 
+export { FinanceChatModelEnum } from './settings/enum/finance-chat-model.enum';
 export { SettingsEntityTable } from './settings/table/settings-entity.table';
 
 export type { SettingsEntityInterface } from './settings/entity/settings-entity.interface';
