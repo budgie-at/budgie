@@ -6,8 +6,8 @@ import { isDefined } from '@rnw-community/shared';
 
 import { financeChatLiveToolAtom, financeChatMessagesAtom } from '../../constant/finance-chat-atoms.constant';
 import { FINANCE_CHAT_TOOL_PROGRESS } from '../../constant/finance-chat-text.constant';
-import { FinanceChatMessageKindEnum } from '../../enum/finance-chat-message-kind.enum';
 import { announceForAccessibilityPolitely } from '../../utils/announce-for-accessibility-politely.util';
+import { getFinanceChatAnnouncement } from '../../utils/get-finance-chat-announcement.util';
 
 export const FinanceChatLiveAnnouncer = () => {
     const { t } = useLingui();
@@ -15,8 +15,8 @@ export const FinanceChatLiveAnnouncer = () => {
     const lastMessage = useAtomValue(financeChatMessagesAtom).at(-1);
     const [initialMessageId] = useState(lastMessage?.id ?? null);
     const toolLabel = isDefined(liveTool) ? t(FINANCE_CHAT_TOOL_PROGRESS[liveTool]) : null;
-    const answerText =
-        lastMessage?.kind === FinanceChatMessageKindEnum.ASSISTANT && lastMessage.id !== initialMessageId ? lastMessage.text : null;
+    const isNewMessage = isDefined(lastMessage) && lastMessage.id !== initialMessageId;
+    const answerText = isNewMessage ? getFinanceChatAnnouncement(lastMessage, t) : null;
 
     useEffect(() => {
         if (isDefined(toolLabel)) {

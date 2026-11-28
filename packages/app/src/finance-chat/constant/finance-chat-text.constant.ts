@@ -37,6 +37,10 @@ export const FINANCE_CHAT_FAILURE_MESSAGE: Record<FinanceChatFailureEnum, Messag
     [FinanceChatFailureEnum.UNKNOWN]: msg`Something went wrong.`
 };
 
+export const FINANCE_CHAT_FALLBACK_MESSAGE: MessageDescriptor = msg`I couldn’t work that out. Try rephrasing.`;
+
+export const FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE: MessageDescriptor = msg`The current model doesn’t support this language. Budgie Lite does.`;
+
 export const FINANCE_CHAT_MODEL_NAME: Record<FinanceChatModelEnum, MessageDescriptor> = {
     [FinanceChatModelEnum.APPLE_FOUNDATION]: msg`Apple Intelligence`,
     [FinanceChatModelEnum.QWEN_1_7B]: msg`Budgie Lite`
