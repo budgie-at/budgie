@@ -10,6 +10,7 @@ import { financeChatPhaseAtom } from '../../constant/finance-chat-atoms.constant
 import { FinanceChatPhaseEnum } from '../../enum/finance-chat-phase.enum';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { askFinanceChat } from '../../utils/ask-finance-chat.util';
+import { FinanceChatMicButton } from '../finance-chat-mic-button/finance-chat-mic-button';
 import { FinanceChatSendButton } from '../finance-chat-send-button/finance-chat-send-button';
 import { FinanceChatStopButton } from '../finance-chat-stop-button/finance-chat-stop-button';
 
@@ -38,6 +39,7 @@ export const FinanceChatComposer = () => {
                 testID={FinanceChatSelector.Composer.Input}
                 value={draft}
             />
+            <FinanceChatMicButton />
             {isAnswering ? <FinanceChatStopButton /> : <FinanceChatSendButton isDisabled={isSendDisabled} onPress={handleSend} />}
         </View>
     );
