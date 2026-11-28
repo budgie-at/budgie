@@ -32,7 +32,7 @@ export const FinanceChatLiveAnnouncer = () => {
         if (isDefined(answerText)) {
             announceForAccessibilityPolitely(answerText);
         }
-    }, [answerText]);
+    }, [answerText, lastMessage?.id]);
 
     return null;
 };
