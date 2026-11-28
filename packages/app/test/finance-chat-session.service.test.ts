@@ -101,9 +101,10 @@ describe('FinanceChatSessionService', () => {
 
     it.effect('takes no lease for Apple Foundation Models but still holds the foreground slot', () =>
         Effect.gen(function* () {
-            expect(yield* openAndCount).toMatchObject({
-                inside: { isReady: true, foreground: 1 },
+            expect(yield* openAndCount).toEqual({
+                inside: { isReady: true, foreground: 1, releasedWhileOpen: 0 },
                 acquired: [],
+                released: [],
                 foregroundAfter: 0
             });
         }).pipe(Effect.provide(makeLayer(FinanceChatModelEnum.APPLE_FOUNDATION)))
