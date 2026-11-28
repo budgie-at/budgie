@@ -5,7 +5,7 @@ import { HapticPressable } from '../../../@generic/component/haptic-pressable/ha
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { testID } from '../../../@generic/utils/test-id.util';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
-import { askFinanceChat } from '../../utils/ask-finance-chat.util';
+import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
 
 import type { MessageDescriptor } from '@lingui/core';
 
@@ -19,7 +19,7 @@ export const FinanceChatSuggestionChip = ({ descriptor, index }: Props) => {
     const question = t(descriptor);
 
     const handlePress = () => {
-        askFinanceChat(question);
+        runFinanceChatConversation(service => service.ask(question));
     };
 
     return (

@@ -16,13 +16,7 @@ export const FinanceChatToolProgressRow = ({ tool }: Props) => {
     const label = t(FINANCE_CHAT_TOOL_PROGRESS[tool]);
 
     return (
-        <View
-            accessible
-            accessibilityLiveRegion="polite"
-            accessibilityLabel={label}
-            className="flex-row items-center gap-x-[8px] px-5xl py-[10px]"
-            testID={FinanceChatSelector.ToolProgress}
-        >
+        <View className="flex-row items-center gap-x-[8px] px-5xl py-[10px]" testID={FinanceChatSelector.ToolProgress}>
             <ActivityIndicator size="small" />
             <Text className="text-secondary-foreground text-[15px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
                 {label}

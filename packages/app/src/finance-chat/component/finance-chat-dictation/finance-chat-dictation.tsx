@@ -68,10 +68,8 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
                     Effect.flatMap(isStarted =>
                         Effect.sync(() => {
                             if (isFinishedRef.current) {
-                                return;
-                            }
-
-                            if (isStarted) {
+                                stt.cancelStream();
+                            } else if (isStarted) {
                                 recording.start();
                                 setIsRecording(true);
                             } else {

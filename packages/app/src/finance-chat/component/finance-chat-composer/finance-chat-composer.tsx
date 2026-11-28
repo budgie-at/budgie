@@ -9,7 +9,7 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-si
 import { financeChatPhaseAtom } from '../../constant/finance-chat-atoms.constant';
 import { FinanceChatPhaseEnum } from '../../enum/finance-chat-phase.enum';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
-import { askFinanceChat } from '../../utils/ask-finance-chat.util';
+import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
 import { FinanceChatMicButton } from '../finance-chat-mic-button/finance-chat-mic-button';
 import { FinanceChatSendButton } from '../finance-chat-send-button/finance-chat-send-button';
 import { FinanceChatStopButton } from '../finance-chat-stop-button/finance-chat-stop-button';
@@ -22,7 +22,7 @@ export const FinanceChatComposer = () => {
     const isSendDisabled = !isNotEmptyString(question);
 
     const handleSend = () => {
-        askFinanceChat(question);
+        runFinanceChatConversation(service => service.ask(question));
         setDraft('');
     };
 

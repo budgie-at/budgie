@@ -1,16 +1,14 @@
-import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
+import { UserIconNameEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 
 import { isEmptyArray } from '@rnw-community/shared';
 
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
-import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { financeChatMessagesAtom } from '../../constant/finance-chat-atoms.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
-import { FinanceChatConversationService } from '../../service/finance-chat-conversation.service';
+import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
 
 export const FinanceChatNewChatButton = () => {
     const { t } = useLingui();
@@ -20,7 +18,7 @@ export const FinanceChatNewChatButton = () => {
     const iconClassName = isEmpty ? 'text-primary/30' : 'text-primary';
 
     const handlePress = () => {
-        appRuntime.runFork(logAndContinue(Effect.flatMap(FinanceChatConversationService, service => service.reset())));
+        runFinanceChatConversation(service => service.reset);
     };
 
     return (

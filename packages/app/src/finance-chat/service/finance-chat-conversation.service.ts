@@ -62,6 +62,10 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             const appendFailure = (failure: FinanceChatFailureEnum, question: string) =>
                 append(id => ({ kind: FinanceChatMessageKindEnum.ERROR, id, failure, question }));
 
+            const dropLast = () => {
+                writeMessages(readMessages().slice(0, -1));
+            };
+
             const readRetryableQuestion = (): string | null => {
                 const last = readMessages().at(-1);
 
@@ -181,10 +185,8 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         return;
                     }
 
-                    const last = readMessages().at(-1);
-
-                    if (last?.kind === FinanceChatMessageKindEnum.ERROR || last?.kind === FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE) {
-                        writeMessages(readMessages().slice(0, -1));
+                    if (isDefined(readRetryableQuestion())) {
+                        dropLast();
                     }
 
                     yield* append(id => ({ kind: FinanceChatMessageKindEnum.USER, id, text: question }));
@@ -197,15 +199,11 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         return;
                     }
 
-                    writeMessages(readMessages().slice(0, -1));
+                    dropLast();
                     yield* startAnswer(question);
                 }),
-                stop: Effect.fn('FinanceChatConversationService.stop')(function* () {
-                    yield* stopAnswer;
-                }),
-                reset: Effect.fn('FinanceChatConversationService.reset')(function* () {
-                    yield* resetSession;
-                }),
+                stop: stopAnswer,
+                reset: resetSession,
                 switchToLiteAndRetry: Effect.fn('FinanceChatConversationService.switchToLiteAndRetry')(function* () {
                     const question = readRetryableQuestion();
 
@@ -214,7 +212,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     }
 
                     yield* settingsRepository.update({ financeChatModel: FinanceChatModelEnum.QWEN_1_7B });
-                    writeMessages(readMessages().slice(0, -1));
+                    dropLast();
                     yield* startAnswer(question);
                 }),
                 markBackgrounded: Effect.fn('FinanceChatConversationService.markBackgrounded')(function* () {

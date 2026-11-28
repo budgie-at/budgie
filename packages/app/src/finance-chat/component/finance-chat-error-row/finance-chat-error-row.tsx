@@ -1,14 +1,11 @@
-import { logAndContinue } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 import { Text, View } from 'react-native';
 
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
-import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
 import { FINANCE_CHAT_FAILURE_MESSAGE } from '../../constant/finance-chat-text.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
-import { FinanceChatConversationService } from '../../service/finance-chat-conversation.service';
+import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
 import { FinanceChatAssistantBubble } from '../finance-chat-assistant-bubble/finance-chat-assistant-bubble';
 
 import type { FinanceChatFailureEnum } from '../../enum/finance-chat-failure.enum';
@@ -21,7 +18,7 @@ export const FinanceChatErrorRow = ({ failure }: Props) => {
     const { t } = useLingui();
 
     const handleRetry = () => {
-        appRuntime.runFork(logAndContinue(Effect.flatMap(FinanceChatConversationService, service => service.retry())));
+        runFinanceChatConversation(service => service.retry());
     };
 
     return (

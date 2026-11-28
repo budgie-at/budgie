@@ -145,7 +145,7 @@ describe('FinanceChatConversationService', () => {
             expect(appAtomRegistry.get(financeChatLiveToolAtom)).toBe(FinanceChatToolEnum.SPENDING_SUMMARY);
             expect(appAtomRegistry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.ANSWERING);
 
-            yield* service.stop();
+            yield* service.stop;
 
             expect(messages()).toMatchObject([{ kind: FinanceChatMessageKindEnum.USER }]);
             expect(messages()).toHaveLength(1);
@@ -245,7 +245,7 @@ describe('FinanceChatConversationService', () => {
 
             expect(appAtomRegistry.get(financeChatLiveTextAtom)).toBe('You spent');
 
-            yield* service.stop();
+            yield* service.stop;
 
             expect(messages()).toHaveLength(1);
             expect(appAtomRegistry.get(financeChatLiveTextAtom)).toBe('');
@@ -283,7 +283,7 @@ describe('FinanceChatConversationService', () => {
             expect(appAtomRegistry.get(financeChatLiveToolAtom)).toBe(FinanceChatToolEnum.SPENDING_SUMMARY);
 
             appAtomRegistry.set(financeChatLiveTextAtom, 'partial');
-            yield* service.reset();
+            yield* service.reset;
 
             expect(messages()).toEqual([]);
             expect(appAtomRegistry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.IDLE);
@@ -365,13 +365,13 @@ describe('FinanceChatConversationService', () => {
 
             yield* service.ask('One');
             yield* settle;
-            yield* service.stop();
+            yield* service.stop;
 
             expect(finalized.count).toBe(1);
 
             yield* service.ask('Two');
             yield* settle;
-            yield* service.reset();
+            yield* service.reset;
 
             expect(finalized.count).toBe(2);
         }).pipe(Effect.provide(testLayer(ask)));

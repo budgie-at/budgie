@@ -5886,7 +5886,6 @@ msgstr "З цим я допомогти не можу."
 msgid "I couldn’t read your data."
 msgstr "Не вдалося прочитати ваші дані."
 
-#: src/finance-chat/component/finance-chat-fallback-row/finance-chat-fallback-row.tsx
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "I couldn’t work that out. Try rephrasing."
 msgstr "Не вдалося це з’ясувати. Спробуйте перефразувати."
@@ -10613,7 +10612,6 @@ msgstr "Модель чату зараз недоступна."
 msgid "The consent stays valid at your bank until it expires."
 msgstr "Згода залишається чинною у вашому банку, доки не закінчиться її строк."
 
-#: src/finance-chat/component/finance-chat-unsupported-language-row/finance-chat-unsupported-language-row.tsx
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "The current model doesn’t support this language. Budgie Lite does."
 msgstr "Поточна модель не підтримує цю мову. Budgie Lite підтримує."

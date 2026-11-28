@@ -13,7 +13,7 @@ import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { financeChatPhaseAtom } from '../../constant/finance-chat-atoms.constant';
 import { FinanceChatPhaseEnum } from '../../enum/finance-chat-phase.enum';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
-import { askFinanceChat } from '../../utils/ask-finance-chat.util';
+import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
 import { FinanceChatCircleButton } from '../finance-chat-circle-button/finance-chat-circle-button';
 import { FinanceChatDictation } from '../finance-chat-dictation/finance-chat-dictation';
 
@@ -37,7 +37,7 @@ export const FinanceChatMicButton = () => {
         setIsListening(false);
 
         if (isNotEmptyString(question)) {
-            askFinanceChat(question);
+            runFinanceChatConversation(service => service.ask(question));
         }
     };
 
