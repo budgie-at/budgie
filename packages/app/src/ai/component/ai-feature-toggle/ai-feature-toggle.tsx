@@ -1,6 +1,5 @@
 import { logAndContinue } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
@@ -26,9 +25,7 @@ export const AiFeatureToggle = ({ settingKey, title, description, icon }: Props)
     const isFeatureEnabled = useSetting(settingKey);
 
     const handleValueChange = (next: boolean) => {
-        const mutation = Effect.suspend(() =>
-            settingKey === 'isAiChatEnabled' && next ? enableAiChatMutation : updateAiFeatureMutation(settingKey, next)
-        );
+        const mutation = settingKey === 'isAiChatEnabled' && next ? enableAiChatMutation : updateAiFeatureMutation(settingKey, next);
 
         appRuntime.runFork(logAndContinue(mutation.pipe(toastOnFailure(t`Could not update AI feature`))));
     };

@@ -25,16 +25,21 @@ export const updateAiFeatureMutation = (settingKey: AiFeatureToggleKey, enabled:
         })
     );
 
-export const enableAiChatMutation = Db.transaction(
-    Effect.gen(function* () {
-        const repository = yield* SettingsRepository;
-        const recommendationService = yield* FinanceChatModelRecommendationService;
-        const settings = yield* repository.getSettings();
+export const enableAiChatMutation = Effect.gen(function* () {
+    const repository = yield* SettingsRepository;
+    const recommendationService = yield* FinanceChatModelRecommendationService;
+    const { language } = yield* repository.getSettings();
+    const recommendedModel = yield* recommendationService.recommend(language);
 
-        if (!settings.isAiChatEnabled) {
-            yield* repository.update({ financeChatModel: yield* recommendationService.recommend });
-        }
+    return yield* Db.transaction(
+        Effect.gen(function* () {
+            const settings = yield* repository.getSettings();
 
-        return yield* updateAiFeatureMutation('isAiChatEnabled', true);
-    })
-);
+            if (!settings.isAiChatEnabled) {
+                yield* repository.update({ financeChatModel: recommendedModel });
+            }
+
+            return yield* updateAiFeatureMutation('isAiChatEnabled', true);
+        })
+    );
+});

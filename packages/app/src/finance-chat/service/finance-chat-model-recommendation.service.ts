@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
+import { FinanceChatModelEnum, LanguageEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -12,13 +12,11 @@ export class FinanceChatModelRecommendationService extends Context.Service<Finan
     {
         make: Effect.gen(function* () {
             const availabilityService = yield* AppleFoundationModelsAvailabilityService;
-            const settingsRepository = yield* SettingsRepository;
 
             return {
-                recommend: Effect.gen(function* () {
-                    const settings = yield* settingsRepository.getSettings().pipe(Effect.orDie);
+                recommend: Effect.fn('FinanceChatModelRecommendationService.recommend')(function* (language: LanguageEnum) {
                     const availability = yield* availabilityService.read;
-                    const isLanguageSupported = yield* availabilityService.supportsLanguage(settings.language);
+                    const isLanguageSupported = yield* availabilityService.supportsLanguage(language);
 
                     return availability.status === AppleAvailabilityStatusEnum.AVAILABLE && isLanguageSupported
                         ? FinanceChatModelEnum.APPLE_FOUNDATION
@@ -29,6 +27,6 @@ export class FinanceChatModelRecommendationService extends Context.Service<Finan
     }
 ) {
     static readonly layer = Layer.effect(FinanceChatModelRecommendationService, FinanceChatModelRecommendationService.make).pipe(
-        Layer.provide([AppleFoundationModelsAvailabilityService.layer, SettingsRepository.layer])
+        Layer.provide(AppleFoundationModelsAvailabilityService.layer)
     );
 }

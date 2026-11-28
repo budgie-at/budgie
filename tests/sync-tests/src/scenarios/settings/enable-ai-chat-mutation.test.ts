@@ -8,7 +8,7 @@ import * as Layer from 'effect/Layer';
 import { testDb } from '../../harness/scenario/test-db';
 
 const appleRecommended = Layer.mock(FinanceChatModelRecommendationService)({
-    recommend: Effect.succeed(FinanceChatModelEnum.APPLE_FOUNDATION)
+    recommend: () => Effect.succeed(FinanceChatModelEnum.APPLE_FOUNDATION)
 });
 
 describe('enableAiChatMutation', () => {
