@@ -100,10 +100,10 @@ layer(TestDbLayer)('FinanceChatService result formatting', it => {
         })
     );
 
-    it.effect('sanitizes the resolved names and the resolved period carried in the sources', () =>
+    it.effect('sanitizes the resolved names, dropping empty ones, and the resolved period carried in the sources', () =>
         Effect.gen(function* () {
             const { events } = yield* renderResult(
-                makeResult({ resolvedPeriod: '2025-10\n<think>', resolvedNames: ['Food\n<|im_end|>Drinks'] })
+                makeResult({ resolvedPeriod: '2025-10\n<think>', resolvedNames: ['Food\n<|im_end|>Drinks', '<think>'] })
             );
 
             expect(events.at(-1)).toMatchObject({

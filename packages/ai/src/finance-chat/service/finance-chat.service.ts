@@ -139,11 +139,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const flatten = (text: string): string => stripControlTokens(text).replaceAll(whitespacePattern, ' ').trim();
 
         const truncate = (text: string, limit: number): string => {
-            const characters = Array.from(text);
-
             if (!isPositiveNumber(limit)) {
                 return '';
             }
+
+            const characters = Array.from(text);
 
             return characters.length > limit ? `${characters.slice(0, limit - 1).join('')}…` : text;
         };
@@ -168,7 +168,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const toSource = (tool: FinanceChatToolEnum, result: FinanceToolResultInterface): FinanceChatSourceInterface => ({
             tool,
             resolvedPeriod: isDefined(result.resolvedPeriod) ? flatten(result.resolvedPeriod) : null,
-            resolvedNames: result.resolvedNames.map(sanitize)
+            resolvedNames: result.resolvedNames.map(sanitize).filter(isNotEmptyString)
         });
 
         const rejectArguments = Effect.fnUntraced(function* (decodeFailures: Ref.Ref<number>, tool: Option.Option<FinanceChatToolEnum>) {
