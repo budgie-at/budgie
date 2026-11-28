@@ -1,10 +1,4 @@
-import {
-    ChatModelUnavailableReasonEnum,
-    FinanceChatEventEnum,
-    FinanceChatRoleEnum,
-    FinanceChatToolEnum,
-    QWEN_1_7B_FINANCE_CHAT_PROFILE
-} from '@budgie/ai';
+import { ChatModelUnavailableReasonEnum, FinanceChatEventEnum, FinanceChatToolEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/ai';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
@@ -20,12 +14,12 @@ import { CHAT_CONTEXT_SIZE, STOP_TOKENS } from '../src/ai/utils/ai-constants.uti
 import { LlamaFinanceChatAdapter } from '../src/finance-chat/service/llama-finance-chat-adapter.service';
 
 import { makeFakeLlamaChatContext } from './fixture/fake-llama-chat-context';
+import { buildFinanceChatRequest } from './fixture/finance-chat-request';
 import { inertDbLayer } from './fixture/inert-db-layer';
 import { mockChatServiceLayer } from './fixture/mock-chat-service-layer';
 
 import type { LlamaChatContext } from '../src/ai/interface/llama-chat-context.type';
 import type { FakeCompletionStepInterface } from './fixture/fake-llama-chat-context';
-import type { FinanceChatRequestInterface } from '@budgie/ai';
 
 vi.mock('react-native', () => import('./fixture/react-native-module'));
 
@@ -48,22 +42,7 @@ const notReadyChatLayer = chatLayerOf(() => AiNotReadyError.make({ subsystem: Ai
 
 const TOOL_CALL_ARGUMENTS = '{"period":"THIS_MONTH"}';
 
-const REQUEST: FinanceChatRequestInterface = {
-    instructions: 'You are a finance assistant.',
-    history: [
-        { role: FinanceChatRoleEnum.USER, content: 'first question' },
-        { role: FinanceChatRoleEnum.ASSISTANT, content: 'first answer' }
-    ],
-    question: 'How much did I spend this month?',
-    tools: [
-        {
-            name: FinanceChatToolEnum.SPENDING_SUMMARY,
-            description: 'Total spending for a period.',
-            parameters: { type: 'object', properties: {}, additionalProperties: false }
-        }
-    ],
-    profile: QWEN_1_7B_FINANCE_CHAT_PROFILE
-};
+const REQUEST = buildFinanceChatRequest(QWEN_1_7B_FINANCE_CHAT_PROFILE, { type: 'object', properties: {}, additionalProperties: false });
 
 const toolCallStep = (id?: string): FakeCompletionStepInterface => ({
     result: {

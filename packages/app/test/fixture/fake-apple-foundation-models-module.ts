@@ -1,3 +1,5 @@
+import { isDefined } from '@rnw-community/shared';
+
 import { AppleAvailabilityStatusEnum } from '../../modules/apple-foundation-models/src/apple-availability-status.enum';
 import { AppleEventTypeEnum } from '../../modules/apple-foundation-models/src/apple-event-type.enum';
 
@@ -30,6 +32,7 @@ export interface FakeAppleConfigurationInterface {
     readonly tokenCount?: number | null;
     readonly isTokenCountRejected?: boolean;
     readonly script?: FakeAppleScriptType;
+    readonly emitOnStart?: () => FakeAppleEventInputType | null;
 }
 
 interface FakeAppleStateInterface {
@@ -38,6 +41,7 @@ interface FakeAppleStateInterface {
     tokenCount: number | null;
     isTokenCountRejected: boolean;
     script: FakeAppleScriptType;
+    emitOnStart: () => FakeAppleEventInputType | null;
     activeRequestId: string;
 }
 
@@ -63,6 +67,7 @@ const createFakeAppleFoundationModelsModule = () => {
         tokenCount: 7,
         isTokenCountRejected: false,
         script: DEFAULT_SCRIPT,
+        emitOnStart: () => null,
         activeRequestId: ''
     };
 
@@ -104,6 +109,12 @@ const createFakeAppleFoundationModelsModule = () => {
         start: request => {
             starts.push(request);
             state.activeRequestId = request.requestId;
+            const startEvent = state.emitOnStart();
+
+            if (isDefined(startEvent)) {
+                api.emit(startEvent);
+            }
+
             queueMicrotask(() => {
                 state.script(api).catch((failure: unknown) => {
                     scriptFailures.push(failure);
@@ -151,6 +162,7 @@ const createFakeAppleFoundationModelsModule = () => {
         state.tokenCount = configuration.tokenCount === undefined ? 7 : configuration.tokenCount;
         state.isTokenCountRejected = configuration.isTokenCountRejected ?? false;
         state.script = configuration.script ?? DEFAULT_SCRIPT;
+        state.emitOnStart = configuration.emitOnStart ?? (() => null);
     };
 
     const setAvailability = (availability: AppleAvailabilityType) => {
