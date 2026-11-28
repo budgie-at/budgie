@@ -8937,6 +8937,10 @@ msgstr "Сума зарахування має бути більшою за ну
 msgid "Recent payments"
 msgstr "Останні платежі"
 
+#: src/finance-chat/component/finance-chat-recommended-badge/finance-chat-recommended-badge.tsx
+msgid "Recommended"
+msgstr "Рекомендовано"
+
 #: src/wallet-capture/component/apple-pay-capture-hero/apple-pay-capture-hero.tsx
 msgid "Record Apple Pay purchases"
 msgstr "Записувати покупки Apple Pay"

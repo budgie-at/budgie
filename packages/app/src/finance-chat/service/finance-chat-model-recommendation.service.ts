@@ -1,11 +1,13 @@
-import { FinanceChatModelEnum, LanguageEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { AppleAvailabilityStatusEnum } from '../../../modules/apple-foundation-models/src/apple-availability-status.enum';
+import { recommendFinanceChatModel } from '../utils/recommend-finance-chat-model.util';
 
 import { AppleFoundationModelsAvailabilityService } from './apple-foundation-models-availability.service';
+
+import type { LanguageEnum } from '@budgie/contracts';
 
 export class FinanceChatModelRecommendationService extends Context.Service<FinanceChatModelRecommendationService>()(
     '@budgie/app/FinanceChatModelRecommendationService',
@@ -18,9 +20,10 @@ export class FinanceChatModelRecommendationService extends Context.Service<Finan
                     const availability = yield* availabilityService.read;
                     const isLanguageSupported = yield* availabilityService.supportsLanguage(language);
 
-                    return availability.status === AppleAvailabilityStatusEnum.AVAILABLE && isLanguageSupported
-                        ? FinanceChatModelEnum.APPLE_FOUNDATION
-                        : FinanceChatModelEnum.QWEN_1_7B;
+                    return recommendFinanceChatModel({
+                        isAvailable: availability.status === AppleAvailabilityStatusEnum.AVAILABLE,
+                        isLanguageSupported
+                    });
                 })
             };
         })

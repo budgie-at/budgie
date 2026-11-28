@@ -8938,6 +8938,10 @@ msgstr "Receiving amount must be greater than zero"
 msgid "Recent payments"
 msgstr "Recent payments"
 
+#: src/finance-chat/component/finance-chat-recommended-badge/finance-chat-recommended-badge.tsx
+msgid "Recommended"
+msgstr "Recommended"
+
 #: src/wallet-capture/component/apple-pay-capture-hero/apple-pay-capture-hero.tsx
 msgid "Record Apple Pay purchases"
 msgstr "Record Apple Pay purchases"

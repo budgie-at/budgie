@@ -8,6 +8,7 @@ import { Icon } from '../../../@generic/component/icon/icon';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { cn } from '../../../@generic/utils/cn.util';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
+import { FinanceChatRecommendedBadge } from '../finance-chat-recommended-badge/finance-chat-recommended-badge';
 
 import type { FinanceChatModelEnum } from '@budgie/contracts';
 import type { ReactNode } from 'react';
@@ -45,6 +46,7 @@ export const FinanceChatModelCardFrame = ({ model, title, isSelected, isDisabled
                 </Text>
                 {isSelected ? <Icon icon={UserIconNameEnum.CircleCheck} className="text-primary" size={22} /> : null}
             </View>
+            <FinanceChatRecommendedBadge model={model} />
             {children}
             {isDefined(disabledReason) ? (
                 <Text className="text-primary text-[13px] font-medium" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
