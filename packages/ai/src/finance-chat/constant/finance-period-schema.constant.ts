@@ -4,9 +4,9 @@ import { FinancePeriodEnum } from '../enum/finance-period.enum';
 
 const isCalendarDate = (value: string): boolean => {
     const [year, month, day] = value.split('-').map(part => Number(part));
-    const date = new Date(Date.UTC(year, month - 1, day));
+    const roundTrip = new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
 
-    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+    return roundTrip === value;
 };
 
 const IsoDateSchema = Schema.String.check(
