@@ -1,12 +1,50 @@
 import { ChatModelUnavailableReasonEnum } from '@budgie/ai';
+import * as Effect from 'effect/Effect';
+import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import * as Atom from 'effect/reactivity/Atom';
+import * as Stream from 'effect/Stream';
+
+import { AppleAvailabilityStatusEnum } from '../../../modules/apple-foundation-models/src/apple-availability-status.enum';
+import { appAtomRuntime } from '../../@generic/runtime/app.runtime';
+import { settingsAtom } from '../../settings/constants/settings-atoms.constant';
+import { AppleFoundationModelsAvailabilityService } from '../service/apple-foundation-models-availability.service';
+
+import { APPLE_UNAVAILABLE_REASON_MAP } from './apple-unavailable-reason-map.constant';
 
 import type { FinanceChatAppleAvailabilityInterface } from '../interface/finance-chat-apple-availability.interface';
 
-export const financeChatAppleAvailabilityAtom = Atom.keepAlive(
-    Atom.make<FinanceChatAppleAvailabilityInterface>({
-        isAvailable: false,
-        isLanguageSupported: false,
-        reason: ChatModelUnavailableReasonEnum.PLATFORM
-    })
+const DEFAULT_AVAILABILITY: FinanceChatAppleAvailabilityInterface = {
+    isAvailable: false,
+    isLanguageSupported: false,
+    reason: ChatModelUnavailableReasonEnum.PLATFORM
+};
+
+const settingsLanguageAtom = Atom.map(settingsAtom, settings => settings.language);
+
+const appleAvailabilityResultAtom = appAtomRuntime.atom(get => {
+    const language = get(settingsLanguageAtom);
+
+    return Stream.unwrap(
+        Effect.map(AppleFoundationModelsAvailabilityService, availabilityService =>
+            availabilityService.changes.pipe(
+                Stream.mapEffect(availability =>
+                    Effect.map(
+                        availabilityService.supportsLanguage(language),
+                        (isLanguageSupported): FinanceChatAppleAvailabilityInterface =>
+                            availability.status === AppleAvailabilityStatusEnum.AVAILABLE
+                                ? { isAvailable: true, isLanguageSupported, reason: null }
+                                : {
+                                      isAvailable: false,
+                                      isLanguageSupported,
+                                      reason: APPLE_UNAVAILABLE_REASON_MAP[availability.reason]
+                                  }
+                    )
+                )
+            )
+        )
+    );
+});
+
+export const financeChatAppleAvailabilityAtom = Atom.map(appleAvailabilityResultAtom, result =>
+    AsyncResult.getOrElse(result, () => DEFAULT_AVAILABILITY)
 );

@@ -33,9 +33,9 @@ import { AppleAvailabilityStatusEnum } from '../../../modules/apple-foundation-m
 import { AppleErrorCodeEnum } from '../../../modules/apple-foundation-models/src/apple-error-code.enum';
 import { AppleEventTypeEnum } from '../../../modules/apple-foundation-models/src/apple-event-type.enum';
 import { AppleHistoryRoleEnum } from '../../../modules/apple-foundation-models/src/apple-history-role.enum';
-import { AppleUnavailableReasonEnum } from '../../../modules/apple-foundation-models/src/apple-unavailable-reason.enum';
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { FINANCE_CHAT_TEXT_RESET } from '../../ai/utils/ai-constants.util';
+import { APPLE_UNAVAILABLE_REASON_MAP } from '../constant/apple-unavailable-reason-map.constant';
 import { AppleRateLimitedError } from '../error/apple-rate-limited.error';
 
 import { AppleFoundationModelsAvailabilityService } from './apple-foundation-models-availability.service';
@@ -64,15 +64,6 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             [FinanceChatRoleEnum.USER]: AppleHistoryRoleEnum.USER,
             [FinanceChatRoleEnum.ASSISTANT]: AppleHistoryRoleEnum.ASSISTANT
         } as const satisfies Record<FinanceChatRoleEnum, AppleHistoryRoleEnum>;
-
-        const toUnavailableReason = {
-            [AppleUnavailableReasonEnum.OS_TOO_OLD]: ChatModelUnavailableReasonEnum.OS_TOO_OLD,
-            [AppleUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE]: ChatModelUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE,
-            [AppleUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED]: ChatModelUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED,
-            [AppleUnavailableReasonEnum.MODEL_NOT_READY]: ChatModelUnavailableReasonEnum.MODEL_NOT_READY,
-            [AppleUnavailableReasonEnum.PLATFORM]: ChatModelUnavailableReasonEnum.PLATFORM,
-            [AppleUnavailableReasonEnum.UNKNOWN]: ChatModelUnavailableReasonEnum.MODEL_NOT_READY
-        } as const satisfies Record<AppleUnavailableReasonEnum, ChatModelUnavailableReasonEnum>;
 
         const nativeFailures = {
             [AppleErrorCodeEnum.CONTEXT_EXCEEDED]: (_event, contextTokens) => ChatContextExceededError.make({ contextTokens }),
@@ -205,7 +196,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
                     const availability = yield* availabilityService.read;
 
                     if (availability.status === AppleAvailabilityStatusEnum.UNAVAILABLE) {
-                        return yield* ChatModelUnavailableError.make({ reason: toUnavailableReason[availability.reason] });
+                        return yield* ChatModelUnavailableError.make({ reason: APPLE_UNAVAILABLE_REASON_MAP[availability.reason] });
                     }
 
                     if (!isDefined(nativeModule)) {
