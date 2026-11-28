@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.194.2](https://github.com/budgie-at/budgie/compare/v6.194.1...v6.194.2) (2026-11-28)
+
+### Bug Fixes
+
+* **app:** remove unused permissions on iOS and Android ([#2292](https://github.com/budgie-at/budgie/issues/2292)) ([84933d8](https://github.com/budgie-at/budgie/commit/84933d841cfcf5f9fbe86ed08631e2c38141cf1f))
+
+
 ## [6.194.1](https://github.com/budgie-at/budgie/compare/v6.194.0...v6.194.1) (2026-11-28)
 
 ### Bug Fixes
