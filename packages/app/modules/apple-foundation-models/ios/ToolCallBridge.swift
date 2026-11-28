@@ -7,6 +7,7 @@ actor ToolCallBridge {
   private let maxRounds: Int
   private let emit: @Sendable (NativeEvent) -> Void
   private var callCount = 0
+  private var isClosed = false
   private var pending: [String: CheckedContinuation<String, Error>] = [:]
 
   init(requestId: String, maxRounds: Int, emit: @escaping @Sendable (NativeEvent) -> Void) {
@@ -26,7 +27,7 @@ actor ToolCallBridge {
 
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        if Task.isCancelled {
+        if isClosed || Task.isCancelled {
           continuation.resume(throwing: CancellationError())
           return
         }
@@ -50,6 +51,8 @@ actor ToolCallBridge {
   }
 
   func cancelAll() {
+    isClosed = true
+
     let continuations = pending.values
     pending.removeAll()
 

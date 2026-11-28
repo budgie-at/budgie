@@ -9,12 +9,20 @@ actor RequestCoordinator {
   }
 
   private var active: ActiveRequest?
+  private var cancelledBeforeStart: Set<String> = []
 
   func start(_ request: StartRequest, emit: @escaping @Sendable (NativeEvent) -> Void) {
+    if cancelledBeforeStart.remove(request.requestId) != nil {
+      emit(.error(requestId: request.requestId, code: .cancelled, detail: "cancelled"))
+      return
+    }
+
     guard active == nil else {
       emit(.error(requestId: request.requestId, code: .rateLimited, detail: "concurrentRequests"))
       return
     }
+
+    cancelledBeforeStart.removeAll()
 
     let bridge = ToolCallBridge(requestId: request.requestId, maxRounds: request.maxToolRounds, emit: emit)
     let task = Task { [weak self] in
@@ -36,6 +44,7 @@ actor RequestCoordinator {
 
   func cancel(requestId: String) async {
     guard let current = active, current.requestId == requestId else {
+      cancelledBeforeStart.insert(requestId)
       return
     }
 
