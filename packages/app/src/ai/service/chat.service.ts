@@ -15,6 +15,7 @@ import { runCompletion } from '../utils/run-completion.util';
 import { AiModelDownloadService } from './ai-model-download.service';
 import { LlamaModelService } from './llama-model.service';
 
+import type { LlamaChatContext } from '../interface/llama-chat-context.type';
 import type { GenerateOptionsInterface } from '@budgie/ai';
 
 export class ChatService extends Context.Service<ChatService>()('@budgie/app/ChatService', {
@@ -48,6 +49,18 @@ export class ChatService extends Context.Service<ChatService>()('@budgie/app/Cha
                         return model.isReady && isDefined(context)
                             ? runCompletion(context, systemPrompt, userMessage, options)
                             : Effect.fail(AiInvokeError.make({ cause: AiNotReadyError.make({ subsystem: AiSubsystemNameEnum.CHAT }) }));
+                    })
+                ),
+            useContext: <Value, Failure, Requirements>(
+                use: (context: LlamaChatContext) => Effect.Effect<Value, Failure, Requirements>
+            ): Effect.Effect<Value, Failure | AiNotReadyError, Requirements> =>
+                model.contextLock.withPermit(
+                    Effect.suspend((): Effect.Effect<Value, Failure | AiNotReadyError, Requirements> => {
+                        const { context } = model;
+
+                        return model.isReady && isDefined(context)
+                            ? use(context)
+                            : AiNotReadyError.make({ subsystem: AiSubsystemNameEnum.CHAT });
                     })
                 ),
             interrupt: Effect.gen(function* () {
