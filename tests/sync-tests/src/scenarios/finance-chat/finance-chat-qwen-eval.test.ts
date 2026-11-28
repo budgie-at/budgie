@@ -5,7 +5,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
 
-import { isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FINANCE_NOW, freezeDateClock, makeLlamaServerFinanceChatModel, seedFinanceSnapshotFixture, TestLayer } from '../../harness';
 
@@ -38,7 +38,7 @@ const GOLDEN_QUESTIONS: readonly GoldenQuestionInterface[] = [
 const evalUrl = isNotEmptyString(process.env['FINANCE_CHAT_EVAL_URL']) ? process.env['FINANCE_CHAT_EVAL_URL'] : null;
 const TEST_TIMEOUT_MS = 240_000;
 
-describe.skipIf(evalUrl === null)('Qwen3 1.7B finance tool selection (llama-server)', () => {
+describe.skipIf(!isDefined(evalUrl))('Qwen3 1.7B finance tool selection (llama-server)', () => {
     freezeDateClock(FINANCE_NOW);
 
     for (const golden of GOLDEN_QUESTIONS) {
