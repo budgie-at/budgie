@@ -47,21 +47,40 @@ enum ErrorClassifier {
     return (.unknown, name)
   }
 
-  private static func caseName(of error: Error) -> String {
-    let typeName = String(describing: type(of: error))
+  static func caseName(of error: Error) -> String {
+    let errorType = type(of: error)
+    let typeName = String(describing: errorType)
     let mirror = Mirror(reflecting: error)
 
-    if mirror.displayStyle == .enum, let label = mirror.children.first?.label {
-      return label
-    }
-
-    if error is CustomStringConvertible || error is CustomDebugStringConvertible {
+    guard mirror.displayStyle == .enum else {
       return typeName
     }
 
-    let name = String(describing: error).prefix { $0 != "(" && !$0.isWhitespace }
+    if let label = mirror.children.first?.label {
+      return isIdentifier(label) ? label : typeName
+    }
 
-    return name.isEmpty ? typeName : String(name)
+    guard !hasCustomDescription(errorType) else {
+      return typeName
+    }
+
+    let name = String(describing: error)
+
+    return isIdentifier(name) ? name : typeName
+  }
+
+  private static func hasCustomDescription(_ errorType: Any.Type) -> Bool {
+    errorType is CustomStringConvertible.Type
+      || errorType is CustomDebugStringConvertible.Type
+      || errorType is TextOutputStreamable.Type
+  }
+
+  private static func isIdentifier(_ text: String) -> Bool {
+    guard let first = text.first, first.isASCII, first.isLetter || first == "_" else {
+      return false
+    }
+
+    return text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
   }
 }
 #endif
