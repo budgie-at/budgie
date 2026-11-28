@@ -5,13 +5,17 @@ import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 
 export const FINANCE_TOOL_DESCRIPTION = {
     [FinanceChatToolEnum.SPENDING_SUMMARY]:
-        'Total and breakdown of spending or income for a period. Use it for how much was spent or earned, on what, at which shop, with which account or tag.',
+        'Total and breakdown of spending or income for a period. Use it for how much was spent or earned, where the money goes, on what, at which shop, with which account or tag.',
     [FinanceChatToolEnum.COMPARE_PERIODS]: 'Compare spending between two periods and show the categories that changed the most.',
-    [FinanceChatToolEnum.FIND_TRANSACTIONS]: 'Find individual transactions by a word in their title within a period.',
-    [FinanceChatToolEnum.BUDGET_STATUS]: 'Show how a budget is doing: limit, spent, left, safe amount per day and days left.',
-    [FinanceChatToolEnum.RECURRING_CHARGES]: 'List active recurring expenses such as subscriptions and bills with their monthly total.',
+    [FinanceChatToolEnum.FIND_TRANSACTIONS]:
+        'Search payments and transactions by a shop or merchant name, such as Netflix or Starbucks. Use it to find or list the payments to one named shop and to see when one was last paid.',
+    [FinanceChatToolEnum.BUDGET_STATUS]:
+        'Show how a budget is doing: limit, spent, left, how much can be spent per day and days left. Use it for how much is left to spend, how much can be spent per day and budget progress.',
+    [FinanceChatToolEnum.RECURRING_CHARGES]:
+        'List all active subscriptions and recurring bills with their monthly total. Use it for which subscriptions or bills the user has and what they cost, not to find payments to one named shop.',
     [FinanceChatToolEnum.ACCOUNT_BALANCES]: 'Show the balance of each account and the total net worth.',
-    [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]: 'Show net worth and how many months the liquid money lasts at the current spending.'
+    [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]:
+        'Show net worth and how many months the money lasts at the current spending. Use it for how long the money will last, runway and savings.'
 } as const satisfies Record<FinanceChatToolEnum, string>;
 
 export const FINANCE_TOOL_ARGUMENT = {
