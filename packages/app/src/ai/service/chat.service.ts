@@ -25,6 +25,7 @@ export class ChatService extends Context.Service<ChatService>()('@budgie/app/Cha
                 name: AiSubsystemNameEnum.CHAT,
                 contextSize: CHAT_CONTEXT_SIZE,
                 embedding: false,
+                isKvCacheQuantized: true,
                 snapshot: chatModelSnapshotAtom
             },
             aiModelDownloadService
