@@ -8,10 +8,10 @@ import type * as Effect from 'effect/Effect';
 import type * as Stream from 'effect/Stream';
 
 export interface FinanceChatModelInterface {
-    readonly profile: Effect.Effect<FinanceChatProfileInterface>;
+    readonly profile: Effect.Effect<FinanceChatProfileInterface, never, Db>;
     readonly respond: (
         request: FinanceChatRequestInterface,
         executeTool: FinanceToolExecutor
     ) => Stream.Stream<FinanceChatModelEvent, FinanceChatModelError, Db>;
-    readonly countTokens: (text: string) => Effect.Effect<number>;
+    readonly countTokens: (text: string) => Effect.Effect<number, never, Db>;
 }

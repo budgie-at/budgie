@@ -40,6 +40,7 @@ export { ChatGuardrailError } from './finance-chat/error/chat-guardrail.error';
 export { ChatModelUnavailableError } from './finance-chat/error/chat-model-unavailable.error';
 export { ChatTimeoutError } from './finance-chat/error/chat-timeout.error';
 export { UnsupportedLanguageError } from './finance-chat/error/unsupported-language.error';
+export { FinanceToolArgumentsError } from './finance-chat/error/finance-tool-arguments.error';
 
 export { FINANCE_CHAT_CHARACTERS_PER_TOKEN, FINANCE_CHAT_MAX_TOOL_CALLS } from './finance-chat/constant/finance-chat-limit.constant';
 export {
