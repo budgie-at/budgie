@@ -1,0 +1,59 @@
+/* oxlint-disable lingui/no-unlocalized-strings -- Model-facing tool text, never shown to users */
+import { FinanceChatToolEnum } from '@budgie/ai';
+
+import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+
+export const FINANCE_TOOL_DESCRIPTION = {
+    [FinanceChatToolEnum.SPENDING_SUMMARY]:
+        'Total and breakdown of spending or income for a period. Use it for how much was spent or earned, on what, at which shop, with which account or tag.',
+    [FinanceChatToolEnum.COMPARE_PERIODS]: 'Compare spending between two periods and show the categories that changed the most.',
+    [FinanceChatToolEnum.FIND_TRANSACTIONS]: 'Find individual transactions by a word in their title within a period.',
+    [FinanceChatToolEnum.BUDGET_STATUS]: 'Show how a budget is doing: limit, spent, left, safe amount per day and days left.',
+    [FinanceChatToolEnum.RECURRING_CHARGES]: 'List active recurring expenses such as subscriptions and bills with their monthly total.',
+    [FinanceChatToolEnum.ACCOUNT_BALANCES]: 'Show the balance of each account and the total net worth.',
+    [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]: 'Show net worth and how many months the liquid money lasts at the current spending.'
+} as const satisfies Record<FinanceChatToolEnum, string>;
+
+export const FINANCE_TOOL_ARGUMENT = {
+    GROUP_BY: 'How to group the amounts. Default CATEGORY.',
+    KIND: 'EXPENSE for spending, INCOME for earnings. Default EXPENSE.',
+    SPENDING_FILTER:
+        'Optional name of one category, tag or account to narrow the result. With groupBy MERCHANT it is part of the shop name.',
+    COMPARE_FILTER: 'Optional name of one category, tag or account to compare.',
+    QUERY: 'A word from the transaction title, such as a shop name.',
+    LIMIT: 'How many transactions to return, 1 to 8. Default 5.',
+    BUDGET: 'Optional budget name. Without it the main budget is shown.'
+} as const;
+
+export const FINANCE_TOOL_NOTE = {
+    NO_MATCHING_NAME:
+        'No category, tag or account has that name. For a shop or merchant use groupBy MERCHANT, or the transaction search tool.',
+    AMBIGUOUS_NAME: 'Several items match that name. Ask the user which one they mean.',
+    NO_DATA: 'Nothing was found for this request.',
+    PREVIOUS_PERIOD_TRUNCATED: 'The current period is not over yet, so the previous period was cut at the same day of the period.',
+    MORE_MATCHES: 'More transactions match. Narrow the period or the word.',
+    NO_BUDGET: 'No budget matches. Ask the user to set up a budget in the app.',
+    NO_RECURRING: 'There are no active recurring expenses.',
+    NO_ACCOUNTS: 'There are no accounts.',
+    RUNWAY_NEEDS_HISTORY: 'There is not enough history to estimate the runway.',
+    RUNWAY_NOT_FINITE: 'Income covers spending, so the money does not run out.',
+    AVERAGED_BILLS: 'Some bills are averages of past payments.'
+} as const;
+
+export const FINANCE_TOOL_UNTITLED = {
+    [FinanceGroupByEnum.CATEGORY]: 'Uncategorized',
+    [FinanceGroupByEnum.MERCHANT]: 'Unknown merchant',
+    [FinanceGroupByEnum.ACCOUNT]: 'No account',
+    [FinanceGroupByEnum.TAG]: 'Untagged'
+} as const satisfies Record<FinanceGroupByEnum, string>;
+
+export const FINANCE_TOOL_ACCOUNT_FLAG = {
+    INACTIVE: 'inactive',
+    EXCLUDED_FROM_NET_WORTH: 'not in net worth',
+    SHARED: 'shared by another person',
+    NOT_VALUED: 'not valued in the base currency'
+} as const;
+
+export const FINANCE_TOOL_PERIOD_VERSUS = ' vs ';
+export const FINANCE_TOOL_FLAG_SEPARATOR = ', ';
+export const FINANCE_TOOL_CANDIDATE_FORMAT = { OPEN: ' (', CLOSE: ')' } as const;

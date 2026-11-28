@@ -1,0 +1,10 @@
+import type { LanguageEnum } from '@budgie/contracts';
+
+export interface FinanceToolContextInterface {
+    readonly now: Date;
+    readonly language: LanguageEnum;
+    readonly instrumentId: number;
+    readonly symbol: string;
+    readonly isRunwayCryptoIncluded: boolean;
+    readonly formatAmount: (microUnits: number, symbol?: string) => string;
+}
