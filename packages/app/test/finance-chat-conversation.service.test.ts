@@ -57,7 +57,8 @@ const settle = Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow,
 
 const testLayer = (
     ask: () => Stream.Stream<FinanceChatEvent, ChatTimeoutError | UnsupportedLanguageError | ChatModelUnavailableError>,
-    updates: unknown[] = []
+    updates: unknown[] = [],
+    updateDelay: Duration.Duration = Duration.zero
 ) =>
     Layer.effect(FinanceChatConversationService, FinanceChatConversationService.make).pipe(
         Layer.provide(
@@ -66,11 +67,15 @@ const testLayer = (
                 Layer.mock(SettingsRepository)({
                     getSettings: () => Effect.succeed(SETTINGS),
                     update: input =>
-                        Effect.sync(() => {
-                            updates.push(input);
+                        Effect.sleep(updateDelay).pipe(
+                            Effect.andThen(
+                                Effect.sync(() => {
+                                    updates.push(input);
 
-                            return SETTINGS;
-                        })
+                                    return SETTINGS;
+                                })
+                            )
+                        )
                 }),
                 Layer.mock(InstrumentRepository)({ findById: () => Effect.undefined })
             )
@@ -324,5 +329,88 @@ describe('FinanceChatConversationService', () => {
             ]);
             expect(appAtomRegistry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.IDLE);
         }).pipe(Effect.provide(testLayer(() => Stream.concat(Stream.fromIterable([TOOL]), Stream.never))))
+    );
+
+    it.effect('does not add an interrupted row when backgrounded after the answer arrived', () =>
+        Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('Quick one');
+            yield* settle;
+
+            expect(appAtomRegistry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.ANSWERING);
+
+            yield* service.markBackgrounded();
+
+            expect(messages()).toMatchObject([
+                { kind: FinanceChatMessageKindEnum.USER, text: 'Quick one' },
+                { kind: FinanceChatMessageKindEnum.ASSISTANT, text: 'You spent 120.' }
+            ]);
+            expect(messages()).toHaveLength(2);
+            expect(appAtomRegistry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.IDLE);
+        }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE]), [], Duration.seconds(10))))
+    );
+
+    it.effect('interrupts the stream and runs its finalizer on stop and on reset', () => {
+        const finalized = { count: 0 };
+        const ask = () =>
+            Stream.concat(Stream.fromIterable([TOOL]), Stream.never).pipe(
+                Stream.ensuring(
+                    Effect.sync(() => {
+                        finalized.count += 1;
+                    })
+                )
+            );
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('One');
+            yield* settle;
+            yield* service.stop();
+
+            expect(finalized.count).toBe(1);
+
+            yield* service.ask('Two');
+            yield* settle;
+            yield* service.reset();
+
+            expect(finalized.count).toBe(2);
+        }).pipe(Effect.provide(testLayer(ask)));
+    });
+
+    it.effect('ignores a question asked while an answer is running', () => {
+        const calls = { count: 0 };
+        const ask = () => {
+            calls.count += 1;
+
+            return Stream.concat(Stream.fromIterable([TOOL]), Stream.never);
+        };
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('First');
+            yield* settle;
+            yield* service.ask('Second');
+            yield* settle;
+
+            expect(calls.count).toBe(1);
+            expect(messages()).toHaveLength(1);
+        }).pipe(Effect.provide(testLayer(ask)));
+    });
+
+    it.effect('maps a defect to an unknown error row', () =>
+        Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('Boom');
+            yield* settle;
+
+            expect(messages()).toMatchObject([
+                { kind: FinanceChatMessageKindEnum.USER },
+                { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.UNKNOWN, question: 'Boom' }
+            ]);
+        }).pipe(Effect.provide(testLayer(() => Stream.die(new Error('boom')))))
     );
 });

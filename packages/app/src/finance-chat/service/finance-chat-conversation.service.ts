@@ -229,10 +229,10 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     const last = readMessages().at(-1);
 
                     yield* stopAnswer;
-                    yield* appendFailure(
-                        FinanceChatFailureEnum.INTERRUPTED,
-                        last?.kind === FinanceChatMessageKindEnum.USER ? last.text : ''
-                    );
+
+                    if (last?.kind === FinanceChatMessageKindEnum.USER) {
+                        yield* appendFailure(FinanceChatFailureEnum.INTERRUPTED, last.text);
+                    }
                 }),
                 resumeFromBackground: Effect.fn('FinanceChatConversationService.resumeFromBackground')(function* () {
                     const since = yield* Ref.getAndSet(backgroundedAt, null);
