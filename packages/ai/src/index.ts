@@ -72,5 +72,6 @@ export { FinanceChatModel } from './finance-chat/service/finance-chat-model.serv
 export { FinanceChatService } from './finance-chat/service/finance-chat.service';
 export { FinanceToolset } from './finance-chat/service/finance-toolset.service';
 
+export { estimateFinanceChatTokens } from './finance-chat/utils/estimate-finance-chat-tokens.util';
 export { makeFinanceToolDefinition } from './finance-chat/utils/make-finance-tool-definition.util';
 export { runFinanceToolCalls } from './finance-chat/utils/run-finance-tool-calls.util';

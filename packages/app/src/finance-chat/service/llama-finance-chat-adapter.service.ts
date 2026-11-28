@@ -2,7 +2,7 @@ import {
     ChatContextExceededError,
     ChatModelUnavailableError,
     ChatModelUnavailableReasonEnum,
-    FINANCE_CHAT_CHARACTERS_PER_TOKEN,
+    estimateFinanceChatTokens,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
     FinanceChatRoleEnum,
@@ -40,8 +40,6 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             [FinanceChatRoleEnum.USER]: 'user',
             [FinanceChatRoleEnum.ASSISTANT]: 'assistant'
         } as const satisfies Record<FinanceChatRoleEnum, string>;
-
-        const estimateTokens = (text: string): number => Math.ceil(text.length / FINANCE_CHAT_CHARACTERS_PER_TOKEN);
 
         const toToolDefinitions = (tools: readonly FinanceChatToolSpecInterface[]) =>
             tools.map(tool => ({
@@ -214,7 +212,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                     .useContext(context => Effect.promise(() => context.tokenize(text)))
                     .pipe(
                         Effect.map(({ tokens }) => tokens.length),
-                        Effect.catchTags({ AiNotReadyError: () => Effect.succeed(estimateTokens(text)) })
+                        Effect.catchTags({ AiNotReadyError: () => Effect.succeed(estimateFinanceChatTokens(text)) })
                     )
         };
     })
