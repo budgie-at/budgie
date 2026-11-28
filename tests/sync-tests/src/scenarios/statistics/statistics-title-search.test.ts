@@ -7,13 +7,19 @@ import {
     explainQueryPlan,
     juneAt,
     seed,
-    seedCardSpending,
     seedDirectTransfer,
     seedEuroHryvniaAccounts,
     seedStarbucksRefund,
     spend,
     TestLayer
 } from '../../harness';
+
+const seedCardSpending = (entries: readonly (readonly [title: string, day: number])[]) =>
+    seed
+        .account({ title: 'Card' })
+        .pipe(
+            Effect.tap(account => Effect.forEach(entries, ([title, day]) => spend(account.id, 10, title, juneAt(day)), { discard: true }))
+        );
 
 describe('statistics title search', () => {
     it.effect('matches a title substring regardless of ASCII case', () =>

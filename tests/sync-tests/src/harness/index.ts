@@ -254,5 +254,4 @@ export { seedEuroHryvniaAccounts } from './finance-query/seed-euro-hryvnia-accou
 export { createFinanceBudget } from './finance-query/create-finance-budget';
 export { seedFinanceSnapshotFixture } from './finance-query/seed-finance-snapshot-fixture';
 export { buildTitleSearchQuery } from './finance-query/build-title-search-query';
-export { seedCardSpending } from './finance-query/seed-card-spending';
 export { seedStarbucksRefund } from './finance-query/seed-starbucks-refund';
