@@ -17,6 +17,7 @@ export const FinanceChatToolProgressRow = ({ tool }: Props) => {
 
     return (
         <View
+            accessible
             accessibilityLiveRegion="polite"
             accessibilityLabel={label}
             className="flex-row items-center gap-x-[8px] px-5xl py-[10px]"

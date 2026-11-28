@@ -12,7 +12,7 @@ interface Props {
 export const FinanceChatSourcesLine = ({ sources }: Props) => (
     <View className="gap-y-[2px]" testID={FinanceChatSelector.Sources}>
         {sources.map(source => (
-            <FinanceChatSourceLine key={`${source.tool}-${source.resolvedPeriod}`} source={source} />
+            <FinanceChatSourceLine key={`${source.tool}-${source.resolvedPeriod}-${source.resolvedNames.join(',')}`} source={source} />
         ))}
     </View>
 );
