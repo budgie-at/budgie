@@ -29,8 +29,10 @@ export type FakeAppleScriptType = (api: FakeAppleScriptApiInterface) => Promise<
 export interface FakeAppleConfigurationInterface {
     readonly availability?: AppleAvailabilityType;
     readonly supportedLocales?: readonly string[];
-    readonly tokenCount?: number | null;
+    readonly tokenCount?: number;
+    readonly isTokenCountMissing?: boolean;
     readonly isTokenCountRejected?: boolean;
+    readonly isCancelHeld?: boolean;
     readonly script?: FakeAppleScriptType;
     readonly emitOnStart?: () => FakeAppleEventInputType | null;
 }
@@ -40,6 +42,7 @@ interface FakeAppleStateInterface {
     supportedLocales: readonly string[];
     tokenCount: number | null;
     isTokenCountRejected: boolean;
+    isCancelHeld: boolean;
     script: FakeAppleScriptType;
     emitOnStart: () => FakeAppleEventInputType | null;
     activeRequestId: string;
@@ -60,12 +63,14 @@ const createFakeAppleFoundationModelsModule = () => {
     const toolResultWaiters: ((result: FakeAppleToolResultInterface) => void)[] = [];
     const cancelWaiters: (() => void)[] = [];
     const cancelledRequestIds: string[] = [];
+    const heldCancels: (() => void)[] = [];
     const scriptFailures: unknown[] = [];
     const state: FakeAppleStateInterface = {
         availability: DEFAULT_AVAILABILITY,
         supportedLocales: ['en'],
         tokenCount: 7,
         isTokenCountRejected: false,
+        isCancelHeld: false,
         script: DEFAULT_SCRIPT,
         emitOnStart: () => null,
         activeRequestId: ''
@@ -137,7 +142,15 @@ const createFakeAppleFoundationModelsModule = () => {
                 resolve();
             });
 
-            return Promise.resolve();
+            if (!state.isCancelHeld) {
+                return Promise.resolve();
+            }
+
+            const { promise, resolve } = Promise.withResolvers<void>();
+
+            heldCancels.push(resolve);
+
+            return promise;
         },
         addListener: (_eventName, listener) => {
             listeners.add(listener);
@@ -156,11 +169,13 @@ const createFakeAppleFoundationModelsModule = () => {
         toolResultWaiters.length = 0;
         cancelWaiters.length = 0;
         cancelledRequestIds.length = 0;
+        heldCancels.length = 0;
         scriptFailures.length = 0;
         state.availability = configuration.availability ?? DEFAULT_AVAILABILITY;
         state.supportedLocales = configuration.supportedLocales ?? ['en'];
-        state.tokenCount = configuration.tokenCount === undefined ? 7 : configuration.tokenCount;
+        state.tokenCount = configuration.isTokenCountMissing === true ? null : (configuration.tokenCount ?? 7);
         state.isTokenCountRejected = configuration.isTokenCountRejected ?? false;
+        state.isCancelHeld = configuration.isCancelHeld ?? false;
         state.script = configuration.script ?? DEFAULT_SCRIPT;
         state.emitOnStart = configuration.emitOnStart ?? (() => null);
     };
@@ -169,10 +184,18 @@ const createFakeAppleFoundationModelsModule = () => {
         state.availability = availability;
     };
 
+    const releaseCancels = () => {
+        state.isCancelHeld = false;
+        heldCancels.splice(0).forEach(resolve => {
+            resolve();
+        });
+    };
+
     return {
         module,
         configure,
         setAvailability,
+        releaseCancels,
         calls: { starts, resolvedToolCalls, cancelledRequestIds, scriptFailures },
         listenerCount: () => listeners.size
     };

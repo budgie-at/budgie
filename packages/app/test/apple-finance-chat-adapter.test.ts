@@ -79,6 +79,8 @@ const runWithClock = <A, E>(effect: Effect.Effect<A, E>) =>
         return yield* Fiber.await(fiber);
     });
 
+const settleUntil = (predicate: () => boolean) => Effect.yieldNow.pipe(Effect.repeat({ until: predicate }));
+
 const RATE_LIMITED_EVENT = { type: AppleEventTypeEnum.ERROR, code: AppleErrorCodeEnum.RATE_LIMITED, detail: 'rateLimited' } as const;
 
 describe('AppleFinanceChatAdapter', () => {
@@ -107,7 +109,7 @@ describe('AppleFinanceChatAdapter', () => {
             fakeApple.configure({ tokenCount: 7 });
             expect(yield* adapter.countTokens('hello').pipe(Effect.provide(inertDbLayer))).toBe(7);
 
-            fakeApple.configure({ tokenCount: null });
+            fakeApple.configure({ isTokenCountMissing: true });
             expect(yield* adapter.countTokens('123456789').pipe(Effect.provide(inertDbLayer))).toBe(3);
 
             fakeApple.configure({ isTokenCountRejected: true });
@@ -168,7 +170,8 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             ]);
             expect(background.stream).toBe(false);
-            expect(fakeApple.calls.cancelledRequestIds).toEqual([]);
+            expect(fakeApple.calls.cancelledRequestIds).toHaveLength(2);
+            expect(fakeApple.listenerCount()).toBe(0);
         })
     );
 
@@ -202,6 +205,7 @@ describe('AppleFinanceChatAdapter', () => {
 
             expect(executed).toEqual([{ name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: '{"period":"THIS_MONTH"}' }]);
             expect(fakeApple.calls.resolvedToolCalls).toEqual([{ callId: 'call-1', result: 'total: €170.00' }]);
+            expect(fakeApple.listenerCount()).toBe(0);
             expect(Array.from(events)).toEqual([
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'Let me check' },
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
@@ -310,6 +314,7 @@ describe('AppleFinanceChatAdapter', () => {
             });
 
             expect(yield* Effect.flip(collect())).toMatchObject(expected);
+            expect(fakeApple.listenerCount()).toBe(0);
         })
     );
 
@@ -363,6 +368,7 @@ describe('AppleFinanceChatAdapter', () => {
 
             expect(error).toMatchObject({ _tag: 'FinanceToolArgumentsError', tool: FinanceChatToolEnum.SPENDING_SUMMARY });
             expect(fakeApple.calls.cancelledRequestIds).toHaveLength(1);
+            expect(fakeApple.listenerCount()).toBe(0);
         })
     );
 
@@ -411,9 +417,10 @@ describe('AppleFinanceChatAdapter', () => {
         })
     );
 
-    it.live('cancels the native request on interruption and only then lets the next request start', () =>
+    it.effect('cancels the native request on interruption and starts the next request only after the cancel finished', () =>
         Effect.gen(function* () {
             fakeApple.configure({
+                isCancelHeld: true,
                 script: async api => {
                     if (fakeApple.calls.starts.length === 1) {
                         await api.waitForCancel();
@@ -428,17 +435,19 @@ describe('AppleFinanceChatAdapter', () => {
             const respond = Stream.runCollect(adapter.respond(REQUEST, executeTool(''))).pipe(Effect.provide(inertDbLayer));
             const first = yield* respond.pipe(Effect.forkChild);
 
-            yield* Effect.sleep('30 millis');
+            yield* settleUntil(() => fakeApple.calls.starts.length === 1);
             const second = yield* respond.pipe(Effect.forkChild);
 
-            yield* Effect.sleep('30 millis');
+            yield* Fiber.interrupt(first).pipe(Effect.forkChild);
+            yield* settleUntil(() => fakeApple.calls.cancelledRequestIds.length === 1);
+            yield* Effect.yieldNow.pipe(Effect.repeat({ times: 20 }));
             expect(fakeApple.calls.starts).toHaveLength(1);
 
-            yield* Fiber.interrupt(first);
+            fakeApple.releaseCancels();
             const exit = yield* Fiber.await(second);
 
-            expect(fakeApple.calls.cancelledRequestIds).toHaveLength(1);
             expect(fakeApple.calls.starts).toHaveLength(2);
+            expect(fakeApple.calls.cancelledRequestIds).toHaveLength(2);
             expect(exit).toEqual(Exit.succeed([{ type: FinanceChatEventEnum.ANSWER_DONE, text: 'second' }]));
             expect(fakeApple.listenerCount()).toBe(0);
         })

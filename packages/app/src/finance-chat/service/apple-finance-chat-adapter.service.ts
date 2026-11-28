@@ -5,7 +5,7 @@ import {
     ChatGuardrailReasonEnum,
     ChatModelUnavailableError,
     ChatModelUnavailableReasonEnum,
-    FINANCE_CHAT_CHARACTERS_PER_TOKEN,
+    estimateFinanceChatTokens,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
     FinanceChatRoleEnum,
@@ -17,7 +17,6 @@ import { SettingsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
-import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
 import * as Ref from 'effect/Ref';
@@ -100,8 +99,6 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             ) => Effect.Effect<never, FinanceChatModelError | AppleRateLimitedError, Db>
         >;
 
-        const estimateTokens = (text: string): number => Math.ceil(text.length / FINANCE_CHAT_CHARACTERS_PER_TOKEN);
-
         const buildStartRequest = Effect.fnUntraced(function* (requestId: string, request: FinanceChatRequestInterface) {
             const tools = yield* Effect.forEach(request.tools, tool =>
                 encodeJson(tool.parameters).pipe(
@@ -137,34 +134,37 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             );
         });
 
-        const pump = (run: AppleRunInterface): Effect.Effect<void, FinanceChatModelError | AppleRateLimitedError, Db> =>
-            Effect.gen(function* () {
-                const event = yield* Queue.take(run.nativeEvents);
+        const handleNextEvent = Effect.fnUntraced(function* (run: AppleRunInterface) {
+            const event = yield* Queue.take(run.nativeEvents);
 
-                if (event.type === AppleEventTypeEnum.ERROR) {
-                    return yield* nativeFailures[event.code](event, run.contextTokens);
+            if (event.type === AppleEventTypeEnum.ERROR) {
+                return yield* nativeFailures[event.code](event, run.contextTokens);
+            }
+
+            if (event.type === AppleEventTypeEnum.DONE) {
+                if (!isNotEmptyString(event.text.trim())) {
+                    return yield* FinanceToolArgumentsError.make({ tool: null });
                 }
 
-                if (event.type === AppleEventTypeEnum.DONE) {
-                    if (!isNotEmptyString(event.text.trim())) {
-                        return yield* FinanceToolArgumentsError.make({ tool: null });
-                    }
+                yield* Queue.offer(run.output, { type: FinanceChatEventEnum.ANSWER_DONE, text: event.text });
 
-                    return yield* Queue.offer(run.output, { type: FinanceChatEventEnum.ANSWER_DONE, text: event.text });
-                }
+                return true;
+            }
 
-                if (event.type === AppleEventTypeEnum.TOOL_CALL) {
-                    yield* runToolCall(run, event);
-                } else {
-                    const text = yield* Ref.updateAndGet(run.text, current =>
-                        event.type === AppleEventTypeEnum.DELTA ? `${current}${event.text}` : event.text
-                    );
+            if (event.type === AppleEventTypeEnum.TOOL_CALL) {
+                yield* runToolCall(run, event);
+            } else {
+                const text = yield* Ref.updateAndGet(run.text, current =>
+                    event.type === AppleEventTypeEnum.DELTA ? `${current}${event.text}` : event.text
+                );
 
-                    yield* Queue.offer(run.output, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text });
-                }
+                yield* Queue.offer(run.output, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text });
+            }
 
-                return yield* pump(run);
-            });
+            return false;
+        });
+
+        const pump = (run: AppleRunInterface) => handleNextEvent(run).pipe(Effect.repeat({ until: isDone => isDone }));
 
         const startNative = (
             client: AppleFoundationModelsClientInterface,
@@ -185,13 +185,11 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
                     })
             ).pipe(
                 Effect.andThen(
-                    Effect.addFinalizer(exit =>
-                        Exit.isSuccess(exit)
-                            ? Effect.void
-                            : Effect.tryPromise({
-                                  try: () => client.cancel(startRequest.requestId),
-                                  catch: cause => NativeCallError.make({ cause })
-                              }).pipe(Effect.ignore)
+                    Effect.addFinalizer(() =>
+                        Effect.tryPromise({
+                            try: () => client.cancel(startRequest.requestId),
+                            catch: cause => NativeCallError.make({ cause })
+                        }).pipe(Effect.ignore)
                     )
                 ),
                 Effect.andThen(Effect.promise(() => client.start(startRequest)))
@@ -220,7 +218,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
 
                     yield* startNative(nativeModule, startRequest, nativeEvents);
 
-                    return yield* pump({
+                    yield* pump({
                         nativeModule,
                         output,
                         nativeEvents,
@@ -265,8 +263,8 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
                     ? Effect.tryPromise({ try: () => nativeModule.tokenCount(text), catch: cause => NativeCallError.make({ cause }) })
                     : Effect.succeed(null)
                 ).pipe(
-                    Effect.map(count => (isPositiveNumber(count) ? count : estimateTokens(text))),
-                    Effect.orElseSucceed(() => estimateTokens(text))
+                    Effect.map(count => (isPositiveNumber(count) ? count : estimateFinanceChatTokens(text))),
+                    Effect.orElseSucceed(() => estimateFinanceChatTokens(text))
                 )
         };
     })
