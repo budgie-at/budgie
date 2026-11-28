@@ -1,0 +1,99 @@
+import type { E2eFakeRoutesType } from './interface/e2e-fake-routes.type';
+
+const MILLISECONDS_PER_SECOND = 1000;
+const MILLISECONDS_PER_DAY = 86_400_000;
+const SECONDS_PER_DAY = 86_400;
+const E2E_CRYPTO_PRICE = 100;
+const E2E_CRYPTO_SWING = 0.03;
+const E2E_CRYPTO_MARKET_CAP = 1_000_000;
+const E2E_CRYPTO_VOLUME = 10_000;
+
+const urlParam = (url: string, name: string): number => Number(new RegExp(`[?&]${name}=(\\d+)`, 'u').exec(url)?.[1]);
+
+const dailyTimestamps = (fromMs: number, toMs: number): number[] => {
+    const firstDayMs = Math.floor(fromMs / MILLISECONDS_PER_DAY) * MILLISECONDS_PER_DAY;
+
+    return Array.from(
+        { length: Math.max(Math.floor((toMs - firstDayMs) / MILLISECONDS_PER_DAY) + 1, 0) },
+        (_day, index) => firstDayMs + index * MILLISECONDS_PER_DAY
+    );
+};
+
+const priceAt = (timestampMs: number): number =>
+    Math.round(E2E_CRYPTO_PRICE * (1 + E2E_CRYPTO_SWING * Math.sin(timestampMs / MILLISECONDS_PER_DAY)) * 100) / 100;
+
+const coinGeckoMarketChart = (_body: string, url: string) => {
+    const timestamps = dailyTimestamps(urlParam(url, 'from') * MILLISECONDS_PER_SECOND, urlParam(url, 'to') * MILLISECONDS_PER_SECOND);
+
+    return {
+        prices: timestamps.map(timestamp => [timestamp, priceAt(timestamp)]),
+        market_caps: timestamps.map(timestamp => [timestamp, E2E_CRYPTO_MARKET_CAP]),
+        total_volumes: timestamps.map(timestamp => [timestamp, E2E_CRYPTO_VOLUME])
+    };
+};
+
+const binanceKlines = (_body: string, url: string) =>
+    dailyTimestamps(urlParam(url, 'startTime'), urlParam(url, 'endTime')).map(timestamp => [timestamp, String(priceAt(timestamp))]);
+
+const E2E_SECURITIES = [
+    { symbol: 'BGTX', currency: 'USD', shortname: 'Budgie Example', longname: 'Budgie Example Holdings', exchDisp: 'E2E Exchange' },
+    { symbol: 'BGEU', currency: 'EUR', shortname: 'Budgie Euro', longname: 'Budgie Euro Fund', exchDisp: 'E2E Euronext' },
+    { symbol: 'BGNP', currency: 'USD', shortname: 'Budgie Unpriced', longname: 'Budgie Unpriced Trust', exchDisp: 'E2E OTC' }
+] as const;
+const E2E_UNPRICED_SECURITY = 'BGNP';
+const SEARCH_QUERY_PATTERN = /[?&]q=([^&#]*)/u;
+const E2E_SECURITY_LATEST_CLOSE = 120;
+const E2E_SECURITY_DAILY_RISE = 0.4;
+const E2E_SECURITY_SWING = 4;
+const E2E_SECURITY_SWING_FREQUENCY = 0.7;
+const E2E_SECURITY_HISTORY_DAYS = 60;
+const e2eSecurityClose = (days: number) =>
+    Math.round(
+        (E2E_SECURITY_LATEST_CLOSE - days * E2E_SECURITY_DAILY_RISE - E2E_SECURITY_SWING * Math.sin(days * E2E_SECURITY_SWING_FREQUENCY)) *
+            100
+    ) / 100;
+
+const yahooChart = (currency: string, isPriced: boolean) => () => {
+    const todayNoonSeconds = Math.floor(Date.now() / MILLISECONDS_PER_DAY) * SECONDS_PER_DAY + SECONDS_PER_DAY / 2;
+    const daysAgo = Array.from({ length: E2E_SECURITY_HISTORY_DAYS }, (_day, index) => E2E_SECURITY_HISTORY_DAYS - 1 - index);
+
+    return {
+        chart: {
+            result: [
+                {
+                    meta: { currency, ...(isPriced && { regularMarketPrice: E2E_SECURITY_LATEST_CLOSE }) },
+                    timestamp: daysAgo.map(days => todayNoonSeconds - days * SECONDS_PER_DAY),
+                    indicators: {
+                        quote: [{ close: daysAgo.map(days => (isPriced ? e2eSecurityClose(days) : null)) }]
+                    }
+                }
+            ]
+        }
+    };
+};
+
+const YAHOO_ROUTES: E2eFakeRoutesType = [
+    [
+        'GET',
+        /^\/v1\/finance\/search$/u,
+        (_body, url) => {
+            const query = decodeURIComponent((SEARCH_QUERY_PATTERN.exec(url)?.[1] ?? '').replaceAll('+', ' ')).toLowerCase();
+
+            return {
+                quotes: E2E_SECURITIES.filter(security =>
+                    [security.symbol, security.shortname, security.longname].some(value => value.toLowerCase().includes(query))
+                ).map(({ currency: _currency, ...quote }) => ({ ...quote, quoteType: 'EQUITY' }))
+            };
+        }
+    ],
+    ...E2E_SECURITIES.map(
+        ({ symbol, currency }) =>
+            ['GET', new RegExp(`^/v8/finance/chart/${symbol}$`, 'u'), yahooChart(currency, symbol !== E2E_UNPRICED_SECURITY)] as const
+    )
+];
+
+export const MARKET_ROUTES_BY_HOST: ReadonlyArray<readonly [string, E2eFakeRoutesType]> = [
+    ['query1.finance.yahoo.com', YAHOO_ROUTES],
+    ['api.coingecko.com', [['GET', /^\/api\/v3\/coins\/[^/]+\/market_chart\/range$/u, coinGeckoMarketChart]]],
+    ['data-api.binance.vision', [['GET', /^\/api\/v3\/klines$/u, binanceKlines]]]
+];
