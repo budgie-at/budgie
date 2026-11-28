@@ -180,6 +180,36 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .orderBy(desc(amountSql));
         };
 
+        const buildMerchantBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
+            const amountSql = buildRefundAwareBaseAmountSql(defaultInstrumentId);
+            const titleSql = sql<string>`COALESCE(NULLIF(${TransactionEntityTable.title}, ''), ${TransactionEntityTable.comment})`;
+            const isCommentTitleSql = sql<number>`CASE WHEN ${titleSql} = ${TransactionEntityTable.comment} THEN 1 ELSE 0 END`;
+
+            return buildBreakdownQuery(
+                db,
+                {
+                    title: titleSql.as('merchant_title'),
+                    isCommentTitle: isCommentTitleSql.as('is_comment_title'),
+                    externalSource: TransactionEntityTable.externalSource
+                },
+                amountSql
+            )
+                .where(where)
+                .groupBy(titleSql, isCommentTitleSql, TransactionEntityTable.externalSource)
+                .having(ne(amountSql, 0))
+                .orderBy(desc(amountSql));
+        };
+
+        const buildAccountBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
+            const amountSql = buildRefundAwareBaseAmountSql(defaultInstrumentId);
+
+            return buildBreakdownQuery(db, { account: { id: AccountEntityTable.id, title: AccountEntityTable.title } }, amountSql)
+                .where(where)
+                .groupBy(AccountEntityTable.id)
+                .having(ne(amountSql, 0))
+                .orderBy(desc(amountSql));
+        };
+
         const buildIncomeBreakdownWhere = (db: DB, filters: TransactionFilterInterface) =>
             and(
                 inArray(
@@ -426,6 +456,18 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         )
                     )
                 ),
+
+            getIncomeByMerchantQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => buildMerchantBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(db, filters))),
+
+            getExpenseByMerchantQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => buildMerchantBreakdownQuery(db, defaultInstrumentId, buildExpenseBreakdownWhere(filters))),
+
+            getIncomeByAccountQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => buildAccountBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(db, filters))),
+
+            getExpenseByAccountQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => buildAccountBreakdownQuery(db, defaultInstrumentId, buildExpenseBreakdownWhere(filters))),
 
             getNettedRefundsQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db => {
