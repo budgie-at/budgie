@@ -40,6 +40,7 @@ export const SettingsEntityTable = sqliteTable(
             .notNull()
             .default(FinanceChatModelEnum.QWEN_1_7B)
             .$type<FinanceChatModelEnum>(),
+        isFinanceChatModelNoticeDismissed: int('is_finance_chat_model_notice_dismissed', { mode: 'boolean' }).notNull().default(false),
         isAiWifiOnly: int('is_ai_wifi_only', { mode: 'boolean' }).notNull().default(true),
         isRunwayPillEnabled: int('is_runway_pill_enabled', { mode: 'boolean' }).notNull().default(true),
         isRunwayCryptoIncluded: int('is_runway_crypto_included', { mode: 'boolean' }).notNull().default(false),

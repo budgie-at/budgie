@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `is_finance_chat_model_notice_dismissed` integer DEFAULT false NOT NULL;

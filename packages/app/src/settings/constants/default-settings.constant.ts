@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS = {
     isAiTranslationsEnabled: false,
     isAiChatEnabled: false,
     financeChatModel: FinanceChatModelEnum.QWEN_1_7B,
+    isFinanceChatModelNoticeDismissed: false,
     isAiWifiOnly: true,
     isRunwayPillEnabled: true,
     isRunwayCryptoIncluded: false,
