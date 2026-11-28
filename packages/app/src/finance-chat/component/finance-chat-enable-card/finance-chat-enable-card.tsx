@@ -6,16 +6,14 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-si
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
-import { updateAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
+import { enableAiChatMutation } from '../../../settings/mutation/update-settings.mutation';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatEnableCard = () => {
     const { t } = useLingui();
 
     const handleEnable = () => {
-        appRuntime.runFork(
-            logAndContinue(updateAiFeatureMutation('isAiChatEnabled', true).pipe(toastOnFailure(t`Could not update AI feature`)))
-        );
+        appRuntime.runFork(logAndContinue(enableAiChatMutation.pipe(toastOnFailure(t`Could not update AI feature`))));
     };
 
     return (

@@ -1,5 +1,6 @@
 import { logAndContinue } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
+import * as Effect from 'effect/Effect';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
@@ -8,7 +9,7 @@ import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { AiFeaturesPageSelector } from '../../../app/(tabs)/settings/ai-features-page.selector';
 import { SettingSwitch } from '../../../settings/components/setting-switch/setting-switch';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { updateAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
+import { enableAiChatMutation, updateAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
 
 import type { AiFeatureToggleKey } from '../../type/ai-feature-toggle-key.type';
 import type { UserIconNameEnum } from '@budgie/contracts';
@@ -25,7 +26,11 @@ export const AiFeatureToggle = ({ settingKey, title, description, icon }: Props)
     const isFeatureEnabled = useSetting(settingKey);
 
     const handleValueChange = (next: boolean) => {
-        appRuntime.runFork(logAndContinue(updateAiFeatureMutation(settingKey, next).pipe(toastOnFailure(t`Could not update AI feature`))));
+        const mutation = Effect.suspend(() =>
+            settingKey === 'isAiChatEnabled' && next ? enableAiChatMutation : updateAiFeatureMutation(settingKey, next)
+        );
+
+        appRuntime.runFork(logAndContinue(mutation.pipe(toastOnFailure(t`Could not update AI feature`))));
     };
 
     const switchSlot = (

@@ -1,15 +1,10 @@
-import {
-    APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
-    ChatModelUnavailableError,
-    ChatModelUnavailableReasonEnum,
-    FINANCE_CHAT_CHARACTERS_PER_TOKEN
-} from '@budgie/ai';
 import { FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
 
+import { AppleFinanceChatAdapter } from './apple-finance-chat-adapter.service';
 import { LlamaFinanceChatAdapter } from './llama-finance-chat-adapter.service';
 
 import type { FinanceChatModelInterface } from '@budgie/ai';
@@ -18,14 +13,10 @@ export class FinanceChatModelRouter extends Context.Service<FinanceChatModelRout
     make: Effect.gen(function* () {
         const settingsRepository = yield* SettingsRepository;
         const llamaAdapter = yield* LlamaFinanceChatAdapter;
+        const appleAdapter = yield* AppleFinanceChatAdapter;
 
-        const appleModel: FinanceChatModelInterface = {
-            profile: Effect.succeed(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE),
-            respond: () => Stream.fromEffect(ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.PLATFORM })),
-            countTokens: text => Effect.succeed(Math.ceil(text.length / FINANCE_CHAT_CHARACTERS_PER_TOKEN))
-        };
         const models = {
-            [FinanceChatModelEnum.APPLE_FOUNDATION]: appleModel,
+            [FinanceChatModelEnum.APPLE_FOUNDATION]: appleAdapter,
             [FinanceChatModelEnum.QWEN_1_7B]: llamaAdapter
         } satisfies Record<FinanceChatModelEnum, FinanceChatModelInterface>;
         const selectedModel = Effect.suspend(() => settingsRepository.getSettings()).pipe(
@@ -42,6 +33,6 @@ export class FinanceChatModelRouter extends Context.Service<FinanceChatModelRout
     })
 }) {
     static readonly layer = Layer.effect(FinanceChatModelRouter, FinanceChatModelRouter.make).pipe(
-        Layer.provide([SettingsRepository.layer, LlamaFinanceChatAdapter.layer])
+        Layer.provide([SettingsRepository.layer, LlamaFinanceChatAdapter.layer, AppleFinanceChatAdapter.layer])
     );
 }

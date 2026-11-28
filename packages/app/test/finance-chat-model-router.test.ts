@@ -1,9 +1,4 @@
-import {
-    APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
-    ChatModelUnavailableReasonEnum,
-    FinanceChatEventEnum,
-    QWEN_1_7B_FINANCE_CHAT_PROFILE
-} from '@budgie/ai';
+import { APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, FinanceChatEventEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/ai';
 import { FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -11,6 +6,7 @@ import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
 import { vi } from 'vitest';
 
+import { AppleFinanceChatAdapter } from '../src/finance-chat/service/apple-finance-chat-adapter.service';
 import { FinanceChatModelRouter } from '../src/finance-chat/service/finance-chat-model-router.service';
 import { LlamaFinanceChatAdapter } from '../src/finance-chat/service/llama-finance-chat-adapter.service';
 import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
@@ -25,6 +21,10 @@ vi.mock('expo-constants', () => import('./fixture/expo-constants-module'));
 
 vi.mock('../src/finance-chat/service/llama-finance-chat-adapter.service', async () => ({
     LlamaFinanceChatAdapter: (await import('./fixture/mock-modules')).tagModule('LlamaAdapter')
+}));
+
+vi.mock('../src/finance-chat/service/apple-finance-chat-adapter.service', async () => ({
+    AppleFinanceChatAdapter: (await import('./fixture/mock-modules')).tagModule('AppleAdapter')
 }));
 
 const state = { model: FinanceChatModelEnum.QWEN_1_7B };
@@ -44,6 +44,11 @@ const routerLayer = Layer.effect(FinanceChatModelRouter, FinanceChatModelRouter.
             profile: Effect.succeed(QWEN_1_7B_FINANCE_CHAT_PROFILE),
             respond: () => Stream.make({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'from qwen' }),
             countTokens: () => Effect.succeed(11)
+        }),
+        Layer.mock(AppleFinanceChatAdapter)({
+            profile: Effect.succeed(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE),
+            respond: () => Stream.make({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'from apple' }),
+            countTokens: () => Effect.succeed(5)
         })
     ]),
     Layer.provideMerge(inertDbLayer)
@@ -76,15 +81,16 @@ describe('FinanceChatModelRouter', () => {
         }).pipe(Effect.provide(routerLayer))
     );
 
-    it.effect('reports the Apple model as unavailable on this platform until its adapter exists', () =>
+    it.effect('delegates to the Apple adapter while Apple Foundation Models is selected', () =>
         Effect.gen(function* () {
             state.model = FinanceChatModelEnum.APPLE_FOUNDATION;
             const router = yield* FinanceChatModelRouter;
 
-            const error = yield* router.respond(REQUEST, () => Effect.succeed('')).pipe(Stream.runCollect, Effect.flip);
-
-            expect(error).toMatchObject({ _tag: 'ChatModelUnavailableError', reason: ChatModelUnavailableReasonEnum.PLATFORM });
-            expect(yield* router.countTokens('123456789')).toBe(3);
+            expect(yield* router.profile).toEqual(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE);
+            expect(yield* router.countTokens('hello')).toBe(5);
+            expect(yield* Stream.runCollect(router.respond(REQUEST, () => Effect.succeed('')))).toEqual([
+                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'from apple' }
+            ]);
         }).pipe(Effect.provide(routerLayer))
     );
 });
