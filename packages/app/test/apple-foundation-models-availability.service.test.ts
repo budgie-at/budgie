@@ -12,6 +12,8 @@ import { AppleFoundationModelsAvailabilityService } from '../src/finance-chat/se
 
 import { fakeApple } from './fixture/fake-apple-foundation-models-module';
 
+import type { AppleAvailabilityType } from '../modules/apple-foundation-models/src/apple-availability.type';
+
 const hoisted = vi.hoisted(() => ({
     appStateHandlers: new Set<(state: string) => void>(),
     appState: {
@@ -34,6 +36,22 @@ vi.mock('expo-constants', () => ({ default: hoisted.constants }));
 vi.mock('../modules/apple-foundation-models', async () => ({
     AppleFoundationModelsModule: (await import('./fixture/fake-apple-foundation-models-module')).fakeApple.module
 }));
+
+const NOT_READY: AppleAvailabilityType = {
+    status: AppleAvailabilityStatusEnum.UNAVAILABLE,
+    reason: AppleUnavailableReasonEnum.MODEL_NOT_READY
+};
+const AVAILABLE: AppleAvailabilityType = { status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 };
+
+const collectTwoChanges = Effect.gen(function* () {
+    fakeApple.configure({ availability: NOT_READY });
+    const service = yield* AppleFoundationModelsAvailabilityService.make;
+    const fiber = yield* Stream.runCollect(Stream.take(service.changes, 2)).pipe(Effect.forkChild);
+
+    yield* TestClock.adjust('1 millis');
+
+    return { service, fiber };
+});
 
 describe('AppleFoundationModelsAvailabilityService', () => {
     beforeEach(() => {
@@ -76,46 +94,28 @@ describe('AppleFoundationModelsAvailabilityService', () => {
 
     it.effect('emits the first value, skips repeats and emits a change', () =>
         Effect.gen(function* () {
-            fakeApple.configure({
-                availability: { status: AppleAvailabilityStatusEnum.UNAVAILABLE, reason: AppleUnavailableReasonEnum.MODEL_NOT_READY }
-            });
-            const service = yield* AppleFoundationModelsAvailabilityService.make;
-            const fiber = yield* Stream.runCollect(Stream.take(service.changes, 2)).pipe(Effect.forkChild);
+            const { service, fiber } = yield* collectTwoChanges;
 
-            yield* Effect.yieldNow;
             yield* TestClock.adjust('5 seconds');
-            fakeApple.setAvailability({ status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 });
+            fakeApple.setAvailability(AVAILABLE);
             yield* TestClock.adjust('5 seconds');
 
-            expect(Array.from(yield* Fiber.join(fiber))).toEqual([
-                { status: AppleAvailabilityStatusEnum.UNAVAILABLE, reason: AppleUnavailableReasonEnum.MODEL_NOT_READY },
-                { status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 }
-            ]);
-            expect(Array.from(yield* Stream.runCollect(Stream.take(service.changes, 1)))).toEqual([
-                { status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 }
-            ]);
+            expect(Array.from(yield* Fiber.join(fiber))).toEqual([NOT_READY, AVAILABLE]);
+            expect(Array.from(yield* Stream.runCollect(Stream.take(service.changes, 1)))).toEqual([AVAILABLE]);
         })
     );
 
     it.effect('re-reads on app foreground without waiting for the poll and removes its listener when done', () =>
         Effect.gen(function* () {
-            fakeApple.configure({
-                availability: { status: AppleAvailabilityStatusEnum.UNAVAILABLE, reason: AppleUnavailableReasonEnum.MODEL_NOT_READY }
-            });
-            const service = yield* AppleFoundationModelsAvailabilityService.make;
-            const fiber = yield* Stream.runCollect(Stream.take(service.changes, 2)).pipe(Effect.forkChild);
+            const { fiber } = yield* collectTwoChanges;
 
-            yield* TestClock.adjust('1 millis');
             expect(hoisted.appStateHandlers.size).toBe(1);
-            fakeApple.setAvailability({ status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 });
+            fakeApple.setAvailability(AVAILABLE);
             hoisted.appStateHandlers.forEach(handler => {
                 handler('active');
             });
 
-            expect(Array.from(yield* Fiber.join(fiber))).toEqual([
-                { status: AppleAvailabilityStatusEnum.UNAVAILABLE, reason: AppleUnavailableReasonEnum.MODEL_NOT_READY },
-                { status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 }
-            ]);
+            expect(Array.from(yield* Fiber.join(fiber))).toEqual([NOT_READY, AVAILABLE]);
             expect(hoisted.appStateHandlers.size).toBe(0);
         })
     );
