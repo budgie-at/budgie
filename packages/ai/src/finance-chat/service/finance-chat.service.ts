@@ -10,6 +10,7 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
+import { FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatFallbackReasonEnum } from '../enum/finance-chat-fallback-reason.enum';
 import { FinanceChatRoleEnum } from '../enum/finance-chat-role.enum';
@@ -40,6 +41,9 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const definitions = yield* FinanceToolset;
 
         const noDataMessage = 'No data.';
+        const maxDecodeFailures = 1;
+        const budgetExhaustedMessage = 'Tool budget exhausted. Answer with what you have.';
+        const availableToolNames = definitions.map(definition => definition.name).join(', ');
         const emptyParameters: JsonSchema.JsonSchema = { type: 'object', properties: {}, additionalProperties: false };
         const fallbackEvent: FinanceChatEvent = {
             type: FinanceChatEventEnum.ANSWER_FALLBACK,
@@ -135,18 +139,40 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             resolvedNames: result.resolvedNames
         });
 
-        const executeTool = (sources: Ref.Ref<readonly FinanceChatSourceInterface[]>): FinanceToolExecutor =>
+        const rejectArguments = Effect.fnUntraced(function* (decodeFailures: Ref.Ref<number>, tool: Option.Option<FinanceChatToolEnum>) {
+            const failureCount = yield* Ref.updateAndGet(decodeFailures, count => count + 1);
+
+            if (failureCount > maxDecodeFailures) {
+                return yield* FinanceToolArgumentsError.make({ tool: Option.getOrNull(tool) });
+            }
+
+            return Option.match(tool, {
+                onNone: () => `Unknown tool. Use one of: ${availableToolNames}.`,
+                onSome: toolName => `Invalid arguments for ${toolName}. Call it again with arguments that match its schema.`
+            });
+        });
+
+        const executeTool = (
+            sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
+            calls: Ref.Ref<number>,
+            decodeFailures: Ref.Ref<number>
+        ): FinanceToolExecutor =>
             Effect.fnUntraced(function* (name: string, argumentsJson: string) {
+                const callNumber = yield* Ref.updateAndGet(calls, count => count + 1);
+
+                if (callNumber > FINANCE_CHAT_MAX_TOOL_CALLS) {
+                    return budgetExhaustedMessage;
+                }
+
                 const definition = Option.fromNullishOr(definitionsByName.get(name));
+                const rejection = rejectArguments(
+                    decodeFailures,
+                    Option.map(definition, found => found.name)
+                );
                 const input = decodeJson(isNotEmptyString(argumentsJson.trim()) ? argumentsJson : '{}');
 
                 if (Option.isNone(definition) || Option.isNone(input)) {
-                    return yield* FinanceToolArgumentsError.make({
-                        tool: definition.pipe(
-                            Option.map(found => found.name),
-                            Option.getOrNull
-                        )
-                    });
+                    return yield* rejection;
                 }
 
                 const outcome = yield* definition.value.run(input.value).pipe(
@@ -155,7 +181,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 );
 
                 if (Option.isNone(outcome)) {
-                    return yield* FinanceToolArgumentsError.make({ tool: definition.value.name });
+                    return yield* rejection;
                 }
 
                 yield* Ref.update(sources, current => Arr.append(current, toSource(definition.value.name, outcome.value)));
@@ -190,11 +216,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             return emitAnswer(sources, event.text);
         };
 
-        const runAttempt = (request: FinanceChatRequestInterface) =>
+        const runAttempt = (request: FinanceChatRequestInterface, calls: Ref.Ref<number>, decodeFailures: Ref.Ref<number>) =>
             Stream.unwrap(
                 Ref.make<readonly FinanceChatSourceInterface[]>([]).pipe(
                     Effect.map(sources =>
-                        model.respond(request, executeTool(sources)).pipe(
+                        model.respond(request, executeTool(sources, calls, decodeFailures)).pipe(
                             Stream.flatMap(event => toOutputEvents(event, sources)),
                             Stream.catchTag('FinanceToolArgumentsError', () => Stream.succeed(fallbackEvent))
                         )
@@ -218,7 +244,10 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             const profile = yield* model.profile;
             const turns = yield* trimHistory(input.history, profile);
 
-            return runAttempt(buildRequest(input, profile, turns));
+            const calls = yield* Ref.make(0);
+            const decodeFailures = yield* Ref.make(0);
+
+            return runAttempt(buildRequest(input, profile, turns), calls, decodeFailures);
         });
 
         const ask = (input: FinanceChatAskInterface): Stream.Stream<FinanceChatEvent, FinanceChatError, Db> =>
