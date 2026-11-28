@@ -15,7 +15,7 @@ import { EmbeddingDrainerService } from '@app/ai/service/embedding-drainer.servi
 import { TranslationDrainerService } from '@app/ai/service/translation-drainer.service';
 import { EmbeddingProgressStore } from '@app/ai/store/embedding-progress.store';
 import { TranslationProgressStore } from '@app/ai/store/translation-progress.store';
-import { Db, SettingsRepository } from '@budgie/contracts';
+import { Db, FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
@@ -53,7 +53,9 @@ const makeLifecycle = Effect.fnUntraced(function* (
     features: AiFeatureSettingsInterface = {
         isAiVoiceInputEnabled: false,
         isAiSuggestionsEnabled: false,
-        isAiTranslationsEnabled: true
+        isAiTranslationsEnabled: true,
+        isAiChatEnabled: false,
+        financeChatModel: FinanceChatModelEnum.QWEN_1_7B
     }
 ) {
     const repository = yield* SettingsRepository;
@@ -264,12 +266,24 @@ describe('AI background transitions', () => {
 
 const cases = [
     {
-        features: { isAiVoiceInputEnabled: true, isAiSuggestionsEnabled: false, isAiTranslationsEnabled: false },
+        features: {
+            isAiVoiceInputEnabled: true,
+            isAiSuggestionsEnabled: false,
+            isAiTranslationsEnabled: false,
+            isAiChatEnabled: false,
+            financeChatModel: FinanceChatModelEnum.QWEN_1_7B
+        },
         subsystems: [AiSubsystemNameEnum.CHAT, AiSubsystemNameEnum.EMBEDDING, AiSubsystemNameEnum.STT],
         startedDrainers: []
     },
     {
-        features: { isAiVoiceInputEnabled: false, isAiSuggestionsEnabled: false, isAiTranslationsEnabled: true },
+        features: {
+            isAiVoiceInputEnabled: false,
+            isAiSuggestionsEnabled: false,
+            isAiTranslationsEnabled: true,
+            isAiChatEnabled: false,
+            financeChatModel: FinanceChatModelEnum.QWEN_1_7B
+        },
         subsystems: [AiSubsystemNameEnum.CHAT],
         startedDrainers: ['translation']
     }

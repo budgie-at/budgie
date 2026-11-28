@@ -10,11 +10,11 @@ import { SettingSwitch } from '../../../settings/components/setting-switch/setti
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
 
-import type { AiFeatureSettingsInterface } from '../../interface/ai-feature-settings.interface';
+import type { AiFeatureToggleKey } from '../../type/ai-feature-toggle-key.type';
 import type { UserIconNameEnum } from '@budgie/contracts';
 
 interface Props {
-    readonly settingKey: keyof AiFeatureSettingsInterface;
+    readonly settingKey: AiFeatureToggleKey;
     readonly title: string;
     readonly description: string;
     readonly icon: UserIconNameEnum;

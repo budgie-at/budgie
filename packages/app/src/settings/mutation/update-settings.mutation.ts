@@ -1,12 +1,12 @@
 import { Db, SettingsCreateEntityInterface, SettingsRepository } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 
-import type { AiFeatureSettingsInterface } from '../../ai/interface/ai-feature-settings.interface';
+import type { AiFeatureToggleKey } from '../../ai/type/ai-feature-toggle-key.type';
 
 export const updateSettingsMutation = (input: Partial<SettingsCreateEntityInterface>) =>
     Db.transaction(Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.update(input)));
 
-export const updateAiFeatureMutation = (settingKey: keyof AiFeatureSettingsInterface, enabled: boolean) =>
+export const updateAiFeatureMutation = (settingKey: AiFeatureToggleKey, enabled: boolean) =>
     Db.transaction(
         Effect.gen(function* () {
             const repository = yield* SettingsRepository;
@@ -15,6 +15,7 @@ export const updateAiFeatureMutation = (settingKey: keyof AiFeatureSettingsInter
                 isAiVoiceInputEnabled: settings.isAiVoiceInputEnabled,
                 isAiSuggestionsEnabled: settings.isAiSuggestionsEnabled,
                 isAiTranslationsEnabled: settings.isAiTranslationsEnabled,
+                isAiChatEnabled: settings.isAiChatEnabled,
                 [settingKey]: enabled
             };
 

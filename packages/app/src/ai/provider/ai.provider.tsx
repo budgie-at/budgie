@@ -18,6 +18,8 @@ export const AiProvider = ({ children }: Props) => {
     const isAiVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
     const isAiSuggestionsEnabled = useSetting('isAiSuggestionsEnabled');
     const isAiTranslationsEnabled = useSetting('isAiTranslationsEnabled');
+    const isAiChatEnabled = useSetting('isAiChatEnabled');
+    const financeChatModel = useSetting('financeChatModel');
     const isAiWifiOnly = useSetting('isAiWifiOnly');
 
     useEffect(() => {
@@ -34,7 +36,15 @@ export const AiProvider = ({ children }: Props) => {
         appRuntime.runFork(
             Effect.flatMap(AiCoordinatorService, coordinator => coordinator.restart()).pipe(Effect.tapCause(Effect.logError))
         );
-    }, [isSplashScreenHidden, isAiEnabled, isAiVoiceInputEnabled, isAiSuggestionsEnabled, isAiTranslationsEnabled]);
+    }, [
+        isSplashScreenHidden,
+        isAiEnabled,
+        isAiVoiceInputEnabled,
+        isAiSuggestionsEnabled,
+        isAiTranslationsEnabled,
+        isAiChatEnabled,
+        financeChatModel
+    ]);
 
     useEffect(
         () => () => {

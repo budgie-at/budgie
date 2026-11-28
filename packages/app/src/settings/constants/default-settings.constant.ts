@@ -1,4 +1,4 @@
-import { LanguageEnum, SettingsEntityInterface, ThemeEnum } from '@budgie/contracts';
+import { FinanceChatModelEnum, LanguageEnum, SettingsEntityInterface, ThemeEnum } from '@budgie/contracts';
 
 export const DEFAULT_SETTINGS = {
     id: 0,
@@ -23,6 +23,8 @@ export const DEFAULT_SETTINGS = {
     isAiVoiceInputEnabled: false,
     isAiSuggestionsEnabled: false,
     isAiTranslationsEnabled: false,
+    isAiChatEnabled: false,
+    financeChatModel: FinanceChatModelEnum.QWEN_1_7B,
     isAiWifiOnly: true,
     isRunwayPillEnabled: true,
     isRunwayCryptoIncluded: false,
