@@ -1,0 +1,116 @@
+import { FinanceChatToolEnum, FinancePeriodSchema, makeFinanceToolDefinition } from '@budgie/ai';
+import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
+
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+
+import { SpendingKindEnum } from '../../finance-query/enum/spending-kind.enum';
+import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
+import { FINANCE_TOOL_MAX_ROWS } from '../constant/finance-tool-limit.constant';
+import {
+    FINANCE_TOOL_ARGUMENT,
+    FINANCE_TOOL_DESCRIPTION,
+    FINANCE_TOOL_NOTE,
+    FINANCE_TOOL_UNTITLED
+} from '../constant/finance-tool-text.constant';
+import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+import { FinanceNameResolverService } from '../service/finance-name-resolver.service';
+import { FinanceToolContextService } from '../service/finance-tool-context.service';
+import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
+
+import type { SpendingGroupInterface } from '../../finance-query/interface/spending-group.interface';
+import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
+import type { FinanceToolResultInterface } from '@budgie/ai';
+import type { Db, DbError, TransactionFilterInterface } from '@budgie/contracts';
+
+export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()('@budgie/app/SpendingSummaryTool', {
+    make: Effect.gen(function* () {
+        const spendingQueryService = yield* SpendingQueryService;
+        const toolContextService = yield* FinanceToolContextService;
+        const nameResolverService = yield* FinanceNameResolverService;
+        const argumentsSchema = Schema.Struct({
+            period: FinancePeriodSchema,
+            groupBy: Schema.optionalKey(Schema.Enum(FinanceGroupByEnum).annotate({ description: FINANCE_TOOL_ARGUMENT.GROUP_BY })),
+            kind: Schema.optionalKey(Schema.Enum(SpendingKindEnum).annotate({ description: FINANCE_TOOL_ARGUMENT.KIND })),
+            filter: Schema.optionalKey(Schema.String.annotate({ description: FINANCE_TOOL_ARGUMENT.SPENDING_FILTER }))
+        });
+
+        const loadGroups = {
+            [FinanceGroupByEnum.CATEGORY]: (kind, filters, context) =>
+                spendingQueryService.byCategory(kind, filters, context.instrumentId, context.language),
+            [FinanceGroupByEnum.MERCHANT]: (kind, filters, context) => spendingQueryService.byMerchant(kind, filters, context.instrumentId),
+            [FinanceGroupByEnum.ACCOUNT]: (kind, filters, context) => spendingQueryService.byAccount(kind, filters, context.instrumentId),
+            [FinanceGroupByEnum.TAG]: (kind, filters, context) => spendingQueryService.byTag(kind, filters, context.instrumentId)
+        } satisfies Record<
+            FinanceGroupByEnum,
+            (
+                kind: SpendingKindEnum,
+                filters: TransactionFilterInterface,
+                context: FinanceToolContextInterface
+            ) => Effect.Effect<readonly SpendingGroupInterface[], DbError, Db>
+        >;
+
+        const filterMerchants = (groups: readonly SpendingGroupInterface[], needle: string) =>
+            groups.filter(group => isDefined(group.title) && group.title.toLowerCase().includes(needle));
+
+        return makeFinanceToolDefinition(
+            FinanceChatToolEnum.SPENDING_SUMMARY,
+            FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.SPENDING_SUMMARY],
+            argumentsSchema,
+            Effect.fn('SpendingSummaryTool.run')(function* (args: typeof argumentsSchema.Type) {
+                const context = yield* toolContextService.load();
+                const period = resolveFinancePeriod(args.period, context.now);
+                const groupBy = args.groupBy ?? FinanceGroupByEnum.CATEGORY;
+                const kind = args.kind ?? SpendingKindEnum.EXPENSE;
+                const filterText = args.filter?.trim();
+                const isMerchantFilter = groupBy === FinanceGroupByEnum.MERCHANT && isDefined(filterText);
+                const outcome = yield* nameResolverService.resolveFilters(
+                    isMerchantFilter ? null : (filterText ?? null),
+                    { ...DEFAULT_TRANSACTION_FILTER, date: { from: period.from, to: period.to } },
+                    context.language
+                );
+
+                if (!outcome.isResolved) {
+                    return { ...outcome.result, resolvedPeriod: period.label };
+                }
+
+                const [groups, totals] = yield* Effect.all(
+                    [
+                        loadGroups[groupBy](kind, outcome.filters, context),
+                        spendingQueryService.totals(outcome.filters, context.instrumentId)
+                    ],
+                    { concurrency: 'unbounded' }
+                );
+                const keptGroups = isMerchantFilter ? filterMerchants(groups, filterText.toLowerCase()) : groups;
+                const keptTotal = keptGroups.reduce((sum, group) => sum + group.amount, 0);
+                const kindTotal = kind === SpendingKindEnum.EXPENSE ? totals.expense : totals.income;
+                const result: FinanceToolResultInterface = {
+                    summary: [
+                        { key: 'kind', value: kind.toLowerCase() },
+                        { key: 'total', value: context.formatAmount(isMerchantFilter ? keptTotal : kindTotal) }
+                    ],
+                    rows: [...keptGroups]
+                        .sort((first, second) => second.amount - first.amount)
+                        .slice(0, FINANCE_TOOL_MAX_ROWS)
+                        .map(group => [
+                            { key: 'name', value: group.title ?? FINANCE_TOOL_UNTITLED[groupBy] },
+                            { key: 'amount', value: context.formatAmount(group.amount) },
+                            { key: 'count', value: String(group.transactionCount) }
+                        ]),
+                    resolvedPeriod: period.label,
+                    resolvedNames: [outcome.name, isMerchantFilter ? filterText : null].filter(isDefined),
+                    note: isNotEmptyArray(keptGroups) ? null : FINANCE_TOOL_NOTE.NO_DATA
+                };
+
+                return result;
+            })
+        );
+    })
+}) {
+    static readonly layer = Layer.effect(SpendingSummaryTool, SpendingSummaryTool.make).pipe(
+        Layer.provide([SpendingQueryService.layer, FinanceToolContextService.layer, FinanceNameResolverService.layer])
+    );
+}

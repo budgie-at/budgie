@@ -255,3 +255,5 @@ export { createFinanceBudget } from './finance-query/create-finance-budget';
 export { seedFinanceSnapshotFixture } from './finance-query/seed-finance-snapshot-fixture';
 export { buildTitleSearchQuery } from './finance-query/build-title-search-query';
 export { seedStarbucksRefund } from './finance-query/seed-starbucks-refund';
+export { financeToolTestLayer } from './finance-chat/finance-tool-test-layer';
+export { toFieldRecord } from './finance-chat/to-field-record';

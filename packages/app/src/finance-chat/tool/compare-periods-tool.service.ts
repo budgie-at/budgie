@@ -1,0 +1,140 @@
+import { FinanceChatToolEnum, FinancePeriodSchema, makeFinanceToolDefinition } from '@budgie/ai';
+import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
+import { addDays } from 'date-fns/addDays';
+import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
+import { endOfDay } from 'date-fns/endOfDay';
+import { isBefore } from 'date-fns/isBefore';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
+
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+
+import { SpendingKindEnum } from '../../finance-query/enum/spending-kind.enum';
+import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
+import {
+    FINANCE_TOOL_ARGUMENT,
+    FINANCE_TOOL_DESCRIPTION,
+    FINANCE_TOOL_NOTE,
+    FINANCE_TOOL_PERIOD_VERSUS,
+    FINANCE_TOOL_UNTITLED
+} from '../constant/finance-tool-text.constant';
+import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+import { FinanceNameResolverService } from '../service/finance-name-resolver.service';
+import { FinanceToolContextService } from '../service/finance-tool-context.service';
+import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
+import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
+
+import type { SpendingGroupInterface } from '../../finance-query/interface/spending-group.interface';
+import type { FinanceMoverInterface } from '../interface/finance-mover.interface';
+import type { FinanceToolResultInterface } from '@budgie/ai';
+
+export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@budgie/app/ComparePeriodsTool', {
+    make: Effect.gen(function* () {
+        const spendingQueryService = yield* SpendingQueryService;
+        const toolContextService = yield* FinanceToolContextService;
+        const nameResolverService = yield* FinanceNameResolverService;
+        const moverLimit = 3;
+        const percentFormat = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', maximumFractionDigits: 0 });
+        const argumentsSchema = Schema.Struct({
+            period: FinancePeriodSchema,
+            previousPeriod: FinancePeriodSchema,
+            filter: Schema.optionalKey(Schema.String.annotate({ description: FINANCE_TOOL_ARGUMENT.COMPARE_FILTER }))
+        });
+
+        const buildMovers = (currentGroups: readonly SpendingGroupInterface[], previousGroups: readonly SpendingGroupInterface[]) => {
+            const moversByCategory = new Map<number | null, FinanceMoverInterface>();
+
+            for (const group of currentGroups) {
+                moversByCategory.set(group.id, { title: group.title, current: group.amount, previous: 0 });
+            }
+
+            for (const group of previousGroups) {
+                const mover = moversByCategory.get(group.id);
+
+                moversByCategory.set(group.id, {
+                    title: mover?.title ?? group.title,
+                    current: mover?.current ?? 0,
+                    previous: group.amount
+                });
+            }
+
+            return [...moversByCategory.values()]
+                .sort((first, second) => Math.abs(second.current - second.previous) - Math.abs(first.current - first.previous))
+                .slice(0, moverLimit);
+        };
+
+        return makeFinanceToolDefinition(
+            FinanceChatToolEnum.COMPARE_PERIODS,
+            FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.COMPARE_PERIODS],
+            argumentsSchema,
+            Effect.fn('ComparePeriodsTool.run')(function* (args: typeof argumentsSchema.Type) {
+                const context = yield* toolContextService.load();
+                const current = resolveFinancePeriod(args.period, context.now);
+                const previousFull = resolveFinancePeriod(args.previousPeriod, context.now);
+                const matchedEnd = endOfDay(addDays(previousFull.from, differenceInCalendarDays(current.to, current.from)));
+                const isTruncated = current.isToDate && !previousFull.isToDate && isBefore(matchedEnd, previousFull.to);
+                const previousTo = isTruncated ? matchedEnd : previousFull.to;
+                const baseFilters = { ...DEFAULT_TRANSACTION_FILTER };
+                const currentOutcome = yield* nameResolverService.resolveFilters(
+                    args.filter ?? null,
+                    { ...baseFilters, date: { from: current.from, to: current.to } },
+                    context.language
+                );
+
+                if (!currentOutcome.isResolved) {
+                    return { ...currentOutcome.result, resolvedPeriod: current.label };
+                }
+
+                const previousFilters = { ...currentOutcome.filters, date: { from: previousFull.from, to: previousTo } };
+                const hasFilter = isDefined(currentOutcome.name);
+                const [currentTotals, previousTotals, currentGroups, previousGroups] = yield* Effect.all(
+                    [
+                        spendingQueryService.totals(currentOutcome.filters, context.instrumentId),
+                        spendingQueryService.totals(previousFilters, context.instrumentId),
+                        spendingQueryService.byCategory(
+                            SpendingKindEnum.EXPENSE,
+                            currentOutcome.filters,
+                            context.instrumentId,
+                            context.language
+                        ),
+                        spendingQueryService.byCategory(SpendingKindEnum.EXPENSE, previousFilters, context.instrumentId, context.language)
+                    ],
+                    { concurrency: 'unbounded' }
+                );
+                const delta = currentTotals.expense - previousTotals.expense;
+                const percentText = isPositiveNumber(previousTotals.expense)
+                    ? `${percentFormat.format(Math.round((delta / previousTotals.expense) * 100))}%`
+                    : 'n/a';
+                const result: FinanceToolResultInterface = {
+                    summary: [
+                        { key: 'current', value: context.formatAmount(currentTotals.expense) },
+                        { key: 'previous', value: context.formatAmount(previousTotals.expense) },
+                        { key: 'change', value: context.formatAmount(delta) },
+                        { key: 'change_percent', value: percentText }
+                    ],
+                    rows: hasFilter
+                        ? []
+                        : buildMovers(currentGroups, previousGroups).map(mover => [
+                              { key: 'category', value: mover.title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY] },
+                              { key: 'current', value: context.formatAmount(mover.current) },
+                              { key: 'previous', value: context.formatAmount(mover.previous) },
+                              { key: 'change', value: context.formatAmount(mover.current - mover.previous) }
+                          ]),
+                    resolvedPeriod: [current.label, formatFinancePeriodLabel(previousFull.from, previousTo)].join(
+                        FINANCE_TOOL_PERIOD_VERSUS
+                    ),
+                    resolvedNames: [currentOutcome.name].filter(isDefined),
+                    note: isTruncated ? FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED : null
+                };
+
+                return result;
+            })
+        );
+    })
+}) {
+    static readonly layer = Layer.effect(ComparePeriodsTool, ComparePeriodsTool.make).pipe(
+        Layer.provide([SpendingQueryService.layer, FinanceToolContextService.layer, FinanceNameResolverService.layer])
+    );
+}
