@@ -138,6 +138,10 @@ import { InstallIdService } from '../../cloud-backup/service/install-id.service'
 import { cloudSyncLayer } from '../../cloud-sync/layer/cloud-sync.layer';
 import { ExchangeRateBackgroundService } from '../../exchange-rate/service/exchange-rate-background.service';
 import { DatabaseExportService } from '../../export/service/database-export.service';
+import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
+import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
+import { RecurringQueryService } from '../../finance-query/service/recurring-query.service';
+import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
 import { DatabaseImportService } from '../../import/service/database-import.service';
 import { InzhurPendingTopUpService } from '../../inzhur/service/inzhur-pending-top-up.service';
 import { InzhurStatementReminderService } from '../../inzhur/service/inzhur-statement-reminder.service';
@@ -298,6 +302,10 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     AuthService.layer,
     BudgetAlertMonitorService.layer,
     BudgetProjectionService.layer,
+    SpendingQueryService.layer,
+    BalanceQueryService.layer,
+    BudgetStatusQueryService.layer,
+    RecurringQueryService.layer,
     BudgetFundSuggestionService.layer,
     OnboardingService.layer,
     TransactionRepository.layer,
