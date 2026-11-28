@@ -8,9 +8,9 @@ import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
-import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
-import { FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
+import { FINANCE_CHAT_CHARACTERS_PER_TOKEN, FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatFallbackReasonEnum } from '../enum/finance-chat-fallback-reason.enum';
 import { FinanceChatRoleEnum } from '../enum/finance-chat-role.enum';
@@ -44,6 +44,9 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const maxDecodeFailures = 1;
         const budgetExhaustedMessage = 'Tool budget exhausted. Answer with what you have.';
         const availableToolNames = definitions.map(definition => definition.name).join(', ');
+        const sanitizedMaxLength = 60;
+        const controlTokenPattern = /<\/?(?:tool_call|tool_response|think)>|<\|[^|>]*\|>|<\/?(?:start|end)_of_turn>/giu;
+        const whitespacePattern = /\s+/gu;
         const emptyParameters: JsonSchema.JsonSchema = { type: 'object', properties: {}, additionalProperties: false };
         const fallbackEvent: FinanceChatEvent = {
             type: FinanceChatEventEnum.ANSWER_FALLBACK,
@@ -122,21 +125,45 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             return pipe(candidates, Arr.take(fittingCount), Arr.reverse);
         });
 
-        const formatResult = (result: FinanceToolResultInterface): string => {
-            const lines = [
-                ...(isDefined(result.resolvedPeriod) ? [`period: ${result.resolvedPeriod}`] : []),
-                ...result.summary.map(field => `${field.key}: ${field.value}`),
-                ...(isDefined(result.note) ? [`note: ${result.note}`] : []),
-                ...result.rows.map((row, index) => `${index + 1}. ${row.map(field => `${field.key}=${field.value}`).join('; ')}`)
-            ];
+        const stripControlTokens = (text: string): string => {
+            const stripped = text.replaceAll(controlTokenPattern, '');
 
-            return isNotEmptyArray(lines) ? lines.join('\n') : noDataMessage;
+            return stripped === text ? text : stripControlTokens(stripped);
+        };
+
+        const flatten = (text: string): string => stripControlTokens(text).replaceAll(whitespacePattern, ' ').trim();
+
+        const truncate = (text: string, limit: number): string => {
+            const characters = Array.from(text);
+
+            if (!isPositiveNumber(limit)) {
+                return '';
+            }
+
+            return characters.length > limit ? `${characters.slice(0, limit - 1).join('')}…` : text;
+        };
+
+        const sanitize = (text: string): string => truncate(flatten(text), sanitizedMaxLength);
+
+        const formatResult = (result: FinanceToolResultInterface, profile: FinanceChatProfileInterface): string => {
+            const shownRows = result.rows.slice(0, profile.toolResultMaxRows);
+            const hiddenRowCount = result.rows.length - shownRows.length;
+            const lines = [
+                ...(isDefined(result.resolvedPeriod) ? [`period: ${flatten(result.resolvedPeriod)}`] : []),
+                ...result.summary.map(field => `${field.key}: ${sanitize(field.value)}`),
+                ...(isDefined(result.note) ? [`note: ${flatten(result.note)}`] : []),
+                ...shownRows.map((row, index) => `${index + 1}. ${row.map(field => `${field.key}=${sanitize(field.value)}`).join('; ')}`),
+                ...(isPositiveNumber(hiddenRowCount) ? [`and ${hiddenRowCount} more`] : [])
+            ];
+            const text = isNotEmptyArray(lines) ? lines.join('\n') : noDataMessage;
+
+            return truncate(text, profile.toolResultTokens * FINANCE_CHAT_CHARACTERS_PER_TOKEN);
         };
 
         const toSource = (tool: FinanceChatToolEnum, result: FinanceToolResultInterface): FinanceChatSourceInterface => ({
             tool,
-            resolvedPeriod: result.resolvedPeriod,
-            resolvedNames: result.resolvedNames
+            resolvedPeriod: isDefined(result.resolvedPeriod) ? flatten(result.resolvedPeriod) : null,
+            resolvedNames: result.resolvedNames.map(sanitize)
         });
 
         const rejectArguments = Effect.fnUntraced(function* (decodeFailures: Ref.Ref<number>, tool: Option.Option<FinanceChatToolEnum>) {
@@ -155,7 +182,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const executeTool = (
             sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
             calls: Ref.Ref<number>,
-            decodeFailures: Ref.Ref<number>
+            decodeFailures: Ref.Ref<number>,
+            profile: FinanceChatProfileInterface
         ): FinanceToolExecutor =>
             Effect.fnUntraced(function* (name: string, argumentsJson: string) {
                 const callNumber = yield* Ref.updateAndGet(calls, count => count + 1);
@@ -186,7 +214,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
                 yield* Ref.update(sources, current => Arr.append(current, toSource(definition.value.name, outcome.value)));
 
-                return formatResult(outcome.value);
+                return formatResult(outcome.value, profile);
             });
 
         const emitAnswer = (sources: Ref.Ref<readonly FinanceChatSourceInterface[]>, text: string): Stream.Stream<FinanceChatEvent> =>
@@ -220,7 +248,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             Stream.unwrap(
                 Ref.make<readonly FinanceChatSourceInterface[]>([]).pipe(
                     Effect.map(sources =>
-                        model.respond(request, executeTool(sources, calls, decodeFailures)).pipe(
+                        model.respond(request, executeTool(sources, calls, decodeFailures, request.profile)).pipe(
                             Stream.flatMap(event => toOutputEvents(event, sources)),
                             Stream.catchTag('FinanceToolArgumentsError', () => Stream.succeed(fallbackEvent))
                         )
