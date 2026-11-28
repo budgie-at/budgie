@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.194.1](https://github.com/budgie-at/budgie/compare/v6.194.0...v6.194.1) (2026-11-28)
+
+### Bug Fixes
+
+* make the E2E suite pass on the simlock 0.9.0 farm ([#2296](https://github.com/budgie-at/budgie/issues/2296)) ([f10c5dc](https://github.com/budgie-at/budgie/commit/f10c5dc0f0adac5adba97676aa00a40ac0c44224))
+
+
 # [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
 
 ### Features
