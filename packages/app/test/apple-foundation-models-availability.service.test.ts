@@ -1,5 +1,5 @@
 import { LanguageEnum } from '@budgie/contracts';
-import { describe, expect, it } from '@effect/vitest';
+import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as Stream from 'effect/Stream';
@@ -13,7 +13,19 @@ import { AppleFoundationModelsAvailabilityService } from '../src/finance-chat/se
 import { fakeApple } from './fixture/fake-apple-foundation-models-module';
 
 const hoisted = vi.hoisted(() => ({
-    appState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+    appStateHandlers: new Set<(state: string) => void>(),
+    appState: {
+        currentState: 'active',
+        addEventListener: (_eventName: string, handler: (state: string) => void) => {
+            hoisted.appStateHandlers.add(handler);
+
+            return {
+                remove: () => {
+                    hoisted.appStateHandlers.delete(handler);
+                }
+            };
+        }
+    },
     constants: { expoConfig: { extra: { aiEnabled: true } } }
 }));
 
@@ -24,10 +36,14 @@ vi.mock('../modules/apple-foundation-models', async () => ({
 }));
 
 describe('AppleFoundationModelsAvailabilityService', () => {
+    beforeEach(() => {
+        hoisted.constants.expoConfig.extra.aiEnabled = true;
+        hoisted.appStateHandlers.clear();
+    });
+
     it.effect('passes the native availability through', () =>
         Effect.gen(function* () {
             fakeApple.configure({ availability: { status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 8192 } });
-            hoisted.constants.expoConfig.extra.aiEnabled = true;
             const service = yield* AppleFoundationModelsAvailabilityService.make;
 
             expect(yield* service.read).toEqual({ status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 8192 });
@@ -45,7 +61,6 @@ describe('AppleFoundationModelsAvailabilityService', () => {
                 reason: AppleUnavailableReasonEnum.PLATFORM
             });
             expect(yield* service.supportsLanguage(LanguageEnum.EN)).toBe(false);
-            hoisted.constants.expoConfig.extra.aiEnabled = true;
         })
     );
 
@@ -79,6 +94,29 @@ describe('AppleFoundationModelsAvailabilityService', () => {
             expect(Array.from(yield* Stream.runCollect(Stream.take(service.changes, 1)))).toEqual([
                 { status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 }
             ]);
+        })
+    );
+
+    it.effect('re-reads on app foreground without waiting for the poll and removes its listener when done', () =>
+        Effect.gen(function* () {
+            fakeApple.configure({
+                availability: { status: AppleAvailabilityStatusEnum.UNAVAILABLE, reason: AppleUnavailableReasonEnum.MODEL_NOT_READY }
+            });
+            const service = yield* AppleFoundationModelsAvailabilityService.make;
+            const fiber = yield* Stream.runCollect(Stream.take(service.changes, 2)).pipe(Effect.forkChild);
+
+            yield* TestClock.adjust('1 millis');
+            expect(hoisted.appStateHandlers.size).toBe(1);
+            fakeApple.setAvailability({ status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 });
+            hoisted.appStateHandlers.forEach(handler => {
+                handler('active');
+            });
+
+            expect(Array.from(yield* Fiber.join(fiber))).toEqual([
+                { status: AppleAvailabilityStatusEnum.UNAVAILABLE, reason: AppleUnavailableReasonEnum.MODEL_NOT_READY },
+                { status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 }
+            ]);
+            expect(hoisted.appStateHandlers.size).toBe(0);
         })
     );
 });
