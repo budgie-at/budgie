@@ -40,8 +40,8 @@ export const FinanceChatScreen = () => {
             <ScreenChromeThemeProvider>
                 <BottomChromeInsetProvider>
                     <ScreenChromeFrame>
-                        <FinanceChatMessageList />
                         <FinanceChatHeader />
+                        <FinanceChatMessageList />
                         <StickyFooterBand>
                             <FinanceChatFooterContent />
                         </StickyFooterBand>

@@ -19,7 +19,7 @@ export const FinanceChatHeader = () => {
     };
 
     return (
-        <ScreenChromeHeader style={style}>
+        <ScreenChromeHeader inFlow style={style}>
             <GoBackButton onPress={handleBack} />
             <Text
                 className="text-primary min-w-0 flex-1 px-md text-[17px] font-semibold"

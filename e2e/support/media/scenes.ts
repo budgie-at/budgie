@@ -181,7 +181,9 @@ async function openVoiceEntry(ctx: Ctx, modelTimeout: number): Promise<void> {
 /** The AI build's seed has Ask Budgie off: enable it, open it from the action menu, and wait for the composer, which is hidden from accessibility until the model is ready. */
 async function openFinanceChat(ctx: Ctx, modelTimeout: number): Promise<void> {
     await open(ctx, 'budgie://settings/ai-features', 'AiFeaturesPage.isAiChatEnabled', 30_000);
+    await b.scrollToCentre(ctx, 'AiFeaturesPage.isAiChatEnabled');
     await b.tapId(ctx, 'AiFeaturesPage.isAiChatEnabled');
+    await b.expectId(ctx, 'FinanceChat.Settings.ModelRow', 10_000);
     await home(ctx);
     await b.expectId(ctx, 'ActionButton', 120_000);
     await t.openActionMenu(ctx);
@@ -577,7 +579,7 @@ export const SCENES: Readonly<Record<string, Scene>> = {
         smoke: false,
         run: async ctx => {
             await openFinanceChat(ctx, 600_000);
-            await b.tapId(ctx, 'FinanceChat.Suggestion.0');
+            await b.tapId(ctx, 'FinanceChat.Suggestion.1');
             await b.expectId(ctx, 'FinanceChat.Row.Assistant', 300_000);
             await b.expectId(ctx, 'FinanceChat.Sources', 10_000);
         }
