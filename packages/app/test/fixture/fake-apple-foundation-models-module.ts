@@ -106,7 +106,6 @@ const createFakeAppleFoundationModelsModule = () => {
     };
 
     const module: AppleFoundationModelsClientInterface = {
-        isCompiledWithFoundationModels: true,
         availability: () => state.availability,
         supportsLocale: locale => state.supportedLocales.includes(locale),
         tokenCount: () =>

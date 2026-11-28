@@ -11,10 +11,6 @@ public final class AppleFoundationModelsModule: Module {
 
     Events(AppleFoundationModelsModule.eventName)
 
-    Constant("isCompiledWithFoundationModels") {
-      FoundationModelsEngine.isCompiledWithFoundationModels
-    }
-
     Function("availability") { () -> [String: Any] in
       FoundationModelsEngine.availability()
     }

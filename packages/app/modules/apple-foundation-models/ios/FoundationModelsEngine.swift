@@ -4,8 +4,6 @@ import Foundation
 import FoundationModels
 
 final class FoundationModelsEngine: Sendable {
-  static let isCompiledWithFoundationModels = true
-
   private let coordinator = RequestCoordinator()
 
   static func availability() -> [String: Any] {
@@ -70,8 +68,6 @@ final class FoundationModelsEngine: Sendable {
 }
 #else
 final class FoundationModelsEngine: Sendable {
-  static let isCompiledWithFoundationModels = false
-
   static func availability() -> [String: Any] {
     ["status": "UNAVAILABLE", "reason": "PLATFORM"]
   }

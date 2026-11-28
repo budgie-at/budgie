@@ -6,7 +6,6 @@ import type { AppleFoundationModelsNativeEventsType } from './src/apple-foundati
 import type { AppleStartRequestInterface } from './src/apple-start-request.interface';
 
 declare class AppleFoundationModelsNativeModule extends NativeModule<AppleFoundationModelsNativeEventsType> {
-    readonly isCompiledWithFoundationModels: boolean;
     availability(): AppleAvailabilityType;
     supportsLocale(bcp47: string): boolean;
     tokenCount(text: string): Promise<number | null>;

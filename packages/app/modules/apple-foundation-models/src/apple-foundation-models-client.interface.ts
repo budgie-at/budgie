@@ -4,7 +4,6 @@ import type { AppleStartRequestInterface } from './apple-start-request.interface
 import type { EventSubscription } from 'expo';
 
 export interface AppleFoundationModelsClientInterface {
-    readonly isCompiledWithFoundationModels: boolean;
     readonly availability: () => AppleAvailabilityType;
     readonly supportsLocale: (bcp47: string) => boolean;
     readonly tokenCount: (text: string) => Promise<number | null>;
