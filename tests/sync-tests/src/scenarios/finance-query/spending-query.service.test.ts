@@ -102,6 +102,7 @@ describe('SpendingQueryService', () => {
             const spendingQueryService = yield* SpendingQueryService;
             const account = yield* seed.account({ title: 'Card' });
 
+            yield* spend(account.id, 20, 'Silpo', juneAt(5));
             yield* spend(account.id, 4, '', juneAt(2), {
                 comment: 'POS 4.00 EU K1 02.06.2026 ALBERT HEIJN',
                 externalSource: ExternalSourceEnum.ENABLE_BANKING
@@ -111,7 +112,6 @@ describe('SpendingQueryService', () => {
                 externalSource: ExternalSourceEnum.ENABLE_BANKING
             });
             yield* spend(account.id, 3, 'albert heijn ', juneAt(12));
-            yield* spend(account.id, 20, 'Silpo', juneAt(5));
 
             const groups = yield* spendingQueryService.byMerchant(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID);
 

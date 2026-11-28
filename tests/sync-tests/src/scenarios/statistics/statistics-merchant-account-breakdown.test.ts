@@ -8,10 +8,10 @@ import {
     JUNE_FILTERS,
     JUNE_PERIOD,
     juneAt,
-    runRefundScenario,
     seed,
     seedDirectTransfer,
     seedEuroHryvniaAccounts,
+    seedStarbucksRefund,
     spend,
     testDb,
     TestLayer
@@ -87,12 +87,7 @@ describe('statistics merchant and account breakdowns', () => {
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
 
-            yield* runRefundScenario({
-                expenseAmount: convertToMicroUnits(100),
-                refundAmounts: [convertToMicroUnits(40)],
-                title: 'STARBUCKS',
-                expenseOperatedAt: juneAt(10)
-            });
+            yield* seedStarbucksRefund;
 
             const rows = yield* statisticsRepository.getExpenseByMerchantQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID);
 

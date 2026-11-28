@@ -23,7 +23,7 @@ import type { WidgetSnapshotInterface } from '@app/widget/interface/widget-snaps
 const WidgetTestLayer = Layer.merge(WidgetSnapshotBuilderService.layer, TestLayer);
 
 const toReadableEntry = (entry: NonNullable<WidgetSnapshotInterface['budget']>[number] | undefined) =>
-    !isDefined(entry) ? null : { date: entry.date.toLocaleDateString('en-CA'), ...entry.budget };
+    isDefined(entry) ? { date: entry.date.toLocaleDateString('en-CA'), ...entry.budget } : null;
 
 const toReadableBudget = ({ budget }: WidgetSnapshotInterface) => ({
     entryCount: budget?.length ?? 0,

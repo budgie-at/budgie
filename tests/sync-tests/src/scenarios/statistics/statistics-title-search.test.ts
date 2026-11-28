@@ -6,10 +6,11 @@ import {
     buildTitleSearchQuery,
     explainQueryPlan,
     juneAt,
-    runRefundScenario,
     seed,
+    seedCardSpending,
     seedDirectTransfer,
     seedEuroHryvniaAccounts,
+    seedStarbucksRefund,
     spend,
     TestLayer
 } from '../../harness';
@@ -18,10 +19,11 @@ describe('statistics title search', () => {
     it.effect('matches a title substring regardless of ASCII case', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
-            const account = yield* seed.account({ title: 'Card' });
 
-            yield* spend(account.id, 10, 'Silpo Market', juneAt(3));
-            yield* spend(account.id, 10, 'ATB', juneAt(4));
+            yield* seedCardSpending([
+                ['Silpo Market', 3],
+                ['ATB', 4]
+            ]);
 
             const rows = yield* statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('silpo'));
 
@@ -32,9 +34,8 @@ describe('statistics title search', () => {
     it.effect('trims the query before matching', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
-            const account = yield* seed.account({ title: 'Card' });
 
-            yield* spend(account.id, 10, 'Silpo Market', juneAt(3));
+            yield* seedCardSpending([['Silpo Market', 3]]);
 
             const rows = yield* statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('  silpo \n'));
 
@@ -45,9 +46,8 @@ describe('statistics title search', () => {
     it.effect('returns nothing for a blank query without running any SQL', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
-            const account = yield* seed.account({ title: 'Card' });
 
-            yield* spend(account.id, 10, 'Silpo Market', juneAt(3));
+            yield* seedCardSpending([['Silpo Market', 3]]);
 
             const blankSearch = statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('   '));
 
@@ -203,12 +203,7 @@ describe('statistics title search', () => {
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
 
-            yield* runRefundScenario({
-                expenseAmount: convertToMicroUnits(100),
-                refundAmounts: [convertToMicroUnits(40)],
-                title: 'STARBUCKS',
-                expenseOperatedAt: juneAt(10)
-            });
+            yield* seedStarbucksRefund;
 
             const rows = yield* statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('starbucks'));
 

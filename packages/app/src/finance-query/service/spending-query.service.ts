@@ -28,7 +28,7 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
         return {
             totals: Effect.fn('SpendingQueryService.totals')(function* (filters: TransactionFilterInterface, defaultInstrumentId: number) {
                 const [row] = yield* statisticsRepository.getTotalIncomeAndExpenseQuery(filters, defaultInstrumentId);
-                const totals: SpendingTotalsInterface = { income: row?.income ?? 0, expense: row?.expense ?? 0 };
+                const totals: SpendingTotalsInterface = { income: row.income, expense: row.expense };
 
                 return totals;
             }),
