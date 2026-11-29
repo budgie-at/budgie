@@ -1,7 +1,7 @@
 import { BudgetPeriodCloseService } from '@budgie/budget';
 import { CloudSyncService } from '@budgie/cloud-sync';
 import { SyncIdentityRepository, logAndContinue } from '@budgie/contracts';
-import { YieldTagRepairService } from '@budgie/sync';
+import { EnableBankingTitleRepairService, YieldTagRepairService } from '@budgie/sync';
 import { i18n } from '@lingui/core';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -91,6 +91,7 @@ const initializeAppServices = Effect.gen(function* () {
         [
             logAndContinue(Effect.flatMap(HistoricalMarketDataDrainerService, service => service.enqueueActiveAccounts())),
             logAndContinue(Effect.flatMap(YieldTagRepairService, service => workload.run(service.runOnce()))),
+            logAndContinue(Effect.flatMap(EnableBankingTitleRepairService, service => workload.run(service.runOnce()))),
             logAndContinue(
                 Effect.flatMap(BrokerageService, service => workload.run(service.reconcileFunding(i18n._(BROKERAGE_FUNDING_TITLE))))
             )
