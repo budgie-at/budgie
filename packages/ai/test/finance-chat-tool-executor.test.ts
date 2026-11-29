@@ -108,16 +108,13 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
         })
     );
 
-    it.effect('records sources only for calls that ran a tool', () =>
+    it.effect('records one source per distinct tool read, only for calls that ran a tool', () =>
         Effect.gen(function* () {
             const { events } = yield* runCalls([INVALID_CALL, VALID_CALL, VALID_CALL, VALID_CALL, VALID_CALL]);
 
             expect(events.at(-1)).toMatchObject({
                 type: FinanceChatEventEnum.ANSWER_DONE,
-                sources: [
-                    makeSource(FinanceChatToolEnum.SPENDING_SUMMARY, '2025-10', []),
-                    makeSource(FinanceChatToolEnum.SPENDING_SUMMARY, '2025-10', [])
-                ]
+                sources: [makeSource(FinanceChatToolEnum.SPENDING_SUMMARY, '2025-10', [])]
             });
         })
     );

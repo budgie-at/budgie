@@ -50,6 +50,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const sanitizedMaxLength = 60;
         const controlTokenPattern = /<\/?(?:tool_call|tool_response|think)>|<\|[^|>]*\|>|<\/?(?:start|end)_of_turn>/giu;
         const whitespacePattern = /\s+/gu;
+        const toolMarkupPattern = new RegExp(
+            String.raw`\s*\[(?:${definitions.map(definition => definition.name).join('|')})(?:[\s{(][^\]]*)?\]`,
+            'gu'
+        );
+        const modelControlTokenPattern = /<ctrl\d+>/gu;
         const roundTimeoutSeconds = 30;
         const questionTimeoutSeconds = 90;
         const emptyParameters: JsonSchema.JsonSchema = { type: 'object', properties: {}, additionalProperties: false };
@@ -171,6 +176,20 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             resolvedNames: result.resolvedNames.map(sanitize).filter(isNotEmptyString)
         });
 
+        const isSameSource = (left: FinanceChatSourceInterface, right: FinanceChatSourceInterface): boolean =>
+            left.tool === right.tool &&
+            left.resolvedPeriod === right.resolvedPeriod &&
+            left.resolvedNames.join('\n') === right.resolvedNames.join('\n');
+
+        const appendSource = (current: readonly FinanceChatSourceInterface[], source: FinanceChatSourceInterface) =>
+            Arr.some(current, existing => isSameSource(existing, source)) ? current : Arr.append(current, source);
+
+        const stripToolMarkup = (text: string): string =>
+            text.replaceAll(toolMarkupPattern, '').replaceAll(modelControlTokenPattern, '').trimEnd();
+
+        const hasReadData = (result: FinanceToolResultInterface): boolean =>
+            isNotEmptyArray(result.summary) || isDefined(result.resolvedPeriod) || isNotEmptyArray(result.resolvedNames);
+
         const rejectArguments = Effect.fnUntraced(function* (decodeFailures: Ref.Ref<number>, tool: Option.Option<FinanceChatToolEnum>) {
             const failureCount = yield* Ref.updateAndGet(decodeFailures, count => count + 1);
 
@@ -217,23 +236,32 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     return yield* rejection;
                 }
 
-                yield* Ref.update(sources, current => Arr.append(current, toSource(definition.value.name, outcome.value)));
+                if (hasReadData(outcome.value)) {
+                    yield* Ref.update(sources, current => appendSource(current, toSource(definition.value.name, outcome.value)));
+                }
 
                 return formatResult(outcome.value, profile);
             });
 
+        const emptyAnswerEvent: FinanceChatEvent = {
+            type: FinanceChatEventEnum.ANSWER_FALLBACK,
+            reason: FinanceChatFallbackReasonEnum.EMPTY_ANSWER
+        };
+
         const emitAnswer = (sources: Ref.Ref<readonly FinanceChatSourceInterface[]>, text: string): Stream.Stream<FinanceChatEvent> =>
-            Ref.get(sources).pipe(
-                Effect.map((current): FinanceChatEvent => ({ type: FinanceChatEventEnum.ANSWER_DONE, text, sources: current })),
-                Stream.fromEffect
-            );
+            isNotEmptyString(text.trim())
+                ? Ref.get(sources).pipe(
+                      Effect.map((current): FinanceChatEvent => ({ type: FinanceChatEventEnum.ANSWER_DONE, text, sources: current })),
+                      Stream.fromEffect
+                  )
+                : Stream.succeed(emptyAnswerEvent);
 
         const toOutputEvents = (
             event: FinanceChatModelEvent,
             sources: Ref.Ref<readonly FinanceChatSourceInterface[]>
         ): Stream.Stream<FinanceChatEvent> => {
             if (event.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
-                return Stream.succeed<FinanceChatEvent>(event);
+                return Stream.succeed<FinanceChatEvent>({ ...event, text: stripToolMarkup(event.text) });
             }
 
             if (event.type === FinanceChatEventEnum.TOOL_STARTED) {
@@ -246,7 +274,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 );
             }
 
-            return emitAnswer(sources, event.text);
+            return emitAnswer(sources, stripToolMarkup(event.text));
         };
 
         const runAttempt = (request: FinanceChatRequestInterface, calls: Ref.Ref<number>, decodeFailures: Ref.Ref<number>) =>

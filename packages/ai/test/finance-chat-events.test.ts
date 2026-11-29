@@ -3,6 +3,7 @@ import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { FinanceChatEventEnum } from '../src/finance-chat/enum/finance-chat-event.enum';
+import { FinanceChatFallbackReasonEnum } from '../src/finance-chat/enum/finance-chat-fallback-reason.enum';
 import { FinanceChatToolEnum } from '../src/finance-chat/enum/finance-chat-tool.enum';
 
 import { makeScriptedModel, makeSource, makeToolCallingRespond, runAsk, runAskFailure, VALID_CALL } from './harness/finance-chat-harness';
@@ -49,6 +50,63 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 type: FinanceChatEventEnum.ANSWER_DONE,
                 text: 'I can look up spending, budgets and balances.',
                 sources: []
+            });
+        })
+    );
+
+    it.effect('strips echoed source footers and lists a repeated tool once', () =>
+        Effect.gen(function* () {
+            const tool = makeSpendingTool(() => Effect.succeed(makeResult({ resolvedPeriod: '2025-10', resolvedNames: ['Food'] })));
+            const scripted = makeScriptedModel(
+                makeToolCallingRespond([VALID_CALL, VALID_CALL], 'You spent 300 € [SPENDING_SUMMARY period=2025-10]', [])
+            );
+
+            const events = yield* runAsk(scripted, [tool]);
+
+            expect(events.at(-1)).toEqual({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: 'You spent 300 €',
+                sources: [makeSource(FinanceChatToolEnum.SPENDING_SUMMARY, '2025-10', ['Food'])]
+            });
+        })
+    );
+
+    it.effect('strips leaked tool-call markup and control tokens from the answer', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(
+                makeToolCallingRespond([VALID_CALL], 'You spent 207 € [SPENDING_SUMMARY{filter:<ctrl46>Food<ctrl46>}]', [])
+            );
+
+            const events = yield* runAsk(scripted, [makeSpendingTool(() => Effect.succeed(makeResult()))]);
+
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent 207 €' });
+        })
+    );
+
+    it.effect('lists no source for a tool call that found nothing to read', () =>
+        Effect.gen(function* () {
+            const unresolved = makeResult({ summary: [], rows: [], resolvedPeriod: null, resolvedNames: [] });
+            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], 'No category matches that name.', []));
+
+            const events = yield* runAsk(scripted, [makeSpendingTool(() => Effect.succeed(unresolved))]);
+
+            expect(events.at(-1)).toEqual({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: 'No category matches that name.',
+                sources: []
+            });
+        })
+    );
+
+    it.effect('falls back when the answer is only a source footer', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], ' [SPENDING_SUMMARY]', []));
+
+            const events = yield* runAsk(scripted, [makeSpendingTool(() => Effect.succeed(makeResult()))]);
+
+            expect(events.at(-1)).toEqual({
+                type: FinanceChatEventEnum.ANSWER_FALLBACK,
+                reason: FinanceChatFallbackReasonEnum.EMPTY_ANSWER
             });
         })
     );
