@@ -12078,8 +12078,8 @@ msgid "Working out the time left…"
 msgstr "Restzeit wird berechnet…"
 
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
-msgid "Works on any iPhone · downloads {liteSize} GB"
-msgstr "Funktioniert auf jedem iPhone · Download {liteSize} GB"
+msgid "Works on any iPhone · {liteSize} GB more to download"
+msgstr "Funktioniert auf jedem iPhone · {liteSize} GB mehr zum Herunterladen"
 
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
 msgid "Works on every iPhone"

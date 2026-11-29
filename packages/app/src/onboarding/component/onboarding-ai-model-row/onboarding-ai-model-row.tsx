@@ -32,7 +32,7 @@ export const OnboardingAiModelRow = ({ model, isSelected, onSelect }: Props) => 
     const appleSubtitle = isLanguageSupported ? t`Built into this iPhone` : t`Doesn’t support the current language`;
     const unavailableSubtitle = isDefined(reason) ? t(FINANCE_CHAT_UNAVAILABLE_REASON[reason]) : appleSubtitle;
     const appleRowSubtitle = isAvailable ? appleSubtitle : unavailableSubtitle;
-    const subtitle = isApple ? appleRowSubtitle : t`Works on any iPhone · downloads ${liteSize} GB`;
+    const subtitle = isApple ? appleRowSubtitle : t`Works on any iPhone · ${liteSize} GB more to download`;
     const pressableProps = {
         accessibilityRole: 'radio',
         accessibilityState: { checked: isSelected, disabled: isDisabled },
