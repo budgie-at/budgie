@@ -100,14 +100,18 @@ describe('AppleChatService', () => {
         })
     );
 
-    it.effect('passes an object response schema through as JSON text', () =>
+    it.effect('passes an object response schema through as JSON text with a guided token floor', () =>
         Effect.gen(function* () {
             configureDone('{"value":1}');
             const schema = { type: 'object', properties: { value: { type: 'number' } }, required: ['value'] };
 
-            const text = yield* generate({ responseFormat: { type: 'json_schema', jsonSchema: { schema, strict: true } } });
+            const text = yield* generate({
+                maxNewTokens: 96,
+                responseFormat: { type: 'json_schema', jsonSchema: { schema, strict: true } }
+            });
 
             expect(text).toBe('{"value":1}');
+            expect(fakeApple.calls.starts[0]?.maximumResponseTokens).toBe(256);
             expect(fakeApple.calls.starts[0]?.responseJsonSchema).toBe(
                 '{"type":"object","properties":{"value":{"type":"number"}},"required":["value"]}'
             );

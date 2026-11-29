@@ -32,6 +32,7 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
         const isRateLimited = Schema.is(AppleRateLimitedError);
         const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
         const decodeWrappedItems = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Struct({ items: Schema.Unknown })));
+        const minimumGuidedResponseTokens = 256;
         const notReadyFailure = Effect.fail(AiInvokeError.make({ cause: AiNotReadyError.make({ subsystem: AiSubsystemNameEnum.CHAT }) }));
 
         const isReady: ChatInvokerInterface['isReady'] = settingsRepository.getSettings().pipe(
@@ -98,7 +99,9 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
                             prompt: userMessage,
                             tools: [],
                             maxToolRounds: 0,
-                            maximumResponseTokens: options?.maxNewTokens ?? DEFAULT_MAX_TOKENS,
+                            maximumResponseTokens: isDefined(responseJsonSchema)
+                                ? Math.max(options?.maxNewTokens ?? DEFAULT_MAX_TOKENS, minimumGuidedResponseTokens)
+                                : (options?.maxNewTokens ?? DEFAULT_MAX_TOKENS),
                             stream: false,
                             ...(isDefined(responseJsonSchema) && { responseJsonSchema }),
                             ...(isDefined(options?.temperature) && { temperature: options.temperature })
