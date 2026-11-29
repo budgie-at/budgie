@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum } from '@budgie/contracts';
 
 import { AiModelDownloadStatusEnum } from '../../ai/enum/ai-model-download-status.enum';
 import { AiSubsystemStatusEnum } from '../../ai/enum/ai-subsystem-status.enum';
@@ -26,7 +26,7 @@ export const getFinanceChatReadiness = (input: FinanceChatReadinessInputInterfac
         return FinanceChatReadinessEnum.CHAT_DISABLED;
     }
 
-    if (input.model === FinanceChatModelEnum.APPLE_FOUNDATION) {
+    if (input.model === AiLanguageModelEnum.APPLE_FOUNDATION) {
         return isFinanceChatModelUsable(input.model, input.appleAvailability)
             ? FinanceChatReadinessEnum.READY
             : FinanceChatReadinessEnum.APPLE_UNAVAILABLE;

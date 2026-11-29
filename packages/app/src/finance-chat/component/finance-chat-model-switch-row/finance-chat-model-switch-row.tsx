@@ -5,10 +5,10 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-si
 import { FINANCE_CHAT_MODEL_NAME } from '../../constant/finance-chat-text.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
-import type { FinanceChatModelEnum } from '@budgie/contracts';
+import type { AiLanguageModelEnum } from '@budgie/contracts';
 
 interface Props {
-    readonly model: FinanceChatModelEnum;
+    readonly model: AiLanguageModelEnum;
 }
 
 export const FinanceChatModelSwitchRow = ({ model }: Props) => {

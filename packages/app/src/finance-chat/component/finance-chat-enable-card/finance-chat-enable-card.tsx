@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
@@ -24,7 +24,7 @@ export const FinanceChatEnableCard = () => {
         ? t`Uses Budgie Lite, already on this iPhone.`
         : t`Uses Budgie Lite: a one-time ${remaining} GB download, best on Wi-Fi.`;
     const modelNote =
-        recommendedModel === FinanceChatModelEnum.APPLE_FOUNDATION
+        recommendedModel === AiLanguageModelEnum.APPLE_FOUNDATION
             ? t`Uses Apple Intelligence on this iPhone. Nothing to download.`
             : liteNote;
 

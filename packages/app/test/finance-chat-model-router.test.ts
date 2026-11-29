@@ -1,5 +1,5 @@
 import { APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, FinanceChatEventEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/ai';
-import { FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
+import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -27,7 +27,7 @@ vi.mock('../src/finance-chat/service/apple-finance-chat-adapter.service', async 
     AppleFinanceChatAdapter: (await import('./fixture/mock-modules')).tagModule('AppleAdapter')
 }));
 
-const state = { model: FinanceChatModelEnum.QWEN_1_7B };
+const state = { model: AiLanguageModelEnum.QWEN_1_7B };
 
 const REQUEST: FinanceChatRequestInterface = {
     instructions: 'system',
@@ -39,7 +39,7 @@ const REQUEST: FinanceChatRequestInterface = {
 
 const routerLayer = Layer.effect(FinanceChatModelRouter, FinanceChatModelRouter.make).pipe(
     Layer.provide([
-        Layer.mock(SettingsRepository)({ getSettings: () => Effect.succeed({ ...DEFAULT_SETTINGS, financeChatModel: state.model }) }),
+        Layer.mock(SettingsRepository)({ getSettings: () => Effect.succeed({ ...DEFAULT_SETTINGS, aiLanguageModel: state.model }) }),
         Layer.mock(LlamaFinanceChatAdapter)({
             profile: Effect.succeed(QWEN_1_7B_FINANCE_CHAT_PROFILE),
             respond: () => Stream.make({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'from qwen' }),
@@ -57,7 +57,7 @@ const routerLayer = Layer.effect(FinanceChatModelRouter, FinanceChatModelRouter.
 describe('FinanceChatModelRouter', () => {
     it.effect('delegates to the Qwen adapter while Qwen is selected', () =>
         Effect.gen(function* () {
-            state.model = FinanceChatModelEnum.QWEN_1_7B;
+            state.model = AiLanguageModelEnum.QWEN_1_7B;
             const router = yield* FinanceChatModelRouter;
 
             expect(yield* router.profile).toEqual(QWEN_1_7B_FINANCE_CHAT_PROFILE);
@@ -70,12 +70,12 @@ describe('FinanceChatModelRouter', () => {
 
     it.effect('reads the setting on every call so a change applies to the next question', () =>
         Effect.gen(function* () {
-            state.model = FinanceChatModelEnum.QWEN_1_7B;
+            state.model = AiLanguageModelEnum.QWEN_1_7B;
             const router = yield* FinanceChatModelRouter;
 
             expect((yield* router.profile).contextTokens).toBe(QWEN_1_7B_FINANCE_CHAT_PROFILE.contextTokens);
 
-            state.model = FinanceChatModelEnum.APPLE_FOUNDATION;
+            state.model = AiLanguageModelEnum.APPLE_FOUNDATION;
 
             expect(yield* router.profile).toEqual(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE);
         }).pipe(Effect.provide(routerLayer))
@@ -83,7 +83,7 @@ describe('FinanceChatModelRouter', () => {
 
     it.effect('delegates to the Apple adapter while Apple Foundation Models is selected', () =>
         Effect.gen(function* () {
-            state.model = FinanceChatModelEnum.APPLE_FOUNDATION;
+            state.model = AiLanguageModelEnum.APPLE_FOUNDATION;
             const router = yield* FinanceChatModelRouter;
 
             expect(yield* router.profile).toEqual(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE);

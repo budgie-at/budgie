@@ -7,7 +7,7 @@ import { isFinanceChatModelUsable } from '../utils/is-finance-chat-model-usable.
 
 export const useIsAskBudgieAvailable = (): boolean => {
     const isChatEnabled = useSetting('isAiChatEnabled');
-    const model = useSetting('financeChatModel');
+    const model = useSetting('aiLanguageModel');
     const availability = useAtomValue(financeChatAppleAvailabilityAtom);
 
     return isAiEnabled() && isChatEnabled && isFinanceChatModelUsable(model, availability);

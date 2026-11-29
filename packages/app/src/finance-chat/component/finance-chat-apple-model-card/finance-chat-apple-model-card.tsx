@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 
@@ -15,23 +15,23 @@ import { FinanceChatModelTradeOff } from '../finance-chat-model-trade-off/financ
 
 export const FinanceChatAppleModelCard = () => {
     const { t } = useLingui();
-    const selectedModel = useSetting('financeChatModel');
+    const selectedModel = useSetting('aiLanguageModel');
     const availability = useAtomValue(financeChatAppleAvailabilityAtom);
-    const isUsable = isFinanceChatModelUsable(FinanceChatModelEnum.APPLE_FOUNDATION, availability);
+    const isUsable = isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, availability);
     const unavailableLabel = isDefined(availability.reason)
         ? t(FINANCE_CHAT_UNAVAILABLE_REASON[availability.reason])
         : t`Not available in your language`;
     const disabledReason = isUsable ? null : unavailableLabel;
 
     const handleSelect = () => {
-        appRuntime.runFork(logAndContinue(updateSettingsMutation({ financeChatModel: FinanceChatModelEnum.APPLE_FOUNDATION })));
+        appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION })));
     };
 
     return (
         <FinanceChatModelCardFrame
-            model={FinanceChatModelEnum.APPLE_FOUNDATION}
-            title={t(FINANCE_CHAT_MODEL_NAME[FinanceChatModelEnum.APPLE_FOUNDATION])}
-            isSelected={selectedModel === FinanceChatModelEnum.APPLE_FOUNDATION}
+            model={AiLanguageModelEnum.APPLE_FOUNDATION}
+            title={t(FINANCE_CHAT_MODEL_NAME[AiLanguageModelEnum.APPLE_FOUNDATION])}
+            isSelected={selectedModel === AiLanguageModelEnum.APPLE_FOUNDATION}
             isDisabled={!isUsable}
             disabledReason={disabledReason}
             onPress={handleSelect}

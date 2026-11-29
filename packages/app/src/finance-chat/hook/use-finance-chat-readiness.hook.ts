@@ -10,7 +10,7 @@ import type { FinanceChatReadinessEnum } from '../enum/finance-chat-readiness.en
 
 export const useFinanceChatReadiness = (): FinanceChatReadinessEnum => {
     const isAiChatEnabled = useSetting('isAiChatEnabled');
-    const model = useSetting('financeChatModel');
+    const model = useSetting('aiLanguageModel');
     const { status: chatStatus } = useAtomValue(chatModelSnapshotAtom);
     const { status: downloadStatus } = useAtomValue(aiModelDownloadSummaryAtom);
     const appleAvailability = useAtomValue(financeChatAppleAvailabilityAtom);

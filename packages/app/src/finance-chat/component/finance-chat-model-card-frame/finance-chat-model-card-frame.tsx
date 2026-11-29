@@ -10,11 +10,11 @@ import { cn } from '../../../@generic/utils/cn.util';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatRecommendedBadge } from '../finance-chat-recommended-badge/finance-chat-recommended-badge';
 
-import type { FinanceChatModelEnum } from '@budgie/contracts';
+import type { AiLanguageModelEnum } from '@budgie/contracts';
 import type { ReactNode } from 'react';
 
 interface Props {
-    readonly model: FinanceChatModelEnum;
+    readonly model: AiLanguageModelEnum;
     readonly title: string;
     readonly isSelected: boolean;
     readonly isDisabled: boolean;

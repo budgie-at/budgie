@@ -9,7 +9,7 @@ import {
     FinanceChatToolEnum,
     UnsupportedLanguageError
 } from '@budgie/ai';
-import { FinanceChatModelEnum, InstrumentRepository, SettingsRepository } from '@budgie/contracts';
+import { AiLanguageModelEnum, InstrumentRepository, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
@@ -244,13 +244,13 @@ describe('FinanceChatConversationService', () => {
 
             expect(messages()).toMatchObject([
                 { kind: FinanceChatMessageKindEnum.USER },
-                { kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE, question: 'Ile wydałem?', model: FinanceChatModelEnum.QWEN_1_7B }
+                { kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE, question: 'Ile wydałem?', model: AiLanguageModelEnum.QWEN_1_7B }
             ]);
 
-            yield* service.switchModelAndRetry(FinanceChatModelEnum.QWEN_1_7B);
+            yield* service.switchModelAndRetry(AiLanguageModelEnum.QWEN_1_7B);
             yield* settle;
 
-            expect(updates).toContainEqual({ financeChatModel: FinanceChatModelEnum.QWEN_1_7B });
+            expect(updates).toContainEqual({ aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B });
             expect(messages()).toMatchObject([{ kind: FinanceChatMessageKindEnum.USER }, { kind: FinanceChatMessageKindEnum.ASSISTANT }]);
         }).pipe(Effect.provide(testLayer(ask, updates)));
     });
@@ -442,7 +442,7 @@ describe('FinanceChatConversationService', () => {
             yield* settle;
             yield* service.ask('Second');
             yield* settle;
-            yield* service.switchModelAndRetry(FinanceChatModelEnum.APPLE_FOUNDATION);
+            yield* service.switchModelAndRetry(AiLanguageModelEnum.APPLE_FOUNDATION);
             yield* settle;
 
             expect(messages().map(message => message.kind)).toEqual([
@@ -452,7 +452,7 @@ describe('FinanceChatConversationService', () => {
                 FinanceChatMessageKindEnum.MODEL_SWITCH,
                 FinanceChatMessageKindEnum.ASSISTANT
             ]);
-            expect(messages()[3]).toMatchObject({ model: FinanceChatModelEnum.APPLE_FOUNDATION });
+            expect(messages()[3]).toMatchObject({ model: AiLanguageModelEnum.APPLE_FOUNDATION });
         }).pipe(Effect.provide(testLayer(answerTimeoutThenAnswer())))
     );
 });

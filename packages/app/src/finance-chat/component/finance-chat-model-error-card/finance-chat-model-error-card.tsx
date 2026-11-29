@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
@@ -13,9 +13,9 @@ import { FinanceChatSwitchModelButton } from '../finance-chat-switch-model-butto
 
 export const FinanceChatModelErrorCard = () => {
     const { t } = useLingui();
-    const model = useSetting('financeChatModel');
+    const model = useSetting('aiLanguageModel');
     const otherModel =
-        model === FinanceChatModelEnum.APPLE_FOUNDATION ? FinanceChatModelEnum.QWEN_1_7B : FinanceChatModelEnum.APPLE_FOUNDATION;
+        model === AiLanguageModelEnum.APPLE_FOUNDATION ? AiLanguageModelEnum.QWEN_1_7B : AiLanguageModelEnum.APPLE_FOUNDATION;
     const otherModelName = t(FINANCE_CHAT_MODEL_NAME[otherModel]);
     const availability = useAtomValue(financeChatAppleAvailabilityAtom);
     const message = isFinanceChatModelUsable(otherModel, availability)

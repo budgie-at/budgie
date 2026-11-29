@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
@@ -13,13 +13,13 @@ import { FinanceChatSwitchModelButton } from '../finance-chat-switch-model-butto
 
 interface Props {
     readonly id: string;
-    readonly model: FinanceChatModelEnum;
+    readonly model: AiLanguageModelEnum;
 }
 
 export const FinanceChatUnsupportedLanguageRow = ({ id, model }: Props) => {
     const { t } = useLingui();
     const isLatest = useIsLatestFinanceChatMessage(id);
-    const hasFailedOnLite = model === FinanceChatModelEnum.QWEN_1_7B;
+    const hasFailedOnLite = model === AiLanguageModelEnum.QWEN_1_7B;
     const message = hasFailedOnLite ? FINANCE_CHAT_LITE_LANGUAGE_MESSAGE : FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE;
 
     const handleRetry = () => {
@@ -43,7 +43,7 @@ export const FinanceChatUnsupportedLanguageRow = ({ id, model }: Props) => {
                         />
                     ) : (
                         <FinanceChatSwitchModelButton
-                            model={FinanceChatModelEnum.QWEN_1_7B}
+                            model={AiLanguageModelEnum.QWEN_1_7B}
                             label={t`Switch to Budgie Lite`}
                             variant="cta"
                             testID={FinanceChatSelector.SwitchToLiteButton}

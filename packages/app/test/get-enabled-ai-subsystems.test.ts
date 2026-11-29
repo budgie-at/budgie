@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum } from '@budgie/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
@@ -11,13 +11,13 @@ const ALL_OFF: AiFeatureSettingsInterface = {
     isAiSuggestionsEnabled: false,
     isAiTranslationsEnabled: false,
     isAiChatEnabled: false,
-    financeChatModel: FinanceChatModelEnum.QWEN_1_7B
+    aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B
 };
 
 describe('getEnabledAiSubsystems', () => {
     it('enables nothing while chat is off, whichever model is chosen', () => {
         expect(getEnabledAiSubsystems(ALL_OFF)).toEqual(new Set());
-        expect(getEnabledAiSubsystems({ ...ALL_OFF, financeChatModel: FinanceChatModelEnum.APPLE_FOUNDATION })).toEqual(new Set());
+        expect(getEnabledAiSubsystems({ ...ALL_OFF, aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION })).toEqual(new Set());
     });
 
     it('requires the chat model for chat with Qwen and nothing else', () => {
@@ -26,7 +26,7 @@ describe('getEnabledAiSubsystems', () => {
 
     it('requires no download for chat with Apple Foundation Models', () => {
         expect(
-            getEnabledAiSubsystems({ ...ALL_OFF, isAiChatEnabled: true, financeChatModel: FinanceChatModelEnum.APPLE_FOUNDATION })
+            getEnabledAiSubsystems({ ...ALL_OFF, isAiChatEnabled: true, aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION })
         ).toEqual(new Set());
     });
 

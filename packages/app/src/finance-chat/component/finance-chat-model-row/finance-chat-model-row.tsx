@@ -11,7 +11,7 @@ import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatModelRow = () => {
     const { t } = useLingui();
-    const model = useSetting('financeChatModel');
+    const model = useSetting('aiLanguageModel');
 
     const handlePress = () => {
         router.push('/finance-chat-model');

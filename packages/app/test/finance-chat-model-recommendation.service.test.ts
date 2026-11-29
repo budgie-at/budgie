@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, LanguageEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum, LanguageEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -38,19 +38,19 @@ const CASES = [
         availability: AVAILABLE,
         language: LanguageEnum.EN,
         supportedLanguages: [LanguageEnum.EN, LanguageEnum.DE],
-        expected: FinanceChatModelEnum.APPLE_FOUNDATION
+        expected: AiLanguageModelEnum.APPLE_FOUNDATION
     },
     {
         availability: AVAILABLE,
         language: LanguageEnum.UK,
         supportedLanguages: [LanguageEnum.EN, LanguageEnum.DE],
-        expected: FinanceChatModelEnum.QWEN_1_7B
+        expected: AiLanguageModelEnum.QWEN_1_7B
     },
     {
         availability: NOT_ENABLED,
         language: LanguageEnum.EN,
         supportedLanguages: [LanguageEnum.EN],
-        expected: FinanceChatModelEnum.QWEN_1_7B
+        expected: AiLanguageModelEnum.QWEN_1_7B
     }
 ];
 

@@ -1,5 +1,5 @@
 import { ChatModelUnavailableReasonEnum, FinanceChatToolEnum } from '@budgie/ai';
-import { FinanceChatModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum } from '@budgie/contracts';
 import { msg } from '@lingui/core/macro';
 
 import { FinanceChatChoiceReasonEnum } from '../enum/finance-chat-choice-reason.enum';
@@ -44,9 +44,9 @@ export const FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE: MessageDescriptor = msg`
 
 export const FINANCE_CHAT_LITE_LANGUAGE_MESSAGE: MessageDescriptor = msg`Budgie Lite couldn’t answer in this language. Try asking another way.`;
 
-export const FINANCE_CHAT_MODEL_NAME: Record<FinanceChatModelEnum, MessageDescriptor> = {
-    [FinanceChatModelEnum.APPLE_FOUNDATION]: msg`Apple Intelligence`,
-    [FinanceChatModelEnum.QWEN_1_7B]: msg`Budgie Lite`
+export const FINANCE_CHAT_MODEL_NAME: Record<AiLanguageModelEnum, MessageDescriptor> = {
+    [AiLanguageModelEnum.APPLE_FOUNDATION]: msg`Apple Intelligence`,
+    [AiLanguageModelEnum.QWEN_1_7B]: msg`Budgie Lite`
 };
 
 export const FINANCE_CHAT_CHOICE_REASON: Record<FinanceChatChoiceReasonEnum, MessageDescriptor> = {

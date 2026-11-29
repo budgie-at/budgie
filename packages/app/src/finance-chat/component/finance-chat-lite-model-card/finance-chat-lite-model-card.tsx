@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 
@@ -14,21 +14,21 @@ import { FinanceChatModelTradeOff } from '../finance-chat-model-trade-off/financ
 
 export const FinanceChatLiteModelCard = () => {
     const { t } = useLingui();
-    const selectedModel = useSetting('financeChatModel');
+    const selectedModel = useSetting('aiLanguageModel');
     const { models } = useAtomValue(aiModelDownloadSnapshotAtom);
     const { remaining } = useAiModelDownloadAmounts();
     const isDownloaded = models[AiSubsystemNameEnum.CHAT].isComplete;
     const downloadNote = isDownloaded ? t`Already downloaded` : t`One-time ${remaining} GB download`;
 
     const handleSelect = () => {
-        appRuntime.runFork(logAndContinue(updateSettingsMutation({ financeChatModel: FinanceChatModelEnum.QWEN_1_7B })));
+        appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B })));
     };
 
     return (
         <FinanceChatModelCardFrame
-            model={FinanceChatModelEnum.QWEN_1_7B}
-            title={t(FINANCE_CHAT_MODEL_NAME[FinanceChatModelEnum.QWEN_1_7B])}
-            isSelected={selectedModel === FinanceChatModelEnum.QWEN_1_7B}
+            model={AiLanguageModelEnum.QWEN_1_7B}
+            title={t(FINANCE_CHAT_MODEL_NAME[AiLanguageModelEnum.QWEN_1_7B])}
+            isSelected={selectedModel === AiLanguageModelEnum.QWEN_1_7B}
             isDisabled={false}
             disabledReason={null}
             onPress={handleSelect}

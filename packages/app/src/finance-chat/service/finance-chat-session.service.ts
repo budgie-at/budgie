@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
+import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -23,7 +23,7 @@ export class FinanceChatSessionService extends Context.Service<FinanceChatSessio
                     () => SubscriptionRef.update(workload.foregroundCount, count => count - 1)
                 );
 
-                if (settings.financeChatModel !== FinanceChatModelEnum.QWEN_1_7B) {
+                if (settings.aiLanguageModel !== AiLanguageModelEnum.QWEN_1_7B) {
                     return true;
                 }
 

@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 
@@ -14,10 +14,10 @@ export const FinanceChatUseAppleButton = () => {
     const availability = useAtomValue(financeChatAppleAvailabilityAtom);
 
     const handlePress = () => {
-        appRuntime.runFork(logAndContinue(updateSettingsMutation({ financeChatModel: FinanceChatModelEnum.APPLE_FOUNDATION })));
+        appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION })));
     };
 
-    if (!isFinanceChatModelUsable(FinanceChatModelEnum.APPLE_FOUNDATION, availability)) {
+    if (!isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, availability)) {
         return null;
     }
 

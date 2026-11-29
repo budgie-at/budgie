@@ -15,7 +15,7 @@ import { EmbeddingDrainerService } from '@app/ai/service/embedding-drainer.servi
 import { TranslationDrainerService } from '@app/ai/service/translation-drainer.service';
 import { EmbeddingProgressStore } from '@app/ai/store/embedding-progress.store';
 import { TranslationProgressStore } from '@app/ai/store/translation-progress.store';
-import { Db, FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
+import { Db, AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
@@ -55,7 +55,7 @@ const makeLifecycle = Effect.fnUntraced(function* (
         isAiSuggestionsEnabled: false,
         isAiTranslationsEnabled: true,
         isAiChatEnabled: false,
-        financeChatModel: FinanceChatModelEnum.QWEN_1_7B
+        aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B
     }
 ) {
     const repository = yield* SettingsRepository;
@@ -271,7 +271,7 @@ const cases = [
             isAiSuggestionsEnabled: false,
             isAiTranslationsEnabled: false,
             isAiChatEnabled: false,
-            financeChatModel: FinanceChatModelEnum.QWEN_1_7B
+            aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B
         },
         subsystems: [AiSubsystemNameEnum.CHAT, AiSubsystemNameEnum.EMBEDDING, AiSubsystemNameEnum.STT],
         startedDrainers: []
@@ -282,7 +282,7 @@ const cases = [
             isAiSuggestionsEnabled: false,
             isAiTranslationsEnabled: true,
             isAiChatEnabled: false,
-            financeChatModel: FinanceChatModelEnum.QWEN_1_7B
+            aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B
         },
         subsystems: [AiSubsystemNameEnum.CHAT],
         startedDrainers: ['translation']

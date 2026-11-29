@@ -3646,7 +3646,7 @@
       "autoincrement": false,
       "default": "'QWEN_1_7B'",
       "generated": null,
-      "name": "finance_chat_model",
+      "name": "ai_language_model",
       "entityType": "columns",
       "table": "settings"
     },

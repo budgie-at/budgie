@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum } from '@budgie/contracts';
 
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
 
@@ -9,5 +9,5 @@ export const getEnabledAiSubsystems = (settings: AiFeatureSettingsInterface): Re
         ...(settings.isAiVoiceInputEnabled ? Object.values(AiSubsystemNameEnum) : []),
         ...(settings.isAiSuggestionsEnabled ? [AiSubsystemNameEnum.EMBEDDING] : []),
         ...(settings.isAiTranslationsEnabled ? [AiSubsystemNameEnum.CHAT] : []),
-        ...(settings.isAiChatEnabled && settings.financeChatModel === FinanceChatModelEnum.QWEN_1_7B ? [AiSubsystemNameEnum.CHAT] : [])
+        ...(settings.isAiChatEnabled && settings.aiLanguageModel === AiLanguageModelEnum.QWEN_1_7B ? [AiSubsystemNameEnum.CHAT] : [])
     ]);

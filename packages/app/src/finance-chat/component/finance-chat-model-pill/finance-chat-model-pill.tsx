@@ -18,7 +18,7 @@ import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatModelPill = () => {
     const { t } = useLingui();
-    const model = useSetting('financeChatModel');
+    const model = useSetting('aiLanguageModel');
     const isChatDisabled = useFinanceChatReadiness() === FinanceChatReadinessEnum.CHAT_DISABLED;
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const modelName = t(FINANCE_CHAT_MODEL_NAME[model]);

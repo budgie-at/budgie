@@ -1,5 +1,5 @@
 import { ChatModelUnavailableReasonEnum } from '@budgie/ai';
-import { FinanceChatModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum } from '@budgie/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { AiModelDownloadStatusEnum } from '../src/ai/enum/ai-model-download-status.enum';
@@ -23,7 +23,7 @@ const LANGUAGE_UNSUPPORTED: FinanceChatAppleAvailabilityInterface = { isAvailabl
 
 const READY_QWEN: FinanceChatReadinessInputInterface = {
     isAiChatEnabled: true,
-    model: FinanceChatModelEnum.QWEN_1_7B,
+    model: AiLanguageModelEnum.QWEN_1_7B,
     chatStatus: AiSubsystemStatusEnum.READY,
     downloadStatus: AiModelDownloadStatusEnum.READY,
     appleAvailability: UNAVAILABLE
@@ -34,7 +34,7 @@ describe('getFinanceChatReadiness', () => {
         ['chat is off', { ...READY_QWEN, isAiChatEnabled: false }, FinanceChatReadinessEnum.CHAT_DISABLED],
         [
             'chat is off with Apple selected',
-            { ...READY_QWEN, isAiChatEnabled: false, model: FinanceChatModelEnum.APPLE_FOUNDATION, appleAvailability: AVAILABLE },
+            { ...READY_QWEN, isAiChatEnabled: false, model: AiLanguageModelEnum.APPLE_FOUNDATION, appleAvailability: AVAILABLE },
             FinanceChatReadinessEnum.CHAT_DISABLED
         ],
         ['Qwen is loaded', READY_QWEN, FinanceChatReadinessEnum.READY],
@@ -66,17 +66,17 @@ describe('getFinanceChatReadiness', () => {
         ],
         [
             'Apple is available',
-            { ...READY_QWEN, model: FinanceChatModelEnum.APPLE_FOUNDATION, appleAvailability: AVAILABLE },
+            { ...READY_QWEN, model: AiLanguageModelEnum.APPLE_FOUNDATION, appleAvailability: AVAILABLE },
             FinanceChatReadinessEnum.READY
         ],
         [
             'Apple is unavailable',
-            { ...READY_QWEN, model: FinanceChatModelEnum.APPLE_FOUNDATION },
+            { ...READY_QWEN, model: AiLanguageModelEnum.APPLE_FOUNDATION },
             FinanceChatReadinessEnum.APPLE_UNAVAILABLE
         ],
         [
             'Apple does not support the language',
-            { ...READY_QWEN, model: FinanceChatModelEnum.APPLE_FOUNDATION, appleAvailability: LANGUAGE_UNSUPPORTED },
+            { ...READY_QWEN, model: AiLanguageModelEnum.APPLE_FOUNDATION, appleAvailability: LANGUAGE_UNSUPPORTED },
             FinanceChatReadinessEnum.APPLE_UNAVAILABLE
         ]
     ])('returns the footer state when %s', (_name, input, expected) => {
@@ -86,22 +86,22 @@ describe('getFinanceChatReadiness', () => {
 
 describe('isFinanceChatModelUsable', () => {
     it('treats Qwen as always usable and Apple only when available in the app language', () => {
-        expect(isFinanceChatModelUsable(FinanceChatModelEnum.QWEN_1_7B, UNAVAILABLE)).toBe(true);
-        expect(isFinanceChatModelUsable(FinanceChatModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBe(true);
-        expect(isFinanceChatModelUsable(FinanceChatModelEnum.APPLE_FOUNDATION, UNAVAILABLE)).toBe(false);
-        expect(isFinanceChatModelUsable(FinanceChatModelEnum.APPLE_FOUNDATION, LANGUAGE_UNSUPPORTED)).toBe(false);
+        expect(isFinanceChatModelUsable(AiLanguageModelEnum.QWEN_1_7B, UNAVAILABLE)).toBe(true);
+        expect(isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBe(true);
+        expect(isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, UNAVAILABLE)).toBe(false);
+        expect(isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, LANGUAGE_UNSUPPORTED)).toBe(false);
     });
 });
 
 describe('getFinanceChatChoiceReason', () => {
     it('explains why the selected model is in use', () => {
-        expect(getFinanceChatChoiceReason(FinanceChatModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBeNull();
-        expect(getFinanceChatChoiceReason(FinanceChatModelEnum.QWEN_1_7B, UNAVAILABLE)).toBe(
+        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBeNull();
+        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, UNAVAILABLE)).toBe(
             FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE
         );
-        expect(getFinanceChatChoiceReason(FinanceChatModelEnum.QWEN_1_7B, LANGUAGE_UNSUPPORTED)).toBe(
+        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, LANGUAGE_UNSUPPORTED)).toBe(
             FinanceChatChoiceReasonEnum.LITE_LANGUAGE_UNSUPPORTED
         );
-        expect(getFinanceChatChoiceReason(FinanceChatModelEnum.QWEN_1_7B, AVAILABLE)).toBe(FinanceChatChoiceReasonEnum.LITE_SELECTED);
+        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, AVAILABLE)).toBe(FinanceChatChoiceReasonEnum.LITE_SELECTED);
     });
 });

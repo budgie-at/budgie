@@ -6,7 +6,7 @@ import { convertEnumToDrizzleEnum } from '../../@generic/utils/convert-enum-to-d
 import { withBaseEntityTableColumns } from '../../@generic/utils/with-base-entity-table-columns.util';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
-import { FinanceChatModelEnum } from '../enum/finance-chat-model.enum';
+import { AiLanguageModelEnum } from '../enum/ai-language-model.enum';
 
 export const SettingsEntityTable = sqliteTable(
     'settings',
@@ -36,10 +36,10 @@ export const SettingsEntityTable = sqliteTable(
         isAiSuggestionsEnabled: int('is_ai_suggestions_enabled', { mode: 'boolean' }).notNull().default(false),
         isAiTranslationsEnabled: int('is_ai_translations_enabled', { mode: 'boolean' }).notNull().default(false),
         isAiChatEnabled: int('is_ai_chat_enabled', { mode: 'boolean' }).notNull().default(false),
-        financeChatModel: text('finance_chat_model', { enum: convertEnumToDrizzleEnum(FinanceChatModelEnum) })
+        aiLanguageModel: text('ai_language_model', { enum: convertEnumToDrizzleEnum(AiLanguageModelEnum) })
             .notNull()
-            .default(FinanceChatModelEnum.QWEN_1_7B)
-            .$type<FinanceChatModelEnum>(),
+            .default(AiLanguageModelEnum.QWEN_1_7B)
+            .$type<AiLanguageModelEnum>(),
         isFinanceChatModelNoticeDismissed: int('is_finance_chat_model_notice_dismissed', { mode: 'boolean' }).notNull().default(false),
         isAiWifiOnly: int('is_ai_wifi_only', { mode: 'boolean' }).notNull().default(true),
         isRunwayPillEnabled: int('is_runway_pill_enabled', { mode: 'boolean' }).notNull().default(true),

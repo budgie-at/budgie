@@ -1,10 +1,10 @@
-import { FinanceChatModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum } from '@budgie/contracts';
 
 import type { FinanceChatAppleAvailabilityInterface } from '../interface/finance-chat-apple-availability.interface';
 
 export const recommendFinanceChatModel = (
     appleAvailability: Pick<FinanceChatAppleAvailabilityInterface, 'isAvailable' | 'isLanguageSupported'>
-): FinanceChatModelEnum =>
+): AiLanguageModelEnum =>
     appleAvailability.isAvailable && appleAvailability.isLanguageSupported
-        ? FinanceChatModelEnum.APPLE_FOUNDATION
-        : FinanceChatModelEnum.QWEN_1_7B;
+        ? AiLanguageModelEnum.APPLE_FOUNDATION
+        : AiLanguageModelEnum.QWEN_1_7B;

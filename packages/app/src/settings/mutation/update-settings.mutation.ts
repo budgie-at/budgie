@@ -36,7 +36,7 @@ export const enableAiChatMutation = Effect.gen(function* () {
             const settings = yield* repository.getSettings();
 
             if (!settings.isAiChatEnabled) {
-                yield* repository.update({ financeChatModel: recommendedModel });
+                yield* repository.update({ aiLanguageModel: recommendedModel });
             }
 
             return yield* updateAiFeatureMutation('isAiChatEnabled', true);

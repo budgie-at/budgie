@@ -19,7 +19,7 @@ export const AiProvider = ({ children }: Props) => {
     const isAiSuggestionsEnabled = useSetting('isAiSuggestionsEnabled');
     const isAiTranslationsEnabled = useSetting('isAiTranslationsEnabled');
     const isAiChatEnabled = useSetting('isAiChatEnabled');
-    const financeChatModel = useSetting('financeChatModel');
+    const aiLanguageModel = useSetting('aiLanguageModel');
     const isAiWifiOnly = useSetting('isAiWifiOnly');
 
     useEffect(() => {
@@ -43,7 +43,7 @@ export const AiProvider = ({ children }: Props) => {
         isAiSuggestionsEnabled,
         isAiTranslationsEnabled,
         isAiChatEnabled,
-        financeChatModel
+        aiLanguageModel
     ]);
 
     useEffect(

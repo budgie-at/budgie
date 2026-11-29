@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
@@ -11,7 +11,7 @@ import { isFinanceChatModelUsable } from '../../utils/is-finance-chat-model-usab
 import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
 
 interface Props {
-    readonly model: FinanceChatModelEnum;
+    readonly model: AiLanguageModelEnum;
     readonly label: string;
     readonly variant: 'cta' | 'secondary';
     readonly testID: string;
@@ -21,7 +21,7 @@ export const FinanceChatSwitchModelButton = ({ model, label, variant, testID }: 
     const availability = useAtomValue(financeChatAppleAvailabilityAtom);
     const { status: chatStatus } = useAtomValue(chatModelSnapshotAtom);
     const isUsable = isFinanceChatModelUsable(model, availability);
-    const isReady = model === FinanceChatModelEnum.APPLE_FOUNDATION ? isUsable : chatStatus === AiSubsystemStatusEnum.READY;
+    const isReady = model === AiLanguageModelEnum.APPLE_FOUNDATION ? isUsable : chatStatus === AiSubsystemStatusEnum.READY;
 
     const handlePress = () => {
         if (isReady) {
@@ -30,7 +30,7 @@ export const FinanceChatSwitchModelButton = ({ model, label, variant, testID }: 
             return;
         }
 
-        appRuntime.runFork(logAndContinue(updateSettingsMutation({ financeChatModel: model })));
+        appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: model })));
     };
 
     if (!isUsable) {

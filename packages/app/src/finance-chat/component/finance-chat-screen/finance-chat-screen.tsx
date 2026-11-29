@@ -17,7 +17,7 @@ import { FinanceChatLiveAnnouncer } from '../finance-chat-live-announcer/finance
 import { FinanceChatMessageList } from '../finance-chat-message-list/finance-chat-message-list';
 
 export const FinanceChatScreen = () => {
-    const financeChatModel = useSetting('financeChatModel');
+    const aiLanguageModel = useSetting('aiLanguageModel');
 
     useEffect(() => {
         const fiber = appRuntime.runFork(
@@ -33,7 +33,7 @@ export const FinanceChatScreen = () => {
         return () => {
             fiber.interruptUnsafe();
         };
-    }, [financeChatModel]);
+    }, [aiLanguageModel]);
 
     return (
         <View className="bg-surface flex-1" testID={FinanceChatSelector.Page}>

@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
@@ -19,7 +19,7 @@ export const FinanceChatAppleUnavailableCard = () => {
     const reasonLabel = isDefined(reason) ? t(FINANCE_CHAT_UNAVAILABLE_REASON[reason]) : null;
 
     const handleSwitchToLite = () => {
-        appRuntime.runFork(logAndContinue(updateSettingsMutation({ financeChatModel: FinanceChatModelEnum.QWEN_1_7B })));
+        appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B })));
     };
 
     return (

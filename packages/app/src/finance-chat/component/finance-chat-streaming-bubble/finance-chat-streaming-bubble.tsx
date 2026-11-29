@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import Animated from 'react-native-reanimated';
@@ -19,11 +19,11 @@ const SLOW_ANSWER_MS = 10_000;
 export const FinanceChatStreamingBubble = () => {
     const { t } = useLingui();
     const text = useAtomValue(financeChatLiveTextAtom);
-    const model = useSetting('financeChatModel');
+    const model = useSetting('aiLanguageModel');
     const pulseStyle = useSkeletonPulseStyle();
     const isSlow = useAtomValue(delayedFlagAtom([true, SLOW_ANSWER_MS]));
     const visibleText = text.trim();
-    const slowLabel = model === FinanceChatModelEnum.QWEN_1_7B ? t`Still thinking… Budgie Lite is slower` : t`Still thinking…`;
+    const slowLabel = model === AiLanguageModelEnum.QWEN_1_7B ? t`Still thinking… Budgie Lite is slower` : t`Still thinking…`;
     const waitingLabel = isSlow ? slowLabel : t`Thinking…`;
 
     return (

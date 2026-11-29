@@ -24,7 +24,7 @@ export const FinanceChatModelBanner = () => {
     const { t } = useLingui();
     const isDismissed = useSetting('isFinanceChatModelNoticeDismissed');
     const isChatEmpty = useAtomValue(financeChatMessagesAtom, messages => isEmptyArray(messages));
-    const model = useSetting('financeChatModel');
+    const model = useSetting('aiLanguageModel');
     const availability = useAtomValue(financeChatAppleAvailabilityAtom);
     const isChatDisabled = useFinanceChatReadiness() === FinanceChatReadinessEnum.CHAT_DISABLED;
     const choiceReason = getFinanceChatChoiceReason(model, availability);

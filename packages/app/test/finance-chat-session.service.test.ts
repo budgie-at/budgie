@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
+import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
@@ -25,10 +25,10 @@ const calls: { acquired: AiSubsystemNameEnum[]; released: AiSubsystemNameEnum[];
     isReady: true
 };
 
-const makeLayer = (financeChatModel: FinanceChatModelEnum) =>
+const makeLayer = (aiLanguageModel: AiLanguageModelEnum) =>
     Layer.effect(FinanceChatSessionService, FinanceChatSessionService.make).pipe(
         Layer.provide([
-            Layer.mock(SettingsRepository)({ getSettings: () => Effect.succeed({ ...DEFAULT_SETTINGS, financeChatModel }) }),
+            Layer.mock(SettingsRepository)({ getSettings: () => Effect.succeed({ ...DEFAULT_SETTINGS, aiLanguageModel }) }),
             Layer.mock(AiModelResidencyService)({
                 drainLock: Semaphore.makeUnsafe(1),
                 acquire: subsystem =>
@@ -80,7 +80,7 @@ describe('FinanceChatSessionService', () => {
                 released: [AiSubsystemNameEnum.CHAT],
                 foregroundAfter: 0
             });
-        }).pipe(Effect.provide(makeLayer(FinanceChatModelEnum.QWEN_1_7B)))
+        }).pipe(Effect.provide(makeLayer(AiLanguageModelEnum.QWEN_1_7B)))
     );
 
     it.effect('reports a model that is not ready and still releases the lease', () =>
@@ -96,7 +96,7 @@ describe('FinanceChatSessionService', () => {
 
             expect(isReady).toBe(false);
             expect(calls.released).toEqual([AiSubsystemNameEnum.CHAT]);
-        }).pipe(Effect.provide(makeLayer(FinanceChatModelEnum.QWEN_1_7B)))
+        }).pipe(Effect.provide(makeLayer(AiLanguageModelEnum.QWEN_1_7B)))
     );
 
     it.effect('takes no lease for Apple Foundation Models but still holds the foreground slot', () =>
@@ -107,6 +107,6 @@ describe('FinanceChatSessionService', () => {
                 released: [],
                 foregroundAfter: 0
             });
-        }).pipe(Effect.provide(makeLayer(FinanceChatModelEnum.APPLE_FOUNDATION)))
+        }).pipe(Effect.provide(makeLayer(AiLanguageModelEnum.APPLE_FOUNDATION)))
     );
 });

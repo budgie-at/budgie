@@ -1,5 +1,5 @@
 import { FinanceChatEventEnum, FinanceChatService } from '@budgie/ai';
-import { FinanceChatModelEnum, InstrumentRepository, SettingsRepository, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, InstrumentRepository, SettingsRepository, logAndContinue } from '@budgie/contracts';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
@@ -39,8 +39,8 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             const answerHandle = yield* FiberHandle.make();
             const backgroundedAt = yield* Ref.make<number | null>(null);
             const messageCounter = yield* Ref.make(0);
-            const answeredModel = yield* Ref.make<FinanceChatModelEnum | null>(null);
-            const askedModel = yield* Ref.make<FinanceChatModelEnum | null>(null);
+            const answeredModel = yield* Ref.make<AiLanguageModelEnum | null>(null);
+            const askedModel = yield* Ref.make<AiLanguageModelEnum | null>(null);
 
             const readMessages = () => appAtomRegistry.get(financeChatMessagesAtom);
 
@@ -91,7 +91,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         : [];
                 });
 
-            const markModelSwitch = Effect.fnUntraced(function* (model: FinanceChatModelEnum) {
+            const markModelSwitch = Effect.fnUntraced(function* (model: AiLanguageModelEnum) {
                 const previousModel = yield* Ref.get(answeredModel);
 
                 if (readMessages().at(-1)?.kind === FinanceChatMessageKindEnum.MODEL_SWITCH) {
@@ -105,7 +105,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const handleEvent = Effect.fnUntraced(function* (
                 event: FinanceChatEvent,
-                model: FinanceChatModelEnum,
+                model: AiLanguageModelEnum,
                 isNoticeDismissed: boolean
             ) {
                 switch (event.type) {
@@ -156,9 +156,9 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 const today = yield* DateTime.nowAsDate;
                 const history = buildHistory(readConversation().slice(0, -1));
 
-                yield* Ref.set(askedModel, settings.financeChatModel);
+                yield* Ref.set(askedModel, settings.aiLanguageModel);
 
-                yield* markModelSwitch(settings.financeChatModel);
+                yield* markModelSwitch(settings.aiLanguageModel);
                 yield* financeChat
                     .ask({
                         history,
@@ -167,9 +167,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         baseCurrency: instrument?.code ?? DEFAULT_INSTRUMENT.code
                     })
                     .pipe(
-                        Stream.runForEach(event =>
-                            handleEvent(event, settings.financeChatModel, settings.isFinanceChatModelNoticeDismissed)
-                        )
+                        Stream.runForEach(event => handleEvent(event, settings.aiLanguageModel, settings.isFinanceChatModelNoticeDismissed))
                     );
             });
 
@@ -180,7 +178,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE,
                     id,
                     question,
-                    model: model ?? FinanceChatModelEnum.APPLE_FOUNDATION
+                    model: model ?? AiLanguageModelEnum.APPLE_FOUNDATION
                 }));
             });
 
@@ -258,7 +256,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 }),
                 reset: resetSession,
                 switchModelAndRetry: Effect.fn('FinanceChatConversationService.switchModelAndRetry')(function* (
-                    model: FinanceChatModelEnum
+                    model: AiLanguageModelEnum
                 ) {
                     const question = readRetryableQuestion();
 
@@ -266,7 +264,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         return;
                     }
 
-                    yield* settingsRepository.update({ financeChatModel: model });
+                    yield* settingsRepository.update({ aiLanguageModel: model });
                     dropLast();
                     yield* startAnswer(question);
                 }),

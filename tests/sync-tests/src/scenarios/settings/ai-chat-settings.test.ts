@@ -1,4 +1,4 @@
-import { Db, FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
+import { Db, AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -11,14 +11,14 @@ describe('AI chat settings', () => {
 
             expect(yield* repository.getSettings()).toMatchObject({
                 isAiChatEnabled: false,
-                financeChatModel: FinanceChatModelEnum.QWEN_1_7B
+                aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B
             });
 
-            yield* repository.update({ financeChatModel: FinanceChatModelEnum.APPLE_FOUNDATION, isAiChatEnabled: true });
+            yield* repository.update({ aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION, isAiChatEnabled: true });
 
             expect(yield* repository.getSettings()).toMatchObject({
                 isAiChatEnabled: true,
-                financeChatModel: FinanceChatModelEnum.APPLE_FOUNDATION
+                aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION
             });
         }).pipe(Effect.provide(SettingsRepository.layer), Effect.provideService(Db, testDb))
     );

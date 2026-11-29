@@ -1,4 +1,4 @@
-import { FinanceChatModelEnum, SettingsRepository } from '@budgie/contracts';
+import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -16,11 +16,11 @@ export class FinanceChatModelRouter extends Context.Service<FinanceChatModelRout
         const appleAdapter = yield* AppleFinanceChatAdapter;
 
         const models = {
-            [FinanceChatModelEnum.APPLE_FOUNDATION]: appleAdapter,
-            [FinanceChatModelEnum.QWEN_1_7B]: llamaAdapter
-        } satisfies Record<FinanceChatModelEnum, FinanceChatModelInterface>;
+            [AiLanguageModelEnum.APPLE_FOUNDATION]: appleAdapter,
+            [AiLanguageModelEnum.QWEN_1_7B]: llamaAdapter
+        } satisfies Record<AiLanguageModelEnum, FinanceChatModelInterface>;
         const selectedModel = Effect.suspend(() => settingsRepository.getSettings()).pipe(
-            Effect.map(settings => models[settings.financeChatModel]),
+            Effect.map(settings => models[settings.aiLanguageModel]),
             Effect.orDie
         );
 
