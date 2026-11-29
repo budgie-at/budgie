@@ -27,7 +27,7 @@ public final class BackgroundSyncModule: Module {
       self.subtitle = subtitle
       self.targetProgressUnits = self.computeTargetProgressUnits(completed: completed, total: total)
 
-      self.applyProgress(advanceIfUnchanged: true)
+      self.applyProgress()
 
       if forceRestart && UIApplication.shared.applicationState == .active {
         self.isDismissed = false
@@ -55,9 +55,6 @@ public final class BackgroundSyncModule: Module {
       self.task = nil
       self.identifier = nil
       self.isDismissed = false
-      self.targetProgressUnits = 0
-      self.reportedProgressUnits = 0
-      self.lastProgressUpdateAt = .distantPast
       self.endGraceTask()
     }.runOnQueue(.main)
 
@@ -94,6 +91,9 @@ public final class BackgroundSyncModule: Module {
 
       self.endGraceTask()
       self.task = task
+      if let continuedTask = task as? BGContinuedProcessingTask {
+        continuedTask.progress.totalUnitCount = Self.totalProgressUnits
+      }
       self.reportedProgressUnits = 0
       self.lastProgressUpdateAt = .distantPast
       task.expirationHandler = { [weak self, weak task] in
@@ -105,13 +105,11 @@ public final class BackgroundSyncModule: Module {
           task.setTaskCompleted(success: false)
           self.task = nil
           self.identifier = nil
-          self.reportedProgressUnits = 0
-          self.lastProgressUpdateAt = .distantPast
           self.isDismissed = true
           self.sendEvent("onExpire")
         }
       }
-      self.applyProgress(advanceIfUnchanged: true)
+      self.applyProgress()
     }
 
     guard isRegistered else {
@@ -131,13 +129,9 @@ public final class BackgroundSyncModule: Module {
     }
   }
 
-  private func applyProgress(advanceIfUnchanged: Bool) {
+  private func applyProgress() {
     guard #available(iOS 26.0, *), let task = task as? BGContinuedProcessingTask else {
       return
-    }
-
-    if task.progress.totalUnitCount != Self.totalProgressUnits {
-      task.progress.totalUnitCount = Self.totalProgressUnits
     }
 
     let now = Date()
@@ -145,7 +139,7 @@ public final class BackgroundSyncModule: Module {
     let candidateUnits: Int64
     if floorUnits > reportedProgressUnits {
       candidateUnits = floorUnits
-    } else if advanceIfUnchanged && now.timeIntervalSince(lastProgressUpdateAt) >= Self.minHeartbeatAdvanceSeconds {
+    } else if now.timeIntervalSince(lastProgressUpdateAt) >= Self.minHeartbeatAdvanceSeconds {
       candidateUnits = reportedProgressUnits + 1
     } else {
       candidateUnits = reportedProgressUnits

@@ -5,7 +5,7 @@ import { getTableName } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
-import * as FiberMap from 'effect/FiberMap';
+import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
 import * as Reactivity from 'effect/reactivity/Reactivity';
@@ -30,10 +30,7 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
             const syncRepository = yield* SyncRepository;
             const workload = yield* Workload;
 
-            const iosProgressHeartbeatInterval = Duration.seconds(10);
-            const heartbeatFiberKey = 'ios-progress-heartbeat';
-
-            const [activeRef, startedRef, progressRef, updateSemaphore, heartbeatFibers] = yield* Effect.all([
+            const [activeRef, startedRef, progressRef, updateSemaphore, heartbeatFiber] = yield* Effect.all([
                 Ref.make(false),
                 Ref.make(false),
                 Ref.make<{
@@ -44,7 +41,7 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                     positions: new Map()
                 }),
                 Semaphore.make(1),
-                FiberMap.make<string>()
+                FiberHandle.make()
             ]);
 
             const countAdvancedBatches = (
@@ -104,7 +101,7 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                 AppState.currentState === 'active' ? Effect.void : workload.interruptBackground
             );
 
-            const stopHeartbeat = FiberMap.clear(heartbeatFibers);
+            const stopHeartbeat = FiberHandle.clear(heartbeatFiber);
 
             const stopSession = (nativeModule: NonNullable<typeof BackgroundSyncModule>) =>
                 Effect.gen(function* () {
@@ -159,19 +156,19 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
 
             const startHeartbeat = Effect.suspend(() =>
                 Platform.OS === 'ios'
-                    ? FiberMap.run(
-                          heartbeatFibers,
-                          heartbeatFiberKey,
+                    ? FiberHandle.run(
+                          heartbeatFiber,
                           Effect.gen(function* () {
-                              while (yield* Ref.get(activeRef)) {
-                                  yield* Effect.sleep(iosProgressHeartbeatInterval);
-                                  if (!(yield* Ref.get(activeRef))) {
-                                      return;
+                              let shouldContinue = true;
+                              while (shouldContinue) {
+                                  yield* Effect.sleep(Duration.seconds(10));
+                                  shouldContinue = yield* Ref.get(activeRef);
+                                  if (shouldContinue) {
+                                      yield* syncRepository.getAllPendingBackwardSyncs.pipe(
+                                          Effect.flatMap(syncs => applySyncSession(syncs, false)),
+                                          logAndContinue
+                                      );
                                   }
-                                  yield* syncRepository.getAllPendingBackwardSyncs.pipe(
-                                      Effect.flatMap(syncs => applySyncSession(syncs, false)),
-                                      logAndContinue
-                                  );
                               }
                           }),
                           { onlyIfMissing: true }
