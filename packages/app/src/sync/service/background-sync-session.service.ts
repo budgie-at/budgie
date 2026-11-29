@@ -3,14 +3,16 @@ import { resolveInitialSyncProgress } from '@budgie/sync';
 import { t } from '@lingui/core/macro';
 import { getTableName } from 'drizzle-orm';
 import * as Context from 'effect/Context';
+import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Ref from 'effect/Ref';
 import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
@@ -28,7 +30,7 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
             const syncRepository = yield* SyncRepository;
             const workload = yield* Workload;
 
-            const [activeRef, startedRef, progressRef, updateSemaphore] = yield* Effect.all([
+            const [activeRef, startedRef, progressRef, updateSemaphore, heartbeatFiber] = yield* Effect.all([
                 Ref.make(false),
                 Ref.make(false),
                 Ref.make<{
@@ -38,7 +40,8 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                     completedBatches: 0,
                     positions: new Map()
                 }),
-                Semaphore.make(1)
+                Semaphore.make(1),
+                FiberHandle.make()
             ]);
 
             const countAdvancedBatches = (
@@ -98,6 +101,8 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                 AppState.currentState === 'active' ? Effect.void : workload.interruptBackground
             );
 
+            const stopHeartbeat = FiberHandle.clear(heartbeatFiber);
+
             const stopSession = (nativeModule: NonNullable<typeof BackgroundSyncModule>) =>
                 Effect.gen(function* () {
                     yield* Ref.set(progressRef, { completedBatches: 0, positions: new Map() });
@@ -106,16 +111,18 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                     if (wasActive) {
                         yield* interruptIfBackground;
                     }
+                    yield* stopHeartbeat;
 
                     return false;
                 });
 
-            const syncSession = (syncs: readonly SyncEntityInterface[], forceRestart: boolean) =>
+            const applySyncSession = (syncs: readonly SyncEntityInterface[], forceRestart: boolean) =>
                 updateSemaphore.withPermit(
                     Effect.gen(function* () {
                         const nativeModule = BackgroundSyncModule;
                         if (!isDefined(nativeModule)) {
                             yield* Ref.set(activeRef, false);
+                            yield* stopHeartbeat;
 
                             return false;
                         }
@@ -139,9 +146,37 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                             yield* interruptIfBackground;
                         }
 
+                        if (!isActive) {
+                            yield* stopHeartbeat;
+                        }
+
                         return isActive;
                     })
                 );
+
+            const startHeartbeat = Effect.suspend(() =>
+                Platform.OS === 'ios'
+                    ? FiberHandle.run(
+                          heartbeatFiber,
+                          Effect.sleep(Duration.seconds(10)).pipe(
+                              Effect.andThen(Ref.get(activeRef)),
+                              Effect.tap(isActive =>
+                                  isActive
+                                      ? syncRepository.getAllPendingBackwardSyncs.pipe(
+                                            Effect.flatMap(syncs => applySyncSession(syncs, false)),
+                                            logAndContinue
+                                        )
+                                      : Effect.void
+                              ),
+                              Effect.repeat({ while: isActive => isActive })
+                          ),
+                          { onlyIfMissing: true }
+                      ).pipe(Effect.asVoid)
+                    : Effect.void
+            );
+
+            const syncSession = (syncs: readonly SyncEntityInterface[], forceRestart: boolean) =>
+                applySyncSession(syncs, forceRestart).pipe(Effect.tap(isActive => (isActive ? startHeartbeat : Effect.void)));
 
             const ensureActive = Effect.fn('BackgroundSyncSessionService.ensureActive')(function* (forceRestart: boolean = false) {
                 const syncs = yield* syncRepository.getAllPendingBackwardSyncs;
@@ -150,7 +185,7 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
             });
 
             const handleExpire = Effect.flatMap(Ref.getAndSet(activeRef, false), wasActive =>
-                wasActive ? interruptIfBackground : Effect.void
+                (wasActive ? interruptIfBackground : Effect.void).pipe(Effect.andThen(stopHeartbeat))
             );
 
             return {
