@@ -1,9 +1,12 @@
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { useState } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
+import { resolveSmallAmountDecimalPlaces } from '../../i18n/utils/resolve-small-amount-decimal-places.util';
+import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
 import { yieldSummaryFamily } from '../constant/yield-summary-family-atom.constant';
 import { YieldChartModeEnum } from '../enum/yield-chart-mode.enum';
 
@@ -18,6 +21,7 @@ export const useYieldScreenState = (screenKey: YieldScreenKeyInterface): YieldSc
     const [touchedTarget, setTouchedTarget] = useState<string | null>(null);
     const summary = AsyncResult.getOrElse(useLiveAtomValue(yieldSummaryFamily(screenKey.key)), () => null);
     const { formatRangeCaption } = useYieldDateLabels();
+    const { symbol: baseSymbol } = useAtomValue(defaultInstrumentAtom);
 
     const { focusDay, period } = screenKey;
     const linkTarget = [focusDay, period?.fromDay, period?.toDay].join('|');
@@ -27,11 +31,8 @@ export const useYieldScreenState = (screenKey: YieldScreenKeyInterface): YieldSc
         setTouchedTarget(linkTarget);
         setSelection(index);
     };
-    const cancelScrub = () => {
-        selectIndex(null);
-    };
     const setMode = (nextMode: YieldChartModeEnum) => {
-        cancelScrub();
+        selectIndex(null);
         setModeState(nextMode);
     };
 
@@ -43,7 +44,15 @@ export const useYieldScreenState = (screenKey: YieldScreenKeyInterface): YieldSc
     const rangeCaption = isDefined(summary) ? formatRangeCaption(screenKey.key.range, summary.windowStart) : '';
 
     return {
-        screen: { screenKey, mode, rangeCaption, isPeriodCaption: !isTouched && isDefined(period), setMode },
-        selection: { selectedIndex: isTouched ? selection : untouchedIndex, selectIndex, cancelScrub }
+        screen: {
+            screenKey,
+            mode,
+            rangeCaption,
+            isPeriodCaption: !isTouched && isDefined(period),
+            decimalPlaces: resolveSmallAmountDecimalPlaces(summary?.earned.value),
+            symbol: summary?.displayInstrument?.symbol ?? baseSymbol,
+            setMode
+        },
+        selection: { selectedIndex: isTouched ? selection : untouchedIndex, selectIndex, cancelScrub: () => void selectIndex(null) }
     };
 };

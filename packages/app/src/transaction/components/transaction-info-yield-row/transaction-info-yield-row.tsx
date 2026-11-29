@@ -1,11 +1,14 @@
-import { InstrumentTypeEnum, UserIconNameEnum, YIELD_POSITION_ACCOUNT_TYPES, YieldKindEnum } from '@budgie/contracts';
+import { UserIconNameEnum, YieldKindEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
+import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { router } from 'expo-router';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { useGetAccountByIdQuery } from '../../../account/query/use-get-account-by-id.query';
 import { YIELD_KIND_LABEL } from '../../../yield/constant/yield-kind-label.constant';
+import { yieldPositionAccountIdFamily } from '../../../yield/constant/yield-position-account-id-family-atom.constant';
 import { useEditTransactionYield } from '../../hook/use-edit-transaction-yield.hook';
 import { findYieldLandingAccount } from '../../utils/find-yield-landing-account.util';
 import { TransactionInfoPageSelector } from '../transaction-info-page/transaction-info-page.selector';
@@ -21,7 +24,8 @@ interface Props {
 export const TransactionInfoYieldRow = ({ transaction }: Props) => {
     const { t } = useLingui();
     const { openKindPicker, openSourcePicker, hasSourceCandidates } = useEditTransactionYield(transaction);
-    const { account: source } = useGetAccountByIdQuery(transaction.yieldSourceAccountId ?? 0);
+    const positionId = AsyncResult.getOrElse(useLiveAtomValue(yieldPositionAccountIdFamily(transaction.id)), () => null);
+    const { account: source } = useGetAccountByIdQuery(positionId ?? 0);
 
     const kind = transaction.yieldKind;
 
@@ -29,13 +33,9 @@ export const TransactionInfoYieldRow = ({ transaction }: Props) => {
         return null;
     }
 
-    const landing = findYieldLandingAccount(transaction);
-    const canLandingHoldPosition =
-        isDefined(landing) && (YIELD_POSITION_ACCOUNT_TYPES.includes(landing.type) || landing.instrument.type === InstrumentTypeEnum.FUND);
-    const positionId = transaction.yieldSourceAccountId ?? (canLandingHoldPosition ? landing.id : null);
     const kindLabel = t(YIELD_KIND_LABEL[kind]);
-    const sourceTitle = source?.title ?? null;
-    const value = isDefined(sourceTitle) ? t`${kindLabel} · from ${sourceTitle}` : kindLabel;
+    const isOwnAccountSource = !isDefined(transaction.yieldSourceAccountId) && positionId === findYieldLandingAccount(transaction)?.id;
+    const sourceTitle = isOwnAccountSource ? t`This account` : (source?.title ?? null);
 
     const handleOpenScreen = () =>
         void router.push({ pathname: '/passive-income', params: isDefined(positionId) ? { position: String(positionId) } : {} });
@@ -45,7 +45,7 @@ export const TransactionInfoYieldRow = ({ transaction }: Props) => {
             <TransactionInfoRow
                 icon={UserIconNameEnum.Sprout}
                 label={t`Passive income`}
-                value={value}
+                value={t`View payouts`}
                 testID={TransactionInfoPageSelector.Row.Yield}
                 onPress={handleOpenScreen}
             />

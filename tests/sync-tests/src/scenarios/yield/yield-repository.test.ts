@@ -11,7 +11,7 @@ import {
 } from '@budgie/contracts';
 import { ExchangeRateRepository } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { explainQueryPlan, seed, testDb, TestLayer } from '../../harness';
@@ -38,6 +38,21 @@ const seedYield = Effect.fnUntraced(function* (
         .where(eq(TransactionEntityTable.id, transaction.id));
 
     return transaction;
+});
+
+const seedCardInterestBesideRatedAccounts = Effect.fnUntraced(function* (ratedInstrumentId: number) {
+    const integration = yield* seed.bankIntegration();
+    const card = yield* seed.account({ type: AccountTypeEnum.BANK });
+    const deposit = yield* seed.account({ type: AccountTypeEnum.DEPOSIT, instrumentId: ratedInstrumentId });
+    const savings = yield* seed.account({ type: AccountTypeEnum.SAVINGS, instrumentId: ratedInstrumentId });
+
+    yield* testDb
+        .update(AccountEntityTable)
+        .set({ integrationId: integration.id })
+        .where(inArray(AccountEntityTable.id, [card.id, deposit.id, savings.id]));
+    yield* seedYield(card.id, YieldKindEnum.INTEREST);
+
+    return { card, deposit, savings };
 });
 
 const findFacts = (baseInstrumentId: number = BASE_ID, scope: YieldScopeInterface = ALL) =>
@@ -147,7 +162,7 @@ describe('yield/repository', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('attributes the source first, then a landing account that can hold a position, else Unassigned', () =>
+    it.effect('attributes the source first, then a landing account that can hold a position or earns interest, else Unassigned', () =>
         Effect.gen(function* () {
             const deposit = yield* seed.account({ type: AccountTypeEnum.DEPOSIT });
             const stocks = yield* seed.account({ type: AccountTypeEnum.STOCKS });
@@ -157,9 +172,49 @@ describe('yield/repository', () => {
             yield* seedYield(deposit.id, YieldKindEnum.INTEREST);
             yield* seedYield(stocks.id, YieldKindEnum.DIVIDEND);
             yield* seedYield(card.id, YieldKindEnum.INTEREST);
+            yield* seedYield(card.id, YieldKindEnum.DIVIDEND);
+            yield* seedYield(card.id, YieldKindEnum.TAX, TransactionTypeEnum.EXPENSE);
 
-            expect((yield* findFacts()).map(fact => fact.positionAccountId)).toEqual([deposit.id, deposit.id, stocks.id, null]);
+            expect((yield* findFacts()).map(fact => fact.positionAccountId)).toEqual([
+                deposit.id,
+                deposit.id,
+                stocks.id,
+                card.id,
+                null,
+                null
+            ]);
             expect((yield* findFacts(BASE_ID, { positionAccountId: deposit.id, instrumentId: null })).length).toBe(2);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('leaves interest Unassigned while the landing bank held a deposit or savings that may have paid it', () =>
+        Effect.gen(function* () {
+            const { card, deposit, savings } = yield* seedCardInterestBesideRatedAccounts(BASE_ID);
+
+            expect((yield* findFacts()).map(fact => fact.positionAccountId)).toEqual([null]);
+
+            yield* testDb
+                .update(AccountEntityTable)
+                .set({ deletedAt: new Date(2026, 5, 1) })
+                .where(inArray(AccountEntityTable.id, [deposit.id, savings.id]));
+
+            expect((yield* findFacts()).map(fact => fact.positionAccountId)).toEqual([null]);
+
+            yield* testDb
+                .update(AccountEntityTable)
+                .set({ deletedAt: new Date(2026, 1, 1) })
+                .where(inArray(AccountEntityTable.id, [deposit.id, savings.id]));
+
+            expect((yield* findFacts()).map(fact => fact.positionAccountId)).toEqual([card.id]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('attributes interest to the landing account when the bank only holds deposits in another currency', () =>
+        Effect.gen(function* () {
+            const coin = yield* seed.instrument({ code: 'YRT1', name: 'Other currency', symbol: 'YRT1', type: InstrumentTypeEnum.FIAT });
+            const { card } = yield* seedCardInterestBesideRatedAccounts(coin.id);
+
+            expect((yield* findFacts()).map(fact => fact.positionAccountId)).toEqual([card.id]);
         }).pipe(Effect.provide(TestLayer))
     );
 

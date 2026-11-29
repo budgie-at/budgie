@@ -13,6 +13,7 @@ export interface YieldPositionSummaryInterface {
     readonly section: YieldPositionSectionEnum;
     readonly earned: number;
     readonly isEarnedEstimated: boolean;
+    readonly payoutCount: number;
     readonly rewardUnits: number;
     readonly tax: number;
     readonly annualYield: YieldAnnualYieldInterface;

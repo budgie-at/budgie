@@ -24,7 +24,7 @@ export const YieldChartModeControl = () => {
     const handleRunning = () => void setMode(YieldChartModeEnum.RUNNING_TOTAL);
 
     return (
-        <View className="h-[32px] flex-row rounded-full bg-grouped-surface-row p-[2px]">
+        <View className="h-[32px] flex-row rounded-full bg-segmented-track p-[2px]">
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t`Per period`}
@@ -32,7 +32,7 @@ export const YieldChartModeControl = () => {
                 hitSlop={HIT_SLOP}
                 onPress={handleBars}
                 testID={PassiveIncomeSelector.Mode(YieldChartModeEnum.BARS)}
-                className={cn('w-[40px] items-center justify-center rounded-full', isBars && 'bg-surface-row-opaque')}
+                className={cn('w-[40px] items-center justify-center rounded-full', isBars && 'bg-white dark:bg-white/20')}
             >
                 <Icon icon={UserIconNameEnum.ChartColumn} size={ICON_SIZE} className="text-primary" />
             </Pressable>
@@ -43,7 +43,7 @@ export const YieldChartModeControl = () => {
                 hitSlop={HIT_SLOP}
                 onPress={handleRunning}
                 testID={PassiveIncomeSelector.Mode(YieldChartModeEnum.RUNNING_TOTAL)}
-                className={cn('w-[40px] items-center justify-center rounded-full', !isBars && 'bg-surface-row-opaque')}
+                className={cn('w-[40px] items-center justify-center rounded-full', !isBars && 'bg-white dark:bg-white/20')}
             >
                 <Icon icon={UserIconNameEnum.ChartLine} size={ICON_SIZE} className="text-primary" />
             </Pressable>

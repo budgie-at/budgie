@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
+
+### Bug Fixes
+
+* attribute account interest to its account and polish passive income ([#2303](https://github.com/budgie-at/budgie/issues/2303)) ([27dd05f](https://github.com/budgie-at/budgie/commit/27dd05f1d6723d4d689e8acf9c477fc6bd3ded01))
+
+
 # [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
 
 **Note:** Version bump only for package @budgie/market

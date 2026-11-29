@@ -22,7 +22,7 @@ msgstr "P2P-купівля {assetCode} на Binance"
 msgid "Binance P2P sell {assetCode}"
 msgstr "P2P-продаж {assetCode} на Binance"
 
-#: src/yield/component/yield-position-row/yield-position-row.tsx
+#: src/yield/hook/use-yield-position-row-text.hook.ts
 msgid " on whole balance"
 msgstr " на весь баланс"
 
@@ -51,10 +51,6 @@ msgstr "«{sourceTitle}» об’єднано з «{targetTitle}»"
 #: src/tag/hooks/use-delete-tag.hook.ts
 msgid "“{title}” deleted"
 msgstr "«{title}» видалено"
-
-#: src/yield/hook/use-yield-rate-text.hook.ts
-msgid "(12 mo)"
-msgstr "(12 міс.)"
 
 #: src/rule/components/rule-action-phrase/rule-action-phrase.tsx
 msgid "(pick one)"
@@ -114,6 +110,11 @@ msgstr "{0, plural, one {# операція} few {# операції} many {# о
 #: src/categorize-inbox/components/categorize-inbox-one-offs-link/categorize-inbox-one-offs-link.tsx
 msgid "{0, plural, one {# payment} other {# payments}}"
 msgstr "{0, plural, one {# платіж} few {# платежі} many {# платежів} other {# платежу}}"
+
+#. placeholder {0}: position.payoutCount
+#: src/yield/hook/use-yield-position-subtitle.hook.ts
+msgid "{0, plural, one {# payout} other {# payouts}}"
+msgstr "{0, plural, one {# виплата} few {# виплати} many {# виплат} other {# виплати}}"
 
 #. placeholder {0}: rules.length
 #: src/rule/components/rules-list-header/rules-list-header.tsx
@@ -199,6 +200,10 @@ msgstr "{accountCount, plural, one {# рахунок} few {# рахунки} man
 #: src/account/component/accounts-group/accounts-group.tsx
 msgid "{accountsCount, plural, one {# account} other {# accounts}}"
 msgstr "{accountsCount, plural, one {# рахунок} few {# рахунки} many {# рахунків} other {# рахунка}}"
+
+#: src/yield/hook/use-yield-position-row-text.hook.ts
+msgid "{accruingAmount} accruing"
+msgstr "{accruingAmount} нараховується"
 
 #: src/yield/component/yield-breakdown-vs-rate/yield-breakdown-vs-rate.tsx
 msgid "{actual} vs {expected}"
@@ -401,6 +406,10 @@ msgstr "{count, plural, one {Його буде знято з # транзакц�
 #: src/category/hooks/use-move-and-delete-category.hook.ts
 msgid "{count, plural, one {Move # transaction to “{targetTitle}” and delete “{sourceTitle}”} other {Move # transactions to “{targetTitle}” and delete “{sourceTitle}”}}"
 msgstr "{count, plural, one {Перемістити # транзакцію до «{targetTitle}» і видалити «{sourceTitle}»} few {Перемістити # транзакції до «{targetTitle}» і видалити «{sourceTitle}»} many {Перемістити # транзакцій до «{targetTitle}» і видалити «{sourceTitle}»} other {Перемістити # транзакції до «{targetTitle}» і видалити «{sourceTitle}»}}"
+
+#: src/yield/component/yield-show-more-row/yield-show-more-row.tsx
+msgid "{count, plural, one {Show # more payout} other {Show # more payouts}}"
+msgstr "{count, plural, one {Показати ще # виплату} few {Показати ще # виплати} many {Показати ще # виплат} other {Показати ще # виплати}}"
 
 #: src/categorize-inbox/components/categorize-inbox-payments-bar/categorize-inbox-payments-bar.tsx
 msgid "{count, plural, one {Use # payment} other {Use # payments}}"
@@ -680,10 +689,6 @@ msgstr "{heldQuantity, plural, one {Лише # частка в наявност�
 msgid "{hiddenCount, plural, one {Show # more} other {Show # more}}"
 msgstr "{hiddenCount, plural, one {Показати ще #} few {Показати ще #} many {Показати ще #} other {Показати ще #}}"
 
-#: src/yield/hook/use-yield-rate-text.hook.ts
-msgid "{holdingCount, plural, one {across # holding} other {across # holdings}}"
-msgstr "{holdingCount, plural, one {у # активі} few {у # активах} many {у # активах} other {у # активах}}"
-
 #: src/app/(main)/import-csv.tsx
 msgid "{importedCount} imported, {failedCount} failed"
 msgstr "Імпортовано: {importedCount}, помилок: {failedCount}"
@@ -703,10 +708,6 @@ msgstr "{installmentCount, plural, one {усього # платіж} few {усь
 #: src/installment-plan/component/convert-to-installment-create-button/convert-to-installment-create-button.tsx
 msgid "{installmentCount, plural, one {Split into # payment} other {Split into # payments}}"
 msgstr "{installmentCount, plural, one {Розбити на # платіж} few {Розбити на # платежі} many {Розбити на # платежів} other {Розбити на # платежу}}"
-
-#: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
-msgid "{kindLabel} · from {sourceTitle}"
-msgstr "{kindLabel} · з {sourceTitle}"
 
 #. js-lingui-explicit-id
 #: src/yield/hook/use-yield-date-labels.hook.ts
@@ -933,14 +934,6 @@ msgstr "{quotePriceLabel} ≈ {defaultPriceLabel}"
 msgid "{rate, plural, =1 {about once a week} =2 {about twice a week} other {about # a week}}"
 msgstr "{rate, plural, =1 {приблизно раз на тиждень} =2 {приблизно двічі на тиждень} one {близько # на тиждень} few {близько # на тиждень} many {близько # на тиждень} other {близько # на тиждень}}"
 
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
-msgid "{rate} · matures {maturity}"
-msgstr "{rate} · погашення {maturity}"
-
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
-msgid "{rate} a year"
-msgstr "{rate} річних"
-
 #: src/inzhur/component/inzhur-operations-import-summary/inzhur-operations-import-summary.tsx
 msgid "{recordedLabel}, {alreadyLabel}. You can edit any entry like a normal transaction."
 msgstr "{recordedLabel}, {alreadyLabel}. Будь-який запис можна редагувати як звичайну транзакцію."
@@ -1118,7 +1111,11 @@ msgstr "{title} витрачається надто швидко"
 msgid "{title}, {protectedAmount} per month"
 msgstr "{title}, {protectedAmount} на місяць"
 
-#: src/yield/component/yield-position-row/yield-position-row.tsx
+#: src/yield/hook/use-yield-position-row-text.hook.ts
+msgid "{title}, earned {earned} {rangeCaption}"
+msgstr "{title}, зароблено {earned} {rangeCaption}"
+
+#: src/yield/hook/use-yield-position-row-text.hook.ts
 msgid "{title}, earned {earned} {rangeCaption}, {secondary}{wholeBalance}"
 msgstr "{title}, зароблено {earned} {rangeCaption}, {secondary}{wholeBalance}"
 
@@ -1246,6 +1243,7 @@ msgid "−{changePercent} vs {shortPreviousLabel}"
 msgstr "−{changePercent} до {shortPreviousLabel}"
 
 #: src/yield/component/yield-breakdown-crypto-today/yield-breakdown-crypto-today.tsx
+#: src/yield/hook/use-yield-hero-line-text.hook.ts
 msgid "≈ {amount}"
 msgstr "≈ {amount}"
 
@@ -1516,14 +1514,9 @@ msgstr "Рахунки ({selectedAccountsCount})"
 msgid "Accounts you sync appear here."
 msgstr "Рахунки, які ви синхронізуєте, з’являться тут."
 
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "Accruing {accruingAmount}"
 msgstr "Нараховується {accruingAmount}"
-
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
-msgid "Accruing {accruingAmount} · pays {maturity}"
-msgstr "Нараховується {accruingAmount} · виплата {maturity}"
 
 #: src/rule/components/rule-action-type-selector/rule-action-type-selector.tsx
 msgid "Action: {label}"
@@ -4638,8 +4631,8 @@ msgid "Distributions"
 msgstr "Розподіли"
 
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Distributions count as income but not in the yield. Holdings shown with “—” are left out of the yield and of “At this pace”."
-msgstr "Розподіли враховуються як дохід, але не в дохідності. Активи з «—» не входять у дохідність і в «За такого темпу»."
+msgid "Distributions count as income but not in the yield. Holdings without a yield rate are left out of the yield and of “At this pace”."
+msgstr "Розподіли враховуються як дохід, але не в дохідності. Активи без ставки дохідності не входять у дохідність і в «За такого темпу»."
 
 #: src/yield/constant/yield-kind-label.constant.ts
 msgid "Dividend"
@@ -6809,6 +6802,10 @@ msgstr "Збігається, коли текст трапляється буд�
 msgid "Matches when the text appears nowhere."
 msgstr "Збігається, коли текст ніде не трапляється."
 
+#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
+msgid "Matures {maturity}"
+msgstr "Погашення {maturity}"
+
 #: src/account/component/deposit-details-card/deposit-details-card.tsx
 msgid "Maturity Date"
 msgstr "Дата погашення"
@@ -7118,10 +7115,6 @@ msgstr "Потребують перевірки"
 msgid "Net"
 msgstr "Чистий"
 
-#: src/yield/component/yield-breakdown-net/yield-breakdown-net.tsx
-msgid "Net after tax"
-msgstr "Чистий дохід після податку"
-
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Net worth"
 msgstr "Чисті активи"
@@ -7401,6 +7394,10 @@ msgstr "Немає доступних MCC-кодів"
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "No new transactions"
 msgstr "Нових транзакцій немає"
+
+#: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
+msgid "No passive income {caption}"
+msgstr "Немає пасивного доходу {caption}"
 
 #: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
 msgid "No passive income {caption} · last payout {lastPayout}"
@@ -8265,10 +8262,10 @@ msgid "Partial value — some prices unavailable"
 msgstr "Неповна вартість — деяких цін немає"
 
 #: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
+#: src/yield/component/yield-collapsed-title/yield-collapsed-title.tsx
 #: src/yield/component/yield-empty-state/yield-empty-state.tsx
 #: src/yield/component/yield-entry-row-content/yield-entry-row-content.tsx
 #: src/yield/component/yield-kind-selector-content/yield-kind-selector-content.tsx
-#: src/yield/component/yield-screen-content/yield-screen-content.tsx
 #: src/yield/component/yield-screen-title/yield-screen-title.tsx
 msgid "Passive income"
 msgstr "Пасивний дохід"
@@ -8436,6 +8433,10 @@ msgstr "Виплати вже записані? Пов'язати їх"
 #: src/yield/component/yield-section-header/yield-section-header.tsx
 msgid "Payouts we couldn’t match to a deposit or exchange asset"
 msgstr "Виплати, які не вдалося пов’язати з депозитом або біржовим активом"
+
+#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
+msgid "Pays {maturity}"
+msgstr "Виплата {maturity}"
 
 #: src/sync/component/bank-integration-statements/bank-integration-statements.tsx
 msgid "PDF or spreadsheet from {bank}"
@@ -9895,10 +9896,6 @@ msgstr "Показати всі суми"
 msgid "Show all dates"
 msgstr "Показати всі дати"
 
-#: src/yield/component/yield-screen-title/yield-screen-title.tsx
-msgid "Show all holdings"
-msgstr "Показати всі активи"
-
 #: src/transaction/components/statistics-share-bar/statistics-share-bar.tsx
 msgid "Show breakdown"
 msgstr "Показати розподіл"
@@ -10008,10 +10005,6 @@ msgstr "З {fromLabel}"
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "since {fullDay}"
 msgstr "з {fullDay}"
-
-#: src/yield/hook/use-yield-date-labels.hook.ts
-msgid "since {month}"
-msgstr "з {month}"
 
 #: src/inzhur/component/inzhur-institution-gain-line/inzhur-institution-gain-line.tsx
 msgid "since {startLabel}"
@@ -10591,8 +10584,8 @@ msgid "Tax withheld"
 msgstr "Утриманий податок"
 
 #: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
-msgid "Tax withheld {tax}"
-msgstr "Утримано податку {tax}"
+msgid "Tax withheld {tax} · {net} after tax"
+msgstr "Утримано податку {tax} · {net} після податку"
 
 #: src/account/constant/account-kind-title.constant.ts
 msgid "Term deposit"
@@ -10782,6 +10775,10 @@ msgstr "Ця людина втратить доступ до вашої роди
 #: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
 msgid "Thinking…"
 msgstr "Думаю…"
+
+#: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
+msgid "This account"
+msgstr "Цей рахунок"
 
 #: src/sync/component/enable-banking-connect-account-row/enable-banking-connect-account-row.tsx
 msgid "This account already syncs"
@@ -11848,6 +11845,10 @@ msgstr "Вартість недоступна"
 #: src/app/make-recurring.tsx
 msgid "View"
 msgstr "Переглянути"
+
+#: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
+msgid "View payouts"
+msgstr "Переглянути виплати"
 
 #: src/transaction/components/transaction-info-recurring-row/transaction-info-recurring-row.tsx
 msgid "View recurring"

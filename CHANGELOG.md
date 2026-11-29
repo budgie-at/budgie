@@ -3,6 +3,34 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
+
+### Bug Fixes
+
+* attribute account interest to its account and polish passive income ([#2303](https://github.com/budgie-at/budgie/issues/2303)) ([27dd05f](https://github.com/budgie-at/budgie/commit/27dd05f1d6723d4d689e8acf9c477fc6bd3ded01))
+
+
+## [6.194.3](https://github.com/budgie-at/budgie/compare/v6.194.2...v6.194.3) (2026-11-29)
+
+### Bug Fixes
+
+* **app:** report iOS background sync progress cadence to prevent dasd stall expiry ([#2301](https://github.com/budgie-at/budgie/issues/2301)) ([5161b47](https://github.com/budgie-at/budgie/commit/5161b472430d53ac5720943a7738f1c7653617a4))
+
+
+## [6.194.2](https://github.com/budgie-at/budgie/compare/v6.194.1...v6.194.2) (2026-11-28)
+
+### Bug Fixes
+
+* **app:** remove unused permissions on iOS and Android ([#2292](https://github.com/budgie-at/budgie/issues/2292)) ([84933d8](https://github.com/budgie-at/budgie/commit/84933d841cfcf5f9fbe86ed08631e2c38141cf1f))
+
+
+## [6.194.1](https://github.com/budgie-at/budgie/compare/v6.194.0...v6.194.1) (2026-11-28)
+
+### Bug Fixes
+
+* make the E2E suite pass on the simlock 0.9.0 farm ([#2296](https://github.com/budgie-at/budgie/issues/2296)) ([f10c5dc](https://github.com/budgie-at/budgie/commit/f10c5dc0f0adac5adba97676aa00a40ac0c44224))
+
+
 # [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
 
 ### Features

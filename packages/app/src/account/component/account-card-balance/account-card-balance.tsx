@@ -8,6 +8,7 @@ import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max
 import { cn } from '../../../@generic/utils/cn.util';
 import { toTrueMinus } from '../../../@generic/utils/to-true-minus.util';
 import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
+import { resolveDisplayDecimalPlaces } from '../../../i18n/utils/resolve-display-decimal-places.util';
 import { decimalPlacesAtom } from '../../../settings/constants/settings-atoms.constant';
 import { AccountCardBaseSelector } from '../account-card-base/account-card-base.selector';
 
@@ -18,7 +19,7 @@ interface Props {
 }
 
 export const AccountCardBalance = ({ title, balance, instrumentSymbol }: Props) => {
-    const decimalPlaces = useAtomValue(decimalPlacesAtom);
+    const decimalPlaces = resolveDisplayDecimalPlaces(balance, useAtomValue(decimalPlacesAtom));
     const formatDigits = useFormatDigits(decimalPlaces);
 
     const formattedBalance = toTrueMinus(formatDigits(balance, instrumentSymbol));

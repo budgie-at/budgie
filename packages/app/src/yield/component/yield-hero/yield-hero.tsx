@@ -1,16 +1,14 @@
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { use } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { MOTION_FAST_DURATION } from '../../../@generic/constant/motion.constant';
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
-import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { yieldSummaryFamily } from '../../constant/yield-summary-family-atom.constant';
 import { YieldScreenContext } from '../../context/yield-screen.context';
 import { YieldSelectionContext } from '../../context/yield-selection.context';
@@ -23,10 +21,9 @@ import { YieldHeroInfoButton } from '../yield-hero-info-button/yield-hero-info-b
 import { YieldHeroLine } from '../yield-hero-line/yield-hero-line';
 
 export const YieldHero = () => {
-    const { screenKey, mode, rangeCaption } = use(YieldScreenContext);
+    const { screenKey, mode, rangeCaption, decimalPlaces, symbol } = use(YieldScreenContext);
     const { selectedIndex } = use(YieldSelectionContext);
     const summary = AsyncResult.getOrElse(useLiveAtomValue(yieldSummaryFamily(screenKey.key)), () => null);
-    const { symbol } = useAtomValue(defaultInstrumentAtom);
 
     const sentence = useYieldHeroSentence(summary, rangeCaption);
     const bucket = isDefined(selectedIndex) ? (summary?.buckets.at(selectedIndex) ?? null) : null;
@@ -51,6 +48,7 @@ export const YieldHero = () => {
                         currencySymbol={symbol}
                         variant="default"
                         approximate={isApproximate}
+                        {...(isPositiveNumber(decimalPlaces) && { decimalPlaces })}
                         testID={PassiveIncomeSelector.Earned}
                     />
                 </Animated.View>

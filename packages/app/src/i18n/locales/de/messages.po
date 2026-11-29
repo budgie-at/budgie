@@ -22,7 +22,7 @@ msgstr "Binance P2P-Kauf von {assetCode}"
 msgid "Binance P2P sell {assetCode}"
 msgstr "Binance P2P-Verkauf von {assetCode}"
 
-#: src/yield/component/yield-position-row/yield-position-row.tsx
+#: src/yield/hook/use-yield-position-row-text.hook.ts
 msgid " on whole balance"
 msgstr " auf das gesamte Guthaben"
 
@@ -51,10 +51,6 @@ msgstr "„{sourceTitle}“ mit „{targetTitle}“ zusammengeführt"
 #: src/tag/hooks/use-delete-tag.hook.ts
 msgid "“{title}” deleted"
 msgstr "„{title}“ gelöscht"
-
-#: src/yield/hook/use-yield-rate-text.hook.ts
-msgid "(12 mo)"
-msgstr "(12 Mon.)"
 
 #: src/rule/components/rule-action-phrase/rule-action-phrase.tsx
 msgid "(pick one)"
@@ -114,6 +110,11 @@ msgstr "{0, plural, one {# Vorgang} other {# Vorgänge}}"
 #: src/categorize-inbox/components/categorize-inbox-one-offs-link/categorize-inbox-one-offs-link.tsx
 msgid "{0, plural, one {# payment} other {# payments}}"
 msgstr "{0, plural, one {# Zahlung} other {# Zahlungen}}"
+
+#. placeholder {0}: position.payoutCount
+#: src/yield/hook/use-yield-position-subtitle.hook.ts
+msgid "{0, plural, one {# payout} other {# payouts}}"
+msgstr "{0, plural, one {# Auszahlung} other {# Auszahlungen}}"
 
 #. placeholder {0}: rules.length
 #: src/rule/components/rules-list-header/rules-list-header.tsx
@@ -199,6 +200,10 @@ msgstr "{accountCount, plural, one {# Konto} other {# Konten}}"
 #: src/account/component/accounts-group/accounts-group.tsx
 msgid "{accountsCount, plural, one {# account} other {# accounts}}"
 msgstr "{accountsCount, plural, one {# Konto} other {# Konten}}"
+
+#: src/yield/hook/use-yield-position-row-text.hook.ts
+msgid "{accruingAmount} accruing"
+msgstr "{accruingAmount} laufend"
 
 #: src/yield/component/yield-breakdown-vs-rate/yield-breakdown-vs-rate.tsx
 msgid "{actual} vs {expected}"
@@ -401,6 +406,10 @@ msgstr "{count, plural, one {Er wird von # Transaktion entfernt. Die Transaktion
 #: src/category/hooks/use-move-and-delete-category.hook.ts
 msgid "{count, plural, one {Move # transaction to “{targetTitle}” and delete “{sourceTitle}”} other {Move # transactions to “{targetTitle}” and delete “{sourceTitle}”}}"
 msgstr "{count, plural, one {# Transaktion nach „{targetTitle}“ verschieben und „{sourceTitle}“ löschen} other {# Transaktionen nach „{targetTitle}“ verschieben und „{sourceTitle}“ löschen}}"
+
+#: src/yield/component/yield-show-more-row/yield-show-more-row.tsx
+msgid "{count, plural, one {Show # more payout} other {Show # more payouts}}"
+msgstr "{count, plural, one {# weitere Auszahlung anzeigen} other {# weitere Auszahlungen anzeigen}}"
 
 #: src/categorize-inbox/components/categorize-inbox-payments-bar/categorize-inbox-payments-bar.tsx
 msgid "{count, plural, one {Use # payment} other {Use # payments}}"
@@ -680,10 +689,6 @@ msgstr "{heldQuantity, plural, one {Nur # Anteil im Bestand} other {Nur # Anteil
 msgid "{hiddenCount, plural, one {Show # more} other {Show # more}}"
 msgstr "{hiddenCount, plural, one {# weitere anzeigen} other {# weitere anzeigen}}"
 
-#: src/yield/hook/use-yield-rate-text.hook.ts
-msgid "{holdingCount, plural, one {across # holding} other {across # holdings}}"
-msgstr "{holdingCount, plural, one {über # Anlage} other {über # Anlagen}}"
-
 #: src/app/(main)/import-csv.tsx
 msgid "{importedCount} imported, {failedCount} failed"
 msgstr "{importedCount} importiert, {failedCount} fehlgeschlagen"
@@ -703,10 +708,6 @@ msgstr "{installmentCount, plural, one {# Zahlung insgesamt} other {# Zahlungen 
 #: src/installment-plan/component/convert-to-installment-create-button/convert-to-installment-create-button.tsx
 msgid "{installmentCount, plural, one {Split into # payment} other {Split into # payments}}"
 msgstr "{installmentCount, plural, one {In # Zahlung aufteilen} other {In # Zahlungen aufteilen}}"
-
-#: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
-msgid "{kindLabel} · from {sourceTitle}"
-msgstr "{kindLabel} · von {sourceTitle}"
 
 #. js-lingui-explicit-id
 #: src/yield/hook/use-yield-date-labels.hook.ts
@@ -933,14 +934,6 @@ msgstr "{quotePriceLabel} ≈ {defaultPriceLabel}"
 msgid "{rate, plural, =1 {about once a week} =2 {about twice a week} other {about # a week}}"
 msgstr "{rate, plural, =1 {etwa einmal pro Woche} =2 {etwa zweimal pro Woche} other {etwa # pro Woche}}"
 
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
-msgid "{rate} · matures {maturity}"
-msgstr "{rate} · Fälligkeit {maturity}"
-
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
-msgid "{rate} a year"
-msgstr "{rate} pro Jahr"
-
 #: src/inzhur/component/inzhur-operations-import-summary/inzhur-operations-import-summary.tsx
 msgid "{recordedLabel}, {alreadyLabel}. You can edit any entry like a normal transaction."
 msgstr "{recordedLabel}, {alreadyLabel}. Du kannst jeden Eintrag wie eine normale Transaktion bearbeiten."
@@ -1118,7 +1111,11 @@ msgstr "{title} läuft zu schnell"
 msgid "{title}, {protectedAmount} per month"
 msgstr "{title}, {protectedAmount} pro Monat"
 
-#: src/yield/component/yield-position-row/yield-position-row.tsx
+#: src/yield/hook/use-yield-position-row-text.hook.ts
+msgid "{title}, earned {earned} {rangeCaption}"
+msgstr "{title}, verdient {earned} {rangeCaption}"
+
+#: src/yield/hook/use-yield-position-row-text.hook.ts
 msgid "{title}, earned {earned} {rangeCaption}, {secondary}{wholeBalance}"
 msgstr "{title}, verdient {earned} {rangeCaption}, {secondary}{wholeBalance}"
 
@@ -1246,6 +1243,7 @@ msgid "−{changePercent} vs {shortPreviousLabel}"
 msgstr "−{changePercent} ggü. {shortPreviousLabel}"
 
 #: src/yield/component/yield-breakdown-crypto-today/yield-breakdown-crypto-today.tsx
+#: src/yield/hook/use-yield-hero-line-text.hook.ts
 msgid "≈ {amount}"
 msgstr "≈ {amount}"
 
@@ -1516,14 +1514,9 @@ msgstr "Konten ({selectedAccountsCount})"
 msgid "Accounts you sync appear here."
 msgstr "Synchronisierte Konten erscheinen hier."
 
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "Accruing {accruingAmount}"
 msgstr "Aufgelaufen {accruingAmount}"
-
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
-msgid "Accruing {accruingAmount} · pays {maturity}"
-msgstr "Aufgelaufen {accruingAmount} · Auszahlung {maturity}"
 
 #: src/rule/components/rule-action-type-selector/rule-action-type-selector.tsx
 msgid "Action: {label}"
@@ -4638,8 +4631,8 @@ msgid "Distributions"
 msgstr "Ausschüttungen"
 
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Distributions count as income but not in the yield. Holdings shown with “—” are left out of the yield and of “At this pace”."
-msgstr "Ausschüttungen zählen als Einkommen, aber nicht zur Rendite. Anlagen mit „—“ bleiben bei der Rendite und bei „In diesem Tempo“ außen vor."
+msgid "Distributions count as income but not in the yield. Holdings without a yield rate are left out of the yield and of “At this pace”."
+msgstr "Ausschüttungen zählen als Einkommen, aber nicht zur Rendite. Anlagen ohne Renditesatz bleiben bei der Rendite und bei „In diesem Tempo“ außen vor."
 
 #: src/yield/constant/yield-kind-label.constant.ts
 msgid "Dividend"
@@ -6809,6 +6802,10 @@ msgstr "Passt, wenn der Text irgendwo vorkommt, Groß-/Kleinschreibung egal."
 msgid "Matches when the text appears nowhere."
 msgstr "Passt, wenn der Text nirgends vorkommt."
 
+#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
+msgid "Matures {maturity}"
+msgstr "Fällig {maturity}"
+
 #: src/account/component/deposit-details-card/deposit-details-card.tsx
 msgid "Maturity Date"
 msgstr "Fälligkeitsdatum"
@@ -7118,10 +7115,6 @@ msgstr "Zu prüfen"
 msgid "Net"
 msgstr "Netto"
 
-#: src/yield/component/yield-breakdown-net/yield-breakdown-net.tsx
-msgid "Net after tax"
-msgstr "Netto nach Steuern"
-
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Net worth"
 msgstr "Nettovermögen"
@@ -7401,6 +7394,10 @@ msgstr "Keine MCC-Codes verfügbar"
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "No new transactions"
 msgstr "Keine neuen Transaktionen"
+
+#: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
+msgid "No passive income {caption}"
+msgstr "Kein passives Einkommen {caption}"
 
 #: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
 msgid "No passive income {caption} · last payout {lastPayout}"
@@ -8265,10 +8262,10 @@ msgid "Partial value — some prices unavailable"
 msgstr "Teilwert – einige Kurse fehlen"
 
 #: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
+#: src/yield/component/yield-collapsed-title/yield-collapsed-title.tsx
 #: src/yield/component/yield-empty-state/yield-empty-state.tsx
 #: src/yield/component/yield-entry-row-content/yield-entry-row-content.tsx
 #: src/yield/component/yield-kind-selector-content/yield-kind-selector-content.tsx
-#: src/yield/component/yield-screen-content/yield-screen-content.tsx
 #: src/yield/component/yield-screen-title/yield-screen-title.tsx
 msgid "Passive income"
 msgstr "Passives Einkommen"
@@ -8436,6 +8433,10 @@ msgstr "Auszahlungen schon erfasst? Verknüpfen"
 #: src/yield/component/yield-section-header/yield-section-header.tsx
 msgid "Payouts we couldn’t match to a deposit or exchange asset"
 msgstr "Auszahlungen, die wir keinem Einlagenkonto oder Börsenwert zuordnen konnten"
+
+#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
+msgid "Pays {maturity}"
+msgstr "Auszahlung {maturity}"
 
 #: src/sync/component/bank-integration-statements/bank-integration-statements.tsx
 msgid "PDF or spreadsheet from {bank}"
@@ -9895,10 +9896,6 @@ msgstr "Alle Beträge anzeigen"
 msgid "Show all dates"
 msgstr "Alle Daten anzeigen"
 
-#: src/yield/component/yield-screen-title/yield-screen-title.tsx
-msgid "Show all holdings"
-msgstr "Alle Anlagen anzeigen"
-
 #: src/transaction/components/statistics-share-bar/statistics-share-bar.tsx
 msgid "Show breakdown"
 msgstr "Aufschlüsselung anzeigen"
@@ -10008,10 +10005,6 @@ msgstr "Seit {fromLabel}"
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "since {fullDay}"
 msgstr "seit {fullDay}"
-
-#: src/yield/hook/use-yield-date-labels.hook.ts
-msgid "since {month}"
-msgstr "seit {month}"
 
 #: src/inzhur/component/inzhur-institution-gain-line/inzhur-institution-gain-line.tsx
 msgid "since {startLabel}"
@@ -10591,8 +10584,8 @@ msgid "Tax withheld"
 msgstr "Einbehaltene Steuer"
 
 #: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
-msgid "Tax withheld {tax}"
-msgstr "Einbehaltene Steuer {tax}"
+msgid "Tax withheld {tax} · {net} after tax"
+msgstr "Einbehaltene Steuer {tax} · {net} nach Steuern"
 
 #: src/account/constant/account-kind-title.constant.ts
 msgid "Term deposit"
@@ -10782,6 +10775,10 @@ msgstr "Sie verlieren den Zugriff auf deine Familiengruppe. Ihre geteilten Daten
 #: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
 msgid "Thinking…"
 msgstr "Denke nach …"
+
+#: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
+msgid "This account"
+msgstr "Dieses Konto"
 
 #: src/sync/component/enable-banking-connect-account-row/enable-banking-connect-account-row.tsx
 msgid "This account already syncs"
@@ -11848,6 +11845,10 @@ msgstr "Wert nicht verfügbar"
 #: src/app/make-recurring.tsx
 msgid "View"
 msgstr "Ansehen"
+
+#: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
+msgid "View payouts"
+msgstr "Auszahlungen ansehen"
 
 #: src/transaction/components/transaction-info-recurring-row/transaction-info-recurring-row.tsx
 msgid "View recurring"
