@@ -10,4 +10,6 @@ export interface AppleStartRequestInterface {
     readonly maxToolRounds: number;
     readonly maximumResponseTokens: number;
     readonly stream: boolean;
+    readonly responseJsonSchema?: string;
+    readonly temperature?: number;
 }

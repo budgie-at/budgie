@@ -37,7 +37,7 @@ enum JsonSchemaConverter {
       return DynamicGenerationSchema(name: name, description: description, anyOf: [constant])
     }
 
-    if let values = node["enum"] as? [String] {
+    if let values = (node["enum"] as? [Any])?.compactMap({ $0 as? String }), !values.isEmpty {
       return DynamicGenerationSchema(name: name, description: description, anyOf: values)
     }
 
@@ -71,6 +71,10 @@ enum JsonSchemaConverter {
     }
   }
 
+  private static func allowsNull(_ node: [String: Any]) -> Bool {
+    (node["enum"] as? [Any])?.contains { $0 is NSNull } ?? false
+  }
+
   private static func convertObject(
     _ node: [String: Any],
     name: String,
@@ -99,7 +103,7 @@ enum JsonSchemaConverter {
           description: propertyDescription,
           path: "\(path).\(propertyName)"
         ),
-        isOptional: !required.contains(propertyName)
+        isOptional: !required.contains(propertyName) || allowsNull(propertyNode)
       )
     }
 

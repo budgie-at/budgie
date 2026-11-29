@@ -20,6 +20,8 @@ struct StartRequestRecord: Record {
   @Field var maxToolRounds: Int = 3
   @Field var maximumResponseTokens: Int = 400
   @Field var stream: Bool = true
+  @Field var responseJsonSchema: String?
+  @Field var temperature: Double?
 }
 
 struct HistoryMessage: Sendable {
@@ -42,6 +44,8 @@ struct StartRequest: Sendable {
   let maxToolRounds: Int
   let maximumResponseTokens: Int
   let stream: Bool
+  let responseJsonSchema: String?
+  let temperature: Double?
 
   init(_ record: StartRequestRecord) {
     requestId = record.requestId
@@ -54,5 +58,7 @@ struct StartRequest: Sendable {
     maxToolRounds = record.maxToolRounds
     maximumResponseTokens = record.maximumResponseTokens
     stream = record.stream
+    responseJsonSchema = record.responseJsonSchema
+    temperature = record.temperature
   }
 }

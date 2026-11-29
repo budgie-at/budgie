@@ -6,6 +6,7 @@ import Foundation
 enum FoundationModelsRunner {
   private static let temperature = 0.3
   private static let assistantRole = "ASSISTANT"
+  private static let structuredResponseName = "Response"
 
   static func run(
     _ request: StartRequest,
@@ -21,9 +22,15 @@ enum FoundationModelsRunner {
         tools: tools,
         transcript: transcript(for: request, tools: tools)
       )
-      let options = GenerationOptions(temperature: temperature, maximumResponseTokens: request.maximumResponseTokens)
+      let options = GenerationOptions(temperature: request.temperature ?? temperature, maximumResponseTokens: request.maximumResponseTokens)
 
-      if request.stream {
+      if let schemaJson = request.responseJsonSchema {
+        let schema = try JsonSchemaConverter.generationSchema(name: structuredResponseName, description: "", json: schemaJson)
+        let response = try await session.respond(to: request.prompt, schema: schema, options: options)
+
+        try Task.checkCancellation()
+        emit(.done(requestId: request.requestId, text: response.content.jsonString))
+      } else if request.stream {
         var finalText = ""
 
         for try await snapshot in session.streamResponse(to: request.prompt, options: options) {
