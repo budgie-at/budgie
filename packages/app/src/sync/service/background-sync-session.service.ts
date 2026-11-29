@@ -158,19 +158,18 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                 Platform.OS === 'ios'
                     ? FiberHandle.run(
                           heartbeatFiber,
-                          Effect.gen(function* () {
-                              let shouldContinue = true;
-                              while (shouldContinue) {
-                                  yield* Effect.sleep(Duration.seconds(10));
-                                  shouldContinue = yield* Ref.get(activeRef);
-                                  if (shouldContinue) {
-                                      yield* syncRepository.getAllPendingBackwardSyncs.pipe(
-                                          Effect.flatMap(syncs => applySyncSession(syncs, false)),
-                                          logAndContinue
-                                      );
-                                  }
-                              }
-                          }),
+                          Effect.sleep(Duration.seconds(10)).pipe(
+                              Effect.andThen(Ref.get(activeRef)),
+                              Effect.tap(isActive =>
+                                  isActive
+                                      ? syncRepository.getAllPendingBackwardSyncs.pipe(
+                                            Effect.flatMap(syncs => applySyncSession(syncs, false)),
+                                            logAndContinue
+                                        )
+                                      : Effect.void
+                              ),
+                              Effect.repeat({ while: isActive => isActive })
+                          ),
                           { onlyIfMissing: true }
                       ).pipe(Effect.asVoid)
                     : Effect.void

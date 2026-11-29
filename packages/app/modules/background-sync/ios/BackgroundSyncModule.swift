@@ -15,7 +15,7 @@ public final class BackgroundSyncModule: Module {
   private var subtitle = ""
   private var targetProgressUnits: Int64 = 0
   private var reportedProgressUnits: Int64 = 0
-  private var lastProgressUpdateAt: Date = .distantPast
+  private var lastProgressUpdateAt: TimeInterval = 0
 
   public func definition() -> ModuleDefinition {
     Name("BackgroundSync")
@@ -48,7 +48,6 @@ public final class BackgroundSyncModule: Module {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
       }
       if #available(iOS 26.0, *), let task = self.task as? BGContinuedProcessingTask {
-        task.progress.totalUnitCount = Self.totalProgressUnits
         task.progress.completedUnitCount = Self.totalProgressUnits
       }
       self.task?.setTaskCompleted(success: true)
@@ -95,7 +94,7 @@ public final class BackgroundSyncModule: Module {
         continuedTask.progress.totalUnitCount = Self.totalProgressUnits
       }
       self.reportedProgressUnits = 0
-      self.lastProgressUpdateAt = .distantPast
+      self.lastProgressUpdateAt = 0
       task.expirationHandler = { [weak self, weak task] in
         DispatchQueue.main.async {
           guard let self, let task, self.task === task else {
@@ -134,12 +133,12 @@ public final class BackgroundSyncModule: Module {
       return
     }
 
-    let now = Date()
+    let now = ProcessInfo.processInfo.systemUptime
     let floorUnits = max(targetProgressUnits, 1)
     let candidateUnits: Int64
     if floorUnits > reportedProgressUnits {
       candidateUnits = floorUnits
-    } else if now.timeIntervalSince(lastProgressUpdateAt) >= Self.minHeartbeatAdvanceSeconds {
+    } else if now - lastProgressUpdateAt >= Self.minHeartbeatAdvanceSeconds {
       candidateUnits = reportedProgressUnits + 1
     } else {
       candidateUnits = reportedProgressUnits

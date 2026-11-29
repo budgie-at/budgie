@@ -297,4 +297,38 @@ describe('BackgroundSyncSessionService', () => {
             expect(nativeState.backgroundSyncModule.update).toHaveBeenCalledTimes(1);
         }).pipe(Effect.provide(makeTestLayer()))
     );
+
+    it.effect('stops the iOS progress heartbeat when native onExpire fires', () =>
+        Effect.gen(function* () {
+            state.pendingSyncs = [buildPendingSync()];
+            const session = yield* BackgroundSyncSessionService;
+
+            yield* session.start();
+            yield* waitUntil(session.isActive);
+            for (const listener of nativeState.expireListeners) {
+                listener();
+            }
+            yield* waitUntil(Effect.map(session.isActive, Boolean).pipe(Effect.map(active => !active)));
+
+            nativeState.backgroundSyncModule.update.mockClear();
+            yield* TestClock.adjust('30 seconds');
+            expect(nativeState.backgroundSyncModule.update).not.toHaveBeenCalled();
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
+
+    it.effect('keeps a single iOS progress heartbeat when ensureActive is called repeatedly', () =>
+        Effect.gen(function* () {
+            state.pendingSyncs = [buildPendingSync({ backwardSyncLimitAt: null })];
+            const session = yield* BackgroundSyncSessionService;
+
+            yield* session.ensureActive(true);
+            yield* session.ensureActive(false);
+            nativeState.backgroundSyncModule.update.mockClear();
+
+            for (const expectedCalls of [1, 2]) {
+                yield* TestClock.adjust('10 seconds');
+                expect(nativeState.backgroundSyncModule.update).toHaveBeenCalledTimes(expectedCalls);
+            }
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
 });
