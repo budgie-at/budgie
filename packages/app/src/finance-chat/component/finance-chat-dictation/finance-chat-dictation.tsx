@@ -1,24 +1,31 @@
-import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
-import { useLingui } from '@lingui/react/macro';
+import { logAndContinue } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useRecording } from '../../../ai/hook/use-recording.hook';
 import { useStt } from '../../../ai/hook/use-stt.hook';
-import { FinanceChatSelector } from '../../selector/finance-chat.selector';
-import { FinanceChatCircleButton } from '../finance-chat-circle-button/finance-chat-circle-button';
+import { FinanceChatDictationControls } from '../finance-chat-dictation-controls/finance-chat-dictation-controls';
 
 interface Props {
     readonly onFinish: (transcript: string) => void;
+    readonly onCancel: () => void;
 }
 
-export const FinanceChatDictation = ({ onFinish }: Props) => {
-    const { t } = useLingui();
+const TRANSCRIPTION_TIMEOUT_MS = 5000;
+
+const withTranscriptionTimeout = <E, R>(transcript: Effect.Effect<string, E, R>, cancelStream: () => void) =>
+    transcript.pipe(
+        Effect.catchDefect(defect => Effect.as(Effect.logError(defect), '')),
+        Effect.timeoutOrElse({ duration: TRANSCRIPTION_TIMEOUT_MS, orElse: () => Effect.as(Effect.sync(cancelStream), '') })
+    );
+
+export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
     const stt = useStt();
     const isFinishedRef = useRef(false);
     const isUnmountedRef = useRef(false);
     const [isRecording, setIsRecording] = useState(false);
+    const [isTranscribing, setIsTranscribing] = useState(false);
 
     const finish = () => {
         if (isFinishedRef.current) {
@@ -26,10 +33,10 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
         }
 
         isFinishedRef.current = true;
+        setIsTranscribing(true);
         appRuntime.runFork(
             logAndContinue(
-                stt.stopStream().pipe(
-                    Effect.catchDefect(defect => Effect.as(Effect.logError(defect), '')),
+                withTranscriptionTimeout(stt.stopStream(), stt.cancelStream).pipe(
                     Effect.flatMap(transcript =>
                         Effect.sync(() => {
                             if (!isUnmountedRef.current) {
@@ -44,18 +51,20 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
 
     const recording = useRecording({ onAudioBuffer: stt.insertAudio, onSilenceDetected: finish });
 
-    const handleStopPress = () => {
-        if (isRecording) {
-            recording.stop();
-            finish();
-
-            return;
-        }
-
+    const abort = () => {
         isFinishedRef.current = true;
         recording.cancel();
         stt.cancelStream();
-        onFinish('');
+    };
+
+    const handleCancelPress = () => {
+        onCancel();
+        abort();
+    };
+
+    const handleSendPress = () => {
+        recording.stop();
+        finish();
     };
 
     const handleMount = useEffectEvent(() => {
@@ -87,9 +96,7 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
         isUnmountedRef.current = true;
 
         if (!isFinishedRef.current) {
-            isFinishedRef.current = true;
-            recording.cancel();
-            stt.cancelStream();
+            abort();
         }
     });
 
@@ -100,12 +107,11 @@ export const FinanceChatDictation = ({ onFinish }: Props) => {
     }, []);
 
     return (
-        <FinanceChatCircleButton
-            icon={UserIconNameEnum.CircleStop}
-            label={t`Stop dictation`}
-            onPress={handleStopPress}
-            isFilled
-            testID={FinanceChatSelector.Composer.StopDictation}
+        <FinanceChatDictationControls
+            isRecording={isRecording}
+            isTranscribing={isTranscribing}
+            onCancel={handleCancelPress}
+            onSend={handleSendPress}
         />
     );
 };

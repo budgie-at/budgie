@@ -5,6 +5,7 @@ import { useLingui } from '@lingui/react/macro';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { aiModelDownloadSnapshotAtom } from '../../../ai/constant/ai-snapshot-atoms.constant';
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
+import { useAiModelDownloadAmounts } from '../../../ai/hook/use-ai-model-download-amounts.hook';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { FINANCE_CHAT_MODEL_NAME } from '../../constant/finance-chat-text.constant';
@@ -15,7 +16,9 @@ export const FinanceChatLiteModelCard = () => {
     const { t } = useLingui();
     const selectedModel = useSetting('financeChatModel');
     const { models } = useAtomValue(aiModelDownloadSnapshotAtom);
-    const downloadNote = models[AiSubsystemNameEnum.CHAT].isComplete ? t`Already downloaded` : t`One-time download needed`;
+    const { remaining } = useAiModelDownloadAmounts();
+    const isDownloaded = models[AiSubsystemNameEnum.CHAT].isComplete;
+    const downloadNote = isDownloaded ? t`Already downloaded` : t`One-time ${remaining} GB download`;
 
     const handleSelect = () => {
         appRuntime.runFork(logAndContinue(updateSettingsMutation({ financeChatModel: FinanceChatModelEnum.QWEN_1_7B })));
@@ -31,8 +34,8 @@ export const FinanceChatLiteModelCard = () => {
             onPress={handleSelect}
         >
             <FinanceChatModelTradeOff text={t`Works on every iPhone`} />
-            <FinanceChatModelTradeOff text={t`Slower and simpler answers than Apple Intelligence`} />
-            <FinanceChatModelTradeOff text={downloadNote} />
+            <FinanceChatModelTradeOff text={t`Slower and simpler answers than Apple Intelligence`} isDownside />
+            <FinanceChatModelTradeOff text={downloadNote} isDownside={!isDownloaded} />
         </FinanceChatModelCardFrame>
     );
 };

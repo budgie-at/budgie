@@ -2,6 +2,7 @@ import { FinanceChatMessageKindEnum } from '../../enum/finance-chat-message-kind
 import { FinanceChatAssistantRow } from '../finance-chat-assistant-row/finance-chat-assistant-row';
 import { FinanceChatErrorRow } from '../finance-chat-error-row/finance-chat-error-row';
 import { FinanceChatFallbackRow } from '../finance-chat-fallback-row/finance-chat-fallback-row';
+import { FinanceChatModelSwitchRow } from '../finance-chat-model-switch-row/finance-chat-model-switch-row';
 import { FinanceChatStreamingBubble } from '../finance-chat-streaming-bubble/finance-chat-streaming-bubble';
 import { FinanceChatToolProgressRow } from '../finance-chat-tool-progress-row/finance-chat-tool-progress-row';
 import { FinanceChatUnsupportedLanguageRow } from '../finance-chat-unsupported-language-row/finance-chat-unsupported-language-row';
@@ -22,13 +23,16 @@ export const FinanceChatRow = ({ item }: Props) => {
             return <FinanceChatAssistantRow text={item.text} sources={item.sources} />;
         }
         case FinanceChatMessageKindEnum.FALLBACK: {
-            return <FinanceChatFallbackRow />;
+            return <FinanceChatFallbackRow id={item.id} />;
         }
         case FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE: {
-            return <FinanceChatUnsupportedLanguageRow />;
+            return <FinanceChatUnsupportedLanguageRow id={item.id} model={item.model} />;
         }
         case FinanceChatMessageKindEnum.ERROR: {
-            return <FinanceChatErrorRow failure={item.failure} />;
+            return <FinanceChatErrorRow id={item.id} failure={item.failure} />;
+        }
+        case FinanceChatMessageKindEnum.MODEL_SWITCH: {
+            return <FinanceChatModelSwitchRow model={item.model} />;
         }
         case FinanceChatMessageKindEnum.TOOL_PROGRESS: {
             return <FinanceChatToolProgressRow tool={item.tool} />;

@@ -7,9 +7,9 @@ import type { FinanceChatAppleAvailabilityInterface } from '../interface/finance
 export const getFinanceChatChoiceReason = (
     model: FinanceChatModelEnum,
     appleAvailability: FinanceChatAppleAvailabilityInterface
-): FinanceChatChoiceReasonEnum => {
+): FinanceChatChoiceReasonEnum | null => {
     if (model === FinanceChatModelEnum.APPLE_FOUNDATION) {
-        return FinanceChatChoiceReasonEnum.APPLE_FASTEST;
+        return null;
     }
 
     if (!appleAvailability.isAvailable) {

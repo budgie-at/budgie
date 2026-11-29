@@ -43,7 +43,9 @@ export const FinanceChatScreen = () => {
                         <FinanceChatHeader />
                         <FinanceChatMessageList />
                         <StickyFooterBand>
-                            <FinanceChatFooterContent />
+                            <View className="bg-surface">
+                                <FinanceChatFooterContent />
+                            </View>
                         </StickyFooterBand>
                         <FinanceChatLiveAnnouncer />
                     </ScreenChromeFrame>

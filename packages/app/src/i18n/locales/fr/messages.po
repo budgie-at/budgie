@@ -2034,8 +2034,8 @@ msgid "Apple Intelligence is still getting ready"
 msgstr "Apple Intelligence se prépare encore"
 
 #: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
-msgid "Apple Intelligence isn’t available right now. Choose Budgie Lite to keep chatting."
-msgstr "Apple Intelligence n’est pas disponible pour le moment. Choisissez Budgie Lite pour continuer à discuter."
+msgid "Apple Intelligence isn’t available right now. Budgie Lite works on every iPhone."
+msgstr "Apple Intelligence n’est pas disponible pour le moment. Budgie Lite fonctionne sur tous les iPhone."
 
 #: src/rule/constant/external-source.constant.ts
 msgid "Apple Pay automation"
@@ -2134,7 +2134,7 @@ msgstr "Êtes-vous sûr ?"
 msgid "As far back as your bank allows"
 msgstr "Aussi loin que votre banque le permet"
 
-#: src/finance-chat/component/finance-chat-composer/finance-chat-composer.tsx
+#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
 msgid "Ask about your money"
 msgstr "Posez une question sur votre argent"
 
@@ -2147,10 +2147,6 @@ msgstr "Demander à Budgie"
 #: src/finance-chat/component/finance-chat-empty-state/finance-chat-empty-state.tsx
 msgid "Ask Budgie about your money"
 msgstr "Posez vos questions d’argent à Budgie"
-
-#: src/finance-chat/component/finance-chat-download-card/finance-chat-download-card.tsx
-msgid "Ask Budgie needs a one-time download. After that it works fully on your phone."
-msgstr "« Demander à Budgie » nécessite un téléchargement unique. Ensuite, tout fonctionne sur votre téléphone."
 
 #: src/account/component/net-worth-composition/net-worth-composition.tsx
 msgid "Asset mix"
@@ -2430,6 +2426,10 @@ msgstr "Les barres comparent chaque étiquette à la plus grande. Les parts se c
 msgid "Base instrument not found"
 msgstr "Devise de base introuvable"
 
+#: src/finance-chat/component/finance-chat-sources-line/finance-chat-sources-line.tsx
+msgid "Based on"
+msgstr "Basé sur"
+
 #: src/runway/component/runway-verdict/runway-verdict.tsx
 msgid "Based on {monthsUsed} months"
 msgstr "Basé sur {monthsUsed} mois"
@@ -2445,10 +2445,6 @@ msgstr "D'après vos revenus réguliers : {amountLabel}"
 #: src/budget/hooks/use-budget-expected-income-hint.hook.ts
 msgid "Based on your regular income. None detected yet."
 msgstr "D'après vos revenus réguliers. Aucun détecté pour l'instant."
-
-#: src/finance-chat/component/finance-chat-source-line/finance-chat-source-line.tsx
-msgid "Based on: {details}"
-msgstr "Basé sur : {details}"
 
 #: src/categorize-inbox/components/categorize-inbox-group-move-to-cash-option/categorize-inbox-group-move-to-cash-option.tsx
 msgid "Becomes a transfer to your cash wallet"
@@ -2527,7 +2523,7 @@ msgstr "Emprunté"
 msgid "Borrowed debt account expected"
 msgstr "Compte de dette empruntée attendu"
 
-#: src/finance-chat/component/finance-chat-model-sheet-content/finance-chat-model-sheet-content.tsx
+#: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
 msgid "Both run privately on your phone."
 msgstr "Les deux fonctionnent en privé sur votre téléphone."
 
@@ -2661,6 +2657,18 @@ msgstr "Budgie a rencontré un problème inattendu. Vous pouvez redémarrer l’
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Budgie Lite"
 msgstr "Budgie Lite"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Budgie Lite couldn’t answer in this language. Try asking another way."
+msgstr "Budgie Lite n’a pas pu répondre dans cette langue. Essayez de reformuler."
+
+#: src/finance-chat/component/finance-chat-download-card/finance-chat-download-card.tsx
+msgid "Budgie Lite is downloading: {remaining} GB left. You can ask as soon as it’s done."
+msgstr "Budgie Lite se télécharge : encore {remaining} Go. Vous pourrez poser vos questions dès que ce sera fini."
+
+#: src/finance-chat/component/finance-chat-download-card/finance-chat-download-card.tsx
+msgid "Budgie Lite needs a one-time {remaining} GB download. After that it works fully on your phone."
+msgstr "Budgie Lite nécessite un téléchargement unique de {remaining} Go. Ensuite, il fonctionne entièrement sur votre téléphone."
 
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Budgie matches the card name, then uses your default account. Rename the account to match, or choose Account in the Shortcuts action."
@@ -2819,6 +2827,10 @@ msgstr "Annuler"
 msgid "Cancel and delete"
 msgstr "Annuler et supprimer"
 
+#: src/finance-chat/component/finance-chat-dictation-controls/finance-chat-dictation-controls.tsx
+msgid "Cancel dictation"
+msgstr "Annuler la dictée"
+
 #: src/sync/component/sync-parked-accounts-section/sync-parked-accounts-section.tsx
 msgid "Cannot connect"
 msgstr "Connexion impossible"
@@ -2952,7 +2964,6 @@ msgstr "Nom de la catégorie"
 msgid "Certificates"
 msgstr "Certificats"
 
-#: src/finance-chat/component/finance-chat-model-banner/finance-chat-model-banner.tsx
 #: src/sync/component/binance-sync-token-summary/binance-sync-token-summary.tsx
 msgid "Change"
 msgstr "Modifier"
@@ -2981,10 +2992,8 @@ msgstr "Maximum du graphique {scaleAmount}"
 msgid "Chat about your spending, budgets and balances. Runs privately on your phone."
 msgstr "Discutez de vos dépenses, budgets et soldes. Fonctionne en privé sur votre téléphone."
 
-#: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
-#: src/finance-chat/component/finance-chat-model-error-card/finance-chat-model-error-card.tsx
 #: src/finance-chat/component/finance-chat-model-row/finance-chat-model-row.tsx
-#: src/finance-chat/component/finance-chat-model-sheet-content/finance-chat-model-sheet-content.tsx
+#: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
 msgid "Chat model"
 msgstr "Modèle de chat"
 
@@ -4556,9 +4565,13 @@ msgstr "Détecté automatiquement. Appuyez pour choisir un autre format."
 msgid "Detected from column names"
 msgstr "Détecté à partir des noms de colonnes"
 
-#: src/finance-chat/component/finance-chat-mic-button/finance-chat-mic-button.tsx
+#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
 msgid "Dictate"
 msgstr "Dicter"
+
+#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
+msgid "Didn’t catch that. Tap the mic to try again."
+msgstr "Je n’ai pas compris. Touchez le micro pour réessayer."
 
 #: src/onboarding/component/onboarding-pin/onboarding-pin.tsx
 msgid "Didn't match"
@@ -4650,6 +4663,7 @@ msgstr "Ne contient pas"
 #: src/@generic/component/keyboard-done-accessory/keyboard-done-accessory.tsx
 #: src/@generic/component/sheet-title-row/sheet-title-row.tsx
 #: src/categorize-inbox/components/categorize-inbox-done-button/categorize-inbox-done-button.tsx
+#: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
 #: src/inzhur/component/inzhur-import-summary-footer/inzhur-import-summary-footer.tsx
 #: src/onboarding/component/onboarding-keyboard-controls/onboarding-keyboard-controls.tsx
 #: src/tag/components/tags-selector-step/tags-selector-step.tsx
@@ -5751,6 +5765,10 @@ msgstr "Recevez des suggestions de catégories, d’étiquettes et de notes à p
 msgid "Get started"
 msgstr "Commencer"
 
+#: src/finance-chat/component/finance-chat-model-loading-status/finance-chat-model-loading-status.tsx
+msgid "Getting Budgie Lite ready…"
+msgstr "Préparation de Budgie Lite…"
+
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
 msgstr "Retour"
@@ -5856,10 +5874,6 @@ msgstr "Écran d’accueil"
 msgid "How is this calculated?"
 msgstr "Comment est-ce calculé ?"
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "How much did I spend on food this month?"
-msgstr "Combien ai-je dépensé en nourriture ce mois-ci ?"
-
 #: src/rule/components/rule-condition-operator-selector/rule-condition-operator-selector.tsx
 msgid "How to compare"
 msgstr "Mode de comparaison"
@@ -5887,8 +5901,8 @@ msgid "I couldn’t read your data."
 msgstr "Je n’ai pas pu lire vos données."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "I couldn’t work that out. Try rephrasing."
-msgstr "Je n’ai pas réussi à le déterminer. Essayez de reformuler."
+msgid "I couldn’t work that out. Try asking another way, or pick a question below."
+msgstr "Je n’ai pas pu trouver la réponse. Reformulez votre question ou choisissez-en une ci-dessous."
 
 #: src/onboarding/component/onboarding-key/onboarding-key.tsx
 msgid "I have a Budgie backup"
@@ -6581,6 +6595,10 @@ msgstr "Liste"
 msgid "Listening..."
 msgstr "Écoute..."
 
+#: src/finance-chat/component/finance-chat-listening-field/finance-chat-listening-field.tsx
+msgid "Listening… ask your question"
+msgstr "J’écoute… posez votre question"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Lithuania"
@@ -6863,7 +6881,7 @@ msgstr "Fusionner les virements ?"
 msgid "Merged {consolidated} of {foundPairsText}."
 msgstr "{consolidated} sur {foundPairsText} fusionnées."
 
-#: src/finance-chat/component/finance-chat-composer/finance-chat-composer.tsx
+#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
 msgid "Message"
 msgstr "Message"
 
@@ -6886,10 +6904,6 @@ msgstr "Données mobiles"
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "Models and downloads"
 msgstr "Modèles et téléchargements"
-
-#: src/ai/component/ai-settings-section/ai-settings-section.tsx
-msgid "Models download once, best on Wi-Fi"
-msgstr "Les modèles se téléchargent une fois, idéalement en Wi-Fi"
 
 #: src/app/(main)/create-account/index.tsx
 msgid "Money you lent or borrowed"
@@ -7078,10 +7092,6 @@ msgstr "Allez dans Compte → Relevés"
 msgid "Needs a newer version of iOS"
 msgstr "Nécessite une version d’iOS plus récente"
 
-#: src/finance-chat/component/finance-chat-apple-model-card/finance-chat-apple-model-card.tsx
-msgid "Needs a supported iPhone with Apple Intelligence on"
-msgstr "Nécessite un iPhone compatible avec Apple Intelligence activé"
-
 #: src/sync/component/bank-integration-status-pill/bank-integration-status-pill.tsx
 msgid "Needs attention"
 msgstr "Action requise"
@@ -7137,6 +7147,7 @@ msgstr "Les nouvelles catégories reçoivent automatiquement une icône d’apr�
 msgid "New category"
 msgstr "Nouvelle catégorie"
 
+#: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
 #: src/finance-chat/component/finance-chat-new-chat-button/finance-chat-new-chat-button.tsx
 msgid "New chat"
 msgstr "Nouveau chat"
@@ -7707,6 +7718,10 @@ msgstr "M’avertir près d’une limite"
 msgid "Now"
 msgstr "Maintenant"
 
+#: src/finance-chat/component/finance-chat-model-switch-row/finance-chat-model-switch-row.tsx
+msgid "Now using {modelName}"
+msgstr "Désormais avec {modelName}"
+
 #: src/inzhur/component/inzhur-purchase-certificates-field/inzhur-purchase-certificates-field.tsx
 msgid "Number of certificates"
 msgstr "Nombre de certificats"
@@ -7833,8 +7848,8 @@ msgid "One you exported with a PIN you remember"
 msgstr "Une sauvegarde exportée avec un code PIN dont tu te souviens"
 
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
-msgid "One-time download needed"
-msgstr "Téléchargement unique nécessaire"
+msgid "One-time {remaining} GB download"
+msgstr "Téléchargement unique de {remaining} Go"
 
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "One-time import from a Privat24 statement — this is not a live sync, and each export covers a single card or account"
@@ -9335,8 +9350,8 @@ msgid "Runs out around {runOutDate}."
 msgstr "Épuisé vers {runOutDate}."
 
 #: src/finance-chat/component/finance-chat-empty-state/finance-chat-empty-state.tsx
-msgid "Runs privately on your phone"
-msgstr "Fonctionne en privé sur votre téléphone"
+msgid "Runs privately on your phone. Chats aren’t saved."
+msgstr "Fonctionne en privé sur votre téléphone. Les discussions ne sont pas enregistrées."
 
 #: src/@generic/component/analytics-segmented-control/analytics-segmented-control.tsx
 #: src/app/(tabs)/analytics.tsx
@@ -10232,6 +10247,14 @@ msgstr "Étape {stepNumber} sur {total}"
 msgid "Step-by-step instructions"
 msgstr "Instructions pas à pas"
 
+#: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
+msgid "Still thinking…"
+msgstr "Réflexion en cours…"
+
+#: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
+msgid "Still thinking… Budgie Lite is slower"
+msgstr "Réflexion en cours… Budgie Lite est plus lent"
+
 #: src/recurring/components/recurring-calendar-content/recurring-calendar-content.tsx
 #: src/recurring/components/recurring-calendar-entry-content/recurring-calendar-entry-content.tsx
 #: src/recurring/components/recurring-calendar-legend/recurring-calendar-legend.tsx
@@ -10252,9 +10275,9 @@ msgstr "Actions et ETF chez un courtier"
 msgid "Stop"
 msgstr "Arrêter"
 
-#: src/finance-chat/component/finance-chat-dictation/finance-chat-dictation.tsx
-msgid "Stop dictation"
-msgstr "Arrêter la dictée"
+#: src/finance-chat/component/finance-chat-dictation-controls/finance-chat-dictation-controls.tsx
+msgid "Stop and send"
+msgstr "Arrêter et envoyer"
 
 #: src/household/component/household-stop-sharing-row/household-stop-sharing-row.tsx
 msgid "Stop sharing"
@@ -10299,6 +10322,16 @@ msgstr "Balayez pour supprimer ce plafond par catégorie de votre budget."
 msgid "Switch on to start syncing."
 msgstr "Activez pour commencer la synchronisation."
 
+#: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
+#: src/finance-chat/component/finance-chat-model-error-card/finance-chat-model-error-card.tsx
+msgid "Switch to {otherModelName}"
+msgstr "Passer à {otherModelName}"
+
+#: src/finance-chat/component/finance-chat-use-apple-button/finance-chat-use-apple-button.tsx
+msgid "Switch to Apple Intelligence"
+msgstr "Passer à Apple Intelligence"
+
+#: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
 #: src/finance-chat/component/finance-chat-unsupported-language-row/finance-chat-unsupported-language-row.tsx
 msgid "Switch to Budgie Lite"
 msgstr "Passer à Budgie Lite"
@@ -10561,10 +10594,6 @@ msgid "Terms URL"
 msgstr "URL des conditions d'utilisation"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "That conversation got too long. Start a new chat or try again."
-msgstr "La conversation est devenue trop longue. Démarrez un nouveau chat ou réessayez."
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "That took too long."
 msgstr "Cela a pris trop de temps."
 
@@ -10605,8 +10634,12 @@ msgid "The bank did not report the deposit currency. Confirm the currency and th
 msgstr "La banque n’a pas indiqué la devise du dépôt. Confirmez la devise et le montant reçu."
 
 #: src/finance-chat/component/finance-chat-model-error-card/finance-chat-model-error-card.tsx
-msgid "The chat model couldn’t start. Close and reopen the app, or choose another model."
-msgstr "Le modèle de chat n’a pas pu démarrer. Fermez et rouvrez l’app, ou choisissez un autre modèle."
+msgid "The chat model couldn’t start. Close and reopen the app, or switch models."
+msgstr "Le modèle de discussion n’a pas pu démarrer. Fermez et rouvrez l’app, ou changez de modèle."
+
+#: src/finance-chat/component/finance-chat-model-error-card/finance-chat-model-error-card.tsx
+msgid "The chat model couldn’t start. Close and reopen the app."
+msgstr "Le modèle de discussion n’a pas pu démarrer. Fermez et rouvrez l’app."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "The chat model isn’t available right now."
@@ -10808,6 +10841,10 @@ msgstr "Cela peut prendre un instant"
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
 msgid "This capture looks similar to an existing transaction."
 msgstr "Cette capture ressemble à une transaction existante."
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "This chat got too long. Start a new chat to keep asking."
+msgstr "Cette discussion est devenue trop longue. Commencez-en une nouvelle pour continuer."
 
 #: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 msgid "This connection returned no accounts Budgie can add."
@@ -11326,6 +11363,7 @@ msgstr "Essayez d'ajuster vos filtres pour voir plus de résultats"
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
 #: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
+#: src/finance-chat/component/finance-chat-unsupported-language-row/finance-chat-unsupported-language-row.tsx
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
@@ -11384,8 +11422,8 @@ msgid "Turn on Apple Intelligence in Settings"
 msgstr "Activez Apple Intelligence dans Réglages"
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "Turn on Ask Budgie to chat about your spending, budgets and balances. It runs privately on your phone."
-msgstr "Activez « Demander à Budgie » pour discuter de vos dépenses, budgets et soldes. Tout fonctionne en privé sur votre téléphone."
+msgid "Turn on Ask Budgie to chat about your spending, budgets and balances."
+msgstr "Activez « Demander à Budgie » pour discuter de vos dépenses, budgets et soldes."
 
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Turn on iCloud backup in Settings. Your first backup appears here."
@@ -11751,9 +11789,17 @@ msgstr "Pour les totaux et les rapports"
 msgid "Uses a regular expression of up to 200 characters, ignoring letter case."
 msgstr "Utilise une expression régulière de 200 caractères maximum, sans tenir compte de la casse."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Using Apple Intelligence: it’s the fastest on this iPhone."
-msgstr "Apple Intelligence est utilisé : c’est le plus rapide sur cet iPhone."
+#: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
+msgid "Uses Apple Intelligence on this iPhone. Nothing to download."
+msgstr "Utilise Apple Intelligence sur cet iPhone. Rien à télécharger."
+
+#: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
+msgid "Uses Budgie Lite, already on this iPhone."
+msgstr "Utilise Budgie Lite, déjà sur cet iPhone."
+
+#: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
+msgid "Uses Budgie Lite: a one-time {remaining} GB download, best on Wi-Fi."
+msgstr "Utilise Budgie Lite : un téléchargement unique de {remaining} Go, de préférence en Wi-Fi."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Using Budgie Lite, as you chose."
@@ -11810,6 +11856,10 @@ msgstr "Saisie vocale"
 #: src/ai/component/voice-review-step/voice-review-step.tsx
 msgid "Voice notes"
 msgstr "Notes vocales"
+
+#: src/ai/component/ai-settings-section/ai-settings-section.tsx
+msgid "Voice notes and Budgie Lite download a model once, best on Wi-Fi"
+msgstr "Les notes vocales et Budgie Lite téléchargent un modèle une seule fois, de préférence en Wi-Fi"
 
 #: src/market-data/component/currency-market-stats/currency-market-stats.tsx
 msgid "Volume (24h)"
@@ -11898,6 +11948,10 @@ msgstr "Budget hebdomadaire"
 #: src/recurring/components/recurring-form-custom-cadence/recurring-form-custom-cadence.tsx
 msgid "Weeks"
 msgstr "Semaines"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "What did I spend the most on this month?"
+msgstr "Pour quoi ai-je le plus dépensé ce mois-ci ?"
 
 #: src/inzhur/hook/use-format-inzhur-pending-top-up.hook.ts
 msgid "What did you buy?"
@@ -12014,6 +12068,14 @@ msgstr "Fonctionne sur tous les iPhone"
 msgid "Write it down or keep it in a password manager."
 msgstr "Note-le ou garde-le dans un gestionnaire de mots de passe."
 
+#: src/finance-chat/component/finance-chat-dictation-controls/finance-chat-dictation-controls.tsx
+msgid "Writing down your question"
+msgstr "Transcription de votre question"
+
+#: src/finance-chat/component/finance-chat-listening-field/finance-chat-listening-field.tsx
+msgid "Writing down your question…"
+msgstr "Transcription de votre question…"
+
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Wrong or missing account"
 msgstr "Compte incorrect ou manquant"
@@ -12101,6 +12163,10 @@ msgstr "Vous avez dépensé {formattedLastMonth} en {title} le mois dernier."
 #: src/siri/service/siri-catalog.service.ts
 msgid "You spent {formattedThisMonth} on {title} this month."
 msgstr "Vous avez dépensé {formattedThisMonth} en {title} ce mois-ci."
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "You stopped this answer."
+msgstr "Vous avez arrêté cette réponse."
 
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "You’ll still need the PIN after a restart."

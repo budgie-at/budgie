@@ -5,5 +5,6 @@ export enum FinanceChatFailureEnum {
     GUARDRAIL = 'GUARDRAIL',
     DATABASE = 'DATABASE',
     INTERRUPTED = 'INTERRUPTED',
+    STOPPED = 'STOPPED',
     UNKNOWN = 'UNKNOWN'
 }

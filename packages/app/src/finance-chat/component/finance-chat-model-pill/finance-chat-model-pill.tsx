@@ -1,4 +1,5 @@
 import { UserIconNameEnum } from '@budgie/contracts';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
 import { Text } from 'react-native';
@@ -6,24 +7,41 @@ import { Text } from 'react-native';
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { cn } from '../../../@generic/utils/cn.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
+import { financeChatPhaseAtom } from '../../constant/finance-chat-atoms.constant';
 import { FINANCE_CHAT_MODEL_NAME } from '../../constant/finance-chat-text.constant';
+import { FinanceChatPhaseEnum } from '../../enum/finance-chat-phase.enum';
+import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
+import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatModelPill = () => {
     const { t } = useLingui();
     const model = useSetting('financeChatModel');
+    const isChatDisabled = useFinanceChatReadiness() === FinanceChatReadinessEnum.CHAT_DISABLED;
+    const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const modelName = t(FINANCE_CHAT_MODEL_NAME[model]);
+    const accessibilityState = { disabled: isAnswering };
 
     const handlePress = () => {
         router.push('/finance-chat-model');
     };
 
+    if (isChatDisabled) {
+        return null;
+    }
+
     return (
         <HapticPressable
             accessibilityLabel={t`Chat model: ${modelName}`}
             accessibilityRole="button"
-            className="min-h-[32px] min-w-0 shrink flex-row items-center gap-x-[4px] rounded-full bg-surface-disc px-[10px]"
+            accessibilityState={accessibilityState}
+            className={cn(
+                'min-h-[32px] max-w-full flex-row items-center gap-x-[4px] rounded-full bg-surface-disc px-[10px]',
+                isAnswering && 'opacity-40'
+            )}
+            disabled={isAnswering}
             onPress={handlePress}
             testID={FinanceChatSelector.ModelPill}
         >

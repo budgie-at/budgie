@@ -1,7 +1,7 @@
 import { Text } from 'react-native';
 
-import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { PROTECTED_CAPTION_PLACEHOLDER } from '../../../@generic/constant/protected-caption-placeholder.constant';
+import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { cn } from '../../../@generic/utils/cn.util';
 
@@ -15,11 +15,7 @@ export const FinanceChatBubbleText = ({ text, className }: Props) => {
     const visibleText = isProtected ? PROTECTED_CAPTION_PLACEHOLDER : text;
 
     return (
-        <Text
-            className={cn('text-[16px] leading-[22px]', className)}
-            maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-            selectable={!isProtected}
-        >
+        <Text className={cn('text-[16px]', className)} maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER} selectable={!isProtected}>
             {visibleText}
         </Text>
     );

@@ -95,9 +95,7 @@ describe('isFinanceChatModelUsable', () => {
 
 describe('getFinanceChatChoiceReason', () => {
     it('explains why the selected model is in use', () => {
-        expect(getFinanceChatChoiceReason(FinanceChatModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBe(
-            FinanceChatChoiceReasonEnum.APPLE_FASTEST
-        );
+        expect(getFinanceChatChoiceReason(FinanceChatModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBeNull();
         expect(getFinanceChatChoiceReason(FinanceChatModelEnum.QWEN_1_7B, UNAVAILABLE)).toBe(
             FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE
         );

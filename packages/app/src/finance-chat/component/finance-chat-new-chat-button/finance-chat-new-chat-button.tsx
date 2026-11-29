@@ -7,6 +7,8 @@ import { isEmptyArray } from '@rnw-community/shared';
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { financeChatMessagesAtom } from '../../constant/finance-chat-atoms.constant';
+import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
+import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
 
@@ -17,9 +19,15 @@ export const FinanceChatNewChatButton = () => {
     const accessibilityState = { disabled: isEmpty };
     const iconClassName = isEmpty ? 'text-primary/30' : 'text-primary';
 
+    const isChatDisabled = useFinanceChatReadiness() === FinanceChatReadinessEnum.CHAT_DISABLED;
+
     const handlePress = () => {
         runFinanceChatConversation(service => service.reset);
     };
+
+    if (isChatDisabled) {
+        return null;
+    }
 
     return (
         <HapticPressable

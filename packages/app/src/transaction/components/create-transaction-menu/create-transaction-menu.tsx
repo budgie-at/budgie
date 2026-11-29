@@ -27,6 +27,8 @@ import { aiSystemStatusAtom } from '../../../ai/constant/ai-system-status-atom.c
 import { useVoiceInputContext } from '../../../ai/context/voice-input.context';
 import { AiSystemStateEnum } from '../../../ai/enum/ai-system-state.enum';
 import { AskBudgieMenuButton } from '../../../finance-chat/component/ask-budgie-menu-button/ask-budgie-menu-button';
+import { useIsAskBudgieAvailable } from '../../../finance-chat/hook/use-is-ask-budgie-available.hook';
+import { useIsFinanceChatVoiceAvailable } from '../../../finance-chat/hook/use-is-finance-chat-voice-available.hook';
 import { ReceiptSourceMenu } from '../../../receipt/components/receipt-source-menu/receipt-source-menu';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { CREATE_MENU_LARGE_TEXT_FONT_SCALE } from '../../constant/create-menu-large-text-font-scale.constant';
@@ -65,6 +67,8 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
     const [isPresented, setIsPresented] = useState(isOpen);
 
     const isVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
+    const isAskBudgieAvailable = useIsAskBudgieAvailable();
+    const isChatVoiceAvailable = useIsFinanceChatVoiceAvailable();
     const isAiAvailable = useAtomValue(aiSystemStatusAtom).state !== AiSystemStateEnum.DISABLED;
     const isReducedMotion = useReducedMotion();
     const progress = useSharedValue(0);
@@ -110,6 +114,16 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
     const handleAiPress = () => {
         onClose();
         openVoiceInput();
+    };
+
+    const handleAiLongPress = () => {
+        onClose();
+
+        if (isAskBudgieAvailable && isChatVoiceAvailable) {
+            router.push({ pathname: '/finance-chat', params: { voice: String(Date.now()) } });
+        } else {
+            openVoiceInput();
+        }
     };
 
     const handleCreateAction = () => {
@@ -263,6 +277,7 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
                                 icon={UserIconNameEnum.Mic}
                                 label={t`Voice input`}
                                 onPress={handleAiPress}
+                                onLongPress={handleAiLongPress}
                                 testID={CreateTransactionMenuSelector.AiButton}
                             />
                         ) : null}

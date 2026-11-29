@@ -1,46 +1,58 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
-import { useLingui } from '@lingui/react/macro';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
-import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { financeChatPhaseAtom } from '../../constant/finance-chat-atoms.constant';
 import { FinanceChatPhaseEnum } from '../../enum/finance-chat-phase.enum';
-import { FinanceChatSelector } from '../../selector/finance-chat.selector';
+import { useIsFinanceChatVoiceAvailable } from '../../hook/use-is-finance-chat-voice-available.hook';
 import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
-import { FinanceChatMicButton } from '../finance-chat-mic-button/finance-chat-mic-button';
-import { FinanceChatSendButton } from '../finance-chat-send-button/finance-chat-send-button';
-import { FinanceChatStopButton } from '../finance-chat-stop-button/finance-chat-stop-button';
+import { FinanceChatComposerInput } from '../finance-chat-composer-input/finance-chat-composer-input';
+import { FinanceChatDictation } from '../finance-chat-dictation/finance-chat-dictation';
+
+const SPOKEN_WORD_PATTERN = /[\p{L}\p{N}]/u;
 
 export const FinanceChatComposer = () => {
-    const { t } = useLingui();
-    const [draft, setDraft] = useState('');
+    const { voice = '' } = useLocalSearchParams<{ voice?: string }>();
+    const [isDictating, setIsDictating] = useState(false);
+    const [handledVoiceRequest, setHandledVoiceRequest] = useState('');
+    const [isVoiceMissed, setIsVoiceMissed] = useState(false);
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
-    const question = draft.trim();
-    const isSendDisabled = !isNotEmptyString(question);
+    const isVoiceAvailable = useIsFinanceChatVoiceAvailable();
+    const isVoiceRequested = isNotEmptyString(voice) && voice !== handledVoiceRequest;
+    const isListening = isDictating || (isVoiceRequested && isVoiceAvailable && !isAnswering);
 
-    const handleSend = () => {
-        runFinanceChatConversation(service => service.ask(question));
-        setDraft('');
+    const handleTyping = () => {
+        setIsVoiceMissed(false);
     };
 
-    return (
-        <View className="flex-row items-end gap-x-[8px] px-5xl py-[8px]">
-            <TextInput
-                accessibilityLabel={t`Message`}
-                className="text-primary max-h-[120px] min-h-[40px] flex-1 rounded-[20px] bg-surface-disc px-[14px] py-[10px] text-[16px]"
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                multiline
-                onChangeText={setDraft}
-                placeholder={t`Ask about your money`}
-                placeholderTextColorClassName="accent-secondary-foreground"
-                testID={FinanceChatSelector.Composer.Input}
-                value={draft}
-            />
-            <FinanceChatMicButton />
-            {isAnswering ? <FinanceChatStopButton /> : <FinanceChatSendButton isDisabled={isSendDisabled} onPress={handleSend} />}
-        </View>
-    );
+    const handleStartDictation = () => {
+        setIsVoiceMissed(false);
+        setIsDictating(true);
+    };
+
+    const handleDictationCancel = () => {
+        setIsDictating(false);
+        setHandledVoiceRequest(voice);
+    };
+
+    const handleDictationFinish = (transcript: string) => {
+        const trimmedTranscript = transcript.trim();
+        const spokenQuestion = SPOKEN_WORD_PATTERN.test(trimmedTranscript) ? trimmedTranscript : '';
+
+        setIsDictating(false);
+        setHandledVoiceRequest(voice);
+        setIsVoiceMissed(!isNotEmptyString(spokenQuestion));
+
+        if (isNotEmptyString(spokenQuestion)) {
+            runFinanceChatConversation(service => service.ask(spokenQuestion));
+        }
+    };
+
+    if (isListening) {
+        return <FinanceChatDictation onFinish={handleDictationFinish} onCancel={handleDictationCancel} />;
+    }
+
+    return <FinanceChatComposerInput isVoiceMissed={isVoiceMissed} onTyping={handleTyping} onStartDictation={handleStartDictation} />;
 };

@@ -1,5 +1,5 @@
 import { Trans } from '@lingui/react/macro';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { useResolveClassNames } from 'uniwind';
 
 import { ScreenChromeHeader } from '@rnw-community/react-native-screen-chrome';
@@ -21,17 +21,21 @@ export const FinanceChatHeader = () => {
     return (
         <ScreenChromeHeader inFlow style={style}>
             <GoBackButton onPress={handleBack} />
-            <Text
-                className="text-primary min-w-0 flex-1 px-md text-[17px] font-semibold"
-                accessibilityRole="header"
-                numberOfLines={1}
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                testID={FinanceChatSelector.Header}
-            >
-                <Trans>Ask Budgie</Trans>
-            </Text>
-            <FinanceChatModelPill />
-            <FinanceChatNewChatButton />
+            <View className="min-w-0 flex-1 items-center gap-y-[2px] px-md">
+                <Text
+                    className="text-primary text-[17px] font-semibold"
+                    accessibilityRole="header"
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                    testID={FinanceChatSelector.Header}
+                >
+                    <Trans>Ask Budgie</Trans>
+                </Text>
+                <FinanceChatModelPill />
+            </View>
+            <View className="min-w-[44px]">
+                <FinanceChatNewChatButton />
+            </View>
         </ScreenChromeHeader>
     );
 };

@@ -34,6 +34,7 @@ import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.con
 import { inertDbLayer } from './fixture/inert-db-layer';
 
 import type { FinanceChatEvent } from '@budgie/ai';
+import type { SettingsEntityInterface } from '@budgie/contracts';
 
 vi.mock('react-native', () => import('./fixture/react-native-module'));
 
@@ -59,20 +60,23 @@ const testLayer = (
     ask: () => Stream.Stream<FinanceChatEvent, ChatTimeoutError | UnsupportedLanguageError | ChatModelUnavailableError>,
     updates: unknown[] = [],
     updateDelay: Duration.Duration = Duration.zero
-) =>
-    Layer.effect(FinanceChatConversationService, FinanceChatConversationService.make).pipe(
+) => {
+    const state: { settings: SettingsEntityInterface } = { settings: SETTINGS };
+
+    return Layer.effect(FinanceChatConversationService, FinanceChatConversationService.make).pipe(
         Layer.provide(
             Layer.mergeAll(
                 Layer.mock(FinanceChatService)({ ask }),
                 Layer.mock(SettingsRepository)({
-                    getSettings: () => Effect.succeed(SETTINGS),
+                    getSettings: () => Effect.sync(() => state.settings),
                     update: input =>
                         Effect.sleep(updateDelay).pipe(
                             Effect.andThen(
                                 Effect.sync(() => {
                                     updates.push(input);
+                                    state.settings = { ...state.settings, ...input };
 
-                                    return SETTINGS;
+                                    return state.settings;
                                 })
                             )
                         )
@@ -82,6 +86,7 @@ const testLayer = (
         ),
         Layer.provideMerge(inertDbLayer)
     );
+};
 
 const messages = () => appAtomRegistry.get(financeChatMessagesAtom);
 
@@ -92,6 +97,18 @@ const timeoutThenAnswer = () => {
         calls.count += 1;
 
         return calls.count === 1
+            ? Stream.fail(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.QUESTION }))
+            : Stream.fromIterable([DONE]);
+    };
+};
+
+const answerTimeoutThenAnswer = () => {
+    const calls = { count: 0 };
+
+    return () => {
+        calls.count += 1;
+
+        return calls.count === 2
             ? Stream.fail(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.QUESTION }))
             : Stream.fromIterable([DONE]);
     };
@@ -135,7 +152,7 @@ describe('FinanceChatConversationService', () => {
         }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE]), updates)));
     });
 
-    it.effect('shows the running tool and discards the provisional text on stop', () =>
+    it.effect('shows the running tool, discards it on stop and offers a retry', () =>
         Effect.gen(function* () {
             const service = yield* FinanceChatConversationService;
 
@@ -145,10 +162,12 @@ describe('FinanceChatConversationService', () => {
             expect(appAtomRegistry.get(financeChatLiveToolAtom)).toBe(FinanceChatToolEnum.SPENDING_SUMMARY);
             expect(appAtomRegistry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.ANSWERING);
 
-            yield* service.stop;
+            yield* service.stop();
 
-            expect(messages()).toMatchObject([{ kind: FinanceChatMessageKindEnum.USER }]);
-            expect(messages()).toHaveLength(1);
+            expect(messages()).toMatchObject([
+                { kind: FinanceChatMessageKindEnum.USER },
+                { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.STOPPED, question: 'How much did I spend?' }
+            ]);
             expect(appAtomRegistry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.IDLE);
             expect(appAtomRegistry.get(financeChatLiveToolAtom)).toBeNull();
         }).pipe(Effect.provide(testLayer(() => Stream.concat(Stream.fromIterable([TOOL]), Stream.never))))
@@ -225,10 +244,10 @@ describe('FinanceChatConversationService', () => {
 
             expect(messages()).toMatchObject([
                 { kind: FinanceChatMessageKindEnum.USER },
-                { kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE, question: 'Ile wydałem?' }
+                { kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE, question: 'Ile wydałem?', model: FinanceChatModelEnum.QWEN_1_7B }
             ]);
 
-            yield* service.switchToLiteAndRetry();
+            yield* service.switchModelAndRetry(FinanceChatModelEnum.QWEN_1_7B);
             yield* settle;
 
             expect(updates).toContainEqual({ financeChatModel: FinanceChatModelEnum.QWEN_1_7B });
@@ -236,7 +255,7 @@ describe('FinanceChatConversationService', () => {
         }).pipe(Effect.provide(testLayer(ask, updates)));
     });
 
-    it.effect('discards provisional text on stop without adding a row', () =>
+    it.effect('discards provisional text on stop and adds a stopped row', () =>
         Effect.gen(function* () {
             const service = yield* FinanceChatConversationService;
 
@@ -245,15 +264,18 @@ describe('FinanceChatConversationService', () => {
 
             expect(appAtomRegistry.get(financeChatLiveTextAtom)).toBe('You spent');
 
-            yield* service.stop;
+            yield* service.stop();
 
-            expect(messages()).toHaveLength(1);
+            expect(messages()).toMatchObject([
+                { kind: FinanceChatMessageKindEnum.USER },
+                { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.STOPPED }
+            ]);
             expect(appAtomRegistry.get(financeChatLiveTextAtom)).toBe('');
             expect(appAtomRegistry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.IDLE);
         }).pipe(Effect.provide(testLayer(() => Stream.concat(Stream.fromIterable([SNAPSHOT]), Stream.never))))
     );
 
-    it.effect('drops a trailing error row when a new question is asked', () => {
+    it.effect('keeps an earlier error row when a new question is asked', () => {
         const ask = timeoutThenAnswer();
 
         return Effect.gen(function* () {
@@ -266,6 +288,7 @@ describe('FinanceChatConversationService', () => {
 
             expect(messages()).toMatchObject([
                 { kind: FinanceChatMessageKindEnum.USER, text: 'First' },
+                { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.TIMEOUT, question: 'First' },
                 { kind: FinanceChatMessageKindEnum.USER, text: 'Second' },
                 { kind: FinanceChatMessageKindEnum.ASSISTANT }
             ]);
@@ -365,7 +388,7 @@ describe('FinanceChatConversationService', () => {
 
             yield* service.ask('One');
             yield* settle;
-            yield* service.stop;
+            yield* service.stop();
 
             expect(finalized.count).toBe(1);
 
@@ -410,5 +433,26 @@ describe('FinanceChatConversationService', () => {
                 { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.UNKNOWN, question: 'Boom' }
             ]);
         }).pipe(Effect.provide(testLayer(() => Stream.die(new Error('boom')))))
+    );
+    it.effect('notes a model switch once, between the question and the answer it changes', () =>
+        Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('First');
+            yield* settle;
+            yield* service.ask('Second');
+            yield* settle;
+            yield* service.switchModelAndRetry(FinanceChatModelEnum.APPLE_FOUNDATION);
+            yield* settle;
+
+            expect(messages().map(message => message.kind)).toEqual([
+                FinanceChatMessageKindEnum.USER,
+                FinanceChatMessageKindEnum.ASSISTANT,
+                FinanceChatMessageKindEnum.USER,
+                FinanceChatMessageKindEnum.MODEL_SWITCH,
+                FinanceChatMessageKindEnum.ASSISTANT
+            ]);
+            expect(messages()[3]).toMatchObject({ model: FinanceChatModelEnum.APPLE_FOUNDATION });
+        }).pipe(Effect.provide(testLayer(answerTimeoutThenAnswer())))
     );
 });

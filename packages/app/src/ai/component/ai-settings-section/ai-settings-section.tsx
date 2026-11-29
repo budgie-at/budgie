@@ -19,7 +19,7 @@ export const AiSettingsSection = () => {
 
     return (
         <>
-            <GroupedListSection title={t`Features`} footer={t`Models download once, best on Wi-Fi`}>
+            <GroupedListSection title={t`Features`} footer={t`Voice notes and Budgie Lite download a model once, best on Wi-Fi`}>
                 <AiFeatureToggle
                     settingKey="isAiVoiceInputEnabled"
                     title={t`Voice notes`}

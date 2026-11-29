@@ -1,3 +1,6 @@
+import { useAtomValue } from '@effect/atom-react/Hooks';
+
+import { delayedFlagAtom } from '../../../@generic/constant/delayed-flag-atom.constant';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
 import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
 import { FinanceChatAppleUnavailableCard } from '../finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card';
@@ -18,8 +21,14 @@ const FOOTER_BY_READINESS: Record<FinanceChatReadinessEnum, ComponentType> = {
     [FinanceChatReadinessEnum.READY]: FinanceChatComposerFooter
 };
 
+const APPLE_UNAVAILABLE_GRACE_MS = 1500;
+
 export const FinanceChatFooterContent = () => {
-    const Footer = FOOTER_BY_READINESS[useFinanceChatReadiness()];
+    const readiness = useFinanceChatReadiness();
+    const isAppleUnavailable = readiness === FinanceChatReadinessEnum.APPLE_UNAVAILABLE;
+    const isAppleUnavailableSettled = useAtomValue(delayedFlagAtom([isAppleUnavailable, APPLE_UNAVAILABLE_GRACE_MS]));
+    const visibleReadiness = isAppleUnavailable && !isAppleUnavailableSettled ? FinanceChatReadinessEnum.READY : readiness;
+    const Footer = FOOTER_BY_READINESS[visibleReadiness];
 
     return <Footer />;
 };

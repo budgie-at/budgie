@@ -29,17 +29,20 @@ export const FINANCE_CHAT_TOOL_PROGRESS: Record<FinanceChatToolEnum, MessageDesc
 
 export const FINANCE_CHAT_FAILURE_MESSAGE: Record<FinanceChatFailureEnum, MessageDescriptor> = {
     [FinanceChatFailureEnum.MODEL_UNAVAILABLE]: msg`The chat model isn’t available right now.`,
-    [FinanceChatFailureEnum.CONTEXT_EXCEEDED]: msg`That conversation got too long. Start a new chat or try again.`,
+    [FinanceChatFailureEnum.CONTEXT_EXCEEDED]: msg`This chat got too long. Start a new chat to keep asking.`,
     [FinanceChatFailureEnum.TIMEOUT]: msg`That took too long.`,
     [FinanceChatFailureEnum.GUARDRAIL]: msg`I can’t help with that one.`,
     [FinanceChatFailureEnum.DATABASE]: msg`I couldn’t read your data.`,
     [FinanceChatFailureEnum.INTERRUPTED]: msg`The answer was interrupted.`,
+    [FinanceChatFailureEnum.STOPPED]: msg`You stopped this answer.`,
     [FinanceChatFailureEnum.UNKNOWN]: msg`Something went wrong.`
 };
 
-export const FINANCE_CHAT_FALLBACK_MESSAGE: MessageDescriptor = msg`I couldn’t work that out. Try rephrasing.`;
+export const FINANCE_CHAT_FALLBACK_MESSAGE: MessageDescriptor = msg`I couldn’t work that out. Try asking another way, or pick a question below.`;
 
 export const FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE: MessageDescriptor = msg`The current model doesn’t support this language. Budgie Lite does.`;
+
+export const FINANCE_CHAT_LITE_LANGUAGE_MESSAGE: MessageDescriptor = msg`Budgie Lite couldn’t answer in this language. Try asking another way.`;
 
 export const FINANCE_CHAT_MODEL_NAME: Record<FinanceChatModelEnum, MessageDescriptor> = {
     [FinanceChatModelEnum.APPLE_FOUNDATION]: msg`Apple Intelligence`,
@@ -47,7 +50,6 @@ export const FINANCE_CHAT_MODEL_NAME: Record<FinanceChatModelEnum, MessageDescri
 };
 
 export const FINANCE_CHAT_CHOICE_REASON: Record<FinanceChatChoiceReasonEnum, MessageDescriptor> = {
-    [FinanceChatChoiceReasonEnum.APPLE_FASTEST]: msg`Using Apple Intelligence: it’s the fastest on this iPhone.`,
     [FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE]: msg`Using Budgie Lite: Apple Intelligence isn’t available on this iPhone.`,
     [FinanceChatChoiceReasonEnum.LITE_LANGUAGE_UNSUPPORTED]: msg`Using Budgie Lite: Apple Intelligence doesn’t support your language.`,
     [FinanceChatChoiceReasonEnum.LITE_SELECTED]: msg`Using Budgie Lite, as you chose.`
@@ -63,7 +65,7 @@ export const FINANCE_CHAT_UNAVAILABLE_REASON: Record<ChatModelUnavailableReasonE
 };
 
 export const FINANCE_CHAT_SUGGESTIONS: readonly MessageDescriptor[] = [
-    msg`How much did I spend on food this month?`,
+    msg`What did I spend the most on this month?`,
     msg`Am I on budget?`,
     msg`What subscriptions do I pay for?`,
     msg`What is my net worth?`

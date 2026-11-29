@@ -6,13 +6,18 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-si
 
 interface Props {
     readonly text: string;
+    readonly isDownside?: boolean;
 }
 
-export const FinanceChatModelTradeOff = ({ text }: Props) => (
-    <View className="flex-row items-start gap-x-[8px]">
-        <Icon icon={UserIconNameEnum.Check} className="text-secondary-foreground" size={16} />
-        <Text className="text-secondary-foreground flex-1 text-[14px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-            {text}
-        </Text>
-    </View>
-);
+export const FinanceChatModelTradeOff = ({ text, isDownside = false }: Props) => {
+    const icon = isDownside ? UserIconNameEnum.Minus : UserIconNameEnum.Check;
+
+    return (
+        <View className="flex-row items-start gap-x-[8px]">
+            <Icon icon={icon} className="text-secondary-foreground" size={16} />
+            <Text className="text-secondary-foreground flex-1 text-[14px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                {text}
+            </Text>
+        </View>
+    );
+};

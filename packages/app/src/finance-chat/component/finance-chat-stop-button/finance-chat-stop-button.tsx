@@ -9,12 +9,12 @@ export const FinanceChatStopButton = () => {
     const { t } = useLingui();
 
     const handleStop = () => {
-        runFinanceChatConversation(service => service.stop);
+        runFinanceChatConversation(service => service.stop());
     };
 
     return (
         <FinanceChatCircleButton
-            icon={UserIconNameEnum.CircleStop}
+            icon={UserIconNameEnum.Square}
             label={t`Stop`}
             onPress={handleStop}
             isFilled

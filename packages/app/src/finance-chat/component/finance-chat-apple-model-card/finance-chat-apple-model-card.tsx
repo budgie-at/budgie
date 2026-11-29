@@ -38,7 +38,6 @@ export const FinanceChatAppleModelCard = () => {
         >
             <FinanceChatModelTradeOff text={t`Fastest and the most fluent answers`} />
             <FinanceChatModelTradeOff text={t`No download, nothing extra to store`} />
-            <FinanceChatModelTradeOff text={t`Needs a supported iPhone with Apple Intelligence on`} />
         </FinanceChatModelCardFrame>
     );
 };

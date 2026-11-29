@@ -39,6 +39,8 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             const answerHandle = yield* FiberHandle.make();
             const backgroundedAt = yield* Ref.make<number | null>(null);
             const messageCounter = yield* Ref.make(0);
+            const answeredModel = yield* Ref.make<FinanceChatModelEnum | null>(null);
+            const askedModel = yield* Ref.make<FinanceChatModelEnum | null>(null);
 
             const readMessages = () => appAtomRegistry.get(financeChatMessagesAtom);
 
@@ -76,6 +78,8 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 return null;
             };
 
+            const readConversation = () => readMessages().filter(message => message.kind !== FinanceChatMessageKindEnum.MODEL_SWITCH);
+
             const buildHistory = (messages: readonly FinanceChatMessage[]): FinanceChatTurnInterface[] =>
                 messages.flatMap((message, index) => {
                     const previous = messages[index - 1];
@@ -87,7 +91,23 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         : [];
                 });
 
-            const handleEvent = Effect.fnUntraced(function* (event: FinanceChatEvent, isNoticeDismissed: boolean) {
+            const markModelSwitch = Effect.fnUntraced(function* (model: FinanceChatModelEnum) {
+                const previousModel = yield* Ref.get(answeredModel);
+
+                if (readMessages().at(-1)?.kind === FinanceChatMessageKindEnum.MODEL_SWITCH) {
+                    dropLast();
+                }
+
+                if (isDefined(previousModel) && previousModel !== model) {
+                    yield* append(id => ({ kind: FinanceChatMessageKindEnum.MODEL_SWITCH, id, model }));
+                }
+            });
+
+            const handleEvent = Effect.fnUntraced(function* (
+                event: FinanceChatEvent,
+                model: FinanceChatModelEnum,
+                isNoticeDismissed: boolean
+            ) {
                 switch (event.type) {
                     case FinanceChatEventEnum.TEXT_SNAPSHOT: {
                         appAtomRegistry.set(financeChatLiveTextAtom, event.text);
@@ -107,6 +127,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     case FinanceChatEventEnum.ANSWER_DONE: {
                         clearLive();
                         yield* append(id => ({ kind: FinanceChatMessageKindEnum.ASSISTANT, id, text: event.text, sources: event.sources }));
+                        yield* Ref.set(answeredModel, model);
 
                         if (!isNoticeDismissed) {
                             yield* settingsRepository.update({ isFinanceChatModelNoticeDismissed: true }).pipe(logAndContinue);
@@ -117,6 +138,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     case FinanceChatEventEnum.ANSWER_FALLBACK: {
                         clearLive();
                         yield* append(id => ({ kind: FinanceChatMessageKindEnum.FALLBACK, id }));
+                        yield* Ref.set(answeredModel, model);
 
                         break;
                     }
@@ -132,15 +154,34 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     ? yield* instrumentRepository.findById(settings.defaultInstrumentId)
                     : null;
                 const today = yield* DateTime.nowAsDate;
+                const history = buildHistory(readConversation().slice(0, -1));
 
+                yield* Ref.set(askedModel, settings.financeChatModel);
+
+                yield* markModelSwitch(settings.financeChatModel);
                 yield* financeChat
                     .ask({
-                        history: buildHistory(readMessages().slice(0, -1)),
+                        history,
                         question,
                         today: formatFinanceDay(today),
                         baseCurrency: instrument?.code ?? DEFAULT_INSTRUMENT.code
                     })
-                    .pipe(Stream.runForEach(event => handleEvent(event, settings.isFinanceChatModelNoticeDismissed)));
+                    .pipe(
+                        Stream.runForEach(event =>
+                            handleEvent(event, settings.financeChatModel, settings.isFinanceChatModelNoticeDismissed)
+                        )
+                    );
+            });
+
+            const appendUnsupportedLanguage = Effect.fnUntraced(function* (question: string) {
+                const model = yield* Ref.get(askedModel);
+
+                yield* append(id => ({
+                    kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE,
+                    id,
+                    question,
+                    model: model ?? FinanceChatModelEnum.APPLE_FOUNDATION
+                }));
             });
 
             const finishAnswer = Effect.sync(() => {
@@ -151,8 +192,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             const guardedAnswer = (question: string) =>
                 answer(question).pipe(
                     Effect.catchTags({
-                        UnsupportedLanguageError: () =>
-                            append(id => ({ kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE, id, question })),
+                        UnsupportedLanguageError: () => appendUnsupportedLanguage(question),
                         ChatModelUnavailableError: () => appendFailure(FinanceChatFailureEnum.MODEL_UNAVAILABLE, question),
                         ChatContextExceededError: () => appendFailure(FinanceChatFailureEnum.CONTEXT_EXCEEDED, question),
                         ChatTimeoutError: () => appendFailure(FinanceChatFailureEnum.TIMEOUT, question),
@@ -171,7 +211,22 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const stopAnswer = FiberHandle.clear(answerHandle).pipe(Effect.andThen(finishAnswer));
 
+            const interruptAnswer = Effect.fnUntraced(function* (failure: FinanceChatFailureEnum) {
+                if (!isAnswering()) {
+                    return;
+                }
+
+                const last = readConversation().at(-1);
+
+                yield* stopAnswer;
+
+                if (last?.kind === FinanceChatMessageKindEnum.USER) {
+                    yield* appendFailure(failure, last.text);
+                }
+            });
+
             const resetSession = stopAnswer.pipe(
+                Effect.andThen(Ref.set(answeredModel, null)),
                 Effect.andThen(
                     Effect.sync(() => {
                         writeMessages([]);
@@ -183,10 +238,6 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 ask: Effect.fn('FinanceChatConversationService.ask')(function* (question: string) {
                     if (isAnswering()) {
                         return;
-                    }
-
-                    if (isDefined(readRetryableQuestion())) {
-                        dropLast();
                     }
 
                     yield* append(id => ({ kind: FinanceChatMessageKindEnum.USER, id, text: question }));
@@ -202,16 +253,20 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     dropLast();
                     yield* startAnswer(question);
                 }),
-                stop: stopAnswer,
+                stop: Effect.fn('FinanceChatConversationService.stop')(function* () {
+                    yield* interruptAnswer(FinanceChatFailureEnum.STOPPED);
+                }),
                 reset: resetSession,
-                switchToLiteAndRetry: Effect.fn('FinanceChatConversationService.switchToLiteAndRetry')(function* () {
+                switchModelAndRetry: Effect.fn('FinanceChatConversationService.switchModelAndRetry')(function* (
+                    model: FinanceChatModelEnum
+                ) {
                     const question = readRetryableQuestion();
 
                     if (isAnswering() || !isDefined(question)) {
                         return;
                     }
 
-                    yield* settingsRepository.update({ financeChatModel: FinanceChatModelEnum.QWEN_1_7B });
+                    yield* settingsRepository.update({ financeChatModel: model });
                     dropLast();
                     yield* startAnswer(question);
                 }),
@@ -219,18 +274,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     const now = yield* Clock.currentTimeMillis;
 
                     yield* Ref.set(backgroundedAt, now);
-
-                    if (!isAnswering()) {
-                        return;
-                    }
-
-                    const last = readMessages().at(-1);
-
-                    yield* stopAnswer;
-
-                    if (last?.kind === FinanceChatMessageKindEnum.USER) {
-                        yield* appendFailure(FinanceChatFailureEnum.INTERRUPTED, last.text);
-                    }
+                    yield* interruptAnswer(FinanceChatFailureEnum.INTERRUPTED);
                 }),
                 resumeFromBackground: Effect.fn('FinanceChatConversationService.resumeFromBackground')(function* () {
                     const since = yield* Ref.getAndSet(backgroundedAt, null);
