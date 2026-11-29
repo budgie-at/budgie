@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.194.3](https://github.com/budgie-at/budgie/compare/v6.194.2...v6.194.3) (2026-11-29)
+
+### Bug Fixes
+
+* **app:** report iOS background sync progress cadence to prevent dasd stall expiry ([#2301](https://github.com/budgie-at/budgie/issues/2301)) ([5161b47](https://github.com/budgie-at/budgie/commit/5161b472430d53ac5720943a7738f1c7653617a4))
+
+
 ## [6.194.2](https://github.com/budgie-at/budgie/compare/v6.194.1...v6.194.2) (2026-11-28)
 
 ### Bug Fixes
