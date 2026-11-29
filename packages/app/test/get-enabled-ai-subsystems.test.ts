@@ -30,9 +30,25 @@ describe('getEnabledAiSubsystems', () => {
         ).toEqual(new Set());
     });
 
-    it('keeps voice input enabling every subsystem and suggestions enabling embeddings', () => {
+    it('enables every subsystem for voice input with Qwen and no chat model with Apple', () => {
         expect(getEnabledAiSubsystems({ ...ALL_OFF, isAiVoiceInputEnabled: true })).toEqual(new Set(Object.values(AiSubsystemNameEnum)));
+        expect(
+            getEnabledAiSubsystems({ ...ALL_OFF, isAiVoiceInputEnabled: true, aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION })
+        ).toEqual(new Set([AiSubsystemNameEnum.EMBEDDING, AiSubsystemNameEnum.STT]));
+    });
+
+    it('enables the chat model for translations with Qwen and nothing with Apple', () => {
+        expect(getEnabledAiSubsystems({ ...ALL_OFF, isAiTranslationsEnabled: true })).toEqual(new Set([AiSubsystemNameEnum.CHAT]));
+        expect(
+            getEnabledAiSubsystems({ ...ALL_OFF, isAiTranslationsEnabled: true, aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION })
+        ).toEqual(new Set());
+    });
+
+    it('enables embeddings for suggestions with either model', () => {
         expect(getEnabledAiSubsystems({ ...ALL_OFF, isAiSuggestionsEnabled: true })).toEqual(new Set([AiSubsystemNameEnum.EMBEDDING]));
+        expect(
+            getEnabledAiSubsystems({ ...ALL_OFF, isAiSuggestionsEnabled: true, aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION })
+        ).toEqual(new Set([AiSubsystemNameEnum.EMBEDDING]));
     });
 
     it('does not add embeddings for chat', () => {

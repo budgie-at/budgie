@@ -14,10 +14,7 @@ import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
-import * as TestClock from 'effect/testing/TestClock';
 import { vi } from 'vitest';
-
-import { isDefined } from '@rnw-community/shared';
 
 import { AppleAvailabilityStatusEnum } from '../modules/apple-foundation-models/src/apple-availability-status.enum';
 import { AppleErrorCodeEnum } from '../modules/apple-foundation-models/src/apple-error-code.enum';
@@ -31,6 +28,7 @@ import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.con
 import { FakeAppleTokenCountOutcomeEnum, fakeApple } from './fixture/fake-apple-foundation-models-module';
 import { buildFinanceChatRequest } from './fixture/finance-chat-request';
 import { inertDbLayer } from './fixture/inert-db-layer';
+import { runWithClock } from './fixture/run-with-clock';
 
 import type { FinanceToolExecutor } from '@budgie/ai';
 
@@ -66,18 +64,6 @@ const collect = (executor: FinanceToolExecutor = executeTool('total: €170.00')
     Effect.flatMap(AppleFinanceChatAdapter, adapter => Stream.runCollect(adapter.respond(REQUEST, executor))).pipe(
         Effect.provide(Layer.merge(adapterLayer, inertDbLayer))
     );
-
-const runWithClock = <A, E>(effect: Effect.Effect<A, E>) =>
-    Effect.gen(function* () {
-        const fiber = yield* effect.pipe(Effect.forkChild);
-
-        yield* TestClock.withLive(Effect.sleep('5 millis')).pipe(
-            Effect.andThen(TestClock.adjust('1 second')),
-            Effect.repeat({ until: () => isDefined(fiber.pollUnsafe()) })
-        );
-
-        return yield* Fiber.await(fiber);
-    });
 
 const settleUntil = (predicate: () => boolean) => Effect.yieldNow.pipe(Effect.repeat({ until: predicate }));
 

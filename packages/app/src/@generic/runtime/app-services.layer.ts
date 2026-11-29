@@ -111,6 +111,7 @@ import {
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { chatInvokerRouterLayer } from '../../ai/layer/chat-invoker-router.layer';
 import { AiCoordinatorService } from '../../ai/service/ai-coordinator.service';
 import { AiEmbeddingStatusService } from '../../ai/service/ai-embedding-status.service';
 import { AiModelDownloadService } from '../../ai/service/ai-model-download.service';
@@ -264,7 +265,7 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     VoiceReviewBatchCreateService.layer,
     ReceiptMatchService.layer,
     ReceiptScanService.layer,
-    VoiceLlmService.layer.pipe(Layer.provide(ChatService.invokerLayer)),
+    VoiceLlmService.layer.pipe(Layer.provide(chatInvokerRouterLayer)),
     EmbeddingSuggestionService.layer.pipe(Layer.provide(LocalEmbeddingService.invokerLayer)),
     EmbeddingIndexService.layer.pipe(Layer.provide(LocalEmbeddingService.invokerLayer)),
     SyncRepository.layer,

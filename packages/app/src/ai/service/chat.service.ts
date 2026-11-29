@@ -1,4 +1,4 @@
-import { AiInvokeError, ChatInvoker } from '@budgie/ai';
+import { AiInvokeError } from '@budgie/ai';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -77,6 +77,4 @@ export class ChatService extends Context.Service<ChatService>()('@budgie/app/Cha
     })
 }) {
     static readonly layer = Layer.effect(ChatService, ChatService.make).pipe(Layer.provide(AiModelDownloadService.layer));
-
-    static readonly invokerLayer = Layer.effect(ChatInvoker, ChatService).pipe(Layer.provide(ChatService.layer));
 }

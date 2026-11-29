@@ -1,6 +1,12 @@
 import { AITransactionInterface, VoiceLlmService, findAccountByCurrency } from '@budgie/ai';
 import { EmbeddingSuggestionService } from '@budgie/categorization';
-import { AccountWithInstrumentEntityInterface, CategoryEntityInterface, TransactionTypeEnum } from '@budgie/contracts';
+import {
+    AccountWithInstrumentEntityInterface,
+    AiLanguageModelEnum,
+    CategoryEntityInterface,
+    SettingsRepository,
+    TransactionTypeEnum
+} from '@budgie/contracts';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import { useReducer } from 'react';
@@ -19,7 +25,8 @@ import { getRootErrorMessage } from '../utils/get-root-error-message.util';
 
 import type { AppServices } from '../../@generic/runtime/app.runtime';
 
-const VOICE_SUBSYSTEMS = [AiSubsystemNameEnum.CHAT, AiSubsystemNameEnum.EMBEDDING] as const;
+const QWEN_VOICE_SUBSYSTEMS = [AiSubsystemNameEnum.CHAT, AiSubsystemNameEnum.EMBEDDING] as const;
+const APPLE_VOICE_SUBSYSTEMS = [AiSubsystemNameEnum.EMBEDDING] as const;
 
 interface UseLlmCategorizationReturnInterface {
     readonly status: VoiceInputStateEnum;
@@ -90,15 +97,18 @@ export const useLlmCategorization = (): UseLlmCategorizationReturnInterface => {
     const categorize = (text: string) =>
         Effect.sync(() => void dispatch({ type: LlmCategorizationActionTypeEnum.CATEGORIZATION_STARTED })).pipe(
             Effect.andThen(
-                Effect.flatMap(AiModelResidencyService, aiModelResidencyService =>
-                    Effect.acquireUseRelease(
-                        Effect.forEach(VOICE_SUBSYSTEMS, subsystem => aiModelResidencyService.acquire(subsystem), {
-                            concurrency: 'unbounded'
-                        }),
+                Effect.gen(function* () {
+                    const aiModelResidencyService = yield* AiModelResidencyService;
+                    const settings = yield* SettingsRepository.pipe(Effect.flatMap(settingsRepository => settingsRepository.getSettings()));
+                    const subsystems =
+                        settings.aiLanguageModel === AiLanguageModelEnum.QWEN_1_7B ? QWEN_VOICE_SUBSYSTEMS : APPLE_VOICE_SUBSYSTEMS;
+
+                    return yield* Effect.acquireUseRelease(
+                        Effect.forEach(subsystems, subsystem => aiModelResidencyService.acquire(subsystem), { concurrency: 'unbounded' }),
                         () => extractAndMapTransactions(text, accounts, categories),
-                        () => Effect.forEach(VOICE_SUBSYSTEMS, subsystem => aiModelResidencyService.release(subsystem), { discard: true })
-                    )
-                )
+                        () => Effect.forEach(subsystems, subsystem => aiModelResidencyService.release(subsystem), { discard: true })
+                    );
+                })
             ),
             Effect.tap(results =>
                 Effect.sync(() => void dispatch({ type: LlmCategorizationActionTypeEnum.CATEGORIZATION_SUCCEEDED, transactions: results }))

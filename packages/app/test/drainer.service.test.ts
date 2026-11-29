@@ -32,12 +32,20 @@ class ResidencyTestService extends Context.Service<ResidencyTestService, Context
     'test/ResidencyTestService'
 ) {}
 
-const residency = { isModelReady: true };
+const residency = { isModelReady: true, acquisitions: 0, releases: 0 };
 
 const residencyLayer = Layer.mock(ResidencyTestService)({
     drainLock: Semaphore.makeUnsafe(1),
-    acquire: () => Effect.sync(() => residency.isModelReady),
-    release: () => Effect.void
+    acquire: () =>
+        Effect.sync(() => {
+            residency.acquisitions += 1;
+
+            return residency.isModelReady;
+        }),
+    release: () =>
+        Effect.sync(() => {
+            residency.releases += 1;
+        })
 });
 
 const testLayer = Workload.layer.pipe(Layer.provideMerge(Layer.mergeAll(residencyLayer, inertDbLayer, FetchHttpClient.layer)));
@@ -48,9 +56,15 @@ interface HarnessOptions {
     readonly rows?: (call: number, limit: number) => Row[];
     readonly pending?: number;
     readonly relaxedIntervalMs?: number;
+    readonly isModelLeaseRequired?: Effect.Effect<boolean>;
 }
 
-const makeHarness = Effect.fnUntraced(function* ({ rows = () => [], pending = 0, relaxedIntervalMs = 1000 }: HarnessOptions = {}) {
+const makeHarness = Effect.fnUntraced(function* ({
+    rows = () => [],
+    pending = 0,
+    relaxedIntervalMs = 1000,
+    isModelLeaseRequired
+}: HarnessOptions = {}) {
     const service = yield* ResidencyTestService;
     const workload = yield* Workload;
     const fetches: number[] = [];
@@ -59,6 +73,7 @@ const makeHarness = Effect.fnUntraced(function* ({ rows = () => [], pending = 0,
     const drainer = yield* makeDrainer<never>(
         {
             subsystem: AiSubsystemNameEnum.EMBEDDING,
+            ...(isModelLeaseRequired && { isModelLeaseRequired }),
             relaxedIntervalMs,
             relaxedBatchSize: 5,
             boostBatchSize: 3,
@@ -141,6 +156,8 @@ const provide = <A, E>(effect: Effect.Effect<A, E, ResidencyTestService | Worklo
             Effect.sync(() => {
                 appState.currentState = 'active';
                 residency.isModelReady = true;
+                residency.acquisitions = 0;
+                residency.releases = 0;
             })
         )
     );
@@ -181,6 +198,29 @@ describe('DrainerService state transitions', () => {
 });
 
 describe('DrainerService relaxed polling', () => {
+    it.effect('leases the model around a batch only while the model lease is required', () =>
+        Effect.gen(function* () {
+            residency.acquisitions = 0;
+            residency.releases = 0;
+            const processed: number[] = [];
+            const row = Effect.sync(() => void processed.push(1));
+            const leased = yield* makeHarness({ pending: 1, rows: call => (call === 1 ? [row] : []) });
+            yield* leased.drainer.start();
+            yield* advance(1000);
+            expect([processed.length, residency.acquisitions, residency.releases]).toEqual([1, 1, 1]);
+            yield* leased.drainer.stop();
+
+            const unleased = yield* makeHarness({
+                pending: 1,
+                rows: call => (call === 1 ? [row] : []),
+                isModelLeaseRequired: Effect.succeed(false)
+            });
+            yield* unleased.drainer.start();
+            yield* advance(1000);
+            expect([processed.length, residency.acquisitions, residency.releases]).toEqual([2, 1, 1]);
+        }).pipe(provide)
+    );
+
     it.effect('polls with the relaxed batch size one relaxed interval after each batch settles while work is pending', () =>
         Effect.gen(function* () {
             const { drainer, fetches } = yield* makeHarness({ pending: 3, rows: () => [Effect.void] });

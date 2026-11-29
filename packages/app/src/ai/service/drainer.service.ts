@@ -82,9 +82,14 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
 
     const withModel = (use: Effect.Effect<void, E, Db>): Effect.Effect<boolean, E, Db> =>
         Effect.acquireUseRelease(
-            modelResidency.acquire(config.subsystem),
-            isReady => (isReady ? Effect.as(use, true) : Effect.succeed(false)),
-            () => modelResidency.release(config.subsystem)
+            Effect.gen(function* () {
+                const isLeased = yield* config.isModelLeaseRequired ?? Effect.succeed(true);
+                const isReady = isLeased ? yield* modelResidency.acquire(config.subsystem) : true;
+
+                return { isLeased, isReady };
+            }),
+            ({ isReady }) => (isReady ? Effect.as(use, true) : Effect.succeed(false)),
+            ({ isLeased }) => (isLeased ? modelResidency.release(config.subsystem) : Effect.void)
         );
 
     const runRow = Effect.fnUntraced(function* (row: Effect.Effect<void, E, Db>, retry: Effect.Effect<void, never, Db>) {

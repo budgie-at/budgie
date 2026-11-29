@@ -15,12 +15,10 @@ import {
 } from '@budgie/ai';
 import { SettingsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
-import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
 import * as Ref from 'effect/Ref';
-import * as Schedule from 'effect/Schedule';
 import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
@@ -35,6 +33,8 @@ import { AppleEventTypeEnum } from '../../../modules/apple-foundation-models/src
 import { AppleHistoryRoleEnum } from '../../../modules/apple-foundation-models/src/apple-history-role.enum';
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { FINANCE_CHAT_TEXT_RESET } from '../../ai/utils/ai-constants.util';
+import { retryAppleRateLimit } from '../../ai/utils/retry-apple-rate-limit.util';
+import { startAppleRequest } from '../../ai/utils/start-apple-request.util';
 import { APPLE_UNAVAILABLE_REASON_MAP } from '../constant/apple-unavailable-reason-map.constant';
 import { AppleRateLimitedError } from '../error/apple-rate-limited.error';
 
@@ -42,7 +42,6 @@ import { AppleFoundationModelsAvailabilityService } from './apple-foundation-mod
 
 import type { AppleErrorEventInterface } from '../../../modules/apple-foundation-models/src/apple-error-event.interface';
 import type { AppleEventType } from '../../../modules/apple-foundation-models/src/apple-event.type';
-import type { AppleFoundationModelsClientInterface } from '../../../modules/apple-foundation-models/src/apple-foundation-models-client.interface';
 import type { AppleStartRequestInterface } from '../../../modules/apple-foundation-models/src/apple-start-request.interface';
 import type { AppleToolCallEventInterface } from '../../../modules/apple-foundation-models/src/apple-tool-call-event.interface';
 import type { AppleRunInterface } from '../interface/apple-run.interface';
@@ -157,35 +156,6 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
 
         const pump = (run: AppleRunInterface) => handleNextEvent(run).pipe(Effect.repeat({ until: isDone => isDone }));
 
-        const startNative = (
-            client: AppleFoundationModelsClientInterface,
-            startRequest: AppleStartRequestInterface,
-            nativeEvents: Queue.Queue<AppleEventType>
-        ) =>
-            Effect.acquireRelease(
-                Effect.sync(() =>
-                    client.addListener('onEvent', event => {
-                        if (event.requestId === startRequest.requestId) {
-                            Queue.offerUnsafe(nativeEvents, event);
-                        }
-                    })
-                ),
-                subscription =>
-                    Effect.sync(() => {
-                        subscription.remove();
-                    })
-            ).pipe(
-                Effect.andThen(
-                    Effect.addFinalizer(() =>
-                        Effect.tryPromise({
-                            try: () => client.cancel(startRequest.requestId),
-                            catch: cause => NativeCallError.make({ cause })
-                        }).pipe(Effect.ignore)
-                    )
-                ),
-                Effect.andThen(Effect.promise(() => client.start(startRequest)))
-            );
-
         const runAttempt = (
             request: FinanceChatRequestInterface,
             executeTool: FinanceToolExecutor,
@@ -207,7 +177,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
                     const nativeEvents = yield* Queue.unbounded<AppleEventType>();
                     const startRequest = yield* buildStartRequest(`apple-${requestNumber}`, request);
 
-                    yield* startNative(nativeModule, startRequest, nativeEvents);
+                    yield* startAppleRequest(nativeModule, startRequest, nativeEvents);
 
                     yield* pump({
                         nativeModule,
@@ -235,11 +205,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
                         .withPermit(
                             runAttempt(request, executeTool, output).pipe(
                                 Effect.tapError(error => (isRateLimited(error) ? Queue.offer(output, textReset) : Effect.void)),
-                                Effect.retry({
-                                    times: 2,
-                                    schedule: Schedule.spaced(Duration.seconds(1)),
-                                    while: error => isRateLimited(error)
-                                }),
+                                retryAppleRateLimit,
                                 Effect.catchTags({
                                     AppleRateLimitedError: () =>
                                         ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY })

@@ -286,6 +286,17 @@ const cases = [
         },
         subsystems: [AiSubsystemNameEnum.CHAT],
         startedDrainers: ['translation']
+    },
+    {
+        features: {
+            isAiVoiceInputEnabled: true,
+            isAiSuggestionsEnabled: false,
+            isAiTranslationsEnabled: true,
+            isAiChatEnabled: true,
+            aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION
+        },
+        subsystems: [AiSubsystemNameEnum.EMBEDDING, AiSubsystemNameEnum.STT],
+        startedDrainers: ['translation']
     }
 ];
 

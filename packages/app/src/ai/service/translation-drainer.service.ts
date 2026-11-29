@@ -1,5 +1,5 @@
-import { TranslationLlmService } from '@budgie/ai';
-import { CategoryRepository, TagRepository } from '@budgie/contracts';
+import { ChatInvoker, TranslationLlmService } from '@budgie/ai';
+import { AiLanguageModelEnum, CategoryRepository, SettingsRepository, TagRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -8,10 +8,10 @@ import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.const
 import { Workload } from '../../@generic/service/workload.service';
 import { translationDrainerSnapshotAtom } from '../constant/ai-snapshot-atoms.constant';
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
+import { chatInvokerRouterLayer } from '../layer/chat-invoker-router.layer';
 import { TranslationProgressStore } from '../store/translation-progress.store';
 
 import { AiModelResidencyService } from './ai-model-residency.service';
-import { ChatService } from './chat.service';
 import { makeDrainer } from './drainer.service';
 
 import type { AiInvokeError } from '@budgie/ai';
@@ -24,6 +24,12 @@ export class TranslationDrainerService extends Context.Service<TranslationDraine
         const translationLlmService = yield* TranslationLlmService;
         const translationProgressStore = yield* TranslationProgressStore;
         const aiModelResidencyService = yield* AiModelResidencyService;
+        const settingsRepository = yield* SettingsRepository;
+        const chatInvoker = yield* ChatInvoker;
+        const isQwenSelected = Effect.map(
+            Effect.orDie(settingsRepository.getSettings()),
+            settings => settings.aiLanguageModel === AiLanguageModelEnum.QWEN_1_7B
+        );
 
         const translateRow = (
             row: Pick<CategoryEntityInterface, 'id' | 'title'>,
@@ -33,37 +39,38 @@ export class TranslationDrainerService extends Context.Service<TranslationDraine
                 .translate(row.title)
                 .pipe(Effect.flatMap(result => updateTranslation(row.id, row.title, result.titleEn, result.titleTags)));
 
+        const isTranslationRunnable = Effect.flatMap(isQwenSelected, isQwen => (isQwen ? Effect.succeed(true) : chatInvoker.isReady));
+
+        const fetchRows = (limit: number) =>
+            Effect.all(
+                [categoryRepository.findUntranslated(Math.ceil(limit / 2)), tagRepository.findUntranslated(limit - Math.ceil(limit / 2))],
+                { concurrency: 'unbounded' }
+            ).pipe(
+                Effect.map(([categories, tags]) => [
+                    ...categories.map(row =>
+                        translateRow(row, (id, title, titleEn, titleTags) =>
+                            categoryRepository.updateTranslationForTitle(id, title, titleEn, titleTags)
+                        )
+                    ),
+                    ...tags.map(row =>
+                        translateRow(row, (id, title, titleEn, titleTags) =>
+                            tagRepository.updateTranslationForTitle(id, title, titleEn, titleTags)
+                        )
+                    )
+                ])
+            );
+
         return yield* makeDrainer<DbError | AiInvokeError>(
             {
                 subsystem: AiSubsystemNameEnum.CHAT,
+                isModelLeaseRequired: isQwenSelected,
                 relaxedIntervalMs: 5000,
                 relaxedBatchSize: 3,
                 boostBatchSize: 5,
                 yieldEveryRows: 2,
                 snapshot: translationDrainerSnapshotAtom,
                 fetchPending: limit =>
-                    Effect.all(
-                        [
-                            categoryRepository.findUntranslated(Math.ceil(limit / 2)),
-                            tagRepository.findUntranslated(limit - Math.ceil(limit / 2))
-                        ],
-                        {
-                            concurrency: 'unbounded'
-                        }
-                    ).pipe(
-                        Effect.map(([categories, tags]) => [
-                            ...categories.map(row =>
-                                translateRow(row, (id, title, titleEn, titleTags) =>
-                                    categoryRepository.updateTranslationForTitle(id, title, titleEn, titleTags)
-                                )
-                            ),
-                            ...tags.map(row =>
-                                translateRow(row, (id, title, titleEn, titleTags) =>
-                                    tagRepository.updateTranslationForTitle(id, title, titleEn, titleTags)
-                                )
-                            )
-                        ])
-                    ),
+                    Effect.flatMap(isTranslationRunnable, isRunnable => (isRunnable ? fetchRows(limit) : Effect.succeed([]))),
                 countPending: Effect.map(
                     translationProgressStore.refresh(),
                     () => appAtomRegistry.get(translationProgressStore.snapshot).pending
@@ -78,7 +85,9 @@ export class TranslationDrainerService extends Context.Service<TranslationDraine
         Layer.provide([
             CategoryRepository.layer,
             TagRepository.layer,
-            TranslationLlmService.layer.pipe(Layer.provide(ChatService.invokerLayer)),
+            SettingsRepository.layer,
+            chatInvokerRouterLayer,
+            TranslationLlmService.layer.pipe(Layer.provide(chatInvokerRouterLayer)),
             TranslationProgressStore.layer,
             AiModelResidencyService.layer,
             Workload.layer

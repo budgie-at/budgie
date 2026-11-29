@@ -53,6 +53,11 @@ export class AppleFoundationModelsAvailabilityService extends Context.Service<Ap
                         : Effect.succeed(false)
                 );
 
+            const isReadyFor = (language: LanguageEnum): Effect.Effect<boolean> =>
+                Effect.flatMap(read, availability =>
+                    availability.status === AppleAvailabilityStatusEnum.AVAILABLE ? supportsLanguage(language) : Effect.succeed(false)
+                );
+
             const changes: Stream.Stream<AppleAvailabilityType> = Stream.merge(
                 Stream.fromEffect(read).pipe(Stream.repeat(Schedule.spaced(pollInterval))),
                 appStateChanges.pipe(
@@ -61,7 +66,7 @@ export class AppleFoundationModelsAvailabilityService extends Context.Service<Ap
                 )
             ).pipe(Stream.changesWith((previous, next) => toKey(previous) === toKey(next)));
 
-            return { read, supportsLanguage, changes };
+            return { read, supportsLanguage, isReadyFor, changes };
         })
     }
 ) {
