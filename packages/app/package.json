@@ -1,6 +1,6 @@
 {
     "name": "@budgie-at/app",
-    "version": "6.194.3",
+    "version": "6.194.4",
     "private": true,
     "scripts": {
         "android": "expo run:android",
