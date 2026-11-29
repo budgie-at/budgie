@@ -37,7 +37,7 @@ export const FinanceChatAppleModelCard = () => {
             onPress={handleSelect}
         >
             <FinanceChatModelTradeOff text={t`Fastest and the most fluent answers`} />
-            <FinanceChatModelTradeOff text={t`No download, nothing extra to store`} />
+            <FinanceChatModelTradeOff text={t`Nothing extra to download for answers`} />
         </FinanceChatModelCardFrame>
     );
 };

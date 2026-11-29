@@ -22,7 +22,7 @@ export const FinanceChatModelSheetHeader = () => {
                         numberOfLines={2}
                         maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                     >
-                        <Trans>Chat model</Trans>
+                        <Trans>AI model</Trans>
                     </Text>
                     <Text className="text-secondary-foreground text-center text-sm" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
                         <Trans>Both run privately on your phone.</Trans>

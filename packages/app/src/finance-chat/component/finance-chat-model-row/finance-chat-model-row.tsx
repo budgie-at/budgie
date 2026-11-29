@@ -19,7 +19,7 @@ export const FinanceChatModelRow = () => {
 
     return (
         <GroupedListRow
-            title={t`Chat model`}
+            title={t`AI model`}
             subtitle={t(FINANCE_CHAT_MODEL_NAME[model])}
             left={<GroupedListIcon icon={UserIconNameEnum.Sparkles} />}
             right={<Icon icon={UserIconNameEnum.ChevronRight} className="text-secondary-foreground" size={18} />}

@@ -1765,6 +1765,11 @@ msgstr "Über dem Tempo"
 msgid "AI features"
 msgstr "AI-Funktionen"
 
+#: src/finance-chat/component/finance-chat-model-row/finance-chat-model-row.tsx
+#: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
+msgid "AI model"
+msgstr "KI-Modell"
+
 #: src/ai/component/ai-download-wifi-banner/ai-download-wifi-banner.tsx
 msgid "AI model download paused: no Wi-Fi"
 msgstr "Download der KI-Modelle pausiert: kein WLAN"
@@ -1978,6 +1983,10 @@ msgstr "und +{extraCount}"
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "Annual yield uses the last 365 days. Crypto yield is measured on your whole balance, staked or not."
 msgstr "Die Jahresrendite basiert auf den letzten 365 Tagen. Die Krypto-Rendite wird auf dein gesamtes Guthaben bezogen, ob gestaked oder nicht."
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Answers questions about your money (Ask Budgie)"
+msgstr "Beantwortet Fragen zu deinem Geld (Ask Budgie)"
 
 #: src/recurring/components/recurring-form-account-field/recurring-form-account-field.tsx
 msgid "Any account"
@@ -2714,6 +2723,10 @@ msgstr "Budgie führt sichere Überweisungs- und Rückerstattungs-Treffer zusamm
 msgid "Budgie will notify you when it finishes"
 msgstr "Budgie benachrichtigt dich, wenn der Import fertig ist"
 
+#: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
+msgid "Built into this iPhone"
+msgstr "In dieses iPhone integriert"
+
 #: src/category/components/category-destination-sheet/category-destination-sheet.tsx
 msgid "Built-in"
 msgstr "Integriert"
@@ -2991,11 +3004,6 @@ msgstr "Diagramm-Maximum {scaleAmount}"
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Chat about your spending, budgets and balances. Runs privately on your phone."
 msgstr "Chatte über Ausgaben, Budgets und Kontostände. Läuft privat auf deinem Handy."
-
-#: src/finance-chat/component/finance-chat-model-row/finance-chat-model-row.tsx
-#: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
-msgid "Chat model"
-msgstr "Chat-Modell"
 
 #: src/finance-chat/component/finance-chat-model-pill/finance-chat-model-pill.tsx
 msgid "Chat model: {modelName}"
@@ -4659,6 +4667,10 @@ msgstr "enthält nicht"
 msgid "Does not contain"
 msgstr "Enthält nicht"
 
+#: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
+msgid "Doesn’t support the current language"
+msgstr "Unterstützt die aktuelle Sprache nicht"
+
 #: src/@generic/component/date-picker-sheet-content/date-picker-sheet-content.tsx
 #: src/@generic/component/keyboard-done-accessory/keyboard-done-accessory.tsx
 #: src/@generic/component/sheet-title-row/sheet-title-row.tsx
@@ -4694,6 +4706,7 @@ msgid "down {changeShare} over the last 24 hours"
 msgstr "in den letzten 24 Stunden um {changeShare} gefallen"
 
 #: src/app/(tabs)/settings/ai.tsx
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "Download"
 msgstr "Herunterladen"
 
@@ -5798,10 +5811,6 @@ msgstr "Wachstum"
 msgid "Held in"
 msgstr "Gehalten in"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Help sorting your expenses?"
-msgstr "Hilfe beim Sortieren deiner Ausgaben?"
-
 #: src/app/(tabs)/settings/inactive.tsx
 #: src/settings/components/accounts-settings-rows/accounts-settings-rows.tsx
 msgid "Hidden accounts"
@@ -6901,6 +6910,10 @@ msgstr "Fehlende Kategorien"
 msgid "Mobile data"
 msgstr "Mobile Daten"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Model"
+msgstr "Modell"
+
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "Models and downloads"
 msgstr "Modelle und Downloads"
@@ -7313,10 +7326,6 @@ msgstr "Noch keine eigenen Kategorien"
 msgid "No debt yet"
 msgstr "Keine Schuld"
 
-#: src/finance-chat/component/finance-chat-apple-model-card/finance-chat-apple-model-card.tsx
-msgid "No download, nothing extra to store"
-msgstr "Kein Download, kein zusätzlicher Speicher nötig"
-
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "No enabled accounts were found in this file"
 msgstr "In dieser Datei wurden keine aktivierten Konten gefunden"
@@ -7696,6 +7705,10 @@ msgstr "Noch nicht investiert"
 msgid "Note"
 msgstr "Notiz"
 
+#: src/finance-chat/component/finance-chat-apple-model-card/finance-chat-apple-model-card.tsx
+msgid "Nothing extra to download for answers"
+msgstr "Für Antworten ist nichts zusätzlich herunterzuladen"
+
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 #: src/sync/component/sync-history-step/sync-history-step.tsx
 msgid "Nothing from the past is imported"
@@ -7823,10 +7836,6 @@ msgstr "Im Plan"
 msgid "On-device AI"
 msgstr "On-Device-KI"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "On-device model"
-msgstr "Modell auf dem Gerät"
-
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
 msgstr "Modelle und Speicher auf dem Gerät"
@@ -7848,8 +7857,8 @@ msgid "One you exported with a PIN you remember"
 msgstr "Eines, das du mit einer PIN exportiert hast, die du noch weißt"
 
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
-msgid "One-time {remaining} GB download"
-msgstr "Einmaliger Download von {remaining} GB"
+msgid "One-time {size} GB download"
+msgstr "Einmaliger Download von {size} GB"
 
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "One-time import from a Privat24 statement — this is not a live sync, and each export covers a single card or account"
@@ -11761,6 +11770,10 @@ msgstr "iCloud-Daten verwenden"
 msgid "Use mobile data for {remaining} GB"
 msgstr "Mobile Daten für {remaining} GB nutzen"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Use on-device AI?"
+msgstr "KI auf dem Gerät nutzen?"
+
 #: src/auth/components/biometric-configuration/biometric-configuration.tsx
 msgid "Use PIN only"
 msgstr "Nur PIN verwenden"
@@ -11780,6 +11793,10 @@ msgstr "Touch ID verwenden"
 #: src/sync/component/enable-banking-public-bank-list/enable-banking-public-bank-list.tsx
 msgid "Use your own Enable Banking key"
 msgstr "Eigenen Enable-Banking-Schlüssel verwenden"
+
+#: src/finance-chat/component/finance-chat-model-sheet-content/finance-chat-model-sheet-content.tsx
+msgid "Used for Ask Budgie, voice notes and translations."
+msgstr "Wird für Ask Budgie, Sprachnotizen und Übersetzungen verwendet."
 
 #: src/settings/components/default-currency-selector/default-currency-selector.tsx
 msgid "Used for totals and reports"
@@ -12059,6 +12076,10 @@ msgstr "Im Plan"
 #: src/ai/component/ai-download-eta/ai-download-eta.tsx
 msgid "Working out the time left…"
 msgstr "Restzeit wird berechnet…"
+
+#: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
+msgid "Works on any iPhone · downloads {liteSize} GB"
+msgstr "Funktioniert auf jedem iPhone · Download {liteSize} GB"
 
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
 msgid "Works on every iPhone"

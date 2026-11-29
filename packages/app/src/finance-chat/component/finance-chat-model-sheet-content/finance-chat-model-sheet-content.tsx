@@ -1,4 +1,8 @@
+import { Trans } from '@lingui/react/macro';
+import { Text } from 'react-native';
+
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
+import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatAppleModelCard } from '../finance-chat-apple-model-card/finance-chat-apple-model-card';
@@ -12,6 +16,9 @@ export const FinanceChatModelSheetContent = () => (
         contentClassName="gap-y-lg px-3xl pb-3xl"
         testID={FinanceChatSelector.ModelSheet}
     >
+        <Text className="text-secondary-foreground text-[14px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            <Trans>Used for Ask Budgie, voice notes and translations.</Trans>
+        </Text>
         <FinanceChatAppleModelCard />
         <FinanceChatLiteModelCard />
     </ScrollableSheetCard>
