@@ -17,14 +17,14 @@ export const useYieldPositionRowText = (
     rangeCaption: string
 ) => {
     const { t } = useLingui();
-    const formatAmount = useProtectedAmountLabel(resolveSmallAmountDecimalPlaces(position.earned));
+    const isAccruingOnly = isDefined(position.accruing) && !isPositiveNumber(position.earned);
+    const formatAmount = useProtectedAmountLabel(resolveSmallAmountDecimalPlaces(isAccruingOnly ? position.accruing : position.earned));
     const { symbol } = useAtomValue(defaultInstrumentAtom);
     const rateText = useYieldPositionRateText(position.annualYield);
 
     const { title } = position;
     const earned = formatAmount(position.earned, symbol);
     const accruingAmount = formatAmount(position.accruing ?? 0, symbol);
-    const isAccruingOnly = isDefined(position.accruing) && !isPositiveNumber(position.earned);
     const [trailing, trailingSecondary, secondary] = isAccruingOnly
         ? ['', t`${accruingAmount} accruing`, t`${accruingAmount} accruing`]
         : [earned, rateText, rateText];

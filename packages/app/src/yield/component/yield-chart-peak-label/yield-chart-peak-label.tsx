@@ -1,12 +1,15 @@
 import { use } from 'react';
 import { Text } from 'react-native';
 
+import { isPositiveNumber } from '@rnw-community/shared';
+
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { PROTECTED_AMOUNT_PLACEHOLDER } from '../../../@generic/constant/protected-amount-placeholder.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { THOUSAND } from '../../../i18n/constant/compact-thresholds.constant';
 import { useFormatCompactDigits } from '../../../i18n/hook/use-format-compact-digits.hook';
 import { YieldScreenContext } from '../../context/yield-screen.context';
+import { useYieldAmountLabel } from '../../hook/use-yield-amount-label.hook';
 import { resolveYieldChartLabelTop } from '../../utils/resolve-yield-chart-label-top.util';
 
 import type { YieldAxisInterface } from '../../interface/yield-axis.interface';
@@ -21,7 +24,8 @@ interface Props {
 export const YieldChartPeakLabel = ({ totals, layout, axis }: Props) => {
     const isAmountProtected = useIsAmountProtected();
     const formatCompact = useFormatCompactDigits(THOUSAND);
-    const { symbol } = use(YieldScreenContext);
+    const { symbol, decimalPlaces } = use(YieldScreenContext);
+    const formatAmount = useYieldAmountLabel();
 
     const peakTotal = Math.max(0, ...totals);
 
@@ -30,7 +34,8 @@ export const YieldChartPeakLabel = ({ totals, layout, axis }: Props) => {
     }
 
     const peakIndex = totals.indexOf(peakTotal);
-    const peakLabel = isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : formatCompact(peakTotal, symbol);
+    const visibleLabel = isPositiveNumber(decimalPlaces) ? formatAmount(peakTotal, symbol) : formatCompact(peakTotal, symbol);
+    const peakLabel = isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : visibleLabel;
     const peakStyle = {
         left: (layout.xs.at(peakIndex) ?? 0) - layout.barWidth,
         top: resolveYieldChartLabelTop(layout.zeroY - (peakTotal / axis.top) * layout.zeroY)

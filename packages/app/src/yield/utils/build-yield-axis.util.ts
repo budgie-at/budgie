@@ -11,7 +11,7 @@ export const buildYieldAxis = (maxValue: number, minValue: number): YieldAxisInt
     const bottom = Math.min(minValue, 0);
     const reach = (maxValue > 0 ? maxValue : -bottom) * LABEL_HEADROOM;
 
-    if (!Number.isFinite(reach) || !Number.isFinite(bottom) || reach <= 0) {
+    if (!Number.isFinite(maxValue) || !Number.isFinite(reach) || !Number.isFinite(bottom) || reach <= 0) {
         return EMPTY_AXIS;
     }
 

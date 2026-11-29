@@ -31,7 +31,8 @@ it.each([
     [Number.NaN, 0],
     [10, Number.NaN],
     [Number.POSITIVE_INFINITY, 0],
-    [0, Number.NEGATIVE_INFINITY]
+    [0, Number.NEGATIVE_INFINITY],
+    [Number.NaN, -50]
 ])('falls back to the empty axis for (%d, %d)', (max, min) => {
     expect(buildYieldAxis(max, min)).toEqual({ top: 1, bottom: 0 });
 });
