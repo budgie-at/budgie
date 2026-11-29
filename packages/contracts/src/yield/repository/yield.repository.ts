@@ -32,9 +32,18 @@ export class YieldRepository extends Context.Service<YieldRepository>()('@budgie
     make: Effect.sync(() => {
         const RATED_ACCOUNT_TYPES = [AccountTypeEnum.DEPOSIT, AccountTypeEnum.SAVINGS];
         const NO_MOVEMENTS: readonly YieldPositionMovementRowInterface[] = [];
+        const ALL_SCOPE: YieldScopeInterface = { positionAccountId: null, instrumentId: null };
         const yieldSourceAccount = alias(AccountEntityTable, 'yield_source_account');
 
-        const landingHoldsPositionSql = sql`(${inArray(AccountEntityTable.type, [...YIELD_POSITION_ACCOUNT_TYPES])} OR ${eq(InstrumentEntityTable.type, InstrumentTypeEnum.FUND)})`;
+        const siblingRatedAccount = alias(AccountEntityTable, 'sibling_rated_account');
+        const landingEarnsInterestSql = sql`(${eq(TransactionEntityTable.yieldKind, YieldKindEnum.INTEREST)} AND NOT EXISTS (SELECT 1 FROM ${AccountEntityTable} AS ${sql.identifier('sibling_rated_account')} WHERE ${and(
+            eq(siblingRatedAccount.integrationId, AccountEntityTable.integrationId),
+            eq(siblingRatedAccount.syncZone, AccountEntityTable.syncZone),
+            eq(siblingRatedAccount.instrumentId, AccountEntityTable.instrumentId),
+            inArray(siblingRatedAccount.type, RATED_ACCOUNT_TYPES),
+            or(isNull(siblingRatedAccount.deletedAt), gt(siblingRatedAccount.deletedAt, TransactionEntityTable.operatedAt))
+        )}))`;
+        const landingHoldsPositionSql = sql`(${inArray(AccountEntityTable.type, [...YIELD_POSITION_ACCOUNT_TYPES])} OR ${eq(InstrumentEntityTable.type, InstrumentTypeEnum.FUND)} OR ${landingEarnsInterestSql})`;
         const positionAccountIdSql = sql<number | null>`CASE
             WHEN ${TransactionEntityTable.yieldSourceAccountId} IS NOT NULL THEN ${TransactionEntityTable.yieldSourceAccountId}
             WHEN ${landingHoldsPositionSql} THEN ${AccountEntityTable.id}
@@ -146,6 +155,13 @@ export class YieldRepository extends Context.Service<YieldRepository>()('@budgie
                         )
                         .orderBy(asc(TransactionEntityTable.operatedAt), asc(TransactionEntityTable.id))
                 ),
+
+            findPositionAccountId: (transactionId: number) =>
+                Db.query(db =>
+                    joinYieldLegs(db.select({ positionAccountId: positionAccountIdSql }).from(TransactionEntityTable).$dynamic())
+                        .where(buildYieldFactWhere(ALL_SCOPE, [eq(TransactionEntityTable.id, transactionId)]))
+                        .limit(1)
+                ).pipe(Effect.map(rows => rows.at(0)?.positionAccountId ?? null)),
 
             findPositions: (attributedAccountIds: readonly number[], ratedScope: YieldScopeInterface) =>
                 Db.query(db =>

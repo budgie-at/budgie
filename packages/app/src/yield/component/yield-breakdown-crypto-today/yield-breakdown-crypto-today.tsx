@@ -3,8 +3,8 @@ import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { StatCell } from '../../../@generic/component/stat-cell/stat-cell';
-import { useProtectedAmountLabel } from '../../../@generic/hook/use-protected-amount-label.hook';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
+import { useYieldAmountLabel } from '../../hook/use-yield-amount-label.hook';
 import { PassiveIncomeSelector } from '../../selector/passive-income.selector';
 
 import type { YieldCryptoRewardsInterface } from '@budgie/market';
@@ -15,7 +15,7 @@ interface Props {
 
 export const YieldBreakdownCryptoToday = ({ rewards }: Props) => {
     const { t } = useLingui();
-    const formatAmount = useProtectedAmountLabel();
+    const formatAmount = useYieldAmountLabel();
     const { symbol } = useAtomValue(defaultInstrumentAtom);
 
     const amount = formatAmount(rewards.value, symbol);

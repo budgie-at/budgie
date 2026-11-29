@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
+import { resolveDisplayDecimalPlaces } from '../../../i18n/utils/resolve-display-decimal-places.util';
 import { decimalPlacesAtom } from '../../../settings/constants/settings-atoms.constant';
 import { FOREGROUND_COLOR_PALETTE } from '../../constant/foreground-color-palette.constant';
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/row-max-font-size-multiplier.constant';
@@ -59,13 +60,14 @@ export const MoneyText = ({
     decimalPlaces: decimalPlacesOverride
 }: Props) => {
     const settingsDecimalPlaces = useAtomValue(decimalPlacesAtom);
-    const decimalPlaces = decimalPlacesOverride ?? settingsDecimalPlaces;
+    const decimalPlaces = decimalPlacesOverride ?? resolveDisplayDecimalPlaces(amount, settingsDecimalPlaces);
     const formatDigits = useFormatDigits(decimalPlaces);
     const protectAmount = useProtectedAmountLabel();
 
     const isZero = formatDigits(Math.abs(amount)) === formatDigits(0);
     const formatted = isZero ? formatDigits(0, instrumentSymbol) : toTrueMinus(formatDigits(amount, instrumentSymbol));
-    const fractionStart = isPositiveNumber(decimalPlaces) ? formatted.length - decimalPlaces - 1 : formatted.length;
+    const fractionStart =
+        isPositiveNumber(decimalPlaces) && Math.abs(amount) >= 1 ? formatted.length - decimalPlaces - 1 : formatted.length;
     const accessibilityLabel = `${prefix}${protectAmount(amount, instrumentSymbol)}`;
     const isSignTone = variant !== MoneyTextVariantEnum.CAPTION && !isDefined(tone);
     const toneClassName = cn(

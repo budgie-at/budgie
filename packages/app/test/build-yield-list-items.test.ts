@@ -3,6 +3,7 @@ import { YieldPositionSectionEnum } from '@budgie/market';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
+import { TransactionListRowPositionEnum } from '../src/transaction/enum/transaction-list-row-position.enum';
 import { YieldListItemKindEnum } from '../src/yield/enum/yield-list-item-kind.enum';
 import { YieldListSectionEnum } from '../src/yield/enum/yield-list-section.enum';
 import { buildYieldListItems } from '../src/yield/utils/build-yield-list-items.util';
@@ -11,6 +12,7 @@ import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts'
 import type { YieldPositionSummaryInterface } from '@budgie/market';
 
 const TIMESTAMP = new Date('2026-10-01T00:00:00Z');
+const OVERVIEW = { positionAccountId: null, instrumentId: null, group: null };
 
 const position = (accountId: number, section: YieldPositionSectionEnum): YieldPositionSummaryInterface => ({
     accountId,
@@ -22,6 +24,7 @@ const position = (accountId: number, section: YieldPositionSectionEnum): YieldPo
     section,
     earned: 0,
     isEarnedEstimated: false,
+    payoutCount: 0,
     rewardUnits: 0,
     tax: 0,
     annualYield: { rate: null, reason: null, isEstimated: false },
@@ -73,7 +76,7 @@ it.effect('lists active, closed and unassigned sections in order', () =>
             [position(1, YieldPositionSectionEnum.CLOSED), position(2, YieldPositionSectionEnum.ACTIVE)],
             [payout(9)],
             'since 1 Nov',
-            false
+            OVERVIEW
         );
 
         expect(items.map(item => item.id)).toEqual([
@@ -90,20 +93,29 @@ it.effect('lists active, closed and unassigned sections in order', () =>
 
 it.effect('omits empty sections', () =>
     Effect.sync(() => {
-        expect(buildYieldListItems([], [], 'caption', false)).toEqual([]);
-        expect(buildYieldListItems([position(1, YieldPositionSectionEnum.ACTIVE)], [], 'caption', false).map(item => item.id)).toEqual([
+        expect(buildYieldListItems([], [], 'caption', OVERVIEW)).toEqual([]);
+        expect(buildYieldListItems([position(1, YieldPositionSectionEnum.ACTIVE)], [], 'caption', OVERVIEW).map(item => item.id)).toEqual([
             `section-${YieldListSectionEnum.ACTIVE}`,
             'position-1'
         ]);
     })
 );
 
-it.effect('shows only the payouts section in payout mode', () =>
+it.effect('lists payouts in one card under a payouts section in payout mode', () =>
     Effect.sync(() => {
-        const items = buildYieldListItems([position(1, YieldPositionSectionEnum.ACTIVE)], [payout(3), payout(4)], 'caption', true);
+        const items = buildYieldListItems([position(1, YieldPositionSectionEnum.ACTIVE)], [payout(3), payout(4), payout(5)], 'caption', {
+            ...OVERVIEW,
+            positionAccountId: 1
+        });
 
-        expect(items.map(item => item.id)).toEqual([`section-${YieldListSectionEnum.PAYOUTS}`, 'payout-3', 'payout-4']);
-        expect(items.at(-1)).toMatchObject({ isUnassigned: false });
-        expect(buildYieldListItems([position(1, YieldPositionSectionEnum.ACTIVE)], [], 'caption', true)).toEqual([]);
+        expect(items.map(item => item.id)).toEqual([`section-${YieldListSectionEnum.PAYOUTS}`, 'payout-3', 'payout-4', 'payout-5']);
+        expect(items.filter(item => item.kind === YieldListItemKindEnum.PAYOUT)).toMatchObject([
+            { rowPosition: TransactionListRowPositionEnum.FIRST, accountId: 1, isUnassigned: false },
+            { rowPosition: TransactionListRowPositionEnum.MIDDLE },
+            { rowPosition: TransactionListRowPositionEnum.LAST }
+        ]);
+        expect(
+            buildYieldListItems([position(1, YieldPositionSectionEnum.ACTIVE)], [], 'caption', { ...OVERVIEW, positionAccountId: 1 })
+        ).toEqual([]);
     })
 );

@@ -24,7 +24,7 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
     const id = (testId: string) => b.byId(screen, testId);
     const plotValue = () => id('PassiveIncome.Plot').inputValue();
     const expandHeader = async () => {
-        await b.scrollTo(ctx, 'PassiveIncome.Footnote', 'up');
+        await b.scrollTo(ctx, 'PassiveIncome.ChartTitle', 'up');
         const page = await id('PassiveIncome.Page').boundingBox();
         assert.ok(page);
         const x = page.x + 10;
@@ -47,9 +47,9 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
             assert.ok((await plotValue()).includes(heroFigure));
             assert.match(await plotValue(), /so far/u);
         }
-        await expect(id('PassiveIncome.Hero')).toHaveAccessibleName(/^Earned .*% a year across \d+ holdings?/u);
-        await expect(id('PassiveIncome.Hero')).toHaveAccessibleName(/new this period/u);
-        await b.scrollTo(ctx, 'PassiveIncome.NetAfterTax');
+        await expect(id('PassiveIncome.Hero')).toHaveAccessibleName(/^Earned .*% a year/u);
+        await expect(id('PassiveIncome.Hero')).not.toHaveAccessibleName(/new this period/u);
+        await b.scrollTo(ctx, 'PassiveIncome.ChartTitle');
         await b.tapId(ctx, 'PassiveIncome.Mode.RUNNING_TOTAL');
         await expect(id('PassiveIncome.ChartTitle')).toHaveText('Running total');
         await b.tapId(ctx, 'PassiveIncome.Mode.BARS');
@@ -81,13 +81,14 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
         await b.scrollTo(ctx, `PassiveIncome.Position.${ETH_ACCOUNT_ID}`);
         await b.tapId(ctx, `PassiveIncome.Position.${ETH_ACCOUNT_ID}`);
         await expandHeader();
-        await expect(id('PassiveIncome.Subtitle')).toHaveText('E2E Binance ETH');
+        await expect(id('PassiveIncome.Title')).toHaveText('E2E Binance ETH');
         await b.scrollToCentre(ctx, `PassiveIncome.Payout.${FIRST_ETH_PAYOUT_ID}`);
         await b.tapId(ctx, `PassiveIncome.Payout.${FIRST_ETH_PAYOUT_ID}`);
         await b.expectId(ctx, 'TransactionInfo.Page', 10_000);
         await b.tapId(ctx, 'PageHeader.BackButton');
+        await b.expectId(ctx, `PassiveIncome.Payout.${FIRST_ETH_PAYOUT_ID}`, 10_000);
+        await b.tapId(ctx, 'PageHeader.BackButton');
         await expandHeader();
-        await b.tapId(ctx, 'PassiveIncome.ClearFilter');
         await expect(id('PassiveIncome.Subtitle')).toHaveText('All holdings');
     });
 
@@ -98,7 +99,7 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
         await b.tapId(ctx, `PassiveIncome.Payout.${FIRST_ETH_PAYOUT_ID}`);
         await b.expectId(ctx, 'TransactionInfo.Row.Yield', 10_000);
         await b.tapId(ctx, 'TransactionInfo.Row.Yield');
-        await expect(id('PassiveIncome.Subtitle')).toHaveText('E2E Binance ETH');
+        await expect(id('PassiveIncome.Title')).toHaveText('E2E Binance ETH');
     });
 
     await b.phase('4 closing a deposit records its interest', async () => {
@@ -136,7 +137,7 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
         try {
             await mustExec(budgie.api, lease, ['ui', 'content_size', 'extra-extra-extra-large']);
             await b.openLink(ctx, 'budgie://passive-income');
-            await b.expectId(ctx, 'PassiveIncome.Legend.Columns1', 15_000);
+            await b.expectId(ctx, 'PassiveIncome.Legend', 15_000);
             await b.expectId(ctx, 'PassiveIncome.RangeMenu');
         } finally {
             await mustExec(budgie.api, lease, ['ui', 'content_size', 'large']);

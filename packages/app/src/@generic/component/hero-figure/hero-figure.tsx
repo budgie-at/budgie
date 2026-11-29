@@ -5,6 +5,7 @@ import { isNotEmptyString } from '@rnw-community/shared';
 
 import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
 import { useLocaleInfo } from '../../../i18n/hook/use-locale-info.hook';
+import { resolveDisplayDecimalPlaces } from '../../../i18n/utils/resolve-display-decimal-places.util';
 import { decimalPlacesAtom } from '../../../settings/constants/settings-atoms.constant';
 import { FOREGROUND_COLOR_PALETTE } from '../../constant/foreground-color-palette.constant';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constant/max-font-size-multiplier.constant';
@@ -42,7 +43,11 @@ export const HeroFigure = ({
     const settingDecimalPlaces = useAtomValue(decimalPlacesAtom);
     const { decimalSeparator } = useLocaleInfo();
     const formatWhole = useFormatDigits(0);
-    const { sign, whole, fraction } = splitHeroAmount(amount, decimalPlaces ?? settingDecimalPlaces, decimalSeparator);
+    const { sign, whole, fraction } = splitHeroAmount(
+        amount,
+        decimalPlaces ?? resolveDisplayDecimalPlaces(amount, settingDecimalPlaces),
+        decimalSeparator
+    );
     const wholeLabel = `${sign}${formatWhole(whole, currencySymbol)}`;
 
     const approximateSign = approximate ? (
