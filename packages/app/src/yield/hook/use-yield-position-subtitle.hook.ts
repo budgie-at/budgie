@@ -1,10 +1,13 @@
 import { AccountTypeEnum, InstrumentTypeEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 
-import { useProtectedAmountLabel } from '../../@generic/hook/use-protected-amount-label.hook';
+import { isNotEmptyString } from '@rnw-community/shared';
+
 import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
 
+import { useYieldAmountLabel } from './use-yield-amount-label.hook';
 import { useYieldDepositSubtitle } from './use-yield-deposit-subtitle.hook';
 
 import type { YieldPositionSummaryInterface } from '@budgie/market';
@@ -12,11 +15,11 @@ import type { YieldPositionSummaryInterface } from '@budgie/market';
 export const useYieldPositionSubtitle = (
     position: Pick<
         YieldPositionSummaryInterface,
-        'accountType' | 'instrumentType' | 'instrumentCode' | 'earned' | 'rewardUnits' | 'tax' | 'accruing' | 'interestRate' | 'deadline'
+        'accountType' | 'instrumentType' | 'instrumentCode' | 'earned' | 'rewardUnits' | 'tax' | 'accruing' | 'deadline' | 'payoutCount'
     >
 ): string => {
     const { t } = useLingui();
-    const formatAmount = useProtectedAmountLabel();
+    const formatAmount = useYieldAmountLabel();
     const { symbol } = useAtomValue(defaultInstrumentAtom);
     const depositSubtitle = useYieldDepositSubtitle(position);
 
@@ -29,9 +32,13 @@ export const useYieldPositionSubtitle = (
         return t`${units} ${instrumentCode} earned`;
     }
 
-    if (isRated) {
+    if (isRated && isNotEmptyString(depositSubtitle)) {
         return depositSubtitle;
     }
 
-    return position.instrumentType === InstrumentTypeEnum.FUND ? t`${net} after tax` : '';
+    if (position.instrumentType === InstrumentTypeEnum.FUND) {
+        return t`${net} after tax`;
+    }
+
+    return t({ message: plural(position.payoutCount, { one: '# payout', other: '# payouts' }) });
 };

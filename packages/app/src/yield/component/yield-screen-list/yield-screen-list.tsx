@@ -16,6 +16,7 @@ import { YieldPayoutRow } from '../yield-payout-row/yield-payout-row';
 import { YieldPositionRow } from '../yield-position-row/yield-position-row';
 import { YieldRangeControl } from '../yield-range-control/yield-range-control';
 import { YieldSectionHeader } from '../yield-section-header/yield-section-header';
+import { YieldShowMoreRow } from '../yield-show-more-row/yield-show-more-row';
 import { YieldSkeletonRow } from '../yield-skeleton-row/yield-skeleton-row';
 
 import type { YieldListItemType } from '../../type/yield-list-item.type';
@@ -30,7 +31,7 @@ const ESTIMATED_ITEM_SIZE = 60;
 const CONTENT_STYLE = { paddingBottom: FLOATING_TAB_BAR_HEIGHT };
 
 export const YieldScreenList = () => {
-    const items = useYieldListItems();
+    const { items, expandUnassigned } = useYieldListItems();
     const [rangeY, setRangeY] = useState(0);
     const [pinnedHeight, setPinnedHeight] = useState(0);
     const { top } = useSafeAreaInsets();
@@ -38,11 +39,21 @@ export const YieldScreenList = () => {
     const renderItem = ({ item }: { item: YieldListItemType }) => {
         switch (item.kind) {
             case YieldListItemKindEnum.SECTION:
-                return <YieldSectionHeader section={item.section} />;
+                return <YieldSectionHeader section={item.section} count={item.count} />;
             case YieldListItemKindEnum.POSITION:
-                return <YieldPositionRow position={item.position} rangeCaption={item.rangeCaption} />;
+                return <YieldPositionRow position={item.position} rangeCaption={item.rangeCaption} rowPosition={item.rowPosition} />;
             case YieldListItemKindEnum.PAYOUT:
-                return <YieldPayoutRow transaction={item.transaction} isUnassigned={item.isUnassigned} />;
+                return (
+                    <YieldPayoutRow
+                        transaction={item.transaction}
+                        isUnassigned={item.isUnassigned}
+                        rowPosition={item.rowPosition}
+                        accountId={item.accountId}
+                        memo={item.memo}
+                    />
+                );
+            case YieldListItemKindEnum.MORE:
+                return <YieldShowMoreRow count={item.count} onPress={expandUnassigned} />;
             case YieldListItemKindEnum.SKELETON:
             default:
                 return <YieldSkeletonRow />;
@@ -53,7 +64,7 @@ export const YieldScreenList = () => {
 
     const spacerStyle = { height: pinnedHeight };
     const listHeader = (
-        <View className="pb-[32px]">
+        <View className="pb-md">
             <View style={spacerStyle} onLayout={handleRangeLayout} />
             <View className="gap-y-[24px] pt-md">
                 <YieldHero />

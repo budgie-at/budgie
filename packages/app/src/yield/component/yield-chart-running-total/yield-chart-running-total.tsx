@@ -1,5 +1,5 @@
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { Trans } from '@lingui/react/macro';
+import { use } from 'react';
 import { Text, View } from 'react-native';
 import Svg from 'react-native-svg';
 
@@ -7,12 +7,13 @@ import { isDefined } from '@rnw-community/shared';
 
 import { StyledPath } from '../../../@generic/component/styled-path/styled-path';
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
-import { useProtectedAmountLabel } from '../../../@generic/hook/use-protected-amount-label.hook';
-import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { YIELD_PLOT_HEIGHT } from '../../constant/yield-plot-height.constant';
+import { YieldScreenContext } from '../../context/yield-screen.context';
+import { useYieldAmountLabel } from '../../hook/use-yield-amount-label.hook';
 import { buildYieldAxis } from '../../utils/build-yield-axis.util';
 import { buildYieldRunningPaths } from '../../utils/build-yield-running-paths.util';
 import { buildYieldRunningTotal } from '../../utils/build-yield-running-total.util';
+import { resolveYieldChartLabelTop } from '../../utils/resolve-yield-chart-label-top.util';
 import { YieldChartAxis } from '../yield-chart-axis/yield-chart-axis';
 
 import type { YieldSummaryInterface } from '@budgie/market';
@@ -28,11 +29,10 @@ const PRIOR_OPACITY = 0.5;
 const AREA_OPACITY = 0.08;
 const DASH = '4 4';
 const LABEL_MIN_GAP = 16;
-const LABEL_OFFSET = 18;
 
 export const YieldChartRunningTotal = ({ width, summary }: Props) => {
-    const formatAmount = useProtectedAmountLabel();
-    const { symbol } = useAtomValue(defaultInstrumentAtom);
+    const formatAmount = useYieldAmountLabel();
+    const { symbol } = use(YieldScreenContext);
 
     const cumulative = buildYieldRunningTotal(summary.buckets.map(bucket => bucket.total));
     const prior = isDefined(summary.priorTotals) ? buildYieldRunningTotal(summary.priorTotals) : null;
@@ -47,9 +47,9 @@ export const YieldChartRunningTotal = ({ width, summary }: Props) => {
     });
     const endAmount = formatAmount(cumulative.at(-1) ?? 0, symbol);
     const priorAmount = formatAmount(prior?.at(-1) ?? 0, symbol);
-    const isPriorLabelVisible = isDefined(paths.priorEndY) && Math.abs(paths.priorEndY - paths.endY) >= LABEL_MIN_GAP;
-    const endStyle = { top: Math.max(paths.endY - LABEL_OFFSET, 0), right: 0 };
-    const priorStyle = { top: Math.max((paths.priorEndY ?? 0) - LABEL_OFFSET, 0), right: 0 };
+    const endStyle = { top: resolveYieldChartLabelTop(paths.endY), right: 0 };
+    const priorStyle = { top: resolveYieldChartLabelTop(paths.priorEndY ?? 0), right: 0 };
+    const isPriorLabelVisible = isDefined(paths.priorEndY) && Math.abs(priorStyle.top - endStyle.top) >= LABEL_MIN_GAP;
 
     return (
         <View className="h-[200px]">

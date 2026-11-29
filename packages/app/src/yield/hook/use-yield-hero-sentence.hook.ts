@@ -1,14 +1,14 @@
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { plural, select } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import { use } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { useIsAmountProtected } from '../../@generic/hook/use-is-amount-protected.hook';
-import { useProtectedAmountLabel } from '../../@generic/hook/use-protected-amount-label.hook';
-import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
+import { YieldScreenContext } from '../context/yield-screen.context';
 
 import { useFormatYieldRate } from './use-format-yield-rate.hook';
+import { useYieldAmountLabel } from './use-yield-amount-label.hook';
 import { useYieldHeroTrend } from './use-yield-hero-trend.hook';
 
 import type { YieldSummaryInterface } from '@budgie/market';
@@ -16,10 +16,10 @@ import type { YieldSummaryInterface } from '@budgie/market';
 export const useYieldHeroSentence = (summary: YieldSummaryInterface | null, rangeCaption: string): string => {
     const { t } = useLingui();
     const formatRate = useFormatYieldRate();
-    const formatAmount = useProtectedAmountLabel();
+    const formatAmount = useYieldAmountLabel();
     const isAmountProtected = useIsAmountProtected();
     const { trend, change, isEstimated } = useYieldHeroTrend(summary);
-    const { symbol } = useAtomValue(defaultInstrumentAtom);
+    const { symbol } = use(YieldScreenContext);
 
     if (!isDefined(summary)) {
         return rangeCaption;

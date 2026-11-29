@@ -1,6 +1,8 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { Text, View } from 'react-native';
 
+import { isNotEmptyString } from '@rnw-community/shared';
+
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { Icon } from '../../../@generic/component/icon/icon';
 
@@ -23,8 +25,8 @@ export const YieldRow = ({ left, title, subtitle, trailing, secondary, accessibi
     const accessory = (
         <View className="flex-row items-center gap-x-sm">
             <View className="items-end">
-                <Text className="text-md font-semibold tabular-nums text-primary">{trailing}</Text>
-                <Text className="text-xs tabular-nums text-secondary-foreground">{secondary}</Text>
+                {isNotEmptyString(trailing) ? <Text className="text-md font-semibold tabular-nums text-primary">{trailing}</Text> : null}
+                {isNotEmptyString(secondary) ? <Text className="text-xs tabular-nums text-secondary-foreground">{secondary}</Text> : null}
             </View>
             <Icon icon={UserIconNameEnum.ChevronRight} size={16} className="text-secondary-foreground" />
         </View>

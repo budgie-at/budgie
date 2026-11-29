@@ -12,6 +12,7 @@ import { HeaderBackButton } from '../../../@generic/component/header-back-button
 import { RevealGate } from '../../../@generic/component/reveal-gate/reveal-gate';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
 import { InstitutionSelector } from '../../../app/(main)/institution/institution.selector';
+import { resolveDisplayDecimalPlaces } from '../../../i18n/utils/resolve-display-decimal-places.util';
 import { isListedSecurityType } from '../../../instrument/utils/is-listed-security-type.util';
 import { decimalPlacesAtom, defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { BankIntegrationContext } from '../../../sync/context/bank-integration.context';
@@ -45,7 +46,8 @@ export const InstitutionDetailsPage = ({ integration, institution, balancesByAcc
     const { t } = useLingui();
     const defaultInstrument = useAtomValue(defaultInstrumentAtom);
     const decimalPlaces = useAtomValue(decimalPlacesAtom);
-    const displayTotal = Number(institution.total.toFixed(decimalPlaces)) === 0 ? 0 : institution.total;
+    const displayTotal =
+        Number(institution.total.toFixed(resolveDisplayDecimalPlaces(institution.total, decimalPlaces))) === 0 ? 0 : institution.total;
     const totalAccount = { type: AccountTypeEnum.BANK, instrument: defaultInstrument };
     const isStaticHeader = useIsStaticAccountDetailsHeader();
     const title = getInstitutionTitle(t, institution.provider, institution.label, institution.groupNumber);

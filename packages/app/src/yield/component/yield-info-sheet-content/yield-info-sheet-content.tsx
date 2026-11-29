@@ -13,6 +13,7 @@ import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { yieldSummaryFamily } from '../../constant/yield-summary-family-atom.constant';
 import { useYieldDateLabels } from '../../hook/use-yield-date-labels.hook';
 import { PassiveIncomeSelector } from '../../selector/passive-income.selector';
+import { YieldBreakdownRunRate } from '../yield-breakdown-run-rate/yield-breakdown-run-rate';
 
 import type { YieldScreenKeyInterface } from '../../interface/yield-screen-key.interface';
 
@@ -47,6 +48,7 @@ export const YieldInfoSheetContent = ({ screenKey }: Props) => {
             contentClassName="gap-y-lg px-3xl pb-3xl"
             testID={PassiveIncomeSelector.InfoSheet}
         >
+            {isDefined(summary?.runRate) ? <YieldBreakdownRunRate runRate={summary.runRate} /> : null}
             <Text className="text-md text-primary">{periodText}</Text>
             <Text className="text-md text-primary">
                 <Trans>
@@ -59,8 +61,8 @@ export const YieldInfoSheetContent = ({ screenKey }: Props) => {
             </Text>
             <Text className="text-md text-primary">
                 <Trans>
-                    Distributions count as income but not in the yield. Holdings shown with “—” are left out of the yield and of “At this
-                    pace”.
+                    Distributions count as income but not in the yield. Holdings without a yield rate are left out of the yield and of “At
+                    this pace”.
                 </Trans>
             </Text>
             <Text className="text-md text-primary">

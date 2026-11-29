@@ -50,12 +50,11 @@ export const useYieldDateLabels = () => {
         const start = parseISO(windowStart);
         const day = formatMonthAndDay(start);
         const fullDay = formatDayAndMonthAndYear(start);
-        const month = formatMonthAndYear(start);
         const captions: Record<YieldRangeEnum, string> = {
             [YieldRangeEnum.MONTH]: t`in the last 30 days`,
             [YieldRangeEnum.QUARTER]: t`since ${day}`,
             [YieldRangeEnum.YEAR]: t`since ${fullDay}`,
-            [YieldRangeEnum.ALL]: t`since ${month}`
+            [YieldRangeEnum.ALL]: t`since ${fullDay}`
         };
 
         return captions[range];

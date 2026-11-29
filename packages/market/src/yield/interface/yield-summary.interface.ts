@@ -3,6 +3,7 @@ import type { YieldBucketInterface } from './yield-bucket.interface';
 import type { YieldCombinedYieldInterface } from './yield-combined-yield.interface';
 import type { YieldCryptoRewardsInterface } from './yield-crypto-rewards.interface';
 import type { YieldDeltaInterface } from './yield-delta.interface';
+import type { YieldDisplayInstrumentInterface } from './yield-display-instrument.interface';
 import type { YieldEstimateCauseInterface } from './yield-estimate-cause.interface';
 import type { YieldEstimatedFigureInterface } from './yield-estimated-figure.interface';
 import type { YieldGroupTotalInterface } from './yield-group-total.interface';
@@ -11,6 +12,8 @@ import type { YieldVsRateInterface } from './yield-vs-rate.interface';
 
 export interface YieldSummaryInterface {
     readonly hasYield: boolean;
+    readonly displayInstrument: YieldDisplayInstrumentInterface | null;
+    readonly baseEarned: number;
     readonly windowStart: string;
     readonly today: string;
     readonly bucketUnit: YieldBucketUnitEnum;

@@ -1,42 +1,69 @@
 import { YieldPositionSectionEnum } from '@budgie/market';
 
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { getTransactionListRowPosition } from '../../transaction/utils/get-transaction-list-row-position.util';
 import { YieldListItemKindEnum } from '../enum/yield-list-item-kind.enum';
 import { YieldListSectionEnum } from '../enum/yield-list-section.enum';
 
+import { isYieldPayoutMode } from './is-yield-payout-mode.util';
+
 import type { YieldListItemType } from '../type/yield-list-item.type';
 import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
-import type { YieldPositionSummaryInterface } from '@budgie/market';
+import type { YieldPositionSummaryInterface, YieldQueryKeyInterface } from '@budgie/market';
 
-const toSection = (section: YieldListSectionEnum): YieldListItemType => ({
+const toSection = (section: YieldListSectionEnum, count: number): YieldListItemType => ({
     kind: YieldListItemKindEnum.SECTION,
     id: `section-${section}`,
-    section
+    section,
+    count
 });
 
-const toPayouts = (payouts: readonly TransactionWithRelationsEntityInterface[], isUnassigned: boolean): YieldListItemType[] =>
-    payouts.map(transaction => ({ kind: YieldListItemKindEnum.PAYOUT, id: `payout-${transaction.id}`, transaction, isUnassigned }));
+const toPayouts = (
+    payouts: readonly TransactionWithRelationsEntityInterface[],
+    isUnassigned: boolean,
+    accountId: number | null
+): YieldListItemType[] => {
+    const isUniformMemo = isDefined(accountId) && new Set(payouts.map(transaction => transaction.title)).size === 1;
+
+    return payouts.map((transaction, index) => ({
+        kind: YieldListItemKindEnum.PAYOUT,
+        id: `payout-${transaction.id}`,
+        transaction,
+        isUnassigned,
+        rowPosition: getTransactionListRowPosition(index, payouts.length),
+        accountId,
+        memo: isUniformMemo ? null : transaction.title
+    }));
+};
 
 const toPositions = (positions: readonly YieldPositionSummaryInterface[], rangeCaption: string): YieldListItemType[] =>
-    positions.map(position => ({ kind: YieldListItemKindEnum.POSITION, id: `position-${position.accountId}`, position, rangeCaption }));
+    positions.map((position, index) => ({
+        kind: YieldListItemKindEnum.POSITION,
+        id: `position-${position.accountId}`,
+        position,
+        rangeCaption,
+        rowPosition: getTransactionListRowPosition(index, positions.length)
+    }));
 
 export const buildYieldListItems = (
     positions: readonly YieldPositionSummaryInterface[],
     payouts: readonly TransactionWithRelationsEntityInterface[],
     rangeCaption: string,
-    isPayoutMode: boolean
+    key: Pick<YieldQueryKeyInterface, 'positionAccountId' | 'instrumentId' | 'group'>
 ): YieldListItemType[] => {
-    if (isPayoutMode) {
-        return isNotEmptyArray(payouts) ? [toSection(YieldListSectionEnum.PAYOUTS), ...toPayouts(payouts, false)] : [];
+    if (isYieldPayoutMode(key)) {
+        return isNotEmptyArray(payouts)
+            ? [toSection(YieldListSectionEnum.PAYOUTS, payouts.length), ...toPayouts(payouts, false, key.positionAccountId)]
+            : [];
     }
 
     const active = positions.filter(position => position.section === YieldPositionSectionEnum.ACTIVE);
     const closed = positions.filter(position => position.section === YieldPositionSectionEnum.CLOSED);
 
     return [
-        ...(isNotEmptyArray(active) ? [toSection(YieldListSectionEnum.ACTIVE), ...toPositions(active, rangeCaption)] : []),
-        ...(isNotEmptyArray(closed) ? [toSection(YieldListSectionEnum.CLOSED), ...toPositions(closed, rangeCaption)] : []),
-        ...(isNotEmptyArray(payouts) ? [toSection(YieldListSectionEnum.UNASSIGNED), ...toPayouts(payouts, true)] : [])
+        ...(isNotEmptyArray(active) ? [toSection(YieldListSectionEnum.ACTIVE, active.length), ...toPositions(active, rangeCaption)] : []),
+        ...(isNotEmptyArray(closed) ? [toSection(YieldListSectionEnum.CLOSED, closed.length), ...toPositions(closed, rangeCaption)] : []),
+        ...(isNotEmptyArray(payouts) ? [toSection(YieldListSectionEnum.UNASSIGNED, payouts.length), ...toPayouts(payouts, true, null)] : [])
     ];
 };

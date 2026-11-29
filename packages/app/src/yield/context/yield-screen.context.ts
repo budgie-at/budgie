@@ -18,5 +18,7 @@ export const YieldScreenContext = createContext<YieldScreenContextInterface>({
     mode: YieldChartModeEnum.BARS,
     rangeCaption: '',
     isPeriodCaption: false,
+    decimalPlaces: 0,
+    symbol: '',
     setMode: emptyFn
 });

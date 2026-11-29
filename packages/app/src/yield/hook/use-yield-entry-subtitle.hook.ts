@@ -12,7 +12,7 @@ import { useFormatYieldRate } from './use-format-yield-rate.hook';
 import type { YieldSummaryInterface } from '@budgie/market';
 
 export const useYieldEntrySubtitle = (
-    summary: Pick<YieldSummaryInterface, 'annualYield' | 'earned' | 'positions'> | null,
+    summary: Pick<YieldSummaryInterface, 'annualYield' | 'earned' | 'positions' | 'displayInstrument'> | null,
     isAccount: boolean
 ): string => {
     const { t } = useLingui();
@@ -23,7 +23,7 @@ export const useYieldEntrySubtitle = (
     const yieldRate = summary?.annualYield.rate ?? null;
     const yieldReason = summary?.annualYield.reason ?? null;
     const accruing = isAccount ? (summary?.positions.at(0)?.accruing ?? null) : null;
-    const earned = formatAmount(summary?.earned.value ?? 0, symbol);
+    const earned = formatAmount(summary?.earned.value ?? 0, summary?.displayInstrument?.symbol ?? symbol);
     const formattedRate = isDefined(yieldRate) ? formatRate(yieldRate) : '';
     const unavailable = isDefined(yieldReason) ? t(YIELD_UNAVAILABLE_LABEL[yieldReason]) : '—';
     const yieldText = isDefined(yieldRate) ? t`${formattedRate} a year` : unavailable;

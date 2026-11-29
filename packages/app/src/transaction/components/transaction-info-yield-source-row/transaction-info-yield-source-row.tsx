@@ -32,8 +32,8 @@ export const TransactionInfoYieldSourceRow = ({ sourceTitle, hasSourceCandidates
         }
     }, [hasSourceCandidates]);
 
-    const linkedSource = sourceTitle ?? t`Not linked`;
-    const sourceValue = hasSourceCandidates ? linkedSource : t`No holding to link yet`;
+    const unlinkedValue = hasSourceCandidates ? t`Not linked` : t`No holding to link yet`;
+    const sourceValue = sourceTitle ?? unlinkedValue;
 
     return (
         <TransactionInfoRow

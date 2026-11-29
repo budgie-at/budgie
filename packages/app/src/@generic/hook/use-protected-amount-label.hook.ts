@@ -3,9 +3,9 @@ import { PROTECTED_AMOUNT_PLACEHOLDER } from '../constant/protected-amount-place
 
 import { useIsAmountProtected } from './use-is-amount-protected.hook';
 
-export const useProtectedAmountLabel = (): ((amount: number, instrumentSymbol?: string) => string) => {
+export const useProtectedAmountLabel = (minimumDecimalPlaces = 0): ((amount: number, instrumentSymbol?: string) => string) => {
     const isAmountProtected = useIsAmountProtected();
-    const formatDigits = useDisplayFormatDigits();
+    const formatDigits = useDisplayFormatDigits(minimumDecimalPlaces);
 
     return (amount: number, instrumentSymbol = '') =>
         isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : formatDigits(amount, instrumentSymbol);
