@@ -11,6 +11,7 @@ import { AppleAvailabilityStatusEnum } from '../modules/apple-foundation-models/
 import { AppleErrorCodeEnum } from '../modules/apple-foundation-models/src/apple-error-code.enum';
 import { AppleEventTypeEnum } from '../modules/apple-foundation-models/src/apple-event-type.enum';
 import { AppleUnavailableReasonEnum } from '../modules/apple-foundation-models/src/apple-unavailable-reason.enum';
+import { AiContentRejectedError } from '../src/ai/error/ai-content-rejected.error';
 import { AppleChatService } from '../src/ai/service/apple-chat.service';
 import { AppleFoundationModelsAvailabilityService } from '../src/ai/service/apple-foundation-models-availability.service';
 import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
@@ -150,6 +151,29 @@ describe('AppleChatService', () => {
             const error = yield* Effect.flip(generate());
 
             expect(error).toBeInstanceOf(AiInvokeError);
+        })
+    );
+
+    it.effect.each([AppleErrorCodeEnum.UNSUPPORTED_LOCALE, AppleErrorCodeEnum.GUARDRAIL, AppleErrorCodeEnum.REFUSAL])(
+        'wraps the %s rejection as AiContentRejectedError in AiInvokeError',
+        code =>
+            Effect.gen(function* () {
+                configureError(code);
+
+                const error = yield* Effect.flip(generate());
+
+                expect(error).toBeInstanceOf(AiInvokeError);
+                expect(error.cause).toBeInstanceOf(AiContentRejectedError);
+            })
+    );
+
+    it.effect('keeps other native error codes as a plain AiInvokeError cause', () =>
+        Effect.gen(function* () {
+            configureError(AppleErrorCodeEnum.CONTEXT_EXCEEDED);
+
+            const error = yield* Effect.flip(generate());
+
+            expect(error.cause).not.toBeInstanceOf(AiContentRejectedError);
         })
     );
 

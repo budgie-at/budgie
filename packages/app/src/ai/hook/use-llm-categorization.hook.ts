@@ -21,7 +21,7 @@ import { VoiceInputStateEnum } from '../enum/voice-input-state.enum';
 import { LlmCategorizationActionInterface } from '../interface/llm-categorization-action.interface';
 import { LlmCategorizationStateInterface } from '../interface/llm-categorization-state.interface';
 import { AiModelResidencyService } from '../service/ai-model-residency.service';
-import { getRootErrorMessage } from '../utils/get-root-error-message.util';
+import { getAiErrorMessage } from '../utils/get-ai-error-message.util';
 
 import type { AppServices } from '../../@generic/runtime/app.runtime';
 
@@ -118,7 +118,7 @@ export const useLlmCategorization = (): UseLlmCategorizationReturnInterface => {
                     () =>
                         void dispatch({
                             type: LlmCategorizationActionTypeEnum.CATEGORIZATION_FAILED,
-                            error: cause.pipe(Cause.squash, getRootErrorMessage)
+                            error: cause.pipe(Cause.squash, getAiErrorMessage)
                         })
                 )
             )

@@ -2031,6 +2031,10 @@ msgstr "Обліковий запис Apple, вхід не виконано"
 msgid "Apple Intelligence"
 msgstr "Apple Intelligence"
 
+#: src/ai/utils/get-ai-error-message.util.ts
+msgid "Apple Intelligence couldn’t process this. You can switch the AI model in AI Settings."
+msgstr "Apple Intelligence не зміг це обробити. Ви можете змінити модель ШІ в налаштуваннях ШІ."
+
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Apple Intelligence is still getting ready"
 msgstr "Apple Intelligence ще готується"

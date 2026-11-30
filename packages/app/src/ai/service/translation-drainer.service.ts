@@ -10,6 +10,7 @@ import { translationDrainerSnapshotAtom } from '../constant/ai-snapshot-atoms.co
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
 import { chatInvokerRouterLayer } from '../layer/chat-invoker-router.layer';
 import { TranslationProgressStore } from '../store/translation-progress.store';
+import { isAiContentRejected } from '../utils/is-ai-content-rejected.util';
 
 import { AiModelResidencyService } from './ai-model-residency.service';
 import { makeDrainer } from './drainer.service';
@@ -35,9 +36,10 @@ export class TranslationDrainerService extends Context.Service<TranslationDraine
             row: Pick<CategoryEntityInterface, 'id' | 'title'>,
             updateTranslation: (id: number, title: string, titleEn: string, titleTags: string) => Effect.Effect<void, DbError, Db>
         ): Effect.Effect<void, DbError | AiInvokeError, Db> =>
-            translationLlmService
-                .translate(row.title)
-                .pipe(Effect.flatMap(result => updateTranslation(row.id, row.title, result.titleEn, result.titleTags)));
+            translationLlmService.translate(row.title).pipe(
+                Effect.catchIf(isAiContentRejected, () => Effect.succeed({ titleEn: row.title.trim().toLowerCase(), titleTags: '' })),
+                Effect.flatMap(result => updateTranslation(row.id, row.title, result.titleEn, result.titleTags))
+            );
 
         const isTranslationRunnable = Effect.flatMap(isQwenSelected, isQwen => (isQwen ? Effect.succeed(true) : chatInvoker.isReady));
 

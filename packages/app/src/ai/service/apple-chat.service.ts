@@ -13,6 +13,7 @@ import { AppleFoundationModelsModule } from '../../../modules/apple-foundation-m
 import { AppleErrorCodeEnum } from '../../../modules/apple-foundation-models/src/apple-error-code.enum';
 import { AppleEventTypeEnum } from '../../../modules/apple-foundation-models/src/apple-event-type.enum';
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
+import { AiContentRejectedError } from '../error/ai-content-rejected.error';
 import { AiNotReadyError } from '../error/ai-not-ready.error';
 import { AppleRateLimitedError } from '../error/apple-rate-limited.error';
 import { DEFAULT_MAX_TOKENS } from '../utils/ai-constants.util';
@@ -34,6 +35,11 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
         const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
         const decodeWrappedItems = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Struct({ items: Schema.Unknown })));
         const minimumGuidedResponseTokens = 256;
+        const rejectionCodes = new Set<AppleErrorCodeEnum>([
+            AppleErrorCodeEnum.UNSUPPORTED_LOCALE,
+            AppleErrorCodeEnum.GUARDRAIL,
+            AppleErrorCodeEnum.REFUSAL
+        ]);
         const notReadyFailure = Effect.fail(AiInvokeError.make({ cause: AiNotReadyError.make({ subsystem: AiSubsystemNameEnum.CHAT }) }));
 
         const isReady: ChatInvokerInterface['isReady'] = settingsRepository.getSettings().pipe(
@@ -73,6 +79,10 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
 
                 if (event.code === AppleErrorCodeEnum.CANCELLED && throwOnInterrupt) {
                     return Effect.interrupt;
+                }
+
+                if (rejectionCodes.has(event.code)) {
+                    return Effect.fail(AiInvokeError.make({ cause: AiContentRejectedError.make({}) }));
                 }
 
                 return Effect.fail(AiInvokeError.make({ cause: new Error(event.code) }));

@@ -2031,6 +2031,10 @@ msgstr "Compte Apple, non connecté"
 msgid "Apple Intelligence"
 msgstr "Apple Intelligence"
 
+#: src/ai/utils/get-ai-error-message.util.ts
+msgid "Apple Intelligence couldn’t process this. You can switch the AI model in AI Settings."
+msgstr "Apple Intelligence n’a pas pu traiter cela. Vous pouvez changer de modèle d’IA dans les réglages IA."
+
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Apple Intelligence is still getting ready"
 msgstr "Apple Intelligence se prépare encore"
