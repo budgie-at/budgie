@@ -11804,8 +11804,8 @@ msgid "Uses Apple Intelligence on this iPhone. Nothing to download."
 msgstr "Використовує Apple Intelligence на цьому iPhone. Нічого не потрібно завантажувати."
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "Uses Budgie Lite, already on this iPhone."
-msgstr "Використовує Budgie Lite, вже є на цьому iPhone."
+msgid "Uses Budgie Lite, already on this phone."
+msgstr "Використовує Budgie Lite, вже є на цьому телефоні."
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
 msgid "Uses Budgie Lite: a one-time {remaining} GB download, best on Wi-Fi."
@@ -11820,8 +11820,8 @@ msgid "Using Budgie Lite: Apple Intelligence doesn’t support your language."
 msgstr "Використовується Budgie Lite: Apple Intelligence не підтримує вашу мову."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Using Budgie Lite: Apple Intelligence isn’t available on this iPhone."
-msgstr "Використовується Budgie Lite: Apple Intelligence недоступний на цьому iPhone."
+msgid "Using Budgie Lite: Apple Intelligence isn’t available on this phone."
+msgstr "Використовується Budgie Lite: Apple Intelligence недоступний на цьому телефоні."
 
 #: src/market-data/component/currency-market-value-row/currency-market-value-row.tsx
 msgid "Value"
@@ -12075,12 +12075,12 @@ msgid "Working out the time left…"
 msgstr "Обчислюємо, скільки залишилося…"
 
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
-msgid "Works on any iPhone · {liteSize} GB more to download"
-msgstr "Працює на будь-якому iPhone · ще {liteSize} ГБ завантаження"
+msgid "Works on any phone · {liteSize} GB more to download"
+msgstr "Працює на будь-якому телефоні · ще {liteSize} ГБ завантаження"
 
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
-msgid "Works on every iPhone"
-msgstr "Працює на кожному iPhone"
+msgid "Works on every phone"
+msgstr "Працює на кожному телефоні"
 
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "Write it down or keep it in a password manager."

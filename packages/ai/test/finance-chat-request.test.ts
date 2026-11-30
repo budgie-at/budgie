@@ -52,18 +52,6 @@ layer(TestDbLayer)('FinanceChatService request', it => {
         })
     );
 
-    it.effect('keeps the instructions inside the system prompt budget', () =>
-        Effect.gen(function* () {
-            const scripted = makeScriptedModel(() => Stream.make(answerDone('ok')));
-
-            yield* runAsk(scripted, []);
-
-            const instructionTokens = Math.ceil((scripted.requests[0]?.instructions.length ?? 0) / 3);
-
-            expect(instructionTokens).toBeLessThanOrEqual(QWEN_1_7B_FINANCE_CHAT_PROFILE.systemPromptTokens);
-        })
-    );
-
     it.effect('derives a closed object JSON schema from each tool Effect schema', () =>
         Effect.gen(function* () {
             const scripted = makeScriptedModel(() => Stream.make(answerDone('ok')));

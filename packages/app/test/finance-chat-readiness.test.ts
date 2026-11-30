@@ -96,9 +96,13 @@ describe('isFinanceChatModelUsable', () => {
 describe('getFinanceChatChoiceReason', () => {
     it('explains why the selected model is in use', () => {
         expect(getFinanceChatChoiceReason(AiLanguageModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBeNull();
-        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, UNAVAILABLE)).toBe(
-            FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE
-        );
+        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, UNAVAILABLE)).toBeNull();
+        expect(
+            getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, {
+                ...UNAVAILABLE,
+                reason: ChatModelUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE
+            })
+        ).toBe(FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE);
         expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, LANGUAGE_UNSUPPORTED)).toBe(
             FinanceChatChoiceReasonEnum.LITE_LANGUAGE_UNSUPPORTED
         );

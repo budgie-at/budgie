@@ -2,6 +2,8 @@ import { AiLanguageModelEnum } from '@budgie/contracts';
 
 import { FinanceChatChoiceReasonEnum } from '../enum/finance-chat-choice-reason.enum';
 
+import { isFinanceChatAppleOffered } from './is-finance-chat-apple-offered.util';
+
 import type { FinanceChatAppleAvailabilityInterface } from '../interface/finance-chat-apple-availability.interface';
 
 export const getFinanceChatChoiceReason = (
@@ -9,6 +11,10 @@ export const getFinanceChatChoiceReason = (
     appleAvailability: FinanceChatAppleAvailabilityInterface
 ): FinanceChatChoiceReasonEnum | null => {
     if (model === AiLanguageModelEnum.APPLE_FOUNDATION) {
+        return null;
+    }
+
+    if (!isFinanceChatAppleOffered(appleAvailability)) {
         return null;
     }
 

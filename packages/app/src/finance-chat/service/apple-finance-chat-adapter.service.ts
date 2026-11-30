@@ -172,13 +172,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             );
 
         return {
-            profile: availabilityService.read.pipe(
-                Effect.map(availability =>
-                    availability.status === AppleAvailabilityStatusEnum.AVAILABLE && isPositiveNumber(availability.contextSize)
-                        ? { ...APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, contextTokens: availability.contextSize }
-                        : APPLE_FOUNDATION_FINANCE_CHAT_PROFILE
-                )
-            ),
+            profile: Effect.succeed(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE),
 
             respond: (request: FinanceChatRequestInterface, executeTool: FinanceToolExecutor) =>
                 Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(output =>

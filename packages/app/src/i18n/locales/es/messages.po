@@ -11804,8 +11804,8 @@ msgid "Uses Apple Intelligence on this iPhone. Nothing to download."
 msgstr "Usa Apple Intelligence en este iPhone. No hay nada que descargar."
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "Uses Budgie Lite, already on this iPhone."
-msgstr "Usa Budgie Lite, ya está en este iPhone."
+msgid "Uses Budgie Lite, already on this phone."
+msgstr "Usa Budgie Lite, ya está en este teléfono."
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
 msgid "Uses Budgie Lite: a one-time {remaining} GB download, best on Wi-Fi."
@@ -11820,8 +11820,8 @@ msgid "Using Budgie Lite: Apple Intelligence doesn’t support your language."
 msgstr "Usando Budgie Lite: Apple Intelligence no admite tu idioma."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Using Budgie Lite: Apple Intelligence isn’t available on this iPhone."
-msgstr "Usando Budgie Lite: Apple Intelligence no está disponible en este iPhone."
+msgid "Using Budgie Lite: Apple Intelligence isn’t available on this phone."
+msgstr "Usando Budgie Lite: Apple Intelligence no está disponible en este teléfono."
 
 #: src/market-data/component/currency-market-value-row/currency-market-value-row.tsx
 msgid "Value"
@@ -12075,12 +12075,12 @@ msgid "Working out the time left…"
 msgstr "Calculando el tiempo restante…"
 
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
-msgid "Works on any iPhone · {liteSize} GB more to download"
-msgstr "Funciona en cualquier iPhone · {liteSize} GB más de descarga"
+msgid "Works on any phone · {liteSize} GB more to download"
+msgstr "Funciona en cualquier teléfono · {liteSize} GB más de descarga"
 
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
-msgid "Works on every iPhone"
-msgstr "Funciona en cualquier iPhone"
+msgid "Works on every phone"
+msgstr "Funciona en cualquier teléfono"
 
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "Write it down or keep it in a password manager."

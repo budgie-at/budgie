@@ -48,7 +48,7 @@ export const FINANCE_CHAT_MODEL_NAME: Record<AiLanguageModelEnum, MessageDescrip
 };
 
 export const FINANCE_CHAT_CHOICE_REASON: Record<FinanceChatChoiceReasonEnum, MessageDescriptor> = {
-    [FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE]: msg`Using Budgie Lite: Apple Intelligence isn’t available on this iPhone.`,
+    [FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE]: msg`Using Budgie Lite: Apple Intelligence isn’t available on this phone.`,
     [FinanceChatChoiceReasonEnum.LITE_LANGUAGE_UNSUPPORTED]: msg`Using Budgie Lite: Apple Intelligence doesn’t support your language.`,
     [FinanceChatChoiceReasonEnum.LITE_SELECTED]: msg`Using Budgie Lite, as you chose.`
 };

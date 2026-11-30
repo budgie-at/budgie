@@ -35,7 +35,7 @@ export const FinanceChatLiteModelCard = () => {
             disabledReason={null}
             onPress={handleSelect}
         >
-            <FinanceChatModelTradeOff text={t`Works on every iPhone`} />
+            <FinanceChatModelTradeOff text={t`Works on every phone`} />
             <FinanceChatModelTradeOff text={t`Slower and simpler answers than Apple Intelligence`} isDownside />
             <FinanceChatModelTradeOff text={downloadNote} isDownside={!isDownloaded} />
         </FinanceChatModelCardFrame>

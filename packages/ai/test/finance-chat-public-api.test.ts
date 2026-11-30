@@ -22,23 +22,12 @@ import {
     UnsupportedLanguageError
 } from '../src/index';
 
-import type { FinanceChatProfileInterface } from '../src/index';
-
 const ENUMS = [FinanceChatEventEnum, FinanceChatRoleEnum, FinanceChatToolEnum, FinancePeriodEnum, ChatModelUnavailableReasonEnum];
-
-const promptAndToolBudget = (profile: FinanceChatProfileInterface): number =>
-    profile.systemPromptTokens +
-    profile.toolSchemaTokens +
-    profile.historyTokens +
-    profile.toolResultTokens * FINANCE_CHAT_MAX_TOOL_CALLS +
-    profile.answerReserveTokens;
 
 describe('finance chat public API', () => {
     it('matches the Apple Foundation profile to the spec budget table', () => {
         expect(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE).toEqual({
             contextTokens: 4096,
-            systemPromptTokens: 400,
-            toolSchemaTokens: 600,
             historyTokens: 900,
             historyMaxTurns: 3,
             toolResultTokens: 250,
@@ -50,21 +39,12 @@ describe('finance chat public API', () => {
     it('matches the Qwen 1.7B profile to the spec budget table', () => {
         expect(QWEN_1_7B_FINANCE_CHAT_PROFILE).toEqual({
             contextTokens: 4096,
-            systemPromptTokens: 400,
-            toolSchemaTokens: 600,
             historyTokens: 1100,
             historyMaxTurns: 4,
             toolResultTokens: 300,
             toolResultMaxRows: 6,
             answerReserveTokens: 400
         });
-    });
-
-    it('keeps the prompt, schemas, history, every allowed tool result and the answer inside each profile context', () => {
-        expect(promptAndToolBudget(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE)).toBeLessThanOrEqual(
-            APPLE_FOUNDATION_FINANCE_CHAT_PROFILE.contextTokens
-        );
-        expect(promptAndToolBudget(QWEN_1_7B_FINANCE_CHAT_PROFILE)).toBeLessThanOrEqual(QWEN_1_7B_FINANCE_CHAT_PROFILE.contextTokens);
     });
 
     it('uses three characters per token and three tool calls', () => {

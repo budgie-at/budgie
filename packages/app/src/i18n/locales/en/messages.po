@@ -11805,8 +11805,8 @@ msgid "Uses Apple Intelligence on this iPhone. Nothing to download."
 msgstr "Uses Apple Intelligence on this iPhone. Nothing to download."
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "Uses Budgie Lite, already on this iPhone."
-msgstr "Uses Budgie Lite, already on this iPhone."
+msgid "Uses Budgie Lite, already on this phone."
+msgstr "Uses Budgie Lite, already on this phone."
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
 msgid "Uses Budgie Lite: a one-time {remaining} GB download, best on Wi-Fi."
@@ -11821,8 +11821,8 @@ msgid "Using Budgie Lite: Apple Intelligence doesn’t support your language."
 msgstr "Using Budgie Lite: Apple Intelligence doesn’t support your language."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Using Budgie Lite: Apple Intelligence isn’t available on this iPhone."
-msgstr "Using Budgie Lite: Apple Intelligence isn’t available on this iPhone."
+msgid "Using Budgie Lite: Apple Intelligence isn’t available on this phone."
+msgstr "Using Budgie Lite: Apple Intelligence isn’t available on this phone."
 
 #: src/market-data/component/currency-market-value-row/currency-market-value-row.tsx
 msgid "Value"
@@ -12076,12 +12076,12 @@ msgid "Working out the time left…"
 msgstr "Working out the time left…"
 
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
-msgid "Works on any iPhone · {liteSize} GB more to download"
-msgstr "Works on any iPhone · {liteSize} GB more to download"
+msgid "Works on any phone · {liteSize} GB more to download"
+msgstr "Works on any phone · {liteSize} GB more to download"
 
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
-msgid "Works on every iPhone"
-msgstr "Works on every iPhone"
+msgid "Works on every phone"
+msgstr "Works on every phone"
 
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "Write it down or keep it in a password manager."

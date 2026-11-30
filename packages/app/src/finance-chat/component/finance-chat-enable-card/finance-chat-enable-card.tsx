@@ -25,7 +25,7 @@ export const FinanceChatEnableCard = () => {
     const { remaining } = useAiModelDownloadAmounts();
     const isLiteDownloaded = models[AiSubsystemNameEnum.CHAT].isComplete;
     const liteNote = isLiteDownloaded
-        ? t`Uses Budgie Lite, already on this iPhone.`
+        ? t`Uses Budgie Lite, already on this phone.`
         : t`Uses Budgie Lite: a one-time ${remaining} GB download, best on Wi-Fi.`;
     const chatModel = isAiVoiceInputEnabled || isAiTranslationsEnabled ? aiLanguageModel : recommendedModel;
     const modelNote =

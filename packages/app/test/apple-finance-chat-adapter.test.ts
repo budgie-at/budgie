@@ -64,19 +64,9 @@ const settleUntil = (predicate: () => boolean) => Effect.yieldNow.pipe(Effect.re
 const RATE_LIMITED_EVENT = { type: AppleEventTypeEnum.ERROR, code: AppleErrorCodeEnum.RATE_LIMITED, detail: 'rateLimited' } as const;
 
 describe('AppleFinanceChatAdapter', () => {
-    it.effect('sizes the profile from the runtime context size and falls back to the constant', () =>
+    it.effect('serves the Apple profile constant', () =>
         Effect.gen(function* () {
-            fakeApple.configure({ availability: { status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 8192 } });
             const adapter = yield* AppleFinanceChatAdapter.pipe(Effect.provide(adapterLayer));
-
-            expect(yield* adapter.profile.pipe(Effect.provide(inertDbLayer))).toEqual({
-                ...APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
-                contextTokens: 8192
-            });
-
-            fakeApple.configure({
-                availability: { status: AppleAvailabilityStatusEnum.UNAVAILABLE, reason: AppleUnavailableReasonEnum.MODEL_NOT_READY }
-            });
 
             expect(yield* adapter.profile.pipe(Effect.provide(inertDbLayer))).toEqual(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE);
         })
