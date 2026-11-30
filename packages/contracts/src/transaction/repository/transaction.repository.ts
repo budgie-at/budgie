@@ -765,7 +765,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 );
             }),
 
-            findCardRemittanceTitleCandidatesAfter: (externalSource: ExternalSourceEnum, afterId: number, limit: number) =>
+            findCommentTitledCandidatesAfter: (externalSource: ExternalSourceEnum, titlePrefix: string, afterId: number, limit: number) =>
                 Db.query(db =>
                     db
                         .select({ id: TransactionEntityTable.id, comment: TransactionEntityTable.comment })
@@ -774,7 +774,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                             and(
                                 isNull(TransactionEntityTable.deletedAt),
                                 eq(TransactionEntityTable.externalSource, externalSource),
-                                like(TransactionEntityTable.title, 'POS%'),
+                                like(TransactionEntityTable.title, `${titlePrefix}%`),
                                 eq(TransactionEntityTable.title, TransactionEntityTable.comment),
                                 gt(TransactionEntityTable.id, afterId)
                             )
@@ -783,7 +783,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         .limit(limit)
                 ),
 
-            retitleCardRemittance: (transactionId: number, comment: string, title: string) =>
+            retitleCommentTitled: (transactionId: number, comment: string, title: string) =>
                 Db.query(db =>
                     db
                         .update(TransactionEntityTable)

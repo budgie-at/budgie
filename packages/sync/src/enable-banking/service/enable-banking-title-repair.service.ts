@@ -14,21 +14,23 @@ export class EnableBankingTitleRepairService extends Context.Service<EnableBanki
             const transactionRepository = yield* TransactionRepository;
             const syncApplyStateRepository = yield* SyncApplyStateRepository;
             const batchSize = 200;
+            const cardRemittancePrefix = 'POS';
 
             const repairBatch = Effect.fnUntraced(function* (candidates: readonly { readonly id: number; readonly comment: string }[]) {
                 for (const candidate of candidates) {
                     const merchant = extractEnableBankingCardMerchant(candidate.comment);
 
                     if (isDefined(merchant)) {
-                        yield* transactionRepository.retitleCardRemittance(candidate.id, candidate.comment, merchant);
+                        yield* transactionRepository.retitleCommentTitled(candidate.id, candidate.comment, merchant);
                     }
                 }
             });
 
             return {
                 runOnce: Effect.fn('EnableBankingTitleRepairService.runOnce')(function* () {
-                    let candidates = yield* transactionRepository.findCardRemittanceTitleCandidatesAfter(
+                    let candidates = yield* transactionRepository.findCommentTitledCandidatesAfter(
                         ExternalSourceEnum.ENABLE_BANKING,
+                        cardRemittancePrefix,
                         0,
                         batchSize
                     );
@@ -36,8 +38,9 @@ export class EnableBankingTitleRepairService extends Context.Service<EnableBanki
                     while (isNotEmptyArray(candidates)) {
                         yield* syncApplyStateRepository.withoutTriggers(repairBatch(candidates));
                         yield* YIELD_TO_UI;
-                        candidates = yield* transactionRepository.findCardRemittanceTitleCandidatesAfter(
+                        candidates = yield* transactionRepository.findCommentTitledCandidatesAfter(
                             ExternalSourceEnum.ENABLE_BANKING,
+                            cardRemittancePrefix,
                             candidates[candidates.length - 1].id,
                             batchSize
                         );
