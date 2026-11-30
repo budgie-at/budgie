@@ -41,6 +41,10 @@ const NOT_READY: AppleAvailabilityType = {
     status: AppleAvailabilityStatusEnum.UNAVAILABLE,
     reason: AppleUnavailableReasonEnum.MODEL_NOT_READY
 };
+const DISABLED: AppleAvailabilityType = {
+    status: AppleAvailabilityStatusEnum.UNAVAILABLE,
+    reason: AppleUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED
+};
 const AVAILABLE: AppleAvailabilityType = { status: AppleAvailabilityStatusEnum.AVAILABLE, contextSize: 4096 };
 
 const collectTwoChanges = Effect.gen(function* () {
@@ -105,17 +109,22 @@ describe('AppleFoundationModelsAvailabilityService', () => {
         })
     );
 
-    it.effect('re-reads on app foreground without waiting for the poll and removes its listener when done', () =>
+    it.effect('stops polling once settled, re-reads on app foreground and removes its listener when done', () =>
         Effect.gen(function* () {
-            const { fiber } = yield* collectTwoChanges;
+            fakeApple.configure({ availability: DISABLED });
+            const service = yield* AppleFoundationModelsAvailabilityService.make;
+            const fiber = yield* Stream.runCollect(Stream.take(service.changes, 2)).pipe(Effect.forkChild);
+
+            yield* TestClock.adjust('1 millis');
+            fakeApple.setAvailability(AVAILABLE);
+            yield* TestClock.adjust('10 seconds');
 
             expect(hoisted.appStateHandlers.size).toBe(1);
-            fakeApple.setAvailability(AVAILABLE);
             hoisted.appStateHandlers.forEach(handler => {
                 handler('active');
             });
 
-            expect(Array.from(yield* Fiber.join(fiber))).toEqual([NOT_READY, AVAILABLE]);
+            expect(Array.from(yield* Fiber.join(fiber))).toEqual([DISABLED, AVAILABLE]);
             expect(hoisted.appStateHandlers.size).toBe(0);
         })
     );

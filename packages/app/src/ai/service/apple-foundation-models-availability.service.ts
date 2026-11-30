@@ -73,13 +73,13 @@ export class AppleFoundationModelsAvailabilityService extends Context.Service<Ap
 
             const poll = Stream.fromEffect(read).pipe(Stream.flatMap(track));
 
-            const changes: Stream.Stream<AppleAvailabilityType> = Stream.merge(
-                poll,
-                appStateChanges.pipe(
-                    Stream.filter(state => state === 'active'),
-                    Stream.flatMap(() => poll, { concurrency: 'unbounded' })
-                )
-            ).pipe(Stream.changesWith((previous, next) => toKey(previous) === toKey(next)));
+            const changes: Stream.Stream<AppleAvailabilityType> = Stream.concat(
+                Stream.make(null),
+                appStateChanges.pipe(Stream.filter(state => state === 'active'))
+            ).pipe(
+                Stream.flatMap(() => poll),
+                Stream.changesWith((previous, next) => toKey(previous) === toKey(next))
+            );
 
             return { read, supportsLanguage, isReadyFor, changes, requestPermit };
         })
