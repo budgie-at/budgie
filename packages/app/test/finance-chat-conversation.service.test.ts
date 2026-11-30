@@ -2,9 +2,7 @@ import {
     ChatModelUnavailableError,
     ChatModelUnavailableReasonEnum,
     ChatTimeoutError,
-    ChatTimeoutScopeEnum,
     FinanceChatEventEnum,
-    FinanceChatFallbackReasonEnum,
     FinanceChatService,
     FinanceChatToolEnum,
     UnsupportedLanguageError
@@ -54,10 +52,7 @@ const SETTINGS = { ...DEFAULT_SETTINGS, defaultInstrumentId: null };
 const SNAPSHOT: FinanceChatEvent = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent' };
 const TOOL: FinanceChatEvent = { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.SPENDING_SUMMARY };
 const DONE: FinanceChatEvent = { type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent 120.', sources: [] };
-const FALLBACK: FinanceChatEvent = {
-    type: FinanceChatEventEnum.ANSWER_FALLBACK,
-    reason: FinanceChatFallbackReasonEnum.INVALID_TOOL_ARGUMENTS
-};
+const FALLBACK: FinanceChatEvent = { type: FinanceChatEventEnum.ANSWER_FALLBACK };
 
 const settle = Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow, { discard: true });
 
@@ -102,9 +97,7 @@ const timeoutThenAnswer = () => {
     return () => {
         calls.count += 1;
 
-        return calls.count === 1
-            ? Stream.fail(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.QUESTION }))
-            : Stream.fromIterable([DONE]);
+        return calls.count === 1 ? Stream.fail(ChatTimeoutError.make()) : Stream.fromIterable([DONE]);
     };
 };
 
@@ -114,9 +107,7 @@ const answerTimeoutThenAnswer = () => {
     return () => {
         calls.count += 1;
 
-        return calls.count === 2
-            ? Stream.fail(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.QUESTION }))
-            : Stream.fromIterable([DONE]);
+        return calls.count === 2 ? Stream.fail(ChatTimeoutError.make()) : Stream.fromIterable([DONE]);
     };
 };
 
@@ -239,7 +230,7 @@ describe('FinanceChatConversationService', () => {
         const ask = () => {
             calls.count += 1;
 
-            return calls.count === 1 ? Stream.fail(UnsupportedLanguageError.make({ language: 'pl' })) : Stream.fromIterable([DONE]);
+            return calls.count === 1 ? Stream.fail(UnsupportedLanguageError.make()) : Stream.fromIterable([DONE]);
         };
 
         return Effect.gen(function* () {
@@ -250,7 +241,7 @@ describe('FinanceChatConversationService', () => {
 
             expect(messages()).toMatchObject([
                 { kind: FinanceChatMessageKindEnum.USER },
-                { kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE, question: 'Ile wydałem?', model: AiLanguageModelEnum.QWEN_1_7B }
+                { kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE, question: 'Ile wydałem?' }
             ]);
 
             yield* service.switchModelAndRetry(AiLanguageModelEnum.QWEN_1_7B);

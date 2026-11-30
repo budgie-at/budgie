@@ -42,8 +42,6 @@ export const FINANCE_CHAT_FALLBACK_MESSAGE: MessageDescriptor = msg`I couldn’t
 
 export const FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE: MessageDescriptor = msg`The current model doesn’t support this language. Budgie Lite does.`;
 
-export const FINANCE_CHAT_LITE_LANGUAGE_MESSAGE: MessageDescriptor = msg`Budgie Lite couldn’t answer in this language. Try asking another way.`;
-
 export const FINANCE_CHAT_MODEL_NAME: Record<AiLanguageModelEnum, MessageDescriptor> = {
     [AiLanguageModelEnum.APPLE_FOUNDATION]: msg`Apple Intelligence`,
     [AiLanguageModelEnum.QWEN_1_7B]: msg`Budgie Lite`

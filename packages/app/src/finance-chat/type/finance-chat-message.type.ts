@@ -17,7 +17,6 @@ export type FinanceChatMessage =
           readonly kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE;
           readonly id: string;
           readonly question: string;
-          readonly model: AiLanguageModelEnum;
       }
     | {
           readonly kind: FinanceChatMessageKindEnum.ERROR;

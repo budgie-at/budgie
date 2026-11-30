@@ -2,7 +2,6 @@ import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { FinanceChatEventEnum } from '../src/finance-chat/enum/finance-chat-event.enum';
-import { FinanceChatFallbackReasonEnum } from '../src/finance-chat/enum/finance-chat-fallback-reason.enum';
 import { FinanceChatToolEnum } from '../src/finance-chat/enum/finance-chat-tool.enum';
 
 import { makeScriptedModel, makeSource, makeToolCallingRespond, runAsk, VALID_CALL } from './harness/finance-chat-harness';
@@ -15,7 +14,7 @@ const INVALID_CALL = { name: 'SPENDING_SUMMARY', argumentsJson: INVALID_SPENDING
 
 const INVALID_ARGUMENTS_TEXT = 'Invalid arguments for SPENDING_SUMMARY. Call it again with arguments that match its schema.';
 
-const FALLBACK_EVENT = { type: FinanceChatEventEnum.ANSWER_FALLBACK, reason: FinanceChatFallbackReasonEnum.INVALID_TOOL_ARGUMENTS };
+const FALLBACK_EVENT = { type: FinanceChatEventEnum.ANSWER_FALLBACK };
 
 const runCalls = (calls: readonly ToolCallInterface[], runCount = { value: 0 }) => {
     const outputs: string[] = [];

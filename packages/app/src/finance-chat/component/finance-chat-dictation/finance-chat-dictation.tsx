@@ -1,6 +1,9 @@
 import { logAndContinue } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useRecording } from '../../../ai/hook/use-recording.hook';
@@ -23,7 +26,7 @@ const withTranscriptionTimeout = <E, R>(transcript: Effect.Effect<string, E, R>,
 export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
     const stt = useStt();
     const isFinishedRef = useRef(false);
-    const isUnmountedRef = useRef(false);
+    const finishFiberRef = useRef<Fiber.Fiber<unknown, unknown> | null>(null);
     const [isRecording, setIsRecording] = useState(false);
     const [isTranscribing, setIsTranscribing] = useState(false);
 
@@ -34,16 +37,11 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
 
         isFinishedRef.current = true;
         setIsTranscribing(true);
-        appRuntime.runFork(
+        finishFiberRef.current = appRuntime.runFork(
             logAndContinue(
                 withTranscriptionTimeout(stt.stopStream(), stt.cancelStream).pipe(
-                    Effect.flatMap(transcript =>
-                        Effect.sync(() => {
-                            if (!isUnmountedRef.current) {
-                                onFinish(transcript);
-                            }
-                        })
-                    )
+                    Effect.onInterrupt(() => Effect.sync(stt.cancelStream)),
+                    Effect.flatMap(transcript => Effect.sync(() => void onFinish(transcript)))
                 )
             )
         );
@@ -68,7 +66,6 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
     };
 
     const handleMount = useEffectEvent(() => {
-        isUnmountedRef.current = false;
         appRuntime.runFork(
             logAndContinue(
                 stt.startStream().pipe(
@@ -93,7 +90,9 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
     });
 
     const handleUnmount = useEffectEvent(() => {
-        isUnmountedRef.current = true;
+        if (isDefined(finishFiberRef.current)) {
+            appRuntime.runFork(Fiber.interrupt(finishFiberRef.current));
+        }
 
         if (!isFinishedRef.current) {
             abort();

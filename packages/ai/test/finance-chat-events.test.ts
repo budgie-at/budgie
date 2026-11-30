@@ -3,7 +3,6 @@ import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { FinanceChatEventEnum } from '../src/finance-chat/enum/finance-chat-event.enum';
-import { FinanceChatFallbackReasonEnum } from '../src/finance-chat/enum/finance-chat-fallback-reason.enum';
 import { FinanceChatToolEnum } from '../src/finance-chat/enum/finance-chat-tool.enum';
 
 import { makeScriptedModel, makeSource, makeToolCallingRespond, runAsk, runAskFailure, VALID_CALL } from './harness/finance-chat-harness';
@@ -104,10 +103,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
             const events = yield* runAsk(scripted, [makeSpendingTool(() => Effect.succeed(makeResult()))]);
 
-            expect(events.at(-1)).toEqual({
-                type: FinanceChatEventEnum.ANSWER_FALLBACK,
-                reason: FinanceChatFallbackReasonEnum.EMPTY_ANSWER
-            });
+            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_FALLBACK });
         })
     );
 

@@ -1,12 +1,10 @@
 import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
-    ChatGuardrailReasonEnum,
     ChatModelUnavailableReasonEnum,
     FinanceChatEventEnum,
     FinanceChatToolEnum,
     FinanceToolArgumentsError
 } from '@budgie/ai';
-import { LanguageEnum, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
@@ -23,7 +21,6 @@ import { AppleHistoryRoleEnum } from '../modules/apple-foundation-models/src/app
 import { AppleUnavailableReasonEnum } from '../modules/apple-foundation-models/src/apple-unavailable-reason.enum';
 import { AppleFoundationModelsAvailabilityService } from '../src/ai/service/apple-foundation-models-availability.service';
 import { AppleFinanceChatAdapter } from '../src/finance-chat/service/apple-finance-chat-adapter.service';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { FakeAppleTokenCountOutcomeEnum, fakeApple } from './fixture/fake-apple-foundation-models-module';
 import { buildFinanceChatRequest } from './fixture/finance-chat-request';
@@ -52,10 +49,7 @@ const TOOL_PARAMETERS = {
 const REQUEST = buildFinanceChatRequest(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, TOOL_PARAMETERS);
 
 const adapterLayer = Layer.effect(AppleFinanceChatAdapter, AppleFinanceChatAdapter.make).pipe(
-    Layer.provide([
-        AppleFoundationModelsAvailabilityService.layer,
-        Layer.mock(SettingsRepository)({ getSettings: () => Effect.succeed({ ...DEFAULT_SETTINGS, language: LanguageEnum.UK }) })
-    ])
+    Layer.provide(AppleFoundationModelsAvailabilityService.layer)
 );
 
 const executeTool = (output: string) => () => Effect.succeed(output);
@@ -274,15 +268,15 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             });
 
-            expect(yield* Effect.flip(collect())).toMatchObject({ _tag: 'FinanceToolArgumentsError', tool: null });
+            expect(yield* Effect.flip(collect())).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
         })
     );
 
     it.effect.each([
-        [AppleErrorCodeEnum.CONTEXT_EXCEEDED, { _tag: 'ChatContextExceededError', contextTokens: 4096 }],
-        [AppleErrorCodeEnum.UNSUPPORTED_LOCALE, { _tag: 'UnsupportedLanguageError', language: LanguageEnum.UK }],
-        [AppleErrorCodeEnum.GUARDRAIL, { _tag: 'ChatGuardrailError', reason: ChatGuardrailReasonEnum.GUARDRAIL }],
-        [AppleErrorCodeEnum.REFUSAL, { _tag: 'ChatGuardrailError', reason: ChatGuardrailReasonEnum.REFUSAL }],
+        [AppleErrorCodeEnum.CONTEXT_EXCEEDED, { _tag: 'ChatContextExceededError' }],
+        [AppleErrorCodeEnum.UNSUPPORTED_LOCALE, { _tag: 'UnsupportedLanguageError' }],
+        [AppleErrorCodeEnum.GUARDRAIL, { _tag: 'ChatGuardrailError' }],
+        [AppleErrorCodeEnum.REFUSAL, { _tag: 'ChatGuardrailError' }],
         [AppleErrorCodeEnum.CANCELLED, { _tag: 'ChatModelUnavailableError', reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY }],
         [
             AppleErrorCodeEnum.MODEL_UNAVAILABLE,
@@ -350,9 +344,9 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             });
 
-            const error = yield* Effect.flip(collect(() => FinanceToolArgumentsError.make({ tool: FinanceChatToolEnum.SPENDING_SUMMARY })));
+            const error = yield* Effect.flip(collect(() => FinanceToolArgumentsError.make()));
 
-            expect(error).toMatchObject({ _tag: 'FinanceToolArgumentsError', tool: FinanceChatToolEnum.SPENDING_SUMMARY });
+            expect(error).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
             expect(fakeApple.calls.cancelledRequestIds).toHaveLength(1);
             expect(fakeApple.listenerCount()).toBe(0);
         })

@@ -34,7 +34,7 @@ layer(TestDbLayer)('FinanceChatModel port with Db', it => {
 
     it.effect('exports FinanceToolArgumentsError for adapters', () =>
         Effect.sync(() => {
-            expect(FinanceToolArgumentsError.make({ tool: null })._tag).toBe('FinanceToolArgumentsError');
+            expect(FinanceToolArgumentsError.make()._tag).toBe('FinanceToolArgumentsError');
         })
     );
 });

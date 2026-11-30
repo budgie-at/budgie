@@ -44,7 +44,6 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             const backgroundedAt = yield* Ref.make<number | null>(null);
             const messageCounter = yield* Ref.make(0);
             const answeredModel = yield* Ref.make<AiLanguageModelEnum | null>(null);
-            const askedModel = yield* Ref.make<AiLanguageModelEnum | null>(null);
 
             const readMessages = () => appAtomRegistry.get(financeChatMessagesAtom);
 
@@ -160,8 +159,6 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 const today = yield* DateTime.nowAsDate;
                 const history = buildHistory(readConversation().slice(0, -1));
 
-                yield* Ref.set(askedModel, settings.aiLanguageModel);
-
                 yield* markModelSwitch(settings.aiLanguageModel);
                 yield* financeChat
                     .ask({
@@ -176,13 +173,10 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             });
 
             const appendUnsupportedLanguage = Effect.fnUntraced(function* (question: string) {
-                const model = yield* Ref.get(askedModel);
-
                 yield* append(id => ({
                     kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE,
                     id,
-                    question,
-                    model: model ?? AiLanguageModelEnum.APPLE_FOUNDATION
+                    question
                 }));
             });
 

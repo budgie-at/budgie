@@ -2660,10 +2660,6 @@ msgstr "Budgie зіткнувся з неочікуваною проблемою
 msgid "Budgie Lite"
 msgstr "Budgie Lite"
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Budgie Lite couldn’t answer in this language. Try asking another way."
-msgstr "Budgie Lite не зміг відповісти цією мовою. Спробуйте запитати інакше."
-
 #: src/finance-chat/component/finance-chat-download-card/finance-chat-download-card.tsx
 msgid "Budgie Lite is downloading: {remaining} GB left. You can ask as soon as it’s done."
 msgstr "Budgie Lite завантажується: залишилося {remaining} ГБ. Ви зможете запитати, щойно завантаження завершиться."
@@ -4660,6 +4656,7 @@ msgstr "не містить"
 msgid "Does not contain"
 msgstr "Не містить"
 
+#: src/finance-chat/component/finance-chat-model-row/finance-chat-model-row.tsx
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
 msgid "Doesn’t support the current language"
 msgstr "Не підтримує поточну мову"
@@ -11369,7 +11366,6 @@ msgstr "Спробуйте налаштувати фільтри, щоб поб�
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
 #: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
-#: src/finance-chat/component/finance-chat-unsupported-language-row/finance-chat-unsupported-language-row.tsx
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx

@@ -2,7 +2,6 @@ import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
     ChatContextExceededError,
     ChatGuardrailError,
-    ChatGuardrailReasonEnum,
     ChatModelUnavailableError,
     ChatModelUnavailableReasonEnum,
     estimateFinanceChatTokens,
@@ -12,7 +11,6 @@ import {
     FinanceToolArgumentsError,
     UnsupportedLanguageError
 } from '@budgie/ai';
-import { SettingsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -48,7 +46,6 @@ import type { Db } from '@budgie/contracts';
 export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAdapter>()('@budgie/app/AppleFinanceChatAdapter', {
     make: Effect.gen(function* () {
         const availabilityService = yield* AppleFoundationModelsAvailabilityService;
-        const settingsRepository = yield* SettingsRepository;
         const requestCounter = yield* Ref.make(0);
         const nativeModule = AppleFoundationModelsModule;
         const isRateLimited = Schema.is(AppleRateLimitedError);
@@ -61,14 +58,10 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
         } as const satisfies Record<FinanceChatRoleEnum, AppleHistoryRoleEnum>;
 
         const nativeFailures = {
-            [AppleErrorCodeEnum.CONTEXT_EXCEEDED]: (_event, contextTokens) => ChatContextExceededError.make({ contextTokens }),
-            [AppleErrorCodeEnum.UNSUPPORTED_LOCALE]: () =>
-                settingsRepository.getSettings().pipe(
-                    Effect.orDie,
-                    Effect.flatMap(settings => UnsupportedLanguageError.make({ language: settings.language }))
-                ),
-            [AppleErrorCodeEnum.GUARDRAIL]: () => ChatGuardrailError.make({ reason: ChatGuardrailReasonEnum.GUARDRAIL }),
-            [AppleErrorCodeEnum.REFUSAL]: () => ChatGuardrailError.make({ reason: ChatGuardrailReasonEnum.REFUSAL }),
+            [AppleErrorCodeEnum.CONTEXT_EXCEEDED]: () => ChatContextExceededError.make(),
+            [AppleErrorCodeEnum.UNSUPPORTED_LOCALE]: () => UnsupportedLanguageError.make(),
+            [AppleErrorCodeEnum.GUARDRAIL]: () => ChatGuardrailError.make(),
+            [AppleErrorCodeEnum.REFUSAL]: () => ChatGuardrailError.make(),
             [AppleErrorCodeEnum.RATE_LIMITED]: () => AppleRateLimitedError.make({}),
             [AppleErrorCodeEnum.UNSUPPORTED_SCHEMA]: () =>
                 ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.PLATFORM }),
@@ -79,10 +72,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             [AppleErrorCodeEnum.UNKNOWN]: event => Effect.die(event.detail)
         } as const satisfies Record<
             AppleErrorCodeEnum,
-            (
-                event: AppleErrorEventInterface,
-                contextTokens: number
-            ) => Effect.Effect<never, FinanceChatModelError | AppleRateLimitedError, Db>
+            (event: AppleErrorEventInterface) => Effect.Effect<never, FinanceChatModelError | AppleRateLimitedError, Db>
         >;
 
         const buildStartRequest = Effect.fnUntraced(function* (requestId: string, request: FinanceChatRequestInterface) {
@@ -120,12 +110,12 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             const event = yield* Queue.take(run.nativeEvents);
 
             if (event.type === AppleEventTypeEnum.ERROR) {
-                return yield* nativeFailures[event.code](event, run.contextTokens);
+                return yield* nativeFailures[event.code](event);
             }
 
             if (event.type === AppleEventTypeEnum.DONE) {
                 if (!isNotEmptyString(event.text.trim())) {
-                    return yield* FinanceToolArgumentsError.make({ tool: null });
+                    return yield* FinanceToolArgumentsError.make();
                 }
 
                 yield* Queue.offer(run.output, { type: FinanceChatEventEnum.ANSWER_DONE, text: event.text });
@@ -176,8 +166,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
                         output,
                         nativeEvents,
                         executeTool,
-                        text: yield* Ref.make(FINANCE_CHAT_TEXT_RESET),
-                        contextTokens: request.profile.contextTokens
+                        text: yield* Ref.make(FINANCE_CHAT_TEXT_RESET)
                     });
                 })
             );
@@ -219,6 +208,6 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
     })
 }) {
     static readonly layer = Layer.effect(AppleFinanceChatAdapter, AppleFinanceChatAdapter.make).pipe(
-        Layer.provide([AppleFoundationModelsAvailabilityService.layer, SettingsRepository.layer])
+        Layer.provide(AppleFoundationModelsAvailabilityService.layer)
     );
 }

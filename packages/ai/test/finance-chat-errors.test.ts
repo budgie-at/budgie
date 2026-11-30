@@ -4,7 +4,6 @@ import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as Stream from 'effect/Stream';
 
-import { ChatGuardrailReasonEnum } from '../src/finance-chat/enum/chat-guardrail-reason.enum';
 import { ChatModelUnavailableReasonEnum } from '../src/finance-chat/enum/chat-model-unavailable-reason.enum';
 import { FinanceChatEventEnum } from '../src/finance-chat/enum/finance-chat-event.enum';
 import { ChatContextExceededError } from '../src/finance-chat/error/chat-context-exceeded.error';
@@ -29,9 +28,9 @@ import { TestDbLayer } from './test-context';
 
 const passedThroughErrors = [
     ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED }),
-    UnsupportedLanguageError.make({ language: 'uk' }),
-    ChatGuardrailError.make({ reason: ChatGuardrailReasonEnum.REFUSAL }),
-    ChatContextExceededError.make({ contextTokens: 4096 }),
+    UnsupportedLanguageError.make(),
+    ChatGuardrailError.make(),
+    ChatContextExceededError.make(),
     DbError.make({ cause: 'boom' })
 ];
 
@@ -56,7 +55,7 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
             yield* advance(31);
             const error = yield* Fiber.join(fiber);
 
-            expect(error).toMatchObject({ _tag: 'ChatTimeoutError', scope: 'ROUND' });
+            expect(error).toMatchObject({ _tag: 'ChatTimeoutError' });
         })
     );
 
@@ -72,14 +71,14 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
             yield* advance(100);
             const error = yield* Fiber.join(fiber);
 
-            expect(error).toMatchObject({ _tag: 'ChatTimeoutError', scope: 'QUESTION' });
+            expect(error).toMatchObject({ _tag: 'ChatTimeoutError' });
         })
     );
 
     it.effect('retries once with the oldest half of the history after the context is exceeded', () =>
         Effect.gen(function* () {
             const scripted = makeScriptedModel((_request, _executeTool, attempt) =>
-                attempt === 1 ? Stream.fail(ChatContextExceededError.make({ contextTokens: 4096 })) : Stream.make(answerDone('ok'))
+                attempt === 1 ? Stream.fail(ChatContextExceededError.make()) : Stream.make(answerDone('ok'))
             );
 
             const events = yield* runAsk(scripted, [], { ...ASK_INPUT, history: [1, 2, 3, 4].map(index => makeTurn(index)) });
@@ -94,7 +93,7 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
 
     it.effect('does not retry the context failure more than once', () =>
         Effect.gen(function* () {
-            const failure = ChatContextExceededError.make({ contextTokens: 4096 });
+            const failure = ChatContextExceededError.make();
             const scripted = makeScriptedModel(() => Stream.fail(failure));
 
             const error = yield* runAskFailure(scripted, [], { ...ASK_INPUT, history: [1, 2].map(index => makeTurn(index)) });
@@ -106,7 +105,7 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
 
     it.effect('does not retry the context failure when there is no history to drop', () =>
         Effect.gen(function* () {
-            const scripted = makeScriptedModel(() => Stream.fail(ChatContextExceededError.make({ contextTokens: 4096 })));
+            const scripted = makeScriptedModel(() => Stream.fail(ChatContextExceededError.make()));
 
             yield* runAskFailure(scripted);
 
@@ -128,7 +127,7 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
             const scripted = makeScriptedModel((_request, executeTool, attempt) =>
                 attempt === 1
                     ? runToolCalls([VALID_CALL, VALID_CALL, VALID_CALL], executeTool, outputs).pipe(
-                          Stream.concat(Stream.fail(ChatContextExceededError.make({ contextTokens: 4096 })))
+                          Stream.concat(Stream.fail(ChatContextExceededError.make()))
                       )
                     : runToolCalls([VALID_CALL], executeTool, outputs).pipe(Stream.concat(Stream.make(answerDone('ok'))))
             );

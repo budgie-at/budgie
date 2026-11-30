@@ -12,9 +12,7 @@ import * as Stream from 'effect/Stream';
 import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { FINANCE_CHAT_CHARACTERS_PER_TOKEN, FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
-import { ChatTimeoutScopeEnum } from '../enum/chat-timeout-scope.enum';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
-import { FinanceChatFallbackReasonEnum } from '../enum/finance-chat-fallback-reason.enum';
 import { FinanceChatRoleEnum } from '../enum/finance-chat-role.enum';
 import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
@@ -58,10 +56,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const roundTimeoutSeconds = 30;
         const questionTimeoutSeconds = 90;
         const emptyParameters: JsonSchema.JsonSchema = { type: 'object', properties: {}, additionalProperties: false };
-        const fallbackEvent: FinanceChatEvent = {
-            type: FinanceChatEventEnum.ANSWER_FALLBACK,
-            reason: FinanceChatFallbackReasonEnum.INVALID_TOOL_ARGUMENTS
-        };
+        const fallbackEvent: FinanceChatEvent = { type: FinanceChatEventEnum.ANSWER_FALLBACK };
 
         const definitionsByName = new Map<string, FinanceToolDefinitionInterface>(
             definitions.map(definition => [definition.name, definition])
@@ -194,7 +189,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             const failureCount = yield* Ref.updateAndGet(decodeFailures, count => count + 1);
 
             if (failureCount > maxDecodeFailures) {
-                return yield* FinanceToolArgumentsError.make({ tool: Option.getOrNull(tool) });
+                return yield* FinanceToolArgumentsError.make();
             }
 
             return Option.match(tool, {
@@ -243,18 +238,13 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 return formatResult(outcome.value, profile);
             });
 
-        const emptyAnswerEvent: FinanceChatEvent = {
-            type: FinanceChatEventEnum.ANSWER_FALLBACK,
-            reason: FinanceChatFallbackReasonEnum.EMPTY_ANSWER
-        };
-
         const emitAnswer = (sources: Ref.Ref<readonly FinanceChatSourceInterface[]>, text: string): Stream.Stream<FinanceChatEvent> =>
             isNotEmptyString(text.trim())
                 ? Ref.get(sources).pipe(
                       Effect.map((current): FinanceChatEvent => ({ type: FinanceChatEventEnum.ANSWER_DONE, text, sources: current })),
                       Stream.fromEffect
                   )
-                : Stream.succeed(emptyAnswerEvent);
+                : Stream.succeed(fallbackEvent);
 
         const toOutputEvents = (
             event: FinanceChatModelEvent,
@@ -285,7 +275,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                             Stream.flatMap(event => toOutputEvents(event, sources)),
                             Stream.timeoutOrElse({
                                 duration: Duration.seconds(roundTimeoutSeconds),
-                                orElse: () => Stream.fail(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.ROUND }))
+                                orElse: () => Stream.fail(ChatTimeoutError.make())
                             }),
                             Stream.catchTag('FinanceToolArgumentsError', () => Stream.succeed(fallbackEvent))
                         )
@@ -308,7 +298,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const questionDeadline = Effect.gen(function* () {
             yield* Effect.sleep(Duration.seconds(questionTimeoutSeconds));
 
-            return yield* ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.QUESTION });
+            return yield* ChatTimeoutError.make();
         });
 
         const startAsk = Effect.fn('FinanceChatService.startAsk')(function* (input: FinanceChatAskInterface) {

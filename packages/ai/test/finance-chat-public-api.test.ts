@@ -4,15 +4,12 @@ import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
     ChatContextExceededError,
     ChatGuardrailError,
-    ChatGuardrailReasonEnum,
     ChatModelUnavailableError,
     ChatModelUnavailableReasonEnum,
     ChatTimeoutError,
-    ChatTimeoutScopeEnum,
     FINANCE_CHAT_CHARACTERS_PER_TOKEN,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
-    FinanceChatFallbackReasonEnum,
     FinanceChatModel,
     FinanceChatRoleEnum,
     FinanceChatService,
@@ -27,16 +24,7 @@ import {
 
 import type { FinanceChatProfileInterface } from '../src/index';
 
-const ENUMS = [
-    FinanceChatEventEnum,
-    FinanceChatFallbackReasonEnum,
-    FinanceChatRoleEnum,
-    FinanceChatToolEnum,
-    FinancePeriodEnum,
-    ChatGuardrailReasonEnum,
-    ChatModelUnavailableReasonEnum,
-    ChatTimeoutScopeEnum
-];
+const ENUMS = [FinanceChatEventEnum, FinanceChatRoleEnum, FinanceChatToolEnum, FinancePeriodEnum, ChatModelUnavailableReasonEnum];
 
 const promptAndToolBudget = (profile: FinanceChatProfileInterface): number =>
     profile.systemPromptTokens +
@@ -116,9 +104,9 @@ describe('finance chat public API', () => {
 
     it('creates the typed errors the adapters raise', () => {
         expect(ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.PLATFORM })._tag).toBe('ChatModelUnavailableError');
-        expect(UnsupportedLanguageError.make({ language: 'uk' })._tag).toBe('UnsupportedLanguageError');
-        expect(ChatContextExceededError.make({ contextTokens: 4096 })._tag).toBe('ChatContextExceededError');
-        expect(ChatTimeoutError.make({ scope: ChatTimeoutScopeEnum.ROUND })._tag).toBe('ChatTimeoutError');
-        expect(ChatGuardrailError.make({ reason: ChatGuardrailReasonEnum.GUARDRAIL })._tag).toBe('ChatGuardrailError');
+        expect(UnsupportedLanguageError.make()._tag).toBe('UnsupportedLanguageError');
+        expect(ChatContextExceededError.make()._tag).toBe('ChatContextExceededError');
+        expect(ChatTimeoutError.make()._tag).toBe('ChatTimeoutError');
+        expect(ChatGuardrailError.make()._tag).toBe('ChatGuardrailError');
     });
 });

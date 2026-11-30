@@ -66,7 +66,6 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
         const completeRound = (
             context: LlamaChatContext,
             params: Parameters<LlamaChatContext['completion']>[0],
-            contextTokens: number,
             onPartial: (text: string) => void
         ) =>
             Effect.callback<Awaited<ReturnType<LlamaChatContext['completion']>>, ChatContextExceededError>(resume => {
@@ -86,9 +85,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                         state.isSettled = true;
 
                         return void resume(
-                            contextFullPattern.test(getErrorMessage(cause))
-                                ? ChatContextExceededError.make({ contextTokens })
-                                : Effect.die(cause)
+                            contextFullPattern.test(getErrorMessage(cause)) ? ChatContextExceededError.make() : Effect.die(cause)
                         );
                     }
                 );
@@ -119,7 +116,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                     const { tokens } = yield* Effect.promise(() => context.tokenize(formatted.prompt));
 
                     if (tokens.length + answerReserveTokens > contextTokens) {
-                        return yield* ChatContextExceededError.make({ contextTokens });
+                        return yield* ChatContextExceededError.make();
                     }
 
                     return yield* completeRound(
@@ -131,7 +128,6 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                             stop: [...STOP_TOKENS],
                             ...FINANCE_CHAT_SAMPLING
                         },
-                        contextTokens,
                         text => {
                             if (text !== partial.last) {
                                 partial.last = text;
@@ -149,8 +145,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             toolCallsDone: number
         ): Effect.Effect<void, FinanceChatModelError | AiNotReadyError, Db> =>
             Effect.gen(function* () {
-                const { request, executeTool, queue } = conversation;
-                const { contextTokens } = request.profile;
+                const { executeTool, queue } = conversation;
                 const result = yield* runRound(conversation, messages, toolCallsDone);
 
                 if (result.interrupted) {
@@ -158,7 +153,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                 }
 
                 if (result.context_full || result.truncated) {
-                    return yield* ChatContextExceededError.make({ contextTokens });
+                    return yield* ChatContextExceededError.make();
                 }
 
                 if (isNotEmptyArray(result.tool_calls) && toolCallsDone < FINANCE_CHAT_MAX_TOOL_CALLS) {
@@ -187,7 +182,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                 const answer = stripThinkingTags(result.content);
 
                 if (!isNotEmptyString(answer) || answer.includes('<tool_call>')) {
-                    return yield* FinanceToolArgumentsError.make({ tool: null });
+                    return yield* FinanceToolArgumentsError.make();
                 }
 
                 Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.ANSWER_DONE, text: answer });

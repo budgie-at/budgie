@@ -11,5 +11,4 @@ export interface AppleRunInterface {
     readonly nativeEvents: Queue.Queue<AppleEventType>;
     readonly executeTool: FinanceToolExecutor;
     readonly text: Ref.Ref<string>;
-    readonly contextTokens: number;
 }

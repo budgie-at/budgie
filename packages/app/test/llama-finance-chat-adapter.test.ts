@@ -187,8 +187,8 @@ describe('LlamaFinanceChatAdapter', () => {
             const empty = yield* Effect.flip(runRespond([answerStep('')]).collect);
             const markup = yield* Effect.flip(runRespond([answerStep('<tool_call>{"name":"SPENDING_SUMMARY"}</tool_call>')]).collect);
 
-            expect(empty).toMatchObject({ _tag: 'FinanceToolArgumentsError', tool: null });
-            expect(markup).toMatchObject({ _tag: 'FinanceToolArgumentsError', tool: null });
+            expect(empty).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
+            expect(markup).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
         })
     );
 
@@ -199,7 +199,7 @@ describe('LlamaFinanceChatAdapter', () => {
             const rejected = yield* Effect.flip(runRespond([{ rejection: 'Context is full' }]).collect);
 
             for (const error of [full, truncated, rejected]) {
-                expect(error).toMatchObject({ _tag: 'ChatContextExceededError', contextTokens: CHAT_CONTEXT_SIZE });
+                expect(error).toMatchObject({ _tag: 'ChatContextExceededError' });
             }
         })
     );

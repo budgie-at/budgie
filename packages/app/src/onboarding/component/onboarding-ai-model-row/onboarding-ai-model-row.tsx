@@ -13,6 +13,7 @@ import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
 import { FinanceChatRecommendedBadge } from '../../../finance-chat/component/finance-chat-recommended-badge/finance-chat-recommended-badge';
 import { financeChatAppleAvailabilityAtom } from '../../../finance-chat/constant/finance-chat-apple-availability-atom.constant';
 import { FINANCE_CHAT_MODEL_NAME, FINANCE_CHAT_UNAVAILABLE_REASON } from '../../../finance-chat/constant/finance-chat-text.constant';
+import { isFinanceChatModelUsable } from '../../../finance-chat/utils/is-finance-chat-model-usable.util';
 import { OnboardingAiSelector } from '../onboarding-ai/onboarding-ai.selector';
 
 interface Props {
@@ -24,10 +25,11 @@ interface Props {
 export const OnboardingAiModelRow = ({ model, isSelected, onSelect }: Props) => {
     const { t } = useLingui();
     const formatGigabytes = useFormatGigabytes();
-    const { isAvailable, isLanguageSupported, reason } = useAtomValue(financeChatAppleAvailabilityAtom);
+    const availability = useAtomValue(financeChatAppleAvailabilityAtom);
+    const { isAvailable, isLanguageSupported, reason } = availability;
 
     const isApple = model === AiLanguageModelEnum.APPLE_FOUNDATION;
-    const isDisabled = isApple && !isAvailable;
+    const isDisabled = !isFinanceChatModelUsable(model, availability);
     const liteSize = formatGigabytes(AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes);
     const appleSubtitle = isLanguageSupported ? t`Built into this iPhone` : t`Doesn’t support the current language`;
     const unavailableSubtitle = isDefined(reason) ? t(FINANCE_CHAT_UNAVAILABLE_REASON[reason]) : appleSubtitle;

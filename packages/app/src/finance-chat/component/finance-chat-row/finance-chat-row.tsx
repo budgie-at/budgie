@@ -26,7 +26,7 @@ export const FinanceChatRow = ({ item }: Props) => {
             return <FinanceChatFallbackRow id={item.id} />;
         }
         case FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE: {
-            return <FinanceChatUnsupportedLanguageRow id={item.id} model={item.model} />;
+            return <FinanceChatUnsupportedLanguageRow id={item.id} />;
         }
         case FinanceChatMessageKindEnum.ERROR: {
             return <FinanceChatErrorRow id={item.id} failure={item.failure} />;

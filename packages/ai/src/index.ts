@@ -28,13 +28,10 @@ export { filterTranscriptionTokens } from './voice/utils/filter-transcription-to
 export { findAccountByCurrency } from './voice/utils/find-account-by-currency.util';
 
 export { FinanceChatEventEnum } from './finance-chat/enum/finance-chat-event.enum';
-export { FinanceChatFallbackReasonEnum } from './finance-chat/enum/finance-chat-fallback-reason.enum';
 export { FinanceChatRoleEnum } from './finance-chat/enum/finance-chat-role.enum';
 export { FinanceChatToolEnum } from './finance-chat/enum/finance-chat-tool.enum';
 export { FinancePeriodEnum } from './finance-chat/enum/finance-period.enum';
-export { ChatGuardrailReasonEnum } from './finance-chat/enum/chat-guardrail-reason.enum';
 export { ChatModelUnavailableReasonEnum } from './finance-chat/enum/chat-model-unavailable-reason.enum';
-export { ChatTimeoutScopeEnum } from './finance-chat/enum/chat-timeout-scope.enum';
 
 export { ChatContextExceededError } from './finance-chat/error/chat-context-exceeded.error';
 export { ChatGuardrailError } from './finance-chat/error/chat-guardrail.error';
