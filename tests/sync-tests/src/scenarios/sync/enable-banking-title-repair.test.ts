@@ -1,4 +1,4 @@
-import { AccountTypeEnum, ExternalSourceEnum, TransactionEntityTable } from '@budgie/contracts';
+import { AccountTypeEnum, ExternalSourceEnum, TransactionEntityTable, TransactionTypeEnum } from '@budgie/contracts';
 import { EnableBankingTitleRepairService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
@@ -53,9 +53,28 @@ const seedRows = Effect.gen(function* () {
         externalSource: ExternalSourceEnum.MONOBANK
     });
 
+    const converted = yield* seedRow(account.id, {
+        title: POS_REMITTANCE,
+        comment: POS_REMITTANCE,
+        externalSource: ExternalSourceEnum.ENABLE_BANKING
+    });
+    const consolidatedSource = yield* seedRow(account.id, {
+        title: POS_REMITTANCE,
+        comment: POS_REMITTANCE,
+        externalSource: ExternalSourceEnum.ENABLE_BANKING
+    });
+
+    yield* testDb
+        .update(TransactionEntityTable)
+        .set({ type: TransactionTypeEnum.TRANSFER })
+        .where(eq(TransactionEntityTable.id, converted.id));
+    yield* testDb
+        .update(TransactionEntityTable)
+        .set({ consolidationParentTransactionId: edited.id })
+        .where(eq(TransactionEntityTable.id, consolidatedSource.id));
     yield* testDb.$client.unsafe('DELETE FROM sync_outbox');
 
-    return { old, edited, nonPos, unparsable, otherSource };
+    return { old, edited, nonPos, unparsable, otherSource, converted, consolidatedSource };
 });
 
 describe('sync/enable-banking-title-repair', () => {
@@ -70,6 +89,8 @@ describe('sync/enable-banking-title-repair', () => {
             expect(yield* readTitle(rows.nonPos.id)).toBe('SEPA transfer rent');
             expect(yield* readTitle(rows.unparsable.id)).toBe('POS garbage');
             expect(yield* readTitle(rows.otherSource.id)).toBe(POS_REMITTANCE);
+            expect(yield* readTitle(rows.converted.id)).toBe(MERCHANT);
+            expect(yield* readTitle(rows.consolidatedSource.id)).toBe(MERCHANT);
             expect(yield* readOutboxRows(testDb)).toEqual([]);
         }).pipe(Effect.provide(TestLayer))
     );

@@ -772,9 +772,8 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         .from(TransactionEntityTable)
                         .where(
                             and(
-                                transactionFilters.buildVisibleTransactionCondition(),
+                                isNull(TransactionEntityTable.deletedAt),
                                 eq(TransactionEntityTable.externalSource, externalSource),
-                                inArray(TransactionEntityTable.type, [TransactionTypeEnum.INCOME, TransactionTypeEnum.EXPENSE]),
                                 like(TransactionEntityTable.title, 'POS %'),
                                 eq(TransactionEntityTable.title, TransactionEntityTable.comment),
                                 gt(TransactionEntityTable.id, afterId)
@@ -789,7 +788,13 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                     db
                         .update(TransactionEntityTable)
                         .set({ title, needsEmbedding: true })
-                        .where(and(eq(TransactionEntityTable.id, transactionId), eq(TransactionEntityTable.title, comment)))
+                        .where(
+                            and(
+                                eq(TransactionEntityTable.id, transactionId),
+                                eq(TransactionEntityTable.title, comment),
+                                eq(TransactionEntityTable.comment, comment)
+                            )
+                        )
                 ).pipe(Effect.asVoid),
 
             countAllActive: Db.query(db =>
