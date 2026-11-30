@@ -22,21 +22,21 @@ export const FINANCE_TOOL_ARGUMENT = {
     GROUP_BY: 'How to group the amounts. Default CATEGORY.',
     KIND: 'EXPENSE for spending, INCOME for earnings. Default EXPENSE.',
     SPENDING_FILTER:
-        'Optional name of one category, tag or account to narrow the result. With groupBy MERCHANT it is part of the shop name.',
-    COMPARE_FILTER: 'Optional name of one category, tag or account to compare.',
+        'Optional name of one category, tag, account or shop the user named. Leave it out for all spending, top or biggest expenses and where the money goes.',
+    COMPARE_FILTER: 'Optional name of one category, tag or account the user named. Leave it out to compare all spending.',
     QUERY: 'A word from the transaction title, such as a shop name.',
     LIMIT: 'How many transactions to return, 1 to 8. Default 5.',
-    BUDGET: 'Optional budget name. Without it the main budget is shown.'
+    BUDGET: 'Optional name of a budget the user named. Leave it out for the main budget; monthly or this month is not a name.'
 } as const;
 
 export const FINANCE_TOOL_NOTE = {
-    NO_MATCHING_NAME:
-        'No category, tag or account has that name. For a shop or merchant use groupBy MERCHANT, or the transaction search tool.',
+    UNMATCHED_FILTER: 'The filter matched nothing, so these figures cover everything, grouped as requested.',
     AMBIGUOUS_NAME: 'Several items match that name. Ask the user which one they mean.',
     NO_DATA: 'Nothing was found for this request.',
     PREVIOUS_PERIOD_TRUNCATED: 'The current period is not over yet, so the previous period was cut at the same day of the period.',
     MORE_MATCHES: 'More transactions match. Narrow the period or the word.',
-    NO_BUDGET: 'No budget matches. Ask the user to set up a budget in the app.',
+    NO_BUDGET: 'The user has no budget yet. It can be set up in the app.',
+    UNMATCHED_BUDGET: 'No budget has that name, so this is the main budget.',
     NO_RECURRING: 'There are no active recurring expenses.',
     NO_ACCOUNTS: 'There are no accounts.',
     RUNWAY_NEEDS_HISTORY: 'There is not enough history to estimate the runway.',

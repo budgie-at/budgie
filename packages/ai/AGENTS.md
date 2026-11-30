@@ -53,8 +53,7 @@ src/
 ├── suggestion/
 │   ├── constant/     # Translation prompts
 │   ├── interface/    # Suggestion status types
-│   ├── service/      # TranslationLlmService
-│   └── utils/        # containsNonLatin
+│   └── service/      # TranslationLlmService
 └── voice/
     ├── constant/     # Audio constants, voice prompts
     ├── interface/    # AITransactionInterface, voice types

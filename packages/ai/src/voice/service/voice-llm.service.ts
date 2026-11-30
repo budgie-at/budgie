@@ -361,8 +361,13 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             }
 
             const response = yield* chat.generate(ITEM_EXTRACTION_PROMPT, text, VOICE_EXTRACTION_GENERATION_OPTIONS);
+            const items = parseExtractionResponse(response);
 
-            return parseExtractionResponse(response);
+            if (text.split(ITEM_SEPARATOR_PATTERN).length > 1) {
+                return items;
+            }
+
+            return items.slice(0, 1).map(item => ({ ...item, currency: item.currency ?? findCurrencyInSegment(text) }));
         });
 
         return { extractTransactions };

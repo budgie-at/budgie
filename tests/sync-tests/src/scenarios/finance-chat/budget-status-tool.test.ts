@@ -32,17 +32,18 @@ describe('BUDGET_STATUS tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
-    it.effect('finds a budget by part of its name and reports when none matches', () =>
+    it.effect('finds a budget by part of its name and shows the main budget when no name matches', () =>
         Effect.gen(function* () {
             const tool = yield* BudgetStatusTool;
             yield* seedFinanceSnapshotFixture();
 
             const found = yield* tool.run({ budget: 'test' });
-            const missing = yield* tool.run({ budget: 'zzqx' });
+            const missing = yield* tool.run({ budget: 'monthly' });
 
             expect(found.resolvedNames).toEqual(['Test budget']);
-            expect(missing.summary).toEqual([]);
-            expect(missing.note).toContain('No budget matches');
+            expect(found.note).toBeNull();
+            expect(toFieldRecord(missing.summary)).toMatchObject({ budget: 'Test budget', limit: '€1,000.00' });
+            expect(missing.note).toContain('No budget has that name');
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -71,7 +72,7 @@ describe('BUDGET_STATUS tool', () => {
             const result = yield* tool.run({});
 
             expect(result.summary).toEqual([]);
-            expect(result.note).toContain('No budget matches');
+            expect(result.note).toContain('no budget yet');
         }).pipe(Effect.provide(toolLayer))
     );
 });

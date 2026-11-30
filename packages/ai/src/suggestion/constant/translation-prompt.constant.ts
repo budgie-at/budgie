@@ -1,4 +1,4 @@
-export const TRANSLATION_SYSTEM_PROMPT = `Translate to English. Return ONLY the translation, 1-3 words.
+export const TRANSLATION_SYSTEM_PROMPT = `Translate to English from any language. Return ONLY the translation, 1-3 words. An English title stays as it is.
 
 Examples:
 бухло -> alcohol
@@ -15,9 +15,13 @@ Examples:
 дивіденди -> dividends
 відсотки -> interest
 ТРАНСПОРТ -> transport
-Кава -> coffee`;
+Кава -> coffee
+Lebensmittel -> groceries
+Comida -> food
+Courses -> groceries
+Groceries -> groceries`;
 
-export const TAG_GENERATION_SYSTEM_PROMPT = `Generate search keywords. Return ONLY comma-separated English words.
+export const TAG_GENERATION_SYSTEM_PROMPT = `Generate search keywords. Return ONLY comma-separated English words, with no label before them.
 
 Examples:
 food -> food, groceries, meals, eating, restaurant, dining, supermarket

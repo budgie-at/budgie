@@ -52,7 +52,9 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
             Effect.fn('BudgetStatusTool.run')(function* (args: typeof argumentsSchema.Type) {
                 const context = yield* toolContextService.load();
                 const searchText = args.budget?.trim();
-                const statuses = isNotEmptyString(searchText) ? yield* findByName(searchText, context.now) : yield* findMain(context.now);
+                const namedStatuses = isNotEmptyString(searchText) ? yield* findByName(searchText, context.now) : [];
+                const isUnmatchedName = isNotEmptyString(searchText) && isEmptyArray(namedStatuses);
+                const statuses = isNotEmptyArray(namedStatuses) ? namedStatuses : yield* findMain(context.now);
 
                 if (isEmptyArray(statuses)) {
                     return noBudgetResult;
@@ -80,7 +82,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                     rows: [],
                     resolvedPeriod: formatFinancePeriodLabel(window.periodStart, getInclusiveEnd(window.nextPeriodStart)),
                     resolvedNames: [budget.name],
-                    note: null
+                    note: isUnmatchedName ? FINANCE_TOOL_NOTE.UNMATCHED_BUDGET : null
                 };
 
                 return result;

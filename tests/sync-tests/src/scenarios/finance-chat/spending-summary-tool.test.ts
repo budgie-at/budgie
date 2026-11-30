@@ -17,12 +17,13 @@ const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
 describe('SPENDING_SUMMARY tool', () => {
     freezeDateClock(FINANCE_NOW);
 
-    it.effect('groups this month expenses by category, largest first, in the base currency', () =>
+    it.effect('groups this month expenses by category, largest first, also when the filter names nothing', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
             yield* seedFinanceSnapshotFixture();
 
             const result = yield* tool.run({ period: 'THIS_MONTH' });
+            const unmatched = yield* tool.run({ period: 'THIS_MONTH', filter: 'biggest expenses' });
 
             expect(toFieldRecord(result.summary)).toEqual({ kind: 'expense', total: '€170.00' });
             expect(result.rows.map(toFieldRecord)).toEqual([
@@ -30,6 +31,8 @@ describe('SPENDING_SUMMARY tool', () => {
                 { name: 'Transport', amount: '€40.00', count: '1' }
             ]);
             expect(result).toMatchObject({ resolvedPeriod: '2026-06-01..2026-06-15', resolvedNames: [], note: null });
+            expect(unmatched).toMatchObject({ summary: result.summary, rows: result.rows, resolvedNames: [] });
+            expect(unmatched.note).toContain('matched nothing');
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -58,14 +61,13 @@ describe('SPENDING_SUMMARY tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
-    it.effect('returns candidates when several names match and nothing when none does', () =>
+    it.effect('returns candidates when several names match', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
             yield* seedFinanceSnapshotFixture();
             yield* seed.category('Food delivery');
 
             const ambiguous = yield* tool.run({ period: 'THIS_MONTH', filter: 'foo' });
-            const unknown = yield* tool.run({ period: 'THIS_MONTH', filter: 'zzqx' });
 
             expect(ambiguous.summary).toEqual([]);
             expect(ambiguous.rows.map(toFieldRecord)).toEqual(
@@ -73,22 +75,21 @@ describe('SPENDING_SUMMARY tool', () => {
             );
             expect(ambiguous.resolvedPeriod).toBe('2026-06-01..2026-06-15');
             expect(ambiguous.note).toContain('Several items match');
-            expect(unknown.rows).toEqual([]);
-            expect(unknown.note).toContain('No category, tag or account');
-            expect(unknown.resolvedNames).toEqual([]);
         }).pipe(Effect.provide(toolLayer))
     );
 
-    it.effect('filters merchant groups by part of the shop name and totals the matches', () =>
+    it.effect('filters merchant groups by part of the shop name, also when no category, tag or account has it', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
             yield* seedFinanceSnapshotFixture();
 
             const result = yield* tool.run({ period: 'THIS_MONTH', groupBy: 'MERCHANT', filter: 'silpo' });
+            const byCategory = yield* tool.run({ period: 'THIS_MONTH', filter: 'silpo' });
 
             expect(toFieldRecord(result.summary)['total']).toBe('€120.00');
             expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Silpo', amount: '€120.00', count: '1' }]);
             expect(result.resolvedNames).toEqual(['silpo']);
+            expect(byCategory).toEqual(result);
         }).pipe(Effect.provide(toolLayer))
     );
 

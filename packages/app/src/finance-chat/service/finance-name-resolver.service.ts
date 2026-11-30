@@ -3,7 +3,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { FINANCE_TOOL_CANDIDATE_FORMAT } from '../constant/finance-tool-text.constant';
 import { FinanceNameSourceEnum } from '../enum/finance-name-source.enum';
@@ -26,10 +26,15 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
             [FinanceNameSourceEnum.ACCOUNT]: (filters, id) => ({ ...filters, accountIds: [id] })
         } satisfies Record<FinanceNameSourceEnum, (filters: TransactionFilterInterface, id: number) => TransactionFilterInterface>;
 
-        const resolved = (filters: TransactionFilterInterface, name: string | null): FinanceFilterOutcome => ({
+        const resolved = (
+            filters: TransactionFilterInterface,
+            name: string | null,
+            unmatchedName: string | null
+        ): FinanceFilterOutcome => ({
             isResolved: true,
             filters,
-            name
+            name,
+            unmatchedName
         });
 
         const unresolved = (candidateTitles: readonly string[]): FinanceFilterOutcome => ({
@@ -72,7 +77,7 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                 const searchText = name?.trim();
 
                 if (!isNotEmptyString(searchText)) {
-                    return resolved(filters, null);
+                    return resolved(filters, null, null);
                 }
 
                 const matches = yield* findMatches(searchText, language);
@@ -80,7 +85,11 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                 const exactMatches = matches.filter(match => match.title.toLowerCase() === needle);
                 const candidates = isNotEmptyArray(exactMatches) ? exactMatches : matches;
 
-                if (candidates.length !== 1) {
+                if (isEmptyArray(candidates)) {
+                    return resolved(filters, null, searchText);
+                }
+
+                if (candidates.length > 1) {
                     return unresolved(
                         candidates
                             .slice(0, maxCandidates)
@@ -93,7 +102,7 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
 
                 const [match] = candidates;
 
-                return resolved(applyMatch[match.source](filters, match.id), match.title);
+                return resolved(applyMatch[match.source](filters, match.id), match.title, null);
             })
         };
     })
