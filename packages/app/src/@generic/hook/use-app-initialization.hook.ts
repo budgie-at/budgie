@@ -1,7 +1,7 @@
 import { BudgetPeriodCloseService } from '@budgie/budget';
 import { CloudSyncService } from '@budgie/cloud-sync';
 import { SyncIdentityRepository, logAndContinue } from '@budgie/contracts';
-import { YieldTagRepairService } from '@budgie/sync';
+import { EnableBankingTitleRepairService, YieldTagRepairService } from '@budgie/sync';
 import { i18n } from '@lingui/core';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -80,7 +80,9 @@ const initializeAppServices = Effect.gen(function* () {
     yield* backgroundSyncSessionService.start();
     yield* startCloudServices;
 
-    yield* logAndContinue(workload.run(appDataSyncService.sync()));
+    yield* logAndContinue(Effect.flatMap(EnableBankingTitleRepairService, service => workload.run(service.runOnce()))).pipe(
+        Effect.andThen(logAndContinue(workload.run(appDataSyncService.sync())))
+    );
     yield* logAndContinue(
         Effect.flatMap(BudgetPeriodCloseService, service =>
             Effect.flatMap(DateTime.nowAsDate, now => workload.run(service.closeDuePeriods(now)))

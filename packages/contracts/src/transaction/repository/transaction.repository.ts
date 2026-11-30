@@ -3,7 +3,7 @@ import * as DateTime from 'effect/DateTime';
 
 import { SyncRecordTypeEnum } from '../../cloud-sync/enum/sync-record-type.enum';
 /* eslint-disable max-lines -- Transaction repository is the kitchen sink for tx queries + filter builders + bank-sync helpers */
-import { SQL, and, count, eq, gte, inArray, isNotNull, isNull, lte, ne, notExists, or, sql } from 'drizzle-orm';
+import { SQL, and, asc, count, eq, gt, gte, inArray, isNotNull, isNull, like, lte, ne, notExists, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -764,6 +764,41 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         )
                 );
             }),
+
+            findCommentTitledCandidatesAfter: (externalSource: ExternalSourceEnum, titlePrefix: string, afterId: number, limit: number) =>
+                Db.query(db =>
+                    db
+                        .select({ id: TransactionEntityTable.id, comment: TransactionEntityTable.comment })
+                        .from(TransactionEntityTable)
+                        .where(
+                            and(
+                                isNull(TransactionEntityTable.deletedAt),
+                                eq(TransactionEntityTable.externalSource, externalSource),
+                                like(TransactionEntityTable.title, `${titlePrefix}%`),
+                                eq(TransactionEntityTable.title, TransactionEntityTable.comment),
+                                gt(TransactionEntityTable.id, afterId)
+                            )
+                        )
+                        .orderBy(asc(TransactionEntityTable.id))
+                        .limit(limit)
+                ),
+
+            retitleCommentTitled: (transactionId: number, comment: string, title: string) =>
+                Db.query(db =>
+                    db
+                        .update(TransactionEntityTable)
+                        .set({
+                            title,
+                            needsEmbedding: sql`CASE WHEN ${inArray(TransactionEntityTable.type, [TransactionTypeEnum.TRANSFER, TransactionTypeEnum.ADJUSTMENT])} THEN ${TransactionEntityTable.needsEmbedding} ELSE 1 END`
+                        })
+                        .where(
+                            and(
+                                eq(TransactionEntityTable.id, transactionId),
+                                eq(TransactionEntityTable.title, comment),
+                                eq(TransactionEntityTable.comment, comment)
+                            )
+                        )
+                ).pipe(Effect.asVoid),
 
             countAllActive: Db.query(db =>
                 db.select({ value: count() }).from(TransactionEntityTable).where(isNull(TransactionEntityTable.deletedAt))
