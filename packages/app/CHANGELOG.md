@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
+
+### Bug Fixes
+
+* **sync:** repair stored Erste card titles to the parsed merchant ([#2302](https://github.com/budgie-at/budgie/issues/2302)) ([f41fc85](https://github.com/budgie-at/budgie/commit/f41fc8518ec95f32d9d5b4fecdddfecf50789625))
+
+
 ## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
 
 ### Bug Fixes
