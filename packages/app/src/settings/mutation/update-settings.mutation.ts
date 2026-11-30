@@ -1,7 +1,5 @@
-import { Db, SettingsCreateEntityInterface, SettingsRepository } from '@budgie/contracts';
+import { AiLanguageModelEnum, Db, SettingsCreateEntityInterface, SettingsRepository } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
-
-import { FinanceChatModelRecommendationService } from '../../finance-chat/service/finance-chat-model-recommendation.service';
 
 import type { AiFeatureToggleKey } from '../../ai/type/ai-feature-toggle-key.type';
 
@@ -25,21 +23,17 @@ export const updateAiFeatureMutation = (settingKey: AiFeatureToggleKey, enabled:
         })
     );
 
-export const enableAiChatMutation = Effect.gen(function* () {
-    const repository = yield* SettingsRepository;
-    const recommendationService = yield* FinanceChatModelRecommendationService;
-    const { language } = yield* repository.getSettings();
-    const recommendedModel = yield* recommendationService.recommend(language);
-
-    return yield* Db.transaction(
+export const enableAiChatMutation = (model: AiLanguageModelEnum) =>
+    Db.transaction(
         Effect.gen(function* () {
+            const repository = yield* SettingsRepository;
             const settings = yield* repository.getSettings();
+            const isModelShared = settings.isAiVoiceInputEnabled || settings.isAiTranslationsEnabled;
 
-            if (!settings.isAiChatEnabled) {
-                yield* repository.update({ aiLanguageModel: recommendedModel });
+            if (!settings.isAiChatEnabled && !isModelShared) {
+                yield* repository.update({ aiLanguageModel: model });
             }
 
             return yield* updateAiFeatureMutation('isAiChatEnabled', true);
         })
     );
-});

@@ -12,13 +12,14 @@ import { isDefined } from '@rnw-community/shared';
 import { AppleFoundationModelsModule } from '../../../modules/apple-foundation-models';
 import { AppleErrorCodeEnum } from '../../../modules/apple-foundation-models/src/apple-error-code.enum';
 import { AppleEventTypeEnum } from '../../../modules/apple-foundation-models/src/apple-event-type.enum';
-import { AppleRateLimitedError } from '../../finance-chat/error/apple-rate-limited.error';
-import { AppleFoundationModelsAvailabilityService } from '../../finance-chat/service/apple-foundation-models-availability.service';
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
 import { AiNotReadyError } from '../error/ai-not-ready.error';
+import { AppleRateLimitedError } from '../error/apple-rate-limited.error';
 import { DEFAULT_MAX_TOKENS } from '../utils/ai-constants.util';
 import { retryAppleRateLimit } from '../utils/retry-apple-rate-limit.util';
 import { startAppleRequest } from '../utils/start-apple-request.util';
+
+import { AppleFoundationModelsAvailabilityService } from './apple-foundation-models-availability.service';
 
 import type { AppleEventType } from '../../../modules/apple-foundation-models/src/apple-event.type';
 import type { AppleStartRequestInterface } from '../../../modules/apple-foundation-models/src/apple-start-request.interface';
@@ -78,43 +79,45 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
             });
 
         const attempt = (systemPrompt: string, userMessage: string, options: GenerateOptionsInterface | undefined) =>
-            Effect.scoped(
-                Effect.gen(function* () {
-                    if (!isDefined(nativeModule)) {
-                        return yield* notReadyFailure;
-                    }
+            availabilityService.requestPermit.withPermit(
+                Effect.scoped(
+                    Effect.gen(function* () {
+                        if (!isDefined(nativeModule)) {
+                            return yield* notReadyFailure;
+                        }
 
-                    const requestNumber = yield* Random.nextInt;
-                    const responseJsonSchema = isDefined(options?.responseFormat)
-                        ? yield* toResponseJsonSchema(options.responseFormat.jsonSchema.schema)
-                        : null;
-                    const nativeEvents = yield* Queue.unbounded<AppleEventType>();
+                        const requestNumber = yield* Random.nextInt;
+                        const responseJsonSchema = isDefined(options?.responseFormat)
+                            ? yield* toResponseJsonSchema(options.responseFormat.jsonSchema.schema)
+                            : null;
+                        const nativeEvents = yield* Queue.unbounded<AppleEventType>();
 
-                    yield* startAppleRequest(
-                        nativeModule,
-                        {
-                            requestId: `apple-chat-${requestNumber}`,
-                            instructions: systemPrompt,
-                            history: [],
-                            prompt: userMessage,
-                            tools: [],
-                            maxToolRounds: 0,
-                            maximumResponseTokens: isDefined(responseJsonSchema)
-                                ? Math.max(options?.maxNewTokens ?? DEFAULT_MAX_TOKENS, minimumGuidedResponseTokens)
-                                : (options?.maxNewTokens ?? DEFAULT_MAX_TOKENS),
-                            stream: false,
-                            ...(isDefined(responseJsonSchema) && { responseJsonSchema }),
-                            ...(isDefined(options?.temperature) && { temperature: options.temperature })
-                        } satisfies AppleStartRequestInterface,
-                        nativeEvents
-                    );
+                        yield* startAppleRequest(
+                            nativeModule,
+                            {
+                                requestId: `apple-chat-${requestNumber}`,
+                                instructions: systemPrompt,
+                                history: [],
+                                prompt: userMessage,
+                                tools: [],
+                                maxToolRounds: 0,
+                                maximumResponseTokens: isDefined(responseJsonSchema)
+                                    ? Math.max(options?.maxNewTokens ?? DEFAULT_MAX_TOKENS, minimumGuidedResponseTokens)
+                                    : (options?.maxNewTokens ?? DEFAULT_MAX_TOKENS),
+                                stream: false,
+                                ...(isDefined(responseJsonSchema) && { responseJsonSchema }),
+                                ...(isDefined(options?.temperature) && { temperature: options.temperature })
+                            } satisfies AppleStartRequestInterface,
+                            nativeEvents
+                        );
 
-                    const text = yield* awaitText(nativeEvents, options?.throwOnInterrupt === true);
+                        const text = yield* awaitText(nativeEvents, options?.throwOnInterrupt === true);
 
-                    return isDefined(options?.responseFormat) && isArraySchema(options.responseFormat.jsonSchema.schema)
-                        ? yield* unwrapItems(text)
-                        : text;
-                })
+                        return isDefined(options?.responseFormat) && isArraySchema(options.responseFormat.jsonSchema.schema)
+                            ? yield* unwrapItems(text)
+                            : text;
+                    })
+                )
             );
 
         return {

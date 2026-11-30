@@ -1,4 +1,5 @@
 import { logAndContinue } from '@budgie/contracts';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
@@ -6,6 +7,7 @@ import { GroupedListRow } from '../../../@generic/component/grouped-list-row/gro
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { AiFeaturesPageSelector } from '../../../app/(tabs)/settings/ai-features-page.selector';
+import { financeChatRecommendedModelAtom } from '../../../finance-chat/constant/finance-chat-recommended-model-atom.constant';
 import { SettingSwitch } from '../../../settings/components/setting-switch/setting-switch';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { enableAiChatMutation, updateAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
@@ -23,9 +25,11 @@ interface Props {
 export const AiFeatureToggle = ({ settingKey, title, description, icon }: Props) => {
     const { t } = useLingui();
     const isFeatureEnabled = useSetting(settingKey);
+    const recommendedModel = useAtomValue(financeChatRecommendedModelAtom);
 
     const handleValueChange = (next: boolean) => {
-        const mutation = settingKey === 'isAiChatEnabled' && next ? enableAiChatMutation : updateAiFeatureMutation(settingKey, next);
+        const mutation =
+            settingKey === 'isAiChatEnabled' && next ? enableAiChatMutation(recommendedModel) : updateAiFeatureMutation(settingKey, next);
 
         appRuntime.runFork(logAndContinue(mutation.pipe(toastOnFailure(t`Could not update AI feature`))));
     };

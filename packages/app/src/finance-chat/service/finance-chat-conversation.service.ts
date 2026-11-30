@@ -3,6 +3,7 @@ import { AiLanguageModelEnum, InstrumentRepository, SettingsRepository, logAndCo
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
+import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
@@ -19,12 +20,13 @@ import {
     financeChatMessagesAtom,
     financeChatPhaseAtom
 } from '../constant/finance-chat-atoms.constant';
-import { FINANCE_CHAT_BACKGROUND_RESET_MS } from '../constant/finance-chat-session.constant';
 import { FinanceChatFailureEnum } from '../enum/finance-chat-failure.enum';
 import { FinanceChatMessageKindEnum } from '../enum/finance-chat-message-kind.enum';
 import { FinanceChatPhaseEnum } from '../enum/finance-chat-phase.enum';
 import { financeChatLayer } from '../layer/finance-chat.layer';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
+
+import { FinanceChatSessionService } from './finance-chat-session.service';
 
 import type { FinanceChatMessage } from '../type/finance-chat-message.type';
 import type { FinanceChatEvent, FinanceChatTurnInterface } from '@budgie/ai';
@@ -36,6 +38,8 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             const financeChat = yield* FinanceChatService;
             const settingsRepository = yield* SettingsRepository;
             const instrumentRepository = yield* InstrumentRepository;
+            const session = yield* FinanceChatSessionService;
+            const backgroundResetMs = Duration.toMillis(Duration.minutes(30));
             const answerHandle = yield* FiberHandle.make();
             const backgroundedAt = yield* Ref.make<number | null>(null);
             const messageCounter = yield* Ref.make(0);
@@ -188,7 +192,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             });
 
             const guardedAnswer = (question: string) =>
-                answer(question).pipe(
+                Effect.scoped(Effect.andThen(session.open(), answer(question))).pipe(
                     Effect.catchTags({
                         UnsupportedLanguageError: () => appendUnsupportedLanguage(question),
                         ChatModelUnavailableError: () => appendFailure(FinanceChatFailureEnum.MODEL_UNAVAILABLE, question),
@@ -278,7 +282,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     const since = yield* Ref.getAndSet(backgroundedAt, null);
                     const now = yield* Clock.currentTimeMillis;
 
-                    if (isDefined(since) && now - since >= FINANCE_CHAT_BACKGROUND_RESET_MS) {
+                    if (isDefined(since) && now - since >= backgroundResetMs) {
                         yield* resetSession;
                     }
                 })
@@ -287,6 +291,6 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
     }
 ) {
     static readonly layer = Layer.effect(FinanceChatConversationService, FinanceChatConversationService.make).pipe(
-        Layer.provide([SettingsRepository.layer, InstrumentRepository.layer, financeChatLayer])
+        Layer.provide([SettingsRepository.layer, InstrumentRepository.layer, financeChatLayer, FinanceChatSessionService.layer])
     );
 }

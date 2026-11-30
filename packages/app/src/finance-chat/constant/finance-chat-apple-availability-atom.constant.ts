@@ -6,8 +6,8 @@ import * as Stream from 'effect/Stream';
 
 import { AppleAvailabilityStatusEnum } from '../../../modules/apple-foundation-models/src/apple-availability-status.enum';
 import { appAtomRuntime } from '../../@generic/runtime/app.runtime';
+import { AppleFoundationModelsAvailabilityService } from '../../ai/service/apple-foundation-models-availability.service';
 import { settingsAtom } from '../../settings/constants/settings-atoms.constant';
-import { AppleFoundationModelsAvailabilityService } from '../service/apple-foundation-models-availability.service';
 
 import { APPLE_UNAVAILABLE_REASON_MAP } from './apple-unavailable-reason-map.constant';
 

@@ -56,10 +56,10 @@ const openAndCount = Effect.gen(function* () {
 
     const inside = yield* Effect.scoped(
         Effect.gen(function* () {
-            const isReady = yield* session.open();
+            yield* session.open();
             const foreground = yield* SubscriptionRef.get(workload.foregroundCount);
 
-            return { isReady, foreground, releasedWhileOpen: calls.released.length };
+            return { foreground, releasedWhileOpen: calls.released.length };
         })
     );
 
@@ -75,7 +75,7 @@ describe('FinanceChatSessionService', () => {
     it.effect('holds the chat model lease and a foreground slot for Qwen and frees both with the scope', () =>
         Effect.gen(function* () {
             expect(yield* openAndCount).toEqual({
-                inside: { isReady: true, foreground: 1, releasedWhileOpen: 0 },
+                inside: { foreground: 1, releasedWhileOpen: 0 },
                 acquired: [AiSubsystemNameEnum.CHAT],
                 released: [AiSubsystemNameEnum.CHAT],
                 foregroundAfter: 0
@@ -83,18 +83,17 @@ describe('FinanceChatSessionService', () => {
         }).pipe(Effect.provide(makeLayer(AiLanguageModelEnum.QWEN_1_7B)))
     );
 
-    it.effect('reports a model that is not ready and still releases the lease', () =>
+    it.effect('still releases the lease when the model is not ready', () =>
         Effect.gen(function* () {
             calls.acquired.length = 0;
             calls.released.length = 0;
             calls.isReady = false;
             const session = yield* FinanceChatSessionService;
 
-            const isReady = yield* Effect.scoped(session.open());
+            yield* Effect.scoped(session.open());
 
             calls.isReady = true;
 
-            expect(isReady).toBe(false);
             expect(calls.released).toEqual([AiSubsystemNameEnum.CHAT]);
         }).pipe(Effect.provide(makeLayer(AiLanguageModelEnum.QWEN_1_7B)))
     );
@@ -102,7 +101,7 @@ describe('FinanceChatSessionService', () => {
     it.effect('takes no lease for Apple Foundation Models but still holds the foreground slot', () =>
         Effect.gen(function* () {
             expect(yield* openAndCount).toEqual({
-                inside: { isReady: true, foreground: 1, releasedWhileOpen: 0 },
+                inside: { foreground: 1, releasedWhileOpen: 0 },
                 acquired: [],
                 released: [],
                 foregroundAfter: 0

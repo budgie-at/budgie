@@ -10,7 +10,6 @@ import {
     FinanceChatEventEnum,
     FinanceChatRoleEnum,
     FinanceToolArgumentsError,
-    runFinanceToolCalls,
     UnsupportedLanguageError
 } from '@budgie/ai';
 import { SettingsRepository } from '@budgie/contracts';
@@ -20,7 +19,6 @@ import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
 import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
-import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 import { AppState } from 'react-native';
 
@@ -32,13 +30,12 @@ import { AppleErrorCodeEnum } from '../../../modules/apple-foundation-models/src
 import { AppleEventTypeEnum } from '../../../modules/apple-foundation-models/src/apple-event-type.enum';
 import { AppleHistoryRoleEnum } from '../../../modules/apple-foundation-models/src/apple-history-role.enum';
 import { NativeCallError } from '../../@generic/error/native-call.error';
+import { AppleRateLimitedError } from '../../ai/error/apple-rate-limited.error';
+import { AppleFoundationModelsAvailabilityService } from '../../ai/service/apple-foundation-models-availability.service';
 import { FINANCE_CHAT_TEXT_RESET } from '../../ai/utils/ai-constants.util';
 import { retryAppleRateLimit } from '../../ai/utils/retry-apple-rate-limit.util';
 import { startAppleRequest } from '../../ai/utils/start-apple-request.util';
 import { APPLE_UNAVAILABLE_REASON_MAP } from '../constant/apple-unavailable-reason-map.constant';
-import { AppleRateLimitedError } from '../error/apple-rate-limited.error';
-
-import { AppleFoundationModelsAvailabilityService } from './apple-foundation-models-availability.service';
 
 import type { AppleErrorEventInterface } from '../../../modules/apple-foundation-models/src/apple-error-event.interface';
 import type { AppleEventType } from '../../../modules/apple-foundation-models/src/apple-event.type';
@@ -52,7 +49,6 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
     make: Effect.gen(function* () {
         const availabilityService = yield* AppleFoundationModelsAvailabilityService;
         const settingsRepository = yield* SettingsRepository;
-        const requestPermit = yield* Semaphore.make(1);
         const requestCounter = yield* Ref.make(0);
         const nativeModule = AppleFoundationModelsModule;
         const isRateLimited = Schema.is(AppleRateLimitedError);
@@ -113,15 +109,11 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             yield* Ref.set(run.text, FINANCE_CHAT_TEXT_RESET);
             yield* Queue.offer(run.output, textReset);
 
-            const toolMessages = yield* runFinanceToolCalls(
-                [{ id: event.callId, function: { name: event.name, arguments: event.argumentsJson } }],
-                run.output,
-                run.executeTool
-            );
+            yield* Queue.offer(run.output, { type: FinanceChatEventEnum.TOOL_STARTED, tool: event.name });
 
-            yield* Effect.forEach(toolMessages, message =>
-                Effect.promise(() => run.nativeModule.resolveToolCall(message.tool_call_id, message.content))
-            );
+            const output = yield* run.executeTool(event.name, event.argumentsJson);
+
+            yield* Effect.promise(() => run.nativeModule.resolveToolCall(event.callId, output));
         });
 
         const handleNextEvent = Effect.fnUntraced(function* (run: AppleRunInterface) {
@@ -201,7 +193,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
 
             respond: (request: FinanceChatRequestInterface, executeTool: FinanceToolExecutor) =>
                 Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(output =>
-                    requestPermit
+                    availabilityService.requestPermit
                         .withPermit(
                             runAttempt(request, executeTool, output).pipe(
                                 Effect.tapError(error => (isRateLimited(error) ? Queue.offer(output, textReset) : Effect.void)),

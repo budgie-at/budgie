@@ -16,6 +16,8 @@ export const AiSettingsSection = () => {
     const isAiChatEnabled = useSetting('isAiChatEnabled');
     const isAiSuggestionsEnabled = useSetting('isAiSuggestionsEnabled');
     const isAiTranslationsEnabled = useSetting('isAiTranslationsEnabled');
+    const isAiVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
+    const isLanguageModelInUse = isAiVoiceInputEnabled || isAiTranslationsEnabled || isAiChatEnabled;
 
     return (
         <>
@@ -44,7 +46,7 @@ export const AiSettingsSection = () => {
                     description={t`Chat about your spending, budgets and balances. Runs privately on your phone.`}
                     icon={UserIconNameEnum.MessageCircle}
                 />
-                {isAiChatEnabled ? <FinanceChatModelRow /> : null}
+                {isLanguageModelInUse ? <FinanceChatModelRow /> : null}
             </GroupedListSection>
             <GroupedListSection title={t`Status`}>
                 <AiOnDeviceLinkCard />

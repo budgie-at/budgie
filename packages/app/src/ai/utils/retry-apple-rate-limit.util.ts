@@ -3,7 +3,7 @@ import * as Effect from 'effect/Effect';
 import * as Schedule from 'effect/Schedule';
 import * as Schema from 'effect/Schema';
 
-import { AppleRateLimitedError } from '../../finance-chat/error/apple-rate-limited.error';
+import { AppleRateLimitedError } from '../error/apple-rate-limited.error';
 
 const isRateLimited = Schema.is(AppleRateLimitedError);
 

@@ -23,13 +23,11 @@ export class FinanceChatSessionService extends Context.Service<FinanceChatSessio
                     () => SubscriptionRef.update(workload.foregroundCount, count => count - 1)
                 );
 
-                if (settings.aiLanguageModel !== AiLanguageModelEnum.QWEN_1_7B) {
-                    return true;
+                if (settings.aiLanguageModel === AiLanguageModelEnum.QWEN_1_7B) {
+                    yield* Effect.acquireRelease(residencyService.acquire(AiSubsystemNameEnum.CHAT), () =>
+                        residencyService.release(AiSubsystemNameEnum.CHAT)
+                    );
                 }
-
-                return yield* Effect.acquireRelease(residencyService.acquire(AiSubsystemNameEnum.CHAT), () =>
-                    residencyService.release(AiSubsystemNameEnum.CHAT)
-                );
             })
         };
     })

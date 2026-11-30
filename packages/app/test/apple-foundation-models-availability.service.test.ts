@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 
 import { AppleAvailabilityStatusEnum } from '../modules/apple-foundation-models/src/apple-availability-status.enum';
 import { AppleUnavailableReasonEnum } from '../modules/apple-foundation-models/src/apple-unavailable-reason.enum';
-import { AppleFoundationModelsAvailabilityService } from '../src/finance-chat/service/apple-foundation-models-availability.service';
+import { AppleFoundationModelsAvailabilityService } from '../src/ai/service/apple-foundation-models-availability.service';
 
 import { fakeApple } from './fixture/fake-apple-foundation-models-module';
 

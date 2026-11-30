@@ -12,7 +12,7 @@ import { AppleErrorCodeEnum } from '../modules/apple-foundation-models/src/apple
 import { AppleEventTypeEnum } from '../modules/apple-foundation-models/src/apple-event-type.enum';
 import { AppleUnavailableReasonEnum } from '../modules/apple-foundation-models/src/apple-unavailable-reason.enum';
 import { AppleChatService } from '../src/ai/service/apple-chat.service';
-import { AppleFoundationModelsAvailabilityService } from '../src/finance-chat/service/apple-foundation-models-availability.service';
+import { AppleFoundationModelsAvailabilityService } from '../src/ai/service/apple-foundation-models-availability.service';
 import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { fakeApple } from './fixture/fake-apple-foundation-models-module';

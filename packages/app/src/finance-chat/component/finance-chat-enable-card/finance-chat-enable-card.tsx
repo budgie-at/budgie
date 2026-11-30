@@ -29,7 +29,7 @@ export const FinanceChatEnableCard = () => {
             : liteNote;
 
     const handleEnable = () => {
-        appRuntime.runFork(logAndContinue(enableAiChatMutation.pipe(toastOnFailure(t`Could not update AI feature`))));
+        appRuntime.runFork(logAndContinue(enableAiChatMutation(recommendedModel).pipe(toastOnFailure(t`Could not update AI feature`))));
     };
 
     return (

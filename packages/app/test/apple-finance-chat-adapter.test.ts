@@ -21,8 +21,8 @@ import { AppleErrorCodeEnum } from '../modules/apple-foundation-models/src/apple
 import { AppleEventTypeEnum } from '../modules/apple-foundation-models/src/apple-event-type.enum';
 import { AppleHistoryRoleEnum } from '../modules/apple-foundation-models/src/apple-history-role.enum';
 import { AppleUnavailableReasonEnum } from '../modules/apple-foundation-models/src/apple-unavailable-reason.enum';
+import { AppleFoundationModelsAvailabilityService } from '../src/ai/service/apple-foundation-models-availability.service';
 import { AppleFinanceChatAdapter } from '../src/finance-chat/service/apple-finance-chat-adapter.service';
-import { AppleFoundationModelsAvailabilityService } from '../src/finance-chat/service/apple-foundation-models-availability.service';
 import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { FakeAppleTokenCountOutcomeEnum, fakeApple } from './fixture/fake-apple-foundation-models-module';

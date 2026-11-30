@@ -29,6 +29,7 @@ import { FinanceChatFailureEnum } from '../src/finance-chat/enum/finance-chat-fa
 import { FinanceChatMessageKindEnum } from '../src/finance-chat/enum/finance-chat-message-kind.enum';
 import { FinanceChatPhaseEnum } from '../src/finance-chat/enum/finance-chat-phase.enum';
 import { FinanceChatConversationService } from '../src/finance-chat/service/finance-chat-conversation.service';
+import { FinanceChatSessionService } from '../src/finance-chat/service/finance-chat-session.service';
 import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
@@ -39,6 +40,10 @@ import type { SettingsEntityInterface } from '@budgie/contracts';
 vi.mock('react-native', () => import('./fixture/react-native-module'));
 
 vi.mock('expo-constants', () => import('./fixture/expo-constants-module'));
+
+vi.mock('../src/finance-chat/service/finance-chat-session.service', async () => ({
+    FinanceChatSessionService: (await import('./fixture/mock-modules')).tagModule('Session')
+}));
 
 vi.mock('../src/finance-chat/layer/finance-chat.layer', async () => ({
     financeChatLayer: (await import('effect/Layer')).empty
@@ -81,7 +86,8 @@ const testLayer = (
                             )
                         )
                 }),
-                Layer.mock(InstrumentRepository)({ findById: () => Effect.undefined })
+                Layer.mock(InstrumentRepository)({ findById: () => Effect.undefined }),
+                Layer.mock(FinanceChatSessionService)({ open: () => Effect.void })
             )
         ),
         Layer.provideMerge(inertDbLayer)
