@@ -5,7 +5,7 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
-import { getEnableBankingTransactionDisplayTitle } from '../../transaction/utils/get-enable-banking-transaction-display-title.util';
+import { getTransactionDisplayTitle } from '../../transaction/utils/get-transaction-display-title.util';
 import { SpendingKindEnum } from '../enum/spending-kind.enum';
 
 import type { SpendingGroupInterface } from '../interface/spending-group.interface';
@@ -78,12 +78,8 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                     (rows): readonly SpendingGroupInterface[] => {
                         const merchantByKey = new Map<string, SpendingGroupInterface>();
 
-                        rows.forEach(({ title, isCommentTitle, externalSource, amount, transactionCount }) => {
-                            const displayTitle = getEnableBankingTransactionDisplayTitle({
-                                title,
-                                comment: isCommentTitle === 1 ? title : '',
-                                externalSource
-                            }).trim();
+                        rows.forEach(({ title, amount, transactionCount }) => {
+                            const displayTitle = title.trim();
                             const merchantKey = displayTitle.toLocaleLowerCase();
                             const existing = merchantByKey.get(merchantKey);
 
@@ -109,7 +105,7 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                         transactionId: row.transactionId,
                         type: row.type,
                         operatedAt: row.operatedAt,
-                        title: getEnableBankingTransactionDisplayTitle(row),
+                        title: getTransactionDisplayTitle(row),
                         categoryTitle: row.categoryTitle,
                         amount: row.amount,
                         baseAmount: row.instrumentId === query.defaultInstrumentId ? null : row.baseAmount,

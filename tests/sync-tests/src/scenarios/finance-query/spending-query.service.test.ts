@@ -1,6 +1,6 @@
 import { SpendingKindEnum } from '@app/finance-query/enum/spending-kind.enum';
 import { SpendingQueryService } from '@app/finance-query/service/spending-query.service';
-import { ExternalSourceEnum, LanguageEnum, TransactionTypeEnum, convertToMicroUnits } from '@budgie/contracts';
+import { LanguageEnum, TransactionTypeEnum, convertToMicroUnits } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -97,20 +97,14 @@ describe('SpendingQueryService', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('folds merchants by trimmed displayed title, parsing Enable Banking card remittances', () =>
+    it.effect('folds merchants by trimmed, case-insensitive displayed title', () =>
         Effect.gen(function* () {
             const spendingQueryService = yield* SpendingQueryService;
             const account = yield* seed.account({ title: 'Card' });
 
             yield* spend(account.id, 20, 'Silpo', juneAt(5));
-            yield* spend(account.id, 4, '', juneAt(2), {
-                comment: 'POS 4.00 EU K1 02.06.2026 ALBERT HEIJN',
-                externalSource: ExternalSourceEnum.ENABLE_BANKING
-            });
-            yield* spend(account.id, 8, '', juneAt(9), {
-                comment: 'POS 8.00 EU K2 09.06.2026 Albert Heijn',
-                externalSource: ExternalSourceEnum.ENABLE_BANKING
-            });
+            yield* spend(account.id, 4, 'Albert Heijn', juneAt(2));
+            yield* spend(account.id, 8, '', juneAt(9), { comment: 'Albert Heijn' });
             yield* spend(account.id, 3, 'albert heijn ', juneAt(12));
 
             const groups = yield* spendingQueryService.byMerchant(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID);
@@ -122,7 +116,7 @@ describe('SpendingQueryService', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('does not parse a card remittance from a non Enable Banking source', () =>
+    it.effect('shows the stored comment as the merchant when the title is empty', () =>
         Effect.gen(function* () {
             const spendingQueryService = yield* SpendingQueryService;
             const account = yield* seed.account({ title: 'Card' });
@@ -155,10 +149,7 @@ describe('SpendingQueryService', () => {
 
             yield* spend(euroAccount.id, 5, 'Albert Heijn', juneAt(4));
             yield* spend(hryvniaAccount.id, 1000, 'Albert Heijn UA', juneAt(6));
-            yield* spend(euroAccount.id, 7, '', juneAt(8), {
-                comment: 'POS 7.00 EU K1 08.06.2026 ALBERT HEIJN',
-                externalSource: ExternalSourceEnum.ENABLE_BANKING
-            });
+            yield* spend(euroAccount.id, 7, '', juneAt(8), { comment: 'ALBERT HEIJN' });
 
             const found = yield* spendingQueryService.findTransactions(buildTitleSearchQuery('albert', { defaultInstrumentId: euro.id }));
 

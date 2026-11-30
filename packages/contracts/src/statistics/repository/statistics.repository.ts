@@ -185,19 +185,10 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
         const buildMerchantBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
             const amountSql = buildRefundAwareBaseAmountSql(defaultInstrumentId);
             const titleSql = sql<string>`COALESCE(NULLIF(${TransactionEntityTable.title}, ''), ${TransactionEntityTable.comment})`;
-            const isCommentTitleSql = sql<number>`CASE WHEN ${titleSql} = ${TransactionEntityTable.comment} THEN 1 ELSE 0 END`;
 
-            return buildBreakdownQuery(
-                db,
-                {
-                    title: titleSql.as('merchant_title'),
-                    isCommentTitle: isCommentTitleSql.as('is_comment_title'),
-                    externalSource: TransactionEntityTable.externalSource
-                },
-                amountSql
-            )
+            return buildBreakdownQuery(db, { title: titleSql.as('merchant_title') }, amountSql)
                 .where(where)
-                .groupBy(titleSql, isCommentTitleSql, TransactionEntityTable.externalSource)
+                .groupBy(titleSql)
                 .having(ne(amountSql, 0))
                 .orderBy(desc(amountSql));
         };
@@ -525,7 +516,6 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         type: TransactionEntityTable.type,
                         title: TransactionEntityTable.title,
                         comment: TransactionEntityTable.comment,
-                        externalSource: TransactionEntityTable.externalSource,
                         operatedAt: TransactionEntityTable.operatedAt,
                         amount: sql<number>`SUM(${TransactionEntryEntityTable.amount})`.as('amount'),
                         baseAmount: sql<number>`SUM(${buildEntryBaseValueSql(defaultInstrumentId)})`.as('base_amount'),
