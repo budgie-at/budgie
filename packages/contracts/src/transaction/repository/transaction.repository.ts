@@ -774,7 +774,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                             and(
                                 isNull(TransactionEntityTable.deletedAt),
                                 eq(TransactionEntityTable.externalSource, externalSource),
-                                like(TransactionEntityTable.title, 'POS %'),
+                                like(TransactionEntityTable.title, 'POS%'),
                                 eq(TransactionEntityTable.title, TransactionEntityTable.comment),
                                 gt(TransactionEntityTable.id, afterId)
                             )
@@ -787,7 +787,10 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 Db.query(db =>
                     db
                         .update(TransactionEntityTable)
-                        .set({ title, needsEmbedding: true })
+                        .set({
+                            title,
+                            needsEmbedding: sql`CASE WHEN ${inArray(TransactionEntityTable.type, [TransactionTypeEnum.TRANSFER, TransactionTypeEnum.ADJUSTMENT])} THEN ${TransactionEntityTable.needsEmbedding} ELSE 1 END`
+                        })
                         .where(
                             and(
                                 eq(TransactionEntityTable.id, transactionId),

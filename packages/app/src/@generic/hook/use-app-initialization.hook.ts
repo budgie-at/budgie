@@ -80,7 +80,9 @@ const initializeAppServices = Effect.gen(function* () {
     yield* backgroundSyncSessionService.start();
     yield* startCloudServices;
 
-    yield* logAndContinue(workload.run(appDataSyncService.sync()));
+    yield* logAndContinue(Effect.flatMap(EnableBankingTitleRepairService, service => workload.run(service.runOnce()))).pipe(
+        Effect.andThen(logAndContinue(workload.run(appDataSyncService.sync())))
+    );
     yield* logAndContinue(
         Effect.flatMap(BudgetPeriodCloseService, service =>
             Effect.flatMap(DateTime.nowAsDate, now => workload.run(service.closeDuePeriods(now)))
@@ -91,7 +93,6 @@ const initializeAppServices = Effect.gen(function* () {
         [
             logAndContinue(Effect.flatMap(HistoricalMarketDataDrainerService, service => service.enqueueActiveAccounts())),
             logAndContinue(Effect.flatMap(YieldTagRepairService, service => workload.run(service.runOnce()))),
-            logAndContinue(Effect.flatMap(EnableBankingTitleRepairService, service => workload.run(service.runOnce()))),
             logAndContinue(
                 Effect.flatMap(BrokerageService, service => workload.run(service.reconcileFunding(i18n._(BROKERAGE_FUNDING_TITLE))))
             )
