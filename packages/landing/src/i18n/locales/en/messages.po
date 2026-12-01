@@ -11645,10 +11645,6 @@ msgstr "It decides which tag the list shows when a transaction has several. The 
 msgid "It files itself"
 msgstr "It files itself"
 
-#: src/beta/component/beta-android-card/beta-android-card.tsx
-msgid "It installs beside the Google Play version."
-msgstr "It installs beside the Google Play version."
-
 #: src/app/[lang]/features/runway/page.tsx
 msgid "It is your cash and bank balance divided by how much more you spend than you earn in a typical month. If nothing changes, that is how long the money lasts, and Runway shows the month it would run out."
 msgstr "It is your cash and bank balance divided by how much more you spend than you earn in a typical month. If nothing changes, that is how long the money lasts, and Runway shows the month it would run out."
@@ -23592,6 +23588,10 @@ msgstr "Yes, fully"
 msgid "Yes, fully. Every core feature — logging expenses, viewing analytics, managing categories — runs entirely on your device. Internet is used only for bank sync, AI model downloads, exchange-rate updates, and iCloud backup or sync on iOS."
 msgstr "Yes, fully. Every core feature — logging expenses, viewing analytics, managing categories — runs entirely on your device. Internet is used only for bank sync, AI model downloads, exchange-rate updates, and iCloud backup or sync on iOS."
 
+#: src/app/[lang]/features/receipt-scanning/page.tsx
+msgid "Yes, in the Android preview build from the beta page. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
+msgstr "Yes, in the Android preview build from the beta page. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
+
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Yes, once you save a rule. After you categorize a single group, tap the rule button in the bar at the bottom: the rule editor opens pre-filled and, once saved, categorizes matching transactions on every future bank sync and import. Even without a rule, your choices make the next suggestions more accurate."
 msgstr "Yes, once you save a rule. After you categorize a single group, tap the rule button in the bar at the bottom: the rule editor opens pre-filled and, once saved, categorizes matching transactions on every future bank sync and import. Even without a rule, your choices make the next suggestions more accurate."
@@ -23791,10 +23791,6 @@ msgstr "Yes. Long-press the income row, choose Convert to Refund, pick the expen
 #: src/generic/component/faq-section/faq-section.tsx
 msgid "Yes. Monobank sync uses a personal API token that you generate yourself in your bank, and the request goes from your phone straight to the bank. For other banks you import a statement file instead. Budgie never asks for a banking password and there is no aggregator such as Plaid in between."
 msgstr "Yes. Monobank sync uses a personal API token that you generate yourself in your bank, and the request goes from your phone straight to the bank. For other banks you import a statement file instead. Budgie never asks for a banking password and there is no aggregator such as Plaid in between."
-
-#: src/app/[lang]/features/receipt-scanning/page.tsx
-msgid "Yes. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
-msgstr "Yes. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
 
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Yes. On iOS Budgie syncs between your own devices through your iCloud automatically. You can also move your data by copying a backup file through your own iCloud Drive, Google Drive, or Dropbox and restoring it on the second device — but a restore replaces everything on that device. If the backup was PIN-locked, enter that PIN when you restore."

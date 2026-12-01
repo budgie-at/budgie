@@ -5044,7 +5044,7 @@ msgstr "Budgie зіставляє кожну категорію PrivatBank з к
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Budgie matches each sale to your oldest shares first, so the cost of what you sold is the cost of the shares you bought earliest. Fees on a buy are added to what you paid. What you sold gives the realized return, and what you still hold gives the return on what you paid."
-msgstr "Budgie зіставляє кожен продаж зі старішими акціями за методом FIFO, тож вартість проданого — це вартість акцій, куплених найраніше. Комісії при купівлі додаються до сплаченої суми. Проданий обсяг дає реалізовану дохідність, а те, що ви ще тримаєте, — дохідність на вкладену суму."
+msgstr "Budgie зіставляє кожен продаж зі старішими акціями першими, тож вартість проданого — це вартість акцій, куплених найраніше. Комісії при купівлі додаються до сплаченої суми. Проданий обсяг дає реалізовану дохідність, а те, що ви ще тримаєте, — дохідність на вкладену суму."
 
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "Budgie matches the two sides automatically. It prefers the fiat figures Binance itself quotes on the order (a bank amount within about 2% of them), and otherwise compares the implied rate against the exchange rates on your device, accepting up to a 10% difference — triangulating through your base currency, so a hryvnia payment for USDT resolves without a direct currency pair. Both sides must sit within an hour of each other, and up to three bank payments can add up to a single P2P purchase. When two candidates are equally plausible, nothing is merged: an ambiguous guess is worse than a manual fix."
@@ -11645,10 +11645,6 @@ msgstr "Він визначає, який тег показує список, к
 #: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "It files itself"
 msgstr "Вона впорядковується сама"
-
-#: src/beta/component/beta-android-card/beta-android-card.tsx
-msgid "It installs beside the Google Play version."
-msgstr "Вона встановлюється поруч із версією з Google Play."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "It is your cash and bank balance divided by how much more you spend than you earn in a typical month. If nothing changes, that is how long the money lasts, and Runway shows the month it would run out."
@@ -23593,6 +23589,10 @@ msgstr "Так, повністю"
 msgid "Yes, fully. Every core feature — logging expenses, viewing analytics, managing categories — runs entirely on your device. Internet is used only for bank sync, AI model downloads, exchange-rate updates, and iCloud backup or sync on iOS."
 msgstr "Так, повністю. Кожна основна функція — запис витрат, перегляд аналітики, керування категоріями — працює повністю на вашому пристрої. Інтернет використовується лише для синхронізації з банками, завантаження моделей ШІ, оновлення курсів валют і резервних копій чи синхронізації з iCloud на iOS."
 
+#: src/app/[lang]/features/receipt-scanning/page.tsx
+msgid "Yes, in the Android preview build from the beta page. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
+msgstr "Так, у попередній збірці для Android зі сторінки бета-версії. На Android камера відкриває сканер документів, а Фото та Файли теж працюють. Текст розпізнається на пристрої, а зображення чека не вивантажується."
+
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Yes, once you save a rule. After you categorize a single group, tap the rule button in the bar at the bottom: the rule editor opens pre-filled and, once saved, categorizes matching transactions on every future bank sync and import. Even without a rule, your choices make the next suggestions more accurate."
 msgstr "Так, щойно ви збережете правило. Категоризувавши одну групу, торкніться кнопки правила на панелі внизу: редактор правила відкриється заповненим, а після збереження категоризуватиме відповідні транзакції під час кожної наступної синхронізації з банком та імпорту. Навіть без правила ваші рішення роблять наступні підказки точнішими."
@@ -23792,10 +23792,6 @@ msgstr "Так. Утримуйте рядок доходу, виберіть «�
 #: src/generic/component/faq-section/faq-section.tsx
 msgid "Yes. Monobank sync uses a personal API token that you generate yourself in your bank, and the request goes from your phone straight to the bank. For other banks you import a statement file instead. Budgie never asks for a banking password and there is no aggregator such as Plaid in between."
 msgstr "Так. Синхронізація з Monobank використовує персональний API-токен, який ви створюєте самі у своєму банку, і запит іде з вашого телефона просто до банку. Для інших банків ви натомість імпортуєте файл виписки. Budgie ніколи не питає банківський пароль, і між вами й банком немає агрегатора на кшталт Plaid."
-
-#: src/app/[lang]/features/receipt-scanning/page.tsx
-msgid "Yes. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
-msgstr "Так. На Android камера відкриває сканер документів, а Фото та Файли теж працюють. Текст розпізнається на пристрої, а зображення чека не вивантажується."
 
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Yes. On iOS Budgie syncs between your own devices through your iCloud automatically. You can also move your data by copying a backup file through your own iCloud Drive, Google Drive, or Dropbox and restoring it on the second device — but a restore replaces everything on that device. If the backup was PIN-locked, enter that PIN when you restore."

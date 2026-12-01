@@ -11646,10 +11646,6 @@ msgstr "Decide qué etiqueta muestra la lista cuando una transacción tiene vari
 msgid "It files itself"
 msgstr "Se clasifica sola"
 
-#: src/beta/component/beta-android-card/beta-android-card.tsx
-msgid "It installs beside the Google Play version."
-msgstr "Se instala junto a la versión de Google Play."
-
 #: src/app/[lang]/features/runway/page.tsx
 msgid "It is your cash and bank balance divided by how much more you spend than you earn in a typical month. If nothing changes, that is how long the money lasts, and Runway shows the month it would run out."
 msgstr "Es su saldo en efectivo y en el banco dividido entre lo que gasta de más respecto a lo que gana en un mes típico. Si nada cambia, eso es lo que dura el dinero, y la autonomía muestra el mes en que se agotaría."
@@ -23593,6 +23589,10 @@ msgstr "Sí, completamente"
 msgid "Yes, fully. Every core feature — logging expenses, viewing analytics, managing categories — runs entirely on your device. Internet is used only for bank sync, AI model downloads, exchange-rate updates, and iCloud backup or sync on iOS."
 msgstr "Sí, del todo. Todas las funciones básicas —registrar gastos, ver analíticas y gestionar categorías— se ejecutan por completo en tu dispositivo. Internet solo se usa para la sincronización bancaria, las descargas de modelos de IA, la actualización de tipos de cambio y la copia o sincronización con iCloud en iOS."
 
+#: src/app/[lang]/features/receipt-scanning/page.tsx
+msgid "Yes, in the Android preview build from the beta page. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
+msgstr "Sí, en la versión preliminar de Android de la página beta. En Android la cámara abre un escáner de documentos, y Fotos y Archivos también funcionan. El texto se lee en el dispositivo y la imagen del recibo no se sube."
+
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Yes, once you save a rule. After you categorize a single group, tap the rule button in the bar at the bottom: the rule editor opens pre-filled and, once saved, categorizes matching transactions on every future bank sync and import. Even without a rule, your choices make the next suggestions more accurate."
 msgstr "Sí, en cuanto guardes una regla. Después de categorizar un solo grupo, toca el botón de regla en la barra inferior: el editor se abre ya relleno y, una vez guardada, categoriza los movimientos que coincidan en cada futura sincronización con el banco e importación. Incluso sin regla, tus decisiones hacen más precisas las siguientes sugerencias."
@@ -23792,10 +23792,6 @@ msgstr "Sí. Mantén pulsada la fila de ingreso, elige Convertir en reembolso, e
 #: src/generic/component/faq-section/faq-section.tsx
 msgid "Yes. Monobank sync uses a personal API token that you generate yourself in your bank, and the request goes from your phone straight to the bank. For other banks you import a statement file instead. Budgie never asks for a banking password and there is no aggregator such as Plaid in between."
 msgstr "Sí. La sincronización con Monobank usa un token de API personal que generas tú mismo en tu banco, y la petición va desde tu teléfono directamente al banco. Para otros bancos importas un archivo de extracto. Budgie nunca pide una contraseña bancaria y no hay ningún agregador como Plaid en medio."
-
-#: src/app/[lang]/features/receipt-scanning/page.tsx
-msgid "Yes. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
-msgstr "Sí. En Android la cámara abre un escáner de documentos, y Fotos y Archivos también funcionan. El texto se lee en el dispositivo y la imagen del recibo no se sube."
 
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Yes. On iOS Budgie syncs between your own devices through your iCloud automatically. You can also move your data by copying a backup file through your own iCloud Drive, Google Drive, or Dropbox and restoring it on the second device — but a restore replaces everything on that device. If the backup was PIN-locked, enter that PIN when you restore."
