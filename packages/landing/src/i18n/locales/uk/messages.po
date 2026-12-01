@@ -4779,6 +4779,10 @@ msgstr "Головний екран Budgie з карткою плану опла
 msgid "Budgie Home screen with an installment plan under You owe showing the next payment"
 msgstr "Головний екран Budgie з планом оплати частинами в розділі «Ви винні» та наступним платежем"
 
+#: src/app/[lang]/features/stock-etf-tracking/page.tsx
+msgid "Budgie Home screen with cash, savings and bank accounts and an Investments section showing 25 shares of Budgie Example Holdings worth $3,000 with a 25% return"
+msgstr "Головний екран Budgie з рахунками готівки, заощаджень і банку та розділом «Інвестиції» з 25 акціями Budgie Example Holdings вартістю 3000 $ і дохідністю 25 %"
+
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/page.tsx
 msgid "Budgie home screen with one total balance across accounts in different currencies"
 msgstr "Головний екран Budgie з одним загальним балансом для рахунків у різних валютах"
@@ -5129,6 +5133,10 @@ msgstr "Budgie зіставляє повернення лише з покупк�
 #: src/app/[lang]/features/refund-matching/metadata.ts
 msgid "Budgie pairs bank refunds with the original expense when the match is clear, supports partial refunds and fee refunds, and nets matched refunds out of spending and budgets."
 msgstr "Budgie зіставляє банківські повернення з початковою витратою, коли збіг очевидний, підтримує часткові повернення та повернення комісій і віднімає зіставлені повернення від витрат і бюджетів."
+
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Budgie Passive income screen showing $1,382.57 earned over a year, a monthly chart split into Staking & Earn and Dividends, and the Bitcoin and Monero wallets that paid it"
+msgstr "Екран «Пасивний дохід» у Budgie: 1382,57 $ заробітку за рік, щомісячний графік із розбивкою на «Стейкінг і Earn» та «Дивіденди», а також гаманці Bitcoin і Monero, що їх виплатили"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "Budgie Pay in parts sheet for an electronics purchase with three payments selected and the plan total"

@@ -4779,6 +4779,10 @@ msgstr "Écran d’accueil de Budgie avec une carte de paiement échelonné sous
 msgid "Budgie Home screen with an installment plan under You owe showing the next payment"
 msgstr "Écran d’accueil de Budgie avec un plan de paiement sous Vous devez et la prochaine échéance"
 
+#: src/app/[lang]/features/stock-etf-tracking/page.tsx
+msgid "Budgie Home screen with cash, savings and bank accounts and an Investments section showing 25 shares of Budgie Example Holdings worth $3,000 with a 25% return"
+msgstr "Écran d’accueil de Budgie avec des comptes espèces, épargne et banque et une section Investissements montrant 25 parts de Budgie Example Holdings d’une valeur de 3 000 $ avec un rendement de 25 %"
+
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/page.tsx
 msgid "Budgie home screen with one total balance across accounts in different currencies"
 msgstr "Écran d’accueil de Budgie avec un solde total pour des comptes en différentes devises"
@@ -5129,6 +5133,10 @@ msgstr "Budgie n’associe un remboursement qu’à un achat capable de le couvr
 #: src/app/[lang]/features/refund-matching/metadata.ts
 msgid "Budgie pairs bank refunds with the original expense when the match is clear, supports partial refunds and fee refunds, and nets matched refunds out of spending and budgets."
 msgstr "Budgie associe les remboursements bancaires à la dépense d’origine lorsque la correspondance est claire, gère les remboursements partiels et de frais, et déduit les remboursements associés des dépenses et des budgets."
+
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Budgie Passive income screen showing $1,382.57 earned over a year, a monthly chart split into Staking & Earn and Dividends, and the Bitcoin and Monero wallets that paid it"
+msgstr "Écran Revenus passifs de Budgie montrant 1 382,57 $ gagnés sur un an, un graphique mensuel réparti entre Staking et Earn et Dividendes, et les portefeuilles Bitcoin et Monero qui les ont versés"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "Budgie Pay in parts sheet for an electronics purchase with three payments selected and the plan total"

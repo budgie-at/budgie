@@ -30,10 +30,12 @@ export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8   # CocoaPods needs it (trap 2)
 cd packages/app && APP_VARIANT=e2e npx expo prebuild -p ios --clean
 xcodebuild -workspace ios/budgieE2E.xcworkspace -scheme budgieE2E -configuration Release \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ~/budgie-e2e-derived \
-  CODE_SIGNING_ALLOWED=NO build
+  CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES ONLY_ACTIVE_ARCH=YES ARCHS=arm64 EXCLUDED_ARCHS=x86_64 build
 ```
 
 The app is `~/budgie-e2e-derived/Build/Products/Release-iphonesimulator/budgieE2E.app`.
+
+Build with ad-hoc signing, as CI does, never with `CODE_SIGNING_ALLOWED=NO`. Unsigned, the app's Release "Strip Embedded Frameworks" phase strips every framework without re-signing it, so a simulator kills the app at launch with "Code Signature Invalid", and the binary carries no simulator entitlements, so the app group is missing and the app never leaves the splash screen.
 
 ## Traps that cost real time
 

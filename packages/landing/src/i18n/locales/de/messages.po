@@ -4779,6 +4779,10 @@ msgstr "Budgie-Startbildschirm mit einer Ratenplan-Karte unter Sie schulden, die
 msgid "Budgie Home screen with an installment plan under You owe showing the next payment"
 msgstr "Budgie-Startbildschirm mit einem Ratenplan bei deinen Schulden und der nächsten Rate"
 
+#: src/app/[lang]/features/stock-etf-tracking/page.tsx
+msgid "Budgie Home screen with cash, savings and bank accounts and an Investments section showing 25 shares of Budgie Example Holdings worth $3,000 with a 25% return"
+msgstr "Budgie-Startseite mit Bargeld-, Spar- und Bankkonten und einem Bereich Investitionen mit 25 Anteilen von Budgie Example Holdings im Wert von 3.000 $ und 25 % Rendite"
+
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/page.tsx
 msgid "Budgie home screen with one total balance across accounts in different currencies"
 msgstr "Budgie-Startbildschirm mit einem Gesamtsaldo über Konten in verschiedenen Währungen"
@@ -5129,6 +5133,10 @@ msgstr "Budgie ordnet eine Rückerstattung nur einem Kauf zu, der sie abdecken k
 #: src/app/[lang]/features/refund-matching/metadata.ts
 msgid "Budgie pairs bank refunds with the original expense when the match is clear, supports partial refunds and fee refunds, and nets matched refunds out of spending and budgets."
 msgstr "Budgie ordnet Bank-Erstattungen der ursprünglichen Ausgabe zu, wenn die Zuordnung eindeutig ist, unterstützt Teil- und Gebührenerstattungen und rechnet zugeordnete Erstattungen netto aus Ausgaben und Budgets heraus."
+
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Budgie Passive income screen showing $1,382.57 earned over a year, a monthly chart split into Staking & Earn and Dividends, and the Bitcoin and Monero wallets that paid it"
+msgstr "Budgie-Bildschirm Passives Einkommen mit 1.382,57 $ Ertrag über ein Jahr, einem Monatsdiagramm nach Staking & Earn und Dividenden und den Bitcoin- und Monero-Wallets, die ihn gezahlt haben"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "Budgie Pay in parts sheet for an electronics purchase with three payments selected and the plan total"

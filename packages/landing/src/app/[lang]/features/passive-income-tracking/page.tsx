@@ -1,4 +1,5 @@
 /* eslint-disable max-lines-per-function */
+import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { ChartLine, Coins, Wallet } from 'reicon-react';
 
@@ -21,6 +22,9 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
     const i18n = initLingui(lang);
 
     const featureName = i18n._(FEATURE_METADATA.name);
+    const heroShotAlt = t(
+        i18n
+    )`Budgie Passive income screen showing $1,382.57 earned over a year, a monthly chart split into Staking & Earn and Dividends, and the Bitcoin and Monero wallets that paid it`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -28,7 +32,9 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>What your holdings paid you</Trans>}
                 tagline={<Trans>See what each holding paid you, per period and in total.</Trans>}
-            />
+            >
+                <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="passive-income-tracking-1" slug="passive-income-tracking" />
+            </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>What the screen shows</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>what each one paid</Trans>} value={<Trans>Per holding</Trans>}>

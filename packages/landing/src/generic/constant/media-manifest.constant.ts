@@ -359,6 +359,12 @@ export const MEDIA_MANIFEST: readonly MediaManifestEntryInterface[] = [
         themes: [MediaThemeEnum.DARK, MediaThemeEnum.LIGHT]
     },
     {
+        slug: 'passive-income-tracking',
+        scene: 'passive-income-tracking-1',
+        locales: ['de', 'en', 'es', 'fr', 'uk'],
+        themes: [MediaThemeEnum.DARK, MediaThemeEnum.LIGHT]
+    },
+    {
         slug: 'pin-app-lock',
         scene: 'pin-app-lock-1',
         locales: ['de', 'en', 'es', 'fr', 'uk'],
@@ -443,6 +449,12 @@ export const MEDIA_MANIFEST: readonly MediaManifestEntryInterface[] = [
     {
         slug: 'statistics-tags-tab',
         scene: 'statistics-tags-tab-1',
+        locales: ['de', 'en', 'es', 'fr', 'uk'],
+        themes: [MediaThemeEnum.DARK, MediaThemeEnum.LIGHT]
+    },
+    {
+        slug: 'stock-etf-tracking',
+        scene: 'stock-etf-tracking-1',
         locales: ['de', 'en', 'es', 'fr', 'uk'],
         themes: [MediaThemeEnum.DARK, MediaThemeEnum.LIGHT]
     },

@@ -1,4 +1,5 @@
 /* eslint-disable max-lines-per-function */
+import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { ArrowSwapHorizontal, ChartLine, Wallet } from 'reicon-react';
 
@@ -21,6 +22,9 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
     const i18n = initLingui(lang);
 
     const featureName = i18n._(FEATURE_METADATA.name);
+    const heroShotAlt = t(
+        i18n
+    )`Budgie Home screen with cash, savings and bank accounts and an Investments section showing 25 shares of Budgie Example Holdings worth $3,000 with a 25% return`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -33,7 +37,9 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                         with no broker connection.
                     </Trans>
                 }
-            />
+            >
+                <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="stock-etf-tracking-1" slug="stock-etf-tracking" />
+            </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>Your portfolio at a glance</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>for every value and return</Trans>} value={<Trans>One currency</Trans>}>

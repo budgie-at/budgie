@@ -4778,6 +4778,10 @@ msgstr "Budgie home screen with an installment plan card under You owe showing t
 msgid "Budgie Home screen with an installment plan under You owe showing the next payment"
 msgstr "Budgie Home screen with an installment plan under You owe showing the next payment"
 
+#: src/app/[lang]/features/stock-etf-tracking/page.tsx
+msgid "Budgie Home screen with cash, savings and bank accounts and an Investments section showing 25 shares of Budgie Example Holdings worth $3,000 with a 25% return"
+msgstr "Budgie Home screen with cash, savings and bank accounts and an Investments section showing 25 shares of Budgie Example Holdings worth $3,000 with a 25% return"
+
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/page.tsx
 msgid "Budgie home screen with one total balance across accounts in different currencies"
 msgstr "Budgie home screen with one total balance across accounts in different currencies"
@@ -5128,6 +5132,10 @@ msgstr "Budgie only pairs a refund with a purchase that can cover it. A refund i
 #: src/app/[lang]/features/refund-matching/metadata.ts
 msgid "Budgie pairs bank refunds with the original expense when the match is clear, supports partial refunds and fee refunds, and nets matched refunds out of spending and budgets."
 msgstr "Budgie pairs bank refunds with the original expense when the match is clear, supports partial refunds and fee refunds, and nets matched refunds out of spending and budgets."
+
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Budgie Passive income screen showing $1,382.57 earned over a year, a monthly chart split into Staking & Earn and Dividends, and the Bitcoin and Monero wallets that paid it"
+msgstr "Budgie Passive income screen showing $1,382.57 earned over a year, a monthly chart split into Staking & Earn and Dividends, and the Bitcoin and Monero wallets that paid it"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "Budgie Pay in parts sheet for an electronics purchase with three payments selected and the plan total"
