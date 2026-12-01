@@ -336,7 +336,7 @@ Page copy is a promise to the reader, so every claim is checked before it ships.
 - No absolute competitor claims ("the only", "no other app") without a dated source in the PR description.
 - Describe user outcomes, never implementation. Copy says what the person gets, not how it is built.
 - Budgie is "source-available" (O'Saasy licence), never "open source".
-- Never claim Revolut, Wise or Coinbase sync. No sync service exists for them.
+- Never claim Revolut or Coinbase sync. No sync service exists for them. Wise syncs only through Enable Banking, so name that path.
 
 ### Banned terms in page copy
 

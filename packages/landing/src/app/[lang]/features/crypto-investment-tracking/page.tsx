@@ -56,9 +56,10 @@ export default async function CryptoInvestmentTrackingFeaturePage(props: PageLan
 
                 <FeatureStory.Step title={<Trans>In the same list as your bank</Trans>}>
                     <Trans>
-                        Crypto is not a separate tab. Holdings group by instrument under their own heading, after the bank and cash
-                        accounts, on the screen you already open. The total at the top counts them like everything else, and the two chips
-                        underneath split it into what you hold in cash and what you hold in coin.
+                        Crypto is not a separate tab. Holdings group by asset under their own heading, after the bank and cash accounts, on
+                        the screen you already open. One row per coin covers every wallet and exchange that holds it, and the section header
+                        shows its total with a total-return line beside it. The total at the top counts them like everything else, and the
+                        two chips underneath split it into what you hold in cash and what you hold in coin.
                     </Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot alt={firstShotAlt} locale={lang} scene="crypto-investment-tracking-1" slug="crypto-investment-tracking">
@@ -98,10 +99,10 @@ export default async function CryptoInvestmentTrackingFeaturePage(props: PageLan
 
                 <FeatureStory.Step title={<Trans>What it cost, and what it is worth</Trans>}>
                     <Trans>
-                        Every instrument has its own market screen: the stored price with its last move, a sparkline of the history behind
-                        it, and your position valued against it — quantity, converted value, average cost, cost basis and unrealized gain.
-                        Market cap, volume and the date of the snapshot sit underneath. There is no ticker to subscribe to; the screen reads
-                        from the daily prices already in your database.
+                        Tap an asset on Home to open its market screen. Every instrument has one: the stored price with its last move, a
+                        sparkline of the history behind it, and your position valued against it — quantity, converted value, average cost,
+                        cost basis and unrealized gain. Market cap, volume and the date of the snapshot sit underneath. There is no ticker
+                        to subscribe to; the screen reads from the daily prices already in your database.
                     </Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot
@@ -187,7 +188,18 @@ export default async function CryptoInvestmentTrackingFeaturePage(props: PageLan
                         <Trans>Multi-currency aware — euro-priced coins, dollar-priced coins, and UAH cash all reconcile</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
-                        <Trans>Reachable straight from the crypto group on the home screen</Trans>
+                        <Trans>
+                            Reachable straight from the crypto group on the home screen, with one row per coin across every wallet and
+                            exchange
+                        </Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>
+                            Each entry is valued with the price of its own day, and a value without a recent price is marked as estimated
+                        </Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>Prices older than the built-in year are filled in for the coins you hold</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
                         <Trans>Days since the built-in history fill in up to today, with a visible progress indicator</Trans>
@@ -269,7 +281,8 @@ export default async function CryptoInvestmentTrackingFeaturePage(props: PageLan
                     answer={
                         <Trans>
                             Yes. Connect Binance with a read-only key and your balances and history come into Budgie next to your other
-                            accounts. Other exchanges and wallets are tracked by hand.
+                            accounts. Staking and Earn rewards are tagged as passive income. Other exchanges and wallets are tracked by
+                            hand.
                         </Trans>
                     }
                 />

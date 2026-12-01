@@ -11,13 +11,14 @@ export const FEATURE_METADATA = {
     tier: FeatureTierEnum.CORE,
     pillar: PillarEnum.AI,
     name: msg`Receipt Scanning`,
-    tagline: msg`Scan a receipt and confirm a ready-to-save expense. Reading stays on your iPhone.`,
-    metaTitle: msg`Receipt Scanning on iPhone — Budgie`,
-    metaDescription: msg`Scan a receipt with the camera or pick it from Photos or Files. Text is read on your iPhone, and you confirm a prefilled expense or attach it to a bank purchase.`,
+    tagline: msg`Scan a receipt and confirm a ready-to-save expense. Reading stays on your phone.`,
+    metaTitle: msg`Receipt Scanning on iPhone and Android — Budgie`,
+    metaDescription: msg`Scan a receipt with the camera or pick it from Photos or Files. Text is read on your phone, and you confirm a prefilled expense or attach it to a bank purchase.`,
     seoKeywords: [
         'receipt scanner app',
         'scan receipts expense tracker',
         'receipt scanning iPhone',
+        'receipt scanning Android',
         'private receipt scanner',
         'scan receipt to expense',
         'attach receipt to transaction'
@@ -25,5 +26,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['expense-tracking', 'categorization-rules', 'home-screen-widgets', 'eu-bank-sync'],
     relatedArticleSlugs: ['apple-pay-shortcuts-instructions', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-11-12',
-    updatedAt: '2026-11-12'
+    updatedAt: '2026-12-01'
 } satisfies FeatureRegistryEntryInterface;

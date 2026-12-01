@@ -30,9 +30,6 @@ export const BetaAndroidCard = () => (
                     <li>
                         <Trans>This is a preview build signed for testing, so Play Protect may show a warning.</Trans>
                     </li>
-                    <li>
-                        <Trans>It installs beside the Google Play version.</Trans>
-                    </li>
                 </ul>
             </div>
         </CardContent>

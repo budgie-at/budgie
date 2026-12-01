@@ -87,7 +87,7 @@ export default async function LandingPage(props: PageLangParam) {
                     slug="net-worth-tracker"
                     title={<Trans>Net worth tracker for mobile</Trans>}
                 >
-                    <Trans>Cash, bank, savings, crypto and debt in one number, converted daily.</Trans>
+                    <Trans>Cash, bank, savings, stocks, crypto and debt in one number, converted daily.</Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell
@@ -109,7 +109,9 @@ export default async function LandingPage(props: PageLangParam) {
                     slug="budget-planning"
                     title={<Trans>Budget limits that match your payday</Trans>}
                 >
-                    <Trans>Set a monthly ceiling and per-category limits that reset when you get paid.</Trans>
+                    <Trans>
+                        Weekly, biweekly, monthly or yearly budgets with per-category limits, the total fixed or set from your income.
+                    </Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell
@@ -131,7 +133,7 @@ export default async function LandingPage(props: PageLangParam) {
                     slug="recurring-payments-calendar"
                     title={<Trans>Recurring payments calendar</Trans>}
                 >
-                    <Trans>Detected subscriptions laid out by date, so renewals stop surprising you.</Trans>
+                    <Trans>Detected subscriptions and fixed costs laid out by date, so renewals stop surprising you.</Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell

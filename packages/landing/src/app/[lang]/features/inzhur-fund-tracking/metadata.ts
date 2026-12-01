@@ -22,8 +22,15 @@ export const FEATURE_METADATA = {
         'ukrainian real estate fund tracker',
         'inzhur net worth'
     ],
-    relatedFeatureSlugs: ['deposit-tracking', 'crypto-investment-tracking', 'net-worth-tracker', 'privatbank-import', 'multi-currency'],
+    relatedFeatureSlugs: [
+        'deposit-tracking',
+        'crypto-investment-tracking',
+        'passive-income-tracking',
+        'net-worth-tracker',
+        'privatbank-import',
+        'multi-currency'
+    ],
     relatedArticleSlugs: ['uah-eur-budget-ukrainians-in-eu', 'monobank-expense-tracking'],
     publishedAt: '2026-11-12',
-    updatedAt: '2026-11-12'
+    updatedAt: '2026-12-01'
 } satisfies FeatureRegistryEntryInterface;
