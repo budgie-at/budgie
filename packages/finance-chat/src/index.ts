@@ -119,6 +119,5 @@ export type { FinanceFilterOutcome } from './tool/type/finance-filter-outcome.ty
 export { buildUnresolvedNameResult } from './tool/utils/build-unresolved-name-result.util';
 export { formatFinanceDay } from './tool/utils/format-finance-day.util';
 export { formatFinancePeriodLabel } from './tool/utils/format-finance-period-label.util';
-export { formatFinanceSymbolAmount } from './tool/utils/format-finance-symbol-amount.util';
 export { parseFinancePeriodLabel } from './tool/utils/parse-finance-period-label.util';
 export { resolveFinancePeriod } from './tool/utils/resolve-finance-period.util';

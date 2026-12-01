@@ -6,8 +6,6 @@ import * as Layer from 'effect/Layer';
 
 import { isPositiveNumber } from '@rnw-community/shared';
 
-import { formatFinanceSymbolAmount } from '../utils/format-finance-symbol-amount.util';
-
 import { FinanceChatHostConfig } from './finance-chat-host-config.service';
 
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
@@ -39,8 +37,11 @@ export class FinanceToolContextService extends Context.Service<FinanceToolContex
                         instrumentId: instrument.id,
                         symbol: instrument.symbol,
                         isRunwayCryptoIncluded: settings.isRunwayCryptoIncluded,
-                        formatAmount: (microUnits, symbol = instrument.symbol) =>
-                            formatFinanceSymbolAmount(convertFromMicroUnits(microUnits), symbol, absolute => numberFormat.format(absolute))
+                        formatAmount: (microUnits, symbol = instrument.symbol) => {
+                            const value = convertFromMicroUnits(microUnits);
+
+                            return `${value < 0 ? '-' : ''}${symbol}${numberFormat.format(Math.abs(value))}`;
+                        }
                     };
 
                     return context;

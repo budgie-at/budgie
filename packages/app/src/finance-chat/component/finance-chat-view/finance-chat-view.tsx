@@ -1,13 +1,12 @@
 import { financeChatMessagesAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
-import { useCallback, useMemo } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Platform, View } from 'react-native';
 import { GiftedChat, disableMaintenanceNotice } from 'react-native-gifted-chat';
-import { useKeyboardState } from 'react-native-keyboard-controller';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { USER_CHAT_ACTOR } from '../../constant/finance-chat-actor.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { mapFinanceChatMessagesToGifted } from '../../utils/map-finance-chat-messages-to-gifted.util';
@@ -17,12 +16,14 @@ import { FinanceChatRow } from '../finance-chat-row/finance-chat-row';
 import { FinanceChatStreamingFooter } from '../finance-chat-streaming-footer/finance-chat-streaming-footer';
 
 import type { FinanceGiftedMessageInterface } from '../../interface/finance-gifted-message.interface';
+import type { FlatList } from 'react-native-gesture-handler';
 import type { MessageProps } from 'react-native-gifted-chat';
 
 disableMaintenanceNotice();
 
-const LIST_CONTENT_STYLE = { flexGrow: 1 } as const;
-const INVERTED_EMPTY_STYLE = { transform: [{ scaleY: -1 }] } as const;
+const LIST_CONTENT_STYLE = { flexGrow: 1, paddingBottom: 10 } as const;
+const INVERTED_EMPTY_STYLE =
+    Platform.OS === 'android' ? ({ transform: [{ scale: -1 }] } as const) : ({ transform: [{ scaleY: -1 }] } as const);
 const LIST_PROPS = {
     testID: FinanceChatSelector.List,
     keyboardDismissMode: 'interactive',
@@ -32,18 +33,25 @@ const LIST_PROPS = {
 } as const;
 
 const renderEmptyDay = () => null;
+const renderInputToolbar = () => <FinanceChatFooterContent />;
 
 interface Props {
-    readonly headerHeight: number;
+    readonly contentTopOffset: number;
 }
 
-export const FinanceChatView = ({ headerHeight }: Props) => {
+export const FinanceChatView = ({ contentTopOffset }: Props) => {
     const messages = useAtomValue(financeChatMessagesAtom);
-    const insets = useSafeAreaInsets();
-    const isKeyboardVisible = useKeyboardState(state => state.isVisible);
+    const isReducedMotion = useReducedMotion();
+    const messagesContainerRef = useRef<FlatList<FinanceGiftedMessageInterface>>(null);
     const giftedMessages = useMemo(() => mapFinanceChatMessagesToGifted(messages), [messages]);
-    const keyboardAvoidingViewProps = useMemo(() => ({ keyboardVerticalOffset: insets.top + headerHeight }), [insets.top, headerHeight]);
-    const toolbarStyle = useMemo(() => ({ paddingBottom: isKeyboardVisible ? 0 : insets.bottom }), [isKeyboardVisible, insets.bottom]);
+    const keyboardAvoidingViewProps = useMemo(() => ({ keyboardVerticalOffset: contentTopOffset }), [contentTopOffset]);
+    const latestMessageId = messages.at(-1)?.id;
+
+    useEffect(() => {
+        if (isDefined(latestMessageId)) {
+            messagesContainerRef.current?.scrollToOffset({ offset: 0, animated: !isReducedMotion });
+        }
+    }, [latestMessageId, isReducedMotion]);
 
     const renderMessage = useCallback(
         (messageProps: MessageProps<FinanceGiftedMessageInterface>) =>
@@ -59,22 +67,15 @@ export const FinanceChatView = ({ headerHeight }: Props) => {
         ),
         []
     );
-    const renderInputToolbar = useCallback(
-        () => (
-            <View className="bg-surface" style={toolbarStyle}>
-                <FinanceChatFooterContent />
-            </View>
-        ),
-        [toolbarStyle]
-    );
 
     return (
         <GiftedChat<FinanceGiftedMessageInterface>
             messages={giftedMessages}
             user={USER_CHAT_ACTOR}
+            messagesContainerRef={messagesContainerRef}
             disableKeyboardProvider
+            isAlignedTop="auto"
             isDayAnimationEnabled={false}
-            isScrollToBottomEnabled
             keyboardAvoidingViewProps={keyboardAvoidingViewProps}
             listProps={LIST_PROPS}
             renderDay={renderEmptyDay}

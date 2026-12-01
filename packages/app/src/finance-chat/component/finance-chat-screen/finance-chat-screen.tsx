@@ -19,10 +19,10 @@ import type { LayoutChangeEvent } from 'react-native';
 
 export const FinanceChatScreen = () => {
     const aiLanguageModel = useSetting('aiLanguageModel');
-    const [headerHeight, setHeaderHeight] = useState(0);
+    const [contentTopOffset, setContentTopOffset] = useState(0);
 
-    const handleHeaderLayout = useCallback((event: LayoutChangeEvent) => {
-        setHeaderHeight(event.nativeEvent.layout.height);
+    const handleContentLayout = useCallback((event: LayoutChangeEvent) => {
+        setContentTopOffset(event.nativeEvent.layout.y);
     }, []);
 
     useEffect(() => {
@@ -45,12 +45,10 @@ export const FinanceChatScreen = () => {
         <View className="bg-surface flex-1" testID={FinanceChatSelector.Page}>
             <ScreenChromeThemeProvider>
                 <ScreenChromeFrame>
-                    <View onLayout={handleHeaderLayout}>
-                        <FinanceChatHeader />
-                    </View>
+                    <FinanceChatHeader />
                     <FinanceChatModelBanner />
-                    <View className="flex-1">
-                        <FinanceChatView headerHeight={headerHeight} />
+                    <View className="flex-1" onLayout={handleContentLayout}>
+                        <FinanceChatView contentTopOffset={contentTopOffset} />
                     </View>
                     <FinanceChatLiveAnnouncer />
                 </ScreenChromeFrame>

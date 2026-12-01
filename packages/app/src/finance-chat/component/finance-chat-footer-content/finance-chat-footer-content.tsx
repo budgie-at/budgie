@@ -1,4 +1,8 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import { useMemo } from 'react';
+import { View } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { delayedFlagAtom } from '../../../@generic/constant/delayed-flag-atom.constant';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
@@ -24,11 +28,18 @@ const FOOTER_BY_READINESS: Record<FinanceChatReadinessEnum, ComponentType> = {
 const APPLE_UNAVAILABLE_GRACE_MS = 1500;
 
 export const FinanceChatFooterContent = () => {
+    const insets = useSafeAreaInsets();
+    const isKeyboardVisible = useKeyboardState(state => state.isVisible);
     const readiness = useFinanceChatReadiness();
     const isAppleUnavailable = readiness === FinanceChatReadinessEnum.APPLE_UNAVAILABLE;
     const isAppleUnavailableSettled = useAtomValue(delayedFlagAtom([isAppleUnavailable, APPLE_UNAVAILABLE_GRACE_MS]));
     const visibleReadiness = isAppleUnavailable && !isAppleUnavailableSettled ? FinanceChatReadinessEnum.READY : readiness;
+    const containerStyle = useMemo(() => ({ paddingBottom: isKeyboardVisible ? 0 : insets.bottom }), [isKeyboardVisible, insets.bottom]);
     const Footer = FOOTER_BY_READINESS[visibleReadiness];
 
-    return <Footer />;
+    return (
+        <View className="bg-surface" style={containerStyle}>
+            <Footer />
+        </View>
+    );
 };
