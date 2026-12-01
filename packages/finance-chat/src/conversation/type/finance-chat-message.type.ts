@@ -1,6 +1,6 @@
+import type { FinanceChatSourceInterface } from '../../engine/interface/finance-chat-source.interface';
 import type { FinanceChatFailureEnum } from '../enum/finance-chat-failure.enum';
 import type { FinanceChatMessageKindEnum } from '../enum/finance-chat-message-kind.enum';
-import type { FinanceChatSourceInterface } from '@budgie/ai';
 import type { AiLanguageModelEnum } from '@budgie/contracts';
 
 export type FinanceChatMessage =

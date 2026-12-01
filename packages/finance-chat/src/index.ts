@@ -1,3 +1,19 @@
+export {
+    financeChatLiveTextAtom,
+    financeChatLiveToolAtom,
+    financeChatMessagesAtom,
+    financeChatPhaseAtom
+} from './conversation/constant/finance-chat-atoms.constant';
+
+export { FinanceChatFailureEnum } from './conversation/enum/finance-chat-failure.enum';
+export { FinanceChatMessageKindEnum } from './conversation/enum/finance-chat-message-kind.enum';
+export { FinanceChatPhaseEnum } from './conversation/enum/finance-chat-phase.enum';
+
+export { FinanceChatConversationService } from './conversation/service/finance-chat-conversation.service';
+export { FinanceChatSessionPort } from './conversation/service/finance-chat-session-port.service';
+
+export type { FinanceChatMessage } from './conversation/type/finance-chat-message.type';
+
 export { FinanceChatEventEnum } from './engine/enum/finance-chat-event.enum';
 export { FinanceChatRoleEnum } from './engine/enum/finance-chat-role.enum';
 export { FinanceChatToolEnum } from './engine/enum/finance-chat-tool.enum';

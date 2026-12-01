@@ -1,4 +1,3 @@
-import { FinanceChatEventEnum, FinanceChatService } from '@budgie/ai';
 import { AiLanguageModelEnum, InstrumentRepository, SettingsRepository, logAndContinue } from '@budgie/contracts';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
@@ -7,13 +6,16 @@ import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
+import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
 import * as Ref from 'effect/Ref';
 import * as Stream from 'effect/Stream';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
-import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
-import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
+import { FinanceChatEventEnum } from '../../engine/enum/finance-chat-event.enum';
+import { FinanceChatService } from '../../engine/service/finance-chat.service';
+import { FinanceChatHostConfig } from '../../tool/service/finance-chat-host-config.service';
+import { formatFinanceDay } from '../../tool/utils/format-finance-day.util';
 import {
     financeChatLiveTextAtom,
     financeChatLiveToolAtom,
@@ -23,40 +25,41 @@ import {
 import { FinanceChatFailureEnum } from '../enum/finance-chat-failure.enum';
 import { FinanceChatMessageKindEnum } from '../enum/finance-chat-message-kind.enum';
 import { FinanceChatPhaseEnum } from '../enum/finance-chat-phase.enum';
-import { financeChatLayer } from '../layer/finance-chat.layer';
-import { formatFinanceDay } from '../utils/format-finance-day.util';
 
-import { FinanceChatSessionService } from './finance-chat-session.service';
+import { FinanceChatSessionPort } from './finance-chat-session-port.service';
 
+import type { FinanceChatEvent } from '../../engine/interface/finance-chat-event.type';
+import type { FinanceChatTurnInterface } from '../../engine/interface/finance-chat-turn.interface';
 import type { FinanceChatMessage } from '../type/finance-chat-message.type';
-import type { FinanceChatEvent, FinanceChatTurnInterface } from '@budgie/ai';
 
 export class FinanceChatConversationService extends Context.Service<FinanceChatConversationService>()(
-    '@budgie/app/FinanceChatConversationService',
+    '@budgie/finance-chat/FinanceChatConversationService',
     {
         make: Effect.gen(function* () {
+            const atomRegistry = yield* AtomRegistry.AtomRegistry;
             const financeChat = yield* FinanceChatService;
             const settingsRepository = yield* SettingsRepository;
             const instrumentRepository = yield* InstrumentRepository;
-            const session = yield* FinanceChatSessionService;
+            const openSession = yield* FinanceChatSessionPort;
+            const hostConfig = yield* FinanceChatHostConfig;
             const backgroundResetMs = Duration.toMillis(Duration.minutes(30));
             const answerHandle = yield* FiberHandle.make();
             const backgroundedAt = yield* Ref.make<number | null>(null);
             const messageCounter = yield* Ref.make(0);
             const answeredModel = yield* Ref.make<AiLanguageModelEnum | null>(null);
 
-            const readMessages = () => appAtomRegistry.get(financeChatMessagesAtom);
+            const readMessages = () => atomRegistry.get(financeChatMessagesAtom);
 
             const writeMessages = (messages: readonly FinanceChatMessage[]) => {
-                appAtomRegistry.set(financeChatMessagesAtom, messages);
+                atomRegistry.set(financeChatMessagesAtom, messages);
             };
 
             const clearLive = () => {
-                appAtomRegistry.set(financeChatLiveToolAtom, null);
-                appAtomRegistry.set(financeChatLiveTextAtom, '');
+                atomRegistry.set(financeChatLiveToolAtom, null);
+                atomRegistry.set(financeChatLiveTextAtom, '');
             };
 
-            const isAnswering = () => appAtomRegistry.get(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
+            const isAnswering = () => atomRegistry.get(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
 
             const append = Effect.fnUntraced(function* (build: (id: string) => FinanceChatMessage) {
                 const count = yield* Ref.updateAndGet(messageCounter, current => current + 1);
@@ -113,17 +116,17 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             ) {
                 switch (event.type) {
                     case FinanceChatEventEnum.TEXT_SNAPSHOT: {
-                        appAtomRegistry.set(financeChatLiveTextAtom, event.text);
+                        atomRegistry.set(financeChatLiveTextAtom, event.text);
 
                         if (isNotEmptyString(event.text)) {
-                            appAtomRegistry.set(financeChatLiveToolAtom, null);
+                            atomRegistry.set(financeChatLiveToolAtom, null);
                         }
 
                         return;
                     }
                     case FinanceChatEventEnum.TOOL_STARTED: {
-                        appAtomRegistry.set(financeChatLiveTextAtom, '');
-                        appAtomRegistry.set(financeChatLiveToolAtom, event.tool);
+                        atomRegistry.set(financeChatLiveTextAtom, '');
+                        atomRegistry.set(financeChatLiveToolAtom, event.tool);
 
                         return;
                     }
@@ -165,7 +168,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         history,
                         question,
                         today: formatFinanceDay(today),
-                        baseCurrency: instrument?.code ?? DEFAULT_INSTRUMENT.code
+                        baseCurrency: instrument?.code ?? hostConfig.defaultInstrument.code
                     })
                     .pipe(
                         Stream.runForEach(event => handleEvent(event, settings.aiLanguageModel, settings.isFinanceChatModelNoticeDismissed))
@@ -182,11 +185,11 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const finishAnswer = Effect.sync(() => {
                 clearLive();
-                appAtomRegistry.set(financeChatPhaseAtom, FinanceChatPhaseEnum.IDLE);
+                atomRegistry.set(financeChatPhaseAtom, FinanceChatPhaseEnum.IDLE);
             });
 
             const guardedAnswer = (question: string) =>
-                Effect.scoped(Effect.andThen(session.open(), answer(question))).pipe(
+                Effect.scoped(Effect.andThen(openSession(), answer(question))).pipe(
                     Effect.catchTags({
                         UnsupportedLanguageError: () => appendUnsupportedLanguage(question),
                         ChatModelUnavailableError: () => appendFailure(FinanceChatFailureEnum.MODEL_UNAVAILABLE, question),
@@ -202,7 +205,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const startAnswer = Effect.fnUntraced(function* (question: string) {
                 clearLive();
-                appAtomRegistry.set(financeChatPhaseAtom, FinanceChatPhaseEnum.ANSWERING);
+                atomRegistry.set(financeChatPhaseAtom, FinanceChatPhaseEnum.ANSWERING);
                 yield* FiberHandle.run(answerHandle, guardedAnswer(question));
             });
 
@@ -286,6 +289,6 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
     }
 ) {
     static readonly layer = Layer.effect(FinanceChatConversationService, FinanceChatConversationService.make).pipe(
-        Layer.provide([SettingsRepository.layer, InstrumentRepository.layer, financeChatLayer, FinanceChatSessionService.layer])
+        Layer.provide([SettingsRepository.layer, InstrumentRepository.layer, FinanceChatService.layer])
     );
 }

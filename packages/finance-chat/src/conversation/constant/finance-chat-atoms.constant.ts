@@ -2,8 +2,8 @@ import * as Atom from 'effect/reactivity/Atom';
 
 import { FinanceChatPhaseEnum } from '../enum/finance-chat-phase.enum';
 
+import type { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import type { FinanceChatMessage } from '../type/finance-chat-message.type';
-import type { FinanceChatToolEnum } from '@budgie/ai';
 
 export const financeChatMessagesAtom = Atom.keepAlive(Atom.make<readonly FinanceChatMessage[]>([]));
 
