@@ -4,25 +4,25 @@ import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
 
-import { FINANCE_CHAT_CHARACTERS_PER_TOKEN } from '../../src/finance-chat/constant/finance-chat-limit.constant';
-import { QWEN_1_7B_FINANCE_CHAT_PROFILE } from '../../src/finance-chat/constant/finance-chat-profile.constant';
-import { FinanceChatEventEnum } from '../../src/finance-chat/enum/finance-chat-event.enum';
-import { FinanceChatModel } from '../../src/finance-chat/service/finance-chat-model.service';
-import { FinanceChatService } from '../../src/finance-chat/service/finance-chat.service';
-import { FinanceToolset } from '../../src/finance-chat/service/finance-toolset.service';
+import { FINANCE_CHAT_CHARACTERS_PER_TOKEN } from '../../src/engine/constant/finance-chat-limit.constant';
+import { QWEN_1_7B_FINANCE_CHAT_PROFILE } from '../../src/engine/constant/finance-chat-profile.constant';
+import { FinanceChatEventEnum } from '../../src/engine/enum/finance-chat-event.enum';
+import { FinanceChatModel } from '../../src/engine/service/finance-chat-model.service';
+import { FinanceChatService } from '../../src/engine/service/finance-chat.service';
+import { FinanceToolset } from '../../src/engine/service/finance-toolset.service';
 
 import { VALID_SPENDING_ARGUMENTS } from './finance-tool-fixture';
 
-import type { FinanceChatToolEnum } from '../../src/finance-chat/enum/finance-chat-tool.enum';
-import type { FinanceChatAskInterface } from '../../src/finance-chat/interface/finance-chat-ask.interface';
-import type { FinanceChatModelEvent } from '../../src/finance-chat/interface/finance-chat-model-event.type';
-import type { FinanceChatModelInterface } from '../../src/finance-chat/interface/finance-chat-model.interface';
-import type { FinanceChatProfileInterface } from '../../src/finance-chat/interface/finance-chat-profile.interface';
-import type { FinanceChatRequestInterface } from '../../src/finance-chat/interface/finance-chat-request.interface';
-import type { FinanceChatSourceInterface } from '../../src/finance-chat/interface/finance-chat-source.interface';
-import type { FinanceChatTurnInterface } from '../../src/finance-chat/interface/finance-chat-turn.interface';
-import type { FinanceToolDefinitionInterface } from '../../src/finance-chat/interface/finance-tool-definition.interface';
-import type { FinanceToolExecutor } from '../../src/finance-chat/interface/finance-tool-executor.type';
+import type { FinanceChatToolEnum } from '../../src/engine/enum/finance-chat-tool.enum';
+import type { FinanceChatAskInterface } from '../../src/engine/interface/finance-chat-ask.interface';
+import type { FinanceChatModelEvent } from '../../src/engine/interface/finance-chat-model-event.type';
+import type { FinanceChatModelInterface } from '../../src/engine/interface/finance-chat-model.interface';
+import type { FinanceChatProfileInterface } from '../../src/engine/interface/finance-chat-profile.interface';
+import type { FinanceChatRequestInterface } from '../../src/engine/interface/finance-chat-request.interface';
+import type { FinanceChatSourceInterface } from '../../src/engine/interface/finance-chat-source.interface';
+import type { FinanceChatTurnInterface } from '../../src/engine/interface/finance-chat-turn.interface';
+import type { FinanceToolDefinitionInterface } from '../../src/engine/interface/finance-tool-definition.interface';
+import type { FinanceToolExecutor } from '../../src/engine/interface/finance-tool-executor.type';
 
 export interface ToolCallInterface {
     readonly name: string;

@@ -1,11 +1,11 @@
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
-import { FinancePeriodSchema } from '../../src/finance-chat/constant/finance-period-schema.constant';
-import { FinanceChatToolEnum } from '../../src/finance-chat/enum/finance-chat-tool.enum';
-import { makeFinanceToolDefinition } from '../../src/finance-chat/utils/make-finance-tool-definition.util';
+import { FinancePeriodSchema } from '../../src/engine/constant/finance-period-schema.constant';
+import { FinanceChatToolEnum } from '../../src/engine/enum/finance-chat-tool.enum';
+import { makeFinanceToolDefinition } from '../../src/engine/utils/make-finance-tool-definition.util';
 
-import type { FinanceToolResultInterface } from '../../src/finance-chat/interface/finance-tool-result.interface';
+import type { FinanceToolResultInterface } from '../../src/engine/interface/finance-tool-result.interface';
 import type { Db, DbError } from '@budgie/contracts';
 
 export const SPENDING_PARAMETERS = Schema.Struct({

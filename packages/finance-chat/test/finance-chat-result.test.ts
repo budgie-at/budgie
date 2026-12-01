@@ -1,14 +1,14 @@
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FinanceChatEventEnum } from '../src/finance-chat/enum/finance-chat-event.enum';
+import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 
 import { makeScriptedModel, makeToolCallingRespond, runAsk, VALID_CALL, withProfile } from './harness/finance-chat-harness';
 import { makeResult, makeSpendingTool } from './harness/finance-tool-fixture';
 import { TestDbLayer } from './test-context';
 
-import type { FinanceChatProfileInterface } from '../src/finance-chat/interface/finance-chat-profile.interface';
-import type { FinanceToolResultInterface } from '../src/finance-chat/interface/finance-tool-result.interface';
+import type { FinanceChatProfileInterface } from '../src/engine/interface/finance-chat-profile.interface';
+import type { FinanceToolResultInterface } from '../src/engine/interface/finance-tool-result.interface';
 
 const renderResult = (result: FinanceToolResultInterface, profile?: FinanceChatProfileInterface) =>
     Effect.gen(function* () {

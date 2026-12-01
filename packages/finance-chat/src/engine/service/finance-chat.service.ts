@@ -36,7 +36,7 @@ import type { FinanceToolResultInterface } from '../interface/finance-tool-resul
 import type { Db } from '@budgie/contracts';
 import type * as JsonSchema from 'effect/JsonSchema';
 
-export class FinanceChatService extends Context.Service<FinanceChatService>()('@budgie/ai/FinanceChatService', {
+export class FinanceChatService extends Context.Service<FinanceChatService>()('@budgie/finance-chat/FinanceChatService', {
     make: Effect.gen(function* () {
         const model = yield* FinanceChatModel;
         const definitions = yield* FinanceToolset;

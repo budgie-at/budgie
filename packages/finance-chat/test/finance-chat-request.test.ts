@@ -8,15 +8,15 @@ import * as Stream from 'effect/Stream';
 import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
     QWEN_1_7B_FINANCE_CHAT_PROFILE
-} from '../src/finance-chat/constant/finance-chat-profile.constant';
-import { FinanceChatToolEnum } from '../src/finance-chat/enum/finance-chat-tool.enum';
-import { FinanceChatService } from '../src/finance-chat/service/finance-chat.service';
+} from '../src/engine/constant/finance-chat-profile.constant';
+import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
+import { FinanceChatService } from '../src/engine/service/finance-chat.service';
 
 import { answerDone, ASK_INPUT, makeScriptedModel, makeServiceLayer, makeTurn, runAsk, withProfile } from './harness/finance-chat-harness';
 import { REFERENCING_TOOL, RECURRING_TOOL, SPENDING_TOOL, STRING_TOOL } from './harness/finance-tool-fixture';
 import { TestDbLayer } from './test-context';
 
-import type { FinanceToolDefinitionInterface } from '../src/finance-chat/interface/finance-tool-definition.interface';
+import type { FinanceToolDefinitionInterface } from '../src/engine/interface/finance-tool-definition.interface';
 
 const FORBIDDEN_SCHEMA_FRAGMENTS = ['$ref', '$defs', 'definitions', '"not"', '"additionalProperties":true'];
 

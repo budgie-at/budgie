@@ -2,7 +2,7 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 
-import { FinancePeriodSchema } from '../src/finance-chat/constant/finance-period-schema.constant';
+import { FinancePeriodSchema } from '../src/engine/constant/finance-period-schema.constant';
 
 const isValidPeriod = (input: unknown): boolean => Option.isSome(Schema.decodeUnknownOption(FinancePeriodSchema)(input));
 

@@ -1,8 +1,8 @@
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FinanceChatEventEnum } from '../src/finance-chat/enum/finance-chat-event.enum';
-import { FinanceChatToolEnum } from '../src/finance-chat/enum/finance-chat-tool.enum';
+import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
+import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 
 import { makeScriptedModel, makeSource, makeToolCallingRespond, runAsk, VALID_CALL } from './harness/finance-chat-harness';
 import { INVALID_SPENDING_ARGUMENTS, makeResult, makeSpendingTool, RECURRING_TOOL } from './harness/finance-tool-fixture';

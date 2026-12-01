@@ -76,9 +76,9 @@ describe('finance chat public API', () => {
     });
 
     it('exposes the ports and the service under their package-scoped ids', () => {
-        expect(FinanceChatModel.key).toBe('@budgie/ai/FinanceChatModel');
-        expect(FinanceToolset.key).toBe('@budgie/ai/FinanceToolset');
-        expect(FinanceChatService.key).toBe('@budgie/ai/FinanceChatService');
+        expect(FinanceChatModel.key).toBe('@budgie/finance-chat/FinanceChatModel');
+        expect(FinanceToolset.key).toBe('@budgie/finance-chat/FinanceToolset');
+        expect(FinanceChatService.key).toBe('@budgie/finance-chat/FinanceChatService');
         expect(makeFinanceToolDefinition).toBeTypeOf('function');
     });
 

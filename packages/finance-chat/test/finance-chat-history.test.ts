@@ -2,16 +2,16 @@ import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Stream from 'effect/Stream';
 
-import { QWEN_1_7B_FINANCE_CHAT_PROFILE } from '../src/finance-chat/constant/finance-chat-profile.constant';
-import { FinanceChatRoleEnum } from '../src/finance-chat/enum/finance-chat-role.enum';
-import { FinanceChatToolEnum } from '../src/finance-chat/enum/finance-chat-tool.enum';
+import { QWEN_1_7B_FINANCE_CHAT_PROFILE } from '../src/engine/constant/finance-chat-profile.constant';
+import { FinanceChatRoleEnum } from '../src/engine/enum/finance-chat-role.enum';
+import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 
 import { answerDone, ASK_INPUT, makeScriptedModel, makeSource, makeTurn, runAsk, withProfile } from './harness/finance-chat-harness';
 import { TestDbLayer } from './test-context';
 
-import type { FinanceChatAskInterface } from '../src/finance-chat/interface/finance-chat-ask.interface';
-import type { FinanceChatProfileInterface } from '../src/finance-chat/interface/finance-chat-profile.interface';
-import type { FinanceChatTurnInterface } from '../src/finance-chat/interface/finance-chat-turn.interface';
+import type { FinanceChatAskInterface } from '../src/engine/interface/finance-chat-ask.interface';
+import type { FinanceChatProfileInterface } from '../src/engine/interface/finance-chat-profile.interface';
+import type { FinanceChatTurnInterface } from '../src/engine/interface/finance-chat-turn.interface';
 
 const historySentToModel = (input: FinanceChatAskInterface, profile: FinanceChatProfileInterface = QWEN_1_7B_FINANCE_CHAT_PROFILE) =>
     Effect.gen(function* () {

@@ -4,11 +4,11 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
 
-import { QWEN_1_7B_FINANCE_CHAT_PROFILE } from '../src/finance-chat/constant/finance-chat-profile.constant';
-import { FinanceChatEventEnum } from '../src/finance-chat/enum/finance-chat-event.enum';
-import { FinanceChatModel } from '../src/finance-chat/service/finance-chat-model.service';
-import { FinanceChatService } from '../src/finance-chat/service/finance-chat.service';
-import { FinanceToolset } from '../src/finance-chat/service/finance-toolset.service';
+import { QWEN_1_7B_FINANCE_CHAT_PROFILE } from '../src/engine/constant/finance-chat-profile.constant';
+import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
+import { FinanceChatModel } from '../src/engine/service/finance-chat-model.service';
+import { FinanceChatService } from '../src/engine/service/finance-chat.service';
+import { FinanceToolset } from '../src/engine/service/finance-toolset.service';
 import { FinanceToolArgumentsError } from '../src/index';
 
 import { answerDone, ASK_INPUT, makeTurn } from './harness/finance-chat-harness';

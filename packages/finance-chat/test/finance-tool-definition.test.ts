@@ -2,7 +2,7 @@ import { Db, DbError } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FinanceChatToolEnum } from '../src/finance-chat/enum/finance-chat-tool.enum';
+import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 
 import {
     EXTRA_PROPERTY_SPENDING_INPUT,

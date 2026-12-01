@@ -4,12 +4,12 @@ import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as Stream from 'effect/Stream';
 
-import { ChatModelUnavailableReasonEnum } from '../src/finance-chat/enum/chat-model-unavailable-reason.enum';
-import { FinanceChatEventEnum } from '../src/finance-chat/enum/finance-chat-event.enum';
-import { ChatContextExceededError } from '../src/finance-chat/error/chat-context-exceeded.error';
-import { ChatGuardrailError } from '../src/finance-chat/error/chat-guardrail.error';
-import { ChatModelUnavailableError } from '../src/finance-chat/error/chat-model-unavailable.error';
-import { UnsupportedLanguageError } from '../src/finance-chat/error/unsupported-language.error';
+import { ChatModelUnavailableReasonEnum } from '../src/engine/enum/chat-model-unavailable-reason.enum';
+import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
+import { ChatContextExceededError } from '../src/engine/error/chat-context-exceeded.error';
+import { ChatGuardrailError } from '../src/engine/error/chat-guardrail.error';
+import { ChatModelUnavailableError } from '../src/engine/error/chat-model-unavailable.error';
+import { UnsupportedLanguageError } from '../src/engine/error/unsupported-language.error';
 
 import {
     advance,
