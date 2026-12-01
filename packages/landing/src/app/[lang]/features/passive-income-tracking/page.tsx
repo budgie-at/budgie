@@ -170,9 +170,8 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                     </p>
                     <p>
                         <Trans>
-                            Figures are calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced
-                            directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own
-                            iCloud.
+                            Figures are calculated on your phone. Connected banks and exchanges sync straight to it, prices are fetched to
+                            value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -229,9 +228,8 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                     question={<Trans>Does my data leave my phone?</Trans>}
                     answer={
                         <Trans>
-                            Passive income is calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced
-                            directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own
-                            iCloud.
+                            Passive income is calculated on your phone. Connected banks and exchanges sync straight to it, prices are
+                            fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud.
                         </Trans>
                     }
                 />

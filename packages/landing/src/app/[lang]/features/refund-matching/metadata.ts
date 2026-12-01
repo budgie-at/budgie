@@ -11,9 +11,9 @@ export const FEATURE_METADATA = {
     tier: FeatureTierEnum.POWER,
     pillar: PillarEnum.BANK,
     name: msg`Automatic Refund Matching`,
-    tagline: msg`Budgie pairs each merchant refund with the purchase it reverses, so refunds stop counting as income and spending stays net.`,
+    tagline: msg`A refund can find the purchase it reverses, so matched refunds stop counting as income and spending stays net.`,
     metaTitle: msg`Automatic Refund Matching — Budgie`,
-    metaDescription: msg`Budgie pairs bank refunds with the original expense automatically, supports partial refunds and fee refunds, and nets them out of spending and budgets.`,
+    metaDescription: msg`Budgie pairs bank refunds with the original expense when the match is clear, supports partial refunds and fee refunds, and nets matched refunds out of spending and budgets.`,
     seoKeywords: [
         'automatic refund matching',
         'refund tracking',

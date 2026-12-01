@@ -144,7 +144,7 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                     <p>
                         <Trans>
                             Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical
-                            charges are balanced against identical refunds. Last, each remaining refund goes to the best-fitting earlier
+                            charges are balanced against identical refunds. Last, a remaining refund can go to the best-fitting earlier
                             purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than
                             it cost, and it must be dated on or before the refund.
                         </Trans>

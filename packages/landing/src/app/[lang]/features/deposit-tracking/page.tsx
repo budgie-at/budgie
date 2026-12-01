@@ -145,8 +145,8 @@ export default async function DepositTrackingFeaturePage(props: PageLangParam) {
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
                         <Trans>
-                            Close from a sheet with the amount received, prefilled with the interest the deposit has earned so far, and any
-                            difference is recorded as interest or a shortfall
+                            Close from a sheet with the amount received, usually prefilled with the principal plus expected interest, and
+                            any difference is recorded as interest or a shortfall
                         </Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>

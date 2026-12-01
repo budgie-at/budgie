@@ -2135,8 +2135,12 @@ msgid "A receipt attaches to the bank purchase it belongs to instead of adding a
 msgstr "Un recibo se asocia a la compra bancaria a la que pertenece en lugar de añadir un segundo gasto"
 
 #: src/app/[lang]/bank-sync/page.tsx
-msgid "A refund finds the purchase it belongs to, so spending and budgets count it net."
-msgstr "Un reembolso encuentra la compra a la que pertenece, así que los gastos y presupuestos lo cuentan en neto."
+msgid "A refund can find the purchase it belongs to, so spending and budgets count matched refunds net."
+msgstr "Un reembolso puede encontrar la compra a la que pertenece, de modo que los gastos y los presupuestos cuentan los reembolsos emparejados en neto."
+
+#: src/app/[lang]/features/refund-matching/metadata.ts
+msgid "A refund can find the purchase it reverses, so matched refunds stop counting as income and spending stays net."
+msgstr "Un reembolso puede encontrar la compra que revierte, de modo que los reembolsos emparejados dejan de contarse como ingresos y el gasto se mantiene neto."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "A refund is a reversal, not earnings. Here is what changes when Budgie pairs it."
@@ -4761,8 +4765,8 @@ msgid "Budgie finds uncategorized transactions under your active filters. Tap th
 msgstr "Budgie encuentra transacciones sin categoría en tus filtros activos. Toca la píldora de categorías faltantes para corregir huecos rápido y sin conexión."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It groups charges by payee, so a bill that can follow a payee across a changed title or IBAN, uneven dates and price changes still counts as the same series. A late payment is treated as an outlier and does not end the stream."
-msgstr "Budgie ajusta cada ritmo a tus cargos y comprueba cuántos ciclos cubre y qué tan regulares son los días. Agrupa los cargos por beneficiario, de modo que un recibo pueda seguir a un beneficiario aunque cambie el título o el IBAN, las fechas sean irregulares o varíe el precio, y siga contando como la misma serie. Un pago tardío se trata como un valor atípico y no corta la serie."
+msgid "Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It groups charges by payee, so a bill can still count as the same series when its title or IBAN changes, the dates drift or the price changes. A single late payment does not have to end a series."
+msgstr "Budgie ajusta cada ritmo a tus cargos y comprueba cuántos ciclos están cubiertos y lo regulares que son los días. Agrupa los cargos por beneficiario, así que un recibo puede seguir contando como la misma serie cuando cambia su título o su IBAN, las fechas se desplazan o el precio cambia. Un solo pago tardío no tiene por qué cortar una serie."
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "Budgie focuses specifically on mobile-first, offline-first expense tracking. Our priorities are:"
@@ -4773,8 +4777,8 @@ msgid "Budgie follows a transparent decision-making process:"
 msgstr "Budgie sigue un proceso de toma de decisiones transparente:"
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "Budgie follows the payee, not just the exact amount. A price step, a few days of date drift, or a new IBAN or title on the charge keeps the same series instead of starting a new one."
-msgstr "Budgie sigue al beneficiario, no solo el importe exacto. Un cambio de precio, unos días de desfase en la fecha o un IBAN o título nuevo en el cargo mantienen la misma serie en lugar de crear otra."
+msgid "Budgie follows the payee, not just the exact amount. A price step, a few days of date drift, or a new IBAN or title on the charge can usually stay in the same series instead of starting a new one."
+msgstr "Budgie sigue al beneficiario, no solo el importe exacto. Un cambio de precio, unos días de desvío en la fecha, o un IBAN o título nuevo en el cargo normalmente pueden seguir en la misma serie en lugar de empezar una nueva."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Budgie gathers every uncategorized transaction into one inbox, groups it by merchant and suggests a category from your own past choices. One tap categorizes the whole group, and a second inbox does the same for tags."
@@ -5019,8 +5023,8 @@ msgid "Budgie logo"
 msgstr "Logo de Budgie"
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, each remaining refund goes to the best-fitting earlier purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the refund."
-msgstr "Budgie busca el gasto que revierte cada reembolso. Primero gana una única coincidencia de importe exacto. Después, los cargos idénticos se equilibran con reembolsos idénticos. Por último, cada reembolso restante va a la compra anterior que mejor encaje y aún pueda absorberlo, juzgada por ajuste y confianza antes que por fecha. Una compra nunca recupera más de lo que costó, y debe tener fecha igual o anterior al reembolso."
+msgid "Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, a remaining refund can go to the best-fitting earlier purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the refund."
+msgstr "Budgie busca el gasto que revierte cada reembolso. Primero gana una única coincidencia exacta de importe. Después, los cargos idénticos se equilibran con reembolsos idénticos. Por último, un reembolso restante puede asignarse a la compra anterior que mejor encaje y que aún pueda absorberlo, valorada por encaje y confianza antes que por fecha. Una compra nunca recupera más de lo que costó, y debe tener fecha igual o anterior al reembolso."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Budgie looks up listings and daily prices from a market data provider. It stores the prices on your phone and uses them to value your positions."
@@ -5080,8 +5084,8 @@ msgid "Budgie Monobank screen listing two cards and a jar, each with its balance
 msgstr "Pantalla de Monobank en Budgie con dos tarjetas y una hucha, cada una con su saldo y un interruptor de sincronización"
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
-msgid "Budgie never receives your trades. The market data provider only gets the search text you type and the tickers it prices. Your positions, trades and balances are not sent. If you turn on iCloud sync, a copy is kept in your own iCloud."
-msgstr "Budgie nunca recibe tus operaciones. El proveedor de datos de mercado solo recibe el texto de búsqueda que escribes y los tickers cuyo precio calcula. Tus posiciones, operaciones y saldos no se envían. Si activas la sincronización con iCloud, se guarda una copia en tu propio iCloud."
+msgid "Budgie never receives your trades. The market data provider gets the search text you type and price requests for the tickers you hold. Your positions, trades and balances are not sent to it. If you turn on iCloud sync, a copy is kept in your own iCloud."
+msgstr "Budgie nunca recibe tus operaciones. El proveedor de datos de mercado recibe el texto de búsqueda que escribes y las solicitudes de precio de los tickers que tienes. Tus posiciones, operaciones y saldos no se le envían. Si activas la sincronización con iCloud, se guarda una copia en tu propio iCloud."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Budgie never receives your trades. Your positions and balances are not sent to the market data provider."
@@ -5176,12 +5180,8 @@ msgid "Budgie only pairs a refund with a purchase that can cover it. A refund it
 msgstr "Budgie solo empareja un reembolso con una compra que pueda cubrirlo. Un reembolso que no puede ubicar sigue siendo un ingreso mientras no esté emparejado. Una sincronización o importación posterior aún puede emparejarlo, o puedes vincularlo tú."
 
 #: src/app/[lang]/features/refund-matching/metadata.ts
-msgid "Budgie pairs bank refunds with the original expense automatically, supports partial refunds and fee refunds, and nets them out of spending and budgets."
-msgstr "Budgie empareja los reembolsos bancarios con el gasto original automáticamente, admite reembolsos parciales y de comisiones, y los descuenta de los gastos y presupuestos."
-
-#: src/app/[lang]/features/refund-matching/metadata.ts
-msgid "Budgie pairs each merchant refund with the purchase it reverses, so refunds stop counting as income and spending stays net."
-msgstr "Budgie empareja cada reembolso de un comercio con la compra que revierte, así que los reembolsos dejan de contar como ingresos y tus gastos se mantienen netos."
+msgid "Budgie pairs bank refunds with the original expense when the match is clear, supports partial refunds and fee refunds, and nets matched refunds out of spending and budgets."
+msgstr "Budgie empareja los reembolsos bancarios con el gasto original cuando la coincidencia es clara, admite reembolsos parciales y de comisiones, y descuenta los reembolsos emparejados de los gastos y presupuestos."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "Budgie pairs refunds on its own. When it needs your help, the same picker is one long-press away."
@@ -5272,8 +5272,8 @@ msgid "Budgie Rules screen: four rules, each with its conditions above the categ
 msgstr "Pantalla de Reglas de Budgie: cuatro reglas, cada una con sus condiciones sobre la categoría y la etiqueta que asigna, y un interruptor"
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "Budgie runs on Android, and the Android preview build can be installed from the <0>beta page</0>. Android has receipt scanning with the camera, Photos or Files, read on the device, and face and fingerprint unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are iPhone-only. See <1>receipt scanning</1>."
-msgstr "Budgie funciona en Android, y la versión preliminar para Android se puede instalar desde la <0>página beta</0>. Android incluye escaneo de recibos con la cámara, Fotos o Archivos, leído en el dispositivo, y desbloqueo facial y por huella con sus nombres de Android. iCloud, Siri, los widgets de la pantalla de inicio y compartir un recibo con Budgie son solo para iPhone. Consulta <1>escaneo de recibos</1>."
+msgid "Budgie runs on Android, and the Android preview build can be installed from the <0>beta page</0>. Android has receipt scanning with the camera, Photos or Files, read on the device, and face and fingerprint unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are only on iPhone and iPad. See <1>receipt scanning</1>."
+msgstr "Budgie funciona en Android, y la versión preliminar para Android se puede instalar desde la <0>página de la beta</0>. Android incluye escaneo de recibos con la cámara, Fotos o Archivos, leído en el dispositivo, y desbloqueo facial y por huella con sus nombres de Android. iCloud, Siri, los widgets de la pantalla de inicio y compartir un recibo con Budgie solo están en iPhone y iPad. Consulta el <1>escaneo de recibos</1>."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "Budgie Runway monthly history with a one-off month highlighted above the spending drivers by category"
@@ -6766,8 +6766,8 @@ msgid "Close Deposit transfers what is left to the account you pick, then archiv
 msgstr "Cerrar depósito transfiere lo que queda a la cuenta que elijas y después lo archiva."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
-msgid "Close from a sheet with the amount received, prefilled with the interest the deposit has earned so far, and any difference is recorded as interest or a shortfall"
-msgstr "Cierra desde una hoja con el importe recibido, rellenado con los intereses que el depósito ha generado hasta ahora, y cualquier diferencia se registra como intereses o como déficit"
+msgid "Close from a sheet with the amount received, usually prefilled with the principal plus expected interest, and any difference is recorded as interest or a shortfall"
+msgstr "Cierra desde una hoja con el importe recibido, normalmente rellenado con el principal más los intereses previstos, y cualquier diferencia se registra como intereses o como déficit"
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "Close it and the money moves"
@@ -9519,8 +9519,8 @@ msgid "Figma’s real-time collaboration is powered by CRDTs under the hood. Mul
 msgstr "La colaboración en tiempo real de Figma funciona con CRDTs bajo el capó. Múltiples diseñadores pueden trabajar en el mismo archivo simultáneamente porque el modelo de datos de Figma está diseñado para la modificación concurrente. Los cambios se fusionan automáticamente sin conflictos."
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Figures are calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
-msgstr "Las cifras se calculan en tu teléfono y Budgie no usa ningún servidor. Los bancos y exchanges conectados se sincronizan directamente, los precios se obtienen para valorar recompensas y fondos, y la sincronización opcional con iCloud guarda una copia en tu propio iCloud."
+msgid "Figures are calculated on your phone. Connected banks and exchanges sync straight to it, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
+msgstr "Las cifras se calculan en tu teléfono. Los bancos y exchanges conectados se sincronizan directamente con él, los precios se obtienen para valorar recompensas y fondos, y la sincronización opcional con iCloud guarda una copia en tu propio iCloud."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "figures on the deposit screen"
@@ -9738,8 +9738,8 @@ msgid "Flat, reusable tags"
 msgstr "Etiquetas simples y reutilizables"
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes price stays one series"
-msgstr "Sigue a un beneficiario a través de cambios de IBAN y título, unos días de desfase en la fecha y cambios de precio, así que un recibo que cambia de precio sigue siendo una sola serie"
+msgid "Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes price can stay one series"
+msgstr "Sigue a un beneficiario a pesar de cambios de IBAN y de título, unos días de desvío en la fecha y cambios de precio, de modo que un recibo que cambia de precio puede seguir siendo una sola serie"
 
 #: src/app/[lang]/features/dark-mode/page.tsx
 msgid "Follows your system theme"
@@ -10898,8 +10898,8 @@ msgid "If any provision of these Terms is found to be unenforceable or invalid, 
 msgstr "Si alguna disposición de estos Términos se considera inejecutable o inválida, dicha disposición se limitará o eliminará en la medida mínima necesaria para que el resto de los Términos permanezca en pleno vigor y efecto."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected a payment yourself, Budgie leaves it alone. An untitled or varied payment can join a payee's only series when the amount and timing fit."
-msgstr "Si el historial posterior deja de respaldar una sugerencia que hizo Budgie, la sugerencia se elimina. Si añadiste o corregiste un pago tú mismo, Budgie lo deja como está. Un pago sin título o con título variable puede unirse a la única serie de un beneficiario cuando el importe y el momento encajan."
+msgid "If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected a payment yourself, Budgie leaves it alone. A payment without a title, or with a different amount, can join a payee's only series when the amount and timing still fit."
+msgstr "Si el historial posterior deja de respaldar una sugerencia de Budgie, la sugerencia se elimina. Si añadiste o corregiste un pago tú mismo, Budgie no lo toca. Un pago sin título, o con un importe distinto, puede unirse a la única serie de un beneficiario cuando el importe y el momento aún encajan."
 
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "If Monobank keeps rejecting the token, Budgie retries a few times, then marks the account Sync Failed and turns its sync off. Get a fresh token from Monobank, open the account’s settings, tap Change next to API Token, paste the new one and save. Then switch Sync back on."
@@ -13233,8 +13233,8 @@ msgid "New Account groups options by how they get data, and lists European banks
 msgstr "Nueva cuenta agrupa las opciones según cómo obtienen los datos, y lista los bancos europeos antes de configurar nada"
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and sells with an optional fee, and each position shows its value and return in your base currency, with returns matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker, wallet and exchange, with the section return under its total. See <0>stock and ETF tracking</0>."
-msgstr "Nueva cuenta tiene un tipo Bróker. Añade una posición buscando un ticker, ISIN o nombre de empresa, registra compras y ventas con una comisión opcional, y cada posición muestra su valor y rendimiento en tu moneda base, con rendimientos calculados con las acciones más antiguas primero. En Inicio, Inversiones y Cripto muestran una fila por activo en todos los brókers, carteras y exchanges, con el rendimiento de la sección bajo su total. Consulta <0>el seguimiento de acciones y ETF</0>."
+msgid "New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and sells with an optional fee, and each position shows its value and return in your base currency, with returns matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker, wallet and exchange, with the section return beside its total. See <0>stock and ETF tracking</0>."
+msgstr "Nueva cuenta tiene un tipo Bróker. Añade una posición buscando un ticker, ISIN o nombre de empresa, registra compras y ventas con comisión opcional, y cada posición muestra su valor y rentabilidad en tu moneda base, con rentabilidades calculadas empezando por las acciones más antiguas. En Inicio, Inversiones y Cripto muestran una fila por activo en todos los brókeres, carteras y exchanges, con la rentabilidad de la sección junto a su total. Consulta el <0>seguimiento de acciones y ETF</0>."
 
 #: src/app/[lang]/ai-features/page.tsx
 msgid "New installs start with the On-device AI card off; if you were already using AI, it stays on. Either way the switch controls it, and each model downloads only when you first use the feature that needs it — about 2.5 GB in total if you use every feature including voice entry."
@@ -15438,8 +15438,8 @@ msgid "Passive income"
 msgstr "Ingresos pasivos"
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Passive income is calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
-msgstr "Los ingresos pasivos se calculan en tu teléfono y Budgie no usa ningún servidor. Los bancos y exchanges conectados se sincronizan directamente, los precios se obtienen para valorar recompensas y fondos, y la sincronización opcional con iCloud guarda una copia en tu propio iCloud."
+msgid "Passive income is calculated on your phone. Connected banks and exchanges sync straight to it, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
+msgstr "Los ingresos pasivos se calculan en tu teléfono. Los bancos y exchanges conectados se sincronizan directamente con él, los precios se obtienen para valorar recompensas y fondos, y la sincronización opcional con iCloud guarda una copia en tu propio iCloud."
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "Passive income is its own screen, and the Categories tab in Analytics shows a Passive income card. The top of the screen shows what you earned in the chosen range and how it compares with the same stretch just before."

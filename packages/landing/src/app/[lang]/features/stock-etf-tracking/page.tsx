@@ -185,9 +185,9 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                     question={<Trans>Is my portfolio uploaded anywhere?</Trans>}
                     answer={
                         <Trans>
-                            Budgie never receives your trades. The market data provider only gets the search text you type and the tickers
-                            it prices. Your positions, trades and balances are not sent. If you turn on iCloud sync, a copy is kept in your
-                            own iCloud.
+                            Budgie never receives your trades. The market data provider gets the search text you type and price requests for
+                            the tickers you hold. Your positions, trades and balances are not sent to it. If you turn on iCloud sync, a copy
+                            is kept in your own iCloud.
                         </Trans>
                     }
                 />

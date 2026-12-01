@@ -164,7 +164,7 @@ export default async function RecurringPaymentsCalendarFeaturePage(props: PageLa
                     <FeatureBenefits.Item>
                         <Trans>
                             Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes
-                            price stays one series
+                            price can stay one series
                         </Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
@@ -205,16 +205,15 @@ export default async function RecurringPaymentsCalendarFeaturePage(props: PageLa
                     <p>
                         <Trans>
                             Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It
-                            groups charges by payee, so a bill that can follow a payee across a changed title or IBAN, uneven dates and
-                            price changes still counts as the same series. A late payment is treated as an outlier and does not end the
-                            stream.
+                            groups charges by payee, so a bill can still count as the same series when its title or IBAN changes, the dates
+                            drift or the price changes. A single late payment does not have to end a series.
                         </Trans>
                     </p>
                     <p>
                         <Trans>
                             If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected
-                            a payment yourself, Budgie leaves it alone. An untitled or varied payment can join a payee&apos;s only series
-                            when the amount and timing fit.
+                            a payment yourself, Budgie leaves it alone. A payment without a title, or with a different amount, can join a
+                            payee&apos;s only series when the amount and timing still fit.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -236,7 +235,7 @@ export default async function RecurringPaymentsCalendarFeaturePage(props: PageLa
                     answer={
                         <Trans>
                             Budgie follows the payee, not just the exact amount. A price step, a few days of date drift, or a new IBAN or
-                            title on the charge keeps the same series instead of starting a new one.
+                            title on the charge can usually stay in the same series instead of starting a new one.
                         </Trans>
                     }
                 />

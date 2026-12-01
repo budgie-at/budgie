@@ -103,8 +103,8 @@ export default async function ChangelogPage(props: PageLangParam) {
                                 beta page
                             </Link>
                             . Android has receipt scanning with the camera, Photos or Files, read on the device, and face and fingerprint
-                            unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are
-                            iPhone-only. See{' '}
+                            unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are only
+                            on iPhone and iPad. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/receipt-scanning`}>
                                 receipt scanning
                             </Link>
@@ -119,7 +119,7 @@ export default async function ChangelogPage(props: PageLangParam) {
                             New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and
                             sells with an optional fee, and each position shows its value and return in your base currency, with returns
                             matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker,
-                            wallet and exchange, with the section return under its total. See{' '}
+                            wallet and exchange, with the section return beside its total. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
                                 stock and ETF tracking
                             </Link>

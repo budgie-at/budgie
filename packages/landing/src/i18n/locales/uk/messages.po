@@ -2135,8 +2135,12 @@ msgid "A receipt attaches to the bank purchase it belongs to instead of adding a
 msgstr "Чек прикріплюється до банківської покупки, якій він належить, замість того щоб додавати другу витрату"
 
 #: src/app/[lang]/bank-sync/page.tsx
-msgid "A refund finds the purchase it belongs to, so spending and budgets count it net."
-msgstr "Повернення знаходить свою покупку, тож витрати й бюджети враховують чисту суму."
+msgid "A refund can find the purchase it belongs to, so spending and budgets count matched refunds net."
+msgstr "Повернення коштів може знайти покупку, до якої воно належить, тож витрати й бюджети враховують зіставлені повернення в нетто."
+
+#: src/app/[lang]/features/refund-matching/metadata.ts
+msgid "A refund can find the purchase it reverses, so matched refunds stop counting as income and spending stays net."
+msgstr "Повернення коштів може знайти покупку, яку воно скасовує, тож зіставлені повернення більше не рахуються доходом, а витрати лишаються нетто."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "A refund is a reversal, not earnings. Here is what changes when Budgie pairs it."
@@ -4761,8 +4765,8 @@ msgid "Budgie finds uncategorized transactions under your active filters. Tap th
 msgstr "Budgie знаходить транзакції без категорій у ваших активних фільтрах. Торкніться плашки відсутніх категорій, щоб швидко прибрати прогалини офлайн."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It groups charges by payee, so a bill that can follow a payee across a changed title or IBAN, uneven dates and price changes still counts as the same series. A late payment is treated as an outlier and does not end the stream."
-msgstr "Budgie підбирає кожен ритм до ваших списань і перевіряє, скільки циклів охоплено та наскільки регулярні дні. Він групує списання за одержувачем, тож рахунок може йти за одержувачем попри змінену назву чи IBAN, нерівні дати та зміни ціни й однаково вважатися тією самою серією. Запізнілий платіж вважається винятком і не обриває потік."
+msgid "Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It groups charges by payee, so a bill can still count as the same series when its title or IBAN changes, the dates drift or the price changes. A single late payment does not have to end a series."
+msgstr "Budgie підбирає кожен ритм до ваших списань і перевіряє, скільки циклів покрито та наскільки регулярні дати. Він групує списання за отримувачем, тож рахунок і далі може лишатися тією самою серією, коли змінюється назва чи IBAN, дати зміщуються або змінюється ціна. Один запізнілий платіж не обов’язково обриває серію."
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "Budgie focuses specifically on mobile-first, offline-first expense tracking. Our priorities are:"
@@ -4773,8 +4777,8 @@ msgid "Budgie follows a transparent decision-making process:"
 msgstr "Budgie дотримується прозорого процесу прийняття рішень:"
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "Budgie follows the payee, not just the exact amount. A price step, a few days of date drift, or a new IBAN or title on the charge keeps the same series instead of starting a new one."
-msgstr "Budgie орієнтується на отримувача, а не лише на точну суму. Зміна ціни, зсув дати на кілька днів чи новий IBAN або назва списання зберігають ту саму серію замість початку нової."
+msgid "Budgie follows the payee, not just the exact amount. A price step, a few days of date drift, or a new IBAN or title on the charge can usually stay in the same series instead of starting a new one."
+msgstr "Budgie стежить за отримувачем, а не лише за точною сумою. Зміна ціни, кілька днів зсуву дати або новий IBAN чи назва списання зазвичай можуть лишитися в тій самій серії, а не починати нову."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Budgie gathers every uncategorized transaction into one inbox, groups it by merchant and suggests a category from your own past choices. One tap categorizes the whole group, and a second inbox does the same for tags."
@@ -5019,8 +5023,8 @@ msgid "Budgie logo"
 msgstr "Логотип Budgie"
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, each remaining refund goes to the best-fitting earlier purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the refund."
-msgstr "Budgie шукає витрату, яку скасовує кожне повернення. Спершу перемагає один точний збіг суми. Далі однакові списання зіставляються з однаковими поверненнями. Наприкінці кожне інше повернення йде до найкращої попередньої покупки, яка ще може його прийняти, з оцінкою за відповідністю та впевненістю раніше за дату. Покупка ніколи не повертає більше, ніж коштувала, і має бути датована не пізніше повернення."
+msgid "Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, a remaining refund can go to the best-fitting earlier purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the refund."
+msgstr "Budgie шукає витрату, яку скасовує кожне повернення. Спершу перемагає єдиний точний збіг суми. Далі однакові списання зіставляються з однаковими поверненнями. Наприкінці решта повернення може потрапити до найкращої за відповідністю ранішої покупки, яка ще може його прийняти, з оцінкою за відповідністю та впевненістю перед датою. Покупка ніколи не повертає більше, ніж коштувала, і має бути датована не пізніше за повернення."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Budgie looks up listings and daily prices from a market data provider. It stores the prices on your phone and uses them to value your positions."
@@ -5080,8 +5084,8 @@ msgid "Budgie Monobank screen listing two cards and a jar, each with its balance
 msgstr "Екран monobank у Budgie: дві картки й банка, у кожної баланс і перемикач синхронізації"
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
-msgid "Budgie never receives your trades. The market data provider only gets the search text you type and the tickers it prices. Your positions, trades and balances are not sent. If you turn on iCloud sync, a copy is kept in your own iCloud."
-msgstr "Budgie ніколи не отримує ваші угоди. Постачальник ринкових даних отримує лише пошуковий текст, який ви вводите, і тикери, ціни яких він надає. Ваші позиції, угоди та баланси не надсилаються. Якщо ви вмикаєте синхронізацію iCloud, копія зберігається у вашому власному iCloud."
+msgid "Budgie never receives your trades. The market data provider gets the search text you type and price requests for the tickers you hold. Your positions, trades and balances are not sent to it. If you turn on iCloud sync, a copy is kept in your own iCloud."
+msgstr "Budgie ніколи не отримує ваші угоди. Постачальник ринкових даних отримує текст пошуку, який ви вводите, та запити цін на тикери, які ви утримуєте. Ваші позиції, угоди та баланси йому не надсилаються. Якщо ви ввімкнете синхронізацію з iCloud, копія зберігається у вашому власному iCloud."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Budgie never receives your trades. Your positions and balances are not sent to the market data provider."
@@ -5176,12 +5180,8 @@ msgid "Budgie only pairs a refund with a purchase that can cover it. A refund it
 msgstr "Budgie зіставляє повернення лише з покупкою, яка може його покрити. Повернення, яке він не може розмістити, лишається доходом, доки не зіставлене. Пізніша синхронізація чи імпорт усе ще можуть його зіставити, або ви можете зробити це самі."
 
 #: src/app/[lang]/features/refund-matching/metadata.ts
-msgid "Budgie pairs bank refunds with the original expense automatically, supports partial refunds and fee refunds, and nets them out of spending and budgets."
-msgstr "Budgie автоматично поєднує банківські повернення з початковою витратою, підтримує часткові повернення та повернення комісій і віднімає їх від витрат і бюджетів."
-
-#: src/app/[lang]/features/refund-matching/metadata.ts
-msgid "Budgie pairs each merchant refund with the purchase it reverses, so refunds stop counting as income and spending stays net."
-msgstr "Budgie поєднує кожне повернення від продавця з покупкою, яку воно скасовує, тож повернення більше не рахуються доходом, а витрати лишаються чистими."
+msgid "Budgie pairs bank refunds with the original expense when the match is clear, supports partial refunds and fee refunds, and nets matched refunds out of spending and budgets."
+msgstr "Budgie зіставляє банківські повернення з початковою витратою, коли збіг очевидний, підтримує часткові повернення та повернення комісій і віднімає зіставлені повернення від витрат і бюджетів."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "Budgie pairs refunds on its own. When it needs your help, the same picker is one long-press away."
@@ -5272,8 +5272,8 @@ msgid "Budgie Rules screen: four rules, each with its conditions above the categ
 msgstr "Екран правил Budgie: чотири правила, у кожного умови над категорією та тегом, які воно встановлює, і перемикач"
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "Budgie runs on Android, and the Android preview build can be installed from the <0>beta page</0>. Android has receipt scanning with the camera, Photos or Files, read on the device, and face and fingerprint unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are iPhone-only. See <1>receipt scanning</1>."
-msgstr "Budgie працює на Android, а попередню збірку для Android можна встановити зі <0>сторінки бета-версії</0>. На Android є сканування чеків камерою, з Фото чи Файлів, зі зчитуванням на пристрої, а також розблокування обличчям і відбитком пальця під їхніми назвами в Android. iCloud, Siri, віджети головного екрана та надсилання чека в Budgie доступні лише на iPhone. Див. <1>сканування чеків</1>."
+msgid "Budgie runs on Android, and the Android preview build can be installed from the <0>beta page</0>. Android has receipt scanning with the camera, Photos or Files, read on the device, and face and fingerprint unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are only on iPhone and iPad. See <1>receipt scanning</1>."
+msgstr "Budgie працює на Android, а тестову збірку для Android можна встановити зі <0>сторінки бета-версії</0>. На Android є сканування чеків камерою, з Фото чи Файлів, зчитування відбувається на пристрої, а також розблокування обличчям і відбитком під їхніми назвами в Android. iCloud, Siri, віджети на головному екрані та надсилання чека в Budgie доступні лише на iPhone та iPad. Дивіться <1>сканування чеків</1>."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "Budgie Runway monthly history with a one-off month highlighted above the spending drivers by category"
@@ -6766,8 +6766,8 @@ msgid "Close Deposit transfers what is left to the account you pick, then archiv
 msgstr "Закриття депозиту переказує залишок на обраний вами рахунок, а потім архівує його."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
-msgid "Close from a sheet with the amount received, prefilled with the interest the deposit has earned so far, and any difference is recorded as interest or a shortfall"
-msgstr "Закривайте через аркуш із отриманою сумою, заздалегідь заповненою відсотками, які депозит уже заробив, а будь-яка різниця записується як відсотки чи нестача"
+msgid "Close from a sheet with the amount received, usually prefilled with the principal plus expected interest, and any difference is recorded as interest or a shortfall"
+msgstr "Закривайте з аркуша з отриманою сумою, зазвичай наперед заповненою основною сумою плюс очікувані відсотки, а будь-яка різниця записується як відсотки або недобір"
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "Close it and the money moves"
@@ -9519,8 +9519,8 @@ msgid "Figma’s real-time collaboration is powered by CRDTs under the hood. Mul
 msgstr "Співпраця в реальному часі у Figma працює на CRDT під капотом. Кілька дизайнерів можуть працювати над одним файлом одночасно, тому що модель даних Figma розроблена для одночасної модифікації. Зміни об'єднуються автоматично без конфліктів."
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Figures are calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
-msgstr "Показники обчислюються на вашому телефоні, а Budgie не використовує сервер. Підключені банки та біржі синхронізуються напряму, ціни завантажуються для оцінки винагород і фондів, а необов’язкова синхронізація iCloud зберігає копію у вашому власному iCloud."
+msgid "Figures are calculated on your phone. Connected banks and exchanges sync straight to it, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
+msgstr "Показники обчислюються на вашому телефоні. Підключені банки й біржі синхронізуються просто з ним, ціни отримуються для оцінки винагород і фондів, а необов’язкова синхронізація з iCloud зберігає копію у вашому власному iCloud."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "figures on the deposit screen"
@@ -9738,8 +9738,8 @@ msgid "Flat, reusable tags"
 msgstr "Прості теги для повторного використання"
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes price stays one series"
-msgstr "Відстежує отримувача попри зміну IBAN і назви, зсув дат на кілька днів і зміни ціни, тож рахунок, що змінив ціну, лишається однією серією"
+msgid "Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes price can stay one series"
+msgstr "Стежить за отримувачем попри зміни IBAN і назви, кілька днів зсуву дати та зміни ціни, тож рахунок, що змінює ціну, може лишатися однією серією"
 
 #: src/app/[lang]/features/dark-mode/page.tsx
 msgid "Follows your system theme"
@@ -10898,8 +10898,8 @@ msgid "If any provision of these Terms is found to be unenforceable or invalid, 
 msgstr "Якщо будь-яке положення цих Умов буде визнано таким, що не підлягає примусовому виконанню або є недійсним, таке положення обмежується чи виключається в мінімально необхідному обсязі, щоб решта Умов залишалася чинною в повному обсязі."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected a payment yourself, Budgie leaves it alone. An untitled or varied payment can join a payee's only series when the amount and timing fit."
-msgstr "Якщо пізніша історія перестає підтверджувати пропозицію, яку зробив Budgie, пропозицію буде видалено. Якщо ви самі додали чи виправили платіж, Budgie його не чіпає. Платіж без назви або з різною назвою може приєднатися до єдиної серії одержувача, коли збігаються сума та час."
+msgid "If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected a payment yourself, Budgie leaves it alone. A payment without a title, or with a different amount, can join a payee's only series when the amount and timing still fit."
+msgstr "Якщо пізніша історія перестає підтверджувати пропозицію Budgie, пропозицію вилучають. Якщо ви самі додали чи виправили платіж, Budgie його не чіпає. Платіж без назви або з іншою сумою може приєднатися до єдиної серії отримувача, коли сума й час усе ще підходять."
 
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "If Monobank keeps rejecting the token, Budgie retries a few times, then marks the account Sync Failed and turns its sync off. Get a fresh token from Monobank, open the account’s settings, tap Change next to API Token, paste the new one and save. Then switch Sync back on."
@@ -13233,8 +13233,8 @@ msgid "New Account groups options by how they get data, and lists European banks
 msgstr "«Новий рахунок» групує варіанти за способом отримання даних і показує європейські банки ще до налаштування"
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and sells with an optional fee, and each position shows its value and return in your base currency, with returns matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker, wallet and exchange, with the section return under its total. See <0>stock and ETF tracking</0>."
-msgstr "У «Новому рахунку» є тип «Брокер». Додайте позицію, знайшовши тікер, ISIN або назву компанії, записуйте купівлі й продажі з необов’язковою комісією, і кожна позиція показуватиме вартість та дохідність у вашій базовій валюті, причому дохідність зіставляється зі старішими акціями першими. На головному екрані «Інвестиції» та «Криптовалюта» показують по одному рядку на актив у всіх брокерах, гаманцях і біржах, а дохідність розділу — під сумою. Див. <0>облік акцій та ETF</0>."
+msgid "New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and sells with an optional fee, and each position shows its value and return in your base currency, with returns matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker, wallet and exchange, with the section return beside its total. See <0>stock and ETF tracking</0>."
+msgstr "Новий рахунок має тип Брокер. Додайте позицію, шукаючи тикер, ISIN чи назву компанії, записуйте купівлі та продажі з необов’язковою комісією, і кожна позиція показує свою вартість і дохідність у вашій базовій валюті, причому дохідність рахується від найстаріших акцій. На Головній Інвестиції та Криптовалюта показують один рядок на актив за всіма брокерами, гаманцями й біржами, а дохідність розділу — поруч із її підсумком. Дивіться <0>відстеження акцій і ETF</0>."
 
 #: src/app/[lang]/ai-features/page.tsx
 msgid "New installs start with the On-device AI card off; if you were already using AI, it stays on. Either way the switch controls it, and each model downloads only when you first use the feature that needs it — about 2.5 GB in total if you use every feature including voice entry."
@@ -15438,8 +15438,8 @@ msgid "Passive income"
 msgstr "Пасивний дохід"
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Passive income is calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
-msgstr "Пасивний дохід обчислюється на вашому телефоні, а Budgie не використовує сервер. Підключені банки та біржі синхронізуються напряму, ціни завантажуються для оцінки винагород і фондів, а необов’язкова синхронізація iCloud зберігає копію у вашому власному iCloud."
+msgid "Passive income is calculated on your phone. Connected banks and exchanges sync straight to it, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
+msgstr "Пасивний дохід обчислюється на вашому телефоні. Підключені банки й біржі синхронізуються просто з ним, ціни отримуються для оцінки винагород і фондів, а необов’язкова синхронізація з iCloud зберігає копію у вашому власному iCloud."
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "Passive income is its own screen, and the Categories tab in Analytics shows a Passive income card. The top of the screen shows what you earned in the chosen range and how it compares with the same stretch just before."

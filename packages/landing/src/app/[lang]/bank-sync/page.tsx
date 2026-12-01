@@ -156,7 +156,9 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                     <PillarHubFeatureGrid.Item
                         href={`/${lang}/features/refund-matching`}
                         index={13}
-                        tagline={<Trans>A refund finds the purchase it belongs to, so spending and budgets count it net.</Trans>}
+                        tagline={
+                            <Trans>A refund can find the purchase it belongs to, so spending and budgets count matched refunds net.</Trans>
+                        }
                         title={<Trans>Automatic Refund Matching</Trans>}
                     />
                 </PillarHubFeatureGrid>
