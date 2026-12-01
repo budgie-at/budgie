@@ -2200,7 +2200,7 @@ msgstr "Eine einfache Anleitung zur Einrichtung von Apple Pay mit Shortcuts in B
 
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, a remaining refund can go to the best-fitting earlier purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the refund."
-msgstr "Zuerst gewinnt ein einzelner exakter Betragstreffer. Dann werden gleiche Abbuchungen mit gleichen Rückerstattungen verrechnet. Zuletzt kann eine übrige Rückerstattung zum am besten passenden früheren Kauf gehen, der sie noch aufnehmen kann, nach Passung und Sicherheit vor Datum. Ein Kauf nimmt nie mehr zurück, als er gekostet hat, und muss am Tag der Rückerstattung oder früher liegen."
+msgstr "Zuerst gewinnt ein einzelner exakter Betragstreffer. Dann werden gleiche Abbuchungen mit gleichen Rückerstattungen verrechnet. Zuletzt kann eine übrige Rückerstattung zum am besten passenden früheren Kauf gehen, der sie noch aufnehmen kann, zuerst nach Passung und Sicherheit, erst dann nach Datum. Ein Kauf nimmt nie mehr zurück, als er gekostet hat, und muss am Tag der Rückerstattung oder früher liegen."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "A single month says little about your habits. Runway only counts finished calendar months, up to the last six, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."

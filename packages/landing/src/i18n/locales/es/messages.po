@@ -2200,7 +2200,7 @@ msgstr "Una guía sencilla para configurar Apple Pay con Shortcuts en Budgie, co
 
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, a remaining refund can go to the best-fitting earlier purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the refund."
-msgstr "Primero gana una única coincidencia exacta de importe. Después, los cargos idénticos se compensan con reembolsos idénticos. Por último, un reembolso restante puede ir a la compra anterior que mejor encaje y aún pueda absorberlo, según ajuste y confianza antes que fecha. Una compra nunca recupera más de lo que costó y debe ser de la fecha del reembolso o anterior."
+msgstr "Primero gana una única coincidencia exacta de importe. Después, los cargos idénticos se compensan con reembolsos idénticos. Por último, un reembolso restante puede ir a la compra anterior que mejor encaje y aún pueda absorberlo, primero según ajuste y confianza y después según la fecha. Una compra nunca recupera más de lo que costó y debe ser de la fecha del reembolso o anterior."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "A single month says little about your habits. Runway only counts finished calendar months, up to the last six, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
