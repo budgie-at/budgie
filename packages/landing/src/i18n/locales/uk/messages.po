@@ -2151,8 +2151,8 @@ msgid "A refund now finds its purchase by an exact amount first, then by the bes
 msgstr "Тепер повернення спершу знаходить свою покупку за точною сумою, потім за найкращою попередньою покупкою, що ще може його вмістити. Повернення, яке ви роз’єднали, ніколи не зіставляється автоматично знову. Див. <0>зіставлення повернень</0>."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "A refund you unpair is never paired again automatically"
-msgstr "Повернення, яке ви роз’єднали, більше не поєднується автоматично"
+msgid "A refund that fits a purchase pairs with it as it syncs or imports, so spending shows what you really paid"
+msgstr "Повернення, що відповідає покупці, поєднується з нею під час синхронізації чи імпорту, тож витрати показують, скільки ви насправді заплатили"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "A refunded purchase closes its plan at what you already paid"
@@ -8687,8 +8687,8 @@ msgid "Enter the balance your bank shows and Budgie works out the difference."
 msgstr "Введіть баланс, який показує банк, і Budgie сам порахує різницю."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
-msgid "Enter the shares, the price and an optional fee. To sell, open the position and choose Sell from its actions menu. Budgie stops a sell for more shares than you held on that date, and you can edit a past trade to enter the total your broker charged."
-msgstr "Введіть кількість акцій, ціну та необов’язкову комісію. Щоб продати, відкрийте позицію й виберіть Продати в меню дій. Budgie не дозволяє продати більше акцій, ніж ви мали на цю дату, а минулу угоду можна відредагувати, щоб вказати загальну суму, яку списав брокер."
+msgid "Enter the shares, the price and an optional fee. To sell, open the position and choose Sell from its actions menu."
+msgstr "Введіть кількість акцій, ціну та необов’язкову комісію. Щоб продати, відкрийте позицію й виберіть Продати в меню дій."
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "Enter the total your bank shows. The fee field shows how much of that total is the fee, and the parts are worked out from the total."
@@ -15295,6 +15295,10 @@ msgstr "Погашений борг має чіткий стан «готово�
 msgid "Pair a refund manually"
 msgstr "Поєднайте повернення вручну"
 
+#: src/app/[lang]/features/refund-matching/page.tsx
+msgid "Pairs as it syncs"
+msgstr "Поєднується під час синхронізації"
+
 #: src/app/[lang]/features/transfer-pair-detection/page.tsx
 msgid "Pairs match if the implied FX rate falls within a plausible tolerance band. Both halves still need to land within the same twelve-hour window as same-currency pairs. The original amounts in both currencies are preserved."
 msgstr "Пари збігаються, якщо неявний курс обміну потрапляє в розумні межі допуску. Обидві половини мають припадати на те саме дванадцятигодинне вікно, що й пари в одній валюті. Початкові суми в обох валютах зберігаються."
@@ -17449,10 +17453,6 @@ msgstr "Загальна сума ще до підтвердження"
 msgid "See what bills when"
 msgstr "Бачте, що й коли списується"
 
-#: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "See what each holding paid you, per period and in total."
-msgstr "Дивіться, скільки приніс кожен актив, за період і загалом."
-
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "See what has no tag"
 msgstr "Бачте, що лишилось без тегу"
@@ -18298,6 +18298,10 @@ msgstr "Стейкінг і Earn, Відсотки, Дивіденди, Розп
 msgid "Staking and Earn rewards from Binance, Inzhur dividends and dividend tax, and bank interest are tagged as passive income automatically. A Passive income screen shows what each holding earned over time, crypto rewards and deposit interest stay out of budget income, and passive income is left out of recurring income detection. See <0>passive income tracking</0>."
 msgstr "Винагороди Staking і Earn від Binance, дивіденди Inzhur і податок на дивіденди та банківські відсотки автоматично позначаються як пасивний дохід. Екран «Пасивний дохід» показує, що заробила кожна позиція з часом, криптовинагороди та відсотки за депозитами не входять у дохід бюджету, а пасивний дохід не враховується у визначенні регулярних доходів. Див. <0>облік пасивного доходу</0>."
 
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Staking rewards, dividends and interest from each holding, per period and in total."
+msgstr "Винагороди за стейкінг, дивіденди та відсотки від кожного активу, за період і загалом."
+
 #: src/app/[lang]/features/passive-income-tracking/metadata.ts
 msgid "Staking rewards, dividends and interest, tagged on their own, with crypto yield and deposit interest kept out of your budget income."
 msgstr "Винагороди за стейкінг, дивіденди та відсотки, позначені окремо, а криптодохід і відсотки за депозитами не входять у ваш дохід бюджету."
@@ -19062,8 +19066,8 @@ msgid "Tap it, the rule exists"
 msgstr "Торкнись — правило створене"
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Tap Link refund. To pull them apart later, choose Undo Refund on the refunded purchase."
-msgstr "Торкніться «Пов’язати повернення». Щоб роз’єднати їх пізніше, виберіть «Скасувати повернення» на поверненій покупці."
+msgid "Tap Link refund."
+msgstr "Торкніться «Пов’язати повернення»."
 
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "tap on a pill sets the category"
@@ -22214,10 +22218,6 @@ msgstr "Що залишається приватним"
 msgid "What the screen offers next depends on the bank. A Monobank connection can pull the bank's account list and add whatever you left out the first time. Statement-based banks — PrivatBank and Erste — offer a file import action instead. Monobank, PrivatBank and Erste connections can all open a new deposit account that starts out attached to the same bank."
 msgstr "Що екран пропонує далі, залежить від банку. Підключення Monobank може завантажити список рахунків банку й додати все, що ви пропустили першого разу. Банки на основі виписок — PrivatBank та Erste — натомість пропонують дію імпорту файлу. Підключення Monobank, PrivatBank і Erste можуть відкрити новий депозитний рахунок, який одразу прив'язаний до того самого банку."
 
-#: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "What the screen shows"
-msgstr "Що показує екран"
-
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "What the switch does"
 msgstr "Що робить перемикач"
@@ -24378,6 +24378,10 @@ msgstr "Ваш власний токен звертається до API бан�
 msgid "Your partner sees every account"
 msgstr "Партнер бачить кожен рахунок"
 
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Your payouts at a glance"
+msgstr "Ваші виплати з першого погляду"
+
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Your pick"
 msgstr "Ваш вибір"
@@ -24461,10 +24465,6 @@ msgstr "Ваші транзакції проходять через сервер
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Your transactions, one file"
 msgstr "Ваші транзакції — в одному файлі"
-
-#: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Your undo sticks"
-msgstr "Ваше скасування діє остаточно"
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "Your use or misuse of the Service"

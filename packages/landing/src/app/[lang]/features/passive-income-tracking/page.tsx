@@ -31,12 +31,12 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>What your holdings paid you</Trans>}
-                tagline={<Trans>See what each holding paid you, per period and in total.</Trans>}
+                tagline={<Trans>Staking rewards, dividends and interest from each holding, per period and in total.</Trans>}
             >
                 <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="passive-income-tracking-1" slug="passive-income-tracking" />
             </FeaturePageHero>
 
-            <FeatureSpecTiles heading={<Trans>What the screen shows</Trans>}>
+            <FeatureSpecTiles heading={<Trans>Your payouts at a glance</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>what each one paid</Trans>} value={<Trans>Per holding</Trans>}>
                     <Trans>Each holding lists what it earned, its annual yield and how many payouts it made.</Trans>
                 </FeatureSpecTiles.Tile>
@@ -98,20 +98,20 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
 
             <FeatureFaq locale={lang}>
                 <FeatureFaq.Item
-                    question={<Trans>Does passive income count as budget income?</Trans>}
-                    answer={
-                        <Trans>
-                            Crypto yield and interest credited to deposit accounts are left out of budget income. Dividends and interest
-                            paid into a current account do count as budget income. Passive income is left out of recurring income detection.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
                     question={<Trans>Are stock and ETF dividends tagged automatically?</Trans>}
                     answer={
                         <Trans>
                             No. Brokerage accounts are entered by hand, so Budgie does not tag their dividends for you. You can set the
                             passive income kind on a transaction from its details.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Does passive income count as budget income?</Trans>}
+                    answer={
+                        <Trans>
+                            Crypto yield and interest credited to deposit accounts are left out of budget income. Dividends and interest
+                            paid into a current account do count as budget income. Passive income is left out of recurring income detection.
                         </Trans>
                     }
                 />

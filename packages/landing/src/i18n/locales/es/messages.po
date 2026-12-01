@@ -2151,8 +2151,8 @@ msgid "A refund now finds its purchase by an exact amount first, then by the bes
 msgstr "Un reembolso ahora encuentra su compra primero por importe exacto y después por la compra anterior que mejor encaje y aún pueda absorberlo. Un reembolso que desvinculas nunca vuelve a emparejarse solo. Consulta <0>emparejamiento de reembolsos</0>."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "A refund you unpair is never paired again automatically"
-msgstr "Un reembolso que desemparejas no vuelve a emparejarse automáticamente"
+msgid "A refund that fits a purchase pairs with it as it syncs or imports, so spending shows what you really paid"
+msgstr "Un reembolso que encaja con una compra se vincula a ella al sincronizar o importar, para que tus gastos muestren lo que pagaste de verdad"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "A refunded purchase closes its plan at what you already paid"
@@ -8687,8 +8687,8 @@ msgid "Enter the balance your bank shows and Budgie works out the difference."
 msgstr "Introduce el saldo que muestra tu banco y Budgie calcula la diferencia."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
-msgid "Enter the shares, the price and an optional fee. To sell, open the position and choose Sell from its actions menu. Budgie stops a sell for more shares than you held on that date, and you can edit a past trade to enter the total your broker charged."
-msgstr "Introduce las acciones, el precio y una comisión opcional. Para vender, abre la posición y elige Vender en su menú de acciones. Budgie impide vender más acciones de las que tenías en esa fecha, y puedes editar una operación pasada para introducir el total que cobró tu bróker."
+msgid "Enter the shares, the price and an optional fee. To sell, open the position and choose Sell from its actions menu."
+msgstr "Introduce las acciones, el precio y una comisión opcional. Para vender, abre la posición y elige Vender en su menú de acciones."
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "Enter the total your bank shows. The fee field shows how much of that total is the fee, and the parts are worked out from the total."
@@ -15295,6 +15295,10 @@ msgstr "Una deuda saldada muestra un estado claro de terminada y sale de la pant
 msgid "Pair a refund manually"
 msgstr "Empareja un reembolso manualmente"
 
+#: src/app/[lang]/features/refund-matching/page.tsx
+msgid "Pairs as it syncs"
+msgstr "Se empareja al sincronizar"
+
 #: src/app/[lang]/features/transfer-pair-detection/page.tsx
 msgid "Pairs match if the implied FX rate falls within a plausible tolerance band. Both halves still need to land within the same twelve-hour window as same-currency pairs. The original amounts in both currencies are preserved."
 msgstr "Los pares coinciden si el tipo de cambio implícito cae dentro de un margen de tolerancia plausible. Ambas mitades deben caer en la misma ventana de doce horas que los pares de la misma moneda. Se conservan los importes originales en ambas monedas."
@@ -17449,10 +17453,6 @@ msgstr "Vea el total antes de comprometerse"
 msgid "See what bills when"
 msgstr "Ve qué se cobra y cuándo"
 
-#: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "See what each holding paid you, per period and in total."
-msgstr "Mira lo que te ha pagado cada posición, por periodo y en total."
-
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "See what has no tag"
 msgstr "Ve lo que no tiene etiqueta"
@@ -18298,6 +18298,10 @@ msgstr "Staking y Earn, Intereses, Dividendos, Distribuciones e Impuesto retenid
 msgid "Staking and Earn rewards from Binance, Inzhur dividends and dividend tax, and bank interest are tagged as passive income automatically. A Passive income screen shows what each holding earned over time, crypto rewards and deposit interest stay out of budget income, and passive income is left out of recurring income detection. See <0>passive income tracking</0>."
 msgstr "Las recompensas de Staking y Earn de Binance, los dividendos de Inzhur y su retención de impuestos, y los intereses bancarios se etiquetan automáticamente como ingresos pasivos. Una pantalla de Ingresos pasivos muestra lo que generó cada posición con el tiempo, las recompensas cripto y los intereses de depósitos quedan fuera de los ingresos del presupuesto, y los ingresos pasivos quedan fuera de la detección de ingresos recurrentes. Consulta <0>seguimiento de ingresos pasivos</0>."
 
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Staking rewards, dividends and interest from each holding, per period and in total."
+msgstr "Recompensas de staking, dividendos e intereses de cada posición, por periodo y en total."
+
 #: src/app/[lang]/features/passive-income-tracking/metadata.ts
 msgid "Staking rewards, dividends and interest, tagged on their own, with crypto yield and deposit interest kept out of your budget income."
 msgstr "Recompensas de staking, dividendos e intereses, etiquetados por separado, con el rendimiento cripto y los intereses de depósitos fuera de tus ingresos del presupuesto."
@@ -19062,8 +19066,8 @@ msgid "Tap it, the rule exists"
 msgstr "Tócala y la regla existe"
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Tap Link refund. To pull them apart later, choose Undo Refund on the refunded purchase."
-msgstr "Toca Vincular reembolso. Para separarlos más tarde, elige Deshacer reembolso en la compra reembolsada."
+msgid "Tap Link refund."
+msgstr "Toca Vincular reembolso."
 
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "tap on a pill sets the category"
@@ -22214,10 +22218,6 @@ msgstr "Qué sigue siendo privado"
 msgid "What the screen offers next depends on the bank. A Monobank connection can pull the bank's account list and add whatever you left out the first time. Statement-based banks — PrivatBank and Erste — offer a file import action instead. Monobank, PrivatBank and Erste connections can all open a new deposit account that starts out attached to the same bank."
 msgstr "Lo que la pantalla ofrece a continuación depende del banco. Una conexión de Monobank puede traer la lista de cuentas del banco y añadir lo que dejaste fuera la primera vez. Los bancos con extractos (PrivatBank y Erste) ofrecen en su lugar una acción de importación de archivo. Las conexiones de Monobank, PrivatBank y Erste pueden abrir una cuenta de depósito nueva que nace asociada al mismo banco."
 
-#: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "What the screen shows"
-msgstr "Qué muestra la pantalla"
-
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "What the switch does"
 msgstr "Qué hace el interruptor"
@@ -24378,6 +24378,10 @@ msgstr "Tu propio token llama directamente a la API del banco. Sin Plaid, sin in
 msgid "Your partner sees every account"
 msgstr "Tu pareja ve todas las cuentas"
 
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Your payouts at a glance"
+msgstr "Tus ingresos de un vistazo"
+
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Your pick"
 msgstr "A tu elección"
@@ -24461,10 +24465,6 @@ msgstr "Tus transacciones pasan por los servidores del fabricante de la app"
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Your transactions, one file"
 msgstr "Tus transacciones, un solo archivo"
-
-#: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Your undo sticks"
-msgstr "Tu deshacer se mantiene"
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "Your use or misuse of the Service"

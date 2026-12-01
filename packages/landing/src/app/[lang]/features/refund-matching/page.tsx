@@ -1,7 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { Coins, Link2, ShieldCheck } from 'reicon-react';
+import { Coins, Link2, Refresh } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -40,14 +40,16 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
             />
 
             <FeatureBenefits>
+                <FeatureBenefits.Benefit icon={Refresh} title={<Trans>Pairs as it syncs</Trans>}>
+                    <Trans>
+                        A refund that fits a purchase pairs with it as it syncs or imports, so spending shows what you really paid
+                    </Trans>
+                </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={Link2} title={<Trans>Handles look-alike charges</Trans>}>
                     <Trans>Identical twin charges are balanced, not picked at random</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={Coins} title={<Trans>Partial and fee refunds</Trans>}>
                     <Trans>A purchase can take several refunds, and a refunded bank fee pairs with the fee</Trans>
-                </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ShieldCheck} title={<Trans>Your undo sticks</Trans>}>
-                    <Trans>A refund you unpair is never paired again automatically</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
 
@@ -68,7 +70,7 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                 </FeatureStory.Shot>
 
                 <FeatureStory.Step title={<Trans>Link it</Trans>}>
-                    <Trans>Tap Link refund. To pull them apart later, choose Undo Refund on the refunded purchase.</Trans>
+                    <Trans>Tap Link refund.</Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot alt={pickerAlt} locale={lang} scene="convert-to-refund-2" slug="convert-to-refund">
                     <FeatureStory.Callout x={0.86} y={0.871}>

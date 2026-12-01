@@ -10,6 +10,7 @@ import { FeatureFaq } from '../../../../feature/component/feature-faq/feature-fa
 import { FeaturePageHero } from '../../../../feature/component/feature-page-hero/feature-page-hero';
 import { FeaturePageShell } from '../../../../feature/component/feature-page-shell/feature-page-shell';
 import { FeatureSpecTiles } from '../../../../feature/component/feature-spec-tiles/feature-spec-tiles';
+import { FeatureHeroFocusEnum } from '../../../../feature/enum/feature-hero-focus.enum';
 import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
@@ -38,7 +39,13 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                     </Trans>
                 }
             >
-                <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="stock-etf-tracking-1" slug="stock-etf-tracking" />
+                <FeaturePageHero.Shot
+                    alt={heroShotAlt}
+                    focus={FeatureHeroFocusEnum.BOTTOM}
+                    locale={lang}
+                    scene="stock-etf-tracking-1"
+                    slug="stock-etf-tracking"
+                />
             </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>Your portfolio at a glance</Trans>}>
@@ -76,8 +83,7 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                     <p>
                         <Trans>
                             Enter the shares, the price and an optional fee. To sell, open the position and choose Sell from its actions
-                            menu. Budgie stops a sell for more shares than you held on that date, and you can edit a past trade to enter the
-                            total your broker charged.
+                            menu.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -114,16 +120,6 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
 
             <FeatureFaq locale={lang}>
                 <FeatureFaq.Item
-                    question={<Trans>Is my portfolio uploaded anywhere?</Trans>}
-                    answer={
-                        <Trans>
-                            Budgie never receives your trades. The market data provider gets the search text you type and price requests for
-                            the tickers you hold. Your positions, trades and balances are not sent to it. If you turn on iCloud sync, a copy
-                            is kept in your own iCloud.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
                     question={<Trans>Does Budgie connect to my broker?</Trans>}
                     answer={
                         <Trans>
@@ -138,6 +134,16 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                         <Trans>
                             Budgie looks up listings and daily prices from a market data provider. It stores the prices on your phone and
                             uses them to value your positions.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Is my portfolio uploaded anywhere?</Trans>}
+                    answer={
+                        <Trans>
+                            Budgie never receives your trades. The market data provider gets the search text you type and price requests for
+                            the tickers you hold. Your positions, trades and balances are not sent to it. If you turn on iCloud sync, a copy
+                            is kept in your own iCloud.
                         </Trans>
                     }
                 />
