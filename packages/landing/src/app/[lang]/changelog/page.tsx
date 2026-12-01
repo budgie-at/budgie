@@ -142,18 +142,25 @@ export default async function ChangelogPage(props: PageLangParam) {
                         </Trans>
                     </BlogArticleProse>
                     <BlogArticleSubheading>
-                        <Trans>Refunds and deposits pair themselves</Trans>
+                        <Trans>Refunds find their purchase</Trans>
                     </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
                             A refund now finds its purchase by an exact amount first, then by the best-fitting earlier purchase that can
-                            still take it, and a refund you unpair is never paired automatically again. Payouts Budgie recognizes for a
-                            deposit become a transfer from that deposit, with interest above the principal booked as interest, and a fully
-                            paid-out deposit closes. See{' '}
+                            still take it, and a refund you unpair is never paired automatically again. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/refund-matching`}>
                                 refund matching
-                            </Link>{' '}
-                            and{' '}
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Deposit payouts link themselves</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Payouts Budgie recognizes for a deposit become a transfer from that deposit, with interest above the principal
+                            booked as interest, and a fully paid-out deposit closes. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/deposit-tracking`}>
                                 deposit tracking
                             </Link>

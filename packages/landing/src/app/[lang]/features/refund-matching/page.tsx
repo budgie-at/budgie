@@ -10,7 +10,6 @@ import { FeatureFaq } from '../../../../feature/component/feature-faq/feature-fa
 import { FeaturePageHero } from '../../../../feature/component/feature-page-hero/feature-page-hero';
 import { FeaturePageShell } from '../../../../feature/component/feature-page-shell/feature-page-shell';
 import { FeatureStory } from '../../../../feature/component/feature-story/feature-story';
-import { FeatureVersus } from '../../../../feature/component/feature-versus/feature-versus';
 import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
@@ -38,86 +37,7 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                         your spending shows what you really paid.
                     </Trans>
                 }
-            >
-                <FeaturePageHero.Shot alt={pickerAlt} locale={lang} scene="convert-to-refund-2" slug="convert-to-refund" />
-            </FeaturePageHero>
-
-            <FeatureStory>
-                <FeatureStory.Intro heading={<Trans>From a stray credit to a netted purchase</Trans>}>
-                    <Trans>Budgie pairs refunds on its own. When it needs your help, the same picker is one long-press away.</Trans>
-                </FeatureStory.Intro>
-
-                <FeatureStory.Step title={<Trans>A refund looks like income</Trans>}>
-                    <Trans>
-                        Your bank reports a refund as money coming in. Left alone, it inflates your income and leaves the original purchase
-                        counted in full against your spending and budgets.
-                    </Trans>
-                </FeatureStory.Step>
-
-                <FeatureStory.Step title={<Trans>Budgie picks the purchase</Trans>}>
-                    <Trans>
-                        An exact amount match comes first, when only one charge fits. If several identical charges fit, Budgie balances them
-                        against the refunds. Otherwise it takes the best-fitting earlier purchase that can still take the refund. A ticket
-                        number at the end of a title helps it tell look-alike charges apart.
-                    </Trans>
-                </FeatureStory.Step>
-
-                <FeatureStory.Step title={<Trans>Pair one yourself</Trans>}>
-                    <Trans>
-                        Long-press an income row and choose Convert to Refund. Pick the expense it reverses and tap Link refund. Tap Undo
-                        Refund on the refunded purchase to pull the two apart again.
-                    </Trans>
-                </FeatureStory.Step>
-                <FeatureStory.Shot alt={pickerAlt} locale={lang} scene="convert-to-refund-2" slug="convert-to-refund">
-                    <FeatureStory.Callout y={0.249}>
-                        <Trans>Pick the expense it reverses</Trans>
-                    </FeatureStory.Callout>
-                    <FeatureStory.Callout y={0.907}>
-                        <Trans>Link refund enables on selection</Trans>
-                    </FeatureStory.Callout>
-                </FeatureStory.Shot>
-
-                <FeatureStory.Step title={<Trans>Spending shows the net</Trans>}>
-                    <Trans>
-                        The purchase shows how much came back, for example &quot;Refunded&quot; or the amount refunded and what is left net.
-                        Budgets and spending analytics count the purchase net of its refunds, under its original category.
-                    </Trans>
-                </FeatureStory.Step>
-            </FeatureStory>
-
-            <FeatureVersus
-                heading={<Trans>Why pairing beats a stray credit</Trans>}
-                lede={<Trans>A refund is a reversal, not earnings. Here is what changes when Budgie pairs it.</Trans>}
-            >
-                <FeatureVersus.Without title={<Trans>Refund left as income</Trans>}>
-                    <FeatureVersus.Item>
-                        <Trans>Income looks higher than it was</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>The purchase still counts in full</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>The budget stays spent</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>You match each refund by hand</Trans>
-                    </FeatureVersus.Item>
-                </FeatureVersus.Without>
-                <FeatureVersus.With title={<Trans>Budgie with refund matching</Trans>}>
-                    <FeatureVersus.Item>
-                        <Trans>The refund attaches to its purchase</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Spending shows what you really paid</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>The budget gets the money back</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Refunds pair as they sync or import</Trans>
-                    </FeatureVersus.Item>
-                </FeatureVersus.With>
-            </FeatureVersus>
+            />
 
             <FeatureBenefits>
                 <FeatureBenefits.Benefit icon={Link2} title={<Trans>Handles look-alike charges</Trans>}>
@@ -129,31 +49,42 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                 <FeatureBenefits.Benefit icon={ShieldCheck} title={<Trans>Your undo sticks</Trans>}>
                     <Trans>A refund you unpair is never paired again automatically</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Included>
-                    <FeatureBenefits.Item>
-                        <Trans>Refunds that are not larger than the purchase they reverse</Trans>
-                    </FeatureBenefits.Item>
-                    <FeatureBenefits.Item>
-                        <Trans>A refund summary on the purchase with the refunded and net amounts</Trans>
-                    </FeatureBenefits.Item>
-                </FeatureBenefits.Included>
             </FeatureBenefits>
+
+            <FeatureStory>
+                <FeatureStory.Intro heading={<Trans>Pair a refund manually</Trans>}>
+                    <Trans>
+                        Once paired, budgets and spending analytics count the purchase net of its refunds, under its original category.
+                    </Trans>
+                </FeatureStory.Intro>
+
+                <FeatureStory.Step title={<Trans>Pick the purchase</Trans>}>
+                    <Trans>Long-press an income row, choose Convert to Refund, and pick the expense it reverses.</Trans>
+                </FeatureStory.Step>
+                <FeatureStory.Shot alt={pickerAlt} locale={lang} scene="convert-to-refund-2" slug="convert-to-refund">
+                    <FeatureStory.Callout x={0.86} y={0.408}>
+                        <Trans>Pick the expense it reverses</Trans>
+                    </FeatureStory.Callout>
+                </FeatureStory.Shot>
+
+                <FeatureStory.Step title={<Trans>Link it</Trans>}>
+                    <Trans>Tap Link refund. To pull them apart later, choose Undo Refund on the refunded purchase.</Trans>
+                </FeatureStory.Step>
+                <FeatureStory.Shot alt={pickerAlt} locale={lang} scene="convert-to-refund-2" slug="convert-to-refund">
+                    <FeatureStory.Callout x={0.86} y={0.871}>
+                        <Trans>Link refund enables on selection</Trans>
+                    </FeatureStory.Callout>
+                </FeatureStory.Shot>
+            </FeatureStory>
 
             <FeatureDetails>
                 <FeatureDetails.Item title={<Trans>How refund pairing works</Trans>}>
                     <p>
                         <Trans>
-                            Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical
-                            charges are balanced against identical refunds. Last, a remaining refund can go to the best-fitting earlier
-                            purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than
-                            it cost, and it must be dated on or before the refund.
-                        </Trans>
-                    </p>
-                    <p>
-                        <Trans>
-                            Bank fees follow the same idea. A refunded fee pairs with the fee on the original payment, so a refunded
-                            purchase and its refunded fee can both be netted. Pairing sits next to transfer consolidation, and both leave
-                            ambiguous rows as they arrived.
+                            A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, a
+                            remaining refund can go to the best-fitting earlier purchase that can still take it, judged by fit and
+                            confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the
+                            refund.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -167,15 +98,6 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                         <Trans>
                             Open the refunded purchase and choose Undo Refund. The refund and the purchase become separate entries again,
                             and Budgie will not pair that refund automatically a second time. Then pair it yourself with Convert to Refund.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
-                    question={<Trans>Can I pair a refund manually?</Trans>}
-                    answer={
-                        <Trans>
-                            Yes. Long-press the income row, choose Convert to Refund, pick the expense it reverses and tap Link refund. The
-                            list is limited to expenses that can take the refund.
                         </Trans>
                     }
                 />

@@ -431,7 +431,7 @@
 }
 
 .feature-hero-grid:not([data-stage='true']) {
-    padding-top: 2rem;
+    padding-block: 2rem 3rem;
 }
 
 .feature-hero-grid:not([data-stage='true']) .feature-hero-copy {
@@ -511,6 +511,10 @@
         gap: 3rem;
     }
 
+    .feature-hero-grid:not([data-stage='true']) {
+        padding-bottom: 4rem;
+    }
+
     .feature-hero-grid[data-stage='true'] {
         grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
     }
@@ -548,6 +552,15 @@
 .feature-page > section:nth-of-type(even) {
     --feature-surface: hsl(var(--background));
 
+    background: hsl(var(--muted));
+}
+
+.feature-updated {
+    margin-top: -3rem;
+    padding-bottom: 2rem;
+}
+
+.feature-page > section:nth-of-type(even) + .feature-updated {
     background: hsl(var(--muted));
 }
 

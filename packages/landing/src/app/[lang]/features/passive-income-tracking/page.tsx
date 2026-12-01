@@ -1,6 +1,6 @@
 /* eslint-disable max-lines-per-function */
 import { Trans } from '@lingui/react/macro';
-import { Bank, ChartLine, Coins, Layer } from 'reicon-react';
+import { ChartLine, Coins, Wallet } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -9,7 +9,6 @@ import { FeatureFaq } from '../../../../feature/component/feature-faq/feature-fa
 import { FeaturePageHero } from '../../../../feature/component/feature-page-hero/feature-page-hero';
 import { FeaturePageShell } from '../../../../feature/component/feature-page-shell/feature-page-shell';
 import { FeatureSpecTiles } from '../../../../feature/component/feature-spec-tiles/feature-spec-tiles';
-import { FeatureVersus } from '../../../../feature/component/feature-versus/feature-versus';
 import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
@@ -27,110 +26,34 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
-                heading={<Trans>Staking, dividends and interest, tracked for you</Trans>}
-                tagline={
-                    <Trans>
-                        Budgie tags the money your holdings earn as passive income when you sync. A Passive income screen shows what each
-                        holding paid, over a month, three months, a year or all time, and crypto yield and deposit interest stay out of your
-                        budget income.
-                    </Trans>
-                }
+                heading={<Trans>What your holdings paid you</Trans>}
+                tagline={<Trans>See what each holding paid you, per period and in total.</Trans>}
             />
 
-            <FeatureSpecTiles heading={<Trans>No setup, no approval steps</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>sources tagged on their own</Trans>} value={<Trans>3</Trans>}>
-                    <Trans>Binance rewards, Inzhur dividends and bank interest are tagged as they sync or import.</Trans>
+            <FeatureSpecTiles heading={<Trans>What the screen shows</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>what each one paid</Trans>} value={<Trans>Per holding</Trans>}>
+                    <Trans>Each holding lists what it earned, its annual yield and how many payouts it made.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>ranges for the chart</Trans>} value={<Trans>1M, 3M, 1Y, All</Trans>}>
-                    <Trans>Switch the range to see what you earned over a month, three months, a year or since you started.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>of payout in the chart</Trans>} value={<Trans>5 kinds</Trans>}>
+                    <Trans>Staking &amp; Earn, Interest, Dividends, Distributions and Tax withheld.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile
-                    title={<Trans>kept out of budget income</Trans>}
-                    value={<Trans>Crypto yield, deposit interest</Trans>}
-                >
-                    <Trans>Crypto yield and interest credited to deposit accounts stay out of your budget income.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>of budget income</Trans>} value={<Trans>Kept out</Trans>}>
+                    <Trans>Crypto yield and deposit interest stay out of your budget income.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
-            <FeatureVersus
-                heading={<Trans>Two ways to follow what your money earns</Trans>}
-                lede={<Trans>Rewards arrive in many places and are easy to miss.</Trans>}
-            >
-                <FeatureVersus.Without title={<Trans>Check each app by hand</Trans>}>
-                    <FeatureVersus.Item>
-                        <Trans>Staking, dividends and interest live in separate apps</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Rewards pile into your monthly income and skew the budget</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Interest on a deposit is hard to tie back to the deposit</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>No total for what everything earned</Trans>
-                    </FeatureVersus.Item>
-                </FeatureVersus.Without>
-                <FeatureVersus.With title={<Trans>Let Budgie tag it</Trans>}>
-                    <FeatureVersus.Item>
-                        <Trans>One screen shows every payout, grouped by kind</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>
-                            Crypto yield and deposit interest stay out of budget income, and passive income stays out of recurring income
-                            detection
-                        </Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Bank interest is attributed to the matching deposit</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Each holding shows what it earned and its annual yield</Trans>
-                    </FeatureVersus.Item>
-                </FeatureVersus.With>
-            </FeatureVersus>
-
             <FeatureBenefits>
+                <FeatureBenefits.Benefit icon={ChartLine} title={<Trans>A chart you can scrub</Trans>}>
+                    <Trans>See earnings per period or as a running total, with a legend by kind</Trans>
+                </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={Coins} title={<Trans>Tagged when you sync</Trans>}>
                     <Trans>
-                        Binance staking, Earn and distribution rewards, Inzhur dividends and dividend tax, and bank interest get a passive
-                        income kind with no steps from you
+                        Supported staking rewards, dividends and interest are tagged as they sync or import, with no steps from you
                     </Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ChartLine} title={<Trans>A chart you can scrub</Trans>}>
-                    <Trans>
-                        See earnings per period or as a running total, with a legend by kind: Staking &amp; Earn, Interest, Dividends,
-                        Distributions and Tax withheld
-                    </Trans>
+                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>Deposit growth counts as interest</Trans>}>
+                    <Trans>Balance growth on a deposit with a rate is recorded as interest</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Bank} title={<Trans>Interest lands on the right account</Trans>}>
-                    <Trans>
-                        Interest on a current account belongs to that account, unless the bank held a deposit or savings account in the same
-                        currency when it paid out
-                    </Trans>
-                </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Layer} title={<Trans>Holdings open as their own screens</Trans>}>
-                    <Trans>
-                        Open a holding to see its payouts by date. A foreign-currency holding shows in its own currency, and payouts Budgie
-                        could not match collapse into one group
-                    </Trans>
-                </FeatureBenefits.Benefit>
-                <FeatureBenefits.Included>
-                    <FeatureBenefits.Item>
-                        <Trans>Dividends and dividend tax from Inzhur are tagged with their fund</Trans>
-                    </FeatureBenefits.Item>
-                    <FeatureBenefits.Item>
-                        <Trans>Balance growth on a deposit with a rate is recorded as interest</Trans>
-                    </FeatureBenefits.Item>
-                    <FeatureBenefits.Item>
-                        <Trans>Add an expected yield to a deposit or savings account</Trans>
-                    </FeatureBenefits.Item>
-                    <FeatureBenefits.Item>
-                        <Trans>Close a deposit with the amount you received and Budgie prefills the expected interest</Trans>
-                    </FeatureBenefits.Item>
-                    <FeatureBenefits.Item>
-                        <Trans>Change a transaction&apos;s passive income kind from its details if you disagree</Trans>
-                    </FeatureBenefits.Item>
-                </FeatureBenefits.Included>
             </FeatureBenefits>
 
             <FeatureDetails>
@@ -143,14 +66,9 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                     </p>
                     <p>
                         <Trans>
-                            Below the chart, your holdings list what each one earned, its annual yield and how many payouts it made. When it
-                            can, Budgie also shows what you would earn over a year at your current pace.
-                        </Trans>
-                    </p>
-                    <p>
-                        <Trans>
-                            Until you have any, the screen invites you to connect an exchange or add a deposit. It fills in as payouts
-                            arrive.
+                            Binance staking, Earn and distribution rewards, Inzhur dividends and dividend tax, and bank interest get a
+                            passive income kind as they sync or import. Dividends at a manual brokerage are not tagged; set the kind
+                            yourself.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -168,23 +86,17 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                             Distributions count as income but not in the yield.
                         </Trans>
                     </p>
-                    <p>
-                        <Trans>
-                            Figures are calculated on your phone. Connected banks and exchanges sync straight to it, prices are fetched to
-                            value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud.
-                        </Trans>
-                    </p>
                 </FeatureDetails.Item>
                 <FeatureDetails.Guides locale={lang} slugs={FEATURE_METADATA.relatedArticleSlugs} />
             </FeatureDetails>
 
             <FeatureFaq locale={lang}>
                 <FeatureFaq.Item
-                    question={<Trans>Which income does Budgie tag automatically?</Trans>}
+                    question={<Trans>Does passive income count as budget income?</Trans>}
                     answer={
                         <Trans>
-                            Binance staking, Earn and distribution rewards, Inzhur dividends and dividend tax, and interest paid by your
-                            bank. You do not approve anything. Tags are applied as your accounts sync or import.
+                            Crypto yield and interest credited to deposit accounts are left out of budget income. Dividends and interest
+                            paid into a current account do count as budget income. Passive income is left out of recurring income detection.
                         </Trans>
                     }
                 />
@@ -194,15 +106,6 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                         <Trans>
                             No. Brokerage accounts are entered by hand, so Budgie does not tag their dividends for you. You can set the
                             passive income kind on a transaction from its details.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
-                    question={<Trans>Does passive income count as budget income?</Trans>}
-                    answer={
-                        <Trans>
-                            Crypto yield and interest credited to deposit accounts are left out of budget income. Dividends and interest
-                            paid into a current account do count as budget income. Passive income is left out of recurring income detection.
                         </Trans>
                     }
                 />

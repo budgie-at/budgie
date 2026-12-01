@@ -1,6 +1,6 @@
 /* eslint-disable max-lines-per-function */
 import { Trans } from '@lingui/react/macro';
-import { ArrowSwapHorizontal, ChartLine, Globe, Wallet } from 'reicon-react';
+import { ArrowSwapHorizontal, ChartLine, Wallet } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -9,7 +9,6 @@ import { FeatureFaq } from '../../../../feature/component/feature-faq/feature-fa
 import { FeaturePageHero } from '../../../../feature/component/feature-page-hero/feature-page-hero';
 import { FeaturePageShell } from '../../../../feature/component/feature-page-shell/feature-page-shell';
 import { FeatureSpecTiles } from '../../../../feature/component/feature-spec-tiles/feature-spec-tiles';
-import { FeatureVersus } from '../../../../feature/component/feature-versus/feature-versus';
 import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
@@ -30,57 +29,23 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                 heading={<Trans>Your stocks and ETFs, next to your cash</Trans>}
                 tagline={
                     <Trans>
-                        Add a brokerage, search for a stock or ETF and record what you bought. Budgie values each position, shows your
-                        return and counts it in your net worth.
+                        Budgie values each position, shows your return and counts it in your net worth. You record your own buys and sells,
+                        with no broker connection.
                     </Trans>
                 }
             />
 
-            <FeatureSpecTiles heading={<Trans>No broker link, no account</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>ways to find a stock</Trans>} value="3">
-                    <Trans>Search by ticker, ISIN or company name.</Trans>
+            <FeatureSpecTiles heading={<Trans>Your portfolio at a glance</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>for every value and return</Trans>} value={<Trans>One currency</Trans>}>
+                    <Trans>A stock priced in euros is shown with its price and its value in your base currency.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>return views</Trans>} value="2">
-                    <Trans>Total return on what you paid, and the realized return on what you sold.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>per stock across brokers</Trans>} value={<Trans>One row</Trans>}>
+                    <Trans>Home merges the same stock from every broker that holds it.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>where your trades live</Trans>} value={<Trans>On your phone</Trans>}>
-                    <Trans>Budgie never receives your trades. Your positions and balances are not sent to the market data provider.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>your trades and balances</Trans>} value={<Trans>Not sent</Trans>}>
+                    <Trans>Budgie never receives your trades. The market data provider gets only search text and price requests.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
-
-            <FeatureVersus
-                heading={<Trans>Two ways to follow your portfolio</Trans>}
-                lede={<Trans>Your broker sees only the broker. Your budget sees everything else.</Trans>}
-            >
-                <FeatureVersus.Without title={<Trans>Check the broker app</Trans>}>
-                    <FeatureVersus.Item>
-                        <Trans>Your portfolio sits apart from your bank accounts</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Your net worth leaves it out</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Each broker shows only its own holdings</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Returns are in whatever currency each broker uses</Trans>
-                    </FeatureVersus.Item>
-                </FeatureVersus.Without>
-                <FeatureVersus.With title={<Trans>Track it in Budgie</Trans>}>
-                    <FeatureVersus.Item>
-                        <Trans>Your positions sit on Home with your other money</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Positions count in your net worth</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>The same stock across brokers shows as one row</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Values and returns come in your base currency</Trans>
-                    </FeatureVersus.Item>
-                </FeatureVersus.With>
-            </FeatureVersus>
 
             <FeatureBenefits>
                 <FeatureBenefits.Benefit icon={Wallet} title={<Trans>A brokerage with its own cash</Trans>}>
@@ -92,42 +57,21 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                 <FeatureBenefits.Benefit icon={ChartLine} title={<Trans>Return on what you paid</Trans>}>
                     <Trans>Each position shows its return, and the sales you made show a realized return</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Globe} title={<Trans>Any currency, one total</Trans>}>
-                    <Trans>A stock priced in euros is shown with its price and its value in your base currency</Trans>
-                </FeatureBenefits.Benefit>
-                <FeatureBenefits.Included>
-                    <FeatureBenefits.Item>
-                        <Trans>Add position finds a stock or ETF by ticker, ISIN or name</Trans>
-                    </FeatureBenefits.Item>
-                    <FeatureBenefits.Item>
-                        <Trans>The price is filled in for you and you can change it to match your trade</Trans>
-                    </FeatureBenefits.Item>
-                    <FeatureBenefits.Item>
-                        <Trans>Buy shows the total you paid, fee included, and Sell shows what you received</Trans>
-                    </FeatureBenefits.Item>
-                    <FeatureBenefits.Item>
-                        <Trans>Budgie stops a sell for more shares than you held on that date</Trans>
-                    </FeatureBenefits.Item>
-                    <FeatureBenefits.Item>
-                        <Trans>You can edit a past trade and enter the total your broker charged</Trans>
-                    </FeatureBenefits.Item>
-                </FeatureBenefits.Included>
             </FeatureBenefits>
 
             <FeatureDetails>
                 <FeatureDetails.Item title={<Trans>From a brokerage to a position</Trans>}>
                     <p>
                         <Trans>
-                            Open Add account and choose Brokerage, described as stocks and ETFs at a broker. Give it a name. Budgie creates
-                            the brokerage with a cash account inside it. Open the brokerage and choose Add position, then search for what
-                            you bought.
+                            Open Add account, choose Brokerage and give it a name. Open the brokerage, choose Add position and search for
+                            what you bought.
                         </Trans>
                     </p>
                     <p>
                         <Trans>
-                            Enter the shares, the price and an optional fee. A buy is a transfer from the brokerage cash to the new
-                            position, so your cash goes down by what you paid and your shares go up. To sell, open the position, choose Sell
-                            from its actions menu and enter the shares and the price.
+                            Enter the shares, the price and an optional fee. To sell, open the position and choose Sell from its actions
+                            menu. Budgie stops a sell for more shares than you held on that date, and you can edit a past trade to enter the
+                            total your broker charged.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -164,6 +108,16 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
 
             <FeatureFaq locale={lang}>
                 <FeatureFaq.Item
+                    question={<Trans>Is my portfolio uploaded anywhere?</Trans>}
+                    answer={
+                        <Trans>
+                            Budgie never receives your trades. The market data provider gets the search text you type and price requests for
+                            the tickers you hold. Your positions, trades and balances are not sent to it. If you turn on iCloud sync, a copy
+                            is kept in your own iCloud.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
                     question={<Trans>Does Budgie connect to my broker?</Trans>}
                     answer={
                         <Trans>
@@ -178,16 +132,6 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                         <Trans>
                             Budgie looks up listings and daily prices from a market data provider. It stores the prices on your phone and
                             uses them to value your positions.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
-                    question={<Trans>Is my portfolio uploaded anywhere?</Trans>}
-                    answer={
-                        <Trans>
-                            Budgie never receives your trades. The market data provider gets the search text you type and price requests for
-                            the tickers you hold. Your positions, trades and balances are not sent to it. If you turn on iCloud sync, a copy
-                            is kept in your own iCloud.
                         </Trans>
                     }
                 />
