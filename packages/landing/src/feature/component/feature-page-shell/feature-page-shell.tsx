@@ -38,8 +38,8 @@ export const FeaturePageShell = ({ children, lang, meta }: Props) => {
                 updatedAt={meta.updatedAt}
             />
             {children}
-            <div className="container px-4 md:px-6">
-                <UpdatedDate className="py-6 text-sm text-muted-foreground" date={meta.updatedAt} locale={lang} />
+            <div className="feature-updated">
+                <UpdatedDate className="container text-sm text-muted-foreground" date={meta.updatedAt} locale={lang} />
             </div>
             <FeatureRelated locale={lang} slugs={meta.relatedFeatureSlugs} />
             <FeaturePageCta locale={lang} />

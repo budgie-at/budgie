@@ -101,6 +101,12 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                         <Trans>Banks from your country are listed first, and you can search the rest by name</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
+                        <Trans>New Account groups options by how they get data, and lists European banks before you set anything up</Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>Wise syncs the same way, with each balance you connect as its own account</Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
                         <Trans>Works alongside Monobank and Binance sync in the same net worth</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
@@ -156,6 +162,20 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
+                <FeatureDetails.Item title={<Trans>Wise through Enable Banking</Trans>}>
+                    <p>
+                        <Trans>
+                            Wise connects like any other bank here. Each Wise balance you connect becomes its own account in its own
+                            currency, and Budgie starts the consent without asking you to pick Wise again.
+                        </Trans>
+                    </p>
+                    <p>
+                        <Trans>
+                            For older history, the Wise connection has an Import older history row. It takes the Wise CSV export, one file
+                            per balance, and adds the payments from before your synced history begins.
+                        </Trans>
+                    </p>
+                </FeatureDetails.Item>
                 <FeatureDetails.Guides locale={lang} slugs={FEATURE_METADATA.relatedArticleSlugs} />
             </FeatureDetails>
 
@@ -167,6 +187,15 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                             EU banks such as N26 and Trade Republic, among others. Budgie lists the banks Enable Banking offers, with the
                             banks from your country first, and you can search by name. A few banks need extra steps that Budgie does not
                             support yet, and those are not listed.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Can I sync Wise?</Trans>}
+                    answer={
+                        <Trans>
+                            Yes. Wise connects through Enable Banking like the other banks. Each balance you connect shows up as its own
+                            account, and you can import older history from a Wise CSV export, one file per balance.
                         </Trans>
                     }
                 />

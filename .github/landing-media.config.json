@@ -365,6 +365,14 @@
         {
             "name": "split-transactions-2",
             "test": "split-transactions-2"
+        },
+        {
+            "name": "stock-etf-tracking-1",
+            "test": "stock-etf-tracking-1"
+        },
+        {
+            "name": "passive-income-tracking-1",
+            "test": "passive-income-tracking-1"
         }
     ],
     "settle-seconds": 6,

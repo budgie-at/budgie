@@ -36,6 +36,8 @@ xcodebuild -workspace ios/budgieE2E.xcworkspace -scheme budgieE2E -configuration
 
 The app is `~/budgie-e2e-derived/Build/Products/Release-iphonesimulator/budgieE2E.app`.
 
+Build with ad-hoc signing, as CI does, never with `CODE_SIGNING_ALLOWED=NO`. Unsigned, the app's Release "Strip Embedded Frameworks" phase strips every framework without re-signing it, so a simulator kills the app at launch with "Code Signature Invalid", and the binary carries no simulator entitlements, so the app group is missing and the app never leaves the splash screen.
+
 ## Traps that cost real time
 
 1. **EAS build cache silently serves a STALE binary.** `expo run:ios` honors `experiments.buildCacheProvider: 'eas'` in `app.config.js` and downloads a fingerprint-matched cached `.app` instead of compiling your code (`"Searching builds with matching fingerprint" / "Using custom binary path"` in the log). `--no-build-cache` does **not** stop it. Build with `xcodebuild` as above, or temporarily remove the `buildCacheProvider` line (revert after — do not commit).

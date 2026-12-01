@@ -30,7 +30,7 @@ export default async function ReceiptScanningFeaturePage(props: PageLangParam) {
                 heading={<Trans>Scan a receipt, confirm the expense</Trans>}
                 tagline={
                     <Trans>
-                        Scan a receipt with the camera, or pick it from Photos or Files. Text is read on your iPhone and a readable receipt
+                        Scan a receipt with the camera, or pick it from Photos or Files. Text is read on your phone and a readable receipt
                         opens a prefilled form for you to confirm.
                     </Trans>
                 }
@@ -38,9 +38,9 @@ export default async function ReceiptScanningFeaturePage(props: PageLangParam) {
 
             <FeatureSpecTiles heading={<Trans>From paper to a checked expense</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>ways to start a scan</Trans>} value={<Trans>Four</Trans>}>
-                    <Trans>Camera, Photos, Files, or share a receipt into Budgie.</Trans>
+                    <Trans>Camera, Photos, Files, or share a receipt into Budgie on iPhone.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>where the receipt is read</Trans>} value={<Trans>On iPhone</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>where the receipt is read</Trans>} value={<Trans>On your phone</Trans>}>
                     <Trans>Receipt images are read on this device and never uploaded.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>expenses saved without you</Trans>} value={<Trans>None</Trans>}>
@@ -79,11 +79,11 @@ export default async function ReceiptScanningFeaturePage(props: PageLangParam) {
             <FeatureBenefits>
                 <FeatureBenefits.Benefit icon={Scan} title={<Trans>Scan from anywhere</Trans>}>
                     <Trans>
-                        Use Scan receipt next to Expense in the create menu, the quick action on the home screen icon, or a tile in the
-                        widget
+                        Use Scan receipt next to Expense in the create menu. On iPhone you can also use the quick action on the home screen
+                        icon or a tile in the widget
                     </Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ShieldCheck} title={<Trans>Receipt images stay on your iPhone</Trans>}>
+                <FeatureBenefits.Benefit icon={ShieldCheck} title={<Trans>Receipt images stay on your phone</Trans>}>
                     <Trans>Text is read on the device and the receipt image is not uploaded</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={FileText} title={<Trans>Matched to what you already have</Trans>}>
@@ -91,7 +91,7 @@ export default async function ReceiptScanningFeaturePage(props: PageLangParam) {
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Included>
                     <FeatureBenefits.Item>
-                        <Trans>Receipt images and documents can be picked from Photos or Files, or shared into Budgie</Trans>
+                        <Trans>Receipt images and documents can be picked from Photos or Files, or shared into Budgie on iPhone</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
                         <Trans>The form opens with the amount, shop name, date, a suggested category and the card&apos;s account</Trans>
@@ -134,12 +134,12 @@ export default async function ReceiptScanningFeaturePage(props: PageLangParam) {
 
             <FeatureFaq locale={lang}>
                 <FeatureFaq.Item
-                    question={<Trans>Does the receipt leave my iPhone?</Trans>}
+                    question={<Trans>Does the receipt leave my phone?</Trans>}
                     answer={
                         <Trans>
                             The image does not. Budgie reads the text on the device and never uploads the receipt image. The expense and its
                             receipt details, such as the shop name, are stored with the rest of your data and sync through your own iCloud
-                            when sync is on.
+                            when iCloud sync is on, on iPhone.
                         </Trans>
                     }
                 />
@@ -147,9 +147,9 @@ export default async function ReceiptScanningFeaturePage(props: PageLangParam) {
                     question={<Trans>How do I start a scan?</Trans>}
                     answer={
                         <Trans>
-                            Open the create menu and choose Scan receipt next to Expense, then pick Camera, Photos or Files. You can also
-                            use the Scan receipt quick action on the app icon, the tile in the widget, or share a receipt into Budgie from
-                            another app.
+                            Open the create menu and choose Scan receipt next to Expense, then pick Camera, Photos or Files. On iPhone you
+                            can also use the Scan receipt quick action on the app icon, the tile in the widget, or share a receipt into
+                            Budgie from another app.
                         </Trans>
                     }
                 />
@@ -174,7 +174,12 @@ export default async function ReceiptScanningFeaturePage(props: PageLangParam) {
                 />
                 <FeatureFaq.Item
                     question={<Trans>Is receipt scanning available on Android?</Trans>}
-                    answer={<Trans>No. Receipt scanning is available on iPhone and iPad.</Trans>}
+                    answer={
+                        <Trans>
+                            Yes, in the Android preview build from the beta page. On Android the camera opens a document scanner, and Photos
+                            and Files work too. The text is read on the device and the receipt image is not uploaded.
+                        </Trans>
+                    }
                 />
             </FeatureFaq>
         </FeaturePageShell>

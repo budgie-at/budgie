@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.195.0](https://github.com/budgie-at/budgie/compare/v6.194.5...v6.195.0) (2026-12-01)
+
+### Features
+
+* **landing:** cover stocks, passive income, refund matching and Android ([#2306](https://github.com/budgie-at/budgie/issues/2306)) ([47e1d7b](https://github.com/budgie-at/budgie/commit/47e1d7b4026890a9672486eb58d11b210b6f49a7))
+
+
 ## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
 
 ### Bug Fixes

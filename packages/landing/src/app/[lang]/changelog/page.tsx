@@ -94,6 +94,102 @@ export default async function ChangelogPage(props: PageLangParam) {
                     </BlogArticleHeading>
 
                     <BlogArticleSubheading>
+                        <Trans>Budgie on Android</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Budgie runs on Android, and the Android preview build can be installed from the{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/beta`}>
+                                beta page
+                            </Link>
+                            . Android has receipt scanning with the camera, Photos or Files, read on the device, and face and fingerprint
+                            unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are only
+                            on iPhone and iPad. See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/receipt-scanning`}>
+                                receipt scanning
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Stocks and ETFs</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and
+                            sells with an optional fee, and each position shows its value and return in your base currency, with returns
+                            matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker,
+                            wallet and exchange, with the section return beside its total. See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
+                                stock and ETF tracking
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Passive income</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Staking and Earn rewards from Binance, Inzhur dividends and dividend tax, and bank interest are tagged as
+                            passive income automatically. A Passive income screen shows what each holding earned over time, crypto rewards
+                            and deposit interest stay out of budget income, and passive income is left out of recurring income detection.
+                            See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/passive-income-tracking`}>
+                                passive income tracking
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Refunds find their purchase</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            A refund now finds its purchase by an exact amount first, then by the best-fitting earlier purchase that can
+                            still take it, and a refund you unpair is never paired automatically again. See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/refund-matching`}>
+                                refund matching
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Deposit payouts link themselves</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Payouts Budgie recognizes for a deposit become a transfer from that deposit, with interest above the principal
+                            booked as interest, and a fully paid-out deposit closes. See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/deposit-tracking`}>
+                                deposit tracking
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Fixed costs and Wise</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Recurring detection can follow a payee across changed titles and IBANs, uneven dates and price changes, and
+                            clears its own stale suggestions. Wise syncs through Enable Banking, with each balance you connect as its own
+                            account. See{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/recurring-payments-calendar`}
+                            >
+                                recurring payments
+                            </Link>{' '}
+                            and{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/eu-bank-sync`}>
+                                EU bank sync
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
                         <Trans>iCloud backup, sync between your devices and family sharing</Trans>
                     </BlogArticleSubheading>
                     <BlogArticleProse>

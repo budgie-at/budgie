@@ -280,6 +280,14 @@ async function installmentPlan(ctx: Ctx): Promise<void> {
     });
 }
 
+const BROKERAGE_NAME: Readonly<Record<string, string>> = {
+    en: 'Budgie Brokerage',
+    fr: 'Courtage Budgie',
+    de: 'Budgie Depot',
+    es: 'Broker Budgie',
+    uk: 'Budgie Broker'
+};
+
 export const SCENES: Readonly<Record<string, Scene>> = {
     'account-management-3': {
         run: async ctx => {
@@ -480,6 +488,9 @@ export const SCENES: Readonly<Record<string, Scene>> = {
             await b.expectId(ctx, 'CreateMonobankAccount.ScrollView', 15_000);
         }
     },
+    'passive-income-tracking-1': {
+        run: ctx => open(ctx, 'budgie://passive-income?range=YEAR', 'PassiveIncome.LegendRow.STAKING_EARN', 90_000)
+    },
     'pin-app-lock-1': {
         run: async ctx => {
             await open(ctx, 'budgie://', 'PinPage.Container');
@@ -537,6 +548,17 @@ export const SCENES: Readonly<Record<string, Scene>> = {
             await open(ctx, 'budgie://analytics', 'AnalyticsPage.Tab.Tags');
             await b.tapId(ctx, 'AnalyticsPage.Tab.Tags');
             await expect(rx(/^TagStatisticsCard\..+$/)(ctx).first()).toBeVisible({ timeout: 10_000 });
+        }
+    },
+    'stock-etf-tracking-1': {
+        run: async (ctx, { cell }) => {
+            await st.createBrokeragePosition(ctx, BROKERAGE_NAME[cell.locale] ?? 'Budgie Brokerage');
+            await b.tapId(ctx, 'PageHeader.BackButton');
+            await b.expectId(ctx, 'AccountDetails.Page', 10_000);
+            await b.tapId(ctx, 'PageHeader.BackButton');
+            await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
+            await scrollDown(ctx, b.byId(ctx.screen, 'HomeHolding.YAHOO:BGTX'), true);
+            await b.expectId(ctx, 'HomeSection.Return.STOCKS', 30_000);
         }
     },
     'transaction-long-press-menu-1': {
