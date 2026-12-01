@@ -40,6 +40,7 @@ allowBuilds:
   unrs-resolver: false
   '@parcel/watcher': false
   node-llama-cpp: false
+  react-native-gifted-chat: false
 
 patchedDependencies:
   '@op-engineering/op-sqlite@18.2.5': patches/@op-engineering__op-sqlite@18.2.5.patch

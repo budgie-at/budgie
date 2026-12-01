@@ -102,6 +102,7 @@
         "react-native": "0.88.1",
         "react-native-audio-api": "^0.13.6",
         "react-native-gesture-handler": "~3.4.0",
+        "react-native-gifted-chat": "3.6.0",
         "react-native-keyboard-controller": "1.22.9",
         "react-native-reanimated": "4.7.1",
         "react-native-safe-area-context": "~5.11.1",
