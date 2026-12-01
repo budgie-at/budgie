@@ -1,5 +1,5 @@
 import { AiInvokeError } from '@budgie/ai';
-import { SettingsRepository } from '@budgie/contracts';
+import { DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -14,7 +14,6 @@ import { AppleUnavailableReasonEnum } from '../modules/apple-foundation-models/s
 import { AiContentRejectedError } from '../src/ai/error/ai-content-rejected.error';
 import { AppleChatService } from '../src/ai/service/apple-chat.service';
 import { AppleFoundationModelsAvailabilityService } from '../src/ai/service/apple-foundation-models-availability.service';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { fakeApple } from './fixture/fake-apple-foundation-models-module';
 import { inertDbLayer } from './fixture/inert-db-layer';

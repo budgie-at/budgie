@@ -1,4 +1,8 @@
-import { AiLanguageModelEnum, LanguageEnum, SettingsEntityInterface, ThemeEnum } from '@budgie/contracts';
+import { LanguageEnum } from '../../@generic/enum/language.enum';
+import { ThemeEnum } from '../../@generic/enum/theme.enum';
+import { AiLanguageModelEnum } from '../enum/ai-language-model.enum';
+
+import type { SettingsEntityInterface } from '../entity/settings-entity.interface';
 
 export const DEFAULT_SETTINGS = {
     id: 0,

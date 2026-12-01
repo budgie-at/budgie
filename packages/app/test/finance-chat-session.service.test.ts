@@ -1,4 +1,4 @@
-import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
+import { AiLanguageModelEnum, DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
@@ -11,7 +11,6 @@ import { Workload } from '../src/@generic/service/workload.service';
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
 import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.service';
 import { FinanceChatSessionService } from '../src/finance-chat/service/finance-chat-session.service';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
 

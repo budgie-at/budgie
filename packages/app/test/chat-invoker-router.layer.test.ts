@@ -1,5 +1,5 @@
 import { ChatInvoker } from '@budgie/ai';
-import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
+import { AiLanguageModelEnum, DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -8,7 +8,6 @@ import { vi } from 'vitest';
 import { makeChatInvokerRouter } from '../src/ai/layer/chat-invoker-router.layer';
 import { AiModelDownloadService } from '../src/ai/service/ai-model-download.service';
 import { AppleChatService } from '../src/ai/service/apple-chat.service';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
 import { mockChatServiceLayer } from './fixture/mock-chat-service-layer';

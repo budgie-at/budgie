@@ -1,5 +1,5 @@
 import { CloudSyncTransportError, ICloudErrorCode, ICloudAccountStatusEnum } from '@budgie/cloud-sync';
-import { Db, SettingsRepository, SyncZoneRegistryRepository } from '@budgie/contracts';
+import { Db, DEFAULT_SETTINGS, SettingsRepository, SyncZoneRegistryRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -14,7 +14,6 @@ import { CloudBackupStatusEnum } from '../src/cloud-backup/enum/cloud-backup-sta
 import { CloudBackupService } from '../src/cloud-backup/service/cloud-backup.service';
 import { CloudTransport } from '../src/cloud-backup/service/cloud-transport.service';
 import { InstallIdService } from '../src/cloud-backup/service/install-id.service';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { resetStorage, storage } from './fixture/expo-file-system-fake';
 import { inertDbLayer } from './fixture/inert-db-layer';

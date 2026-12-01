@@ -313,6 +313,7 @@ export { HistoricalExchangeRateEntityTable } from './historical-exchange-rate/ta
 
 export type { HistoricalExchangeRateEntityInterface } from './historical-exchange-rate/entity/historical-exchange-rate-entity.interface';
 
+export { DEFAULT_SETTINGS } from './settings/constant/default-settings.constant';
 export { AiLanguageModelEnum } from './settings/enum/ai-language-model.enum';
 export { SettingsEntityTable } from './settings/table/settings-entity.table';
 

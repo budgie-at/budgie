@@ -354,7 +354,7 @@ importers:
   packages/app:
     dependencies:
       '@budgie/ai':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../ai
       '@budgie/amount-input':
         specifier: workspace:*
@@ -725,7 +725,7 @@ importers:
   packages/categorization:
     dependencies:
       '@budgie/ai':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../ai
       '@budgie/contracts':
         specifier: workspace:^

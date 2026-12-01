@@ -25,7 +25,7 @@
         "ts:native": "node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.json && node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.test.json"
     },
     "dependencies": {
-        "@budgie/ai": "workspace:^",
+        "@budgie/ai": "workspace:*",
         "@budgie/contracts": "workspace:^",
         "@rnw-community/shared": "^3.0.5",
         "drizzle-orm": "1.0.0-rc.4",

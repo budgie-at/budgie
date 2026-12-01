@@ -1,5 +1,5 @@
 import { AiInvokeError, ChatInvoker, TranslationLlmService } from '@budgie/ai';
-import { CategoryRepository, SettingsRepository, TagRepository } from '@budgie/contracts';
+import { CategoryRepository, DEFAULT_SETTINGS, SettingsRepository, TagRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
@@ -13,7 +13,6 @@ import { AiContentRejectedError } from '../src/ai/error/ai-content-rejected.erro
 import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.service';
 import { TranslationDrainerService } from '../src/ai/service/translation-drainer.service';
 import { TranslationProgressStore } from '../src/ai/store/translation-progress.store';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
 

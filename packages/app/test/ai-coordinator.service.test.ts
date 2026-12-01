@@ -1,4 +1,4 @@
-import { SettingsRepository } from '@budgie/contracts';
+import { DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -21,7 +21,6 @@ import { EmbeddingDrainerService } from '../src/ai/service/embedding-drainer.ser
 import { TranslationDrainerService } from '../src/ai/service/translation-drainer.service';
 import { EmbeddingProgressStore } from '../src/ai/store/embedding-progress.store';
 import { TranslationProgressStore } from '../src/ai/store/translation-progress.store';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
 import { mockChatServiceLayer } from './fixture/mock-chat-service-layer';

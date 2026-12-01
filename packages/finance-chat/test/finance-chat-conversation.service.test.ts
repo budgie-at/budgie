@@ -1,4 +1,4 @@
-import { AiLanguageModelEnum, InstrumentRepository, LanguageEnum, SettingsRepository, ThemeEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum, DEFAULT_SETTINGS, InstrumentRepository, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
@@ -34,45 +34,10 @@ import type { FinanceChatEvent } from '../src/engine/interface/finance-chat-even
 import type { SettingsEntityInterface } from '@budgie/contracts';
 
 const SETTINGS: SettingsEntityInterface = {
-    id: 0,
-    deletedAt: null,
-    showCents: true,
-    defaultAccountId: 0,
-    isPinEnabled: false,
+    ...DEFAULT_SETTINGS,
     createdAt: new Date(0),
     updatedAt: new Date(0),
-    theme: ThemeEnum.DARK,
-    defaultInstrumentId: null,
-    isVibrationEnabled: true,
-    isBiometricEnabled: false,
-    language: LanguageEnum.EN,
-    isScreenshotProtectionEnabled: false,
-    applyMccDefaultCategory: true,
-    isBudgetWidgetEnabled: true,
-    isBudgetPushEnabled: false,
-    isOnboardingCompleted: false,
-    onboardingStep: 0,
-    isAiEnabled: false,
-    isAiVoiceInputEnabled: false,
-    isAiSuggestionsEnabled: false,
-    isAiTranslationsEnabled: false,
-    isAiChatEnabled: false,
-    aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B,
-    isFinanceChatModelNoticeDismissed: false,
-    isAiWifiOnly: true,
-    isRunwayPillEnabled: true,
-    isRunwayCryptoIncluded: false,
-    lastBackupAt: null,
-    isAiNoteHintShown: false,
-    cloudBackupEnabled: true,
-    lastCloudBackupRowCount: null,
-    lastCloudBackupAt: null,
-    cloudSyncEnabled: true,
-    lineageId: null,
-    cloudUserRecordName: null,
-    householdShareEverything: false,
-    cryptoStrictValuationVersion: 0,
-    yieldTagRepairVersion: 0
+    defaultInstrumentId: null
 };
 
 const SNAPSHOT: FinanceChatEvent = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent' };

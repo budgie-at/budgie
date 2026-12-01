@@ -26,7 +26,7 @@
         "ts:native": "node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.json"
     },
     "dependencies": {
-        "@budgie/ai": "workspace:^",
+        "@budgie/ai": "workspace:*",
         "@budgie/amount-input": "workspace:*",
         "@budgie/budget": "workspace:*",
         "@budgie/categorization": "workspace:*",
