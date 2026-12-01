@@ -104,7 +104,7 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                         <Trans>New Account groups options by how they get data, and lists European banks before you set anything up</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
-                        <Trans>Wise syncs the same way, with each balance as its own account</Trans>
+                        <Trans>Wise syncs the same way, with each balance you connect as its own account</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
                         <Trans>Works alongside Monobank and Binance sync in the same net worth</Trans>
@@ -165,8 +165,8 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                 <FeatureDetails.Item title={<Trans>Wise through Enable Banking</Trans>}>
                     <p>
                         <Trans>
-                            Wise connects like any other bank here. Each Wise balance becomes its own account in its own currency, and
-                            Budgie starts the consent without asking you to pick Wise again.
+                            Wise connects like any other bank here. Each Wise balance you connect becomes its own account in its own
+                            currency, and Budgie starts the consent without asking you to pick Wise again.
                         </Trans>
                     </p>
                     <p>
@@ -194,8 +194,8 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                     question={<Trans>Can I sync Wise?</Trans>}
                     answer={
                         <Trans>
-                            Yes. Wise connects through Enable Banking like the other banks. Each balance shows up as its own account, and
-                            you can import older history from a Wise CSV export, one file per balance.
+                            Yes. Wise connects through Enable Banking like the other banks. Each balance you connect shows up as its own
+                            account, and you can import older history from a Wise CSV export, one file per balance.
                         </Trans>
                     }
                 />

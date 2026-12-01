@@ -1802,10 +1802,6 @@ msgid "A black launch screen in dark mode"
 msgstr "A black launch screen in dark mode"
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
-msgid "A brokerage is one more account on Home"
-msgstr "A brokerage is one more account on Home"
-
-#: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "A brokerage with its own cash"
 msgstr "A brokerage with its own cash"
 
@@ -2158,8 +2154,8 @@ msgid "A refund looks like income"
 msgstr "A refund looks like income"
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "A refund now finds its purchase by an exact amount first, then by the nearest earlier charge that can take it, and a refund you unpair is never paired again. Synced payouts of a deposit become a transfer from that deposit, with interest above the principal booked as interest, and a fully paid-out deposit closes. See <0>refund matching</0> and <1>deposit tracking</1>."
-msgstr "A refund now finds its purchase by an exact amount first, then by the nearest earlier charge that can take it, and a refund you unpair is never paired again. Synced payouts of a deposit become a transfer from that deposit, with interest above the principal booked as interest, and a fully paid-out deposit closes. See <0>refund matching</0> and <1>deposit tracking</1>."
+msgid "A refund now finds its purchase by an exact amount first, then by the best-fitting earlier purchase that can still take it, and a refund you unpair is never paired automatically again. Payouts Budgie recognizes for a deposit become a transfer from that deposit, with interest above the principal booked as interest, and a fully paid-out deposit closes. See <0>refund matching</0> and <1>deposit tracking</1>."
+msgstr "A refund now finds its purchase by an exact amount first, then by the best-fitting earlier purchase that can still take it, and a refund you unpair is never paired automatically again. Payouts Budgie recognizes for a deposit become a transfer from that deposit, with interest above the principal booked as interest, and a fully paid-out deposit closes. See <0>refund matching</0> and <1>deposit tracking</1>."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "A refund summary on the purchase with the refunded and net amounts"
@@ -2947,8 +2943,8 @@ msgid "An event budget pairs a tag with a date range, such as a holiday. It has 
 msgstr "An event budget pairs a tag with a date range, such as a holiday. It has its own limit and optional category limits, and it covers the days from the first to the last date."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "An exact amount match comes first, when only one charge fits. If several identical charges fit, Budgie balances them against the refunds. Otherwise it takes the nearest earlier charge that can cover the refund. A ticket number at the end of a title helps it tell look-alike charges apart."
-msgstr "An exact amount match comes first, when only one charge fits. If several identical charges fit, Budgie balances them against the refunds. Otherwise it takes the nearest earlier charge that can cover the refund. A ticket number at the end of a title helps it tell look-alike charges apart."
+msgid "An exact amount match comes first, when only one charge fits. If several identical charges fit, Budgie balances them against the refunds. Otherwise it takes the best-fitting earlier purchase that can still take the refund. A ticket number at the end of a title helps it tell look-alike charges apart."
+msgstr "An exact amount match comes first, when only one charge fits. If several identical charges fit, Budgie balances them against the refunds. Otherwise it takes the best-fitting earlier purchase that can still take the refund. A ticket number at the end of a title helps it tell look-alike charges apart."
 
 #: src/app/[lang]/changelog/page.tsx
 msgid "An expense for the first part of a bank installment purchase can be turned into an installment plan from its menu. Later parts attach to the plan and keep their own categories. The sheet takes any number of months from 2 to 120 and shows the monthly payment, the plan total and an optional fee. See <0>installment tracking</0>."
@@ -4619,10 +4615,13 @@ msgstr "Budgie context menu with Edit Transaction, Convert to Transfer, Attach d
 msgid "Budgie Convert to Refund picker listing same-currency expenses with a search field and a disabled Convert button"
 msgstr "Budgie Convert to Refund picker listing same-currency expenses with a search field and a disabled Convert button"
 
-#: src/app/[lang]/features/refund-matching/page.tsx
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "Budgie Convert to Refund picker with one expense row selected and checked, and the Convert button now enabled"
 msgstr "Budgie Convert to Refund picker with one expense row selected and checked, and the Convert button now enabled"
+
+#: src/app/[lang]/features/refund-matching/page.tsx
+msgid "Budgie Convert to Refund picker with one expense row selected and checked, and the Link refund button now enabled"
+msgstr "Budgie Convert to Refund picker with one expense row selected and checked, and the Link refund button now enabled"
 
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "Budgie convert to transfer screen with the amount prefilled and the account picker open over the from and to selectors"
@@ -4761,8 +4760,8 @@ msgid "Budgie finds uncategorized transactions under your active filters. Tap th
 msgstr "Budgie finds uncategorized transactions under your active filters. Tap the missing-category pill to clean category gaps fast, offline, and on-device."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It groups charges by payee, so a bill that moves to a new IBAN or gets a new title still counts as the same series. A late payment is treated as an outlier and does not end the stream, and a price step continues it."
-msgstr "Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It groups charges by payee, so a bill that moves to a new IBAN or gets a new title still counts as the same series. A late payment is treated as an outlier and does not end the stream, and a price step continues it."
+msgid "Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It groups charges by payee, so a bill that can follow a payee across a changed title or IBAN, uneven dates and price changes still counts as the same series. A late payment is treated as an outlier and does not end the stream."
+msgstr "Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It groups charges by payee, so a bill that can follow a payee across a changed title or IBAN, uneven dates and price changes still counts as the same series. A late payment is treated as an outlier and does not end the stream."
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "Budgie focuses specifically on mobile-first, offline-first expense tracking. Our priorities are:"
@@ -4945,10 +4944,6 @@ msgstr "Budgie is in private beta. Join the waitlist and we will write to you wh
 msgid "Budgie is licensed under the O'Saasy License, a source-available license that allows free use, modification, and distribution while preventing direct SaaS competition. This license enables:"
 msgstr "Budgie is licensed under the O'Saasy License, a source-available license that allows free use, modification, and distribution while preventing direct SaaS competition. This license enables:"
 
-#: src/app/[lang]/changelog/page.tsx
-msgid "Budgie is on Google Play. Android gets the same app as iPhone, including receipt scanning with the camera, Photos or Files, read on the device. Face and fingerprint unlock use their Android names. iCloud, Siri and home screen widgets stay on iPhone. See <0>receipt scanning</0>."
-msgstr "Budgie is on Google Play. Android gets the same app as iPhone, including receipt scanning with the camera, Photos or Files, read on the device. Face and fingerprint unlock use their Android names. iCloud, Siri and home screen widgets stay on iPhone. See <0>receipt scanning</0>."
-
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "Budgie is operated by Budgie (\"we,\" \"us,\" or \"our\"). We reserve the right to update, change, or replace any part of these Terms by posting updates and changes to our website. Your continued use of the Service following the posting of any changes constitutes acceptance of those changes."
 msgstr "Budgie is operated by Budgie (\"we,\" \"us,\" or \"our\"). We reserve the right to update, change, or replace any part of these Terms by posting updates and changes to our website. Your continued use of the Service following the posting of any changes constitutes acceptance of those changes."
@@ -5023,12 +5018,12 @@ msgid "Budgie logo"
 msgstr "Budgie logo"
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, each remaining refund goes to the nearest earlier charge that can still cover it. A purchase never takes back more than it cost."
-msgstr "Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, each remaining refund goes to the nearest earlier charge that can still cover it. A purchase never takes back more than it cost."
+msgid "Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, each remaining refund goes to the best-fitting earlier purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the refund."
+msgstr "Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, each remaining refund goes to the best-fitting earlier purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the refund."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
-msgid "Budgie looks up listings and daily prices from Yahoo Finance. It stores the prices on your phone and uses them to value your positions."
-msgstr "Budgie looks up listings and daily prices from Yahoo Finance. It stores the prices on your phone and uses them to value your positions."
+msgid "Budgie looks up listings and daily prices from a market data provider. It stores the prices on your phone and uses them to value your positions."
+msgstr "Budgie looks up listings and daily prices from a market data provider. It stores the prices on your phone and uses them to value your positions."
 
 #: src/app/[lang]/features/csv-import/page.tsx
 msgid "Budgie Map CSV Columns screen with import presets above required column selectors"
@@ -5082,6 +5077,14 @@ msgstr "Budgie Monobank screen listing two cards and a car jar, each with a bala
 #: src/app/[lang]/blog/monobank-expense-tracking/page.tsx
 msgid "Budgie Monobank screen listing two cards and a jar, each with its balance and a sync switch"
 msgstr "Budgie Monobank screen listing two cards and a jar, each with its balance and a sync switch"
+
+#: src/app/[lang]/features/stock-etf-tracking/page.tsx
+msgid "Budgie never receives your trades. The market data provider only gets the search text you type and the tickers it prices. Your positions, trades and balances are not sent. If you turn on iCloud sync, a copy is kept in your own iCloud."
+msgstr "Budgie never receives your trades. The market data provider only gets the search text you type and the tickers it prices. Your positions, trades and balances are not sent. If you turn on iCloud sync, a copy is kept in your own iCloud."
+
+#: src/app/[lang]/features/stock-etf-tracking/page.tsx
+msgid "Budgie never receives your trades. Your positions and balances are not sent to the market data provider."
+msgstr "Budgie never receives your trades. Your positions and balances are not sent to the market data provider."
 
 #: src/app/[lang]/blog/on-device-ai-budget-app-explainer/page.tsx
 msgid "Budgie never sends the audio anywhere. The recording becomes text on the device and is then discarded. No audio file, no upload, no third party involved."
@@ -5163,17 +5166,13 @@ msgstr "Budgie on your phone. You do not need a Budgie account, and Budgie never
 msgid "Budgie on your phone. You do not need a Budgie account, and Budgie never asks for your Privat24 login."
 msgstr "Budgie on your phone. You do not need a Budgie account, and Budgie never asks for your Privat24 login."
 
-#: src/app/[lang]/features/stock-etf-tracking/page.tsx
-msgid "Budgie only asks for prices. Your trades never leave your device."
-msgstr "Budgie only asks for prices. Your trades never leave your device."
-
 #: src/app/[lang]/blog/on-device-ai-budget-app-explainer/page.tsx
 msgid "Budgie only does this work when you add or edit a transaction — never continuously in the background. It gets ready when the feature that needs it starts and lets go about half a minute after you finish, so the first request after a pause pays for that and the ones after it are quick. The cumulative battery impact of normal daily use is negligible."
 msgstr "Budgie only does this work when you add or edit a transaction — never continuously in the background. It gets ready when the feature that needs it starts and lets go about half a minute after you finish, so the first request after a pause pays for that and the ones after it are quick. The cumulative battery impact of normal daily use is negligible."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Budgie only pairs a refund with a purchase that can cover it. A refund it cannot place stays a normal income row until you pair it yourself."
-msgstr "Budgie only pairs a refund with a purchase that can cover it. A refund it cannot place stays a normal income row until you pair it yourself."
+msgid "Budgie only pairs a refund with a purchase that can cover it. A refund it cannot place stays income while it is unpaired. A later sync or import can still pair it, or you can pair it yourself."
+msgstr "Budgie only pairs a refund with a purchase that can cover it. A refund it cannot place stays income while it is unpaired. A later sync or import can still pair it, or you can pair it yourself."
 
 #: src/app/[lang]/features/refund-matching/metadata.ts
 msgid "Budgie pairs bank refunds with the original expense automatically, supports partial refunds and fee refunds, and nets them out of spending and budgets."
@@ -5270,6 +5269,10 @@ msgstr "Budgie reserves what is still missing for a fund before its due date."
 #: src/app/[lang]/features/categorization-rules/page.tsx
 msgid "Budgie Rules screen: four rules, each with its conditions above the category and tag it sets, and an on-off switch"
 msgstr "Budgie Rules screen: four rules, each with its conditions above the category and tag it sets, and an on-off switch"
+
+#: src/app/[lang]/changelog/page.tsx
+msgid "Budgie runs on Android, and the Android preview build can be installed from the <0>beta page</0>. Android has receipt scanning with the camera, Photos or Files, read on the device, and face and fingerprint unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are iPhone-only. See <1>receipt scanning</1>."
+msgstr "Budgie runs on Android, and the Android preview build can be installed from the <0>beta page</0>. Android has receipt scanning with the camera, Photos or Files, read on the device, and face and fingerprint unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are iPhone-only. See <1>receipt scanning</1>."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "Budgie Runway monthly history with a one-off month highlighted above the spending drivers by category"
@@ -5495,8 +5498,8 @@ msgid "Budgie tag picker sheet with a search box and a grid of tags such as Work
 msgstr "Budgie tag picker sheet with a search box and a grid of tags such as Work, Family, Weekend and Groceries run"
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Budgie tags the money your holdings earn as passive income when you sync. A Passive income screen shows what each holding paid, over a month, three months, a year or all time, and your budget income stays free of it."
-msgstr "Budgie tags the money your holdings earn as passive income when you sync. A Passive income screen shows what each holding paid, over a month, three months, a year or all time, and your budget income stays free of it."
+msgid "Budgie tags the money your holdings earn as passive income when you sync. A Passive income screen shows what each holding paid, over a month, three months, a year or all time, and crypto yield and deposit interest stay out of your budget income."
+msgstr "Budgie tags the money your holdings earn as passive income when you sync. A Passive income screen shows what each holding paid, over a month, three months, a year or all time, and crypto yield and deposit interest stay out of your budget income."
 
 #: src/app/[lang]/blog/on-device-ai-budget-app-explainer/page.tsx
 msgid "Budgie takes a different approach. Every AI feature — category suggestions, tag suggestions, merchant name clean-up, and voice transaction entry — runs entirely on your device. Your spending data is never sent to a remote service to be processed."
@@ -7183,7 +7186,6 @@ msgstr "Controversial changes require broader consensus"
 msgid "Convert any expense or income to a transfer retroactively — no re-entry needed"
 msgstr "Convert any expense or income to a transfer retroactively — no re-entry needed"
 
-#: src/app/[lang]/features/refund-matching/page.tsx
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "Convert enables on selection"
 msgstr "Convert enables on selection"
@@ -7263,10 +7265,6 @@ msgstr "Corrections stay visible"
 #: src/app/[lang]/features/bank-fee-tracking/page.tsx
 msgid "Counted as spending"
 msgstr "Counted as spending"
-
-#: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "counted in budget income"
-msgstr "counted in budget income"
 
 #: src/app/[lang]/features/monobank-sync/page.tsx
 msgid "Counterparty account numbers are kept, enabling smart transfer consolidation"
@@ -7467,12 +7465,20 @@ msgid "Crypto tracking"
 msgstr "Crypto tracking"
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Crypto yield and capitalised interest are left out of budget income, and yield income is left out of recurring income detection. That keeps one-off rewards from distorting your plan."
-msgstr "Crypto yield and capitalised interest are left out of budget income, and yield income is left out of recurring income detection. That keeps one-off rewards from distorting your plan."
+msgid "Crypto yield and deposit interest stay out of budget income, and passive income stays out of recurring income detection"
+msgstr "Crypto yield and deposit interest stay out of budget income, and passive income stays out of recurring income detection"
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Crypto yield and capitalised interest stay out of your budget income."
-msgstr "Crypto yield and capitalised interest stay out of your budget income."
+msgid "Crypto yield and interest credited to deposit accounts are left out of budget income. Dividends and interest paid into a current account do count as budget income. Passive income is left out of recurring income detection."
+msgstr "Crypto yield and interest credited to deposit accounts are left out of budget income. Dividends and interest paid into a current account do count as budget income. Passive income is left out of recurring income detection."
+
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Crypto yield and interest credited to deposit accounts stay out of your budget income."
+msgstr "Crypto yield and interest credited to deposit accounts stay out of your budget income."
+
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Crypto yield, deposit interest"
+msgstr "Crypto yield, deposit interest"
 
 #: src/app/[lang]/features/csv-import/opengraph-image.tsx
 #: src/app/[lang]/features/data-export/opengraph-image.tsx
@@ -9129,10 +9135,6 @@ msgstr "Everything runs on your device. No network call, no vendor profiling. No
 msgid "Everything runs on your phone after a one-time download"
 msgstr "Everything runs on your phone after a one-time download"
 
-#: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Everything stays on your device. Budgie only fetches market prices to value rewards and funds."
-msgstr "Everything stays on your device. Budgie only fetches market prices to value rewards and funds."
-
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Everything the connection does, from jars to transfers between your own cards, is described on the <0>Monobank sync</0> page."
 msgstr "Everything the connection does, from jars to transfers between your own cards, is described on the <0>Monobank sync</0> page."
@@ -9514,6 +9516,10 @@ msgstr "Figma"
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Figma’s real-time collaboration is powered by CRDTs under the hood. Multiple designers can work on the same file simultaneously because Figma’s data model is designed for concurrent modification. Changes merge automatically without conflicts."
 msgstr "Figma’s real-time collaboration is powered by CRDTs under the hood. Multiple designers can work on the same file simultaneously because Figma’s data model is designed for concurrent modification. Changes merge automatically without conflicts."
+
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "Figures are calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
+msgstr "Figures are calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "figures on the deposit screen"
@@ -10891,8 +10897,8 @@ msgid "If any provision of these Terms is found to be unenforceable or invalid, 
 msgstr "If any provision of these Terms is found to be unenforceable or invalid, that provision will be limited or eliminated to the minimum extent necessary so that the remaining Terms remain in full force and effect."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
-msgid "If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected a payment yourself, Budgie leaves it alone. A payment without a title, or one whose amount differs, is linked to the payee's series when that payee has only one."
-msgstr "If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected a payment yourself, Budgie leaves it alone. A payment without a title, or one whose amount differs, is linked to the payee's series when that payee has only one."
+msgid "If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected a payment yourself, Budgie leaves it alone. An untitled or varied payment can join a payee's only series when the amount and timing fit."
+msgstr "If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected a payment yourself, Budgie leaves it alone. An untitled or varied payment can join a payee's only series when the amount and timing fit."
 
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "If Monobank keeps rejecting the token, Budgie retries a few times, then marks the account Sync Failed and turns its sync off. Get a fresh token from Monobank, open the account’s settings, tap Change next to API Token, paste the new one and save. Then switch Sync back on."
@@ -10952,10 +10958,6 @@ msgstr "If you already keep an account in Budgie with the same IBAN, the booking
 msgid "If you bank with Erste Bank, import the PDF statement straight from your phone with <0>Erste Bank PDF import</0>: you see a preview of every transaction before anything is saved. For other banks, export a CSV statement and match its columns once with <1>CSV import</1>, including the currency of each row."
 msgstr "If you bank with Erste Bank, import the PDF statement straight from your phone with <0>Erste Bank PDF import</0>: you see a preview of every transaction before anything is saved. For other banks, export a CSV statement and match its columns once with <1>CSV import</1>, including the currency of each row."
 
-#: src/app/[lang]/features/deposit-tracking/page.tsx
-msgid "If you close the deposit by hand first, Budgie adopts the matching synced payout instead of creating a second transfer. Interest earned counts as passive income, which you can follow in <0>passive income tracking</0>."
-msgstr "If you close the deposit by hand first, Budgie adopts the matching synced payout instead of creating a second transfer. Interest earned counts as passive income, which you can follow in <0>passive income tracking</0>."
-
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "If you currently use cloud-based financial apps, here are concrete steps to reduce your exposure."
 msgstr "If you currently use cloud-based financial apps, here are concrete steps to reduce your exposure."
@@ -11009,8 +11011,8 @@ msgid "If you still have a Mint CSV export, open it in a spreadsheet app and ver
 msgstr "If you still have a Mint CSV export, open it in a spreadsheet app and verify the column names: date, description, amount, and category. Budgie CSV importer lets you match those columns to the right fields."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
-msgid "If you sync the bank account that receives the money, Budgie recognizes the payout of a manual deposit and turns it into a transfer from the deposit. Interest above the principal is booked as deposit interest. A smaller payout in the same currency is booked as a bank fee. A deposit paid out in full is closed."
-msgstr "If you sync the bank account that receives the money, Budgie recognizes the payout of a manual deposit and turns it into a transfer from the deposit. Interest above the principal is booked as deposit interest. A smaller payout in the same currency is booked as a bank fee. A deposit paid out in full is closed."
+msgid "If you sync the bank account that receives the money, Budgie recognizes the payout of a manual deposit by its title and amount and turns it into a transfer from the deposit. Interest above the principal is booked as deposit interest. A smaller payout in the same currency is booked as a bank fee. A deposit paid out in full is closed."
+msgstr "If you sync the bank account that receives the money, Budgie recognizes the payout of a manual deposit by its title and amount and turns it into a transfer from the deposit. Interest above the principal is booked as deposit interest. A smaller payout in the same currency is booked as a bank fee. A deposit paid out in full is closed."
 
 #: src/app/[lang]/blog/on-device-ai-budget-app-explainer/page.tsx
 msgid "If you want to audit these claims yourself, the source is publicly available. You do not have to take our word for it."
@@ -11759,6 +11761,10 @@ msgstr "Kept in your local database"
 msgid "Kept on your device"
 msgstr "Kept on your device"
 
+#: src/app/[lang]/features/passive-income-tracking/page.tsx
+msgid "kept out of budget income"
+msgstr "kept out of budget income"
+
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Key features:"
 msgstr "Key features:"
@@ -12020,6 +12026,10 @@ msgstr "Linear uses a custom sync engine to propagate changes. When you create a
 msgid "Link it to what it reverses"
 msgstr "Link it to what it reverses"
 
+#: src/app/[lang]/features/refund-matching/page.tsx
+msgid "Link refund enables on selection"
+msgstr "Link refund enables on selection"
+
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Live"
 msgstr "Live"
@@ -12162,8 +12172,8 @@ msgid "Long-press a transaction in Budgie for a menu: edit, convert to refund or
 msgstr "Long-press a transaction in Budgie for a menu: edit, convert to refund or transfer, attach a debt, delete, or revert — no edit form."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Long-press an income row and choose Convert to Refund. Pick the expense it reverses and convert. Tap Undo Refund on the refunded purchase to pull the two apart again."
-msgstr "Long-press an income row and choose Convert to Refund. Pick the expense it reverses and convert. Tap Undo Refund on the refunded purchase to pull the two apart again."
+msgid "Long-press an income row and choose Convert to Refund. Pick the expense it reverses and tap Link refund. Tap Undo Refund on the refunded purchase to pull the two apart again."
+msgstr "Long-press an income row and choose Convert to Refund. Pick the expense it reverses and tap Link refund. Tap Undo Refund on the refunded purchase to pull the two apart again."
 
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "Long-press any row for actions such as edit, delete, convert to transfer or refund, and attach a debt"
@@ -13206,7 +13216,6 @@ msgstr "Net worth, budget, and quick add, right on your iPhone Home Screen. No n
 
 #: src/app/[lang]/features/bank-fee-tracking/page.tsx
 #: src/app/[lang]/features/deposit-tracking/page.tsx
-#: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "Never"
 msgstr "Never"
 
@@ -13223,8 +13232,8 @@ msgid "New Account groups options by how they get data, and lists European banks
 msgstr "New Account groups options by how they get data, and lists European banks before you set anything up"
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and sells with an optional fee, and each position shows its value and return in your base currency, with returns matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker, wallet and exchange, with the section return beside its total. See <0>stock and ETF tracking</0>."
-msgstr "New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and sells with an optional fee, and each position shows its value and return in your base currency, with returns matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker, wallet and exchange, with the section return beside its total. See <0>stock and ETF tracking</0>."
+msgid "New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and sells with an optional fee, and each position shows its value and return in your base currency, with returns matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker, wallet and exchange, with the section return under its total. See <0>stock and ETF tracking</0>."
+msgstr "New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and sells with an optional fee, and each position shows its value and return in your base currency, with returns matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker, wallet and exchange, with the section return under its total. See <0>stock and ETF tracking</0>."
 
 #: src/app/[lang]/ai-features/page.tsx
 msgid "New installs start with the On-device AI card off; if you were already using AI, it stays on. Either way the switch controls it, and each model downloads only when you first use the feature that needs it — about 2.5 GB in total if you use every feature including voice entry."
@@ -13608,10 +13617,6 @@ msgstr "No. Budgie recognizes operations it has already imported and skips them,
 #: src/app/[lang]/security/page.tsx
 msgid "No. Budgie runs no server of its own, so there is no Budgie backend to breach. On iOS the encrypted backup and sync records sit in your own iCloud, protected by Apple's account security and, with Advanced Data Protection on, end-to-end encrypted."
 msgstr "No. Budgie runs no server of its own, so there is no Budgie backend to breach. On iOS the encrypted backup and sync records sit in your own iCloud, protected by Apple's account security and, with Advanced Data Protection on, end-to-end encrypted."
-
-#: src/app/[lang]/features/stock-etf-tracking/page.tsx
-msgid "No. Budgie sends a search text when you look up a stock, and a ticker when it asks for a price. It does not send your shares, your trades or your balances."
-msgstr "No. Budgie sends a search text when you look up a stock, and a ticker when it asks for a price. It does not send your shares, your trades or your balances."
 
 #: src/app/[lang]/features/csv-import/page.tsx
 msgid "No. CSV import rebuilds the ledger from the file: existing accounts, categories and transactions are cleared first. Treat it as the way to move in from another app, not as a monthly top-up."
@@ -15111,8 +15116,8 @@ msgid "Open Tags in Analytics and tap Untagged. Transactions group by merchant, 
 msgstr "Open Tags in Analytics and tap Untagged. Transactions group by merchant, each with a suggested tag."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
-msgid "Open the account menu and choose Close Deposit. A sheet asks for the destination and the amount received, with the expected interest already filled in. Budgie moves the money and archives the deposit."
-msgstr "Open the account menu and choose Close Deposit. A sheet asks for the destination and the amount received, with the expected interest already filled in. Budgie moves the money and archives the deposit."
+msgid "Open the account menu and choose Close Deposit. Budgie first asks where the money went. A sheet then shows the amount received, usually prefilled from the expected interest. Confirm, and Budgie moves the money and archives the deposit."
+msgstr "Open the account menu and choose Close Deposit. Budgie first asks where the money went. A sheet then shows the amount received, usually prefilled from the expected interest. Confirm, and Budgie moves the money and archives the deposit."
 
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Open the account’s settings and re-sync a window: the last 7, 30 or 90 days, or the whole history. It starts on the next sync. See <0>re-sync window</0>."
@@ -15432,8 +15437,8 @@ msgid "Passive income"
 msgstr "Passive income"
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Passive income is calculated on your device. Budgie fetches only market prices to value rewards and funds."
-msgstr "Passive income is calculated on your device. Budgie fetches only market prices to value rewards and funds."
+msgid "Passive income is calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
+msgstr "Passive income is calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud."
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "Passive income is its own screen, and the Categories tab in Analytics shows a Passive income card. The top of the screen shows what you earned in the chosen range and how it compares with the same stretch just before."
@@ -16627,8 +16632,8 @@ msgid "Recurring Calendar"
 msgstr "Recurring Calendar"
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "Recurring detection follows a payee across changed titles and IBANs, uneven dates and price changes, and clears its own stale suggestions. Wise syncs through Enable Banking, with each balance as its own account. See <0>recurring payments</0> and <1>EU bank sync</1>."
-msgstr "Recurring detection follows a payee across changed titles and IBANs, uneven dates and price changes, and clears its own stale suggestions. Wise syncs through Enable Banking, with each balance as its own account. See <0>recurring payments</0> and <1>EU bank sync</1>."
+msgid "Recurring detection can follow a payee across changed titles and IBANs, uneven dates and price changes, and clears its own stale suggestions. Wise syncs through Enable Banking, with each balance you connect as its own account. See <0>recurring payments</0> and <1>EU bank sync</1>."
+msgstr "Recurring detection can follow a payee across changed titles and IBANs, uneven dates and price changes, and clears its own stale suggestions. Wise syncs through Enable Banking, with each balance you connect as its own account. See <0>recurring payments</0> and <1>EU bank sync</1>."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Recurring entries show in your home currency on the calendar; tap any entry to see the original amount and currency."
@@ -18434,12 +18439,12 @@ msgid "staking"
 msgstr "staking"
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "Staking and Earn rewards from Binance, Inzhur dividends and dividend tax, and bank interest are tagged as passive income automatically. A Passive income screen shows what each holding earned over time, and yield stays out of budget income and recurring income detection. See <0>passive income tracking</0>."
-msgstr "Staking and Earn rewards from Binance, Inzhur dividends and dividend tax, and bank interest are tagged as passive income automatically. A Passive income screen shows what each holding earned over time, and yield stays out of budget income and recurring income detection. See <0>passive income tracking</0>."
+msgid "Staking and Earn rewards from Binance, Inzhur dividends and dividend tax, and bank interest are tagged as passive income automatically. A Passive income screen shows what each holding earned over time, crypto rewards and deposit interest stay out of budget income, and passive income is left out of recurring income detection. See <0>passive income tracking</0>."
+msgstr "Staking and Earn rewards from Binance, Inzhur dividends and dividend tax, and bank interest are tagged as passive income automatically. A Passive income screen shows what each holding earned over time, crypto rewards and deposit interest stay out of budget income, and passive income is left out of recurring income detection. See <0>passive income tracking</0>."
 
 #: src/app/[lang]/features/passive-income-tracking/metadata.ts
-msgid "Staking rewards, dividends and interest, tagged on their own and kept apart from your budget."
-msgstr "Staking rewards, dividends and interest, tagged on their own and kept apart from your budget."
+msgid "Staking rewards, dividends and interest, tagged on their own, with crypto yield and deposit interest kept out of your budget income."
+msgstr "Staking rewards, dividends and interest, tagged on their own, with crypto yield and deposit interest kept out of your budget income."
 
 #: src/app/[lang]/features/passive-income-tracking/opengraph-image.tsx
 msgid "Staking, dividends and interest in one place."
@@ -21070,8 +21075,8 @@ msgid "Track Monobank spending automatically"
 msgstr "Track Monobank spending automatically"
 
 #: src/app/[lang]/features/passive-income-tracking/metadata.ts
-msgid "Track staking rewards, dividends and bank interest in one place. Budgie tags them automatically when you sync, shows what each holding earned, and keeps yield out of your budget income."
-msgstr "Track staking rewards, dividends and bank interest in one place. Budgie tags them automatically when you sync, shows what each holding earned, and keeps yield out of your budget income."
+msgid "Track staking rewards, dividends and bank interest in one place. Budgie tags them automatically when you sync, shows what each holding earned, and keeps crypto yield and deposit interest out of your budget income."
+msgstr "Track staking rewards, dividends and bank interest in one place. Budgie tags them automatically when you sync, shows what each holding earned, and keeps crypto yield and deposit interest out of your budget income."
 
 #: src/app/[lang]/features/stock-etf-tracking/metadata.ts
 msgid "Track stocks and ETFs in a manual brokerage next to your bank accounts. Search by ticker, ISIN or name, record buys and sells with fees, and see your return in your base currency."
@@ -21942,8 +21947,8 @@ msgid "Weekly, biweekly, monthly or yearly budgets with category limits, rollove
 msgstr "Weekly, biweekly, monthly or yearly budgets with category limits, rollover, a daily safe-to-spend figure, sinking funds and event budgets. Alerts run on your device. No server involved."
 
 #: src/app/[lang]/page.tsx
-msgid "Weekly, monthly or yearly limits per category, set as a fixed amount or from your income."
-msgstr "Weekly, monthly or yearly limits per category, set as a fixed amount or from your income."
+msgid "Weekly, biweekly, monthly or yearly budgets with per-category limits, the total fixed or set from your income."
+msgstr "Weekly, biweekly, monthly or yearly budgets with per-category limits, the total fixed or set from your income."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "What a deposit shows you"
@@ -22604,8 +22609,8 @@ msgid "When the bank pays it out"
 msgstr "When the bank pays it out"
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
-msgid "When the bank pays the deposit out, the synced payout becomes a transfer from the deposit, and a deposit paid out in full is closed"
-msgstr "When the bank pays the deposit out, the synced payout becomes a transfer from the deposit, and a deposit paid out in full is closed"
+msgid "When the bank pays the deposit out, a payout Budgie recognizes by its title and amount becomes a transfer from the deposit, and a deposit paid out in full is closed"
+msgstr "When the bank pays the deposit out, a payout Budgie recognizes by its title and amount becomes a transfer from the deposit, and a deposit paid out in full is closed"
 
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "When the debt is paid off"
@@ -22634,6 +22639,10 @@ msgstr "When you cannot hide your implementation, you have to get it right. This
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "When you choose to enable bank synchronization in Budgie, here’s what happens:"
 msgstr "When you choose to enable bank synchronization in Budgie, here’s what happens:"
+
+#: src/app/[lang]/features/deposit-tracking/page.tsx
+msgid "When you close a deposit by hand, Budgie can reuse a matching payout that has already synced instead of creating a second transfer. Interest earned counts as passive income, which you can follow in <0>passive income tracking</0>."
+msgstr "When you close a deposit by hand, Budgie can reuse a matching payout that has already synced instead of creating a second transfer. Interest earned counts as passive income, which you can follow in <0>passive income tracking</0>."
 
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "When you connect a bank account to a cloud budgeting app, your single bank connection creates copies of your data across multiple systems, each with different security postures, retention policies, and access controls. Your data flows from your bank account through a data aggregator like Plaid, Yodlee, MX, or Finicity, into the aggregator’s data warehouse, and then into the budgeting app’s backend. From there, it may feed into analytics pipelines, ML/AI training data, and third-party analytics services. The attack surface is not your bank. It is every system in this chain."
@@ -23313,12 +23322,12 @@ msgid "windows to choose from"
 msgstr "windows to choose from"
 
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
-msgid "Wise connects like any other bank here. Each Wise balance becomes its own account in its own currency, and Budgie starts the consent without asking you to pick Wise again."
-msgstr "Wise connects like any other bank here. Each Wise balance becomes its own account in its own currency, and Budgie starts the consent without asking you to pick Wise again."
+msgid "Wise connects like any other bank here. Each Wise balance you connect becomes its own account in its own currency, and Budgie starts the consent without asking you to pick Wise again."
+msgstr "Wise connects like any other bank here. Each Wise balance you connect becomes its own account in its own currency, and Budgie starts the consent without asking you to pick Wise again."
 
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
-msgid "Wise syncs the same way, with each balance as its own account"
-msgstr "Wise syncs the same way, with each balance as its own account"
+msgid "Wise syncs the same way, with each balance you connect as its own account"
+msgstr "Wise syncs the same way, with each balance you connect as its own account"
 
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
 msgid "Wise through Enable Banking"
@@ -23776,8 +23785,8 @@ msgid "Yes. Like other accounts, deposits have an “include in net worth” set
 msgstr "Yes. Like other accounts, deposits have an “include in net worth” setting, so you can decide whether a locked deposit belongs in your net worth view."
 
 #: src/app/[lang]/features/refund-matching/page.tsx
-msgid "Yes. Long-press the income row, choose Convert to Refund, pick the expense it reverses and convert. The list is limited to expenses that can take the refund."
-msgstr "Yes. Long-press the income row, choose Convert to Refund, pick the expense it reverses and convert. The list is limited to expenses that can take the refund."
+msgid "Yes. Long-press the income row, choose Convert to Refund, pick the expense it reverses and tap Link refund. The list is limited to expenses that can take the refund."
+msgstr "Yes. Long-press the income row, choose Convert to Refund, pick the expense it reverses and tap Link refund. The list is limited to expenses that can take the refund."
 
 #: src/generic/component/faq-section/faq-section.tsx
 msgid "Yes. Monobank sync uses a personal API token that you generate yourself in your bank, and the request goes from your phone straight to the bank. For other banks you import a statement file instead. Budgie never asks for a banking password and there is no aggregator such as Plaid in between."
@@ -23912,16 +23921,12 @@ msgid "Yes. Where a bank tells Budgie the other account's IBAN, Budgie links tho
 msgstr "Yes. Where a bank tells Budgie the other account's IBAN, Budgie links those pairs directly. Otherwise it falls back to matching on amount and a time window. For cross-currency pairs, an exchange-rate tolerance band confirms the match when the amounts differ due to conversion."
 
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
-msgid "Yes. Wise connects through Enable Banking like the other banks. Each balance shows up as its own account, and you can import older history from a Wise CSV export, one file per balance."
-msgstr "Yes. Wise connects through Enable Banking like the other banks. Each balance shows up as its own account, and you can import older history from a Wise CSV export, one file per balance."
+msgid "Yes. Wise connects through Enable Banking like the other banks. Each balance you connect shows up as its own account, and you can import older history from a Wise CSV export, one file per balance."
+msgstr "Yes. Wise connects through Enable Banking like the other banks. Each balance you connect shows up as its own account, and you can import older history from a Wise CSV export, one file per balance."
 
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "Yes. Your categorization rules apply to scanned receipts like any other expense, and Budgie suggests a category from the shops you have already filed."
 msgstr "Yes. Your categorization rules apply to scanned receipts like any other expense, and Budgie suggests a category from the shops you have already filed."
-
-#: src/app/[lang]/features/passive-income-tracking/page.tsx
-msgid "Yield stays out of budget income and recurring income detection"
-msgstr "Yield stays out of budget income and recurring income detection"
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/opengraph-image.tsx
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
@@ -24616,6 +24621,10 @@ msgstr "Your PIN lock still keeps amounts private"
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Your portfolio sits apart from your bank accounts"
 msgstr "Your portfolio sits apart from your bank accounts"
+
+#: src/app/[lang]/features/stock-etf-tracking/page.tsx
+msgid "Your positions sit on Home with your other money"
+msgstr "Your positions sit on Home with your other money"
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Your progress is worked out on their server"

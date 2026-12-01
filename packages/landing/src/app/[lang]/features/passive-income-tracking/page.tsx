@@ -31,7 +31,8 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                 tagline={
                     <Trans>
                         Budgie tags the money your holdings earn as passive income when you sync. A Passive income screen shows what each
-                        holding paid, over a month, three months, a year or all time, and your budget income stays free of it.
+                        holding paid, over a month, three months, a year or all time, and crypto yield and deposit interest stay out of your
+                        budget income.
                     </Trans>
                 }
             />
@@ -43,8 +44,11 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                 <FeatureSpecTiles.Tile title={<Trans>ranges for the chart</Trans>} value={<Trans>1M, 3M, 1Y, All</Trans>}>
                     <Trans>Switch the range to see what you earned over a month, three months, a year or since you started.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>counted in budget income</Trans>} value={<Trans>Never</Trans>}>
-                    <Trans>Crypto yield and capitalised interest stay out of your budget income.</Trans>
+                <FeatureSpecTiles.Tile
+                    title={<Trans>kept out of budget income</Trans>}
+                    value={<Trans>Crypto yield, deposit interest</Trans>}
+                >
+                    <Trans>Crypto yield and interest credited to deposit accounts stay out of your budget income.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
@@ -71,7 +75,10 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                         <Trans>One screen shows every payout, grouped by kind</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Yield stays out of budget income and recurring income detection</Trans>
+                        <Trans>
+                            Crypto yield and deposit interest stay out of budget income, and passive income stays out of recurring income
+                            detection
+                        </Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
                         <Trans>Bank interest is attributed to the matching deposit</Trans>
@@ -162,7 +169,11 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                         </Trans>
                     </p>
                     <p>
-                        <Trans>Everything stays on your device. Budgie only fetches market prices to value rewards and funds.</Trans>
+                        <Trans>
+                            Figures are calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced
+                            directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own
+                            iCloud.
+                        </Trans>
                     </p>
                 </FeatureDetails.Item>
                 <FeatureDetails.Guides locale={lang} slugs={FEATURE_METADATA.relatedArticleSlugs} />
@@ -191,8 +202,8 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                     question={<Trans>Does passive income count as budget income?</Trans>}
                     answer={
                         <Trans>
-                            Crypto yield and capitalised interest are left out of budget income, and yield income is left out of recurring
-                            income detection. That keeps one-off rewards from distorting your plan.
+                            Crypto yield and interest credited to deposit accounts are left out of budget income. Dividends and interest
+                            paid into a current account do count as budget income. Passive income is left out of recurring income detection.
                         </Trans>
                     }
                 />
@@ -218,7 +229,9 @@ export default async function PassiveIncomeTrackingFeaturePage(props: PageLangPa
                     question={<Trans>Does my data leave my phone?</Trans>}
                     answer={
                         <Trans>
-                            Passive income is calculated on your device. Budgie fetches only market prices to value rewards and funds.
+                            Passive income is calculated on your phone, and Budgie runs no server. Connected banks and exchanges are synced
+                            directly, prices are fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own
+                            iCloud.
                         </Trans>
                     }
                 />

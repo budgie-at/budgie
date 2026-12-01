@@ -44,7 +44,7 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                     <Trans>Total return on what you paid, and the realized return on what you sold.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>where your trades live</Trans>} value={<Trans>On your phone</Trans>}>
-                    <Trans>Budgie only asks for prices. Your trades never leave your device.</Trans>
+                    <Trans>Budgie never receives your trades. Your positions and balances are not sent to the market data provider.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
@@ -68,7 +68,7 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                 </FeatureVersus.Without>
                 <FeatureVersus.With title={<Trans>Track it in Budgie</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>A brokerage is one more account on Home</Trans>
+                        <Trans>Your positions sit on Home with your other money</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
                         <Trans>Positions count in your net worth</Trans>
@@ -176,8 +176,8 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                     question={<Trans>Where do the prices come from?</Trans>}
                     answer={
                         <Trans>
-                            Budgie looks up listings and daily prices from Yahoo Finance. It stores the prices on your phone and uses them
-                            to value your positions.
+                            Budgie looks up listings and daily prices from a market data provider. It stores the prices on your phone and
+                            uses them to value your positions.
                         </Trans>
                     }
                 />
@@ -185,8 +185,9 @@ export default async function StockEtfTrackingFeaturePage(props: PageLangParam) 
                     question={<Trans>Is my portfolio uploaded anywhere?</Trans>}
                     answer={
                         <Trans>
-                            No. Budgie sends a search text when you look up a stock, and a ticker when it asks for a price. It does not send
-                            your shares, your trades or your balances.
+                            Budgie never receives your trades. The market data provider only gets the search text you type and the tickers
+                            it prices. Your positions, trades and balances are not sent. If you turn on iCloud sync, a copy is kept in your
+                            own iCloud.
                         </Trans>
                     }
                 />

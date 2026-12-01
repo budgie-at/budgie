@@ -109,7 +109,9 @@ export default async function LandingPage(props: PageLangParam) {
                     slug="budget-planning"
                     title={<Trans>Budget limits that match your payday</Trans>}
                 >
-                    <Trans>Weekly, monthly or yearly limits per category, set as a fixed amount or from your income.</Trans>
+                    <Trans>
+                        Weekly, biweekly, monthly or yearly budgets with per-category limits, the total fixed or set from your income.
+                    </Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell

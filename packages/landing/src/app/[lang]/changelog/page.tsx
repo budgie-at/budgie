@@ -98,9 +98,13 @@ export default async function ChangelogPage(props: PageLangParam) {
                     </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
-                            Budgie is on Google Play. Android gets the same app as iPhone, including receipt scanning with the camera,
-                            Photos or Files, read on the device. Face and fingerprint unlock use their Android names. iCloud, Siri and home
-                            screen widgets stay on iPhone. See{' '}
+                            Budgie runs on Android, and the Android preview build can be installed from the{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/beta`}>
+                                beta page
+                            </Link>
+                            . Android has receipt scanning with the camera, Photos or Files, read on the device, and face and fingerprint
+                            unlock under their Android names. iCloud, Siri, home screen widgets and sharing a receipt into Budgie are
+                            iPhone-only. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/receipt-scanning`}>
                                 receipt scanning
                             </Link>
@@ -115,7 +119,7 @@ export default async function ChangelogPage(props: PageLangParam) {
                             New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and
                             sells with an optional fee, and each position shows its value and return in your base currency, with returns
                             matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker,
-                            wallet and exchange, with the section return beside its total. See{' '}
+                            wallet and exchange, with the section return under its total. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
                                 stock and ETF tracking
                             </Link>
@@ -128,8 +132,9 @@ export default async function ChangelogPage(props: PageLangParam) {
                     <BlogArticleProse>
                         <Trans>
                             Staking and Earn rewards from Binance, Inzhur dividends and dividend tax, and bank interest are tagged as
-                            passive income automatically. A Passive income screen shows what each holding earned over time, and yield stays
-                            out of budget income and recurring income detection. See{' '}
+                            passive income automatically. A Passive income screen shows what each holding earned over time, crypto rewards
+                            and deposit interest stay out of budget income, and passive income is left out of recurring income detection.
+                            See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/passive-income-tracking`}>
                                 passive income tracking
                             </Link>
@@ -141,9 +146,10 @@ export default async function ChangelogPage(props: PageLangParam) {
                     </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
-                            A refund now finds its purchase by an exact amount first, then by the nearest earlier charge that can take it,
-                            and a refund you unpair is never paired again. Synced payouts of a deposit become a transfer from that deposit,
-                            with interest above the principal booked as interest, and a fully paid-out deposit closes. See{' '}
+                            A refund now finds its purchase by an exact amount first, then by the best-fitting earlier purchase that can
+                            still take it, and a refund you unpair is never paired automatically again. Payouts Budgie recognizes for a
+                            deposit become a transfer from that deposit, with interest above the principal booked as interest, and a fully
+                            paid-out deposit closes. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/refund-matching`}>
                                 refund matching
                             </Link>{' '}
@@ -159,8 +165,9 @@ export default async function ChangelogPage(props: PageLangParam) {
                     </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
-                            Recurring detection follows a payee across changed titles and IBANs, uneven dates and price changes, and clears
-                            its own stale suggestions. Wise syncs through Enable Banking, with each balance as its own account. See{' '}
+                            Recurring detection can follow a payee across changed titles and IBANs, uneven dates and price changes, and
+                            clears its own stale suggestions. Wise syncs through Enable Banking, with each balance you connect as its own
+                            account. See{' '}
                             <Link
                                 className="font-semibold underline underline-offset-4"
                                 href={`/${lang}/features/recurring-payments-calendar`}

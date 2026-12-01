@@ -68,8 +68,9 @@ export default async function DepositTrackingFeaturePage(props: PageLangParam) {
 
                 <FeatureStory.Step title={<Trans>Close it and the money moves</Trans>}>
                     <Trans>
-                        Open the account menu and choose Close Deposit. A sheet asks for the destination and the amount received, with the
-                        expected interest already filled in. Budgie moves the money and archives the deposit.
+                        Open the account menu and choose Close Deposit. Budgie first asks where the money went. A sheet then shows the
+                        amount received, usually prefilled from the expected interest. Confirm, and Budgie moves the money and archives the
+                        deposit.
                     </Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot
@@ -150,8 +151,8 @@ export default async function DepositTrackingFeaturePage(props: PageLangParam) {
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
                         <Trans>
-                            When the bank pays the deposit out, the synced payout becomes a transfer from the deposit, and a deposit paid
-                            out in full is closed
+                            When the bank pays the deposit out, a payout Budgie recognizes by its title and amount becomes a transfer from
+                            the deposit, and a deposit paid out in full is closed
                         </Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
@@ -185,15 +186,16 @@ export default async function DepositTrackingFeaturePage(props: PageLangParam) {
                 <FeatureDetails.Item title={<Trans>When the bank pays it out</Trans>}>
                     <p>
                         <Trans>
-                            If you sync the bank account that receives the money, Budgie recognizes the payout of a manual deposit and turns
-                            it into a transfer from the deposit. Interest above the principal is booked as deposit interest. A smaller
-                            payout in the same currency is booked as a bank fee. A deposit paid out in full is closed.
+                            If you sync the bank account that receives the money, Budgie recognizes the payout of a manual deposit by its
+                            title and amount and turns it into a transfer from the deposit. Interest above the principal is booked as
+                            deposit interest. A smaller payout in the same currency is booked as a bank fee. A deposit paid out in full is
+                            closed.
                         </Trans>
                     </p>
                     <p>
                         <Trans>
-                            If you close the deposit by hand first, Budgie adopts the matching synced payout instead of creating a second
-                            transfer. Interest earned counts as passive income, which you can follow in{' '}
+                            When you close a deposit by hand, Budgie can reuse a matching payout that has already synced instead of creating
+                            a second transfer. Interest earned counts as passive income, which you can follow in{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/passive-income-tracking`}>
                                 passive income tracking
                             </Link>

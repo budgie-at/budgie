@@ -25,7 +25,7 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
     const featureName = i18n._(FEATURE_METADATA.name);
     const pickerAlt = t(
         i18n
-    )`Budgie Convert to Refund picker with one expense row selected and checked, and the Convert button now enabled`;
+    )`Budgie Convert to Refund picker with one expense row selected and checked, and the Link refund button now enabled`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -57,15 +57,15 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                 <FeatureStory.Step title={<Trans>Budgie picks the purchase</Trans>}>
                     <Trans>
                         An exact amount match comes first, when only one charge fits. If several identical charges fit, Budgie balances them
-                        against the refunds. Otherwise it takes the nearest earlier charge that can cover the refund. A ticket number at the
-                        end of a title helps it tell look-alike charges apart.
+                        against the refunds. Otherwise it takes the best-fitting earlier purchase that can still take the refund. A ticket
+                        number at the end of a title helps it tell look-alike charges apart.
                     </Trans>
                 </FeatureStory.Step>
 
                 <FeatureStory.Step title={<Trans>Pair one yourself</Trans>}>
                     <Trans>
-                        Long-press an income row and choose Convert to Refund. Pick the expense it reverses and convert. Tap Undo Refund on
-                        the refunded purchase to pull the two apart again.
+                        Long-press an income row and choose Convert to Refund. Pick the expense it reverses and tap Link refund. Tap Undo
+                        Refund on the refunded purchase to pull the two apart again.
                     </Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot alt={pickerAlt} locale={lang} scene="convert-to-refund-2" slug="convert-to-refund">
@@ -73,7 +73,7 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                         <Trans>Pick the expense it reverses</Trans>
                     </FeatureStory.Callout>
                     <FeatureStory.Callout y={0.907}>
-                        <Trans>Convert enables on selection</Trans>
+                        <Trans>Link refund enables on selection</Trans>
                     </FeatureStory.Callout>
                 </FeatureStory.Shot>
 
@@ -144,8 +144,9 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                     <p>
                         <Trans>
                             Budgie looks for the expense each refund reverses. A single exact amount match wins first. Next, identical
-                            charges are balanced against identical refunds. Last, each remaining refund goes to the nearest earlier charge
-                            that can still cover it. A purchase never takes back more than it cost.
+                            charges are balanced against identical refunds. Last, each remaining refund goes to the best-fitting earlier
+                            purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than
+                            it cost, and it must be dated on or before the refund.
                         </Trans>
                     </p>
                     <p>
@@ -173,8 +174,8 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                     question={<Trans>Can I pair a refund manually?</Trans>}
                     answer={
                         <Trans>
-                            Yes. Long-press the income row, choose Convert to Refund, pick the expense it reverses and convert. The list is
-                            limited to expenses that can take the refund.
+                            Yes. Long-press the income row, choose Convert to Refund, pick the expense it reverses and tap Link refund. The
+                            list is limited to expenses that can take the refund.
                         </Trans>
                     }
                 />
@@ -200,8 +201,8 @@ export default async function RefundMatchingFeaturePage(props: PageLangParam) {
                     question={<Trans>What if Budgie is not sure which purchase a refund belongs to?</Trans>}
                     answer={
                         <Trans>
-                            Budgie only pairs a refund with a purchase that can cover it. A refund it cannot place stays a normal income row
-                            until you pair it yourself.
+                            Budgie only pairs a refund with a purchase that can cover it. A refund it cannot place stays income while it is
+                            unpaired. A later sync or import can still pair it, or you can pair it yourself.
                         </Trans>
                     }
                 />
