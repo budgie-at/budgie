@@ -41,3 +41,26 @@ export { FinanceToolset } from './engine/service/finance-toolset.service';
 export { estimateFinanceChatTokens } from './engine/utils/estimate-finance-chat-tokens.util';
 export { makeFinanceToolDefinition } from './engine/utils/make-finance-tool-definition.util';
 export { runFinanceToolCalls } from './engine/utils/run-finance-tool-calls.util';
+
+export { SpendingKindEnum } from './query/enum/spending-kind.enum';
+
+export type { BalanceAccountInterface } from './query/interface/balance-account.interface';
+export type { BalanceDebtOutstandingInterface } from './query/interface/balance-debt-outstanding.interface';
+export type { BalanceRunwayComputationInterface } from './query/interface/balance-runway-computation.interface';
+export type { BalanceRunwayInterface } from './query/interface/balance-runway.interface';
+export type { BudgetStatusInterface } from './query/interface/budget-status.interface';
+export type { FinanceBalanceQueryInterface } from './query/interface/finance-balance-query.interface';
+export type { FinanceBudgetStatusQueryInterface } from './query/interface/finance-budget-status-query.interface';
+export type { FinanceRecurringQueryInterface } from './query/interface/finance-recurring-query.interface';
+export type { FinanceRecurringSummaryInterface } from './query/interface/finance-recurring-summary.interface';
+export type { FinanceSpendingQueryInterface } from './query/interface/finance-spending-query.interface';
+export type { RecurringChargesInterface } from './query/interface/recurring-charges.interface';
+export type { RecurringUpcomingChargeInterface } from './query/interface/recurring-upcoming-charge.interface';
+export type { SpendingGroupInterface } from './query/interface/spending-group.interface';
+export type { SpendingTotalsInterface } from './query/interface/spending-totals.interface';
+export type { SpendingTransactionInterface } from './query/interface/spending-transaction.interface';
+
+export { FinanceBalanceQuery } from './query/service/finance-balance-query.service';
+export { FinanceBudgetStatusQuery } from './query/service/finance-budget-status-query.service';
+export { FinanceRecurringQuery } from './query/service/finance-recurring-query.service';
+export { FinanceSpendingQuery } from './query/service/finance-spending-query.service';
