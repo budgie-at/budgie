@@ -1,4 +1,4 @@
-import { BudgetStatusTool } from '@app/finance-chat/tool/budget-status-tool.service';
+import { BudgetStatusTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 

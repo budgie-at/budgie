@@ -7,7 +7,7 @@ import * as Stream from 'effect/Stream';
 import { AppleFinanceChatAdapter } from './apple-finance-chat-adapter.service';
 import { LlamaFinanceChatAdapter } from './llama-finance-chat-adapter.service';
 
-import type { FinanceChatModelInterface } from '@budgie/ai';
+import type { FinanceChatModelInterface } from '@budgie/finance-chat';
 
 export class FinanceChatModelRouter extends Context.Service<FinanceChatModelRouter>()('@budgie/app/FinanceChatModelRouter', {
     make: Effect.gen(function* () {

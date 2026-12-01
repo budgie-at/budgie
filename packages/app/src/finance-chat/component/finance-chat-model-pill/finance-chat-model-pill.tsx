@@ -1,4 +1,5 @@
 import { UserIconNameEnum } from '@budgie/contracts';
+import { FinanceChatPhaseEnum, financeChatPhaseAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
@@ -9,9 +10,7 @@ import { Icon } from '../../../@generic/component/icon/icon';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { cn } from '../../../@generic/utils/cn.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { financeChatPhaseAtom } from '../../constant/finance-chat-atoms.constant';
 import { FINANCE_CHAT_MODEL_NAME } from '../../constant/finance-chat-text.constant';
-import { FinanceChatPhaseEnum } from '../../enum/finance-chat-phase.enum';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
 import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';

@@ -9,6 +9,7 @@ import {
     convertFromMicroUnits,
     logAndContinue
 } from '@budgie/contracts';
+import { SpendingKindEnum } from '@budgie/finance-chat';
 import { setupI18n } from '@lingui/core';
 import { msg, plural } from '@lingui/core/macro';
 import { addDays } from 'date-fns/addDays';
@@ -28,7 +29,6 @@ import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '
 
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { BUDGET_PACE_STATUS_LABEL } from '../../budget/constant/budget-pace-status-label.constant';
-import { SpendingKindEnum } from '../../finance-query/enum/spending-kind.enum';
 import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
 import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
 import { RecurringQueryService } from '../../finance-query/service/recurring-query.service';
@@ -41,10 +41,10 @@ import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.
 import { SiriCatalogKindEnum } from '../enum/siri-catalog-kind.enum';
 import { SiriMetadataKeyEnum } from '../enum/siri-metadata-key.enum';
 
-import type { SpendingGroupInterface } from '../../finance-query/interface/spending-group.interface';
 import type { SiriAnswerContextInterface } from '../interface/siri-answer-context.interface';
 import type { BudgetProjectionScopeInterface } from '@budgie/budget';
 import type { AccountEntityInterface, TransactionFilterInterface } from '@budgie/contracts';
+import type { SpendingGroupInterface } from '@budgie/finance-chat';
 import type { AppIntentEntity } from 'expo-app-intents';
 
 export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@budgie/app/SiriCatalogService', {

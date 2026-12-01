@@ -1,4 +1,4 @@
-import { RecurringChargesTool } from '@app/finance-chat/tool/recurring-charges-tool.service';
+import { RecurringChargesTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 

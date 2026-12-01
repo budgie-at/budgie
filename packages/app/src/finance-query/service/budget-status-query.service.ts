@@ -10,8 +10,8 @@ import { BudgetProjectionService } from '../../budget/service/budget-projection.
 import { resolveBudgetWindow } from '../../budget/utils/resolve-budget-window.util';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 
-import type { BudgetStatusInterface } from '../interface/budget-status.interface';
 import type { BudgetEntityInterface } from '@budgie/contracts';
+import type { BudgetStatusInterface } from '@budgie/finance-chat';
 
 export class BudgetStatusQueryService extends Context.Service<BudgetStatusQueryService>()('@budgie/app/BudgetStatusQueryService', {
     make: Effect.gen(function* () {

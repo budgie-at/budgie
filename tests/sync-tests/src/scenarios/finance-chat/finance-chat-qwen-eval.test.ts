@@ -1,5 +1,4 @@
-import { financeToolsetLayer } from '@app/finance-chat/layer/finance-toolset.layer';
-import { FinanceChatEventEnum, FinanceChatService, FinanceChatToolEnum } from '@budgie/ai';
+import { FinanceChatEventEnum, FinanceChatService, FinanceChatToolEnum, financeToolsetLayer } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -7,7 +6,13 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
-import { FINANCE_NOW, freezeDateClock, makeLlamaServerFinanceChatModel, seedFinanceSnapshotFixture, TestLayer } from '../../harness';
+import {
+    FINANCE_NOW,
+    financeToolTestLayer,
+    freezeDateClock,
+    makeLlamaServerFinanceChatModel,
+    seedFinanceSnapshotFixture
+} from '../../harness';
 
 interface GoldenQuestionInterface {
     readonly question: string;
@@ -57,11 +62,10 @@ describe.skipIf(!isDefined(evalUrl))('Qwen3 1.7B finance tool selection (llama-s
                     expect(golden.expectedTools).toContain(startedTools[0]);
                 }).pipe(
                     Effect.provide(
-                        Layer.merge(
+                        financeToolTestLayer(
                             FinanceChatService.layer.pipe(
                                 Layer.provide([makeLlamaServerFinanceChatModel(evalUrl ?? ''), financeToolsetLayer])
-                            ),
-                            TestLayer
+                            )
                         )
                     )
                 ),

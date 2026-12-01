@@ -1,11 +1,10 @@
+import { FinanceChatPhaseEnum, financeChatPhaseAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
-import { financeChatPhaseAtom } from '../../constant/finance-chat-atoms.constant';
-import { FinanceChatPhaseEnum } from '../../enum/finance-chat-phase.enum';
 import { useIsFinanceChatVoiceAvailable } from '../../hook/use-is-finance-chat-voice-available.hook';
 import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
 import { FinanceChatComposerInput } from '../finance-chat-composer-input/finance-chat-composer-input';

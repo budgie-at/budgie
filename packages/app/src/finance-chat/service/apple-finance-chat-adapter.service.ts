@@ -10,7 +10,7 @@ import {
     FinanceChatRoleEnum,
     FinanceToolArgumentsError,
     UnsupportedLanguageError
-} from '@budgie/ai';
+} from '@budgie/finance-chat';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -40,8 +40,8 @@ import type { AppleEventType } from '../../../modules/apple-foundation-models/sr
 import type { AppleStartRequestInterface } from '../../../modules/apple-foundation-models/src/apple-start-request.interface';
 import type { AppleToolCallEventInterface } from '../../../modules/apple-foundation-models/src/apple-tool-call-event.interface';
 import type { AppleRunInterface } from '../interface/apple-run.interface';
-import type { FinanceChatModelError, FinanceChatModelEvent, FinanceChatRequestInterface, FinanceToolExecutor } from '@budgie/ai';
 import type { Db } from '@budgie/contracts';
+import type { FinanceChatModelError, FinanceChatModelEvent, FinanceChatRequestInterface, FinanceToolExecutor } from '@budgie/finance-chat';
 
 export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAdapter>()('@budgie/app/AppleFinanceChatAdapter', {
     make: Effect.gen(function* () {

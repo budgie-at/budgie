@@ -1,11 +1,11 @@
-import { financeToolsetLayer } from '@app/finance-chat/layer/finance-toolset.layer';
 import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
     FinanceChatEventEnum,
     FinanceChatModel,
     FinanceChatService,
-    FinanceChatToolEnum
-} from '@budgie/ai';
+    FinanceChatToolEnum,
+    financeToolsetLayer
+} from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -13,9 +13,9 @@ import * as Stream from 'effect/Stream';
 
 import { isArray, isDefined, isObject, isString } from '@rnw-community/shared';
 
-import { TestLayer } from '../../harness';
+import { financeToolTestLayer } from '../../harness';
 
-import type { FinanceChatModelInterface, FinanceChatRequestInterface } from '@budgie/ai';
+import type { FinanceChatModelInterface, FinanceChatRequestInterface } from '@budgie/finance-chat';
 
 const requests: FinanceChatRequestInterface[] = [];
 
@@ -105,7 +105,7 @@ describe('Apple tool schema subset', () => {
 
             expect(request.tools.map(({ name }) => name)).toEqual(Object.values(FinanceChatToolEnum));
             expect(request.tools.flatMap(tool => collectViolations(tool.parameters, tool.name))).toEqual([]);
-        }).pipe(Effect.provide(Layer.merge(serviceLayer, TestLayer)))
+        }).pipe(Effect.provide(financeToolTestLayer(serviceLayer)))
     );
 
     it('rejects schemas outside the subset so the guard itself is proven', () => {

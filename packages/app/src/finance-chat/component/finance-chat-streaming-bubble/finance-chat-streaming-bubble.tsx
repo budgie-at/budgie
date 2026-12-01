@@ -1,4 +1,5 @@
 import { AiLanguageModelEnum } from '@budgie/contracts';
+import { financeChatLiveTextAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import Animated from 'react-native-reanimated';
@@ -9,7 +10,6 @@ import { delayedFlagAtom } from '../../../@generic/constant/delayed-flag-atom.co
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { useSkeletonPulseStyle } from '../../../@generic/hook/use-skeleton-pulse-style/use-skeleton-pulse-style.hook';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { financeChatLiveTextAtom } from '../../constant/finance-chat-atoms.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatAssistantBubble } from '../finance-chat-assistant-bubble/finance-chat-assistant-bubble';
 import { FinanceChatBubbleText } from '../finance-chat-bubble-text/finance-chat-bubble-text';

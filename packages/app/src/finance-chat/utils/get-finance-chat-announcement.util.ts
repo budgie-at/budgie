@@ -1,11 +1,12 @@
+import { FinanceChatMessageKindEnum } from '@budgie/finance-chat';
+
 import {
     FINANCE_CHAT_FAILURE_MESSAGE,
     FINANCE_CHAT_FALLBACK_MESSAGE,
     FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE
 } from '../constant/finance-chat-text.constant';
-import { FinanceChatMessageKindEnum } from '../enum/finance-chat-message-kind.enum';
 
-import type { FinanceChatMessage } from '../type/finance-chat-message.type';
+import type { FinanceChatMessage } from '@budgie/finance-chat';
 import type { MessageDescriptor } from '@lingui/core';
 
 export const getFinanceChatAnnouncement = (

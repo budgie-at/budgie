@@ -1,4 +1,4 @@
-import { ChatModelUnavailableReasonEnum } from '@budgie/ai';
+import { ChatModelUnavailableReasonEnum } from '@budgie/finance-chat';
 
 import { AppleUnavailableReasonEnum } from '../../../modules/apple-foundation-models/src/apple-unavailable-reason.enum';
 

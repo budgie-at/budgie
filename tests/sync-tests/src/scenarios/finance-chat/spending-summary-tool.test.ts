@@ -1,4 +1,4 @@
-import { SpendingSummaryTool } from '@app/finance-chat/tool/spending-summary-tool.service';
+import { SpendingSummaryTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 

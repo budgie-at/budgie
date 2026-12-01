@@ -4,7 +4,7 @@ import {
     FinanceChatEventEnum,
     FinanceChatToolEnum,
     FinanceToolArgumentsError
-} from '@budgie/ai';
+} from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
@@ -27,7 +27,7 @@ import { buildFinanceChatRequest } from './fixture/finance-chat-request';
 import { inertDbLayer } from './fixture/inert-db-layer';
 import { runWithClock } from './fixture/run-with-clock';
 
-import type { FinanceToolExecutor } from '@budgie/ai';
+import type { FinanceToolExecutor } from '@budgie/finance-chat';
 
 const hoisted = vi.hoisted(() => ({
     appState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) }

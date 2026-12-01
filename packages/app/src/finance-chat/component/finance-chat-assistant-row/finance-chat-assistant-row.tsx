@@ -5,7 +5,7 @@ import { FinanceChatAssistantBubble } from '../finance-chat-assistant-bubble/fin
 import { FinanceChatBubbleText } from '../finance-chat-bubble-text/finance-chat-bubble-text';
 import { FinanceChatSourcesLine } from '../finance-chat-sources-line/finance-chat-sources-line';
 
-import type { FinanceChatSourceInterface } from '@budgie/ai';
+import type { FinanceChatSourceInterface } from '@budgie/finance-chat';
 
 interface Props {
     readonly text: string;

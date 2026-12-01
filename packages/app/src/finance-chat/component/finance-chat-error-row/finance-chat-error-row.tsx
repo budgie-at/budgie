@@ -1,4 +1,5 @@
 import { AiLanguageModelEnum } from '@budgie/contracts';
+import { FinanceChatFailureEnum } from '@budgie/finance-chat';
 import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
@@ -6,7 +7,6 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-si
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { FINANCE_CHAT_FAILURE_MESSAGE, FINANCE_CHAT_MODEL_NAME } from '../../constant/finance-chat-text.constant';
-import { FinanceChatFailureEnum } from '../../enum/finance-chat-failure.enum';
 import { useIsLatestFinanceChatMessage } from '../../hook/use-is-latest-finance-chat-message.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';

@@ -1,5 +1,5 @@
-import { NetWorthAndRunwayTool } from '@app/finance-chat/tool/net-worth-and-runway-tool.service';
 import { convertToMicroUnits } from '@budgie/contracts';
+import { NetWorthAndRunwayTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';

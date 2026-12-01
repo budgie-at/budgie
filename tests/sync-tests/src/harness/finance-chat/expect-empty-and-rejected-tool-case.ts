@@ -3,7 +3,7 @@ import * as Effect from 'effect/Effect';
 
 import { seedFinanceSnapshotFixture } from '../finance-query/seed-finance-snapshot-fixture';
 
-import type { FinanceToolResultInterface } from '@budgie/ai';
+import type { FinanceToolResultInterface } from '@budgie/finance-chat';
 
 export const expectEmptyAndRejectedToolCase = Effect.fnUntraced(function* <Failure, Requirements>(
     run: (args: unknown) => Effect.Effect<FinanceToolResultInterface, Failure, Requirements>,

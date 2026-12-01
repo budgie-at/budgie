@@ -1,5 +1,5 @@
-import { APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, FinanceChatEventEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/ai';
 import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
+import { APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, FinanceChatEventEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -13,7 +13,7 @@ import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.con
 
 import { inertDbLayer } from './fixture/inert-db-layer';
 
-import type { FinanceChatRequestInterface } from '@budgie/ai';
+import type { FinanceChatRequestInterface } from '@budgie/finance-chat';
 
 vi.mock('react-native', () => import('./fixture/react-native-module'));
 

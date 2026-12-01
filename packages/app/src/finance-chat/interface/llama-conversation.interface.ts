@@ -1,4 +1,4 @@
-import type { FinanceChatModelError, FinanceChatModelEvent, FinanceChatRequestInterface, FinanceToolExecutor } from '@budgie/ai';
+import type { FinanceChatModelError, FinanceChatModelEvent, FinanceChatRequestInterface, FinanceToolExecutor } from '@budgie/finance-chat';
 import type * as Cause from 'effect/Cause';
 import type * as Queue from 'effect/Queue';
 

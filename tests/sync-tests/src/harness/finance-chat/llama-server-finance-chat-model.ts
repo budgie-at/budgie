@@ -5,7 +5,7 @@ import {
     FinanceChatRoleEnum,
     QWEN_1_7B_FINANCE_CHAT_PROFILE,
     runFinanceToolCalls
-} from '@budgie/ai';
+} from '@budgie/finance-chat';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as HttpClient from 'effect/http/HttpClient';
@@ -16,8 +16,8 @@ import * as Queue from 'effect/Queue';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
-import type { FinanceChatModelError, FinanceChatModelEvent, FinanceChatRequestInterface, FinanceToolExecutor } from '@budgie/ai';
 import type { Db } from '@budgie/contracts';
+import type { FinanceChatModelError, FinanceChatModelEvent, FinanceChatRequestInterface, FinanceToolExecutor } from '@budgie/finance-chat';
 import type * as Cause from 'effect/Cause';
 
 interface EvalToolCallInterface {

@@ -1,4 +1,4 @@
-import { FindTransactionsTool } from '@app/finance-chat/tool/find-transactions-tool.service';
+import { FindTransactionsTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 

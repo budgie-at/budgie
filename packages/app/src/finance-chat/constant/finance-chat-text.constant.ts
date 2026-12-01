@@ -1,9 +1,8 @@
-import { ChatModelUnavailableReasonEnum, FinanceChatToolEnum } from '@budgie/ai';
 import { AiLanguageModelEnum } from '@budgie/contracts';
+import { ChatModelUnavailableReasonEnum, FinanceChatFailureEnum, FinanceChatToolEnum } from '@budgie/finance-chat';
 import { msg } from '@lingui/core/macro';
 
 import { FinanceChatChoiceReasonEnum } from '../enum/finance-chat-choice-reason.enum';
-import { FinanceChatFailureEnum } from '../enum/finance-chat-failure.enum';
 
 import type { MessageDescriptor } from '@lingui/core';
 

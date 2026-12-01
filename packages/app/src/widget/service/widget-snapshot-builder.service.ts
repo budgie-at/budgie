@@ -33,7 +33,6 @@ import { i18nLoadLanguageMessages } from '../../i18n/utils/i18n.util';
 import { languageToLocale } from '../../i18n/utils/language-to-locale.util';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 
-import type { BalanceAccountInterface } from '../../finance-query/interface/balance-account.interface';
 import type { RunwayComputationInterface } from '../../runway/interface/runway-computation.interface';
 import type { WidgetAccountTypeTotalInterface } from '../interface/widget-account-type-total.interface';
 import type { WidgetBudgetStatInterface } from '../interface/widget-budget-stat.interface';
@@ -45,6 +44,7 @@ import type { WidgetSnapshotStringsInterface } from '../interface/widget-snapsho
 import type { WidgetSnapshotInterface } from '../interface/widget-snapshot.interface';
 import type { BudgetCategoryProjectionInterface } from '@budgie/budget';
 import type { InstrumentEntityInterface } from '@budgie/contracts';
+import type { BalanceAccountInterface } from '@budgie/finance-chat';
 import type { I18n } from '@lingui/core';
 
 export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshotBuilderService>()(

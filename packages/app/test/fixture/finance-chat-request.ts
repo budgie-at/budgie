@@ -1,6 +1,6 @@
-import { FinanceChatRoleEnum, FinanceChatToolEnum } from '@budgie/ai';
+import { FinanceChatRoleEnum, FinanceChatToolEnum } from '@budgie/finance-chat';
 
-import type { FinanceChatProfileInterface, FinanceChatRequestInterface, FinanceChatToolSpecInterface } from '@budgie/ai';
+import type { FinanceChatProfileInterface, FinanceChatRequestInterface, FinanceChatToolSpecInterface } from '@budgie/finance-chat';
 
 export const buildFinanceChatRequest = (
     profile: FinanceChatProfileInterface,

@@ -1,4 +1,4 @@
-import { AccountBalancesTool } from '@app/finance-chat/tool/account-balances-tool.service';
+import { AccountBalancesTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 

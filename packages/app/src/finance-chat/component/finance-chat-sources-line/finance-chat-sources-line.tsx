@@ -7,7 +7,7 @@ import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-prote
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatSourceLine } from '../finance-chat-source-line/finance-chat-source-line';
 
-import type { FinanceChatSourceInterface } from '@budgie/ai';
+import type { FinanceChatSourceInterface } from '@budgie/finance-chat';
 
 interface Props {
     readonly sources: readonly FinanceChatSourceInterface[];

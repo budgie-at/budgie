@@ -1,4 +1,5 @@
 import { UserIconNameEnum } from '@budgie/contracts';
+import { FinanceChatPhaseEnum, financeChatPhaseAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
@@ -7,8 +8,6 @@ import { Text, TextInput, View } from 'react-native';
 import { isNotEmptyString } from '@rnw-community/shared';
 
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
-import { financeChatPhaseAtom } from '../../constant/finance-chat-atoms.constant';
-import { FinanceChatPhaseEnum } from '../../enum/finance-chat-phase.enum';
 import { useIsFinanceChatVoiceAvailable } from '../../hook/use-is-finance-chat-voice-available.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';

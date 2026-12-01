@@ -1,20 +1,20 @@
-import { financeToolsetLayer } from '@app/finance-chat/layer/finance-toolset.layer';
 import {
     FinanceChatEventEnum,
     FinanceChatModel,
     FinanceChatService,
     FinanceChatToolEnum,
     FinanceToolset,
-    QWEN_1_7B_FINANCE_CHAT_PROFILE
-} from '@budgie/ai';
+    QWEN_1_7B_FINANCE_CHAT_PROFILE,
+    financeToolsetLayer
+} from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
 
-import { FINANCE_NOW, freezeDateClock, seedFinanceSnapshotFixture, TestLayer } from '../../harness';
+import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seedFinanceSnapshotFixture } from '../../harness';
 
-import type { FinanceChatModelInterface, FinanceChatRequestInterface } from '@budgie/ai';
+import type { FinanceChatModelInterface, FinanceChatRequestInterface } from '@budgie/finance-chat';
 
 const requests: FinanceChatRequestInterface[] = [];
 const outputs: string[] = [];
@@ -34,7 +34,7 @@ const stubModel: FinanceChatModelInterface = {
 };
 
 const serviceLayer = FinanceChatService.layer.pipe(Layer.provide([Layer.succeed(FinanceChatModel, stubModel), financeToolsetLayer]));
-const toolsetTestLayer = Layer.merge(financeToolsetLayer, TestLayer);
+const toolsetTestLayer = financeToolTestLayer(financeToolsetLayer);
 
 describe('financeToolsetLayer', () => {
     freezeDateClock(FINANCE_NOW);
@@ -68,6 +68,6 @@ describe('financeToolsetLayer', () => {
                 type: FinanceChatEventEnum.ANSWER_DONE,
                 sources: [{ tool: FinanceChatToolEnum.SPENDING_SUMMARY }]
             });
-        }).pipe(Effect.provide(Layer.merge(serviceLayer, TestLayer)))
+        }).pipe(Effect.provide(financeToolTestLayer(serviceLayer)))
     );
 });

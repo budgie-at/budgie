@@ -5,7 +5,7 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-si
 import { FINANCE_CHAT_TOOL_PROGRESS } from '../../constant/finance-chat-text.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
-import type { FinanceChatToolEnum } from '@budgie/ai';
+import type { FinanceChatToolEnum } from '@budgie/finance-chat';
 
 interface Props {
     readonly tool: FinanceChatToolEnum;

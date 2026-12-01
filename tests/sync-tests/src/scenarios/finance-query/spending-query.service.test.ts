@@ -1,6 +1,6 @@
-import { SpendingKindEnum } from '@app/finance-query/enum/spending-kind.enum';
 import { SpendingQueryService } from '@app/finance-query/service/spending-query.service';
 import { LanguageEnum, TransactionTypeEnum, convertToMicroUnits } from '@budgie/contracts';
+import { SpendingKindEnum } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 

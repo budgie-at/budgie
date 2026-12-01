@@ -1,4 +1,4 @@
-import { ComparePeriodsTool } from '@app/finance-chat/tool/compare-periods-tool.service';
+import { ComparePeriodsTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 

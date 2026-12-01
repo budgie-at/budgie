@@ -14,8 +14,8 @@ import { RUNWAY_MINIMUM_MONTHS } from '../../runway/constant/runway-minimum-mont
 import { computeRunway } from '../../runway/utils/compute-runway.util';
 import { fillRunwaySeriesMonths } from '../../runway/utils/fill-runway-series-months.util';
 
-import type { BalanceAccountInterface } from '../interface/balance-account.interface';
 import type { BalanceRunwayInterface } from '../interface/balance-runway.interface';
+import type { BalanceAccountInterface } from '@budgie/finance-chat';
 
 export class BalanceQueryService extends Context.Service<BalanceQueryService>()('@budgie/app/BalanceQueryService', {
     make: Effect.gen(function* () {

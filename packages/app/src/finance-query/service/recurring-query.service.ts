@@ -10,7 +10,7 @@ import * as Layer from 'effect/Layer';
 import { buildRecurringSummary } from '../../recurring/utils/build-recurring-summary.util';
 
 import type { RecurringChargesInterface } from '../interface/recurring-charges.interface';
-import type { RecurringUpcomingChargeInterface } from '../interface/recurring-upcoming-charge.interface';
+import type { RecurringUpcomingChargeInterface } from '@budgie/finance-chat';
 
 export class RecurringQueryService extends Context.Service<RecurringQueryService>()('@budgie/app/RecurringQueryService', {
     make: Effect.gen(function* () {

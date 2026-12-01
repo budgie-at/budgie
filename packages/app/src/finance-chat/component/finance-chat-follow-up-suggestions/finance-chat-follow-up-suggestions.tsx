@@ -1,9 +1,8 @@
+import { FinanceChatMessageKindEnum, financeChatMessagesAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 
-import { financeChatMessagesAtom } from '../../constant/finance-chat-atoms.constant';
 import { FINANCE_CHAT_SUGGESTIONS } from '../../constant/finance-chat-text.constant';
-import { FinanceChatMessageKindEnum } from '../../enum/finance-chat-message-kind.enum';
 import { useIsLatestFinanceChatMessage } from '../../hook/use-is-latest-finance-chat-message.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatSuggestionList } from '../finance-chat-suggestion-list/finance-chat-suggestion-list';

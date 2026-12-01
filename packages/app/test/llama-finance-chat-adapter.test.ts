@@ -1,4 +1,9 @@
-import { ChatModelUnavailableReasonEnum, FinanceChatEventEnum, FinanceChatToolEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/ai';
+import {
+    ChatModelUnavailableReasonEnum,
+    FinanceChatEventEnum,
+    FinanceChatToolEnum,
+    QWEN_1_7B_FINANCE_CHAT_PROFILE
+} from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';

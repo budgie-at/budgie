@@ -1,3 +1,4 @@
+import { stripThinkingTags } from '@budgie/ai';
 import {
     ChatContextExceededError,
     ChatModelUnavailableError,
@@ -8,9 +9,8 @@ import {
     FinanceChatRoleEnum,
     FinanceToolArgumentsError,
     QWEN_1_7B_FINANCE_CHAT_PROFILE,
-    runFinanceToolCalls,
-    stripThinkingTags
-} from '@budgie/ai';
+    runFinanceToolCalls
+} from '@budgie/finance-chat';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -29,8 +29,13 @@ import type { LlamaAssistantToolMessageInterface } from '../interface/llama-assi
 import type { LlamaConversationInterface } from '../interface/llama-conversation.interface';
 import type { LlamaToolCallInterface } from '../interface/llama-tool-call.interface';
 import type { LlamaFinanceMessage } from '../type/llama-finance-message.type';
-import type { FinanceChatModelError, FinanceChatModelEvent, FinanceChatRequestInterface, FinanceChatToolSpecInterface } from '@budgie/ai';
 import type { Db } from '@budgie/contracts';
+import type {
+    FinanceChatModelError,
+    FinanceChatModelEvent,
+    FinanceChatRequestInterface,
+    FinanceChatToolSpecInterface
+} from '@budgie/finance-chat';
 
 export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAdapter>()('@budgie/app/LlamaFinanceChatAdapter', {
     make: Effect.gen(function* () {

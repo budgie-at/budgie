@@ -1,4 +1,5 @@
 import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
+import { financeChatMessagesAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
@@ -12,7 +13,6 @@ import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { financeChatAppleAvailabilityAtom } from '../../constant/finance-chat-apple-availability-atom.constant';
-import { financeChatMessagesAtom } from '../../constant/finance-chat-atoms.constant';
 import { FINANCE_CHAT_CHOICE_REASON } from '../../constant/finance-chat-text.constant';
 import { FinanceChatChoiceReasonEnum } from '../../enum/finance-chat-choice-reason.enum';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';

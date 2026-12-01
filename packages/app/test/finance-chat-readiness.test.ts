@@ -1,5 +1,5 @@
-import { ChatModelUnavailableReasonEnum } from '@budgie/ai';
 import { AiLanguageModelEnum } from '@budgie/contracts';
+import { ChatModelUnavailableReasonEnum } from '@budgie/finance-chat';
 import { describe, expect, it } from 'vitest';
 
 import { AiModelDownloadStatusEnum } from '../src/ai/enum/ai-model-download-status.enum';
