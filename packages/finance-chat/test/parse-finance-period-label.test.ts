@@ -1,8 +1,9 @@
+import { describe, expect, it } from '@effect/vitest';
+import { endOfMonth } from 'date-fns/endOfMonth';
 import { format } from 'date-fns/format';
-import { describe, expect, it } from 'vitest';
+import { startOfMonth } from 'date-fns/startOfMonth';
 
-import { isWholeMonthRange } from '../src/@generic/utils/date/is-whole-month-range.util';
-import { parseFinancePeriodLabel } from '../src/finance-chat/utils/parse-finance-period-label.util';
+import { parseFinancePeriodLabel } from '../src/tool/utils/parse-finance-period-label.util';
 
 describe('parseFinancePeriodLabel', () => {
     it('parses a tool period label into a local day range that covers whole days', () => {
@@ -13,10 +14,13 @@ describe('parseFinancePeriodLabel', () => {
         expect(format(range?.to ?? new Date(0), 'yyyy-MM-dd HH:mm:ss.SSS')).toBe('2026-10-12 23:59:59.999');
     });
 
-    it('produces a range the app formatter recognises as a whole month', () => {
+    it('produces a range that covers a whole calendar month from startOfMonth to endOfMonth', () => {
         const range = parseFinancePeriodLabel('2026-10-01..2026-10-31');
+        const from = range?.from ?? new Date(0);
+        const to = range?.to ?? new Date(0);
 
-        expect(isWholeMonthRange(range?.from ?? new Date(0), range?.to ?? new Date(0))).toBe(true);
+        expect(from.getTime()).toBe(startOfMonth(from).getTime());
+        expect(to.getTime()).toBe(endOfMonth(to).getTime());
     });
 
     it.each([null, '', 'last month', '2026-10-01', '2026-13-40..2026-14-50', '2026-10-01..'])('returns null for %s', label => {

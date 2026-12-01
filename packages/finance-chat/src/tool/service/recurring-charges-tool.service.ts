@@ -1,4 +1,3 @@
-import { FinanceChatToolEnum, makeFinanceToolDefinition } from '@budgie/ai';
 import { format } from 'date-fns/format';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -7,15 +6,18 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { RecurringQueryService } from '../../finance-query/service/recurring-query.service';
+import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
+import { FinanceRecurringQuery } from '../../query/service/finance-recurring-query.service';
 import { FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
-import { FinanceToolContextService } from '../service/finance-tool-context.service';
 
-import type { FinanceToolResultInterface } from '@budgie/ai';
+import { FinanceToolContextService } from './finance-tool-context.service';
 
-export class RecurringChargesTool extends Context.Service<RecurringChargesTool>()('@budgie/app/RecurringChargesTool', {
+import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
+
+export class RecurringChargesTool extends Context.Service<RecurringChargesTool>()('@budgie/finance-chat/RecurringChargesTool', {
     make: Effect.gen(function* () {
-        const recurringQueryService = yield* RecurringQueryService;
+        const recurringQuery = yield* FinanceRecurringQuery;
         const toolContextService = yield* FinanceToolContextService;
 
         const buildNote = (chargeCount: number, hasAveragedBills: boolean): string | null => {
@@ -32,7 +34,7 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
             Schema.Struct({}),
             Effect.fn('RecurringChargesTool.run')(function* () {
                 const context = yield* toolContextService.load();
-                const { charges, summary } = yield* recurringQueryService.charges(context.now);
+                const { charges, summary } = yield* recurringQuery.charges(context.now);
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'monthly_total', value: context.formatAmount(summary.committedMonthly) },
@@ -59,6 +61,6 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
     })
 }) {
     static readonly layer = Layer.effect(RecurringChargesTool, RecurringChargesTool.make).pipe(
-        Layer.provide([RecurringQueryService.layer, FinanceToolContextService.layer])
+        Layer.provide(FinanceToolContextService.layer)
     );
 }

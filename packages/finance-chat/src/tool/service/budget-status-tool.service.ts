@@ -1,4 +1,3 @@
-import { FinanceChatToolEnum, makeFinanceToolDefinition } from '@budgie/ai';
 import { getInclusiveEnd } from '@budgie/budget';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -7,17 +6,20 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
-import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
+import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
+import { FinanceBudgetStatusQuery } from '../../query/service/finance-budget-status-query.service';
 import { FINANCE_TOOL_ARGUMENT, FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
-import { FinanceToolContextService } from '../service/finance-tool-context.service';
 import { buildUnresolvedNameResult } from '../utils/build-unresolved-name-result.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 
-import type { FinanceToolResultInterface } from '@budgie/ai';
+import { FinanceToolContextService } from './finance-tool-context.service';
 
-export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budgie/app/BudgetStatusTool', {
+import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
+
+export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budgie/finance-chat/BudgetStatusTool', {
     make: Effect.gen(function* () {
-        const budgetStatusQueryService = yield* BudgetStatusQueryService;
+        const budgetStatusQuery = yield* FinanceBudgetStatusQuery;
         const toolContextService = yield* FinanceToolContextService;
         const maxCandidates = 3;
         const argumentsSchema = Schema.Struct({
@@ -32,14 +34,14 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
         };
 
         const findMain = Effect.fnUntraced(function* (now: Date) {
-            const main = yield* budgetStatusQueryService.main(now);
+            const main = yield* budgetStatusQuery.main(now);
 
             return [main].filter(isDefined);
         });
 
         const findByName = Effect.fnUntraced(function* (searchText: string, now: Date) {
             const needle = searchText.toLowerCase();
-            const statuses = yield* budgetStatusQueryService.active(now);
+            const statuses = yield* budgetStatusQuery.active(now);
             const exact = statuses.filter(status => status.budget.name.toLowerCase() === needle);
 
             return isNotEmptyArray(exact) ? exact : statuses.filter(status => status.budget.name.toLowerCase().includes(needle));
@@ -90,7 +92,5 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
         );
     })
 }) {
-    static readonly layer = Layer.effect(BudgetStatusTool, BudgetStatusTool.make).pipe(
-        Layer.provide([BudgetStatusQueryService.layer, FinanceToolContextService.layer])
-    );
+    static readonly layer = Layer.effect(BudgetStatusTool, BudgetStatusTool.make).pipe(Layer.provide(FinanceToolContextService.layer));
 }

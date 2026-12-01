@@ -1,4 +1,3 @@
-import { FinanceChatToolEnum, FinancePeriodSchema, makeFinanceToolDefinition } from '@budgie/ai';
 import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -7,8 +6,11 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
-import { SpendingKindEnum } from '../../finance-query/enum/spending-kind.enum';
-import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
+import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
+import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
+import { SpendingKindEnum } from '../../query/enum/spending-kind.enum';
+import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import {
     FINANCE_TOOL_ARGUMENT,
     FINANCE_TOOL_DESCRIPTION,
@@ -16,18 +18,19 @@ import {
     FINANCE_TOOL_UNTITLED
 } from '../constant/finance-tool-text.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
-import { FinanceNameResolverService } from '../service/finance-name-resolver.service';
-import { FinanceToolContextService } from '../service/finance-tool-context.service';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
-import type { SpendingGroupInterface } from '../../finance-query/interface/spending-group.interface';
+import { FinanceNameResolverService } from './finance-name-resolver.service';
+import { FinanceToolContextService } from './finance-tool-context.service';
+
+import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
+import type { SpendingGroupInterface } from '../../query/interface/spending-group.interface';
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
-import type { FinanceToolResultInterface } from '@budgie/ai';
 import type { Db, DbError, TransactionFilterInterface } from '@budgie/contracts';
 
-export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()('@budgie/app/SpendingSummaryTool', {
+export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()('@budgie/finance-chat/SpendingSummaryTool', {
     make: Effect.gen(function* () {
-        const spendingQueryService = yield* SpendingQueryService;
+        const spendingQuery = yield* FinanceSpendingQuery;
         const toolContextService = yield* FinanceToolContextService;
         const nameResolverService = yield* FinanceNameResolverService;
         const argumentsSchema = Schema.Struct({
@@ -39,10 +42,10 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
 
         const loadGroups = {
             [FinanceGroupByEnum.CATEGORY]: (kind, filters, context) =>
-                spendingQueryService.byCategory(kind, filters, context.instrumentId, context.language),
-            [FinanceGroupByEnum.MERCHANT]: (kind, filters, context) => spendingQueryService.byMerchant(kind, filters, context.instrumentId),
-            [FinanceGroupByEnum.ACCOUNT]: (kind, filters, context) => spendingQueryService.byAccount(kind, filters, context.instrumentId),
-            [FinanceGroupByEnum.TAG]: (kind, filters, context) => spendingQueryService.byTag(kind, filters, context.instrumentId)
+                spendingQuery.byCategory(kind, filters, context.instrumentId, context.language),
+            [FinanceGroupByEnum.MERCHANT]: (kind, filters, context) => spendingQuery.byMerchant(kind, filters, context.instrumentId),
+            [FinanceGroupByEnum.ACCOUNT]: (kind, filters, context) => spendingQuery.byAccount(kind, filters, context.instrumentId),
+            [FinanceGroupByEnum.TAG]: (kind, filters, context) => spendingQuery.byTag(kind, filters, context.instrumentId)
         } satisfies Record<
             FinanceGroupByEnum,
             (
@@ -87,7 +90,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 const [groups, totals] = yield* Effect.all(
                     [
                         isMerchantFilter ? Effect.succeed(merchantMatches) : loadGroups[groupBy](kind, outcome.filters, context),
-                        spendingQueryService.totals(outcome.filters, context.instrumentId)
+                        spendingQuery.totals(outcome.filters, context.instrumentId)
                     ],
                     { concurrency: 'unbounded' }
                 );
@@ -117,6 +120,6 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
     })
 }) {
     static readonly layer = Layer.effect(SpendingSummaryTool, SpendingSummaryTool.make).pipe(
-        Layer.provide([SpendingQueryService.layer, FinanceToolContextService.layer, FinanceNameResolverService.layer])
+        Layer.provide([FinanceToolContextService.layer, FinanceNameResolverService.layer])
     );
 }

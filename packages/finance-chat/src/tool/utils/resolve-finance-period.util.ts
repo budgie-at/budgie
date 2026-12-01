@@ -1,4 +1,3 @@
-import { FinancePeriodEnum } from '@budgie/ai';
 import { addDays } from 'date-fns/addDays';
 import { endOfDay } from 'date-fns/endOfDay';
 import { endOfMonth } from 'date-fns/endOfMonth';
@@ -19,10 +18,12 @@ import { subYears } from 'date-fns/subYears';
 
 import { isString } from '@rnw-community/shared';
 
+import { FinancePeriodEnum } from '../../engine/enum/finance-period.enum';
+
 import { formatFinancePeriodLabel } from './format-finance-period-label.util';
 
+import type { FinancePeriod } from '../../engine/constant/finance-period-schema.constant';
 import type { ResolvedFinancePeriodInterface } from '../interface/resolved-finance-period.interface';
-import type { FinancePeriod } from '@budgie/ai';
 
 const WEEK_OPTIONS = { weekStartsOn: 1 } as const;
 

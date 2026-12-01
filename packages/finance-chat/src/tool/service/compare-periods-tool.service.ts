@@ -1,4 +1,3 @@
-import { FinanceChatToolEnum, FinancePeriodSchema, makeFinanceToolDefinition } from '@budgie/ai';
 import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
 import { addDays } from 'date-fns/addDays';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
@@ -11,8 +10,11 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { SpendingKindEnum } from '../../finance-query/enum/spending-kind.enum';
-import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
+import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
+import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
+import { SpendingKindEnum } from '../../query/enum/spending-kind.enum';
+import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import {
     FINANCE_TOOL_ARGUMENT,
     FINANCE_TOOL_DESCRIPTION,
@@ -21,18 +23,19 @@ import {
     FINANCE_TOOL_UNTITLED
 } from '../constant/finance-tool-text.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
-import { FinanceNameResolverService } from '../service/finance-name-resolver.service';
-import { FinanceToolContextService } from '../service/finance-tool-context.service';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
-import type { SpendingGroupInterface } from '../../finance-query/interface/spending-group.interface';
-import type { FinanceMoverInterface } from '../interface/finance-mover.interface';
-import type { FinanceToolResultInterface } from '@budgie/ai';
+import { FinanceNameResolverService } from './finance-name-resolver.service';
+import { FinanceToolContextService } from './finance-tool-context.service';
 
-export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@budgie/app/ComparePeriodsTool', {
+import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
+import type { SpendingGroupInterface } from '../../query/interface/spending-group.interface';
+import type { FinanceMoverInterface } from '../interface/finance-mover.interface';
+
+export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@budgie/finance-chat/ComparePeriodsTool', {
     make: Effect.gen(function* () {
-        const spendingQueryService = yield* SpendingQueryService;
+        const spendingQuery = yield* FinanceSpendingQuery;
         const toolContextService = yield* FinanceToolContextService;
         const nameResolverService = yield* FinanceNameResolverService;
         const moverLimit = 3;
@@ -94,10 +97,10 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 const unmatchedNote = isDefined(currentOutcome.unmatchedName) ? FINANCE_TOOL_NOTE.UNMATCHED_FILTER : null;
                 const [currentTotals, previousTotals, currentGroups, previousGroups] = yield* Effect.all(
                     [
-                        spendingQueryService.totals(currentOutcome.filters, context.instrumentId),
-                        spendingQueryService.totals(previousFilters, context.instrumentId),
-                        spendingQueryService.byCategory(kind, currentOutcome.filters, context.instrumentId, context.language),
-                        spendingQueryService.byCategory(kind, previousFilters, context.instrumentId, context.language)
+                        spendingQuery.totals(currentOutcome.filters, context.instrumentId),
+                        spendingQuery.totals(previousFilters, context.instrumentId),
+                        spendingQuery.byCategory(kind, currentOutcome.filters, context.instrumentId, context.language),
+                        spendingQuery.byCategory(kind, previousFilters, context.instrumentId, context.language)
                     ],
                     { concurrency: 'unbounded' }
                 );
@@ -136,6 +139,6 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
     })
 }) {
     static readonly layer = Layer.effect(ComparePeriodsTool, ComparePeriodsTool.make).pipe(
-        Layer.provide([SpendingQueryService.layer, FinanceToolContextService.layer, FinanceNameResolverService.layer])
+        Layer.provide([FinanceToolContextService.layer, FinanceNameResolverService.layer])
     );
 }

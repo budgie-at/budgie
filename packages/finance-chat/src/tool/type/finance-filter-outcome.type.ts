@@ -1,4 +1,4 @@
-import type { FinanceToolResultInterface } from '@budgie/ai';
+import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { TransactionFilterInterface } from '@budgie/contracts';
 
 export type FinanceFilterOutcome =

@@ -1,10 +1,10 @@
-import { FinancePeriodEnum } from '@budgie/ai';
+import { describe, expect, it } from '@effect/vitest';
 import { format } from 'date-fns/format';
-import { describe, expect, it } from 'vitest';
 
-import { resolveFinancePeriod } from '../src/finance-chat/utils/resolve-finance-period.util';
+import { FinancePeriodEnum } from '../src/engine/enum/finance-period.enum';
+import { resolveFinancePeriod } from '../src/tool/utils/resolve-finance-period.util';
 
-import type { FinancePeriod } from '@budgie/ai';
+import type { FinancePeriod } from '../src/engine/constant/finance-period-schema.constant';
 
 const MONDAY_NOON = new Date(2026, 5, 15, 12);
 const NEW_YEAR_MORNING = new Date(2026, 0, 1, 9);

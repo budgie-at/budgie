@@ -1,4 +1,3 @@
-import { FinanceChatToolEnum, makeFinanceToolDefinition } from '@budgie/ai';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -6,22 +5,25 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
-import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
+import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
+import { FinanceBalanceQuery } from '../../query/service/finance-balance-query.service';
 import {
     FINANCE_TOOL_ACCOUNT_FLAG,
     FINANCE_TOOL_DESCRIPTION,
     FINANCE_TOOL_FLAG_SEPARATOR,
     FINANCE_TOOL_NOTE
 } from '../constant/finance-tool-text.constant';
-import { FinanceToolContextService } from '../service/finance-tool-context.service';
 
-import type { BalanceAccountInterface } from '../../finance-query/interface/balance-account.interface';
+import { FinanceToolContextService } from './finance-tool-context.service';
+
+import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
+import type { BalanceAccountInterface } from '../../query/interface/balance-account.interface';
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
-import type { FinanceToolResultInterface } from '@budgie/ai';
 
-export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()('@budgie/app/AccountBalancesTool', {
+export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()('@budgie/finance-chat/AccountBalancesTool', {
     make: Effect.gen(function* () {
-        const balanceQueryService = yield* BalanceQueryService;
+        const balanceQuery = yield* FinanceBalanceQuery;
         const toolContextService = yield* FinanceToolContextService;
 
         const buildRow = (account: BalanceAccountInterface, context: FinanceToolContextInterface) => {
@@ -51,7 +53,7 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
             Effect.fn('AccountBalancesTool.run')(function* () {
                 const context = yield* toolContextService.load();
                 const [accounts, netWorth] = yield* Effect.all(
-                    [balanceQueryService.accounts(context.instrumentId), balanceQueryService.netWorth(context.instrumentId)],
+                    [balanceQuery.accounts(context.instrumentId), balanceQuery.netWorth(context.instrumentId)],
                     { concurrency: 'unbounded' }
                 );
                 const sortedAccounts = [...accounts].sort(
@@ -76,6 +78,6 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
     })
 }) {
     static readonly layer = Layer.effect(AccountBalancesTool, AccountBalancesTool.make).pipe(
-        Layer.provide([BalanceQueryService.layer, FinanceToolContextService.layer])
+        Layer.provide(FinanceToolContextService.layer)
     );
 }

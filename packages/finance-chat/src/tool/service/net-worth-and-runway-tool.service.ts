@@ -1,21 +1,23 @@
-import { FinanceChatToolEnum, makeFinanceToolDefinition } from '@budgie/ai';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNumber } from '@rnw-community/shared';
 
-import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
+import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
+import { FinanceBalanceQuery } from '../../query/service/finance-balance-query.service';
 import { FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
-import { FinanceToolContextService } from '../service/finance-tool-context.service';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
 
-import type { FinanceToolResultInterface } from '@budgie/ai';
+import { FinanceToolContextService } from './finance-tool-context.service';
 
-export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool>()('@budgie/app/NetWorthAndRunwayTool', {
+import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
+
+export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool>()('@budgie/finance-chat/NetWorthAndRunwayTool', {
     make: Effect.gen(function* () {
-        const balanceQueryService = yield* BalanceQueryService;
+        const balanceQuery = yield* FinanceBalanceQuery;
         const toolContextService = yield* FinanceToolContextService;
         const monthsPrecision = 10;
 
@@ -24,7 +26,7 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                 return FINANCE_TOOL_NOTE.RUNWAY_NEEDS_HISTORY;
             }
 
-            return isDefined(runwayMonths) ? null : FINANCE_TOOL_NOTE.RUNWAY_NOT_FINITE;
+            return isNumber(runwayMonths) ? null : FINANCE_TOOL_NOTE.RUNWAY_NOT_FINITE;
         };
 
         return makeFinanceToolDefinition(
@@ -35,8 +37,8 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                 const context = yield* toolContextService.load();
                 const [netWorth, runway] = yield* Effect.all(
                     [
-                        balanceQueryService.netWorth(context.instrumentId),
-                        balanceQueryService.runway(context.instrumentId, context.isRunwayCryptoIncluded)
+                        balanceQuery.netWorth(context.instrumentId),
+                        balanceQuery.runway(context.instrumentId, context.isRunwayCryptoIncluded)
                     ],
                     { concurrency: 'unbounded' }
                 );
@@ -45,7 +47,7 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                     { key: 'monthly_spending', value: context.formatAmount(computation.burn) },
                     { key: 'monthly_income', value: context.formatAmount(computation.income) },
                     { key: 'monthly_net', value: context.formatAmount(computation.net) },
-                    ...(isDefined(computation.runwayMonths)
+                    ...(isNumber(computation.runwayMonths)
                         ? [
                               {
                                   key: 'runway_months',
@@ -73,6 +75,6 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
     })
 }) {
     static readonly layer = Layer.effect(NetWorthAndRunwayTool, NetWorthAndRunwayTool.make).pipe(
-        Layer.provide([BalanceQueryService.layer, FinanceToolContextService.layer])
+        Layer.provide(FinanceToolContextService.layer)
     );
 }

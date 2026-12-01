@@ -1,6 +1,6 @@
 import { FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
 
-import type { FinanceToolResultInterface } from '@budgie/ai';
+import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 
 export const buildUnresolvedNameResult = (candidateTitles: readonly string[]): FinanceToolResultInterface => ({
     summary: [],

@@ -1,4 +1,3 @@
-import { FinanceChatToolEnum, FinancePeriodSchema, makeFinanceToolDefinition } from '@budgie/ai';
 import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -7,7 +6,10 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
+import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
+import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
+import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import {
     FINANCE_TOOL_ARGUMENT,
     FINANCE_TOOL_DESCRIPTION,
@@ -15,15 +17,16 @@ import {
     FINANCE_TOOL_UNTITLED
 } from '../constant/finance-tool-text.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
-import { FinanceToolContextService } from '../service/finance-tool-context.service';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
-import type { FinanceToolResultInterface } from '@budgie/ai';
+import { FinanceToolContextService } from './finance-tool-context.service';
 
-export class FindTransactionsTool extends Context.Service<FindTransactionsTool>()('@budgie/app/FindTransactionsTool', {
+import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
+
+export class FindTransactionsTool extends Context.Service<FindTransactionsTool>()('@budgie/finance-chat/FindTransactionsTool', {
     make: Effect.gen(function* () {
-        const spendingQueryService = yield* SpendingQueryService;
+        const spendingQuery = yield* FinanceSpendingQuery;
         const toolContextService = yield* FinanceToolContextService;
         const defaultLimit = 5;
         const buildNote = (shownCount: number, foundCount: number, limit: number): string | null => {
@@ -49,7 +52,7 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                 const context = yield* toolContextService.load();
                 const period = resolveFinancePeriod(args.period, context.now);
                 const limit = args.limit ?? defaultLimit;
-                const found = yield* spendingQueryService.findTransactions({
+                const found = yield* spendingQuery.findTransactions({
                     filters: { ...DEFAULT_TRANSACTION_FILTER, date: { from: period.from, to: period.to } },
                     titleQuery: args.query.trim(),
                     defaultInstrumentId: context.instrumentId,
@@ -80,6 +83,6 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
     })
 }) {
     static readonly layer = Layer.effect(FindTransactionsTool, FindTransactionsTool.make).pipe(
-        Layer.provide([SpendingQueryService.layer, FinanceToolContextService.layer])
+        Layer.provide(FinanceToolContextService.layer)
     );
 }

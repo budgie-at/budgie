@@ -1,6 +1,4 @@
-/* oxlint-disable lingui/no-unlocalized-strings -- Model-facing tool text, never shown to users */
-import { FinanceChatToolEnum } from '@budgie/ai';
-
+import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 
 export const FINANCE_TOOL_DESCRIPTION = {
