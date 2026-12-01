@@ -21,8 +21,15 @@ export const FEATURE_METADATA = {
         'crypto net worth tracker',
         'mobile net worth app'
     ],
-    relatedFeatureSlugs: ['balance-adjustment', 'account-management', 'multi-currency', 'debt-tracking', 'crypto-investment-tracking'],
+    relatedFeatureSlugs: [
+        'balance-adjustment',
+        'account-management',
+        'multi-currency',
+        'debt-tracking',
+        'crypto-investment-tracking',
+        'stock-etf-tracking'
+    ],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-01-03',
-    updatedAt: '2026-09-06'
+    updatedAt: '2026-12-01'
 } satisfies FeatureRegistryEntryInterface;

@@ -24,5 +24,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['spending-analytics', 'ai-auto-categorization', 'date-filter-presets', 'expense-tracking'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-02-22',
-    updatedAt: '2026-09-16'
+    updatedAt: '2026-12-01'
 } satisfies FeatureRegistryEntryInterface;

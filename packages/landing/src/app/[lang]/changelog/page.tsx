@@ -94,6 +94,88 @@ export default async function ChangelogPage(props: PageLangParam) {
                     </BlogArticleHeading>
 
                     <BlogArticleSubheading>
+                        <Trans>Budgie on Android</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Budgie is on Google Play. Android gets the same app as iPhone, including receipt scanning with the camera,
+                            Photos or Files, read on the device. Face and fingerprint unlock use their Android names. iCloud, Siri and home
+                            screen widgets stay on iPhone. See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/receipt-scanning`}>
+                                receipt scanning
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Stocks and ETFs</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            New Account has a Brokerage type. Add a position by searching a ticker, ISIN or company name, record buys and
+                            sells with an optional fee, and each position shows its value and return in your base currency, with returns
+                            matched to the oldest shares first. On Home, Investments and Crypto show one row per asset across every broker,
+                            wallet and exchange, with the section return beside its total. See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
+                                stock and ETF tracking
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Passive income</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Staking and Earn rewards from Binance, Inzhur dividends and dividend tax, and bank interest are tagged as
+                            passive income automatically. A Passive income screen shows what each holding earned over time, and yield stays
+                            out of budget income and recurring income detection. See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/passive-income-tracking`}>
+                                passive income tracking
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Refunds and deposits pair themselves</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            A refund now finds its purchase by an exact amount first, then by the nearest earlier charge that can take it,
+                            and a refund you unpair is never paired again. Synced payouts of a deposit become a transfer from that deposit,
+                            with interest above the principal booked as interest, and a fully paid-out deposit closes. See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/refund-matching`}>
+                                refund matching
+                            </Link>{' '}
+                            and{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/deposit-tracking`}>
+                                deposit tracking
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                    <BlogArticleSubheading>
+                        <Trans>Fixed costs and Wise</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Recurring detection follows a payee across changed titles and IBANs, uneven dates and price changes, and clears
+                            its own stale suggestions. Wise syncs through Enable Banking, with each balance as its own account. See{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/recurring-payments-calendar`}
+                            >
+                                recurring payments
+                            </Link>{' '}
+                            and{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/eu-bank-sync`}>
+                                EU bank sync
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
                         <Trans>iCloud backup, sync between your devices and family sharing</Trans>
                     </BlogArticleSubheading>
                     <BlogArticleProse>

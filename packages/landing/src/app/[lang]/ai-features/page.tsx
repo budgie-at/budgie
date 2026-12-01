@@ -131,8 +131,8 @@ export default async function AiFeaturesPillarHubPage(props: PageLangParam) {
                     <PillarHubFeatureGrid.Item
                         href={`/${lang}/features/receipt-scanning`}
                         index={7}
-                        tagline={<Trans>Scan a receipt and confirm a prefilled expense. The text is read on your iPhone.</Trans>}
-                        title={<Trans>Receipt Scanning — Read on Your iPhone</Trans>}
+                        tagline={<Trans>Scan a receipt and confirm a prefilled expense. The text is read on your phone.</Trans>}
+                        title={<Trans>Receipt Scanning — Read on Your Phone</Trans>}
                     />
                 </PillarHubFeatureGrid>
             </PillarHubSection>

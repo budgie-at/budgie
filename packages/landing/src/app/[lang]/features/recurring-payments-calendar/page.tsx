@@ -110,7 +110,7 @@ export default async function RecurringPaymentsCalendarFeaturePage(props: PageLa
                     <Trans>From weekly to yearly, so nothing is forced into a monthly slot.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>to add by hand</Trans>} value={<Trans>Nothing</Trans>}>
-                    <Trans>Charges are detected from what you already recorded.</Trans>
+                    <Trans>Charges are detected from what you already recorded. You can still add or fix one yourself.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
@@ -162,6 +162,24 @@ export default async function RecurringPaymentsCalendarFeaturePage(props: PageLa
                         <Trans>Fuzzy merchant matching keeps one series together even when a bank mangles the name</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
+                        <Trans>
+                            Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes
+                            price stays one series
+                        </Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>Retires its own stale suggestions when the evidence no longer supports them</Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>Payments with no title or a varied amount join the only series a payee has</Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>Create a recurring payment yourself, or use Make recurring on a transaction</Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>Dismiss a wrong suggestion with a swipe; undo brings it back</Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
                         <Trans>Scans 24 months of history to detect a pattern, not just the current month</Trans>
                     </FeatureBenefits.Item>
                 </FeatureBenefits.Included>
@@ -183,6 +201,22 @@ export default async function RecurringPaymentsCalendarFeaturePage(props: PageLa
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
+                <FeatureDetails.Item title={<Trans>Fixed costs found from evidence</Trans>}>
+                    <p>
+                        <Trans>
+                            Budgie fits each rhythm to your charges and checks how many cycles are covered and how regular the days are. It
+                            groups charges by payee, so a bill that moves to a new IBAN or gets a new title still counts as the same series.
+                            A late payment is treated as an outlier and does not end the stream, and a price step continues it.
+                        </Trans>
+                    </p>
+                    <p>
+                        <Trans>
+                            If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected
+                            a payment yourself, Budgie leaves it alone. A payment without a title, or one whose amount differs, is linked to
+                            the payee&apos;s series when that payee has only one.
+                        </Trans>
+                    </p>
+                </FeatureDetails.Item>
                 <FeatureDetails.Guides locale={lang} slugs={FEATURE_METADATA.relatedArticleSlugs} />
             </FeatureDetails>
 
@@ -193,6 +227,24 @@ export default async function RecurringPaymentsCalendarFeaturePage(props: PageLa
                         <Trans>
                             A background scan looks at your transaction history for amount + cadence patterns: same vendor, similar amount,
                             regular interval. Confidence scores filter out one-off matches.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>What if a bill changes price or bank details?</Trans>}
+                    answer={
+                        <Trans>
+                            Budgie follows the payee, not just the exact amount. A price step, a few days of date drift, or a new IBAN or
+                            title on the charge keeps the same series instead of starting a new one.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Can I add or correct a recurring payment myself?</Trans>}
+                    answer={
+                        <Trans>
+                            Yes. Create one from the Recurring screen, or choose Make recurring on a transaction. Swipe to dismiss a wrong
+                            suggestion, and undo restores it.
                         </Trans>
                     }
                 />

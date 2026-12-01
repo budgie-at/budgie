@@ -23,8 +23,15 @@ export const FEATURE_METADATA = {
         'offline crypto chart',
         'coin price sparkline'
     ],
-    relatedFeatureSlugs: ['binance-sync', 'net-worth-tracker', 'account-management', 'multi-currency'],
+    relatedFeatureSlugs: [
+        'binance-sync',
+        'stock-etf-tracking',
+        'passive-income-tracking',
+        'net-worth-tracker',
+        'account-management',
+        'multi-currency'
+    ],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'historical-exchange-rates-budget-analytics'],
     publishedAt: '2025-11-17',
-    updatedAt: '2026-09-26'
+    updatedAt: '2026-12-01'
 } satisfies FeatureRegistryEntryInterface;

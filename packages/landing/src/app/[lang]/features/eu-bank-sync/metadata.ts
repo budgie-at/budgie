@@ -19,10 +19,11 @@ export const FEATURE_METADATA = {
         'Trade Republic budget app',
         'EU bank sync app',
         'connect bank account budgeting app Europe',
-        'Enable Banking budget app'
+        'Enable Banking budget app',
+        'Wise budget app'
     ],
     relatedFeatureSlugs: ['monobank-sync', 'binance-sync', 'bank-integration-management', 'bank-resync-window', 'sync-data-repairs'],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'ynab-alternatives-privacy'],
     publishedAt: '2026-11-12',
-    updatedAt: '2026-11-12'
+    updatedAt: '2026-12-01'
 } satisfies FeatureRegistryEntryInterface;

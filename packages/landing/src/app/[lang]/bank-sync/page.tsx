@@ -145,6 +145,20 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                         tagline={<Trans>Import your Inzhur operations and see each fund&apos;s value and return on what you paid.</Trans>}
                         title={<Trans>Inzhur Fund Certificates</Trans>}
                     />
+                    <PillarHubFeatureGrid.Item
+                        href={`/${lang}/features/stock-etf-tracking`}
+                        index={12}
+                        tagline={
+                            <Trans>Add a manual brokerage, search a ticker or ISIN and see each position&apos;s value and return.</Trans>
+                        }
+                        title={<Trans>Stocks and ETFs</Trans>}
+                    />
+                    <PillarHubFeatureGrid.Item
+                        href={`/${lang}/features/refund-matching`}
+                        index={13}
+                        tagline={<Trans>A refund finds the purchase it belongs to, so spending and budgets count it net.</Trans>}
+                        title={<Trans>Automatic Refund Matching</Trans>}
+                    />
                 </PillarHubFeatureGrid>
             </PillarHubSection>
 

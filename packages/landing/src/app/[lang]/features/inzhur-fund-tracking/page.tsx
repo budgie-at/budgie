@@ -1,5 +1,6 @@
 /* eslint-disable max-lines-per-function */
 import { Trans } from '@lingui/react/macro';
+import Link from 'next/link';
 import { Bell, ChartLine, Coins, DocumentText } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
@@ -135,6 +136,17 @@ export default async function InzhurFundTrackingFeaturePage(props: PageLangParam
                         <Trans>
                             Fund accounts count in your net worth by default, converted to your base currency, next to your bank accounts,
                             deposits and other holdings. You can switch that off on any account.
+                        </Trans>
+                    </p>
+                </FeatureDetails.Item>
+                <FeatureDetails.Item title={<Trans>Dividends as passive income</Trans>}>
+                    <p>
+                        <Trans>
+                            Dividends and dividend tax are tagged with their fund as passive income. What the funds paid shows up in{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/passive-income-tracking`}>
+                                passive income tracking
+                            </Link>
+                            , next to your other earnings.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
