@@ -9,9 +9,9 @@
         "ts": "tsc --noEmit"
     },
     "devDependencies": {
-        "@e2e-dev/mobile": "0.13.0",
+        "@e2e-dev/mobile": "0.12.9",
         "e2e": "0.26.0",
-        "agent-device": "0.21.44",
+        "agent-device": "0.21.43",
         "@types/node": "^22.10.0",
         "typescript": "~5.9.3"
     },
