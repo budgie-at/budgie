@@ -103,7 +103,12 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                         { key: 'kind', value: kind.toLowerCase() },
                         { key: 'total', value: context.formatAmount(isMerchantFilter ? keptTotal : kindTotal) },
                         ...(isDefined(unmatchedName)
-                            ? [{ key: 'filter', value: `no match for "${unmatchedName}", showing all spending` }]
+                            ? [
+                                  {
+                                      key: 'filter',
+                                      value: `no match for "${unmatchedName}", showing all ${kind === SpendingKindEnum.EXPENSE ? 'spending' : 'income'}`
+                                  }
+                              ]
                             : [])
                     ],
                     rows: [...groups]

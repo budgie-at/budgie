@@ -46,8 +46,10 @@ describe('SPENDING_SUMMARY tool', () => {
             yield* seedFinanceSnapshotFixture();
 
             const result = yield* tool.run({ period: 'THIS_MONTH', kind: 'INCOME' });
+            const unmatched = yield* tool.run({ period: 'THIS_MONTH', kind: 'INCOME', filter: 'biggest expenses' });
 
             expect(toFieldRecord(result.summary)).toEqual({ kind: 'income', total: '€3,000.00' });
+            expect(toFieldRecord(unmatched.summary)['filter']).toBe('no match for "biggest expenses", showing all income');
             expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Uncategorized', amount: '€3,000.00', count: '1' }]);
         }).pipe(Effect.provide(toolLayer))
     );
