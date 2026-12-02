@@ -26,6 +26,10 @@ msgstr "Vente P2P de {assetCode} sur Binance"
 msgid " on whole balance"
 msgstr " sur le solde total"
 
+#: src/finance-chat/component/finance-chat-source-line/finance-chat-source-line.tsx
+msgid " vs "
+msgstr " vs "
+
 #: src/account/component/archived-account-card/archived-account-card.tsx
 msgid ", closed at the provider"
 msgstr ", fermé chez le fournisseur"

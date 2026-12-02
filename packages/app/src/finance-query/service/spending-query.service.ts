@@ -107,7 +107,12 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                         categoryTitle: row.categoryTitle,
                         amount: row.amount,
                         baseAmount: row.instrumentId === query.defaultInstrumentId ? null : row.baseAmount,
-                        instrument: { id: row.instrumentId, code: row.instrumentCode, symbol: row.instrumentSymbol }
+                        instrument: {
+                            id: row.instrumentId,
+                            code: row.instrumentCode,
+                            symbol: row.instrumentSymbol,
+                            type: row.instrumentType
+                        }
                     }))
                 )
         };

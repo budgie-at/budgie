@@ -3,6 +3,7 @@ import { addDays } from 'date-fns/addDays';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { endOfDay } from 'date-fns/endOfDay';
 import { isBefore } from 'date-fns/isBefore';
+import { min } from 'date-fns/min';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -29,6 +30,7 @@ import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 import { FinanceNameResolverService } from './finance-name-resolver.service';
 import { FinanceToolContextService } from './finance-tool-context.service';
 
+import type { FinancePeriod } from '../../engine/constant/finance-period-schema.constant';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { SpendingGroupInterface } from '../../query/interface/spending-group.interface';
 import type { FinanceMoverInterface } from '../interface/finance-mover.interface';
@@ -69,6 +71,13 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 .slice(0, moverLimit);
         };
 
+        const resolveToDate = (period: FinancePeriod, now: Date) => {
+            const resolved = resolveFinancePeriod(period, now);
+            const to = resolved.isToDate ? min([resolved.to, endOfDay(now)]) : resolved.to;
+
+            return { ...resolved, to, label: formatFinancePeriodLabel(resolved.from, to) };
+        };
+
         return makeFinanceToolDefinition(
             FinanceChatToolEnum.COMPARE_PERIODS,
             FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.COMPARE_PERIODS],
@@ -76,8 +85,8 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             Effect.fn('ComparePeriodsTool.run')(function* (args: typeof argumentsSchema.Type) {
                 const context = yield* toolContextService.load();
                 const kind = args.kind ?? SpendingKindEnum.EXPENSE;
-                const current = resolveFinancePeriod(args.period, context.now);
-                const previousFull = resolveFinancePeriod(args.previousPeriod, context.now);
+                const current = resolveToDate(args.period, context.now);
+                const previousFull = resolveToDate(args.previousPeriod, context.now);
                 const matchedEnd = endOfDay(addDays(previousFull.from, differenceInCalendarDays(current.to, current.from)));
                 const isTruncated = current.isToDate && !previousFull.isToDate && isBefore(matchedEnd, previousFull.to);
                 const previousTo = isTruncated ? matchedEnd : previousFull.to;

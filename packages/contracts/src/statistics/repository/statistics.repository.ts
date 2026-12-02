@@ -205,34 +205,17 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
         const escapeLikePattern = (value: string) => value.replaceAll(/[\\%_]/gu, match => `\\${match}`);
 
-        const toSentenceCase = (value: string) => `${value.charAt(0).toUpperCase()}${value.slice(1).toLowerCase()}`;
-
-        const toTitleCase = (value: string) => value.split(' ').map(toSentenceCase).join(' ');
-
-        const buildTitleMatchCondition = (titleQuery: string) => {
-            const variants = /^\p{ASCII}*$/u.test(titleQuery)
-                ? [titleQuery]
-                : [
-                      ...new Set([
-                          titleQuery,
-                          titleQuery.toLowerCase(),
-                          titleQuery.toUpperCase(),
-                          toTitleCase(titleQuery),
-                          toSentenceCase(titleQuery)
-                      ])
-                  ];
+        const buildAsciiTitleMatchCondition = (titleQuery: string) => {
+            const pattern = `%${escapeLikePattern(titleQuery)}%`;
 
             return or(
-                ...variants.flatMap(variant => {
-                    const pattern = `%${escapeLikePattern(variant)}%`;
-
-                    return [
-                        sql`${TransactionEntityTable.title} LIKE ${pattern} ESCAPE '\\'`,
-                        sql`${TransactionEntityTable.comment} LIKE ${pattern} ESCAPE '\\'`
-                    ];
-                })
+                sql`${TransactionEntityTable.title} LIKE ${pattern} ESCAPE '\\'`,
+                sql`${TransactionEntityTable.comment} LIKE ${pattern} ESCAPE '\\'`
             );
         };
+
+        const buildSelectedCategoryEntryCondition = (filters: TransactionFilterInterface) =>
+            and(...(isNotEmptyArray(filters.categoryIds) ? [inArray(TransactionEntryEntityTable.categoryId, filters.categoryIds)] : []));
 
         const buildIncomeBreakdownWhere = (db: DB, filters: TransactionFilterInterface) =>
             and(
@@ -247,13 +230,19 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 ),
                 transactionFilters.buildPrimaryLedgerEntryCondition(),
                 transactionFilters.buildNonDebtAccountCondition(),
-                buildSpendingEntryCondition()
+                buildSpendingEntryCondition(),
+                buildSelectedCategoryEntryCondition(filters)
             );
 
         const buildStatisticsWhere = (filters: TransactionFilterInterface) => {
             const baseWhere = transactionFilters.buildFilterWhere(filters);
 
-            return and(baseWhere, ne(TransactionEntityTable.type, TransactionTypeEnum.ADJUSTMENT), buildSpendingEntryCondition());
+            return and(
+                baseWhere,
+                ne(TransactionEntityTable.type, TransactionTypeEnum.ADJUSTMENT),
+                buildSpendingEntryCondition(),
+                buildSelectedCategoryEntryCondition(filters)
+            );
         };
 
         const buildExpenseBreakdownWhere = (filters: TransactionFilterInterface, extraCondition?: SQL) =>
@@ -506,7 +495,11 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                     return [];
                 }
 
-                return yield* Db.query(db => {
+                const isAsciiQuery = /^\p{ASCII}*$/u.test(trimmedQuery);
+                const unlimitedRows = -1;
+                const needle = trimmedQuery.toLowerCase();
+
+                const rows = yield* Db.query(db => {
                     const categoryTitleSql = sql<
                         string | null
                     >`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`;
@@ -522,6 +515,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         instrumentId: InstrumentEntityTable.id,
                         instrumentCode: InstrumentEntityTable.code,
                         instrumentSymbol: InstrumentEntityTable.symbol,
+                        instrumentType: InstrumentEntityTable.type,
                         categoryTitle: sql<
                             string | null
                         >`CASE WHEN COUNT(DISTINCT ${TransactionEntryEntityTable.categoryId}) = 1 THEN MIN(${categoryTitleSql}) END`.as(
@@ -539,13 +533,21 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                                 transactionFilters.buildCategorizableEntryCondition(),
                                 transactionFilters.buildCategorizableTypeCondition(null),
                                 transactionFilters.buildNonDebtAccountCondition(),
-                                buildTitleMatchCondition(trimmedQuery)
+                                ...(isAsciiQuery ? [buildAsciiTitleMatchCondition(trimmedQuery)] : [])
                             )
                         )
                         .groupBy(TransactionEntityTable.id, AccountEntityTable.id)
                         .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
-                        .limit(limit);
+                        .limit(isAsciiQuery ? limit : unlimitedRows);
                 });
+
+                return isAsciiQuery
+                    ? rows
+                    : rows
+                          .filter(row =>
+                              [row.title, row.comment].some(text => isNotEmptyString(text) && text.toLowerCase().includes(needle))
+                          )
+                          .slice(0, limit);
             }),
 
             getNettedRefundsQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>

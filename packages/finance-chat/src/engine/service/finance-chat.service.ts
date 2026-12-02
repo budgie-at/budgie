@@ -49,7 +49,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const controlTokenPattern = /<\/?(?:tool_call|tool_response|think)>|<\|[^|>]*\|>|<\/?(?:start|end)_of_turn>/giu;
         const whitespacePattern = /\s+/gu;
         const toolMarkupPattern = new RegExp(
-            String.raw`\s*\[(?:${definitions.map(definition => definition.name).join('|')})(?:[\s{(_:][^\]]*)?\]`,
+            String.raw`\s*\[(?:${definitions.map(definition => definition.name).join('|')})(?:[\s{(_:][^\]]*)?(?:\]|$)`,
             'giu'
         );
         const digitPattern = /\d/u;
@@ -153,17 +153,32 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
         const formatResult = (result: FinanceToolResultInterface, profile: FinanceChatProfileInterface): string => {
             const shownRows = result.rows.slice(0, profile.toolResultMaxRows);
-            const hiddenRowCount = result.rows.length - shownRows.length;
-            const lines = [
+            const headerLines = [
                 ...(isDefined(result.resolvedPeriod) ? [`period: ${flatten(result.resolvedPeriod)}`] : []),
                 ...result.summary.map(field => `${field.key}: ${sanitize(field.value)}`),
-                ...(isDefined(result.note) ? [`note: ${flatten(result.note)}`] : []),
-                ...shownRows.map((row, index) => `${index + 1}. ${row.map(field => `${field.key}=${sanitize(field.value)}`).join('; ')}`),
-                ...(isPositiveNumber(hiddenRowCount) ? [`and ${hiddenRowCount} more`] : [])
+                ...(isDefined(result.note) ? [`note: ${flatten(result.note)}`] : [])
             ];
-            const text = isNotEmptyArray(lines) ? lines.join('\n') : noDataMessage;
+            const rowLines = shownRows.map(
+                (row, index) => `${index + 1}. ${row.map(field => `${field.key}=${sanitize(field.value)}`).join('; ')}`
+            );
+            const characterLimit = profile.toolResultTokens * FINANCE_CHAT_CHARACTERS_PER_TOKEN;
+            const compose = (keptCount: number): string => {
+                const hiddenRowCount = result.rows.length - keptCount;
+                const lines = [
+                    ...headerLines,
+                    ...rowLines.slice(0, keptCount),
+                    ...(isPositiveNumber(hiddenRowCount) ? [`and ${hiddenRowCount} more`] : [])
+                ];
 
-            return truncate(text, profile.toolResultTokens * FINANCE_CHAT_CHARACTERS_PER_TOKEN);
+                return isNotEmptyArray(lines) ? lines.join('\n') : noDataMessage;
+            };
+            const minimumKeptCount = Math.min(1, rowLines.length);
+            const keptCount =
+                Array.from({ length: rowLines.length - minimumKeptCount + 1 }, (_, index) => rowLines.length - index).find(
+                    count => Array.from(compose(count)).length <= characterLimit
+                ) ?? minimumKeptCount;
+
+            return truncate(compose(keptCount), characterLimit);
         };
 
         const toSource = (tool: FinanceChatToolEnum, result: FinanceToolResultInterface): FinanceChatSourceInterface => ({

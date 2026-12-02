@@ -78,4 +78,5 @@ export { NetWorthAndRunwayTool } from './tool/service/net-worth-and-runway-tool.
 export { RecurringChargesTool } from './tool/service/recurring-charges-tool.service';
 export { SpendingSummaryTool } from './tool/service/spending-summary-tool.service';
 
+export { FINANCE_TOOL_PERIOD_VERSUS } from './tool/constant/finance-tool-text.constant';
 export { parseFinancePeriodLabel } from './tool/utils/parse-finance-period-label.util';

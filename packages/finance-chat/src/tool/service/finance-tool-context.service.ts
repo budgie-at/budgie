@@ -1,10 +1,10 @@
-import { convertFromMicroUnits, InstrumentRepository, SettingsRepository } from '@budgie/contracts';
+import { convertFromMicroUnits, InstrumentRepository, InstrumentTypeEnum, PRECISION, SettingsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { FinanceChatHostConfig } from './finance-chat-host-config.service';
 
@@ -17,6 +17,14 @@ export class FinanceToolContextService extends Context.Service<FinanceToolContex
             const settingsRepository = yield* SettingsRepository;
             const instrumentRepository = yield* InstrumentRepository;
             const hostConfig = yield* FinanceChatHostConfig;
+            const smallestVisibleCents = 0.005;
+            const largestVisibleCents = 0.995;
+            const quantityInstrumentTypes = new Set([
+                InstrumentTypeEnum.CRYPTO,
+                InstrumentTypeEnum.EQUITY,
+                InstrumentTypeEnum.ETF,
+                InstrumentTypeEnum.FUND
+            ]);
 
             return {
                 load: Effect.fn('FinanceToolContextService.load')(function* () {
@@ -26,9 +34,17 @@ export class FinanceToolContextService extends Context.Service<FinanceToolContex
                         : null;
                     const instrument = storedInstrument ?? hostConfig.defaultInstrument;
                     const decimalPlaces = settings.showCents ? hostConfig.defaultDecimalPlaces : 0;
-                    const numberFormat = new Intl.NumberFormat('en-US', {
+                    const settingFormat = new Intl.NumberFormat('en-US', {
                         minimumFractionDigits: decimalPlaces,
                         maximumFractionDigits: decimalPlaces
+                    });
+                    const centsFormat = new Intl.NumberFormat('en-US', {
+                        minimumFractionDigits: hostConfig.defaultDecimalPlaces,
+                        maximumFractionDigits: hostConfig.defaultDecimalPlaces
+                    });
+                    const quantityFormat = new Intl.NumberFormat('en-US', {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: Math.log10(PRECISION)
                     });
                     const now = yield* DateTime.nowAsDate;
                     const context: FinanceToolContextInterface = {
@@ -37,10 +53,22 @@ export class FinanceToolContextService extends Context.Service<FinanceToolContex
                         instrumentId: instrument.id,
                         symbol: instrument.symbol,
                         isRunwayCryptoIncluded: settings.isRunwayCryptoIncluded,
-                        formatAmount: (microUnits, symbol = instrument.symbol) => {
+                        formatAmount: (microUnits, symbol = instrument.symbol, instrumentType = null) => {
                             const value = convertFromMicroUnits(microUnits);
+                            const absolute = Math.abs(value);
 
-                            return `${value < 0 ? '-' : ''}${symbol}${numberFormat.format(Math.abs(value))}`;
+                            if (isDefined(instrumentType) && quantityInstrumentTypes.has(instrumentType)) {
+                                return `${value < 0 ? '-' : ''}${quantityFormat.format(absolute)} ${symbol}`.trim();
+                            }
+
+                            const isCentsVisible =
+                                decimalPlaces < hostConfig.defaultDecimalPlaces &&
+                                absolute >= smallestVisibleCents &&
+                                absolute < largestVisibleCents;
+                            const digits = (isCentsVisible ? centsFormat : settingFormat).format(absolute);
+                            const isZero = Number.parseFloat(digits.replaceAll(',', '')) === 0;
+
+                            return `${value < 0 && !isZero ? '-' : ''}${symbol}${digits}`;
                         }
                     };
 

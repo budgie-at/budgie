@@ -37,11 +37,20 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
 
             return [
                 { key: 'name', value: account.title },
-                { key: 'balance', value: context.formatAmount(account.balance, account.instrument.symbol) },
+                { key: 'balance', value: context.formatAmount(account.balance, account.instrument.symbol, account.instrument.type) },
                 ...(isForeign && account.isValued ? [{ key: 'inBase', value: context.formatAmount(account.convertedBalance) }] : []),
                 ...(isNotEmptyArray(flags) ? [{ key: 'flags', value: flags.join(FINANCE_TOOL_FLAG_SEPARATOR) }] : []),
                 ...(isDefined(account.debtOutstanding)
-                    ? [{ key: 'debt_outstanding', value: context.formatAmount(account.debtOutstanding.amount, account.instrument.symbol) }]
+                    ? [
+                          {
+                              key: 'debt_outstanding',
+                              value: context.formatAmount(
+                                  account.debtOutstanding.amount,
+                                  account.instrument.symbol,
+                                  account.instrument.type
+                              )
+                          }
+                      ]
                     : [])
             ];
         };

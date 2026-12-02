@@ -30,7 +30,7 @@ describe('SPENDING_SUMMARY tool', () => {
                 { name: 'Food', amount: '€130.00', count: '2' },
                 { name: 'Transport', amount: '€40.00', count: '1' }
             ]);
-            expect(result).toMatchObject({ resolvedPeriod: '2026-06-01..2026-06-15', resolvedNames: [], note: null });
+            expect(result).toMatchObject({ resolvedPeriod: '2026-06-01..2026-06-30', resolvedNames: [], note: null });
             expect(unmatched).toMatchObject({ rows: result.rows, resolvedNames: [] });
             expect(toFieldRecord(unmatched.summary)).toEqual({
                 ...toFieldRecord(result.summary),
@@ -79,7 +79,7 @@ describe('SPENDING_SUMMARY tool', () => {
             expect(ambiguous.rows.map(toFieldRecord)).toEqual(
                 expect.arrayContaining([{ candidate: 'Food (category)' }, { candidate: 'Food delivery (category)' }])
             );
-            expect(ambiguous.resolvedPeriod).toBe('2026-06-01..2026-06-15');
+            expect(ambiguous.resolvedPeriod).toBe('2026-06-01..2026-06-30');
             expect(ambiguous.note).toContain('Several items match');
         }).pipe(Effect.provide(toolLayer))
     );

@@ -45,7 +45,10 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
             });
 
             const findMatches = Effect.fnUntraced(function* (searchText: string, language: LanguageEnum) {
-                const categories = yield* categoryRepository.findBySearchQuery(searchText, true, language);
+                const needle = searchText.toLowerCase();
+                const categories = (yield* categoryRepository.findBySearchQuery(searchText, true, language)).filter(
+                    category => category.title.toLowerCase().includes(needle) || (category.titleEn ?? '').toLowerCase().includes(needle)
+                );
 
                 if (isNotEmptyArray(categories)) {
                     return categories.map((category): FinanceNameMatchInterface => ({
@@ -55,7 +58,7 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                     }));
                 }
 
-                const tags = yield* tagRepository.findBySearchQuery(searchText);
+                const tags = (yield* tagRepository.findBySearchQuery(searchText)).filter(tag => tag.title.toLowerCase().includes(needle));
 
                 if (isNotEmptyArray(tags)) {
                     return tags.map((tag): FinanceNameMatchInterface => ({
@@ -65,7 +68,9 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                     }));
                 }
 
-                const accounts = yield* accountRepository.findBySearchQuery(searchText);
+                const accounts = (yield* accountRepository.findBySearchQuery(searchText)).filter(account =>
+                    account.title.toLowerCase().includes(needle)
+                );
 
                 return accounts.map((account): FinanceNameMatchInterface => ({
                     source: FinanceNameSourceEnum.ACCOUNT,

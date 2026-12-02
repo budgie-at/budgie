@@ -105,12 +105,12 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
-    it.effect('strips leaked tool-call markup in any separator or case and control tokens from the answer', () =>
+    it.effect('strips leaked tool-call markup in any separator or case, unclosed, and control tokens from the answer', () =>
         Effect.gen(function* () {
             const scripted = makeScriptedModel(
                 makeToolCallingRespond(
                     [VALID_CALL],
-                    'You spent 207 € [SPENDING_SUMMARY{filter:<ctrl46>Food<ctrl46>}] [SPENDING_SUMMARY_period:THIS_MONTH,_all:eating out] [spending_summary: food]',
+                    'You spent 207 € [SPENDING_SUMMARY{filter:<ctrl46>Food<ctrl46>}] [SPENDING_SUMMARY_period:THIS_MONTH,_all:eating out] [spending_summary: food] [SPENDING_SUMMARY',
                     []
                 )
             );

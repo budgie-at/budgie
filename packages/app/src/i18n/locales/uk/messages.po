@@ -26,6 +26,10 @@ msgstr "P2P-продаж {assetCode} на Binance"
 msgid " on whole balance"
 msgstr " на весь баланс"
 
+#: src/finance-chat/component/finance-chat-source-line/finance-chat-source-line.tsx
+msgid " vs "
+msgstr " проти "
+
 #: src/account/component/archived-account-card/archived-account-card.tsx
 msgid ", closed at the provider"
 msgstr ", закритий у провайдера"

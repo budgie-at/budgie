@@ -98,6 +98,23 @@ describe('statistics title search', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('matches a Cyrillic title stored in mixed case and honours the limit', () =>
+        Effect.gen(function* () {
+            const statisticsRepository = yield* StatisticsRepository;
+            const account = yield* seed.account({ title: 'Card' });
+
+            yield* spend(account.id, 10, 'НОВА Пошта', juneAt(3));
+            yield* spend(account.id, 10, 'нОвА пОшТа', juneAt(4));
+            yield* spend(account.id, 10, 'Укрпошта', juneAt(5));
+
+            const found = yield* statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('нова пошта'));
+            const limited = yield* statisticsRepository.findTransactionsByTitleQuery(buildTitleSearchQuery('нова пошта', { limit: 1 }));
+
+            expect(found.map(({ title }) => title)).toEqual(['нОвА пОшТа', 'НОВА Пошта']);
+            expect(limited.map(({ title }) => title)).toEqual(['нОвА пОшТа']);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('matches the comment when the title is empty', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;

@@ -6,7 +6,7 @@ export const FINANCE_TOOL_DESCRIPTION = {
         'Total and breakdown of spending or income for a period. Use it for how much was spent or earned, where the money goes, on what, at which shop, with which account or tag.',
     [FinanceChatToolEnum.COMPARE_PERIODS]: 'Compare spending between two periods and show the categories that changed the most.',
     [FinanceChatToolEnum.FIND_TRANSACTIONS]:
-        'Search payments and transactions by a shop or merchant name, such as Netflix or Starbucks. Use it to find or list the payments to one named shop and to see when one was last paid.',
+        'Search payments and transactions by a shop or merchant name, such as Netflix or Starbucks. Use it to find or list the payments to one named shop and to see when one was last paid. Amounts are per transaction and refunds appear as their own rows.',
     [FinanceChatToolEnum.BUDGET_STATUS]:
         'Show how a budget is doing: limit, spent, left, how much can be spent per day and days left. Use it for how much is left to spend, how much can be spent per day and budget progress.',
     [FinanceChatToolEnum.RECURRING_CHARGES]:

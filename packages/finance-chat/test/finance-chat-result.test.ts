@@ -126,6 +126,19 @@ layer(TestDbLayer)('FinanceChatService result formatting', it => {
         })
     );
 
+    it.effect('drops whole rows from the end to fit the token budget and counts every dropped row', () =>
+        Effect.gen(function* () {
+            const rows = [1, 2, 3, 4, 5].map(index => [{ key: 'amount', value: `${index}00.00` }]);
+
+            const { text } = yield* renderResult(
+                makeResult({ summary: [], resolvedPeriod: null, rows }),
+                withProfile({ toolResultTokens: 15 })
+            );
+
+            expect(text).toBe('1. amount=100.00\n2. amount=200.00\nand 3 more');
+        })
+    );
+
     it.effect('cuts a result that exceeds the token budget at three characters per token', () =>
         Effect.gen(function* () {
             const { text } = yield* renderResult(

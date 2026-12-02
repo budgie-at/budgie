@@ -8,5 +8,5 @@ export interface SpendingTransactionInterface {
     readonly categoryTitle: string | null;
     readonly amount: number;
     readonly baseAmount: number | null;
-    readonly instrument: Pick<InstrumentEntityInterface, 'id' | 'code' | 'symbol'>;
+    readonly instrument: Pick<InstrumentEntityInterface, 'id' | 'code' | 'symbol' | 'type'>;
 }

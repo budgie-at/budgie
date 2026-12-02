@@ -67,7 +67,10 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                         { key: 'type', value: transaction.type.toLowerCase() },
                         { key: 'title', value: transaction.title },
                         { key: 'category', value: transaction.categoryTitle ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY] },
-                        { key: 'amount', value: context.formatAmount(transaction.amount, transaction.instrument.symbol) },
+                        {
+                            key: 'amount',
+                            value: context.formatAmount(transaction.amount, transaction.instrument.symbol, transaction.instrument.type)
+                        },
                         ...(isDefined(transaction.baseAmount)
                             ? [{ key: 'inBase', value: context.formatAmount(transaction.baseAmount) }]
                             : [])

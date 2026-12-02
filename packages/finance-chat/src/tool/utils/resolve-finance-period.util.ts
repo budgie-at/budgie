@@ -27,7 +27,7 @@ import type { ResolvedFinancePeriodInterface } from '../interface/resolved-finan
 
 const WEEK_OPTIONS = { weekStartsOn: 1 } as const;
 
-const toDate = (from: Date, now: Date): Omit<ResolvedFinancePeriodInterface, 'label'> => ({ from, to: endOfDay(now), isToDate: true });
+const toDate = (from: Date, to: Date): Omit<ResolvedFinancePeriodInterface, 'label'> => ({ from, to, isToDate: true });
 
 const complete = (from: Date, end: (date: Date) => Date): Omit<ResolvedFinancePeriodInterface, 'label'> => ({
     from,
@@ -36,13 +36,13 @@ const complete = (from: Date, end: (date: Date) => Date): Omit<ResolvedFinancePe
 });
 
 const PRESET_RANGES = {
-    [FinancePeriodEnum.THIS_WEEK]: now => toDate(startOfWeek(now, WEEK_OPTIONS), now),
+    [FinancePeriodEnum.THIS_WEEK]: now => toDate(startOfWeek(now, WEEK_OPTIONS), endOfWeek(now, WEEK_OPTIONS)),
     [FinancePeriodEnum.LAST_WEEK]: now => complete(startOfWeek(subWeeks(now, 1), WEEK_OPTIONS), date => endOfWeek(date, WEEK_OPTIONS)),
-    [FinancePeriodEnum.THIS_MONTH]: now => toDate(startOfMonth(now), now),
+    [FinancePeriodEnum.THIS_MONTH]: now => toDate(startOfMonth(now), endOfMonth(now)),
     [FinancePeriodEnum.LAST_MONTH]: now => complete(startOfMonth(subMonths(now, 1)), endOfMonth),
-    [FinancePeriodEnum.THIS_QUARTER]: now => toDate(startOfQuarter(now), now),
+    [FinancePeriodEnum.THIS_QUARTER]: now => toDate(startOfQuarter(now), endOfQuarter(now)),
     [FinancePeriodEnum.LAST_QUARTER]: now => complete(startOfQuarter(subQuarters(now, 1)), endOfQuarter),
-    [FinancePeriodEnum.THIS_YEAR]: now => toDate(startOfYear(now), now),
+    [FinancePeriodEnum.THIS_YEAR]: now => toDate(startOfYear(now), endOfYear(now)),
     [FinancePeriodEnum.LAST_YEAR]: now => complete(startOfYear(subYears(now, 1)), endOfYear)
 } as const satisfies Record<Extract<FinancePeriod, string>, (now: Date) => Omit<ResolvedFinancePeriodInterface, 'label'>>;
 
@@ -52,14 +52,15 @@ const buildRange = (period: FinancePeriod, now: Date): Omit<ResolvedFinancePerio
     }
 
     if ('days' in period) {
-        return toDate(startOfDay(addDays(now, 1 - period.days)), now);
+        return toDate(startOfDay(addDays(now, 1 - period.days)), endOfDay(now));
     }
 
     const endOfToday = endOfDay(now);
+    const requestedStart = startOfDay(parseISO(period.from));
     const requestedEnd = endOfDay(parseISO(period.to));
-    const isClamped = isAfter(requestedEnd, endOfToday);
+    const isClamped = isAfter(requestedEnd, endOfToday) && !isAfter(requestedStart, endOfToday);
 
-    return { from: startOfDay(parseISO(period.from)), to: isClamped ? endOfToday : requestedEnd, isToDate: isClamped };
+    return { from: requestedStart, to: isClamped ? endOfToday : requestedEnd, isToDate: isClamped };
 };
 
 export const resolveFinancePeriod = (period: FinancePeriod, now: Date): ResolvedFinancePeriodInterface => {

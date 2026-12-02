@@ -26,6 +26,10 @@ msgstr "Binance P2P-Verkauf von {assetCode}"
 msgid " on whole balance"
 msgstr " auf das gesamte Guthaben"
 
+#: src/finance-chat/component/finance-chat-source-line/finance-chat-source-line.tsx
+msgid " vs "
+msgstr " vs. "
+
 #: src/account/component/archived-account-card/archived-account-card.tsx
 msgid ", closed at the provider"
 msgstr ", beim Anbieter geschlossen"
