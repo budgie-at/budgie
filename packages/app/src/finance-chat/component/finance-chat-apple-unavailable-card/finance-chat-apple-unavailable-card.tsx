@@ -15,8 +15,9 @@ import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatAppleUnavailableCard = () => {
     const { t } = useLingui();
-    const { reason } = useAtomValue(financeChatAppleAvailabilityAtom);
-    const reasonLabel = isDefined(reason) ? t(FINANCE_CHAT_UNAVAILABLE_REASON[reason]) : null;
+    const { reason, isLanguageSupported } = useAtomValue(financeChatAppleAvailabilityAtom);
+    const unsupportedLanguageLabel = isLanguageSupported ? null : t`Doesn’t support the current language`;
+    const reasonLabel = isDefined(reason) ? t(FINANCE_CHAT_UNAVAILABLE_REASON[reason]) : unsupportedLanguageLabel;
 
     const handleSwitchToLite = () => {
         appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B })));

@@ -1,4 +1,4 @@
-import { useLingui } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
@@ -18,7 +18,7 @@ export const FinanceChatModelSwitchRow = ({ model }: Props) => {
     return (
         <View className="items-center px-5xl py-[6px]" testID={FinanceChatSelector.ModelSwitchRow}>
             <Text className="text-secondary-foreground text-center text-[13px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-                {t`Now using ${modelName}`}
+                <Trans>Now using {modelName}</Trans>
             </Text>
         </View>
     );

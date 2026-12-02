@@ -8,6 +8,7 @@ import { isDefined } from '@rnw-community/shared';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useRecording } from '../../../ai/hook/use-recording.hook';
 import { useStt } from '../../../ai/hook/use-stt.hook';
+import { withTranscriptionTimeout } from '../../utils/with-transcription-timeout.util';
 import { FinanceChatDictationControls } from '../finance-chat-dictation-controls/finance-chat-dictation-controls';
 
 interface Props {
@@ -15,17 +16,10 @@ interface Props {
     readonly onCancel: () => void;
 }
 
-const TRANSCRIPTION_TIMEOUT_MS = 5000;
-
-const withTranscriptionTimeout = <E, R>(transcript: Effect.Effect<string, E, R>, cancelStream: () => void) =>
-    transcript.pipe(
-        Effect.catchDefect(defect => Effect.as(Effect.logError(defect), '')),
-        Effect.timeoutOrElse({ duration: TRANSCRIPTION_TIMEOUT_MS, orElse: () => Effect.as(Effect.sync(cancelStream), '') })
-    );
-
 export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
     const stt = useStt();
     const isFinishedRef = useRef(false);
+    const startFiberRef = useRef<Fiber.Fiber<unknown, unknown> | null>(null);
     const finishFiberRef = useRef<Fiber.Fiber<unknown, unknown> | null>(null);
     const [isRecording, setIsRecording] = useState(false);
     const [isTranscribing, setIsTranscribing] = useState(false);
@@ -51,6 +45,11 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
 
     const abort = () => {
         isFinishedRef.current = true;
+
+        if (isDefined(startFiberRef.current)) {
+            appRuntime.runFork(Fiber.interrupt(startFiberRef.current));
+        }
+
         recording.cancel();
         stt.cancelStream();
     };
@@ -66,16 +65,14 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
     };
 
     const handleMount = useEffectEvent(() => {
-        appRuntime.runFork(
+        startFiberRef.current = appRuntime.runFork(
             logAndContinue(
                 stt.startStream().pipe(
                     Effect.catch(error => Effect.as(Effect.logError(error), false)),
                     Effect.catchDefect(defect => Effect.as(Effect.logError(defect), false)),
                     Effect.flatMap(isStarted =>
                         Effect.sync(() => {
-                            if (isFinishedRef.current) {
-                                stt.cancelStream();
-                            } else if (isStarted) {
+                            if (isStarted) {
                                 recording.start();
                                 setIsRecording(true);
                             } else {

@@ -73,7 +73,13 @@ export const OnboardingAi = () => {
     const handleLaterPress = () => void finishWith({ ...getOnboardingAiSettings(model), isAiWifiOnly: true }, false);
     const handleNoThanksPress = () =>
         void finishWith(
-            { isAiEnabled: false, isAiVoiceInputEnabled: false, isAiSuggestionsEnabled: false, isAiTranslationsEnabled: false },
+            {
+                isAiEnabled: false,
+                isAiVoiceInputEnabled: false,
+                isAiSuggestionsEnabled: false,
+                isAiTranslationsEnabled: false,
+                isAiChatEnabled: false
+            },
             false
         );
 
@@ -144,20 +150,20 @@ export const OnboardingAi = () => {
                 />
             </GroupedListSection>
 
-            <GroupedListSection title={t`Model`}>
-                {isAppleOffered ? (
+            {isAppleOffered ? (
+                <GroupedListSection title={t`Model`}>
                     <OnboardingAiModelRow
                         model={AiLanguageModelEnum.APPLE_FOUNDATION}
                         isSelected={model === AiLanguageModelEnum.APPLE_FOUNDATION}
                         onSelect={setPickedModel}
                     />
-                ) : null}
-                <OnboardingAiModelRow
-                    model={AiLanguageModelEnum.QWEN_1_7B}
-                    isSelected={model === AiLanguageModelEnum.QWEN_1_7B}
-                    onSelect={setPickedModel}
-                />
-            </GroupedListSection>
+                    <OnboardingAiModelRow
+                        model={AiLanguageModelEnum.QWEN_1_7B}
+                        isSelected={model === AiLanguageModelEnum.QWEN_1_7B}
+                        onSelect={setPickedModel}
+                    />
+                </GroupedListSection>
+            ) : null}
 
             <GroupedListSection footer={downloadFooter}>
                 <GroupedListRow

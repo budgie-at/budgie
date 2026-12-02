@@ -1,7 +1,7 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { FinanceChatPhaseEnum, financeChatPhaseAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
-import { useLingui } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
@@ -50,7 +50,7 @@ export const FinanceChatComposerInput = ({ isVoiceMissed, onTyping, onStartDicta
                     maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                     testID={FinanceChatSelector.VoiceMissed}
                 >
-                    {t`Didn’t catch that. Tap the mic to try again.`}
+                    <Trans>Didn’t catch that. Tap the mic to try again.</Trans>
                 </Text>
             ) : null}
             <View className="flex-row items-end gap-x-[8px]">

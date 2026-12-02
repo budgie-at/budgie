@@ -1,4 +1,4 @@
-import { useLingui } from '@lingui/react/macro';
+import { Trans } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
@@ -14,7 +14,6 @@ interface Props {
 }
 
 export const FinanceChatSourcesLine = ({ sources }: Props) => {
-    const { t } = useLingui();
     const isProtected = useIsAmountProtected();
 
     if (isProtected) {
@@ -32,7 +31,7 @@ export const FinanceChatSourcesLine = ({ sources }: Props) => {
     return (
         <View className="gap-y-[2px]" testID={FinanceChatSelector.Sources}>
             <Text className="text-secondary-foreground text-[13px] font-medium" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-                {t`Based on`}
+                <Trans>Based on</Trans>
             </Text>
             {sources.map(source => (
                 <FinanceChatSourceLine key={`${source.tool}-${source.resolvedPeriod}-${source.resolvedNames.join(',')}`} source={source} />

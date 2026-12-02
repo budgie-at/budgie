@@ -19,9 +19,8 @@ export const StaticChromeLegendList = <TItem,>({
     data,
     renderItem,
     ref,
-    contentInsetBottom,
     ...props
-}: LegendListProps<TItem> & { readonly ref?: RefCallback<LegendListRef>; readonly contentInsetBottom?: number }) => {
+}: LegendListProps<TItem> & { readonly ref?: RefCallback<LegendListRef> }) => {
     const { config } = useScreenChrome();
     const horizontalStyle = useResolveClassNames('px-5xl');
     const horizontalInset = horizontalStyle.paddingHorizontal ?? horizontalStyle.paddingLeft;
@@ -61,7 +60,6 @@ export const StaticChromeLegendList = <TItem,>({
     const { ref: refScrollView, ...scrollProps } = useScreenChromeScrollProps({
         includeTopSafeArea: false,
         contentInsetTop: CONTENT_INSET_TOP,
-        contentInsetBottom,
         contentContainerStyle
     });
     const handleListRef = (list: LegendListRef | null) => {
