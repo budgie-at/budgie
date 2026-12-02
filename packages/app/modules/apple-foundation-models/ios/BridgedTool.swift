@@ -25,9 +25,9 @@ struct BridgedTool: Tool {
   }
 
   func call(arguments: GeneratedContent) async throws -> String {
-    await accumulator.reset()
+    let accumulator = accumulator
 
-    return try await bridge.call(name: name, argumentsJson: arguments.jsonString)
+    return try await bridge.call(name: name, argumentsJson: arguments.jsonString, onToolCall: { await accumulator.reset() })
   }
 }
 #endif

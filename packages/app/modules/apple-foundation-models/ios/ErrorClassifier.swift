@@ -32,6 +32,10 @@ enum ErrorClassifier {
         return (.unsupportedLocale, "unsupportedLanguageOrLocale")
       case .assetsUnavailable:
         return (.modelUnavailable, "assetsUnavailable")
+      case .decodingFailure:
+        return (.unknown, "decodingFailure")
+      case .unsupportedGuide:
+        return (.unsupportedSchema, "unsupportedGuide")
       default:
         break
       }

@@ -31,17 +31,15 @@ enum FoundationModelsRunner {
         try Task.checkCancellation()
         emit(.done(requestId: request.requestId, text: response.content.jsonString))
       } else if request.stream {
-        var finalText = ""
-
         for try await snapshot in session.streamResponse(to: request.prompt, options: options) {
-          finalText = snapshot.content
-
-          if let event = await accumulator.next(finalText, requestId: request.requestId) {
+          if let event = await accumulator.next(snapshot.content, requestId: request.requestId) {
             emit(event)
           }
         }
 
         try Task.checkCancellation()
+        let finalText = await accumulator.current
+
         emit(.done(requestId: request.requestId, text: finalText))
       } else {
         let response = try await session.respond(to: request.prompt, options: options)

@@ -16,12 +16,14 @@ actor ToolCallBridge {
     self.emit = emit
   }
 
-  func call(name: String, argumentsJson: String) async throws -> String {
+  func call(name: String, argumentsJson: String, onToolCall: @Sendable () async -> Void) async throws -> String {
     callCount += 1
 
     guard callCount <= maxRounds else {
       return Self.budgetExhaustedMessage
     }
+
+    await onToolCall()
 
     let callId = "\(requestId):\(callCount)"
 

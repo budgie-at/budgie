@@ -3,6 +3,10 @@ import Foundation
 actor SnapshotAccumulator {
   private var last = ""
 
+  var current: String {
+    last
+  }
+
   func reset() {
     last = ""
   }
