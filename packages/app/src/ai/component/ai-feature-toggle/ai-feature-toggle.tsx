@@ -10,7 +10,7 @@ import { AiFeaturesPageSelector } from '../../../app/(tabs)/settings/ai-features
 import { financeChatRecommendedModelAtom } from '../../../finance-chat/constant/finance-chat-recommended-model-atom.constant';
 import { SettingSwitch } from '../../../settings/components/setting-switch/setting-switch';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { enableAiChatMutation, updateAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
+import { enableAiFeatureMutation, updateAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
 
 import type { AiFeatureToggleKey } from '../../type/ai-feature-toggle-key.type';
 import type { UserIconNameEnum } from '@budgie/contracts';
@@ -28,8 +28,7 @@ export const AiFeatureToggle = ({ settingKey, title, description, icon }: Props)
     const recommendedModel = useAtomValue(financeChatRecommendedModelAtom);
 
     const handleValueChange = (next: boolean) => {
-        const mutation =
-            settingKey === 'isAiChatEnabled' && next ? enableAiChatMutation(recommendedModel) : updateAiFeatureMutation(settingKey, next);
+        const mutation = next ? enableAiFeatureMutation(settingKey, recommendedModel) : updateAiFeatureMutation(settingKey, next);
 
         appRuntime.runFork(logAndContinue(mutation.pipe(toastOnFailure(t`Could not update AI feature`))));
     };

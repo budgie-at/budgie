@@ -23,17 +23,24 @@ export const updateAiFeatureMutation = (settingKey: AiFeatureToggleKey, enabled:
         })
     );
 
-export const enableAiChatMutation = (model: AiLanguageModelEnum) =>
+const modelSharingKeys = [
+    'isAiChatEnabled',
+    'isAiVoiceInputEnabled',
+    'isAiTranslationsEnabled'
+] as const satisfies readonly AiFeatureToggleKey[];
+
+export const enableAiFeatureMutation = (settingKey: AiFeatureToggleKey, model: AiLanguageModelEnum) =>
     Db.transaction(
         Effect.gen(function* () {
             const repository = yield* SettingsRepository;
             const settings = yield* repository.getSettings();
-            const isModelShared = settings.isAiVoiceInputEnabled || settings.isAiTranslationsEnabled;
+            const sharesModel = modelSharingKeys.some(key => key === settingKey);
+            const isModelInUse = modelSharingKeys.some(key => settings[key]);
 
-            if (!settings.isAiChatEnabled && !isModelShared) {
+            if (sharesModel && !isModelInUse) {
                 yield* repository.update({ aiLanguageModel: model });
             }
 
-            return yield* updateAiFeatureMutation('isAiChatEnabled', true);
+            return yield* updateAiFeatureMutation(settingKey, true);
         })
     );

@@ -2,6 +2,7 @@ import * as Context from 'effect/Context';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Schedule from 'effect/Schedule';
 import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 
@@ -63,15 +64,10 @@ export class AppleFoundationModelsAvailabilityService extends Context.Service<Ap
                 availability.status === AppleAvailabilityStatusEnum.UNAVAILABLE &&
                 availability.reason === AppleUnavailableReasonEnum.MODEL_NOT_READY;
 
-            const track = (availability: AppleAvailabilityType): Stream.Stream<AppleAvailabilityType> =>
-                isModelNotReady(availability)
-                    ? Stream.concat(
-                          Stream.make(availability),
-                          Stream.fromEffect(Effect.delay(read, pollInterval)).pipe(Stream.flatMap(track))
-                      )
-                    : Stream.make(availability);
-
-            const poll = Stream.fromEffect(read).pipe(Stream.flatMap(track));
+            const poll = Stream.fromEffect(read).pipe(
+                Stream.repeat(Schedule.spaced(pollInterval)),
+                Stream.takeUntil(availability => !isModelNotReady(availability))
+            );
 
             const changes: Stream.Stream<AppleAvailabilityType> = Stream.concat(
                 Stream.make(null),

@@ -4660,6 +4660,7 @@ msgstr "не містить"
 msgid "Does not contain"
 msgstr "Не містить"
 
+#: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
 #: src/finance-chat/component/finance-chat-model-row/finance-chat-model-row.tsx
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
 msgid "Doesn’t support the current language"
@@ -11812,8 +11813,8 @@ msgid "Uses Budgie Lite, already on this phone."
 msgstr "Використовує Budgie Lite, вже є на цьому телефоні."
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "Uses Budgie Lite: a one-time {remaining} GB download, best on Wi-Fi."
-msgstr "Використовує Budgie Lite: одноразове завантаження {remaining} ГБ, краще через Wi-Fi."
+msgid "Uses Budgie Lite: a one-time {size} GB download, best on Wi-Fi."
+msgstr "Використовує Budgie Lite: одноразове завантаження {size} ГБ, краще через Wi-Fi."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Using Budgie Lite, as you chose."
