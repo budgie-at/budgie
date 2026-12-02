@@ -38,4 +38,12 @@ layer(TestDbLayer)('TranslationLlmService', it => {
             expect(result).toEqual({ titleEn: 'coffee', titleTags: 'coffee, cafe' });
         })
     );
+
+    it.effect('keeps a colon that belongs to the title instead of treating it as a label', () =>
+        Effect.gen(function* () {
+            const result = yield* translateWith('Kids: school', 'kids: school, education', 'Діти: школа');
+
+            expect(result).toEqual({ titleEn: 'kids: school', titleTags: 'kids: school, education' });
+        })
+    );
 });

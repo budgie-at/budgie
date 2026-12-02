@@ -367,7 +367,9 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
                 return items;
             }
 
-            return items.slice(0, 1).map(item => ({ ...item, currency: item.currency ?? findCurrencyInSegment(text) }));
+            return items
+                .filter((item, index) => items.findIndex(other => other.amount === item.amount) === index)
+                .map(item => ({ ...item, currency: item.currency ?? findCurrencyInSegment(text) }));
         });
 
         return { extractTransactions };

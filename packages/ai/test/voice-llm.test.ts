@@ -42,4 +42,18 @@ layer(TestDbLayer)('VoiceLlmService', it => {
             ]);
         })
     );
+
+    it.effect('keeps both items when one phrase without separators lists two different amounts', () =>
+        Effect.gen(function* () {
+            const result = yield* extractWith(
+                '[{"description":"coffee","amount":50,"currency":"EUR"},{"description":"taxi","amount":20,"currency":"EUR"}]',
+                'coffee fifty euros taxi twenty euros'
+            );
+
+            expect(result).toEqual([
+                { description: 'coffee', amount: 50, currency: CurrencyEnum.EUR },
+                { description: 'taxi', amount: 20, currency: CurrencyEnum.EUR }
+            ]);
+        })
+    );
 });

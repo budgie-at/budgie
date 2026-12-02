@@ -11,7 +11,7 @@ export class TranslationLlmService extends Context.Service<TranslationLlmService
     make: Effect.gen(function* () {
         const chat = yield* ChatInvoker;
 
-        const labelPrefixPattern = /^[^,:]*:/u;
+        const labelPrefixPattern = /^(?:translation|translated|english|tags?|keywords?|search keywords|output|answer)\s*:/iu;
 
         const stripLabel = (text: string): string => text.trim().replace(labelPrefixPattern, '').trim().toLowerCase();
 
