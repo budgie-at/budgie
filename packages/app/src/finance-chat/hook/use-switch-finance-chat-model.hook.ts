@@ -11,7 +11,7 @@ import { runFinanceChatConversation } from '../utils/run-finance-chat-conversati
 
 export const useSwitchFinanceChatModel = (): ((model: AiLanguageModelEnum) => void) => {
     const availability = useAtomValue(financeChatAppleAvailabilityAtom);
-    const { status: chatStatus } = useAtomValue(chatModelSnapshotAtom);
+    const chatStatus = useAtomValue(chatModelSnapshotAtom, snapshot => snapshot.status);
 
     return model => {
         const isReady =

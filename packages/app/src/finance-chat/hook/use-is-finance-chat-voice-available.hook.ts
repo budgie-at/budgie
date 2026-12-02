@@ -8,8 +8,8 @@ import { useSetting } from '../../settings/hook/use-setting.hook';
 
 export const useIsFinanceChatVoiceAvailable = (): boolean => {
     const isVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
-    const { status: downloadStatus } = useAtomValue(aiModelDownloadSummaryAtom);
-    const { status: sttStatus } = useAtomValue(sttSnapshotAtom);
+    const downloadStatus = useAtomValue(aiModelDownloadSummaryAtom, summary => summary.status);
+    const sttStatus = useAtomValue(sttSnapshotAtom, snapshot => snapshot.status);
 
     return isVoiceInputEnabled && downloadStatus === AiModelDownloadStatusEnum.READY && sttStatus !== AiSubsystemStatusEnum.ERROR;
 };

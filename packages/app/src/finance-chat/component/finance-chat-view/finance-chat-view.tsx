@@ -4,7 +4,7 @@ import { ImpactFeedbackStyle } from 'expo-haptics';
 import { useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 import { GiftedChat, disableMaintenanceNotice } from 'react-native-gifted-chat';
-import { useResolveClassNames, useUniwind } from 'uniwind';
+import { useUniwind } from 'uniwind';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -21,11 +21,19 @@ import { FinanceChatEmptyState } from '../finance-chat-empty-state/finance-chat-
 import { FinanceChatFooterContent } from '../finance-chat-footer-content/finance-chat-footer-content';
 import { FinanceChatMessageRow } from '../finance-chat-message-row/finance-chat-message-row';
 import { FinanceChatMessageText } from '../finance-chat-message-text/finance-chat-message-text';
+import { FinanceChatQuickReplies } from '../finance-chat-quick-replies/finance-chat-quick-replies';
 import { FinanceChatSystemMessage } from '../finance-chat-system-message/finance-chat-system-message';
 
 import type { FinanceGiftedMessageInterface } from '../../interface/finance-gifted-message.interface';
 import type { FlatList } from 'react-native-gesture-handler';
-import type { BubbleProps, InputToolbarProps, MessageProps, MessageTextProps, SystemMessageProps } from 'react-native-gifted-chat';
+import type {
+    BubbleProps,
+    InputToolbarProps,
+    MessageProps,
+    MessageTextProps,
+    QuickRepliesProps,
+    SystemMessageProps
+} from 'react-native-gifted-chat';
 
 disableMaintenanceNotice();
 
@@ -40,16 +48,15 @@ const LIST_PROPS = {
     contentContainerStyle: LIST_CONTENT_STYLE
 } as const;
 
-const QUICK_REPLY_CLASSNAME = 'm-[4px] min-h-0 max-w-full rounded-full border-0 bg-surface-disc px-[14px] py-[10px]';
-const QUICK_REPLY_TEXT_CLASSNAME = 'text-primary text-[15px]';
-const QUICK_REPLY_CONTAINER_CLASSNAME = 'max-w-full pt-[4px]';
-
 const renderMessage = (messageProps: MessageProps<FinanceGiftedMessageInterface>) => <FinanceChatMessageRow messageProps={messageProps} />;
 const renderBubble = (bubbleProps: BubbleProps<FinanceGiftedMessageInterface>) => <FinanceChatBubble bubbleProps={bubbleProps} />;
 const renderSystemMessage = (systemMessageProps: SystemMessageProps<FinanceGiftedMessageInterface>) => (
     <FinanceChatSystemMessage systemMessageProps={systemMessageProps} />
 );
 const renderMessageText = (textProps: MessageTextProps<FinanceGiftedMessageInterface>) => <FinanceChatMessageText textProps={textProps} />;
+const renderQuickReplies = (quickRepliesProps: QuickRepliesProps<FinanceGiftedMessageInterface>) => (
+    <FinanceChatQuickReplies quickRepliesProps={quickRepliesProps} />
+);
 const renderCustomView = (bubbleProps: BubbleProps<FinanceGiftedMessageInterface>) => (
     <FinanceChatBubbleCustomView message={bubbleProps.currentMessage} />
 );
@@ -72,9 +79,6 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
     const isReducedMotion = useReducedMotion();
     const handleQuickReply = useFinanceChatQuickReply();
     const [, hapticImpact] = useVibration();
-    const quickReplyStyle = useResolveClassNames(QUICK_REPLY_CLASSNAME);
-    const quickReplyTextStyle = useResolveClassNames(QUICK_REPLY_TEXT_CLASSNAME);
-    const quickReplyContainerStyle = useResolveClassNames(QUICK_REPLY_CONTAINER_CLASSNAME);
     const messagesContainerRef = useRef<FlatList<FinanceGiftedMessageInterface>>(null);
     const latestMessageId = useAtomValue(financeChatMessagesAtom).at(-1)?.id;
     const keyboardAvoidingViewProps = { keyboardVerticalOffset: contentTopOffset };
@@ -104,9 +108,6 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
             isCustomViewBottom
             keyboardAvoidingViewProps={keyboardAvoidingViewProps}
             listProps={LIST_PROPS}
-            quickReplyStyle={quickReplyStyle}
-            quickReplyTextStyle={quickReplyTextStyle}
-            quickReplyContainerStyle={quickReplyContainerStyle}
             onQuickReply={handleQuickReply}
             onSend={handleSend}
             renderAvatar={null}
@@ -114,6 +115,7 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
             renderBubble={renderBubble}
             renderSystemMessage={renderSystemMessage}
             renderMessageText={renderMessageText}
+            renderQuickReplies={renderQuickReplies}
             renderCustomView={renderCustomView}
             renderChatEmpty={renderChatEmpty}
             renderInputToolbar={renderInputToolbar}

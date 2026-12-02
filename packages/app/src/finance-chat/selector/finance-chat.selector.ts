@@ -6,6 +6,7 @@ export const FinanceChatSelector = {
     List: 'FinanceChat.List',
     EmptyState: 'FinanceChat.EmptyState',
     Suggestion: (index: number) => `FinanceChat.Suggestion.${index}`,
+    QuickReply: (value: string) => `FinanceChat.QuickReply.${value}`,
     UserRow: 'FinanceChat.Row.User',
     AssistantRow: 'FinanceChat.Row.Assistant',
     Sources: 'FinanceChat.Sources',
