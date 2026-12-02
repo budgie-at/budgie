@@ -1,6 +1,5 @@
 import { financeChatLiveTextAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
-import { MessageText } from 'react-native-gifted-chat';
 import Animated from 'react-native-reanimated';
 
 import { isNotEmptyString } from '@rnw-community/shared';
@@ -9,6 +8,7 @@ import { PROTECTED_CAPTION_PLACEHOLDER } from '../../../@generic/constant/protec
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { useSkeletonPulseStyle } from '../../../@generic/hook/use-skeleton-pulse-style/use-skeleton-pulse-style.hook';
 import { useFinanceChatWaitingText } from '../../hook/use-finance-chat-waiting-text.hook';
+import { FinanceChatBubbleText } from '../finance-chat-bubble-text/finance-chat-bubble-text';
 
 import type { FinanceGiftedMessageInterface } from '../../interface/finance-gifted-message.interface';
 import type { MessageTextProps } from 'react-native-gifted-chat';
@@ -25,8 +25,7 @@ export const FinanceChatStreamingText = ({ textProps }: Props) => {
     const hasText = isNotEmptyString(liveText.trim());
     const visibleText = hasText ? liveText : waitingText;
     const text = isProtected ? PROTECTED_CAPTION_PLACEHOLDER : visibleText;
-    const visibleMessage = { ...textProps.currentMessage, text };
-    const content = <MessageText {...textProps} currentMessage={visibleMessage} />;
+    const content = <FinanceChatBubbleText text={text} position={textProps.position} />;
 
     if (hasText) {
         return content;

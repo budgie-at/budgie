@@ -1,5 +1,6 @@
 import { financeChatMessagesAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import { ImpactFeedbackStyle } from 'expo-haptics';
 import { useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 import { GiftedChat, disableMaintenanceNotice } from 'react-native-gifted-chat';
@@ -8,6 +9,7 @@ import { useResolveClassNames, useUniwind } from 'uniwind';
 import { isDefined } from '@rnw-community/shared';
 
 import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
+import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { USER_CHAT_ACTOR } from '../../constant/finance-chat-actor.constant';
 import { useFinanceChatGiftedMessages } from '../../hook/use-finance-chat-gifted-messages.hook';
 import { useFinanceChatQuickReply } from '../../hook/use-finance-chat-quick-reply.hook';
@@ -69,6 +71,7 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
     const giftedMessages = useFinanceChatGiftedMessages();
     const isReducedMotion = useReducedMotion();
     const handleQuickReply = useFinanceChatQuickReply();
+    const [, hapticImpact] = useVibration();
     const quickReplyStyle = useResolveClassNames(QUICK_REPLY_CLASSNAME);
     const quickReplyTextStyle = useResolveClassNames(QUICK_REPLY_TEXT_CLASSNAME);
     const quickReplyContainerStyle = useResolveClassNames(QUICK_REPLY_CONTAINER_CLASSNAME);
@@ -84,6 +87,7 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
 
     const handleSend = ([message]: FinanceGiftedMessageInterface[]) => {
         if (isDefined(message)) {
+            hapticImpact(ImpactFeedbackStyle.Light);
             runFinanceChatConversation(service => service.ask(message.text));
         }
     };
