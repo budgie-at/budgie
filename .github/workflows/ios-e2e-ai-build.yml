@@ -28,13 +28,15 @@ jobs:
             build-env: |
                 APP_VARIANT=e2e
                 EXPO_PUBLIC_LOGGING_DISABLE=true
-            # The smoke for the AI build: voice-transaction-entry-1 (e2e/support/media/scenes.ts),
-            # which waits up to ten minutes for the on-device model to make the AI action
-            # enabled, then opens voice entry: what this build adds over the e2e lanes. Run from
+            # The scenes for the AI build (e2e/support/media/scenes.ts): voice-transaction-entry-1
+            # waits up to ten minutes for the on-device model to make the AI action enabled, then
+            # opens voice entry; finance-chat-1, finance-chat-answer-1 and finance-chat-model-1
+            # enable Ask Budgie, wait for its composer and cover the empty state, an answer with
+            # sources and the model sheet: what this build adds over the e2e lanes. Run from
             # Linux against the Mac Studio simlock farm, captured to e2e/.e2e/media in the report.
             test-framework: e2e
             e2e-dir: e2e
-            e2e-command: SCREENSHOT_SCENES=voice-transaction-entry-1 npx e2e run --config media.config.ts --target ios
+            e2e-command: SCREENSHOT_SCENES=voice-transaction-entry-1,finance-chat-1,finance-chat-answer-1,finance-chat-model-1 npx e2e run --config media.config.ts --target ios
             e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
             e2e-workers: '1'
             e2e-retries: '1'

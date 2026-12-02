@@ -7,7 +7,6 @@ import { isDefined, isNumber } from '@rnw-community/shared';
 import { useScreenChromeStickyList } from '../../hook/use-screen-chrome-sticky-list.hook';
 import { StickyHeaderRow } from '../sticky-header-row/sticky-header-row';
 
-import type { LegendListPositionSourceInterface } from '../../interface/legend-list-position-source.interface';
 import type { LegendListMetrics, LegendListProps, LegendListRef } from '@legendapp/list/react-native';
 import type { RefCallback } from 'react';
 
@@ -17,12 +16,11 @@ const EMPTY_INDICES: readonly number[] = [];
 
 export const StaticChromeLegendList = <TItem,>({
     contentContainerStyle,
-    ListHeaderComponent,
     data,
     renderItem,
     ref,
     ...props
-}: LegendListProps<TItem> & { readonly ref?: RefCallback<LegendListPositionSourceInterface> }) => {
+}: LegendListProps<TItem> & { readonly ref?: RefCallback<LegendListRef> }) => {
     const { config } = useScreenChrome();
     const horizontalStyle = useResolveClassNames('px-5xl');
     const horizontalInset = horizontalStyle.paddingHorizontal ?? horizontalStyle.paddingLeft;
@@ -91,7 +89,6 @@ export const StaticChromeLegendList = <TItem,>({
             onMetricsChange={handleMetricsChange}
             onItemSizeChanged={handleItemSizeChanged}
             onViewableItemsChanged={handleViewableItemsChanged}
-            ListHeaderComponent={ListHeaderComponent}
             extraData={extraData ?? renderItem}
             ref={handleListRef}
             refScrollView={refScrollView}

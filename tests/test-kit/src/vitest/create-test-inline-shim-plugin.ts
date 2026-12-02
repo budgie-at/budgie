@@ -51,8 +51,13 @@ const VIRTUAL_SHIMS: Record<string, string> = {
     `,
     '@lingui/core/macro': `
         export const t = parts => (Array.isArray(parts) ? parts.join('') : String(parts));
-        export const msg = parts => {
-            const message = Array.isArray(parts) ? parts.join('') : String(parts);
+        export const plural = (count, options) => (count === 1 ? options.one : options.other).replaceAll('#', String(count));
+        export const msg = (parts, ...values) => {
+            const message = Array.isArray(parts)
+                ? parts.reduce((text, part, index) => text + part + (index < values.length ? String(values[index]) : ''), '')
+                : typeof parts === 'string'
+                  ? parts
+                  : String(parts.message);
 
             return { id: message, message };
         };

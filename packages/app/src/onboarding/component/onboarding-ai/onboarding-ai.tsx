@@ -1,4 +1,5 @@
-import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, UserIconNameEnum, logAndContinue } from '@budgie/contracts';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { useState } from 'react';
@@ -14,10 +15,16 @@ import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useAiDownloadPreflight } from '../../../ai/hook/use-ai-download-preflight.hook';
 import { AiModelDownloadService } from '../../../ai/service/ai-model-download.service';
+import { getEnabledAiSubsystems } from '../../../ai/utils/get-enabled-ai-subsystems.util';
+import { financeChatAppleAvailabilityAtom } from '../../../finance-chat/constant/finance-chat-apple-availability-atom.constant';
+import { financeChatRecommendedModelAtom } from '../../../finance-chat/constant/finance-chat-recommended-model-atom.constant';
+import { isFinanceChatAppleOffered } from '../../../finance-chat/utils/is-finance-chat-apple-offered.util';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hook';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
+import { getOnboardingAiSettings } from '../../utils/get-onboarding-ai-settings.util';
+import { OnboardingAiModelRow } from '../onboarding-ai-model-row/onboarding-ai-model-row';
 import { OnboardingFooterAction } from '../onboarding-footer-action/onboarding-footer-action';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
@@ -29,9 +36,16 @@ export const OnboardingAi = () => {
     const { t } = useLingui();
 
     const [isSaving, setIsSaving] = useState(false);
+    const [pickedModel, setPickedModel] = useState<AiLanguageModelEnum | null>(null);
+    const recommendedModel = useAtomValue(financeChatRecommendedModelAtom);
+    const model = pickedModel ?? recommendedModel;
+    const appleAvailability = useAtomValue(financeChatAppleAvailabilityAtom);
+    const isAppleOffered = isFinanceChatAppleOffered(appleAvailability);
 
     const { state, lock } = useOnboardingFileState();
-    const { totalBytes, networkType, freeDiskBytes, missingBytes, hasEnoughSpace } = useAiDownloadPreflight();
+    const { totalBytes, networkType, freeDiskBytes, missingBytes, hasEnoughSpace } = useAiDownloadPreflight(
+        getEnabledAiSubsystems(getOnboardingAiSettings(model))
+    );
     const formatGigabytes = useFormatGigabytes();
     const { completion } = useOnboardingNavigation();
 
@@ -55,15 +69,19 @@ export const OnboardingAi = () => {
     const isOnWifi = networkType === NetworkTypeEnum.WIFI;
     const isOnCellular = networkType === NetworkTypeEnum.CELLULAR;
 
-    const aiFeatures = (isEnabled: boolean) => ({
-        isAiEnabled: isEnabled,
-        isAiVoiceInputEnabled: isEnabled,
-        isAiSuggestionsEnabled: isEnabled,
-        isAiTranslationsEnabled: isEnabled
-    });
-    const handleDownloadPress = () => void finishWith(aiFeatures(true), isOnCellular);
-    const handleLaterPress = () => void finishWith({ ...aiFeatures(true), isAiWifiOnly: true }, false);
-    const handleNoThanksPress = () => void finishWith(aiFeatures(false), false);
+    const handleDownloadPress = () => void finishWith(getOnboardingAiSettings(model), isOnCellular);
+    const handleLaterPress = () => void finishWith({ ...getOnboardingAiSettings(model), isAiWifiOnly: true }, false);
+    const handleNoThanksPress = () =>
+        void finishWith(
+            {
+                isAiEnabled: false,
+                isAiVoiceInputEnabled: false,
+                isAiSuggestionsEnabled: false,
+                isAiTranslationsEnabled: false,
+                isAiChatEnabled: false
+            },
+            false
+        );
 
     const totalSize = formatGigabytes(totalBytes);
     const freeSize = formatGigabytes(freeDiskBytes);
@@ -116,7 +134,7 @@ export const OnboardingAi = () => {
         >
             <OnboardingStepIntro
                 icon={UserIconNameEnum.Sparkles}
-                title={t`Help sorting your expenses?`}
+                title={t`Use on-device AI?`}
                 description={t`Runs on this phone. Nothing it reads is sent anywhere.`}
             />
 
@@ -126,12 +144,31 @@ export const OnboardingAi = () => {
                     title={t`Sorts transactions into categories and suggests tags`}
                 />
                 <GroupedListRow left={<GroupedListIcon icon={UserIconNameEnum.Mic} />} title={t`Turns a voice note into an expense`} />
+                <GroupedListRow
+                    left={<GroupedListIcon icon={UserIconNameEnum.MessageCircle} />}
+                    title={t`Answers questions about your money (Ask Budgie)`}
+                />
             </GroupedListSection>
+
+            {isAppleOffered ? (
+                <GroupedListSection title={t`Model`}>
+                    <OnboardingAiModelRow
+                        model={AiLanguageModelEnum.APPLE_FOUNDATION}
+                        isSelected={model === AiLanguageModelEnum.APPLE_FOUNDATION}
+                        onSelect={setPickedModel}
+                    />
+                    <OnboardingAiModelRow
+                        model={AiLanguageModelEnum.QWEN_1_7B}
+                        isSelected={model === AiLanguageModelEnum.QWEN_1_7B}
+                        onSelect={setPickedModel}
+                    />
+                </GroupedListSection>
+            ) : null}
 
             <GroupedListSection footer={downloadFooter}>
                 <GroupedListRow
                     left={<GroupedListIcon icon={UserIconNameEnum.HardDrive} />}
-                    title={t`On-device model`}
+                    title={t`Download`}
                     subtitle={downloadSubtitle}
                 />
             </GroupedListSection>

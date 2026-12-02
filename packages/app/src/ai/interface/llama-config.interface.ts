@@ -8,5 +8,6 @@ export interface LlamaConfigInterface {
     readonly contextSize: number;
     readonly embedding: boolean;
     readonly poolingType?: 'mean' | 'none' | 'cls' | 'last';
+    readonly isKvCacheQuantized?: boolean;
     readonly snapshot: Atom.Writable<LlamaSubsystemSnapshotInterface>;
 }

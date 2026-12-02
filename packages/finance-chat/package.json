@@ -1,0 +1,41 @@
+{
+    "name": "@budgie/finance-chat",
+    "version": "6.194.5",
+    "private": true,
+    "description": "On-device finance chat engine, tools, and conversation state for Budgie",
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "types": "./dist/esm/index.d.ts",
+            "default": "./dist/esm/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "main": "./dist/esm/index.js",
+    "types": "./dist/esm/index.d.ts",
+    "scripts": {
+        "build": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json",
+        "build:watch": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json --watch",
+        "clear": "rm -rf ./dist ./node_modules/.cache",
+        "lint": "oxlint --type-aware src",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "ts": "node ../../scripts/typecheck.cjs --noEmit -p tsconfig.json && node ../../scripts/typecheck.cjs --noEmit -p tsconfig.test.json",
+        "ts:native": "node ../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json && node ../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.test.json"
+    },
+    "dependencies": {
+        "@budgie/budget": "workspace:*",
+        "@budgie/contracts": "workspace:^",
+        "@budgie/recurring": "workspace:*",
+        "@rnw-community/shared": "^3.0.5",
+        "date-fns": "^4.4.0",
+        "effect": "4.1.2"
+    },
+    "devDependencies": {
+        "@budgie-at/test-kit": "workspace:*",
+        "@effect/vitest": "4.1.2",
+        "@types/node": "26.6.6",
+        "typescript": "npm:@typescript/typescript6@6.0.2",
+        "vitest": "5.1.0"
+    }
+}

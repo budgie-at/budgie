@@ -34,12 +34,14 @@ import { ScreenChromeThemeProvider } from '../@generic/provider/screen-chrome-th
 import { appRuntime } from '../@generic/runtime/app.runtime';
 import { Workload } from '../@generic/service/workload.service';
 import { fitToContentsSheetOptions } from '../@generic/utils/fit-to-contents-sheet-options.util';
+import { isAiEnabled } from '../@generic/utils/is-ai-enabled.util';
 import { AiProvider } from '../ai/provider/ai.provider';
 import { VoiceInputProvider } from '../ai/provider/voice-input.provider';
 import { AuthGuard } from '../auth/provider/auth.guard';
 import { AuthProvider } from '../auth/provider/auth.provider';
 import { IS_CLOUD_BACKUP_SUPPORTED } from '../cloud-backup/constant/is-cloud-backup-supported.constant';
 import { CloudSyncLineagePrompt } from '../cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt';
+import { FinanceChatSessionGuard } from '../finance-chat/component/finance-chat-session-guard/finance-chat-session-guard';
 import { HouseholdJoinNavigator } from '../household/component/household-join-navigator/household-join-navigator';
 import { I18nProvider } from '../i18n/provider/i18n.provider';
 import { HistoricalMarketDataDrainerService } from '../market-data/service/historical-market-data-drainer.service';
@@ -90,6 +92,7 @@ const MORPHING_SHEET_ROUTES = [
     'voice-review',
     'budget-safe-to-spend',
     'passive-income-info',
+    'finance-chat-model',
     'budget-limit-changes',
     'date-picker',
     'bank-integration-key',
@@ -207,6 +210,7 @@ export const RootLayoutContent = () => {
                                                                     <Stack.Screen name="(main)/create-transaction/income" />
                                                                     <Stack.Screen name="(main)/create-transaction/transfer" />
                                                                     <Stack.Screen name="(main)/matching-rules" />
+                                                                    <Stack.Screen name="(main)/finance-chat" />
                                                                     <Stack.Screen name="(main)/transactions/[id]/expense" />
                                                                     <Stack.Screen name="(main)/transactions/[id]/income" />
                                                                     <Stack.Screen name="(main)/transactions/[id]/transfer" />
@@ -231,6 +235,7 @@ export const RootLayoutContent = () => {
                                                         <AppToastHost />
                                                         <ReceiptLaunchHandler />
                                                         <NotificationLaunchHandler />
+                                                        {isAiEnabled() ? <FinanceChatSessionGuard /> : null}
                                                         {IS_CLOUD_BACKUP_SUPPORTED ? <CloudSyncLineagePrompt /> : null}
                                                         {IS_CLOUD_BACKUP_SUPPORTED ? <HouseholdJoinNavigator /> : null}
                                                     </AiProvider>

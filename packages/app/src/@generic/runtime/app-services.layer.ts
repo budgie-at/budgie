@@ -112,6 +112,7 @@ import {
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { chatInvokerRouterLayer } from '../../ai/layer/chat-invoker-router.layer';
 import { AiCoordinatorService } from '../../ai/service/ai-coordinator.service';
 import { AiEmbeddingStatusService } from '../../ai/service/ai-embedding-status.service';
 import { AiModelDownloadService } from '../../ai/service/ai-model-download.service';
@@ -119,6 +120,7 @@ import { AiModelResidencyService } from '../../ai/service/ai-model-residency.ser
 import { AiModelStorageService } from '../../ai/service/ai-model-storage.service';
 import { AiStorageReplacementService } from '../../ai/service/ai-storage-replacement.service';
 import { AiTranslationStatusService } from '../../ai/service/ai-translation-status.service';
+import { AppleFoundationModelsAvailabilityService } from '../../ai/service/apple-foundation-models-availability.service';
 import { ChatService } from '../../ai/service/chat.service';
 import { EmbeddingDrainerService } from '../../ai/service/embedding-drainer.service';
 import { LocalEmbeddingService } from '../../ai/service/embedding.service';
@@ -139,6 +141,12 @@ import { InstallIdService } from '../../cloud-backup/service/install-id.service'
 import { cloudSyncLayer } from '../../cloud-sync/layer/cloud-sync.layer';
 import { ExchangeRateBackgroundService } from '../../exchange-rate/service/exchange-rate-background.service';
 import { DatabaseExportService } from '../../export/service/database-export.service';
+import { financeChatLayer } from '../../finance-chat/layer/finance-chat.layer';
+import { FinanceChatSessionService } from '../../finance-chat/service/finance-chat-session.service';
+import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
+import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
+import { RecurringQueryService } from '../../finance-query/service/recurring-query.service';
+import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
 import { DatabaseImportService } from '../../import/service/database-import.service';
 import { InzhurPendingTopUpService } from '../../inzhur/service/inzhur-pending-top-up.service';
 import { InzhurStatementReminderService } from '../../inzhur/service/inzhur-statement-reminder.service';
@@ -239,6 +247,9 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     AiModelDownloadService.layer,
     SttService.layer,
     AiModelResidencyService.layer,
+    financeChatLayer,
+    FinanceChatSessionService.layer,
+    AppleFoundationModelsAvailabilityService.layer,
     TranslationProgressStore.layer,
     EmbeddingProgressStore.layer,
     TranslationDrainerService.layer,
@@ -251,7 +262,7 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     VoiceReviewBatchCreateService.layer,
     ReceiptMatchService.layer,
     ReceiptScanService.layer,
-    VoiceLlmService.layer.pipe(Layer.provide(ChatService.invokerLayer)),
+    VoiceLlmService.layer.pipe(Layer.provide(chatInvokerRouterLayer)),
     EmbeddingSuggestionService.layer.pipe(Layer.provide(LocalEmbeddingService.invokerLayer)),
     EmbeddingIndexService.layer.pipe(Layer.provide(LocalEmbeddingService.invokerLayer)),
     SyncRepository.layer,
@@ -300,6 +311,10 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     AuthService.layer,
     BudgetAlertMonitorService.layer,
     BudgetProjectionService.layer,
+    SpendingQueryService.layer,
+    BalanceQueryService.layer,
+    BudgetStatusQueryService.layer,
+    RecurringQueryService.layer,
     BudgetFundSuggestionService.layer,
     OnboardingService.layer,
     TransactionRepository.layer,

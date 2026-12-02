@@ -38,6 +38,8 @@ import m0034 from './20261121093343_refund_auto_pair_disabled/migration.sql';
 import m0035 from './20261121093354_refund_auto_pair_outbox_triggers/migration.sql';
 import m0036 from './20261124142946_perf_indexes/migration.sql';
 import m0037 from './20261126184849_consolidation_perf_indexes/migration.sql';
+import m0038 from './20261128142723_finance_chat_settings/migration.sql';
+import m0039 from './20261128195203_finance_chat_notice/migration.sql';
 
   export default {
     migrations: {
@@ -78,7 +80,9 @@ import m0037 from './20261126184849_consolidation_perf_indexes/migration.sql';
 "20261121093343_refund_auto_pair_disabled": m0034,
 "20261121093354_refund_auto_pair_outbox_triggers": m0035,
 "20261124142946_perf_indexes": m0036,
-"20261126184849_consolidation_perf_indexes": m0037
+"20261126184849_consolidation_perf_indexes": m0037,
+"20261128142723_finance_chat_settings": m0038,
+"20261128195203_finance_chat_notice": m0039
 }
   }
   

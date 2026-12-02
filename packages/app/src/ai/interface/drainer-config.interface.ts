@@ -7,6 +7,7 @@ import type * as Atom from 'effect/reactivity/Atom';
 
 export interface DrainerConfigInterface<E> {
     readonly subsystem: AiSubsystemNameEnum;
+    readonly isModelLeaseRequired?: Effect.Effect<boolean, never, Db>;
     readonly relaxedIntervalMs: number;
     readonly relaxedBatchSize: number;
     readonly boostBatchSize: number;

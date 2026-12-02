@@ -6,14 +6,17 @@ import { isNotEmptyString } from '@rnw-community/shared';
 
 import { ChatInvoker } from '../../chat/service/chat-invoker.service';
 import { TAG_GENERATION_SYSTEM_PROMPT, TRANSLATION_SYSTEM_PROMPT, TRANSLATION_TEMPERATURE } from '../constant/translation-prompt.constant';
-import { containsNonLatin } from '../utils/contains-non-latin.util';
 
 export class TranslationLlmService extends Context.Service<TranslationLlmService>()('@budgie/ai/TranslationLlmService', {
     make: Effect.gen(function* () {
         const chat = yield* ChatInvoker;
 
+        const labelPrefixPattern = /^(?:translation|translated|english|tags?|keywords?|search keywords|output|answer)\s*:/iu;
+
+        const stripLabel = (text: string): string => text.trim().replace(labelPrefixPattern, '').trim().toLowerCase();
+
         const normalizeTags = (tags: string): string => {
-            const normalizedTags = tags
+            const normalizedTags = stripLabel(tags)
                 .split(',')
                 .map(tag => tag.trim().toLowerCase())
                 .filter(isNotEmptyString);
@@ -31,16 +34,12 @@ export class TranslationLlmService extends Context.Service<TranslationLlmService
         });
 
         const translateToEnglish = Effect.fn('TranslationLlmService.translateToEnglish')(function* (title: string) {
-            if (!containsNonLatin(title)) {
-                return title.trim().toLowerCase();
-            }
-
             const titleEn = yield* chat.generate(TRANSLATION_SYSTEM_PROMPT, title, {
                 temperature: TRANSLATION_TEMPERATURE,
                 throwOnInterrupt: true
             });
 
-            return titleEn.trim().toLowerCase();
+            return stripLabel(titleEn);
         });
 
         return {

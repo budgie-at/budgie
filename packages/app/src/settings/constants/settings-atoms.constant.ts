@@ -1,4 +1,4 @@
-import { AccountEntityTable, InstrumentEntityTable, SettingsEntityTable, SettingsRepository } from '@budgie/contracts';
+import { AccountEntityTable, DEFAULT_SETTINGS, InstrumentEntityTable, SettingsEntityTable, SettingsRepository } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
@@ -8,7 +8,6 @@ import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 
 import { DEFAULT_INSTRUMENT } from './default-instrument.constant';
-import { DEFAULT_SETTINGS } from './default-settings.constant';
 
 export const settingsResultAtom = databaseQueryAtom(
     [SettingsEntityTable],

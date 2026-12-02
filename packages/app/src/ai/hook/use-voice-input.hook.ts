@@ -14,7 +14,7 @@ import { VoiceInputActionTypeEnum } from '../enum/voice-input-action-type.enum';
 import { VoiceInputStateEnum } from '../enum/voice-input-state.enum';
 import { UseVoiceInputReturnInterface } from '../interface/use-voice-input-return.interface';
 import { VoiceInputReducerStateInterface } from '../interface/voice-input-reducer-state.interface';
-import { getRootErrorMessage } from '../utils/get-root-error-message.util';
+import { getAiErrorMessage } from '../utils/get-ai-error-message.util';
 import { voiceInputReducer } from '../utils/voice-input-reducer.util';
 
 import { useLlmCategorization } from './use-llm-categorization.hook';
@@ -52,7 +52,7 @@ export const useVoiceInput = (): UseVoiceInputReturnInterface => {
 
     const handleError = (cause: Cause.Cause<unknown>) => {
         hapticNotification(NotificationFeedbackType.Error);
-        dispatch({ type: VoiceInputActionTypeEnum.PIPELINE_FAILED, error: cause.pipe(Cause.squash, getRootErrorMessage) });
+        dispatch({ type: VoiceInputActionTypeEnum.PIPELINE_FAILED, error: cause.pipe(Cause.squash, getAiErrorMessage) });
         settle([], '');
     };
 

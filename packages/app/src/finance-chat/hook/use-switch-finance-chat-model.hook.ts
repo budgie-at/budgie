@@ -1,0 +1,49 @@
+import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
+import { FinanceChatConversationService } from '@budgie/finance-chat';
+import { useAtomValue } from '@effect/atom-react/Hooks';
+import * as Duration from 'effect/Duration';
+import * as Effect from 'effect/Effect';
+import * as Schedule from 'effect/Schedule';
+
+import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
+import { appRuntime } from '../../@generic/runtime/app.runtime';
+import { chatModelSnapshotAtom } from '../../ai/constant/ai-snapshot-atoms.constant';
+import { AiSubsystemStatusEnum } from '../../ai/enum/ai-subsystem-status.enum';
+import { updateSettingsMutation } from '../../settings/mutation/update-settings.mutation';
+import { financeChatAppleAvailabilityAtom } from '../constant/finance-chat-apple-availability-atom.constant';
+import { isFinanceChatModelUsable } from '../utils/is-finance-chat-model-usable.util';
+import { runFinanceChatConversation } from '../utils/run-finance-chat-conversation.util';
+
+const isChatModelReady = Effect.sync(() => appAtomRegistry.get(chatModelSnapshotAtom).status === AiSubsystemStatusEnum.READY);
+
+const waitForChatModel = Effect.repeat(isChatModelReady, {
+    schedule: Schedule.spaced(Duration.millis(500)),
+    until: isReady => isReady
+}).pipe(Effect.timeoutOption(Duration.minutes(2)));
+
+export const useSwitchFinanceChatModel = (): ((model: AiLanguageModelEnum) => void) => {
+    const availability = useAtomValue(financeChatAppleAvailabilityAtom);
+
+    return model => {
+        if (model === AiLanguageModelEnum.APPLE_FOUNDATION && !isFinanceChatModelUsable(model, availability)) {
+            appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: model })));
+
+            return;
+        }
+
+        if (model === AiLanguageModelEnum.APPLE_FOUNDATION) {
+            runFinanceChatConversation(service => service.switchModelAndRetry(model));
+
+            return;
+        }
+
+        appRuntime.runFork(
+            logAndContinue(
+                updateSettingsMutation({ aiLanguageModel: model }).pipe(
+                    Effect.andThen(waitForChatModel),
+                    Effect.andThen(Effect.flatMap(FinanceChatConversationService, service => service.switchModelAndRetry(model)))
+                )
+            )
+        );
+    };
+};
