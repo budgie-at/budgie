@@ -59,7 +59,10 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
             const events = yield* runAsk(scripted, []);
 
-            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_FALLBACK });
+            expect(events).toEqual([
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                { type: FinanceChatEventEnum.ANSWER_FALLBACK }
+            ]);
         })
     );
 

@@ -239,6 +239,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 return formatResult(outcome.value, profile);
             });
 
+        const isUngrounded = (calls: Ref.Ref<number>, decodeFailures: Ref.Ref<number>, text: string) =>
+            Effect.all([Ref.get(calls), Ref.get(decodeFailures)]).pipe(
+                Effect.map(([callCount, failureCount]) => callCount === failureCount && digitPattern.test(text))
+            );
+
         const emitAnswer = (
             sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
             calls: Ref.Ref<number>,
@@ -246,11 +251,9 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             text: string
         ): Stream.Stream<FinanceChatEvent> =>
             isNotEmptyString(text.trim())
-                ? Effect.all([Ref.get(sources), Ref.get(calls), Ref.get(decodeFailures)]).pipe(
-                      Effect.map(([current, callCount, failureCount]): FinanceChatEvent =>
-                          callCount === failureCount && digitPattern.test(text)
-                              ? fallbackEvent
-                              : { type: FinanceChatEventEnum.ANSWER_DONE, text, sources: current }
+                ? Effect.all([Ref.get(sources), isUngrounded(calls, decodeFailures, text)]).pipe(
+                      Effect.map(([current, ungrounded]): FinanceChatEvent =>
+                          ungrounded ? fallbackEvent : { type: FinanceChatEventEnum.ANSWER_DONE, text, sources: current }
                       ),
                       Stream.fromEffect
                   )
@@ -263,7 +266,12 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             decodeFailures: Ref.Ref<number>
         ): Stream.Stream<FinanceChatEvent> => {
             if (event.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
-                return Stream.succeed<FinanceChatEvent>({ ...event, text: stripToolMarkup(event.text) });
+                const text = stripToolMarkup(event.text);
+
+                return isUngrounded(calls, decodeFailures, text).pipe(
+                    Effect.map((ungrounded): FinanceChatEvent => ({ ...event, text: ungrounded ? '' : text })),
+                    Stream.fromEffect
+                );
             }
 
             if (event.type === FinanceChatEventEnum.TOOL_STARTED) {
