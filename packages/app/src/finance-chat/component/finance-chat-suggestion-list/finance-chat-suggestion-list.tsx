@@ -10,14 +10,13 @@ import type { MessageDescriptor } from '@lingui/core';
 interface Props {
     readonly descriptors: readonly MessageDescriptor[];
     readonly className?: string;
-    readonly testID?: string;
 }
 
-export const FinanceChatSuggestionList = ({ descriptors, className, testID }: Props) => {
+export const FinanceChatSuggestionList = ({ descriptors, className }: Props) => {
     const isDisabled = useFinanceChatReadiness() !== FinanceChatReadinessEnum.READY;
 
     return (
-        <View className={cn('flex-row flex-wrap gap-[8px]', className)} testID={testID}>
+        <View className={cn('flex-row flex-wrap gap-[8px]', className)}>
             {descriptors.map((descriptor, index) => (
                 <FinanceChatSuggestionChip key={descriptor.id} descriptor={descriptor} index={index} isDisabled={isDisabled} />
             ))}

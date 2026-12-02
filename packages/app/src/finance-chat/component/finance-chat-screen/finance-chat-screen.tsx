@@ -1,6 +1,6 @@
 import { logAndContinue } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
@@ -21,9 +21,9 @@ export const FinanceChatScreen = () => {
     const aiLanguageModel = useSetting('aiLanguageModel');
     const [contentTopOffset, setContentTopOffset] = useState(0);
 
-    const handleContentLayout = useCallback((event: LayoutChangeEvent) => {
+    const handleContentLayout = (event: LayoutChangeEvent) => {
         setContentTopOffset(event.nativeEvent.layout.y);
-    }, []);
+    };
 
     useEffect(() => {
         const fiber = appRuntime.runFork(

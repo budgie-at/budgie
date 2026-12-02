@@ -1,43 +1,105 @@
 import { AiLanguageModelEnum } from '@budgie/contracts';
 import { FinanceChatFailureEnum, FinanceChatMessageKindEnum } from '@budgie/finance-chat';
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ASSISTANT_CHAT_ACTOR, USER_CHAT_ACTOR } from '../src/finance-chat/constant/finance-chat-actor.constant';
+import { FinanceChatQuickReplyEnum } from '../src/finance-chat/enum/finance-chat-quick-reply.enum';
+import { FinanceChatSelector } from '../src/finance-chat/selector/finance-chat.selector';
 import { mapFinanceChatMessagesToGifted } from '../src/finance-chat/utils/map-finance-chat-messages-to-gifted.util';
 
+import type { FinanceGiftedContextInterface } from '../src/finance-chat/interface/finance-gifted-context.interface';
 import type { FinanceChatMessage } from '@budgie/finance-chat';
 
+vi.mock('@lingui/core/macro', () => ({
+    msg: (strings: TemplateStringsArray, ...values: readonly string[]) => ({
+        message: strings.reduce((result, part, index) => `${result}${part}${values[index] ?? ''}`, '')
+    })
+}));
+
+const context: FinanceGiftedContextInterface = {
+    translate: descriptor => descriptor.message ?? '',
+    model: AiLanguageModelEnum.APPLE_FOUNDATION,
+    isModelUsable: () => true,
+    isReady: true,
+    isAnswering: false
+};
+
 describe('mapFinanceChatMessagesToGifted', () => {
-    it('maps messages newest-first with stable _id, createdAt 0, actor, text, and financeMessage payload', () => {
+    it('maps messages newest-first with stable _id, createdAt 0, actor, text, selector and flags', () => {
         const messages: readonly FinanceChatMessage[] = [
             { kind: FinanceChatMessageKindEnum.USER, id: 'm1', text: 'How much did I spend?' },
             { kind: FinanceChatMessageKindEnum.ASSISTANT, id: 'm2', text: '$42.00', sources: [] },
-            { kind: FinanceChatMessageKindEnum.MODEL_SWITCH, id: 'm3', model: AiLanguageModelEnum.QWEN_1_7B },
-            { kind: FinanceChatMessageKindEnum.ERROR, id: 'm4', failure: FinanceChatFailureEnum.TIMEOUT, question: 'How much?' }
+            { kind: FinanceChatMessageKindEnum.MODEL_SWITCH, id: 'm3', model: AiLanguageModelEnum.QWEN_1_7B }
         ];
 
-        const result = mapFinanceChatMessagesToGifted(messages);
+        const result = mapFinanceChatMessagesToGifted(messages, context);
 
-        expect(result.map(item => item._id)).toEqual(['m4', 'm3', 'm2', 'm1']);
-        expect(result[3]).toEqual({
+        expect(result.map(item => item._id)).toEqual(['m3', 'm2', 'm1']);
+        expect(result[2]).toEqual({
             _id: 'm1',
             text: 'How much did I spend?',
             createdAt: 0,
             user: USER_CHAT_ACTOR,
-            financeMessage: messages[0]
+            testID: FinanceChatSelector.UserRow,
+            sources: [],
+            isAmountText: true,
+            isStreaming: false
         });
-        expect(result[2]).toEqual({
-            _id: 'm2',
-            text: '$42.00',
-            createdAt: 0,
-            user: ASSISTANT_CHAT_ACTOR,
-            financeMessage: messages[1]
-        });
-        expect(result[0]?.text).toBe('');
-        expect(result[0]?.user).toBe(ASSISTANT_CHAT_ACTOR);
+        expect(result[1]).toMatchObject({ text: '$42.00', user: ASSISTANT_CHAT_ACTOR, testID: FinanceChatSelector.AssistantRow });
+        expect(result[0]).toMatchObject({ text: 'Now using Budgie Lite', system: true, isAmountText: false });
     });
 
-    it('returns an empty mutable array for empty input', () => {
-        expect(mapFinanceChatMessagesToGifted([])).toEqual([]);
+    it('returns an empty array for empty input', () => {
+        expect(mapFinanceChatMessagesToGifted([], context)).toEqual([]);
+    });
+
+    it('puts a streaming message first while answering', () => {
+        const messages: readonly FinanceChatMessage[] = [{ kind: FinanceChatMessageKindEnum.USER, id: 'm1', text: 'Hi' }];
+
+        const result = mapFinanceChatMessagesToGifted(messages, { ...context, isAnswering: true });
+
+        expect(result.map(item => item._id)).toEqual(['finance-chat-streaming', 'm1']);
+        expect(result[0]).toMatchObject({ isStreaming: true, testID: FinanceChatSelector.StreamingRow, text: 'Thinking…' });
+    });
+
+    it('offers retry and switch replies for a timeout and omits switch when the other model is unusable', () => {
+        const messages: readonly FinanceChatMessage[] = [
+            { kind: FinanceChatMessageKindEnum.ERROR, id: 'e1', failure: FinanceChatFailureEnum.TIMEOUT, question: 'Q' }
+        ];
+
+        const usable = mapFinanceChatMessagesToGifted(messages, context);
+        const unusable = mapFinanceChatMessagesToGifted(messages, { ...context, isModelUsable: () => false });
+
+        expect(usable[0]?.quickReplies?.values.map(reply => reply.value)).toEqual([
+            FinanceChatQuickReplyEnum.RETRY,
+            FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B
+        ]);
+        expect(unusable[0]?.quickReplies?.values.map(reply => reply.value)).toEqual([FinanceChatQuickReplyEnum.RETRY]);
+    });
+
+    it('offers only a new chat when the context is exceeded and only suggestions for a guardrail', () => {
+        const messages: readonly FinanceChatMessage[] = [
+            { kind: FinanceChatMessageKindEnum.ERROR, id: 'e1', failure: FinanceChatFailureEnum.CONTEXT_EXCEEDED, question: 'Q' },
+            { kind: FinanceChatMessageKindEnum.ERROR, id: 'e2', failure: FinanceChatFailureEnum.GUARDRAIL, question: 'Q' }
+        ];
+
+        const [guardrail, exceeded] = mapFinanceChatMessagesToGifted(messages, context);
+
+        expect(exceeded.quickReplies?.values.map(reply => reply.value)).toEqual([FinanceChatQuickReplyEnum.NEW_CHAT]);
+        expect(guardrail.quickReplies?.values.length).toBe(3);
+        expect(guardrail.quickReplies?.values.every(reply => reply.title === reply.value)).toBe(true);
+    });
+
+    it('skips already asked suggestions and hides them while the chat is not ready', () => {
+        const messages: readonly FinanceChatMessage[] = [
+            { kind: FinanceChatMessageKindEnum.USER, id: 'm1', text: 'What did I spend the most on this month?' },
+            { kind: FinanceChatMessageKindEnum.FALLBACK, id: 'f1' }
+        ];
+
+        const ready = mapFinanceChatMessagesToGifted(messages, context);
+        const notReady = mapFinanceChatMessagesToGifted(messages, { ...context, isReady: false });
+
+        expect(ready[0]?.quickReplies?.values.map(reply => reply.value)).not.toContain('What did I spend the most on this month?');
+        expect(notReady[0]?.quickReplies).toBeUndefined();
     });
 });

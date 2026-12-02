@@ -30,7 +30,6 @@ export const FinanceChatModelErrorCard = () => {
             <FinanceChatSwitchModelButton
                 model={otherModel}
                 label={t`Switch to ${otherModelName}`}
-                variant="secondary"
                 testID={FinanceChatSelector.SwitchModelButton}
             />
         </View>

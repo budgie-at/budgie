@@ -4567,11 +4567,11 @@ msgstr "Detected automatically. Tap to pick another format."
 msgid "Detected from column names"
 msgstr "Detected from column names"
 
-#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
+#: src/finance-chat/component/finance-chat-composer-send/finance-chat-composer-send.tsx
 msgid "Dictate"
 msgstr "Dictate"
 
-#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
+#: src/finance-chat/component/finance-chat-composer/finance-chat-composer.tsx
 msgid "Didn’t catch that. Tap the mic to try again."
 msgstr "Didn’t catch that. Tap the mic to try again."
 
@@ -7156,8 +7156,8 @@ msgstr "New categories get an icon from their name automatically."
 msgid "New category"
 msgstr "New category"
 
-#: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
 #: src/finance-chat/component/finance-chat-new-chat-button/finance-chat-new-chat-button.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "New chat"
 msgstr "New chat"
 
@@ -7731,7 +7731,7 @@ msgstr "Notify me near a limit"
 msgid "Now"
 msgstr "Now"
 
-#: src/finance-chat/component/finance-chat-model-switch-row/finance-chat-model-switch-row.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Now using {modelName}"
 msgstr "Now using {modelName}"
 
@@ -9704,7 +9704,7 @@ msgstr "Sell {symbol}"
 msgid "Sell {title}"
 msgstr "Sell {title}"
 
-#: src/finance-chat/component/finance-chat-send-button/finance-chat-send-button.tsx
+#: src/finance-chat/component/finance-chat-composer-send/finance-chat-composer-send.tsx
 msgid "Send"
 msgstr "Send"
 
@@ -10252,11 +10252,11 @@ msgstr "Step {stepNumber} of {total}"
 msgid "Step-by-step instructions"
 msgstr "Step-by-step instructions"
 
-#: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Still thinking…"
 msgstr "Still thinking…"
 
-#: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Still thinking… Budgie Lite is slower"
 msgstr "Still thinking… Budgie Lite is slower"
 
@@ -10327,8 +10327,8 @@ msgstr "Swipe to remove this per-category cap from your budget."
 msgid "Switch on to start syncing."
 msgstr "Switch on to start syncing."
 
-#: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
 #: src/finance-chat/component/finance-chat-model-error-card/finance-chat-model-error-card.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Switch to {otherModelName}"
 msgstr "Switch to {otherModelName}"
 
@@ -10337,7 +10337,7 @@ msgid "Switch to Apple Intelligence"
 msgstr "Switch to Apple Intelligence"
 
 #: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
-#: src/finance-chat/component/finance-chat-unsupported-language-row/finance-chat-unsupported-language-row.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Switch to Budgie Lite"
 msgstr "Switch to Budgie Lite"
 
@@ -10775,7 +10775,7 @@ msgstr "They are detected from your transactions, or add one with +."
 msgid "They lose access to your family group. Their shared data is deleted from their device the next time it syncs, so it may stay there until they are online."
 msgstr "They lose access to your family group. Their shared data is deleted from their device the next time it syncs, so it may stay there until they are online."
 
-#: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Thinking…"
 msgstr "Thinking…"
 
@@ -11371,7 +11371,7 @@ msgstr "Try adjusting your filters to see more results"
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
 #: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
-#: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx

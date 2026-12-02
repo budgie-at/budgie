@@ -1,57 +1,49 @@
-import { FinanceChatPhaseEnum, financeChatPhaseAtom } from '@budgie/finance-chat';
-import { useAtomValue } from '@effect/atom-react/Hooks';
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Trans } from '@lingui/react/macro';
+import { Text, View } from 'react-native';
 
-import { isNotEmptyString } from '@rnw-community/shared';
-
-import { useIsFinanceChatVoiceAvailable } from '../../hook/use-is-finance-chat-voice-available.hook';
-import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
+import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { useFinanceChatDictationState } from '../../hook/use-finance-chat-dictation-state.hook';
+import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatComposerInput } from '../finance-chat-composer-input/finance-chat-composer-input';
+import { FinanceChatComposerSend } from '../finance-chat-composer-send/finance-chat-composer-send';
 import { FinanceChatDictation } from '../finance-chat-dictation/finance-chat-dictation';
+import { FinanceChatInputToolbar } from '../finance-chat-input-toolbar/finance-chat-input-toolbar';
 
-const SPOKEN_WORD_PATTERN = /[\p{L}\p{N}]/u;
+import type { FinanceGiftedMessageInterface } from '../../interface/finance-gifted-message.interface';
+import type { ComposerProps, InputToolbarProps, SendProps } from 'react-native-gifted-chat';
 
-export const FinanceChatComposer = () => {
-    const { voice = '' } = useLocalSearchParams<{ voice?: string }>();
-    const [isDictating, setIsDictating] = useState(false);
-    const [handledVoiceRequest, setHandledVoiceRequest] = useState('');
-    const [isVoiceMissed, setIsVoiceMissed] = useState(false);
-    const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
-    const isVoiceAvailable = useIsFinanceChatVoiceAvailable();
-    const isVoiceRequested = isNotEmptyString(voice) && voice !== handledVoiceRequest;
-    const isListening = isDictating || (isVoiceRequested && isVoiceAvailable && !isAnswering);
+interface Props {
+    readonly toolbarProps: InputToolbarProps<FinanceGiftedMessageInterface>;
+}
 
-    const handleTyping = () => {
-        setIsVoiceMissed(false);
-    };
+export const FinanceChatComposer = ({ toolbarProps }: Props) => {
+    const { isListening, isVoiceMissed, handleTyping, handleStart, handleCancel, handleFinish } = useFinanceChatDictationState();
 
-    const handleStartDictation = () => {
-        setIsVoiceMissed(false);
-        setIsDictating(true);
-    };
+    const renderComposer = (composerProps: ComposerProps) => (
+        <FinanceChatComposerInput composerProps={composerProps} onTyping={handleTyping} />
+    );
 
-    const handleDictationCancel = () => {
-        setIsDictating(false);
-        setHandledVoiceRequest(voice);
-    };
-
-    const handleDictationFinish = (transcript: string) => {
-        const trimmedTranscript = transcript.trim();
-        const spokenQuestion = SPOKEN_WORD_PATTERN.test(trimmedTranscript) ? trimmedTranscript : '';
-
-        setIsDictating(false);
-        setHandledVoiceRequest(voice);
-        setIsVoiceMissed(!isNotEmptyString(spokenQuestion));
-
-        if (isNotEmptyString(spokenQuestion)) {
-            runFinanceChatConversation(service => service.ask(spokenQuestion));
-        }
-    };
+    const renderSend = (sendProps: SendProps<FinanceGiftedMessageInterface>) => (
+        <FinanceChatComposerSend sendProps={sendProps} onStartDictation={handleStart} />
+    );
 
     if (isListening) {
-        return <FinanceChatDictation onFinish={handleDictationFinish} onCancel={handleDictationCancel} />;
+        return <FinanceChatDictation onFinish={handleFinish} onCancel={handleCancel} />;
     }
 
-    return <FinanceChatComposerInput isVoiceMissed={isVoiceMissed} onTyping={handleTyping} onStartDictation={handleStartDictation} />;
+    return (
+        <View>
+            {isVoiceMissed ? (
+                <Text
+                    accessibilityLiveRegion="polite"
+                    className="text-secondary-foreground px-5xl pt-[8px] text-[13px]"
+                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                    testID={FinanceChatSelector.VoiceMissed}
+                >
+                    <Trans>Didn’t catch that. Tap the mic to try again.</Trans>
+                </Text>
+            ) : null}
+            <FinanceChatInputToolbar {...toolbarProps} renderComposer={renderComposer} renderSend={renderSend} />
+        </View>
+    );
 };

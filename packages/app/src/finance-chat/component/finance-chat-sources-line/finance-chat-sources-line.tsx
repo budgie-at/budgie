@@ -19,7 +19,7 @@ export const FinanceChatSourcesLine = ({ sources }: Props) => {
     if (isProtected) {
         return (
             <Text
-                className="text-secondary-foreground text-[13px]"
+                className="text-secondary-foreground mt-[8px] text-[13px]"
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                 testID={FinanceChatSelector.Sources}
             >
@@ -29,7 +29,7 @@ export const FinanceChatSourcesLine = ({ sources }: Props) => {
     }
 
     return (
-        <View className="gap-y-[2px]" testID={FinanceChatSelector.Sources}>
+        <View className="mt-[8px] gap-y-[2px]" testID={FinanceChatSelector.Sources}>
             <Text className="text-secondary-foreground text-[13px] font-medium" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
                 <Trans>Based on</Trans>
             </Text>

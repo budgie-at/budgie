@@ -41,6 +41,22 @@ export const FINANCE_CHAT_FALLBACK_MESSAGE: MessageDescriptor = msg`I couldn’t
 
 export const FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE: MessageDescriptor = msg`The current model doesn’t support this language. Budgie Lite does.`;
 
+export const FINANCE_CHAT_THINKING_MESSAGE: MessageDescriptor = msg`Thinking…`;
+
+export const FINANCE_CHAT_STILL_THINKING_MESSAGE: MessageDescriptor = msg`Still thinking…`;
+
+export const FINANCE_CHAT_STILL_THINKING_LITE_MESSAGE: MessageDescriptor = msg`Still thinking… Budgie Lite is slower`;
+
+export const FINANCE_CHAT_RETRY_LABEL: MessageDescriptor = msg`Try again`;
+
+export const FINANCE_CHAT_NEW_CHAT_LABEL: MessageDescriptor = msg`New chat`;
+
+export const FINANCE_CHAT_SWITCH_TO_LITE_LABEL: MessageDescriptor = msg`Switch to Budgie Lite`;
+
+export const getFinanceChatSwitchModelLabel = (otherModelName: string): MessageDescriptor => msg`Switch to ${otherModelName}`;
+
+export const getFinanceChatModelSwitchMessage = (modelName: string): MessageDescriptor => msg`Now using ${modelName}`;
+
 export const FINANCE_CHAT_MODEL_NAME: Record<AiLanguageModelEnum, MessageDescriptor> = {
     [AiLanguageModelEnum.APPLE_FOUNDATION]: msg`Apple Intelligence`,
     [AiLanguageModelEnum.QWEN_1_7B]: msg`Budgie Lite`

@@ -4566,11 +4566,11 @@ msgstr "Визначено автоматично. Натисніть, щоб в
 msgid "Detected from column names"
 msgstr "Визначено за назвами стовпців"
 
-#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
+#: src/finance-chat/component/finance-chat-composer-send/finance-chat-composer-send.tsx
 msgid "Dictate"
 msgstr "Диктувати"
 
-#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
+#: src/finance-chat/component/finance-chat-composer/finance-chat-composer.tsx
 msgid "Didn’t catch that. Tap the mic to try again."
 msgstr "Не вдалося розчути. Торкніться мікрофона, щоб спробувати ще раз."
 
@@ -7155,8 +7155,8 @@ msgstr "Нові категорії автоматично отримують і
 msgid "New category"
 msgstr "Нова категорія"
 
-#: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
 #: src/finance-chat/component/finance-chat-new-chat-button/finance-chat-new-chat-button.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "New chat"
 msgstr "Новий чат"
 
@@ -7730,7 +7730,7 @@ msgstr "Сповіщати біля ліміту"
 msgid "Now"
 msgstr "Зараз"
 
-#: src/finance-chat/component/finance-chat-model-switch-row/finance-chat-model-switch-row.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Now using {modelName}"
 msgstr "Тепер використовується {modelName}"
 
@@ -9703,7 +9703,7 @@ msgstr "Продати {symbol}"
 msgid "Sell {title}"
 msgstr "Продаж {title}"
 
-#: src/finance-chat/component/finance-chat-send-button/finance-chat-send-button.tsx
+#: src/finance-chat/component/finance-chat-composer-send/finance-chat-composer-send.tsx
 msgid "Send"
 msgstr "Надіслати"
 
@@ -10251,11 +10251,11 @@ msgstr "Крок {stepNumber} з {total}"
 msgid "Step-by-step instructions"
 msgstr "Покрокова інструкція"
 
-#: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Still thinking…"
 msgstr "Ще думаю…"
 
-#: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Still thinking… Budgie Lite is slower"
 msgstr "Ще думає… Budgie Lite працює повільніше"
 
@@ -10326,8 +10326,8 @@ msgstr "Проведіть, щоб видалити цей ліміт катег
 msgid "Switch on to start syncing."
 msgstr "Увімкніть, щоб почати синхронізацію."
 
-#: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
 #: src/finance-chat/component/finance-chat-model-error-card/finance-chat-model-error-card.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Switch to {otherModelName}"
 msgstr "Перейти на {otherModelName}"
 
@@ -10336,7 +10336,7 @@ msgid "Switch to Apple Intelligence"
 msgstr "Перейти на Apple Intelligence"
 
 #: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
-#: src/finance-chat/component/finance-chat-unsupported-language-row/finance-chat-unsupported-language-row.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Switch to Budgie Lite"
 msgstr "Перейти на Budgie Lite"
 
@@ -10774,7 +10774,7 @@ msgstr "Вони визначаються з ваших транзакцій, а
 msgid "They lose access to your family group. Their shared data is deleted from their device the next time it syncs, so it may stay there until they are online."
 msgstr "Ця людина втратить доступ до вашої родинної групи. Спільні дані зникнуть з її пристрою під час наступної синхронізації, тож можуть лишатися там, доки вона не буде онлайн."
 
-#: src/finance-chat/component/finance-chat-streaming-bubble/finance-chat-streaming-bubble.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Thinking…"
 msgstr "Думаю…"
 
@@ -11370,7 +11370,7 @@ msgstr "Спробуйте налаштувати фільтри, щоб поб�
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
 #: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
-#: src/finance-chat/component/finance-chat-error-row/finance-chat-error-row.tsx
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx

@@ -4,6 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatCircleButton } from '../finance-chat-circle-button/finance-chat-circle-button';
+import { FinanceChatInputToolbar } from '../finance-chat-input-toolbar/finance-chat-input-toolbar';
 import { FinanceChatListeningField } from '../finance-chat-listening-field/finance-chat-listening-field';
 
 interface Props {
@@ -17,9 +18,10 @@ export const FinanceChatDictationControls = ({ isRecording, isTranscribing, onCa
     const { t } = useLingui();
     const isSendDisabled = !isRecording;
 
-    return (
-        <View className="flex-row items-end gap-x-[8px] px-5xl py-[8px]">
-            <FinanceChatListeningField isTranscribing={isTranscribing} />
+    const renderComposer = () => <FinanceChatListeningField isTranscribing={isTranscribing} />;
+
+    const renderSend = () => (
+        <View className="flex-row items-end gap-x-[8px]">
             <FinanceChatCircleButton
                 icon={UserIconNameEnum.X}
                 label={t`Cancel dictation`}
@@ -42,4 +44,6 @@ export const FinanceChatDictationControls = ({ isRecording, isTranscribing, onCa
             )}
         </View>
     );
+
+    return <FinanceChatInputToolbar renderComposer={renderComposer} renderSend={renderSend} />;
 };

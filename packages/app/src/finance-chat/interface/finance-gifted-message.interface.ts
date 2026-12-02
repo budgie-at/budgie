@@ -1,6 +1,9 @@
-import type { FinanceChatMessage } from '@budgie/finance-chat';
+import type { FinanceChatSourceInterface } from '@budgie/finance-chat';
 import type { IMessage } from 'react-native-gifted-chat';
 
 export interface FinanceGiftedMessageInterface extends IMessage {
-    readonly financeMessage: FinanceChatMessage;
+    readonly testID: string;
+    readonly sources: readonly FinanceChatSourceInterface[];
+    readonly isAmountText: boolean;
+    readonly isStreaming: boolean;
 }
