@@ -31,7 +31,11 @@ describe('SPENDING_SUMMARY tool', () => {
                 { name: 'Transport', amount: '€40.00', count: '1' }
             ]);
             expect(result).toMatchObject({ resolvedPeriod: '2026-06-01..2026-06-15', resolvedNames: [], note: null });
-            expect(unmatched).toMatchObject({ summary: result.summary, rows: result.rows, resolvedNames: [] });
+            expect(unmatched).toMatchObject({ rows: result.rows, resolvedNames: [] });
+            expect(toFieldRecord(unmatched.summary)).toEqual({
+                ...toFieldRecord(result.summary),
+                filter: 'no match for "biggest expenses", showing all spending'
+            });
             expect(unmatched.note).toContain('matched nothing');
         }).pipe(Effect.provide(toolLayer))
     );

@@ -96,11 +96,15 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 );
                 const keptTotal = groups.reduce((sum, group) => sum + group.amount, 0);
                 const kindTotal = kind === SpendingKindEnum.EXPENSE ? totals.expense : totals.income;
-                const unmatchedNote = isDefined(outcome.unmatchedName) && !isMerchantFilter ? FINANCE_TOOL_NOTE.UNMATCHED_FILTER : null;
+                const unmatchedName = isMerchantFilter ? null : outcome.unmatchedName;
+                const unmatchedNote = isDefined(unmatchedName) ? FINANCE_TOOL_NOTE.UNMATCHED_FILTER : null;
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'kind', value: kind.toLowerCase() },
-                        { key: 'total', value: context.formatAmount(isMerchantFilter ? keptTotal : kindTotal) }
+                        { key: 'total', value: context.formatAmount(isMerchantFilter ? keptTotal : kindTotal) },
+                        ...(isDefined(unmatchedName)
+                            ? [{ key: 'filter', value: `no match for "${unmatchedName}", showing all spending` }]
+                            : [])
                     ],
                     rows: [...groups]
                         .sort((first, second) => second.amount - first.amount)

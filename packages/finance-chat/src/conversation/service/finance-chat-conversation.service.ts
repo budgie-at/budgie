@@ -198,7 +198,9 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         ChatGuardrailError: () => appendFailure(FinanceChatFailureEnum.GUARDRAIL, question),
                         DbError: () => appendFailure(FinanceChatFailureEnum.DATABASE, question)
                     }),
-                    Effect.tapDefect(Effect.logError),
+                    Effect.tapDefect(defect =>
+                        Effect.logError(`Finance chat answer failed: ${defect instanceof Error ? defect.name : typeof defect}`)
+                    ),
                     Effect.catchDefect(() => appendFailure(FinanceChatFailureEnum.UNKNOWN, question)),
                     Effect.ensuring(finishAnswer)
                 );
@@ -260,15 +262,18 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 switchModelAndRetry: Effect.fn('FinanceChatConversationService.switchModelAndRetry')(function* (
                     model: AiLanguageModelEnum
                 ) {
-                    const question = readRetryableQuestion();
-
-                    if (isAnswering() || !isDefined(question)) {
+                    if (isAnswering()) {
                         return;
                     }
 
                     yield* settingsRepository.update({ aiLanguageModel: model });
-                    dropLast();
-                    yield* startAnswer(question);
+
+                    const question = readRetryableQuestion();
+
+                    if (isDefined(question)) {
+                        dropLast();
+                        yield* startAnswer(question);
+                    }
                 }),
                 markBackgrounded: Effect.fn('FinanceChatConversationService.markBackgrounded')(function* () {
                     const now = yield* Clock.currentTimeMillis;

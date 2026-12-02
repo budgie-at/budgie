@@ -28,7 +28,7 @@ export const FINANCE_TOOL_ARGUMENT = {
 } as const;
 
 export const FINANCE_TOOL_NOTE = {
-    UNMATCHED_FILTER: 'The filter matched nothing, so these figures cover everything, grouped as requested.',
+    UNMATCHED_FILTER: 'The filter matched nothing.',
     AMBIGUOUS_NAME: 'Several items match that name. Ask the user which one they mean.',
     NO_DATA: 'Nothing was found for this request.',
     PREVIOUS_PERIOD_TRUNCATED: 'The current period is not over yet, so the previous period was cut at the same day of the period.',

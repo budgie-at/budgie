@@ -248,6 +248,20 @@ describe('FinanceChatConversationService', () => {
         }).pipe(Effect.provide(testLayer(ask, updates)));
     });
 
+    it.effect('updates the model setting even when there is no question to retry', () => {
+        const updates: unknown[] = [];
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.switchModelAndRetry(AiLanguageModelEnum.QWEN_1_7B);
+            yield* settle;
+
+            expect(updates).toContainEqual({ aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B });
+            expect(messages()).toEqual([]);
+        }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE]), updates)));
+    });
+
     it.effect('discards provisional text on stop and adds a stopped row', () =>
         Effect.gen(function* () {
             const service = yield* FinanceChatConversationService;

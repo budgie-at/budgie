@@ -53,6 +53,26 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
+    it.effect('falls back when the answer has digits but no tool ran', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(makeToolCallingRespond([], 'You spent 300 € on food.', []));
+
+            const events = yield* runAsk(scripted, []);
+
+            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_FALLBACK });
+        })
+    );
+
+    it.effect('keeps a clarification without digits when no tool ran', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(makeToolCallingRespond([], 'Which account do you mean?', []));
+
+            const events = yield* runAsk(scripted, []);
+
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'Which account do you mean?' });
+        })
+    );
+
     it.effect('strips echoed source footers and lists a repeated tool once', () =>
         Effect.gen(function* () {
             const tool = makeSpendingTool(() => Effect.succeed(makeResult({ resolvedPeriod: '2025-10', resolvedNames: ['Food'] })));

@@ -52,6 +52,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             String.raw`\s*\[(?:${definitions.map(definition => definition.name).join('|')})(?:[\s{(][^\]]*)?\]`,
             'gu'
         );
+        const digitPattern = /\d/u;
         const modelControlTokenPattern = /<ctrl\d+>/gu;
         const roundTimeoutSeconds = 30;
         const questionTimeoutSeconds = 90;
@@ -238,17 +239,26 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 return formatResult(outcome.value, profile);
             });
 
-        const emitAnswer = (sources: Ref.Ref<readonly FinanceChatSourceInterface[]>, text: string): Stream.Stream<FinanceChatEvent> =>
+        const emitAnswer = (
+            sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
+            calls: Ref.Ref<number>,
+            text: string
+        ): Stream.Stream<FinanceChatEvent> =>
             isNotEmptyString(text.trim())
-                ? Ref.get(sources).pipe(
-                      Effect.map((current): FinanceChatEvent => ({ type: FinanceChatEventEnum.ANSWER_DONE, text, sources: current })),
+                ? Effect.all([Ref.get(sources), Ref.get(calls)]).pipe(
+                      Effect.map(([current, callCount]): FinanceChatEvent =>
+                          callCount === 0 && digitPattern.test(text)
+                              ? fallbackEvent
+                              : { type: FinanceChatEventEnum.ANSWER_DONE, text, sources: current }
+                      ),
                       Stream.fromEffect
                   )
                 : Stream.succeed(fallbackEvent);
 
         const toOutputEvents = (
             event: FinanceChatModelEvent,
-            sources: Ref.Ref<readonly FinanceChatSourceInterface[]>
+            sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
+            calls: Ref.Ref<number>
         ): Stream.Stream<FinanceChatEvent> => {
             if (event.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
                 return Stream.succeed<FinanceChatEvent>({ ...event, text: stripToolMarkup(event.text) });
@@ -264,15 +274,15 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 );
             }
 
-            return emitAnswer(sources, stripToolMarkup(event.text));
+            return emitAnswer(sources, calls, stripToolMarkup(event.text));
         };
 
-        const runAttempt = (request: FinanceChatRequestInterface, calls: Ref.Ref<number>, decodeFailures: Ref.Ref<number>) =>
+        const runAttempt = (request: FinanceChatRequestInterface) =>
             Stream.unwrap(
-                Ref.make<readonly FinanceChatSourceInterface[]>([]).pipe(
-                    Effect.map(sources =>
+                Effect.all([Ref.make<readonly FinanceChatSourceInterface[]>([]), Ref.make(0), Ref.make(0)]).pipe(
+                    Effect.map(([sources, calls, decodeFailures]) =>
                         model.respond(request, executeTool(sources, calls, decodeFailures, request.profile)).pipe(
-                            Stream.flatMap(event => toOutputEvents(event, sources)),
+                            Stream.flatMap(event => toOutputEvents(event, sources, calls)),
                             Stream.timeoutOrElse({
                                 duration: Duration.seconds(roundTimeoutSeconds),
                                 orElse: () => Stream.fail(ChatTimeoutError.make())
@@ -304,10 +314,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const startAsk = Effect.fn('FinanceChatService.startAsk')(function* (input: FinanceChatAskInterface) {
             const profile = yield* model.profile;
             const turns = yield* trimHistory(input.history, profile);
-            const calls = yield* Ref.make(0);
-            const decodeFailures = yield* Ref.make(0);
-            const attempt = (attemptTurns: readonly FinanceChatTurnInterface[]) =>
-                runAttempt(buildRequest(input, profile, attemptTurns), calls, decodeFailures);
+            const attempt = (attemptTurns: readonly FinanceChatTurnInterface[]) => runAttempt(buildRequest(input, profile, attemptTurns));
 
             return attempt(turns).pipe(
                 Stream.catchTag('ChatContextExceededError', error =>

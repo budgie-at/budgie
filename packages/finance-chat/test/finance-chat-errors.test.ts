@@ -113,7 +113,7 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
         })
     );
 
-    it.effect('carries the tool call budget across the context retry so a question never runs more than three tools', () =>
+    it.effect('gives the context retry a fresh tool call budget', () =>
         Effect.gen(function* () {
             const outputs: string[] = [];
             const runCount = { value: 0 };
@@ -134,9 +134,9 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
 
             const events = yield* runAsk(scripted, [tool], { ...ASK_INPUT, history: [1, 2].map(index => makeTurn(index)) });
 
-            expect(runCount.value).toBe(3);
-            expect(outputs[3]).toBe('Tool budget exhausted. Answer with what you have.');
-            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'ok', sources: [] });
+            expect(runCount.value).toBe(4);
+            expect(outputs).not.toContain('Tool budget exhausted. Answer with what you have.');
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'ok' });
         })
     );
 });

@@ -92,9 +92,18 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                     return { ...currentOutcome.result, resolvedPeriod: current.label };
                 }
 
+                if (isDefined(currentOutcome.unmatchedName)) {
+                    return {
+                        summary: [{ key: 'filter', value: `no match for "${currentOutcome.unmatchedName}"` }],
+                        rows: [],
+                        resolvedPeriod: current.label,
+                        resolvedNames: [],
+                        note: FINANCE_TOOL_NOTE.UNMATCHED_FILTER
+                    } satisfies FinanceToolResultInterface;
+                }
+
                 const previousFilters = { ...currentOutcome.filters, date: { from: previousFull.from, to: previousTo } };
                 const hasFilter = isDefined(currentOutcome.name);
-                const unmatchedNote = isDefined(currentOutcome.unmatchedName) ? FINANCE_TOOL_NOTE.UNMATCHED_FILTER : null;
                 const [currentTotals, previousTotals, currentGroups, previousGroups] = yield* Effect.all(
                     [
                         spendingQuery.totals(currentOutcome.filters, context.instrumentId),
@@ -130,7 +139,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                         FINANCE_TOOL_PERIOD_VERSUS
                     ),
                     resolvedNames: [currentOutcome.name].filter(isDefined),
-                    note: isTruncated ? FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED : unmatchedNote
+                    note: isTruncated ? FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED : null
                 };
 
                 return result;

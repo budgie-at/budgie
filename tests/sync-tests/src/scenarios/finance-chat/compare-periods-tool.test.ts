@@ -69,6 +69,19 @@ describe('COMPARE_PERIODS tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
+    it.effect('reports no match instead of comparing all spending when the filter names nothing', () =>
+        Effect.gen(function* () {
+            const tool = yield* ComparePeriodsTool;
+            yield* seedFinanceSnapshotFixture();
+
+            const result = yield* tool.run({ period: 'THIS_MONTH', previousPeriod: 'LAST_MONTH', filter: 'nonexistent' });
+
+            expect(toFieldRecord(result.summary)).toEqual({ filter: 'no match for "nonexistent"' });
+            expect(result.rows).toEqual([]);
+            expect(result.note).toContain('matched nothing');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
     it.effect('compares income when the kind is income', () =>
         Effect.gen(function* () {
             const tool = yield* ComparePeriodsTool;
