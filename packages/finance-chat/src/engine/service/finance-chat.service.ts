@@ -49,8 +49,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const controlTokenPattern = /<\/?(?:tool_call|tool_response|think)>|<\|[^|>]*\|>|<\/?(?:start|end)_of_turn>/giu;
         const whitespacePattern = /\s+/gu;
         const toolMarkupPattern = new RegExp(
-            String.raw`\s*\[(?:${definitions.map(definition => definition.name).join('|')})(?:[\s{(][^\]]*)?\]`,
-            'gu'
+            String.raw`\s*\[(?:${definitions.map(definition => definition.name).join('|')})(?:[\s{(_:][^\]]*)?\]`,
+            'giu'
         );
         const digitPattern = /\d/u;
         const modelControlTokenPattern = /<ctrl\d+>/gu;

@@ -102,6 +102,22 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
+    it.effect('strips tool-call markup written with an underscore or in lower case', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(
+                makeToolCallingRespond(
+                    [VALID_CALL],
+                    'You spent 207 € [SPENDING_SUMMARY_period:THIS_MONTH,_all:eating out] [spending_summary: food]',
+                    []
+                )
+            );
+
+            const events = yield* runAsk(scripted, [makeSpendingTool(() => Effect.succeed(makeResult()))]);
+
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent 207 €' });
+        })
+    );
+
     it.effect('lists no source for a tool call that found nothing to read', () =>
         Effect.gen(function* () {
             const unresolved = makeResult({ summary: [], rows: [], resolvedPeriod: null, resolvedNames: [] });
