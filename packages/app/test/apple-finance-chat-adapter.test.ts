@@ -367,6 +367,16 @@ describe('AppleFinanceChatAdapter', () => {
         })
     );
 
+    const expectModelNotReady = Effect.fnUntraced(function* (startCount: number) {
+        const exit = yield* runWithClock(collect().pipe(Effect.flip));
+
+        expect(Exit.isSuccess(exit) && exit.value).toMatchObject({
+            _tag: 'ChatModelUnavailableError',
+            reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY
+        });
+        expect(fakeApple.calls.starts).toHaveLength(startCount);
+    });
+
     it.effect('reports the model as not ready when rate limiting never clears', () =>
         Effect.gen(function* () {
             fakeApple.configure({
@@ -377,13 +387,26 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             });
 
-            const exit = yield* runWithClock(collect().pipe(Effect.flip));
+            yield* expectModelNotReady(3);
+        })
+    );
 
-            expect(Exit.isSuccess(exit) && exit.value).toMatchObject({
-                _tag: 'ChatModelUnavailableError',
-                reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY
+    it.effect('does not retry a rate limit that hit after a tool call already ran', () =>
+        Effect.gen(function* () {
+            fakeApple.configure({
+                script: async api => {
+                    api.emit({
+                        type: AppleEventTypeEnum.TOOL_CALL,
+                        callId: 'call-1',
+                        name: FinanceChatToolEnum.SPENDING_SUMMARY,
+                        argumentsJson: '{"period":"THIS_MONTH"}'
+                    });
+                    await api.nextToolResult();
+                    api.emit(RATE_LIMITED_EVENT);
+                }
             });
-            expect(fakeApple.calls.starts).toHaveLength(3);
+
+            yield* expectModelNotReady(1);
         })
     );
 

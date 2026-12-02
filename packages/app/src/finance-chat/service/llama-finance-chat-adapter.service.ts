@@ -71,14 +71,12 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
         const completeRound = (
             context: LlamaChatContext,
             params: Parameters<LlamaChatContext['completion']>[0],
-            onPartial: (text: string) => void
+            onPartial: (text: string | undefined) => void
         ) =>
             Effect.callback<Awaited<ReturnType<LlamaChatContext['completion']>>, ChatContextExceededError>(resume => {
                 const state = { isSettled: false };
                 const completion = context.completion(params, data => {
-                    if (isNotEmptyString(data.content)) {
-                        onPartial(data.content);
-                    }
+                    onPartial(data.content);
                 });
                 const settled = completion.then(
                     result => {
@@ -124,6 +122,8 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                         return yield* ChatContextExceededError.make();
                     }
 
+                    Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: partial.last ?? FINANCE_CHAT_TEXT_RESET });
+
                     return yield* completeRound(
                         context,
                         {
@@ -134,10 +134,13 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                             ...FINANCE_CHAT_SAMPLING
                         },
                         text => {
-                            if (text !== partial.last) {
+                            if (isNotEmptyString(text)) {
                                 partial.last = text;
-                                Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text });
                             }
+                            Queue.offerUnsafe(queue, {
+                                type: FinanceChatEventEnum.TEXT_SNAPSHOT,
+                                text: partial.last ?? FINANCE_CHAT_TEXT_RESET
+                            });
                         }
                     );
                 })

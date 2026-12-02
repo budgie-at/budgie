@@ -7,6 +7,7 @@ import { appRuntime } from '../../@generic/runtime/app.runtime';
 import { useSetting } from '../../settings/hook/use-setting.hook';
 import { AiCoordinatorService } from '../service/ai-coordinator.service';
 import { AiModelDownloadService } from '../service/ai-model-download.service';
+import { getEnabledAiSubsystems } from '../utils/get-enabled-ai-subsystems.util';
 
 interface Props {
     readonly children: ReactNode;
@@ -21,6 +22,15 @@ export const AiProvider = ({ children }: Props) => {
     const isAiChatEnabled = useSetting('isAiChatEnabled');
     const aiLanguageModel = useSetting('aiLanguageModel');
     const isAiWifiOnly = useSetting('isAiWifiOnly');
+    const enabledSubsystems = [
+        ...getEnabledAiSubsystems({
+            isAiVoiceInputEnabled,
+            isAiSuggestionsEnabled,
+            isAiTranslationsEnabled,
+            isAiChatEnabled,
+            aiLanguageModel
+        })
+    ].join();
 
     useEffect(() => {
         appRuntime.runFork(
@@ -36,15 +46,7 @@ export const AiProvider = ({ children }: Props) => {
         appRuntime.runFork(
             Effect.flatMap(AiCoordinatorService, coordinator => coordinator.restart()).pipe(Effect.tapCause(Effect.logError))
         );
-    }, [
-        isSplashScreenHidden,
-        isAiEnabled,
-        isAiVoiceInputEnabled,
-        isAiSuggestionsEnabled,
-        isAiTranslationsEnabled,
-        isAiChatEnabled,
-        aiLanguageModel
-    ]);
+    }, [isSplashScreenHidden, isAiEnabled, isAiSuggestionsEnabled, isAiTranslationsEnabled, aiLanguageModel, enabledSubsystems]);
 
     useEffect(
         () => () => {

@@ -163,6 +163,7 @@ describe('AppleChatService', () => {
 
                 expect(error).toBeInstanceOf(AiInvokeError);
                 expect(error.cause).toBeInstanceOf(AiContentRejectedError);
+                expect(error.cause).toMatchObject({ isUnsupportedLocale: code === AppleErrorCodeEnum.UNSUPPORTED_LOCALE });
             })
     );
 
@@ -221,6 +222,17 @@ describe('AppleChatService', () => {
             const exit = yield* Effect.exit(generate({ throwOnInterrupt: true }));
 
             expect(Exit.hasInterrupts(exit)).toBe(true);
+        })
+    );
+
+    it.effect('fails with AiInvokeError and cancels the native request when no answer arrives within a minute', () =>
+        Effect.gen(function* () {
+            fakeApple.configure({ script: () => Promise.withResolvers<void>().promise });
+
+            const exit = yield* runWithClock(generate());
+
+            expect(Exit.isFailure(exit)).toBe(true);
+            expect(fakeApple.calls.cancelledRequestIds).toEqual([fakeApple.calls.starts[0]?.requestId]);
         })
     );
 });

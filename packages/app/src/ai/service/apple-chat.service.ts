@@ -1,6 +1,8 @@
 import { AiInvokeError } from '@budgie/ai';
 import { SettingsRepository } from '@budgie/contracts';
+import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
+import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
@@ -35,6 +37,7 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
         const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
         const decodeWrappedItems = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Struct({ items: Schema.Unknown })));
         const minimumGuidedResponseTokens = 256;
+        const requestTimeout = Duration.seconds(60);
         const rejectionCodes = new Set<AppleErrorCodeEnum>([
             AppleErrorCodeEnum.UNSUPPORTED_LOCALE,
             AppleErrorCodeEnum.GUARDRAIL,
@@ -82,7 +85,13 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
                 }
 
                 if (rejectionCodes.has(event.code)) {
-                    return Effect.fail(AiInvokeError.make({ cause: AiContentRejectedError.make({}) }));
+                    return Effect.fail(
+                        AiInvokeError.make({
+                            cause: AiContentRejectedError.make({
+                                isUnsupportedLocale: event.code === AppleErrorCodeEnum.UNSUPPORTED_LOCALE
+                            })
+                        })
+                    );
                 }
 
                 return Effect.fail(AiInvokeError.make({ cause: new Error(event.code) }));
@@ -121,7 +130,10 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
                             nativeEvents
                         );
 
-                        const text = yield* awaitText(nativeEvents, options?.throwOnInterrupt === true);
+                        const text = yield* awaitText(nativeEvents, options?.throwOnInterrupt === true).pipe(
+                            Effect.timeout(requestTimeout),
+                            Effect.mapError(error => (Cause.isTimeoutError(error) ? AiInvokeError.make({ cause: error }) : error))
+                        );
 
                         return isDefined(options?.responseFormat) && isArraySchema(options.responseFormat.jsonSchema.schema)
                             ? yield* unwrapItems(text)

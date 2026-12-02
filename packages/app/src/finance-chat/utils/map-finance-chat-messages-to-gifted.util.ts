@@ -125,16 +125,17 @@ const mapMessage = (
             };
         }
         case FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE: {
-            const switchReply = {
-                title: translate(FINANCE_CHAT_SWITCH_TO_LITE_LABEL),
-                value: FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B
-            };
+            const isLiteSelected = context.model === AiLanguageModelEnum.QWEN_1_7B;
+            const reply = isLiteSelected
+                ? { title: translate(FINANCE_CHAT_RETRY_LABEL), value: FinanceChatQuickReplyEnum.RETRY }
+                : { title: translate(FINANCE_CHAT_SWITCH_TO_LITE_LABEL), value: FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B };
+            const canReply = isLiteSelected ? context.isReady : isModelUsable(AiLanguageModelEnum.QWEN_1_7B);
 
             return {
                 ...base,
                 text: translate(FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE),
                 testID: FinanceChatSelector.UnsupportedLanguageRow,
-                ...toQuickReplies(isModelUsable(AiLanguageModelEnum.QWEN_1_7B) ? [switchReply] : [])
+                ...toQuickReplies(canReply ? [reply] : [])
             };
         }
         case FinanceChatMessageKindEnum.ERROR: {

@@ -5,8 +5,10 @@ import { useState } from 'react';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
+import { FinanceChatReadinessEnum } from '../enum/finance-chat-readiness.enum';
 import { runFinanceChatConversation } from '../utils/run-finance-chat-conversation.util';
 
+import { useFinanceChatReadiness } from './use-finance-chat-readiness.hook';
 import { useIsFinanceChatVoiceAvailable } from './use-is-finance-chat-voice-available.hook';
 
 const SPOKEN_WORD_PATTERN = /[\p{L}\p{N}]/u;
@@ -18,8 +20,9 @@ export const useFinanceChatDictationState = () => {
     const [isVoiceMissed, setIsVoiceMissed] = useState(false);
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const isVoiceAvailable = useIsFinanceChatVoiceAvailable();
+    const isReady = useFinanceChatReadiness() === FinanceChatReadinessEnum.READY;
     const isVoiceRequested = isNotEmptyString(voice) && voice !== handledVoiceRequest;
-    const isListening = isDictating || (isVoiceRequested && isVoiceAvailable && !isAnswering);
+    const isListening = isDictating || (isVoiceRequested && isVoiceAvailable && isReady && !isAnswering);
 
     const handleTyping = () => {
         setIsVoiceMissed(false);

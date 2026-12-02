@@ -3,10 +3,13 @@ import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.hook';
 import { AiDownloadStatusCard } from '../../../ai/component/ai-download-status-card/ai-download-status-card';
 import { aiModelDownloadSummaryAtom } from '../../../ai/constant/ai-model-download-summary-atom.constant';
+import { aiModelDownloadSnapshotAtom } from '../../../ai/constant/ai-snapshot-atoms.constant';
 import { AiModelDownloadStatusEnum } from '../../../ai/enum/ai-model-download-status.enum';
-import { useAiModelDownloadAmounts } from '../../../ai/hook/use-ai-model-download-amounts.hook';
+import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
+import { sumAiModelDownloadBytes } from '../../../ai/utils/sum-ai-model-download-bytes.util';
 import { AiProgressBar } from '../../../settings/components/ai-progress-bar/ai-progress-bar';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatUseAppleButton } from '../finance-chat-use-apple-button/finance-chat-use-apple-button';
@@ -14,7 +17,13 @@ import { FinanceChatUseAppleButton } from '../finance-chat-use-apple-button/fina
 export const FinanceChatDownloadCard = () => {
     const { t } = useLingui();
     const { status, percent } = useAtomValue(aiModelDownloadSummaryAtom);
-    const { remaining } = useAiModelDownloadAmounts();
+    const formatGigabytes = useFormatGigabytes();
+    const remainingBytes = useAtomValue(aiModelDownloadSnapshotAtom, snapshot => {
+        const { downloadedBytes, totalBytes } = sumAiModelDownloadBytes([snapshot.models[AiSubsystemNameEnum.CHAT]]);
+
+        return totalBytes - downloadedBytes;
+    });
+    const remaining = formatGigabytes(remainingBytes);
     const isDownloading = status === AiModelDownloadStatusEnum.DOWNLOADING;
     const message = isDownloading
         ? t`Budgie Lite is downloading: ${remaining} GB left. You can ask as soon as it’s done.`

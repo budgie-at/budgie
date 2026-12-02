@@ -41,7 +41,7 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
         );
     };
 
-    const recording = useRecording({ onAudioBuffer: stt.insertAudio, onSilenceDetected: finish });
+    const recording = useRecording({ onAudioBuffer: stt.insertAudio, onSilenceDetected: finish, onStartFailed: finish });
 
     const abort = () => {
         isFinishedRef.current = true;

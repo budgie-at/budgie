@@ -175,10 +175,24 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             profile: Effect.succeed(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE),
 
             respond: (request: FinanceChatRequestInterface, executeTool: FinanceToolExecutor) =>
-                Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(output =>
-                    availabilityService.requestPermit
+                Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(output => {
+                    const attemptState = { toolCalls: 0 };
+                    const countedExecuteTool: FinanceToolExecutor = (name, argumentsJson) =>
+                        Effect.suspend(() => {
+                            attemptState.toolCalls += 1;
+
+                            return executeTool(name, argumentsJson);
+                        });
+
+                    return availabilityService.requestPermit
                         .withPermit(
-                            runAttempt(request, executeTool, output).pipe(
+                            runAttempt(request, countedExecuteTool, output).pipe(
+                                Effect.catchTags({
+                                    AppleRateLimitedError: error =>
+                                        attemptState.toolCalls > 0
+                                            ? ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY })
+                                            : Effect.fail(error)
+                                }),
                                 Effect.tapError(error => (isRateLimited(error) ? Queue.offer(output, textReset) : Effect.void)),
                                 retryAppleRateLimit,
                                 Effect.catchTags({
@@ -187,8 +201,8 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
                                 })
                             )
                         )
-                        .pipe(Effect.andThen(Queue.end(output)))
-                ),
+                        .pipe(Effect.andThen(Queue.end(output)));
+                }),
 
             countTokens: (text: string) =>
                 (isDefined(nativeModule)

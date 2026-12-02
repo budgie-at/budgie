@@ -25,6 +25,7 @@ type RecordingStatus = 'idle' | 'recording';
 interface RecordingCallbacks {
     readonly onAudioBuffer?: (samples: Float32Array) => void;
     readonly onSilenceDetected?: () => void;
+    readonly onStartFailed?: () => void;
 }
 
 interface UseRecordingReturn {
@@ -160,6 +161,7 @@ export const useRecording = (callbacks: RecordingCallbacks = {}): UseRecordingRe
 
                             if (sessionId === sessionIdRef.current) {
                                 cleanup();
+                                callbacksRef.current.onStartFailed?.();
                             }
                         })
                     )

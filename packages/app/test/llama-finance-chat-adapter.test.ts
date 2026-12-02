@@ -110,6 +110,7 @@ describe('LlamaFinanceChatAdapter', () => {
             const [params] = fake.completions;
 
             expect(events).toEqual([
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent' },
                 { type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent €170.00.' }
             ]);
@@ -146,7 +147,9 @@ describe('LlamaFinanceChatAdapter', () => {
 
             expect(events).toEqual([
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
                 { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.SPENDING_SUMMARY },
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
                 { type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent €170.00.' }
             ]);
             expect(executed).toEqual([{ name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: TOOL_CALL_ARGUMENTS }]);

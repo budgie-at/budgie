@@ -77,6 +77,21 @@ describe('mapFinanceChatMessagesToGifted', () => {
         expect(unusable[0]?.quickReplies?.values.map(reply => reply.value)).toEqual([FinanceChatQuickReplyEnum.RETRY]);
     });
 
+    it('offers a switch to Budgie Lite after an unsupported language on Apple and a retry once Lite is selected and ready', () => {
+        const messages: readonly FinanceChatMessage[] = [
+            { kind: FinanceChatMessageKindEnum.UNSUPPORTED_LANGUAGE, id: 'u1', question: 'Q' }
+        ];
+        const lite = { ...context, model: AiLanguageModelEnum.QWEN_1_7B };
+
+        expect(mapFinanceChatMessagesToGifted(messages, context)[0]?.quickReplies?.values.map(reply => reply.value)).toEqual([
+            FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B
+        ]);
+        expect(mapFinanceChatMessagesToGifted(messages, lite)[0]?.quickReplies?.values.map(reply => reply.value)).toEqual([
+            FinanceChatQuickReplyEnum.RETRY
+        ]);
+        expect(mapFinanceChatMessagesToGifted(messages, { ...lite, isReady: false })[0]?.quickReplies).toBeUndefined();
+    });
+
     it('offers only a new chat when the context is exceeded and only suggestions for a guardrail', () => {
         const messages: readonly FinanceChatMessage[] = [
             { kind: FinanceChatMessageKindEnum.ERROR, id: 'e1', failure: FinanceChatFailureEnum.CONTEXT_EXCEEDED, question: 'Q' },

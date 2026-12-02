@@ -58,7 +58,9 @@ describe('TranslationDrainerService content rejection', () => {
         Effect.gen(function* () {
             stored.length = 0;
 
-            const isSuccess = yield* runFirstRow(() => Effect.fail(AiInvokeError.make({ cause: AiContentRejectedError.make({}) })));
+            const isSuccess = yield* runFirstRow(() =>
+                Effect.fail(AiInvokeError.make({ cause: AiContentRejectedError.make({ isUnsupportedLocale: false }) }))
+            );
 
             expect(isSuccess).toBe(true);
             expect(stored).toEqual([[7, 'Привіт ', 'привіт', '']]);
@@ -72,6 +74,34 @@ describe('TranslationDrainerService content rejection', () => {
             const isSuccess = yield* runFirstRow(() => Effect.fail(AiInvokeError.make({ cause: new Error('boom') })));
 
             expect(isSuccess).toBe(false);
+            expect(stored).toEqual([]);
+        })
+    );
+
+    it.effect('leaves the row untranslated and skips it on the next fetch when the locale is unsupported', () =>
+        Effect.gen(function* () {
+            stored.length = 0;
+            let translateCalls = 0;
+            const translate: TranslationLlmService['Service']['translate'] = () =>
+                Effect.suspend(() => {
+                    translateCalls += 1;
+
+                    return Effect.fail(AiInvokeError.make({ cause: AiContentRejectedError.make({ isUnsupportedLocale: true }) }));
+                });
+
+            const rows = yield* Effect.flatMap(TranslationDrainerService, service =>
+                Effect.gen(function* () {
+                    const first = yield* service.fetchPending(1);
+                    yield* Effect.all(first);
+                    const second = yield* service.fetchPending(1);
+
+                    return { first, second };
+                })
+            ).pipe(Effect.provide(harnessLayer(translate).pipe(Layer.provideMerge([inertDbLayer, FetchHttpClient.layer]))));
+
+            expect(rows.first).toHaveLength(1);
+            expect(rows.second).toHaveLength(0);
+            expect(translateCalls).toBe(1);
             expect(stored).toEqual([]);
         })
     );
