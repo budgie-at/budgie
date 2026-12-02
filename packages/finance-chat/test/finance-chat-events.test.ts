@@ -63,6 +63,18 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
+    it.effect('falls back when the answer has digits and every tool call was rejected', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(
+                makeToolCallingRespond([{ name: 'GET_SPENDING', argumentsJson: '{}' }], 'You spent 4,320 UAH on food in June.', [])
+            );
+
+            const events = yield* runAsk(scripted, [RECURRING_TOOL]);
+
+            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_FALLBACK });
+        })
+    );
+
     it.effect('keeps a clarification without digits when no tool ran', () =>
         Effect.gen(function* () {
             const scripted = makeScriptedModel(makeToolCallingRespond([], 'Which account do you mean?', []));
@@ -90,24 +102,12 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
-    it.effect('strips leaked tool-call markup and control tokens from the answer', () =>
-        Effect.gen(function* () {
-            const scripted = makeScriptedModel(
-                makeToolCallingRespond([VALID_CALL], 'You spent 207 € [SPENDING_SUMMARY{filter:<ctrl46>Food<ctrl46>}]', [])
-            );
-
-            const events = yield* runAsk(scripted, [makeSpendingTool(() => Effect.succeed(makeResult()))]);
-
-            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent 207 €' });
-        })
-    );
-
-    it.effect('strips tool-call markup written with an underscore or in lower case', () =>
+    it.effect('strips leaked tool-call markup in any separator or case and control tokens from the answer', () =>
         Effect.gen(function* () {
             const scripted = makeScriptedModel(
                 makeToolCallingRespond(
                     [VALID_CALL],
-                    'You spent 207 € [SPENDING_SUMMARY_period:THIS_MONTH,_all:eating out] [spending_summary: food]',
+                    'You spent 207 € [SPENDING_SUMMARY{filter:<ctrl46>Food<ctrl46>}] [SPENDING_SUMMARY_period:THIS_MONTH,_all:eating out] [spending_summary: food]',
                     []
                 )
             );

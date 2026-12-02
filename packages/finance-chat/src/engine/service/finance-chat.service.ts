@@ -242,12 +242,13 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const emitAnswer = (
             sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
             calls: Ref.Ref<number>,
+            decodeFailures: Ref.Ref<number>,
             text: string
         ): Stream.Stream<FinanceChatEvent> =>
             isNotEmptyString(text.trim())
-                ? Effect.all([Ref.get(sources), Ref.get(calls)]).pipe(
-                      Effect.map(([current, callCount]): FinanceChatEvent =>
-                          callCount === 0 && digitPattern.test(text)
+                ? Effect.all([Ref.get(sources), Ref.get(calls), Ref.get(decodeFailures)]).pipe(
+                      Effect.map(([current, callCount, failureCount]): FinanceChatEvent =>
+                          callCount === failureCount && digitPattern.test(text)
                               ? fallbackEvent
                               : { type: FinanceChatEventEnum.ANSWER_DONE, text, sources: current }
                       ),
@@ -258,7 +259,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const toOutputEvents = (
             event: FinanceChatModelEvent,
             sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
-            calls: Ref.Ref<number>
+            calls: Ref.Ref<number>,
+            decodeFailures: Ref.Ref<number>
         ): Stream.Stream<FinanceChatEvent> => {
             if (event.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
                 return Stream.succeed<FinanceChatEvent>({ ...event, text: stripToolMarkup(event.text) });
@@ -274,7 +276,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 );
             }
 
-            return emitAnswer(sources, calls, stripToolMarkup(event.text));
+            return emitAnswer(sources, calls, decodeFailures, stripToolMarkup(event.text));
         };
 
         const runAttempt = (request: FinanceChatRequestInterface) =>
@@ -282,7 +284,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 Effect.all([Ref.make<readonly FinanceChatSourceInterface[]>([]), Ref.make(0), Ref.make(0)]).pipe(
                     Effect.map(([sources, calls, decodeFailures]) =>
                         model.respond(request, executeTool(sources, calls, decodeFailures, request.profile)).pipe(
-                            Stream.flatMap(event => toOutputEvents(event, sources, calls)),
+                            Stream.flatMap(event => toOutputEvents(event, sources, calls, decodeFailures)),
                             Stream.timeoutOrElse({
                                 duration: Duration.seconds(roundTimeoutSeconds),
                                 orElse: () => Stream.fail(ChatTimeoutError.make())
