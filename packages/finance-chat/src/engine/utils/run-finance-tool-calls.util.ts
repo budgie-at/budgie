@@ -4,15 +4,11 @@ import * as Queue from 'effect/Queue';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 
 import type { FinanceChatModelEvent } from '../interface/finance-chat-model-event.type';
+import type { FinanceToolCallInterface } from '../interface/finance-tool-call.interface';
 import type { FinanceToolExecutor } from '../interface/finance-tool-executor.type';
 
-interface ToolCallInterface {
-    readonly id: string;
-    readonly function: { readonly name: string; readonly arguments: string };
-}
-
 export const runFinanceToolCalls = <QueueFailure>(
-    toolCalls: readonly ToolCallInterface[],
+    toolCalls: readonly FinanceToolCallInterface[],
     queue: Queue.Enqueue<FinanceChatModelEvent, QueueFailure>,
     executeTool: FinanceToolExecutor
 ) =>
