@@ -57,10 +57,11 @@ export const OnboardingFileStrip = ({ state, lock }: Props) => {
                 key={state}
                 entering={stateEntering}
                 exiting={stateExiting}
-                className="min-w-0 flex-1 flex-row items-center justify-end gap-x-xs flex-wrap gap-y-xs"
+                className="min-w-0 flex-1 flex-row items-center justify-end gap-x-xs"
             >
                 <Icon icon={stateIcon} size={14} className={stateColorClassName} />
                 <Text
+                    numberOfLines={1}
                     maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                     testID={OnboardingFileStripSelector.State}
                     className={cn('shrink text-right text-[13px]', stateColorClassName)}

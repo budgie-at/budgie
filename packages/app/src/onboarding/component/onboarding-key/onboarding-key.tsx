@@ -17,6 +17,7 @@ import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.ho
 import { OnboardingICloudRestoreRow } from '../onboarding-icloud-restore-row/onboarding-icloud-restore-row';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
+import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingKeySelector } from './onboarding-key.selector';
 
@@ -40,60 +41,62 @@ export const OnboardingKey = () => {
 
     return (
         <OnboardingStepLayout step={OnboardingStepEnum.KEY} fileState={t`Not created yet`} fileLock={OnboardingFileLockEnum.OPEN}>
-            <OnboardingStepIntro
-                title={t`Who holds the key?`}
-                description={t`Your money will live in one file on this phone. Choose who can open it.`}
-            />
+            <OnboardingStepScroll>
+                <OnboardingStepIntro
+                    title={t`Who holds the key?`}
+                    description={t`Your money will live in one file on this phone. Choose who can open it.`}
+                />
 
-            <GroupedListSection footer={privacyFooter}>
-                <GroupedListRow
-                    testID={OnboardingKeySelector.PinOption}
-                    left={<GroupedListIcon icon={UserIconNameEnum.KeyRound} />}
-                    title={
-                        <Text className="text-primary text-[17px]">
-                            <Trans>Only me, with a PIN</Trans>
-                        </Text>
-                    }
-                    subtitle={
-                        <Text className="text-secondary-foreground text-[13px] leading-[18px]">
-                            <Trans>The PIN becomes the encryption key</Trans>
-                        </Text>
-                    }
-                    onPress={handlePinPress}
-                />
-                <GroupedListRow
-                    testID={OnboardingKeySelector.PhoneLockOption}
-                    left={<GroupedListIcon icon={UserIconNameEnum.Smartphone} />}
-                    title={
-                        <Text className="text-primary text-[17px]">
-                            <Trans>Anyone who can unlock this phone</Trans>
-                        </Text>
-                    }
-                    subtitle={
-                        <Text className="text-secondary-foreground text-[13px] leading-[18px]">
-                            <Trans>Add a PIN any time later</Trans>
-                        </Text>
-                    }
-                    onPress={handlePhoneLockPress}
-                />
-            </GroupedListSection>
+                <GroupedListSection footer={privacyFooter}>
+                    <GroupedListRow
+                        testID={OnboardingKeySelector.PinOption}
+                        left={<GroupedListIcon icon={UserIconNameEnum.KeyRound} />}
+                        title={
+                            <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+                                <Trans>Only me, with a PIN</Trans>
+                            </Text>
+                        }
+                        subtitle={
+                            <Text maxFontSizeMultiplier={2} className="text-secondary-foreground text-[13px] leading-[18px]">
+                                <Trans>The PIN becomes the encryption key</Trans>
+                            </Text>
+                        }
+                        onPress={handlePinPress}
+                    />
+                    <GroupedListRow
+                        testID={OnboardingKeySelector.PhoneLockOption}
+                        left={<GroupedListIcon icon={UserIconNameEnum.Smartphone} />}
+                        title={
+                            <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+                                <Trans>Anyone who can unlock this phone</Trans>
+                            </Text>
+                        }
+                        subtitle={
+                            <Text maxFontSizeMultiplier={2} className="text-secondary-foreground text-[13px] leading-[18px]">
+                                <Trans>Add a PIN any time later</Trans>
+                            </Text>
+                        }
+                        onPress={handlePhoneLockPress}
+                    />
+                </GroupedListSection>
 
-            <GroupedListSection title={t`Already use Budgie?`}>
-                {isFetching ? <CloudSyncInitialFetchRow /> : null}
-                <OnboardingICloudRestoreRow />
-                <GroupedListRow
-                    testID={OnboardingKeySelector.RestoreButton}
-                    left={<GroupedListIcon icon={UserIconNameEnum.ArchiveRestore} />}
-                    title={
-                        <Text className="text-primary text-[17px]">
-                            <Trans>I have a Budgie backup</Trans>
-                        </Text>
-                    }
-                    right={restoreAccessory}
-                    pressableProps={restorePressableProps}
-                    onPress={selectAndRestore}
-                />
-            </GroupedListSection>
+                <GroupedListSection title={t`Already use Budgie?`}>
+                    {isFetching ? <CloudSyncInitialFetchRow /> : null}
+                    <OnboardingICloudRestoreRow />
+                    <GroupedListRow
+                        testID={OnboardingKeySelector.RestoreButton}
+                        left={<GroupedListIcon icon={UserIconNameEnum.ArchiveRestore} />}
+                        title={
+                            <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+                                <Trans>I have a Budgie backup</Trans>
+                            </Text>
+                        }
+                        right={restoreAccessory}
+                        pressableProps={restorePressableProps}
+                        onPress={selectAndRestore}
+                    />
+                </GroupedListSection>
+            </OnboardingStepScroll>
         </OnboardingStepLayout>
     );
 };

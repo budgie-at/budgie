@@ -43,7 +43,11 @@ export const OnboardingAccountRow = ({ option, isSelected, isLocked, onToggle, t
         >
             <GroupedListRow
                 left={<GroupedListIcon icon={option.icon} />}
-                title={<Text className="text-primary text-[17px]">{option.title}</Text>}
+                title={
+                    <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+                        {option.title}
+                    </Text>
+                }
                 right={indicator}
             />
         </HapticPressable>

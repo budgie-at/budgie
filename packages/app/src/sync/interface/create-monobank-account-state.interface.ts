@@ -6,4 +6,5 @@ export interface CreateMonobankAccountStateInterface {
     readonly token: string;
     readonly historyDepth: SyncHistoryDepthEnum;
     readonly fetchError: string | null;
+    readonly isTokenRejected: boolean;
 }

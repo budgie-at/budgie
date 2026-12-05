@@ -1140,8 +1140,8 @@ msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {O
 msgstr "{totalCount, plural, one {У межах бюджету {onBudgetCount} з # періоду} few {У межах бюджету {onBudgetCount} з # періодів} many {У межах бюджету {onBudgetCount} з # періодів} other {У межах бюджету {onBudgetCount} з # періодів}}"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB, {freeSize} GB free on this phone"
-msgstr "{totalSize} ГБ, на телефоні вільно {freeSize} ГБ"
+msgid "{totalSize} GB download · {freeSize} GB free"
+msgstr "Завантаження {totalSize} ГБ · вільно {freeSize} ГБ"
 
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -4644,10 +4644,6 @@ msgstr "Завантаження моделей на цей телефон."
 msgid "Downloading your data from iCloud…"
 msgstr "Завантажуємо ваші дані з iCloud…"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Downloads now over Wi-Fi while you use Budgie"
-msgstr "Завантажується зараз через Wi-Fi, поки ви користуєтеся Budgie"
-
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
 msgid "Due {date}"
 msgstr "До {date}"
@@ -6495,10 +6491,6 @@ msgstr "Завантажує список банків знову"
 msgid "Lock Budgie with a PIN"
 msgstr "Заблокуйте Budgie PIN‑кодом"
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "Looks right"
-msgstr "Виглядає правильно"
-
 #: src/budget/constant/budget-save-blocker-label.constant.ts
 msgid "Lower category limits to continue"
 msgstr "Зменште ліміти категорій, щоб продовжити"
@@ -6748,10 +6740,6 @@ msgstr "Бракує рахунку? Прив'яжіть його до свог�
 msgid "Missing categories"
 msgstr "Без категорій"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Mobile data is never used unless you allow it. Turn AI on or off any time in Settings."
-msgstr "Мобільний інтернет не використовується без вашого дозволу. Увімкнути чи вимкнути ШІ можна будь-коли в Налаштуваннях."
-
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "Models and downloads"
 msgstr "Моделі та завантаження"
@@ -6794,6 +6782,10 @@ msgstr "Monobank обмежує, як часто можна перевіряти
 #: src/sync/component/bank-integration-key-modal-content/bank-integration-key-modal-content.tsx
 msgid "Monobank rejected this key. Check it and try again."
 msgstr "Monobank відхилив цей ключ. Перевірте його та спробуйте ще раз."
+
+#: src/sync/component/create-monobank-account/create-monobank-account.tsx
+msgid "Monobank rejected this token. Create a new one at api.monobank.ua and paste it here."
+msgstr "Monobank відхилив цей токен. Створіть новий на api.monobank.ua і вставте його сюди."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank sends about one month of history per minute, for each account you selected."
@@ -6942,6 +6934,10 @@ msgstr "Назви актуальні. Торкніться, щоб спробу
 #: src/sync/component/create-erste-account/create-erste-account.tsx
 msgid "Navigate to Account → Statements"
 msgstr "Перейдіть до Рахунок → Виписки"
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Needs {missingSize} GB more free space first"
+msgstr "Спершу потрібно ще {missingSize} ГБ вільного місця"
 
 #: src/sync/component/bank-integration-status-pill/bank-integration-status-pill.tsx
 msgid "Needs attention"
@@ -7641,10 +7637,6 @@ msgstr "За планом"
 #: src/transaction/components/suggestion-loading-indicator/suggestion-loading-indicator.tsx
 msgid "On-device AI"
 msgstr "ШІ на пристрої"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "On-device model"
-msgstr "Модель на пристрої"
 
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
@@ -10574,10 +10566,6 @@ msgstr "Це видалить {DB_NAME} і все, що в ньому, з цьо
 msgid "This device and iCloud hold different Budgie data. Choose which one to continue with. A safety copy of this device's data is kept either way."
 msgstr "На цьому пристрої та в iCloud різні дані Budgie. Виберіть, з якими продовжити. Страхувальна копія даних цього пристрою зберігається в будь-якому разі."
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "This doesn't look like a Monobank token yet"
-msgstr "Це ще не схоже на токен Monobank"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This file is not an unencrypted RSA private key in PEM format."
 msgstr "Цей файл не є незашифрованим приватним ключем RSA у форматі PEM."
@@ -10638,10 +10626,6 @@ msgstr "Спершу цьому телефону потрібно ще {missing}
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "This phone needs {missing} GB more free space."
 msgstr "Цьому телефону потрібно ще {missing} ГБ вільного місця."
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "This phone needs {missingSize} GB more free space first. Your money data isn’t affected."
-msgstr "Цьому телефону спершу потрібно ще {missingSize} ГБ вільного місця. Ваші фінансові дані не постраждають."
 
 #: src/app/(tabs)/settings/ai.tsx
 msgid "This phone only"
@@ -11111,13 +11095,13 @@ msgstr "Вимкніть «Показувати на головній» на е�
 msgid "Turn off to remove it from family devices."
 msgstr "Вимкніть, щоб прибрати його з пристроїв родини."
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Turn on"
-msgstr "Увімкнути"
-
 #: src/household/component/household-sync-required-notice/household-sync-required-notice.tsx
 msgid "Turn on \"Sync across devices\" to share with family."
 msgstr "Увімкніть «Синхронізація між пристроями», щоб ділитися з родиною."
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Turn on (Wi-Fi only)"
+msgstr "Увімкнути (лише Wi-Fi)"
 
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Turn on iCloud backup in Settings. Your first backup appears here."
@@ -11570,10 +11554,6 @@ msgstr "Чекаємо, поки запрошення відкриють"
 msgid "Waiting for your bank"
 msgstr "Очікує на банк"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Waits for Wi-Fi, then downloads while you use Budgie"
-msgstr "Чекає на Wi-Fi, потім завантажується, поки ви користуєтеся Budgie"
-
 #: src/app/(main)/create-account/index.tsx
 msgid "Wallet cash, savings and pots"
 msgstr "Готівка, заощадження та скарбнички"
@@ -11638,10 +11618,6 @@ msgstr "Що це?"
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "What it does"
 msgstr "Що вона робить"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "What it needs"
-msgstr "Що потрібно"
 
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"

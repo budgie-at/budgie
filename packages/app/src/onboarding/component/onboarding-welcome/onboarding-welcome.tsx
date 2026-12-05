@@ -6,8 +6,8 @@ import { GroupedSurface } from '../../../@generic/component/grouped-surface/grou
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
+import { OnboardingHeroStepScroll } from '../onboarding-hero-step-scroll/onboarding-hero-step-scroll';
 import { OnboardingStepFooter } from '../onboarding-step-footer/onboarding-step-footer';
-import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 import { OnboardingWelcomeActions } from '../onboarding-welcome-actions/onboarding-welcome-actions';
 import { OnboardingWelcomeHero } from '../onboarding-welcome-hero/onboarding-welcome-hero';
 
@@ -28,10 +28,10 @@ export const OnboardingWelcome = () => {
                 <BottomChromeInsetProvider>
                     <ScreenChromeFrame>
                         <View className="flex-1 pt-safe">
-                            <OnboardingStepScroll>
+                            <OnboardingHeroStepScroll>
                                 <OnboardingWelcomeHero />
                                 {isFooterPinned ? null : actions}
-                            </OnboardingStepScroll>
+                            </OnboardingHeroStepScroll>
                         </View>
                         {isFooterPinned ? <OnboardingStepFooter>{actions}</OnboardingStepFooter> : null}
                     </ScreenChromeFrame>

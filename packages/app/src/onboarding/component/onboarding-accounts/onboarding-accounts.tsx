@@ -22,6 +22,7 @@ import { OnboardingCurrencyRow } from '../onboarding-currency-row/onboarding-cur
 import { OnboardingFooterAction } from '../onboarding-footer-action/onboarding-footer-action';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
+import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingAccountsSelector } from './onboarding-accounts.selector';
 
@@ -109,22 +110,24 @@ export const OnboardingAccounts = () => {
                 </>
             }
         >
-            <OnboardingStepIntro title={t`What goes inside?`} description={t`Choose your accounts. Rename them later.`} />
+            <OnboardingStepScroll>
+                <OnboardingStepIntro title={t`What goes inside?`} description={t`Choose your accounts. Rename them later.`} />
 
-            <OnboardingCurrencyRow />
+                <OnboardingCurrencyRow />
 
-            <GroupedListSection>
-                {accountOptions.map(option => (
-                    <OnboardingAccountRow
-                        key={option.type}
-                        testID={OnboardingAccountsSelector.Option(option.type)}
-                        option={option}
-                        isSelected={isTypeSelected(option.type)}
-                        isLocked={existingTypes.has(option.type)}
-                        onToggle={handleToggleType}
-                    />
-                ))}
-            </GroupedListSection>
+                <GroupedListSection>
+                    {accountOptions.map(option => (
+                        <OnboardingAccountRow
+                            key={option.type}
+                            testID={OnboardingAccountsSelector.Option(option.type)}
+                            option={option}
+                            isSelected={isTypeSelected(option.type)}
+                            isLocked={existingTypes.has(option.type)}
+                            onToggle={handleToggleType}
+                        />
+                    ))}
+                </GroupedListSection>
+            </OnboardingStepScroll>
         </OnboardingStepLayout>
     );
 };

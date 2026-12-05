@@ -1140,8 +1140,8 @@ msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {O
 msgstr "{totalCount, plural, one {{onBudgetCount} von # Zeitraum im Budget} other {{onBudgetCount} von # Zeiträumen im Budget}}"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB, {freeSize} GB free on this phone"
-msgstr "{totalSize} GB, {freeSize} GB frei auf diesem Telefon"
+msgid "{totalSize} GB download · {freeSize} GB free"
+msgstr "{totalSize} GB Download · {freeSize} GB frei"
 
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -4644,10 +4644,6 @@ msgstr "Modelle werden auf dieses Telefon geladen."
 msgid "Downloading your data from iCloud…"
 msgstr "Deine Daten werden aus iCloud geladen…"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Downloads now over Wi-Fi while you use Budgie"
-msgstr "Lädt jetzt über WLAN, während du Budgie nutzt"
-
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
 msgid "Due {date}"
 msgstr "Fällig am {date}"
@@ -6495,10 +6491,6 @@ msgstr "Lädt die Bankliste erneut"
 msgid "Lock Budgie with a PIN"
 msgstr "Budgie mit einer PIN sperren"
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "Looks right"
-msgstr "Sieht gut aus"
-
 #: src/budget/constant/budget-save-blocker-label.constant.ts
 msgid "Lower category limits to continue"
 msgstr "Kategorielimits senken, um fortzufahren"
@@ -6748,10 +6740,6 @@ msgstr "Fehlt ein Konto? Verknüpfe es in Enable Banking mit deiner Anwendung un
 msgid "Missing categories"
 msgstr "Fehlende Kategorien"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Mobile data is never used unless you allow it. Turn AI on or off any time in Settings."
-msgstr "Mobile Daten werden nur mit deiner Erlaubnis genutzt. KI kannst du jederzeit in den Einstellungen ein- oder ausschalten."
-
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "Models and downloads"
 msgstr "Modelle und Downloads"
@@ -6794,6 +6782,10 @@ msgstr "Monobank begrenzt, wie oft Schlüssel geprüft werden können. Versuche 
 #: src/sync/component/bank-integration-key-modal-content/bank-integration-key-modal-content.tsx
 msgid "Monobank rejected this key. Check it and try again."
 msgstr "Monobank hat diesen Schlüssel abgelehnt. Prüfe ihn und versuche es erneut."
+
+#: src/sync/component/create-monobank-account/create-monobank-account.tsx
+msgid "Monobank rejected this token. Create a new one at api.monobank.ua and paste it here."
+msgstr "Monobank hat diesen Token abgelehnt. Erstelle auf api.monobank.ua einen neuen und füge ihn hier ein."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank sends about one month of history per minute, for each account you selected."
@@ -6942,6 +6934,10 @@ msgstr "Die Namen sind aktuell. Tippe, um es erneut zu versuchen."
 #: src/sync/component/create-erste-account/create-erste-account.tsx
 msgid "Navigate to Account → Statements"
 msgstr "Zu Konto → Kontoauszüge navigieren"
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Needs {missingSize} GB more free space first"
+msgstr "Benötigt zuerst {missingSize} GB mehr freien Speicher"
 
 #: src/sync/component/bank-integration-status-pill/bank-integration-status-pill.tsx
 msgid "Needs attention"
@@ -7641,10 +7637,6 @@ msgstr "Im Plan"
 #: src/transaction/components/suggestion-loading-indicator/suggestion-loading-indicator.tsx
 msgid "On-device AI"
 msgstr "On-Device-KI"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "On-device model"
-msgstr "Modell auf dem Gerät"
 
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
@@ -10574,10 +10566,6 @@ msgstr "Damit werden {DB_NAME} und alles darin von diesem Telefon gelöscht. Das
 msgid "This device and iCloud hold different Budgie data. Choose which one to continue with. A safety copy of this device's data is kept either way."
 msgstr "Dieses Gerät und iCloud enthalten unterschiedliche Budgie-Daten. Wähle, womit du weitermachst. Eine Sicherheitskopie der Daten dieses Geräts bleibt in jedem Fall erhalten."
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "This doesn't look like a Monobank token yet"
-msgstr "Das sieht noch nicht nach einem Monobank-Token aus"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This file is not an unencrypted RSA private key in PEM format."
 msgstr "Diese Datei ist kein unverschlüsselter privater RSA-Schlüssel im PEM-Format."
@@ -10638,10 +10626,6 @@ msgstr "Dieses Telefon braucht zuerst {missing} GB mehr freien Speicher."
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "This phone needs {missing} GB more free space."
 msgstr "Dieses Telefon braucht {missing} GB mehr freien Speicher."
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "This phone needs {missingSize} GB more free space first. Your money data isn’t affected."
-msgstr "Dieses Telefon braucht zuerst {missingSize} GB mehr freien Speicher. Deine Finanzdaten sind nicht betroffen."
 
 #: src/app/(tabs)/settings/ai.tsx
 msgid "This phone only"
@@ -11111,13 +11095,13 @@ msgstr "Deaktiviere „Auf Startseite anzeigen“ im Bearbeitungsbildschirm eine
 msgid "Turn off to remove it from family devices."
 msgstr "Ausschalten, um es von den Geräten der Familie zu entfernen."
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Turn on"
-msgstr "Einschalten"
-
 #: src/household/component/household-sync-required-notice/household-sync-required-notice.tsx
 msgid "Turn on \"Sync across devices\" to share with family."
 msgstr "Aktiviere „Geräteübergreifend synchronisieren“, um mit der Familie zu teilen."
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Turn on (Wi-Fi only)"
+msgstr "Einschalten (nur WLAN)"
 
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Turn on iCloud backup in Settings. Your first backup appears here."
@@ -11570,10 +11554,6 @@ msgstr "Wartet darauf, dass die Einladung geöffnet wird"
 msgid "Waiting for your bank"
 msgstr "Wartet auf deine Bank"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Waits for Wi-Fi, then downloads while you use Budgie"
-msgstr "Wartet auf WLAN und lädt dann, während du Budgie nutzt"
-
 #: src/app/(main)/create-account/index.tsx
 msgid "Wallet cash, savings and pots"
 msgstr "Bargeld, Ersparnisse und Pots"
@@ -11638,10 +11618,6 @@ msgstr "Was ist das?"
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "What it does"
 msgstr "Was sie macht"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "What it needs"
-msgstr "Was es braucht"
 
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"

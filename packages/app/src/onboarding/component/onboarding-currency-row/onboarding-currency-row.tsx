@@ -38,11 +38,15 @@ export const OnboardingCurrencyRow = () => {
                     testID={OnboardingCurrencyRowSelector.ChangeButton}
                     left={<GroupedListIcon icon={UserIconNameEnum.Coins} />}
                     title={
-                        <Text className="text-primary text-[17px]">
+                        <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
                             <Trans>Main currency</Trans>
                         </Text>
                     }
-                    subtitle={<Text className="text-secondary-foreground text-[13px] leading-[18px]">{regionSubtitle}</Text>}
+                    subtitle={
+                        <Text maxFontSizeMultiplier={2} className="text-secondary-foreground text-[13px] leading-[18px]">
+                            {regionSubtitle}
+                        </Text>
+                    }
                     onPress={handleChangePress}
                 />
             </GroupedListSection>

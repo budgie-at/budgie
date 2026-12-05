@@ -17,7 +17,6 @@ import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
 import { OnboardingStepFooter } from '../onboarding-step-footer/onboarding-step-footer';
 import { OnboardingStepHeader } from '../onboarding-step-header/onboarding-step-header';
-import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingStepLayoutSelector } from './onboarding-step-layout.selector';
 
@@ -55,9 +54,7 @@ export const OnboardingStepLayout = (props: Props) => {
                             <OnboardingStepHeader fileState={fileState} fileLock={fileLock} {...(isBackVisible && { onBack: goBack })} />
                         </ScreenChromeHeader>
 
-                        <RevealGate isLoading={isLoading}>
-                            <OnboardingStepScroll>{children}</OnboardingStepScroll>
-                        </RevealGate>
+                        <RevealGate isLoading={isLoading}>{children}</RevealGate>
 
                         {isDefined(footer) ? <OnboardingStepFooter>{footer}</OnboardingStepFooter> : null}
                     </ScreenChromeFrame>

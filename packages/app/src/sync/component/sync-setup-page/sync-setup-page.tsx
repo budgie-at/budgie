@@ -5,7 +5,9 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { GoBackButton } from '../../../@generic/component/go-back-button/go-back-button';
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
+import { SCREEN_CHROME_CONFIG } from '../../../@generic/constant/screen-chrome-config.constant';
 
+import type { ScreenChromeConfigOverridesInterface } from '@rnw-community/react-native-screen-chrome';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -16,6 +18,22 @@ interface Props {
     readonly testID?: string;
     readonly children: ReactNode;
 }
+
+const SYNC_SETUP_CHROME_CONFIG: ScreenChromeConfigOverridesInterface = {
+    ...SCREEN_CHROME_CONFIG,
+    headerBackdropHeight: 140,
+    maxBlurIntensity: 40,
+    maskStops: {
+        top: {
+            0: { color: '#000000' },
+            0.25: { color: '#000000' },
+            0.5: { color: '#000000' },
+            0.75: { color: '#000000' },
+            0.88: { color: 'rgba(0,0,0,0.5)' },
+            1: { color: 'transparent' }
+        }
+    }
+};
 
 export const SyncSetupPage = ({ title, description, onGoBack, footerButton, testID, children }: Props) => {
     const footer = isDefined(footerButton) ? (
@@ -33,6 +51,7 @@ export const SyncSetupPage = ({ title, description, onGoBack, footerButton, test
                 contentClassName="gap-y-3xl"
                 footer={footer}
                 testID={testID}
+                chromeConfig={SYNC_SETUP_CHROME_CONFIG}
             >
                 {isNotEmptyString(description) ? (
                     <Text className="text-secondary-foreground px-3xl text-[15px] leading-[20px]">{description}</Text>

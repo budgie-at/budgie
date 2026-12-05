@@ -7,6 +7,7 @@ import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon'
 import { ColorPaletteVariant } from '../../../@generic/type/color-palette-variant.type';
 import { cn } from '../../../@generic/utils/cn.util';
 import { COMPACT_HEIGHT } from '../../constant/compact-height.constant';
+import { ONBOARDING_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/onboarding-max-font-size-multiplier.constant';
 
 interface Props {
     readonly title: string;
@@ -41,12 +42,20 @@ export const OnboardingStepIntro = ({ title, description, icon, iconVariant }: P
             {accentIcon}
             {neutralIcon}
 
-            <Text maxFontSizeMultiplier={1.4} className="text-primary text-(length:--text-4xl) font-semibold tracking-tight text-left">
+            <Text
+                maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
+                className="text-primary text-(length:--text-4xl) font-semibold tracking-tight text-left"
+            >
                 {title}
             </Text>
 
             {isNotEmptyString(description) ? (
-                <Text className="text-secondary-foreground text-[15px] leading-[21px] mt-md text-left">{description}</Text>
+                <Text
+                    maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
+                    className="text-secondary-foreground text-[15px] leading-[21px] mt-md text-left"
+                >
+                    {description}
+                </Text>
             ) : null}
         </View>
     );

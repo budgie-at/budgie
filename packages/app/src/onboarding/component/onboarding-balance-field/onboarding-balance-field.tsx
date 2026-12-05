@@ -37,6 +37,7 @@ export const OnboardingBalanceField = ({ account, value, inputRef, onChangeValue
 
     return (
         <View
+            pointerEvents="none"
             className={cn(
                 'min-h-[44px] justify-center rounded-[10px] border-[1.5px] bg-surface px-md dark:bg-surface-fill',
                 widthClassName,

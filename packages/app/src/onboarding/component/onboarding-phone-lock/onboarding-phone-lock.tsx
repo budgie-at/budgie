@@ -10,6 +10,7 @@ import { OnboardingFooterAction } from '../onboarding-footer-action/onboarding-f
 import { OnboardingReceiptSection } from '../onboarding-receipt-section/onboarding-receipt-section';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
+import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingPhoneLockSelector } from './onboarding-phone-lock.selector';
 
@@ -42,16 +43,18 @@ export const OnboardingPhoneLock = () => {
                 </>
             }
         >
-            <OnboardingStepIntro
-                icon={UserIconNameEnum.Smartphone}
-                title={t`Your phone’s lock will be the only lock.`}
-                description={t`Everything still stays on this device and nothing is uploaded. But anyone who can unlock your phone can open Budgie.`}
-            />
+            <OnboardingStepScroll>
+                <OnboardingStepIntro
+                    icon={UserIconNameEnum.Smartphone}
+                    title={t`Your phone’s lock will be the only lock.`}
+                    description={t`Everything still stays on this device and nothing is uploaded. But anyone who can unlock your phone can open Budgie.`}
+                />
 
-            <OnboardingReceiptSection
-                rows={receiptRows}
-                footer={t`You can add a PIN any time in Settings. Budgie then encrypts the file with it.`}
-            />
+                <OnboardingReceiptSection
+                    rows={receiptRows}
+                    footer={t`You can add a PIN any time in Settings. Budgie then encrypts the file with it.`}
+                />
+            </OnboardingStepScroll>
         </OnboardingStepLayout>
     );
 };

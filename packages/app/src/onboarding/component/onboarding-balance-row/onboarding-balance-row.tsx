@@ -18,7 +18,11 @@ export const OnboardingBalanceRow = ({ account, value, onChangeValue }: Props) =
     const inputRef = useRef<TextInput>(null);
     const { fontScale } = useWindowDimensions();
     const isStacked = fontScale > MAX_FONT_SIZE_MULTIPLIER;
-    const title = <Text className="text-primary text-[17px]">{account.title}</Text>;
+    const title = (
+        <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+            {account.title}
+        </Text>
+    );
     const amountField = <OnboardingBalanceField account={account} value={value} inputRef={inputRef} onChangeValue={onChangeValue} />;
     const titleContent = isStacked ? (
         <View className="gap-y-md self-stretch">

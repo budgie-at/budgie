@@ -24,6 +24,7 @@ import { OnboardingImportRow } from '../onboarding-import-row/onboarding-import-
 import { OnboardingKeyboardControls } from '../onboarding-keyboard-controls/onboarding-keyboard-controls';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
+import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingBalancesSelector } from './onboarding-balances.selector';
 
@@ -157,47 +158,49 @@ export const OnboardingBalances = () => {
                 </>
             }
         >
-            <OnboardingStepIntro title={title} description={description} />
+            <OnboardingStepScroll>
+                <OnboardingStepIntro title={title} description={description} />
 
-            {hasManualAccounts ? (
-                <GroupedListSection title={t`Accounts`}>
-                    {manualAccounts.map(account => (
-                        <OnboardingBalanceRow
-                            key={account.id}
-                            account={account}
-                            value={balances[account.id] ?? 0}
-                            onChangeValue={handleBalanceChange}
-                        />
-                    ))}
+                {hasManualAccounts ? (
+                    <GroupedListSection title={t`Accounts`}>
+                        {manualAccounts.map(account => (
+                            <OnboardingBalanceRow
+                                key={account.id}
+                                account={account}
+                                value={balances[account.id] ?? 0}
+                                onChangeValue={handleBalanceChange}
+                            />
+                        ))}
+                    </GroupedListSection>
+                ) : null}
+
+                <GroupedListSection title={importTitle}>
+                    <OnboardingImportRow
+                        testID={OnboardingBalancesSelector.MonobankOption}
+                        icon={UserIconNameEnum.Link}
+                        isImported={isMonobankConnected}
+                        title={monobankTitle}
+                        subtitle={monobankDescription}
+                        onPress={handleMonobankPress}
+                    />
+                    <OnboardingImportRow
+                        testID={OnboardingBalancesSelector.EuBanksOption}
+                        icon={UserIconNameEnum.Landmark}
+                        isImported={isEuBankConnected}
+                        title={euBankTitle}
+                        subtitle={euBankDescription}
+                        onPress={handleEuBanksPress}
+                    />
+                    <OnboardingImportRow
+                        testID={OnboardingBalancesSelector.StatementOption}
+                        icon={UserIconNameEnum.FileText}
+                        isImported={isStatementImported}
+                        title={statementTitle}
+                        subtitle={statementDescription}
+                        onPress={handleStatementPress}
+                    />
                 </GroupedListSection>
-            ) : null}
-
-            <GroupedListSection title={importTitle}>
-                <OnboardingImportRow
-                    testID={OnboardingBalancesSelector.MonobankOption}
-                    icon={UserIconNameEnum.Link}
-                    isImported={isMonobankConnected}
-                    title={monobankTitle}
-                    subtitle={monobankDescription}
-                    onPress={handleMonobankPress}
-                />
-                <OnboardingImportRow
-                    testID={OnboardingBalancesSelector.EuBanksOption}
-                    icon={UserIconNameEnum.Landmark}
-                    isImported={isEuBankConnected}
-                    title={euBankTitle}
-                    subtitle={euBankDescription}
-                    onPress={handleEuBanksPress}
-                />
-                <OnboardingImportRow
-                    testID={OnboardingBalancesSelector.StatementOption}
-                    icon={UserIconNameEnum.FileText}
-                    isImported={isStatementImported}
-                    title={statementTitle}
-                    subtitle={statementDescription}
-                    onPress={handleStatementPress}
-                />
-            </GroupedListSection>
+            </OnboardingStepScroll>
         </OnboardingStepLayout>
     );
 };

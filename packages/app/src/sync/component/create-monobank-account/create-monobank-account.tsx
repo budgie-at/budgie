@@ -1,5 +1,5 @@
 import { ExternalSourceEnum, UserIconNameEnum } from '@budgie/contracts';
-import { MonobankConnectionResultEnum, MonobankSyncService, SyncHistoryDepthEnum } from '@budgie/sync';
+import { MonobankConnectionResultEnum, MonobankSyncService, SyncAccountTypeEnum, SyncHistoryDepthEnum } from '@budgie/sync';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
@@ -10,7 +10,6 @@ import Toast from 'react-native-toast-message';
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { BankLogo } from '../../../@generic/component/bank-logo/bank-logo';
-import { Button } from '../../../@generic/component/button/button';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { OnboardingNote } from '../../../onboarding/component/onboarding-note/onboarding-note';
 import { useIsOnboardingActive } from '../../../onboarding/hook/use-is-onboarding-active.hook';
@@ -32,11 +31,12 @@ export const CreateMonobankAccount = () => {
 
     const isOnboardingActive = useIsOnboardingActive();
 
-    const [{ step, token, historyDepth, fetchError }, dispatch] = useReducer(createMonobankAccountReducer, {
+    const [{ step, token, historyDepth, fetchError, isTokenRejected }, dispatch] = useReducer(createMonobankAccountReducer, {
         step: SetupStepEnum.TOKEN,
         token: '',
         historyDepth: DEFAULT_SYNC_HISTORY_DEPTH,
-        fetchError: null
+        fetchError: null,
+        isTokenRejected: false
     });
     const effectiveHistoryDepth = isOnboardingActive ? SyncHistoryDepthEnum.MONTH_1 : historyDepth;
 
@@ -67,6 +67,17 @@ export const CreateMonobankAccount = () => {
                             : Effect.succeed(result.previews)
                     ),
                     Effect.catchTags({
+                        SyncUnauthorizedError: () =>
+                            Effect.as(
+                                Effect.sync(
+                                    () =>
+                                        void dispatch({
+                                            type: CreateMonobankAccountActionTypeEnum.TOKEN_REJECTED,
+                                            message: t`Monobank rejected this token. Create a new one at api.monobank.ua and paste it here.`
+                                        })
+                                ),
+                                null
+                            ),
                         SyncTokenAlreadyConnectedError: () =>
                             Effect.as(
                                 Effect.sync(
@@ -80,7 +91,10 @@ export const CreateMonobankAccount = () => {
                     })
                 ),
             previews => {
-                accountSelection.setPreviews(previews);
+                accountSelection.setPreviews(
+                    previews,
+                    previews.filter(preview => preview.hasSync || preview.type !== SyncAccountTypeEnum.JAR)
+                );
                 dispatch({ type: CreateMonobankAccountActionTypeEnum.ACCOUNTS_FETCHED });
             },
             handleFetchFailed
@@ -122,11 +136,10 @@ export const CreateMonobankAccount = () => {
         />
     ) : null;
     const accountsFooter = isOnboardingActive ? (
-        <Button
-            variant="cta"
+        <PillButton
+            label={addAccountsLabel}
             onPress={handleSetupSync}
-            disabled={isStartSyncDisabled}
-            content={addAccountsLabel}
+            isDisabled={isStartSyncDisabled}
             testID={CreateMonobankAccountSelector.ContinueButton}
         />
     ) : (
@@ -138,14 +151,15 @@ export const CreateMonobankAccount = () => {
         />
     );
 
-    const connectLabel = isDefined(fetchError) ? t`Try again` : t`Connect`;
+    const connectLabel = isDefined(fetchError) && !isTokenRejected ? t`Try again` : t`Connect`;
+    const isConnectDisabled = isTokenRejected || !isNotEmptyString(token.trim());
 
     let stepContent = <TokenInputStep token={token} error={fetchError} onTokenChange={handleTokenChange} />;
     let footer = (
         <PillButton
             label={connectLabel}
             onPress={handleFetchAccounts}
-            isDisabled={!isNotEmptyString(token.trim())}
+            isDisabled={isConnectDisabled}
             isLoading={isLoading}
             testID={CreateMonobankAccountSelector.FetchAccountsButton}
         />

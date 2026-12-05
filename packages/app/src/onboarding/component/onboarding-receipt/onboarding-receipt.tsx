@@ -7,6 +7,7 @@ import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hoo
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
 import { useOnboardingReceiptRows } from '../../hook/use-onboarding-receipt-rows.hook';
 import { OnboardingFooterAction } from '../onboarding-footer-action/onboarding-footer-action';
+import { OnboardingHeroStepScroll } from '../onboarding-hero-step-scroll/onboarding-hero-step-scroll';
 import { OnboardingReceiptSection } from '../onboarding-receipt-section/onboarding-receipt-section';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
@@ -41,13 +42,15 @@ export const OnboardingReceipt = () => {
                 </>
             }
         >
-            <OnboardingStepIntro
-                icon={UserIconNameEnum.ShieldCheck}
-                title={t`Your file. Your PIN.`}
-                description={t`This is where your data lives and who can read it. You can find it again in Settings › Your data.`}
-            />
+            <OnboardingHeroStepScroll>
+                <OnboardingStepIntro
+                    icon={UserIconNameEnum.ShieldCheck}
+                    title={t`Your file. Your PIN.`}
+                    description={t`This is where your data lives and who can read it. You can find it again in Settings › Your data.`}
+                />
 
-            <OnboardingReceiptSection rows={receiptRows} footer={t`Try switching on Airplane Mode. Budgie works exactly the same.`} />
+                <OnboardingReceiptSection rows={receiptRows} footer={t`Try switching on Airplane Mode. Budgie works exactly the same.`} />
+            </OnboardingHeroStepScroll>
         </OnboardingStepLayout>
     );
 };
