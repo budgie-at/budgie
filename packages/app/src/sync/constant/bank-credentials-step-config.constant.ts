@@ -10,7 +10,8 @@ export const BANK_CREDENTIALS_STEP_CONFIG: Partial<Record<ExternalSourceEnum, Ba
         modalTitle: msg`Create and copy the personal token`,
         warningTitle: msg`Kept inside Budgie’s file on this phone. Sent only to Monobank, never to us.`,
         stepsTitle: msg`How to get a token`,
-        openStep: msg`Open the token page and confirm in the Monobank app`,
+        openStep: msg`Get token from Monobank`,
+        openStepDetail: msg`api.monobank.ua · confirm in the Monobank app`,
         steps: [msg`Copy the token and paste it below`]
     },
     [ExternalSourceEnum.BINANCE]: {
@@ -18,7 +19,8 @@ export const BANK_CREDENTIALS_STEP_CONFIG: Partial<Record<ExternalSourceEnum, Ba
         modalTitle: msg`Create a read-only API key and secret`,
         warningTitle: msg`Not synced: Auto-Invest, Binance Pay, Binance Card, gift cards, sub-account transfers, margin and futures.`,
         stepsTitle: msg`How to configure`,
-        openStep: msg`Open Binance and sign in`,
+        openStep: msg`Get API key from Binance`,
+        openStepDetail: msg`binance.com · sign in to your account`,
         steps: [
             msg`Create a new System-generated API key`,
             msg`Keep only “Enable Reading” on — never allow trading or withdrawals`,

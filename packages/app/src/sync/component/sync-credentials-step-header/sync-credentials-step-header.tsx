@@ -25,7 +25,12 @@ export const SyncCredentialsStepHeader = ({ provider }: Props) => {
 
     return (
         <GroupedListSection title={t(config.stepsTitle)} {...(isDefined(warningTitle) && { footer: t(warningTitle) })}>
-            <SyncTokenPageStep url={config.url} label={t(config.openStep)} modalTitle={t(config.modalTitle)} />
+            <SyncTokenPageStep
+                url={config.url}
+                label={t(config.openStep)}
+                detail={t(config.openStepDetail)}
+                modalTitle={t(config.modalTitle)}
+            />
             {steps.map(step => (
                 <SyncGuideStep key={step.key} number={step.number}>
                     {step.label}

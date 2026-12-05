@@ -1970,6 +1970,10 @@ msgstr "Секрет API"
 msgid "API token"
 msgstr "Токен API"
 
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "api.monobank.ua · confirm in the Monobank app"
+msgstr "api.monobank.ua · підтвердьте в застосунку Monobank"
+
 #: src/settings/components/app-lock-row/app-lock-row.tsx
 msgid "App lock"
 msgstr "Блокування застосунку"
@@ -2423,6 +2427,10 @@ msgstr "Binance недоступний у вашому регіоні, тому 
 #: src/sync/component/account-sync-warning-row/account-sync-warning-row.tsx
 msgid "Binance P2P orders are unavailable: the API key is missing P2P read permission."
 msgstr "Ордери Binance P2P недоступні: API-ключу бракує дозволу на читання P2P."
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "binance.com · sign in to your account"
+msgstr "binance.com · увійдіть у свій акаунт"
 
 #: src/auth/components/biometric-configuration/biometric-configuration.tsx
 msgid "Biometric data never leaves this phone"
@@ -4956,10 +4964,6 @@ msgstr "Введіть свій API-ключ Binance"
 msgid "Enter your Binance API secret"
 msgstr "Введіть свій API-секрет Binance"
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "Enter your Monobank API token"
-msgstr "Введіть ваш API-токен Monobank"
-
 #: src/auth/components/pin-unlock/pin-unlock.tsx
 msgid "Enter your PIN"
 msgstr "Введіть свій PIN‑код"
@@ -5361,6 +5365,10 @@ msgstr "Фільтри · {activeCount}"
 msgid "Find a stock or ETF"
 msgstr "Знайдіть акцію або ETF"
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Find this file any time in Settings › Your data."
+msgstr "Цей файл завжди можна знайти в Налаштування › Ваші дані."
+
 #: src/import/components/import-preset-options/import-preset-options.tsx
 #: src/import/components/import-preset-picker/import-preset-picker.tsx
 msgid "FinEye"
@@ -5592,6 +5600,10 @@ msgstr "Німеччина"
 msgid "Get a new key"
 msgstr "Отримати новий ключ"
 
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Get API key from Binance"
+msgstr "Отримати ключ API в Binance"
+
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Get category, tag, and note suggestions from your history."
 msgstr "Отримуйте пропозиції категорій, тегів і нотаток на основі своєї історії."
@@ -5599,6 +5611,10 @@ msgstr "Отримуйте пропозиції категорій, тегів �
 #: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
 msgid "Get started"
 msgstr "Почати"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Get token from Monobank"
+msgstr "Отримати токен у Monobank"
 
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
@@ -7672,10 +7688,6 @@ msgstr "Відкрийте <0>API applications</0>, потім <1>Add a new appl
 msgid "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 msgstr "Відкрийте <0>Enable Banking</0> і увійдіть за посиланням, надісланим на вашу пошту."
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Binance and sign in"
-msgstr "Відкрийте Binance і увійдіть"
-
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Open Budgie once after updating, then return to Shortcuts and search for Budgie again."
 msgstr "Після оновлення один раз відкрийте Budgie, потім поверніться до Shortcuts і знову знайдіть Budgie."
@@ -7744,10 +7756,6 @@ msgstr "Відкрийте застосунок Inzhur"
 msgid "Open the Settings app and sign in to your Apple Account. Backups from your iPhone and iPad appear here."
 msgstr "Відкрийте «Налаштування» та ввійдіть в обліковий запис Apple. Копії з вашого iPhone та iPad з’являться тут."
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open the token page and confirm in the Monobank app"
-msgstr "Відкрийте сторінку токена й підтвердьте в застосунку Monobank"
-
 #: src/@generic/component/database-restore-actions/database-restore-actions.tsx
 msgid "Opens a new, empty file. Your previous file is set aside on this phone."
 msgstr "Відкриває новий порожній файл. Попередній файл буде відкладено на цьому телефоні."
@@ -7794,8 +7802,8 @@ msgid "Optional — without it the amount stays manual"
 msgstr "Необов’язково — без нього сума залишається ручною"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Optional. Add or change them any time."
-msgstr "Необов’язково. Додайте чи змініть будь-коли."
+msgid "Optional. Change them any time."
+msgstr "Необов’язково. Змініть будь-коли."
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 msgid "Optional. Leave empty to track the event as a single limit."
@@ -8116,6 +8124,10 @@ msgstr "Вставте свій API-ключ Binance:"
 #: src/sync/component/binance-sync-token-summary/binance-sync-token-summary.tsx
 msgid "Paste your Binance API secret:"
 msgstr "Вставте свій API-секрет Binance:"
+
+#: src/sync/component/token-input-step/token-input-step.tsx
+msgid "Paste your token"
+msgstr "Вставте ваш токен"
 
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
 msgid "Pause"
@@ -9908,6 +9920,10 @@ msgstr "Стартовий бюджет"
 msgid "Starting balance"
 msgstr "Початковий баланс"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Starting balances"
+msgstr "Початкові залишки"
+
 #: src/ai/constant/ai-umbrella-status-atom.constant.ts
 msgid "Starting up AI…"
 msgstr "Запуск ШІ…"
@@ -11552,17 +11568,9 @@ msgstr "Що буде всередині?"
 msgid "What is it?"
 msgstr "Що це?"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "What it does"
-msgstr "Що вона робить"
-
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
 msgstr "Що на це впливає"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "What’s in them today?"
-msgstr "Що на них сьогодні?"
 
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "What's new"
@@ -11677,10 +11685,6 @@ msgstr "Ви"
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
 msgstr "PIN‑код можна додати будь-коли в Налаштуваннях. Тоді Budgie зашифрує ним файл."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "You can find it again in Settings › Your data."
-msgstr "Знайти це знову можна в Налаштування › Ваші дані."
 
 #: src/account/component/create-account-options-section/create-account-options-section.tsx
 msgid "You can rename it and change options later."

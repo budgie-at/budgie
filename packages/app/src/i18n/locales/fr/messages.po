@@ -1970,6 +1970,10 @@ msgstr "Secret API"
 msgid "API token"
 msgstr "Jeton API"
 
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "api.monobank.ua · confirm in the Monobank app"
+msgstr "api.monobank.ua · confirme dans l’app Monobank"
+
 #: src/settings/components/app-lock-row/app-lock-row.tsx
 msgid "App lock"
 msgstr "Verrouillage de l’app"
@@ -2423,6 +2427,10 @@ msgstr "Binance n'est pas disponible dans votre région ; ce compte ne peut donc
 #: src/sync/component/account-sync-warning-row/account-sync-warning-row.tsx
 msgid "Binance P2P orders are unavailable: the API key is missing P2P read permission."
 msgstr "Les ordres P2P Binance sont indisponibles : la clé API n'a pas la permission de lecture P2P."
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "binance.com · sign in to your account"
+msgstr "binance.com · connecte-toi à ton compte"
 
 #: src/auth/components/biometric-configuration/biometric-configuration.tsx
 msgid "Biometric data never leaves this phone"
@@ -4956,10 +4964,6 @@ msgstr "Saisissez votre clé API Binance"
 msgid "Enter your Binance API secret"
 msgstr "Saisissez votre secret API Binance"
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "Enter your Monobank API token"
-msgstr "Entrez votre jeton API Monobank"
-
 #: src/auth/components/pin-unlock/pin-unlock.tsx
 msgid "Enter your PIN"
 msgstr "Entrez votre code PIN"
@@ -5361,6 +5365,10 @@ msgstr "Filtres · {activeCount}"
 msgid "Find a stock or ETF"
 msgstr "Trouvez une action ou un ETF"
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Find this file any time in Settings › Your data."
+msgstr "Retrouve ce fichier à tout moment dans Paramètres › Vos données."
+
 #: src/import/components/import-preset-options/import-preset-options.tsx
 #: src/import/components/import-preset-picker/import-preset-picker.tsx
 msgid "FinEye"
@@ -5592,6 +5600,10 @@ msgstr "Allemagne"
 msgid "Get a new key"
 msgstr "Obtenir une nouvelle clé"
 
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Get API key from Binance"
+msgstr "Obtenir une clé API sur Binance"
+
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Get category, tag, and note suggestions from your history."
 msgstr "Recevez des suggestions de catégories, d’étiquettes et de notes à partir de votre historique."
@@ -5599,6 +5611,10 @@ msgstr "Recevez des suggestions de catégories, d’étiquettes et de notes à p
 #: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
 msgid "Get started"
 msgstr "Commencer"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Get token from Monobank"
+msgstr "Obtenir un jeton sur Monobank"
 
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
@@ -7672,10 +7688,6 @@ msgstr "Ouvrez <0>API applications</0>, puis <1>Add a new application</1>."
 msgid "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 msgstr "Ouvrez <0>Enable Banking</0> et connectez-vous avec le lien envoyé par e-mail."
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Binance and sign in"
-msgstr "Ouvre Binance et connecte-toi"
-
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Open Budgie once after updating, then return to Shortcuts and search for Budgie again."
 msgstr "Ouvrez Budgie une fois après la mise à jour, puis revenez dans Shortcuts et recherchez à nouveau Budgie."
@@ -7744,10 +7756,6 @@ msgstr "Ouvrez l'app Inzhur"
 msgid "Open the Settings app and sign in to your Apple Account. Backups from your iPhone and iPad appear here."
 msgstr "Ouvrez l’app Réglages et connectez-vous à votre compte Apple. Les sauvegardes de votre iPhone et iPad apparaîtront ici."
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open the token page and confirm in the Monobank app"
-msgstr "Ouvre la page du jeton et confirme dans l’app Monobank"
-
 #: src/@generic/component/database-restore-actions/database-restore-actions.tsx
 msgid "Opens a new, empty file. Your previous file is set aside on this phone."
 msgstr "Ouvre un nouveau fichier vide. Ton fichier précédent est mis de côté sur ce téléphone."
@@ -7794,8 +7802,8 @@ msgid "Optional — without it the amount stays manual"
 msgstr "Facultatif — sans lui, le montant reste manuel"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Optional. Add or change them any time."
-msgstr "Facultatif. Ajoute-les ou modifie-les à tout moment."
+msgid "Optional. Change them any time."
+msgstr "Facultatif. Modifiable à tout moment."
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 msgid "Optional. Leave empty to track the event as a single limit."
@@ -8116,6 +8124,10 @@ msgstr "Collez votre clé API Binance :"
 #: src/sync/component/binance-sync-token-summary/binance-sync-token-summary.tsx
 msgid "Paste your Binance API secret:"
 msgstr "Collez votre secret API Binance :"
+
+#: src/sync/component/token-input-step/token-input-step.tsx
+msgid "Paste your token"
+msgstr "Colle ton jeton"
 
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
 msgid "Pause"
@@ -9908,6 +9920,10 @@ msgstr "Budget de départ"
 msgid "Starting balance"
 msgstr "Solde initial"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Starting balances"
+msgstr "Soldes de départ"
+
 #: src/ai/constant/ai-umbrella-status-atom.constant.ts
 msgid "Starting up AI…"
 msgstr "Démarrage de l'IA…"
@@ -11552,17 +11568,9 @@ msgstr "Qu'est-ce qu'il contient ?"
 msgid "What is it?"
 msgstr "Qu’est-ce que c’est ?"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "What it does"
-msgstr "Ce qu’elle fait"
-
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
 msgstr "Ce qui le pousse"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "What’s in them today?"
-msgstr "Qu’y a-t-il dedans aujourd’hui ?"
 
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "What's new"
@@ -11677,10 +11685,6 @@ msgstr "Vous"
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
 msgstr "Tu peux ajouter un code PIN à tout moment dans les Paramètres. Budgie chiffrera alors le fichier avec."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "You can find it again in Settings › Your data."
-msgstr "Vous retrouverez ces infos dans Paramètres › Vos données."
 
 #: src/account/component/create-account-options-section/create-account-options-section.tsx
 msgid "You can rename it and change options later."

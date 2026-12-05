@@ -9,10 +9,11 @@ import { SyncGuideStep } from '../sync-guide-step/sync-guide-step';
 interface Props {
     readonly url: string;
     readonly label: string;
+    readonly detail: string;
     readonly modalTitle: string;
 }
 
-export const SyncTokenPageStep = ({ url, label, modalTitle }: Props) => {
+export const SyncTokenPageStep = ({ url, label, detail, modalTitle }: Props) => {
     const { t } = useLingui();
     const [isWebViewVisible, setIsWebViewVisible] = useState(false);
 
@@ -22,7 +23,7 @@ export const SyncTokenPageStep = ({ url, label, modalTitle }: Props) => {
 
     return (
         <>
-            <SyncGuideStep number={1} onPress={handleOpenWebView}>
+            <SyncGuideStep number={1} detail={detail} onPress={handleOpenWebView}>
                 {label}
             </SyncGuideStep>
 

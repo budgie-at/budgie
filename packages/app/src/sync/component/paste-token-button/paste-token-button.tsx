@@ -7,6 +7,7 @@ import Toast from 'react-native-toast-message';
 import { isNotEmptyString } from '@rnw-community/shared';
 
 import { Button } from '../../../@generic/component/button/button';
+import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-chrome-font-size-multiplier.constant';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { cn } from '../../../@generic/utils/cn.util';
 import { isLikelyMonoToken } from '../../type-guard/is-likely-mono-token.type-guard';
@@ -52,6 +53,7 @@ export const PasteTokenButton = ({ onPaste, testID, className }: Props) => {
             content={t`Paste`}
             size="sm"
             variant="secondary"
+            maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}
             onPress={handlePress}
             testID={testID}
         />

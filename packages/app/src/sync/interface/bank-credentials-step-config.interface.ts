@@ -6,5 +6,6 @@ export interface BankCredentialsStepConfigInterface {
     readonly warningTitle?: MessageDescriptor;
     readonly stepsTitle: MessageDescriptor;
     readonly openStep: MessageDescriptor;
+    readonly openStepDetail: MessageDescriptor;
     readonly steps: readonly MessageDescriptor[];
 }

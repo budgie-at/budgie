@@ -75,7 +75,7 @@ export const OnboardingAi = () => {
                     description={t`Runs on this phone. Nothing it reads is sent anywhere.`}
                 />
 
-                <GroupedListSection title={t`What it does`}>
+                <GroupedListSection>
                     <GroupedListRow
                         left={<GroupedListIcon icon={UserIconNameEnum.Tags} />}
                         title={t`Sorts transactions into categories and suggests tags`}

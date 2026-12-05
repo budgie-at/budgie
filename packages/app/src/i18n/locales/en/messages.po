@@ -1971,6 +1971,10 @@ msgstr "API secret"
 msgid "API token"
 msgstr "API token"
 
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "api.monobank.ua · confirm in the Monobank app"
+msgstr "api.monobank.ua · confirm in the Monobank app"
+
 #: src/settings/components/app-lock-row/app-lock-row.tsx
 msgid "App lock"
 msgstr "App lock"
@@ -2424,6 +2428,10 @@ msgstr "Binance is not available in your region, so this account cannot sync."
 #: src/sync/component/account-sync-warning-row/account-sync-warning-row.tsx
 msgid "Binance P2P orders are unavailable: the API key is missing P2P read permission."
 msgstr "Binance P2P orders are unavailable: the API key is missing P2P read permission."
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "binance.com · sign in to your account"
+msgstr "binance.com · sign in to your account"
 
 #: src/auth/components/biometric-configuration/biometric-configuration.tsx
 msgid "Biometric data never leaves this phone"
@@ -4957,10 +4965,6 @@ msgstr "Enter your Binance API key"
 msgid "Enter your Binance API secret"
 msgstr "Enter your Binance API secret"
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "Enter your Monobank API token"
-msgstr "Enter your Monobank API token"
-
 #: src/auth/components/pin-unlock/pin-unlock.tsx
 msgid "Enter your PIN"
 msgstr "Enter your PIN"
@@ -5362,6 +5366,10 @@ msgstr "Filters · {activeCount}"
 msgid "Find a stock or ETF"
 msgstr "Find a stock or ETF"
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Find this file any time in Settings › Your data."
+msgstr "Find this file any time in Settings › Your data."
+
 #: src/import/components/import-preset-options/import-preset-options.tsx
 #: src/import/components/import-preset-picker/import-preset-picker.tsx
 msgid "FinEye"
@@ -5593,6 +5601,10 @@ msgstr "Germany"
 msgid "Get a new key"
 msgstr "Get a new key"
 
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Get API key from Binance"
+msgstr "Get API key from Binance"
+
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Get category, tag, and note suggestions from your history."
 msgstr "Get category, tag, and note suggestions from your history."
@@ -5600,6 +5612,10 @@ msgstr "Get category, tag, and note suggestions from your history."
 #: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
 msgid "Get started"
 msgstr "Get started"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Get token from Monobank"
+msgstr "Get token from Monobank"
 
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
@@ -7673,10 +7689,6 @@ msgstr "Open <0>API applications</0>, then <1>Add a new application</1>."
 msgid "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 msgstr "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Binance and sign in"
-msgstr "Open Binance and sign in"
-
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Open Budgie once after updating, then return to Shortcuts and search for Budgie again."
 msgstr "Open Budgie once after updating, then return to Shortcuts and search for Budgie again."
@@ -7745,10 +7757,6 @@ msgstr "Open the Inzhur app"
 msgid "Open the Settings app and sign in to your Apple Account. Backups from your iPhone and iPad appear here."
 msgstr "Open the Settings app and sign in to your Apple Account. Backups from your iPhone and iPad appear here."
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open the token page and confirm in the Monobank app"
-msgstr "Open the token page and confirm in the Monobank app"
-
 #: src/@generic/component/database-restore-actions/database-restore-actions.tsx
 msgid "Opens a new, empty file. Your previous file is set aside on this phone."
 msgstr "Opens a new, empty file. Your previous file is set aside on this phone."
@@ -7795,8 +7803,8 @@ msgid "Optional — without it the amount stays manual"
 msgstr "Optional — without it the amount stays manual"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Optional. Add or change them any time."
-msgstr "Optional. Add or change them any time."
+msgid "Optional. Change them any time."
+msgstr "Optional. Change them any time."
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 msgid "Optional. Leave empty to track the event as a single limit."
@@ -8117,6 +8125,10 @@ msgstr "Paste your Binance API key:"
 #: src/sync/component/binance-sync-token-summary/binance-sync-token-summary.tsx
 msgid "Paste your Binance API secret:"
 msgstr "Paste your Binance API secret:"
+
+#: src/sync/component/token-input-step/token-input-step.tsx
+msgid "Paste your token"
+msgstr "Paste your token"
 
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
 msgid "Pause"
@@ -9909,6 +9921,10 @@ msgstr "Starter budget"
 msgid "Starting balance"
 msgstr "Starting balance"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Starting balances"
+msgstr "Starting balances"
+
 #: src/ai/constant/ai-umbrella-status-atom.constant.ts
 msgid "Starting up AI…"
 msgstr "Starting up AI…"
@@ -11553,17 +11569,9 @@ msgstr "What goes inside?"
 msgid "What is it?"
 msgstr "What is it?"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "What it does"
-msgstr "What it does"
-
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
 msgstr "What's driving it"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "What’s in them today?"
-msgstr "What’s in them today?"
 
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "What's new"
@@ -11678,10 +11686,6 @@ msgstr "You"
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
 msgstr "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "You can find it again in Settings › Your data."
-msgstr "You can find it again in Settings › Your data."
 
 #: src/account/component/create-account-options-section/create-account-options-section.tsx
 msgid "You can rename it and change options later."

@@ -137,8 +137,8 @@ export const OnboardingBalances = () => {
     };
     const keyboardLabel = isDefined(nextAccount) ? t`Next` : continueLabel;
     const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleContinuePress;
-    const title = hasAccounts ? t`What’s in them today?` : t`No accounts yet`;
-    const description = hasAccounts ? t`Optional. Add or change them any time.` : t`Import accounts now, or add them later in Budgie.`;
+    const title = hasAccounts ? t`Starting balances` : t`No accounts yet`;
+    const description = hasAccounts ? t`Optional. Change them any time.` : t`Import accounts now, or add them later in Budgie.`;
     const importTitle = hasListedAccounts ? t`Or import from` : t`Import`;
 
     const footer = isKeyboardVisible ? (

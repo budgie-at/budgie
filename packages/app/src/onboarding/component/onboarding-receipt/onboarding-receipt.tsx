@@ -1,5 +1,4 @@
 import { useLingui } from '@lingui/react/macro';
-import { View } from 'react-native';
 
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
@@ -22,17 +21,13 @@ export const OnboardingReceipt = () => {
     const handleChooseAccountsPress = () => void goToStep(OnboardingStepEnum.ACCOUNTS);
 
     return (
-        <OnboardingStepLayout step={OnboardingStepEnum.SEALED} fileState={state} fileDetail={detail} fileLock={lock}>
-            <OnboardingStepScroll>
-                <OnboardingStepIntro
-                    badge={<OnboardingSealedBadge />}
-                    title={t`Your file. Your PIN.`}
-                    description={t`You can find it again in Settings › Your data.`}
-                />
-
-                <OnboardingReceiptSection />
-
-                <View className="gap-y-md">
+        <OnboardingStepLayout
+            step={OnboardingStepEnum.SEALED}
+            fileState={state}
+            fileDetail={detail}
+            fileLock={lock}
+            footer={
+                <>
                     <PillButton
                         testID={OnboardingReceiptSelector.ChooseContentsButton}
                         label={t`Choose accounts`}
@@ -43,7 +38,17 @@ export const OnboardingReceipt = () => {
                         label={t`Go straight to Budgie`}
                         onPress={completeOnboarding}
                     />
-                </View>
+                </>
+            }
+        >
+            <OnboardingStepScroll>
+                <OnboardingStepIntro
+                    badge={<OnboardingSealedBadge />}
+                    title={t`Your file. Your PIN.`}
+                    description={t`Find this file any time in Settings › Your data.`}
+                />
+
+                <OnboardingReceiptSection />
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

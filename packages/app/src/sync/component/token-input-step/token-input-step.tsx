@@ -37,7 +37,7 @@ export const TokenInputStep = ({ token, error, isRejected, onTokenChange }: Prop
                             title={t`API token`}
                             value={token}
                             onChangeText={onTokenChange}
-                            placeholder={t`Enter your Monobank API token`}
+                            placeholder={t`Paste your token`}
                             secureTextEntry
                             right={<PasteTokenButton onPaste={onTokenChange} />}
                             testID={TokenInputStepSelector.Input}

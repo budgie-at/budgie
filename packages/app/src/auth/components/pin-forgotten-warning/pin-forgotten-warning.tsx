@@ -14,14 +14,17 @@ const STEP_ENTERING = FadeIn.duration(PIN_STEP_FADE_DURATION_MS).easing(EASE_OUT
 
 export const PinForgottenWarning = () => {
     const isLargeText = useIsLargeTextSize();
-    const layoutClassName = isLargeText ? 'flex-col gap-y-xs px-md' : 'flex-row gap-x-sm px-5xl';
+    const paddingClassName = isLargeText ? 'px-md' : 'px-5xl';
 
     return (
-        <Animated.View entering={STEP_ENTERING} className={cn('self-stretch items-center justify-center pb-md', layoutClassName)}>
-            <Icon icon={UserIconNameEnum.TriangleAlert} size={16} className="text-warning-strong" />
+        <Animated.View
+            entering={STEP_ENTERING}
+            className={cn('self-stretch flex-row items-start justify-center gap-x-sm pb-md', paddingClassName)}
+        >
+            <Icon icon={UserIconNameEnum.TriangleAlert} size={16} className="mt-[3px] text-warning-strong" />
             <Text
                 maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}
-                className="min-w-0 max-w-full shrink text-[15px] leading-[22px] font-medium text-primary text-center"
+                className="min-w-0 shrink text-[15px] leading-[22px] font-medium text-primary"
             >
                 <Trans>A forgotten PIN can&apos;t be reset.</Trans>
             </Text>
