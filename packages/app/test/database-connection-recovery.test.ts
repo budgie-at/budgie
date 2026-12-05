@@ -13,6 +13,7 @@ import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/databa
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { DatabaseSwapService } from '../src/@generic/drizzle/service/database-swap.service';
 import { openSqliteClient } from '../src/@generic/drizzle/utils/open-sqlite-client.util';
+import { setAsideUnopenableDatabase } from '../src/@generic/drizzle/utils/set-aside-unopenable-database.util';
 import { DatabaseImportService } from '../src/import/service/database-import.service';
 
 import { resetStorage, storage } from './fixture/expo-file-system-fake';
@@ -175,6 +176,53 @@ describe('connection startup recovery', () => {
             expect(openSqliteClient).toHaveBeenCalled();
             expect(storage.files.get('documents/SQLite/budgie.db')).toBe('intact');
             expect(storage.files.has('documents/SQLite/pre-restore.pending')).toBe(true);
+        })
+    );
+
+    it.effect('clears a PIN left in the keychain by an earlier install when no database directory exists', () =>
+        Effect.gen(function* () {
+            secrets.set('user_pin', 'stale-pin');
+
+            yield* startup;
+
+            expect(openSqliteClient).toHaveBeenCalledWith('budgie.db', null);
+            expect(secrets.has('user_pin')).toBe(false);
+        })
+    );
+
+    it.effect('keeps the stored PIN when the database directory exists', () =>
+        Effect.gen(function* () {
+            storage.files.set('documents/SQLite/budgie.db', 'encrypted@pin');
+            secrets.set('user_pin', 'pin');
+
+            yield* startup;
+
+            expect(secrets.get('user_pin')).toBe('pin');
+        })
+    );
+
+    it.effect('sets every database file aside and starts on an empty database without the stored PIN', () =>
+        Effect.gen(function* () {
+            storage.files.set('documents/SQLite/budgie.db', 'unopenable@pin');
+            storage.files.set('documents/SQLite/budgie.db-wal', 'wal');
+            storage.files.set('documents/SQLite/budgie.db.bak', 'backup@pin');
+            storage.files.set('documents/SQLite/budgie.db.replaced-1700000000000', 'replaced@pin');
+            secrets.set('user_pin', 'pin');
+
+            yield* setAsideUnopenableDatabase;
+            yield* startup;
+
+            const setAside = [...storage.files].filter(([uri]) => uri.startsWith('documents/SQLite/budgie.db.unopenable-'));
+
+            expect(setAside.map(([uri, contents]) => [uri.split('/').at(-1), contents])).toEqual([
+                [expect.stringMatching(/^budgie\.db\.unopenable-\d+$/u), ''],
+                ['budgie.db', 'unopenable@pin'],
+                ['budgie.db-wal', 'wal'],
+                ['budgie.db.bak', 'backup@pin'],
+                ['budgie.db.replaced-1700000000000', 'replaced@pin']
+            ]);
+            expect(openSqliteClient).toHaveBeenCalledWith('budgie.db', null);
+            expect(secrets.has('user_pin')).toBe(false);
         })
     );
 

@@ -14,6 +14,7 @@ import { PatternCacheService } from '../../transaction/service/pattern-cache/pat
 import { DATABASE_DIRECTORY } from '../drizzle/constant/database-directory.constant';
 import { DB_NAME } from '../drizzle/constant/db-name.constant';
 import { REPLACED_DATABASE_PREFIX } from '../drizzle/constant/replaced-database-prefix.constant';
+import { UNOPENABLE_DATABASE_PREFIX } from '../drizzle/constant/unopenable-database-prefix.constant';
 import { DatabaseLifecycleOperationEnum } from '../drizzle/enum/database-lifecycle-operation.enum';
 import { DatabaseLifecycleService } from '../drizzle/service/database-lifecycle.service';
 import { reloadApp } from '../utils/reload-app.util';
@@ -56,7 +57,7 @@ export class AppResetService extends Context.Service<AppResetService>()('@budgie
 
             if (DATABASE_DIRECTORY.exists) {
                 DATABASE_DIRECTORY.list()
-                    .filter(entry => entry.name.startsWith(REPLACED_DATABASE_PREFIX))
+                    .filter(entry => [REPLACED_DATABASE_PREFIX, UNOPENABLE_DATABASE_PREFIX].some(prefix => entry.name.startsWith(prefix)))
                     .forEach(entry => {
                         entry.delete();
                     });

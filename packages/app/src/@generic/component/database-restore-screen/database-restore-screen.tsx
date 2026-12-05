@@ -1,4 +1,5 @@
 import { UserIconNameEnum, makeLoggerLayer } from '@budgie/contracts';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import * as Reactivity from 'effect/reactivity/Reactivity';
@@ -8,7 +9,9 @@ import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { databaseRestoreLanguageAtom } from '../../constant/database-restore-i18n.constant';
 import { restoreDatabaseFromPickedBackup } from '../../drizzle/utils/restore-database-from-picked-backup.util';
+import { setAsideUnopenableDatabase } from '../../drizzle/utils/set-aside-unopenable-database.util';
 import { isLoggingEnabled } from '../../utils/is-logging-enabled.util';
 import { reloadApp } from '../../utils/reload-app.util';
 import { Button } from '../button/button';
@@ -22,6 +25,8 @@ export const DatabaseRestoreScreen = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [backupError, setBackupError] = useState<string | null>(null);
     const safeEdges: Edge[] = ['top', 'bottom'];
+
+    useAtomValue(databaseRestoreLanguageAtom);
 
     useEffect(() => {
         void SplashScreen.hideAsync();
@@ -59,6 +64,23 @@ export const DatabaseRestoreScreen = () => {
         void Effect.runPromise(reloadApp);
     };
 
+    const handleStartFresh = () => {
+        if (isLoading) {
+            return Promise.resolve();
+        }
+
+        setIsLoading(true);
+        setBackupError(null);
+
+        return Effect.runPromise(
+            setAsideUnopenableDatabase.pipe(
+                Effect.andThen(reloadApp),
+                Effect.catchCause(() => Effect.sync(() => void setBackupError(t`Budgie could not set your data aside. Please try again.`))),
+                Effect.ensuring(Effect.sync(() => void setIsLoading(false)))
+            )
+        );
+    };
+
     return (
         <Page safeEdges={safeEdges} className="bg-primary-reverse" contentClassName="justify-center">
             <View className="gap-y-5xl">
@@ -70,7 +92,8 @@ export const DatabaseRestoreScreen = () => {
                         </Text>
                         <Text className="text-center text-sm leading-6 text-secondary-foreground">
                             <Trans>
-                                Your data stays on this device untouched. Try again, or restore a backup made with your current PIN.
+                                Your data stays on this device untouched. Try again, restore a backup made with your current PIN, or start
+                                fresh: the current data is set aside on this device, never deleted.
                             </Trans>
                         </Text>
                         {isDefined(backupError) ? (
@@ -88,6 +111,7 @@ export const DatabaseRestoreScreen = () => {
                         onPress={handleRestore}
                     />
                     <Button variant="ghost" leftIcon={UserIconNameEnum.RefreshCw} content={t`Try Again`} onPress={handleRetry} />
+                    <Button variant="ghost" leftIcon={UserIconNameEnum.Plus} content={t`Start Fresh`} onPress={handleStartFresh} />
                 </View>
             </View>
         </Page>
