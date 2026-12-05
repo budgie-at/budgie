@@ -1,6 +1,6 @@
 import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
+import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
@@ -9,28 +9,29 @@ import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/g
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
+import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { useOpenModal } from '../../../@generic/hook/use-open-modal/use-open-modal.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
-import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
+import { defaultInstrumentResultAtom } from '../../../settings/constants/settings-atoms.constant';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 
 import { OnboardingCurrencyRowSelector } from './onboarding-currency-row.selector';
 
 export const OnboardingCurrencyRow = () => {
     const { t } = useLingui();
-    const defaultInstrument = useAtomValue(defaultInstrumentAtom);
+    const defaultInstrument = AsyncResult.getOrElse(useLiveAtomValue(defaultInstrumentResultAtom), () => null);
     const openCurrencySelector = useOpenModal('/currency-selector');
 
     const handleChangePress = () => {
-        openCurrencySelector({ selectedInstrumentId: defaultInstrument.id }, result => {
+        openCurrencySelector({ ...(isDefined(defaultInstrument) && { selectedInstrumentId: defaultInstrument.id }) }, result => {
             if (isDefined(result)) {
                 appRuntime.runFork(logAndContinue(updateSettingsMutation({ defaultInstrumentId: result })));
             }
         });
     };
 
-    const currencyName = defaultInstrument.name;
-    const regionSubtitle = t`${currencyName} · from your region`;
+    const currencyName = defaultInstrument?.name;
+    const regionSubtitle = isDefined(currencyName) ? t`${currencyName} · from your region` : '';
 
     return (
         <View testID={OnboardingCurrencyRowSelector.Root}>

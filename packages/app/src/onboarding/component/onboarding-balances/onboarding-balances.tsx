@@ -21,8 +21,8 @@ import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.ho
 import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingBalanceRow } from '../onboarding-balance-row/onboarding-balance-row';
 import { OnboardingBankBalanceRow } from '../onboarding-bank-balance-row/onboarding-bank-balance-row';
-import { OnboardingFooterAction } from '../onboarding-footer-action/onboarding-footer-action';
 import { OnboardingImportRow } from '../onboarding-import-row/onboarding-import-row';
+import { OnboardingKeyboardCommitButton } from '../onboarding-keyboard-commit-button/onboarding-keyboard-commit-button';
 import { OnboardingKeyboardControls } from '../onboarding-keyboard-controls/onboarding-keyboard-controls';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
@@ -111,29 +111,12 @@ export const OnboardingBalances = () => {
         bankAccounts.filter(({ account }) => isDefined(account.externalSource) && sources.includes(account.externalSource)).length;
 
     const isMonobankConnected = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.MONOBANK]));
-    const monobankTitle = isMonobankConnected ? t`Monobank connected` : t`Monobank`;
-    const monobankDescription = isMonobankConnected
-        ? t`Balances come straight from the bank.`
-        : t`Token stays on this phone, sent only to Monobank.`;
-
     const isEuBankConnected = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.ENABLE_BANKING]));
-    const euBankTitle = isEuBankConnected ? t`EU bank connected` : t`EU banks`;
-    const euBankDescription = isEuBankConnected
-        ? t`Balances come straight from the bank.`
-        : t`Trade Republic, N26 and other EU banks, read-only.`;
-
     const isStatementImported = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.PRIVATBANK, ExternalSourceEnum.ERSTE]));
-    const statementTitle = isStatementImported ? t`Statement imported` : t`Bank statement`;
-    const statementDescription = isStatementImported
-        ? t`Balances come from the statement.`
-        : t`Erste (PDF) or Privatbank (XLSX), read on this phone.`;
+    const hasImportSources = !isMonobankConnected || !isEuBankConnected || !isStatementImported;
 
-    const isContinueWithBankBalances = hasBankAccounts && !hasEnteredBalances;
-    const isSaveDisabled = hasAccounts && !hasEnteredBalances && !hasBankAccounts;
-    const isLaterVisible = hasManualAccounts && !isContinueWithBankBalances;
     const isPrimaryVisible = !isKeyboardVisible;
-    const balancesLabel = isSaveDisabled ? t`Enter a balance to save` : t`Save balances`;
-    const accountsLabel = isContinueWithBankBalances ? t`Continue` : balancesLabel;
+    const accountsLabel = hasEnteredBalances ? t`Save balances` : t`Continue`;
     const saveLabel = hasAccounts ? accountsLabel : t`Continue without accounts`;
     const handleContinuePress = hasEnteredBalances ? handleSavePress : handleLaterPress;
     const title = hasAccounts ? t`What’s in them today?` : t`No accounts yet`;
@@ -149,24 +132,23 @@ export const OnboardingBalances = () => {
             isLoading={isLoading}
             footer={
                 <>
-                    <OnboardingKeyboardControls />
+                    <OnboardingKeyboardControls>
+                        <OnboardingKeyboardCommitButton
+                            testID={OnboardingBalancesSelector.KeyboardSaveButton}
+                            label={saveLabel}
+                            isLoading={isSaving}
+                            onPress={handleContinuePress}
+                        />
+                    </OnboardingKeyboardControls>
                     {isPrimaryVisible ? (
                         <Animated.View entering={FadeIn} exiting={FadeOut}>
                             <PillButton
                                 testID={OnboardingBalancesSelector.SaveButton}
                                 label={saveLabel}
-                                isDisabled={isSaveDisabled}
                                 isLoading={isSaving}
                                 onPress={handleContinuePress}
                             />
                         </Animated.View>
-                    ) : null}
-                    {isLaterVisible ? (
-                        <OnboardingFooterAction
-                            testID={OnboardingBalancesSelector.LaterButton}
-                            label={t`Add balances later`}
-                            onPress={handleLaterPress}
-                        />
                     ) : null}
                 </>
             }
@@ -180,6 +162,7 @@ export const OnboardingBalances = () => {
                             <OnboardingBalanceRow
                                 key={account.id}
                                 account={account}
+                                instrumentSymbol={account.instrument.symbol}
                                 value={balances[account.id] ?? 0}
                                 onChangeValue={handleBalanceChange}
                             />
@@ -196,32 +179,37 @@ export const OnboardingBalances = () => {
                     </GroupedListSection>
                 ) : null}
 
-                <GroupedListSection title={importTitle}>
-                    <OnboardingImportRow
-                        testID={OnboardingBalancesSelector.MonobankOption}
-                        icon={UserIconNameEnum.Link}
-                        isImported={isMonobankConnected}
-                        title={monobankTitle}
-                        subtitle={monobankDescription}
-                        onPress={handleMonobankPress}
-                    />
-                    <OnboardingImportRow
-                        testID={OnboardingBalancesSelector.EuBanksOption}
-                        icon={UserIconNameEnum.Landmark}
-                        isImported={isEuBankConnected}
-                        title={euBankTitle}
-                        subtitle={euBankDescription}
-                        onPress={handleEuBanksPress}
-                    />
-                    <OnboardingImportRow
-                        testID={OnboardingBalancesSelector.StatementOption}
-                        icon={UserIconNameEnum.FileText}
-                        isImported={isStatementImported}
-                        title={statementTitle}
-                        subtitle={statementDescription}
-                        onPress={handleStatementPress}
-                    />
-                </GroupedListSection>
+                {hasImportSources ? (
+                    <GroupedListSection title={importTitle}>
+                        {isMonobankConnected ? null : (
+                            <OnboardingImportRow
+                                testID={OnboardingBalancesSelector.MonobankOption}
+                                icon={UserIconNameEnum.Link}
+                                title={t`Monobank`}
+                                subtitle={t`Token stays on this phone, sent only to Monobank.`}
+                                onPress={handleMonobankPress}
+                            />
+                        )}
+                        {isEuBankConnected ? null : (
+                            <OnboardingImportRow
+                                testID={OnboardingBalancesSelector.EuBanksOption}
+                                icon={UserIconNameEnum.Landmark}
+                                title={t`EU banks`}
+                                subtitle={t`Trade Republic, N26 and other EU banks, read-only.`}
+                                onPress={handleEuBanksPress}
+                            />
+                        )}
+                        {isStatementImported ? null : (
+                            <OnboardingImportRow
+                                testID={OnboardingBalancesSelector.StatementOption}
+                                icon={UserIconNameEnum.FileText}
+                                title={t`Bank statement`}
+                                subtitle={t`Erste (PDF) or Privatbank (XLSX), read on this phone.`}
+                                onPress={handleStatementPress}
+                            />
+                        )}
+                    </GroupedListSection>
+                ) : null}
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

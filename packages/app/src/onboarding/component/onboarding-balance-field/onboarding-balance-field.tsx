@@ -1,5 +1,4 @@
 import { AmountField, AmountFieldInput, AmountFieldPrefix } from '@budgie/amount-input';
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useResolveClassNames } from 'uniwind';
@@ -8,7 +7,6 @@ import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { useAmountFormat } from '../../../@generic/hook/use-amount-format.hook';
 import { cn } from '../../../@generic/utils/cn.util';
-import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { OnboardingBalanceRowSelector } from '../onboarding-balance-row/onboarding-balance-row.selector';
 
 import type { AccountEntityInterface } from '@budgie/contracts';
@@ -17,22 +15,22 @@ import type { TextInput } from 'react-native';
 
 interface Props {
     readonly account: Pick<AccountEntityInterface, 'id' | 'title'>;
+    readonly instrumentSymbol: string;
     readonly value: number;
     readonly inputRef: RefObject<TextInput | null>;
     readonly onChangeValue: (accountId: number, value: number) => void;
 }
 
-export const OnboardingBalanceField = ({ account, value, inputRef, onChangeValue }: Props) => {
+export const OnboardingBalanceField = ({ account, instrumentSymbol, value, inputRef, onChangeValue }: Props) => {
     const [isFocused, setIsFocused] = useState(false);
     const { fontScale } = useWindowDimensions();
     const { color } = useResolveClassNames('text-primary');
-    const currencySymbol = useAtomValue(defaultInstrumentAtom).symbol;
     const format = useAmountFormat(0);
     const handleChangeValue = (nextValue: number) => void onChangeValue(account.id, nextValue);
     const handleFocus = () => void setIsFocused(true);
     const handleBlur = () => void setIsFocused(false);
     const focusClassName = isFocused ? 'border-primary' : 'border-transparent';
-    const widthClassName = fontScale > MAX_FONT_SIZE_MULTIPLIER ? 'self-stretch' : 'min-w-[104px] max-w-[132px] flex-1';
+    const widthClassName = fontScale > MAX_FONT_SIZE_MULTIPLIER ? 'self-stretch' : 'w-[132px] shrink-0';
     const symbolClassName = value === 0 && !isFocused ? 'text-secondary-foreground' : 'text-primary';
 
     return (
@@ -46,7 +44,7 @@ export const OnboardingBalanceField = ({ account, value, inputRef, onChangeValue
         >
             <AmountField fontSize={19} minimumFontScale={0.5}>
                 <AmountFieldPrefix className={symbolClassName} maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}>
-                    {currencySymbol}
+                    {instrumentSymbol}
                 </AmountFieldPrefix>
                 <AmountFieldInput
                     ref={inputRef}

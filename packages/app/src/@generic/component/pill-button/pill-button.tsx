@@ -7,7 +7,7 @@ import { HapticPressFeedbackEnum } from '../../enum/haptic-press-feedback.enum';
 import { HapticPressable } from '../haptic-pressable/haptic-pressable';
 import { LoadingContent } from '../loading-content/loading-content';
 
-type PillButtonVariant = 'primary' | 'tonal' | 'secondary' | 'destructive';
+type PillButtonVariant = 'primary' | 'tonal' | 'secondary' | 'quiet' | 'destructive';
 
 interface Props {
     readonly label: string;
@@ -22,7 +22,7 @@ interface Props {
 const CONTINUOUS_CORNERS = { borderCurve: 'continuous' } as const;
 
 const PILL_BUTTON_VARIANTS = {
-    variant: { primary: '', tonal: '', secondary: '', destructive: '' },
+    variant: { primary: '', tonal: '', secondary: '', quiet: '', destructive: '' },
     isDisabled: { true: '', false: '' }
 } as const;
 
@@ -31,10 +31,12 @@ const containerVariants = cva('min-h-[52px] items-center justify-center rounded-
     compoundVariants: [
         { variant: 'primary', isDisabled: false, className: 'bg-positive-action' },
         { variant: 'primary', isDisabled: true, className: 'bg-cta-disabled-background' },
-        { variant: 'tonal', isDisabled: false, className: 'bg-positive-tonal' },
-        { variant: 'tonal', isDisabled: true, className: 'bg-positive-tonal opacity-40' },
+        { variant: 'tonal', isDisabled: false, className: 'bg-positive-tonal dark:bg-positive-action/30' },
+        { variant: 'tonal', isDisabled: true, className: 'bg-positive-tonal opacity-40 dark:bg-positive-action/30' },
         { variant: 'secondary', isDisabled: false, className: 'border border-primary/25 bg-grouped-surface-row' },
         { variant: 'secondary', isDisabled: true, className: 'border border-primary/25 bg-grouped-surface-row opacity-40' },
+        { variant: 'quiet', isDisabled: false, className: 'border border-primary/15 bg-grouped-surface-row' },
+        { variant: 'quiet', isDisabled: true, className: 'border border-primary/15 bg-grouped-surface-row opacity-40' },
         { variant: 'destructive', isDisabled: false, className: 'bg-destructive-action' },
         { variant: 'destructive', isDisabled: true, className: 'bg-destructive-action/40' }
     ]
@@ -45,9 +47,10 @@ const labelVariants = cva('text-center text-[17px] font-semibold', {
     compoundVariants: [
         { variant: 'primary', isDisabled: false, className: 'text-positive-action-foreground' },
         { variant: 'primary', isDisabled: true, className: 'text-secondary-foreground' },
-        { variant: 'tonal', className: 'text-positive-action' },
+        { variant: 'tonal', className: 'text-positive-action dark:text-positive-strong' },
         { variant: 'secondary', isDisabled: false, className: 'text-primary' },
         { variant: 'secondary', isDisabled: true, className: 'text-primary' },
+        { variant: 'quiet', className: 'text-secondary-foreground' },
         { variant: 'destructive', isDisabled: false, className: 'text-white' },
         { variant: 'destructive', isDisabled: true, className: 'text-primary/70' }
     ]
@@ -57,6 +60,7 @@ const PRESS_FEEDBACK: Record<PillButtonVariant, HapticPressFeedbackEnum> = {
     primary: HapticPressFeedbackEnum.COMMIT,
     tonal: HapticPressFeedbackEnum.COMMIT,
     secondary: HapticPressFeedbackEnum.SELECTION,
+    quiet: HapticPressFeedbackEnum.SELECTION,
     destructive: HapticPressFeedbackEnum.DESTRUCTIVE
 };
 

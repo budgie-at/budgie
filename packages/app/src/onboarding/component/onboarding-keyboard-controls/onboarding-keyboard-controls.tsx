@@ -1,14 +1,17 @@
 import { UserIconNameEnum } from '@budgie/contracts';
-import { Trans, useLingui } from '@lingui/react/macro';
-import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useLingui } from '@lingui/react/macro';
+import { ReactNode, useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { FocusedInputEvents, KeyboardController, useKeyboardState } from 'react-native-keyboard-controller';
 
 import { Icon } from '../../../@generic/component/icon/icon';
-import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-chrome-font-size-multiplier.constant';
 import { cn } from '../../../@generic/utils/cn.util';
 
-export const OnboardingKeyboardControls = () => {
+interface Props {
+    readonly children: ReactNode;
+}
+
+export const OnboardingKeyboardControls = ({ children }: Props) => {
     const { t } = useLingui();
     const [inputs, setInputs] = useState({ current: 0, count: 0 });
     const isKeyboardVisible = useKeyboardState(state => state.isVisible);
@@ -20,7 +23,6 @@ export const OnboardingKeyboardControls = () => {
     const nextAccessibilityState = { disabled: isNextDisabled };
     const handlePreviousPress = () => void KeyboardController.setFocusTo('prev');
     const handleNextPress = () => void KeyboardController.setFocusTo('next');
-    const handleDonePress = () => void KeyboardController.dismiss();
 
     useEffect(() => {
         const subscription = FocusedInputEvents.addListener('focusDidSet', setInputs);
@@ -61,16 +63,7 @@ export const OnboardingKeyboardControls = () => {
                     </Pressable>
                 </View>
             ) : null}
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t`Done`}
-                onPress={handleDonePress}
-                className="ml-auto min-h-[44px] min-w-[44px] items-center justify-center active:opacity-60"
-            >
-                <Text maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px] font-medium">
-                    <Trans>Done</Trans>
-                </Text>
-            </Pressable>
+            <View className="ml-auto">{children}</View>
         </View>
     );
 };

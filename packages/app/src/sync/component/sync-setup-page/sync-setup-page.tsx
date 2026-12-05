@@ -33,11 +33,7 @@ const SYNC_SETUP_CHROME_CONFIG: ScreenChromeConfigOverridesInterface = {
     maskStops: {
         top: {
             0: { color: '#000000' },
-            0.25: { color: '#000000' },
-            0.5: { color: '#000000' },
-            0.75: { color: '#000000' },
-            0.9: { color: '#000000' },
-            1: { color: 'transparent' }
+            1: { color: '#000000' }
         }
     }
 };

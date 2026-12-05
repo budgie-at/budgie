@@ -15,9 +15,8 @@ test('45 monobank sync', { tags: ['sync'], platforms: PENDING_ANDROID_PORT }, as
         await b.expectId(ctx, 'CreateMonobankAccount.FetchAccountsButton', 10_000);
         await b.fillId(ctx, 'TokenInputStep.Input', 'e2e-rejected-token-0123456789abcdef');
         await b.tapId(ctx, 'CreateMonobankAccount.FetchAccountsButton');
-        await b.expectText(ctx, 'Monobank rejected this token. Get a new one above and paste it here.', 15_000);
+        await b.expectText(ctx, 'Monobank rejected this token. Get a new one above, then paste it here.', 15_000);
         await expect(b.byId(screen, 'CreateMonobankAccount.FetchAccountsButton')).toBeDisabled();
-        await b.expectText(ctx, 'Edit the token to try again.');
     });
 
     await b.phase('accounts and jars come from the bank', async () => {

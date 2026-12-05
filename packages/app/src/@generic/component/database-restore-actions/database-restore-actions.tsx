@@ -55,7 +55,7 @@ export const DatabaseRestoreActions = ({ isLoading, onRetry, onRestore, onStartF
                     maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
                     className="text-secondary-foreground text-center text-[13px] leading-[18px]"
                 >
-                    <Trans>Your current data is set aside on this phone, never deleted.</Trans>
+                    <Trans>Opens a new, empty file. Your current data stays on this phone.</Trans>
                 </Text>
             </View>
         </View>

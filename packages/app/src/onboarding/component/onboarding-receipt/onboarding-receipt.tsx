@@ -60,7 +60,7 @@ export const OnboardingReceipt = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     badge={<OnboardingSealedBadge />}
-                    eyebrow={t`Sealed · ${sealedMoment}`}
+                    eyebrow={sealedMoment}
                     title={t`Your file. Your PIN.`}
                     description={t`This is where your data lives and who can read it. You can find it again in Settings › Your data.`}
                 />

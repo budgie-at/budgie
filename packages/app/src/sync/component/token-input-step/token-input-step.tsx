@@ -1,5 +1,5 @@
 import { ExternalSourceEnum, UserIconNameEnum } from '@budgie/contracts';
-import { Trans, useLingui } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
@@ -30,21 +30,6 @@ export const TokenInputStep = ({ token, error, isRejected, onTokenChange }: Prop
             <SyncCredentialsStepHeader provider={ExternalSourceEnum.MONOBANK} />
 
             <View>
-                {isDefined(error) ? (
-                    <View
-                        className="flex-row items-start gap-x-sm px-3xl pb-md"
-                        accessibilityLiveRegion="polite"
-                        testID={TokenInputStepSelector.Status}
-                    >
-                        <Icon icon={UserIconNameEnum.CircleAlert} size={14} className="mt-[2px] text-destructive-foreground" />
-                        <Text
-                            maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
-                            className="flex-1 text-[13px] leading-[18px] text-destructive-foreground"
-                        >
-                            {error}
-                        </Text>
-                    </View>
-                ) : null}
                 <View>
                     <GroupedListSection>
                         <SyncCredentialRow
@@ -66,13 +51,20 @@ export const TokenInputStep = ({ token, error, isRejected, onTokenChange }: Prop
                         />
                     ) : null}
                 </View>
-                {isRejected ? (
-                    <Text
-                        maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
-                        className="px-3xl pt-md text-[13px] leading-[18px] text-secondary-foreground"
+                {isDefined(error) ? (
+                    <View
+                        className="flex-row items-start gap-x-sm px-3xl pt-md"
+                        accessibilityLiveRegion="polite"
+                        testID={TokenInputStepSelector.Status}
                     >
-                        <Trans>Edit the token to try again.</Trans>
-                    </Text>
+                        <Icon icon={UserIconNameEnum.CircleAlert} size={14} className="mt-[2px] text-destructive-foreground" />
+                        <Text
+                            maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
+                            className="flex-1 text-[13px] leading-[18px] text-destructive-foreground"
+                        >
+                            {error}
+                        </Text>
+                    </View>
                 ) : null}
             </View>
         </>

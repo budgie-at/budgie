@@ -1,17 +1,18 @@
 import { AccountTypeEnum, logAndContinue } from '@budgie/contracts';
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
+import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { useState } from 'react';
 
-import { isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
+import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useSearchAccountsSortedQuery } from '../../../account/query/use-search-accounts-sorted.query';
-import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
+import { defaultInstrumentResultAtom } from '../../../settings/constants/settings-atoms.constant';
 import { ONBOARDING_ACCOUNT_OPTIONS } from '../../constant/onboarding-account-options.constant';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hook';
@@ -38,7 +39,7 @@ export const OnboardingAccounts = () => {
     const { goToStep, completeOnboarding } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery();
     const { state, detail, lock } = useOnboardingFileState();
-    const currencyCode = useAtomValue(defaultInstrumentAtom).code;
+    const currencySymbol = AsyncResult.getOrElse(useLiveAtomValue(defaultInstrumentResultAtom), () => null)?.symbol;
 
     const accountOptions: readonly OnboardingAccountOptionInterface[] = ONBOARDING_ACCOUNT_OPTIONS.map(option => ({
         ...option,
@@ -82,9 +83,12 @@ export const OnboardingAccounts = () => {
     };
 
     const isAddDisabled = !isPositiveNumber(newAccountCount) && !hasExistingAccounts;
-    const enabledAddLabel = isPositiveNumber(newAccountCount)
-        ? t({ message: plural(newAccountCount, { one: `Add # account in ${currencyCode}`, other: `Add # accounts in ${currencyCode}` }) })
-        : t`Continue`;
+    const addAccountsLabel = isDefined(currencySymbol)
+        ? t({
+              message: plural(newAccountCount, { one: `Add # account in ${currencySymbol}`, other: `Add # accounts in ${currencySymbol}` })
+          })
+        : t({ message: plural(newAccountCount, { one: 'Add # account', other: 'Add # accounts' }) });
+    const enabledAddLabel = isPositiveNumber(newAccountCount) ? addAccountsLabel : t`Continue`;
     const addLabel = isAddDisabled ? t`Choose at least one` : enabledAddLabel;
 
     return (
