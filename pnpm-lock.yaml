@@ -1110,9 +1110,6 @@ importers:
       '@budgie/rules':
         specifier: workspace:*
         version: link:../rules
-      '@liaugust/monobank-sdk':
-        specifier: ^0.8.0
-        version: 0.8.0
       '@noble/hashes':
         specifier: ^2.4.0
         version: 2.4.0

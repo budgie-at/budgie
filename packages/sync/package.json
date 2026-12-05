@@ -32,7 +32,6 @@
         "@budgie/ledger": "workspace:*",
         "@budgie/market": "workspace:*",
         "@budgie/rules": "workspace:*",
-        "@liaugust/monobank-sdk": "^0.8.0",
         "@noble/hashes": "^2.4.0",
         "@rnw-community/shared": "^3.0.5",
         "date-fns": "^4.4.0",

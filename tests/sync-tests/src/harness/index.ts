@@ -244,3 +244,4 @@ export { fetchEntryValuation } from './db/fetch-entry-valuation';
 export { readIsApplying } from './db/read-is-applying';
 export { onMarketDevice, readOnlyEntryId, seedCryptoSyncAccountOn, useEuroBase } from './cloud/market-device-harness';
 export { freezeDateClock } from './utils/freeze-date-clock.util';
+export { withoutRequestTimeout } from './utils/without-request-timeout.util';

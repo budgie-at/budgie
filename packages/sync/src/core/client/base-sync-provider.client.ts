@@ -21,26 +21,29 @@ import { SyncInvalidResponseError } from '../error/sync-invalid-response.error';
 import { SyncNetworkError } from '../error/sync-network.error';
 import { SyncRateLimitedError } from '../error/sync-rate-limited.error';
 import { SyncUnauthorizedError } from '../error/sync-unauthorized.error';
+import { summarizeSchemaIssues } from '../utils/summarize-schema-issues.util';
 
 import type { SyncProviderEnum } from '../enum/sync-provider.enum';
 import type { SyncError } from '../interface/sync-error.type';
+import type * as Duration from 'effect/Duration';
 import type * as Headers from 'effect/http/Headers';
 import type * as HttpClientError from 'effect/http/HttpClientError';
 import type { HttpMethod } from 'effect/http/HttpMethod';
 
 export abstract class BaseSyncProviderClient {
     private static readonly RETRY_LIMIT = 3;
-    private static readonly RETRY_BASE_DELAY = '300 millis';
 
     private static readonly ApiErrorSchema = Schema.Struct({
         code: Schema.optional(Schema.Union([Schema.String, Schema.Finite])),
         error: Schema.String.pipe(Schema.NullOr, Schema.optional),
+        errorDescription: Schema.optional(Schema.String),
         message: Schema.optional(Schema.String),
         msg: Schema.optional(Schema.String)
     });
 
     protected readonly retryStatusCodes: readonly number[] = SYNC_RETRY_STATUS_CODES;
     protected readonly retryMethods: readonly HttpMethod[] = ['GET'];
+    protected readonly retryBaseDelay: Duration.Input = '300 millis';
 
     private readonly execute = Effect.fn('BaseSyncProviderClient.execute')(
         function* (this: BaseSyncProviderClient, endpoint: string, method: HttpMethod, body: unknown) {
@@ -53,7 +56,7 @@ export abstract class BaseSyncProviderClient {
                 HttpClient.filterStatusOk,
                 HttpClient.retry({
                     times: this.retryMethods.includes(method) ? BaseSyncProviderClient.RETRY_LIMIT : 0,
-                    schedule: Schedule.exponential(BaseSyncProviderClient.RETRY_BASE_DELAY),
+                    schedule: Schedule.exponential(this.retryBaseDelay),
                     while: error => !isDefined(error.response) || this.retryStatusCodes.includes(error.response.status)
                 })
             );
@@ -81,7 +84,7 @@ export abstract class BaseSyncProviderClient {
             Effect.option
         );
         const apiError = Option.getOrUndefined(apiErrorOption);
-        const message = apiError?.msg ?? apiError?.message ?? `HTTP ${response.status}`;
+        const message = apiError?.msg ?? apiError?.message ?? apiError?.errorDescription ?? `HTTP ${response.status}`;
 
         return yield* this.classifyApiError(response.status, message, apiError?.error ?? apiError?.code, response.headers);
     });
@@ -97,9 +100,15 @@ export abstract class BaseSyncProviderClient {
         body: unknown = null
     ) {
         return this.execute(endpoint, method, body).pipe(
-            Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)),
+            Effect.flatMap(HttpClientResponse.schemaBodyJson(schema, { errors: 'all' })),
             Effect.catchTags({
-                SchemaError: error => Effect.fail(SyncInvalidResponseError.make({ provider: this.provider, message: error.message })),
+                SchemaError: error =>
+                    Effect.fail(
+                        SyncInvalidResponseError.make({
+                            provider: this.provider,
+                            message: `Unexpected response shape: ${summarizeSchemaIssues(error.issue)}`
+                        })
+                    ),
                 HttpClientError: () => Effect.fail(SyncNetworkError.make({ provider: this.provider, message: 'Network error' }))
             })
         );
