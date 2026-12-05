@@ -42,7 +42,7 @@ const DEFAULT_TEXT_LAYOUT = {
     leftClassName: '',
     contentClassName: '',
     textClassName: 'min-w-0 flex-1',
-    accessoryClassName: 'shrink',
+    accessoryClassName: 'max-w-[60%] shrink',
     titleLines: 2,
     subtitleLines: 3
 } as const;

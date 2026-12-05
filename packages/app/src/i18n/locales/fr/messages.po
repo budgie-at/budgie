@@ -660,10 +660,6 @@ msgstr "{freeAmount} ÷ {daysLabel}"
 msgid "{freeAmount} left · {daysLabel}"
 msgstr "{freeAmount} restants · {daysLabel}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{freeSize} GB free"
-msgstr "{freeSize} Go libres"
-
 #: src/rule/hooks/use-rule-condition-formatter.hook.ts
 msgid "{fromAmount} and {toAmount}"
 msgstr "{fromAmount} et {toAmount}"
@@ -1144,8 +1140,8 @@ msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {O
 msgstr "{totalCount, plural, one {Dans le budget {onBudgetCount} sur # période} other {Dans le budget {onBudgetCount} sur # périodes}}"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB"
-msgstr "{totalSize} Go"
+msgid "{totalSize} GB, {freeSize} GB free on this phone"
+msgstr "{totalSize} Go, {freeSize} Go libres sur ce téléphone"
 
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -2577,6 +2573,18 @@ msgstr "Budgie n'a pas pu ouvrir vos données"
 msgid "Budgie could not read the response from your bank. Start again."
 msgstr "Budgie n'a pas pu lire la réponse de votre banque. Recommencez."
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Budgie could not set your data aside. Please try again."
+msgstr "Budgie n’a pas pu mettre vos données de côté. Veuillez réessayer."
+
+#: src/sync/hook/use-sync-account-setup-flow.hook.ts
+msgid "Budgie couldn’t finish connecting. Try again in a moment."
+msgstr "Budgie n’a pas pu terminer la connexion. Réessayez dans un instant."
+
+#: src/sync/hook/use-sync-account-setup-flow.hook.ts
+msgid "Budgie couldn’t load your accounts. Try again in a moment."
+msgstr "Budgie n’a pas pu charger vos comptes. Réessayez dans un instant."
+
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "Budgie deleted the damaged part. It starts again only when you ask."
 msgstr "Budgie a supprimé la partie endommagée. Le téléchargement ne reprend que si vous le demandez."
@@ -3632,7 +3640,7 @@ msgstr "Impossible d'effacer les données"
 msgid "Could not export CSV"
 msgstr "Impossible d'exporter le CSV"
 
-#: src/sync/hook/use-sync-account-setup-flow.hook.ts
+#: src/sync/component/create-binance-account/create-binance-account.tsx
 msgid "Could not fetch accounts"
 msgstr "Impossible de récupérer les comptes"
 
@@ -4588,14 +4596,6 @@ msgstr "Télécharger {remaining} Go"
 msgid "Download {remaining} GB again"
 msgstr "Retélécharger {remaining} Go"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Download {totalSize} GB now"
-msgstr "Télécharger {totalSize} Go maintenant"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Download {totalSize} GB on mobile data"
-msgstr "Télécharger {totalSize} Go avec les données mobiles"
-
 #: src/ai/constant/ai-download-card-visuals.constant.ts
 msgid "Download damaged"
 msgstr "Téléchargement endommagé"
@@ -4643,6 +4643,10 @@ msgstr "Téléchargement des modèles sur ce téléphone."
 #: src/account/component/accounts-downloading-state/accounts-downloading-state.tsx
 msgid "Downloading your data from iCloud…"
 msgstr "Téléchargement de vos données depuis iCloud…"
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Downloads now over Wi-Fi while you use Budgie"
+msgstr "Se télécharge maintenant en Wi-Fi pendant que vous utilisez Budgie"
 
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
 msgid "Due {date}"
@@ -6341,10 +6345,6 @@ msgstr "Plus tard"
 msgid "Later this month"
 msgstr "Plus tard ce mois-ci"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Later, next time I’m on Wi-Fi"
-msgstr "Plus tard, à la prochaine connexion Wi-Fi"
-
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Latvia"
@@ -6749,8 +6749,8 @@ msgid "Missing categories"
 msgstr "Catégories manquantes"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Mobile data"
-msgstr "Données mobiles"
+msgid "Mobile data is never used unless you allow it. Turn AI on or off any time in Settings."
+msgstr "Les données mobiles ne sont jamais utilisées sans votre accord. Activez ou désactivez l’IA à tout moment dans les Réglages."
 
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "Models and downloads"
@@ -7336,10 +7336,6 @@ msgstr "Aucune étiquette ne correspond à « {trimmedSearch} »"
 msgid "No tags yet"
 msgstr "Aucune étiquette pour l’instant"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "No thanks"
-msgstr "Non merci"
-
 #: src/transaction/components/transaction-picker-row/transaction-picker-row.tsx
 msgid "No title"
 msgstr "Sans titre"
@@ -7460,6 +7456,7 @@ msgid "Not linked to a holding"
 msgstr "Non lié à une position"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "Not now"
 msgstr "Pas maintenant"
 
@@ -7585,10 +7582,6 @@ msgstr "Désactivé"
 #: src/sync/component/account-sync-toggle-row/account-sync-toggle-row.tsx
 msgid "Off after an error"
 msgstr "Désactivée après une erreur"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Offline"
-msgstr "Hors ligne"
 
 #: src/ai/component/ai-download-wifi-banner/ai-download-wifi-banner.tsx
 msgid "OK"
@@ -8430,10 +8423,6 @@ msgstr "Veuillez vérifier les détails du compte"
 #: src/sync/component/create-binance-account/create-binance-account.tsx
 msgid "Please enter your Binance API key and secret"
 msgstr "Veuillez saisir votre clé et votre secret API Binance"
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Please enter your Monobank API token"
-msgstr "Veuillez entrer votre jeton API Monobank"
 
 #: src/app/convert-to-transfer.tsx
 #: src/installment-plan/component/convert-to-installment-create-button/convert-to-installment-create-button.tsx
@@ -9956,6 +9945,10 @@ msgstr "Staking et Earn"
 msgid "Start Deposit"
 msgstr "Démarrer un dépôt"
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Start Fresh"
+msgstr "Repartir de zéro"
+
 #: src/import/component/import-backup-pin/import-backup-pin.tsx
 msgid "Start fresh instead"
 msgstr "Repartir de zéro"
@@ -10836,14 +10829,6 @@ msgstr "Aujourd'hui"
 msgid "Today {time}"
 msgstr "Aujourd’hui {time}"
 
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Token already connected"
-msgstr "Jeton déjà connecté"
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Token required"
-msgstr "Jeton requis"
-
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Token stays on this phone, sent only to Monobank."
 msgstr "Le jeton reste sur ce téléphone et est envoyé uniquement à Monobank."
@@ -11083,6 +11068,7 @@ msgstr "Essayez d'ajuster vos filtres pour voir plus de résultats"
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
+#: src/sync/component/create-monobank-account/create-monobank-account.tsx
 #: src/transaction/components/transaction-picker-failure/transaction-picker-failure.tsx
 msgid "Try again"
 msgstr "Réessayer"
@@ -11124,6 +11110,10 @@ msgstr "Désactivez « Afficher sur l’accueil » dans l’écran de modificati
 #: src/account/utils/get-household-account-footer.util.ts
 msgid "Turn off to remove it from family devices."
 msgstr "Désactivez pour le retirer des appareils de la famille."
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Turn on"
+msgstr "Activer"
 
 #: src/household/component/household-sync-required-notice/household-sync-required-notice.tsx
 msgid "Turn on \"Sync across devices\" to share with family."
@@ -11580,6 +11570,10 @@ msgstr "En attente de l'ouverture de l'invitation"
 msgid "Waiting for your bank"
 msgstr "En attente de votre banque"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Waits for Wi-Fi, then downloads while you use Budgie"
+msgstr "Attend le Wi-Fi, puis se télécharge pendant que vous utilisez Budgie"
+
 #: src/app/(main)/create-account/index.tsx
 msgid "Wallet cash, savings and pots"
 msgstr "Espèces, épargne et cagnottes"
@@ -11645,6 +11639,10 @@ msgstr "Qu’est-ce que c’est ?"
 msgid "What it does"
 msgstr "Ce qu’elle fait"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "What it needs"
+msgstr "Ce qu’il faut"
+
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
 msgstr "Ce qui le pousse"
@@ -11701,10 +11699,6 @@ msgstr "Qui vous doit de l'argent ?"
 #: src/sync/component/sync-history-step/sync-history-step.tsx
 msgid "Whole period"
 msgstr "Toute la période"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
 
 #: src/account/constant/bank-provider-title.constant.ts
 #: src/app/(main)/create-account/index.tsx
@@ -11910,8 +11904,8 @@ msgid "Your data is sealed. Only your PIN opens it."
 msgstr "Tes données sont scellées. Seul ton code PIN les ouvre."
 
 #: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Your data stays on this device untouched. Try again, or restore a backup made with your current PIN."
-msgstr "Vos données restent intactes sur cet appareil. Réessayez ou restaurez une sauvegarde créée avec votre code PIN actuel."
+msgid "Your data stays on this device untouched. Try again, restore a backup made with your current PIN, or start fresh: the current data is set aside on this device, never deleted."
+msgstr "Vos données restent intactes sur cet appareil. Réessayez, restaurez une sauvegarde faite avec votre code PIN actuel, ou repartez de zéro : les données actuelles sont mises de côté sur cet appareil, jamais supprimées."
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
 msgid "Your data: {state}"

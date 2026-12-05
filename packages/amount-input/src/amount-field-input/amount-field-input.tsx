@@ -32,6 +32,7 @@ export const AmountFieldInput = (props: AmountFieldInputPropsInterface) => {
         className,
         allowFontScaling,
         maxFontSizeMultiplier,
+        ref,
         ...textInputProps
     } = props;
     const { fontSize, contentOpacity } = useAmountFieldContext();
@@ -46,7 +47,7 @@ export const AmountFieldInput = (props: AmountFieldInputPropsInterface) => {
 
     return (
         <>
-            <TextInput {...textInputProps} {...amountInputProps} {...typographyProps} placeholder={placeholder} />
+            <TextInput {...textInputProps} {...amountInputProps} {...typographyProps} ref={ref} placeholder={placeholder} />
             <AmountFieldMeasure
                 text={measuredText}
                 scale={1}

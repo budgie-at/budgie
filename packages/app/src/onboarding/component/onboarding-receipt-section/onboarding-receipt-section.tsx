@@ -17,7 +17,7 @@ export const OnboardingReceiptSection = ({ rows, footer }: Props) => (
                 key={row.label}
                 title={row.label}
                 right={
-                    <Text className="max-w-[60%] shrink text-right text-[17px] text-secondary-foreground" numberOfLines={2}>
+                    <Text className="text-right text-[17px] text-secondary-foreground" numberOfLines={2}>
                         {row.value}
                     </Text>
                 }

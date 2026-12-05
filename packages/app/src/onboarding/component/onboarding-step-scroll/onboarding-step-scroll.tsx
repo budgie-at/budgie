@@ -11,6 +11,8 @@ interface Props {
     readonly children: ReactNode;
 }
 
+const CONTENT_CONTAINER_STYLE = { flexGrow: 1 } as const;
+
 const AnimatedKeyboardAwareScrollView = Animated.createAnimatedComponent(KeyboardAwareScrollView);
 
 export const OnboardingStepScroll = ({ children }: Props) => {
@@ -18,7 +20,8 @@ export const OnboardingStepScroll = ({ children }: Props) => {
     const { chromeHeight, inset } = useBottomChromeInset();
     const scrollProps = useScreenChromeScrollProps({
         includeTopSafeArea: false,
-        contentInsetBottom: Math.max(chromeHeight + 16, 20)
+        contentInsetBottom: Math.max(chromeHeight + 16, 20),
+        contentContainerStyle: CONTENT_CONTAINER_STYLE
     });
 
     const bottomOffset = inset + 16;
@@ -31,7 +34,7 @@ export const OnboardingStepScroll = ({ children }: Props) => {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
         >
-            <View className="px-5xl pt-md" style={contentStyle}>
+            <View className="flex-1 justify-center px-5xl pt-md" style={contentStyle}>
                 {children}
             </View>
         </AnimatedKeyboardAwareScrollView>

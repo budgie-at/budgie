@@ -24,7 +24,7 @@ export const OnboardingStepFooter = ({ children }: Props) => {
         <Animated.View className="absolute inset-x-0 bottom-0" style={keyboardStyle} pointerEvents="box-none">
             <ScreenChromeFooter includeBottomSafeArea={false} style={IN_FLOW_STYLE}>
                 <View className="bg-surface">
-                    <View className={cn('gap-y-xs px-5xl', paddingClassName)}>{children}</View>
+                    <View className={cn('gap-y-md px-5xl', paddingClassName)}>{children}</View>
                 </View>
             </ScreenChromeFooter>
         </Animated.View>

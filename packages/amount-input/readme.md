@@ -87,6 +87,7 @@ Extends `TextInputProps` except `value`, `onChangeText` and `keyboardType`.
 | `format`        | `AmountFormatInterface`   | Separators, decimal places and the display formatter. |
 | `onChangeValue` | `(value: number) => void` | Called on every keystroke with the parsed number.     |
 | `className`     | `string`                  | Forwarded to the input and its measuring copy.        |
+| `ref`           | `Ref<TextInput>`          | The inner `TextInput`, e.g. to focus it (React 19).   |
 
 ### `AmountFieldText`
 

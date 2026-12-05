@@ -12,7 +12,6 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 import { BankLogo } from '../../../@generic/component/bank-logo/bank-logo';
 import { Button } from '../../../@generic/component/button/button';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
-import { showErrorToast } from '../../../@generic/utils/show-error-toast/show-error-toast';
 import { OnboardingNote } from '../../../onboarding/component/onboarding-note/onboarding-note';
 import { useIsOnboardingActive } from '../../../onboarding/hook/use-is-onboarding-active.hook';
 import { DEFAULT_SYNC_HISTORY_DEPTH } from '../../constant/sync-history-depth-options.constant';
@@ -33,10 +32,11 @@ export const CreateMonobankAccount = () => {
 
     const isOnboardingActive = useIsOnboardingActive();
 
-    const [{ step, token, historyDepth }, dispatch] = useReducer(createMonobankAccountReducer, {
+    const [{ step, token, historyDepth, fetchError }, dispatch] = useReducer(createMonobankAccountReducer, {
         step: SetupStepEnum.TOKEN,
         token: '',
-        historyDepth: DEFAULT_SYNC_HISTORY_DEPTH
+        historyDepth: DEFAULT_SYNC_HISTORY_DEPTH,
+        fetchError: null
     });
     const effectiveHistoryDepth = isOnboardingActive ? SyncHistoryDepthEnum.MONTH_1 : historyDepth;
 
@@ -50,14 +50,10 @@ export const CreateMonobankAccount = () => {
         router.dismissTo({ pathname: '/bank-integration/[id]', params: { id: String(integrationId) } });
     };
 
+    const handleFetchFailed = (message: string) => void dispatch({ type: CreateMonobankAccountActionTypeEnum.FETCH_FAILED, message });
+
     const handleFetchAccounts = () => {
         const trimmedToken = token.trim();
-
-        if (!isNotEmptyString(trimmedToken)) {
-            showErrorToast(t`Token required`, t`Please enter your Monobank API token`);
-
-            return;
-        }
 
         void fetchAccountPreviews(
             monobankSyncService =>
@@ -72,20 +68,22 @@ export const CreateMonobankAccount = () => {
                     ),
                     Effect.catchTags({
                         SyncTokenAlreadyConnectedError: () =>
-                            Effect.sync(() => {
-                                showErrorToast(
-                                    t`Token already connected`,
-                                    t`This token already syncs one of your Monobank sections. Use the gear on its Home section to add accounts.`
-                                );
-
-                                return null;
-                            })
+                            Effect.as(
+                                Effect.sync(
+                                    () =>
+                                        void handleFetchFailed(
+                                            t`This token already syncs one of your Monobank sections. Use the gear on its Home section to add accounts.`
+                                        )
+                                ),
+                                null
+                            )
                     })
                 ),
             previews => {
                 accountSelection.setPreviews(previews);
                 dispatch({ type: CreateMonobankAccountActionTypeEnum.ACCOUNTS_FETCHED });
-            }
+            },
+            handleFetchFailed
         );
     };
 
@@ -140,12 +138,14 @@ export const CreateMonobankAccount = () => {
         />
     );
 
-    let stepContent = <TokenInputStep token={token} onTokenChange={handleTokenChange} />;
+    const connectLabel = isDefined(fetchError) ? t`Try again` : t`Connect`;
+
+    let stepContent = <TokenInputStep token={token} error={fetchError} onTokenChange={handleTokenChange} />;
     let footer = (
         <PillButton
-            label={t`Connect`}
+            label={connectLabel}
             onPress={handleFetchAccounts}
-            isDisabled={isLoading}
+            isDisabled={!isNotEmptyString(token.trim())}
             isLoading={isLoading}
             testID={CreateMonobankAccountSelector.FetchAccountsButton}
         />

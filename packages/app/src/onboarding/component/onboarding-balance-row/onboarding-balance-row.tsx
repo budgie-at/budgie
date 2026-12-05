@@ -1,4 +1,5 @@
-import { Text, View, useWindowDimensions } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
@@ -14,10 +15,11 @@ interface Props {
 }
 
 export const OnboardingBalanceRow = ({ account, value, onChangeValue }: Props) => {
+    const inputRef = useRef<TextInput>(null);
     const { fontScale } = useWindowDimensions();
     const isStacked = fontScale > MAX_FONT_SIZE_MULTIPLIER;
     const title = <Text className="text-primary text-[17px]">{account.title}</Text>;
-    const amountField = <OnboardingBalanceField account={account} value={value} onChangeValue={onChangeValue} />;
+    const amountField = <OnboardingBalanceField account={account} value={value} inputRef={inputRef} onChangeValue={onChangeValue} />;
     const titleContent = isStacked ? (
         <View className="gap-y-md self-stretch">
             {title}
@@ -28,5 +30,11 @@ export const OnboardingBalanceRow = ({ account, value, onChangeValue }: Props) =
     );
     const accessory = isStacked ? null : amountField;
 
-    return <GroupedListRow left={<GroupedListIcon icon={account.icon} />} title={titleContent} right={accessory} />;
+    const handlePress = () => void inputRef.current?.focus();
+
+    return (
+        <Pressable accessible={false} onPress={handlePress}>
+            <GroupedListRow left={<GroupedListIcon icon={account.icon} />} title={titleContent} right={accessory} />
+        </Pressable>
+    );
 };
