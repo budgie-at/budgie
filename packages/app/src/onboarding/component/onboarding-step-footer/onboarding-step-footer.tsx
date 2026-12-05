@@ -20,7 +20,7 @@ export const OnboardingStepFooter = ({ children }: Props) => {
     const keyboardStyle = useAnimatedStyle(() => ({ transform: [{ translateY: height.value }] }));
 
     const paddingClassName = isKeyboardVisible ? 'pt-sm pb-sm' : 'pt-lg pb-safe-offset-[8px]';
-    const surfaceClassName = isKeyboardVisible ? 'border-t-hairline border-surface-separator bg-surface' : 'bg-surface';
+    const surfaceClassName = isKeyboardVisible ? 'border-t-hairline border-surface-separator bg-surface' : '';
 
     return (
         <Animated.View className="absolute inset-x-0 bottom-0" style={keyboardStyle} pointerEvents="box-none">

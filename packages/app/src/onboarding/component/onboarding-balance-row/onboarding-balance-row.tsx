@@ -15,12 +15,18 @@ interface Props {
     readonly instrumentSymbol: string;
     readonly value: number;
     readonly onChangeValue: (accountId: number, value: number) => void;
+    readonly onFocusAccount: (accountId: number) => void;
+    readonly registerInput: (accountId: number, input: TextInput | null) => void;
 }
 
-export const OnboardingBalanceRow = ({ account, instrumentSymbol, value, onChangeValue }: Props) => {
-    const inputRef = useRef<TextInput>(null);
+export const OnboardingBalanceRow = ({ account, instrumentSymbol, value, onChangeValue, onFocusAccount, registerInput }: Props) => {
+    const inputRef = useRef<TextInput | null>(null);
     const { fontScale } = useWindowDimensions();
     const isStacked = fontScale > MAX_FONT_SIZE_MULTIPLIER;
+    const handleInputRef = (input: TextInput | null) => {
+        inputRef.current = input;
+        registerInput(account.id, input);
+    };
     const title = (
         <Text
             maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
@@ -34,8 +40,9 @@ export const OnboardingBalanceRow = ({ account, instrumentSymbol, value, onChang
             account={account}
             instrumentSymbol={instrumentSymbol}
             value={value}
-            inputRef={inputRef}
+            inputRef={handleInputRef}
             onChangeValue={onChangeValue}
+            onFocusAccount={onFocusAccount}
         />
     );
     const titleContent = isStacked ? (

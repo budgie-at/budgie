@@ -6987,6 +6987,10 @@ msgstr "Nuevo en este periodo"
 msgid "New Transfer"
 msgstr "Nueva transferencia"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Next"
+msgstr "Siguiente"
+
 #: src/installment-plan/component/installment-plan-next-payment/installment-plan-next-payment.tsx
 msgid "Next {formattedNextAmount} · {nextDate}"
 msgstr "Próxima {formattedNextAmount} · {nextDate}"
@@ -7751,6 +7755,10 @@ msgstr "Abre la app de Inzhur"
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Open the Settings app and sign in to your Apple Account. Backups from your iPhone and iPad appear here."
 msgstr "Abre la app Ajustes e inicia sesión con tu cuenta de Apple. Las copias de tu iPhone y iPad aparecerán aquí."
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Open the token page and confirm in the Monobank app"
+msgstr "Abre la página del token y confirma en la app de Monobank"
 
 #: src/@generic/component/database-restore-actions/database-restore-actions.tsx
 msgid "Opens a new, empty file. Your previous file is set aside on this phone."
@@ -9217,10 +9225,6 @@ msgstr "Escanear"
 #: src/receipt/components/receipt-source-menu/receipt-source-menu.tsx
 msgid "Scan receipt"
 msgstr "Escanear recibo"
-
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Scan the QR code with the Monobank app"
-msgstr "Escanea el código QR con la app de Monobank"
 
 #: src/receipt/components/receipt-source-menu/receipt-source-menu.tsx
 msgid "Scan with camera"

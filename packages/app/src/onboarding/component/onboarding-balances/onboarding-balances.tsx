@@ -2,7 +2,7 @@ import { ExternalSourceEnum, UserIconNameEnum, logAndContinue } from '@budgie/co
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -29,12 +29,16 @@ import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-
 
 import { OnboardingBalancesSelector } from './onboarding-balances.selector';
 
+import type { TextInput } from 'react-native';
+
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const OnboardingBalances = () => {
     const { t } = useLingui();
 
     const [balances, setBalances] = useState<Readonly<Record<number, number>>>({});
     const [isSaving, setIsSaving] = useState(false);
+    const [focusedAccountId, setFocusedAccountId] = useState<number | null>(null);
+    const inputsRef = useRef(new Map<number, TextInput>());
 
     const { goToStep } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery();
@@ -63,6 +67,14 @@ export const OnboardingBalances = () => {
 
     const handleBalanceChange = (accountId: number, value: number) => {
         setBalances(currentBalances => ({ ...currentBalances, [accountId]: value }));
+    };
+
+    const handleRegisterInput = (accountId: number, input: TextInput | null) => {
+        if (isDefined(input)) {
+            inputsRef.current.set(accountId, input);
+        } else {
+            inputsRef.current.delete(accountId);
+        }
     };
 
     const handleLaterPress = () => void goToStep(OnboardingStepEnum.AI);
@@ -116,6 +128,15 @@ export const OnboardingBalances = () => {
 
     const continueLabel = hasAccounts ? t`Continue` : t`Continue without accounts`;
     const handleContinuePress = hasEnteredBalances ? handleSavePress : handleLaterPress;
+    const focusedIndex = manualAccounts.findIndex(account => account.id === focusedAccountId);
+    const nextAccount = focusedIndex === -1 ? null : manualAccounts.at(focusedIndex + 1);
+    const handleNextPress = () => {
+        if (isDefined(nextAccount)) {
+            inputsRef.current.get(nextAccount.id)?.focus();
+        }
+    };
+    const keyboardLabel = isDefined(nextAccount) ? t`Next` : continueLabel;
+    const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleContinuePress;
     const title = hasAccounts ? t`What’s in them today?` : t`No accounts yet`;
     const description = hasAccounts ? t`A rough number is fine. Fix it any time.` : t`Import accounts now, or add them later in Budgie.`;
     const importTitle = hasListedAccounts ? t`Or import from` : t`Import`;
@@ -124,9 +145,9 @@ export const OnboardingBalances = () => {
         <View className="flex-row justify-end">
             <OnboardingKeyboardCommitButton
                 testID={OnboardingBalancesSelector.KeyboardSaveButton}
-                label={continueLabel}
+                label={keyboardLabel}
                 isLoading={isSaving}
-                onPress={handleContinuePress}
+                onPress={handleKeyboardPress}
             />
         </View>
     ) : (
@@ -161,6 +182,8 @@ export const OnboardingBalances = () => {
                                 instrumentSymbol={account.instrument.symbol}
                                 value={balances[account.id] ?? 0}
                                 onChangeValue={handleBalanceChange}
+                                onFocusAccount={setFocusedAccountId}
+                                registerInput={handleRegisterInput}
                             />
                         ))}
                         {bankAccounts.map(({ account, caption }) => (

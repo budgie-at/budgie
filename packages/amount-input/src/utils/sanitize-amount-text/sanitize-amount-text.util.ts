@@ -13,8 +13,10 @@ export const sanitizeAmountText = (text: string, decimalSeparator: string, group
     const chars = Array.from(text).filter(char => isDigit(char) || separators.has(char));
     const lastSeparatorIndex = chars.reduce((lastIndex, char, index) => (separators.has(char) ? index : lastIndex), -1);
     const lastSeparator = chars[lastSeparatorIndex];
+    const hasEarlierOtherMark = chars.slice(0, lastSeparatorIndex).some(char => DECIMAL_MARKS.has(char) && char !== lastSeparator);
     const isDecimalCandidate =
-        lastSeparator === decimalSeparator || (lastSeparator !== groupingSeparator && DECIMAL_MARKS.has(lastSeparator));
+        lastSeparator === decimalSeparator ||
+        (DECIMAL_MARKS.has(lastSeparator) && (lastSeparator !== groupingSeparator || hasEarlierOtherMark));
     const digitCountAfterLastSeparator = chars.slice(lastSeparatorIndex + 1).filter(isDigit).length;
     const shouldKeepDecimalSeparator =
         isPositiveNumber(decimalPlaces) &&

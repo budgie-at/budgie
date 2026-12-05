@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { applyAmountEdit } from './apply-amount-edit.util';
 
-const DOT_FORMAT = { decimalSeparator: '.', groupingSeparator: ',', decimalPlaces: 2 };
-const COMMA_FORMAT = { decimalSeparator: ',', groupingSeparator: ' ', decimalPlaces: 2 };
-const COMMA_DOT_FORMAT = { decimalSeparator: ',', groupingSeparator: '.', decimalPlaces: 2 };
-const COMMA_THIN_FORMAT = { decimalSeparator: ',', groupingSeparator: '\u202F', decimalPlaces: 2 };
+const DOT_FORMAT = { decimalSeparator: '.', groupingSeparator: ',', keypadDecimalSeparator: '.', decimalPlaces: 2 };
+const DOT_FORMAT_COMMA_KEYPAD = { ...DOT_FORMAT, keypadDecimalSeparator: ',' };
+const COMMA_FORMAT = { decimalSeparator: ',', groupingSeparator: ' ', keypadDecimalSeparator: ',', decimalPlaces: 2 };
+const COMMA_FORMAT_DOT_KEYPAD = { ...COMMA_FORMAT, keypadDecimalSeparator: '.' };
+const COMMA_DOT_FORMAT = { decimalSeparator: ',', groupingSeparator: '.', keypadDecimalSeparator: ',', decimalPlaces: 2 };
 
 describe('applyAmountEdit', () => {
     it.each([
@@ -108,18 +109,74 @@ describe('applyAmountEdit', () => {
             expected: { text: '1.234,5', value: 1234.5, caret: 7 }
         },
         {
-            name: 'a digit typed into a value grouped with the comma fallback',
-            previous: '123\u202F456',
-            next: '123\u202F4567',
-            format: COMMA_THIN_FORMAT,
-            expected: { text: '1\u202F234\u202F567', value: 1_234_567, caret: 9 }
+            name: 'a keypad comma decimal in an English display',
+            previous: '1,234',
+            next: '1,234,',
+            format: DOT_FORMAT_COMMA_KEYPAD,
+            expected: { text: '1,234.', value: 1234, caret: 6 }
         },
         {
-            name: 'a comma decimal typed into a value grouped with the comma fallback',
-            previous: '1\u202F234',
-            next: '1\u202F234,5',
-            format: COMMA_THIN_FORMAT,
-            expected: { text: '1\u202F234,5', value: 1234.5, caret: 7 }
+            name: 'a decimal digit after a keypad comma decimal in an English display',
+            previous: '1,234.',
+            next: '1,234.5',
+            format: DOT_FORMAT_COMMA_KEYPAD,
+            expected: { text: '1,234.5', value: 1234.5, caret: 7 }
+        },
+        {
+            name: 'a keypad comma decimal inserted mid-value in an English display',
+            previous: '1,234',
+            next: '1,2,34',
+            format: DOT_FORMAT_COMMA_KEYPAD,
+            expected: { text: '12.34', value: 12.34, caret: 3 }
+        },
+        {
+            name: 'a keypad dot decimal in a Ukrainian display',
+            previous: '1 234',
+            next: '1 234.',
+            format: COMMA_FORMAT_DOT_KEYPAD,
+            expected: { text: '1 234,', value: 1234, caret: 6 }
+        },
+        {
+            name: 'a keypad comma decimal in a Ukrainian display',
+            previous: '1 234',
+            next: '1 234,5',
+            format: COMMA_FORMAT,
+            expected: { text: '1 234,5', value: 1234.5, caret: 7 }
+        },
+        {
+            name: 'a pasted dot-decimal amount in an English display',
+            previous: '',
+            next: '1,234.56',
+            format: DOT_FORMAT_COMMA_KEYPAD,
+            expected: { text: '1,234.56', value: 1234.56, caret: 8 }
+        },
+        {
+            name: 'a pasted comma-decimal amount in an English display',
+            previous: '',
+            next: '1.234,56',
+            format: DOT_FORMAT_COMMA_KEYPAD,
+            expected: { text: '1,234.56', value: 1234.56, caret: 8 }
+        },
+        {
+            name: 'a pasted comma-grouped amount in an English display',
+            previous: '',
+            next: '1,234,567',
+            format: DOT_FORMAT_COMMA_KEYPAD,
+            expected: { text: '1,234,567', value: 1_234_567, caret: 9 }
+        },
+        {
+            name: 'a pasted dot-decimal amount in a Ukrainian display',
+            previous: '',
+            next: '1,234.56',
+            format: COMMA_FORMAT,
+            expected: { text: '1 234,56', value: 1234.56, caret: 8 }
+        },
+        {
+            name: 'a pasted comma-decimal amount in a Ukrainian display',
+            previous: '',
+            next: '1.234,56',
+            format: COMMA_FORMAT,
+            expected: { text: '1 234,56', value: 1234.56, caret: 8 }
         }
     ])('applies $name', ({ previous, next, format, expected }) => {
         expect.hasAssertions();

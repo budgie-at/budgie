@@ -38,13 +38,30 @@ const removeDeletedGroupingSeparator = (previousText: string, nextText: string, 
     return isSeparatorDeletion && digitIndex !== -1 ? `${nextText.slice(0, digitIndex)}${nextText.slice(digitIndex + 1)}` : nextText;
 };
 
+const normalizeKeypadDecimal = (previousText: string, nextText: string, format: Omit<AmountFormatInterface, 'format'>): string => {
+    const prefixLength = getCommonPrefixLength(previousText, nextText);
+    const suffixLength = getCommonSuffixLength(previousText, nextText, prefixLength);
+    const isKeypadDecimalInsertion =
+        format.keypadDecimalSeparator !== format.decimalSeparator &&
+        previousText.length === prefixLength + suffixLength &&
+        nextText.slice(prefixLength, nextText.length - suffixLength) === format.keypadDecimalSeparator;
+
+    return isKeypadDecimalInsertion
+        ? `${nextText.slice(0, prefixLength)}${format.decimalSeparator}${nextText.slice(prefixLength + 1)}`
+        : nextText;
+};
+
 export const applyAmountEdit = (
     previousText: string,
     nextText: string,
     format: Omit<AmountFormatInterface, 'format'>,
     displayGroupingSeparator: string
 ): EditedAmountTextInterface | null => {
-    const editedText = removeDeletedGroupingSeparator(previousText, nextText, displayGroupingSeparator);
+    const editedText = removeDeletedGroupingSeparator(
+        previousText,
+        normalizeKeypadDecimal(previousText, nextText, format),
+        displayGroupingSeparator
+    );
     const parsedAmount = parseAmountText(editedText, format);
 
     if (!isDefined(parsedAmount)) {

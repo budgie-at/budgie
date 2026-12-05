@@ -12,7 +12,7 @@ export const BANK_CREDENTIALS_STEP_CONFIG: Partial<Record<ExternalSourceEnum, Ba
         modalTitle: msg`Create and copy the personal token`,
         warningTitle: msg`Kept inside Budgie’s file on this phone. Sent only to Monobank, never to us.`,
         stepsTitle: msg`How to get a token`,
-        steps: [msg`Scan the QR code with the Monobank app`, msg`Copy the token and paste it below`]
+        steps: [msg`Open the token page and confirm in the Monobank app`, msg`Copy the token and paste it below`]
     },
     [ExternalSourceEnum.BINANCE]: {
         url: BINANCE_API_MANAGEMENT_URL,

@@ -10,24 +10,28 @@ import { cn } from '../../../@generic/utils/cn.util';
 import { OnboardingBalanceRowSelector } from '../onboarding-balance-row/onboarding-balance-row.selector';
 
 import type { AccountEntityInterface } from '@budgie/contracts';
-import type { RefObject } from 'react';
+import type { Ref } from 'react';
 import type { TextInput } from 'react-native';
 
 interface Props {
     readonly account: Pick<AccountEntityInterface, 'id' | 'title'>;
     readonly instrumentSymbol: string;
     readonly value: number;
-    readonly inputRef: RefObject<TextInput | null>;
+    readonly inputRef: Ref<TextInput>;
     readonly onChangeValue: (accountId: number, value: number) => void;
+    readonly onFocusAccount: (accountId: number) => void;
 }
 
-export const OnboardingBalanceField = ({ account, instrumentSymbol, value, inputRef, onChangeValue }: Props) => {
+export const OnboardingBalanceField = ({ account, instrumentSymbol, value, inputRef, onChangeValue, onFocusAccount }: Props) => {
     const [isFocused, setIsFocused] = useState(false);
     const { fontScale } = useWindowDimensions();
     const { color } = useResolveClassNames('text-primary');
     const format = useAmountFormat(0);
     const handleChangeValue = (nextValue: number) => void onChangeValue(account.id, nextValue);
-    const handleFocus = () => void setIsFocused(true);
+    const handleFocus = () => {
+        setIsFocused(true);
+        onFocusAccount(account.id);
+    };
     const handleBlur = () => void setIsFocused(false);
     const focusClassName = isFocused ? 'border-primary' : 'border-transparent';
     const widthClassName = fontScale > MAX_FONT_SIZE_MULTIPLIER ? 'self-stretch' : 'w-[132px] shrink-0';
