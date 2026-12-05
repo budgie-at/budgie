@@ -1,8 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
-import { useState } from 'react';
 
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
-import { useI18nContext } from '../../../i18n/context/i18n.context';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hook';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
@@ -17,12 +15,8 @@ import { OnboardingReceiptSelector } from './onboarding-receipt.selector';
 
 export const OnboardingReceipt = () => {
     const { t } = useLingui();
-    const { intl } = useI18nContext();
     const { goToStep, completeOnboarding } = useOnboardingNavigation();
     const { state, detail, lock } = useOnboardingFileState();
-
-    const [sealedAt] = useState(() => new Date());
-    const sealedDate = intl.formatDate(sealedAt, { day: 'numeric', month: 'long' });
 
     const handleChooseAccountsPress = () => void goToStep(OnboardingStepEnum.ACCOUNTS);
 
@@ -50,7 +44,6 @@ export const OnboardingReceipt = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     badge={<OnboardingSealedBadge />}
-                    eyebrow={t`Sealed · ${sealedDate}`}
                     title={t`Your file. Your PIN.`}
                     description={t`This is where your data lives and who can read it. You can find it again in Settings › Your data.`}
                 />

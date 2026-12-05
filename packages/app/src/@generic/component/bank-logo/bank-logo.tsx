@@ -1,6 +1,7 @@
 import { ExternalSourceEnum, UserIconNameEnum } from '@budgie/contracts';
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
+import { useUniwind } from 'uniwind';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
@@ -29,10 +30,11 @@ export const BankLogo = ({ bankProvider, bankName, size = 32 }: Props) => {
     const slug = (isDefined(bankProvider) ? BANK_PROVIDER_LOGO_SLUG[bankProvider] : null) ?? nameSlug;
     const radius = Math.round(size * TILE_RADIUS_RATIO);
     const tileStyle = { width: size, height: size, borderRadius: radius, borderCurve: 'continuous' as const };
+    const tileBorderClassName = useUniwind().theme === 'dark' ? 'border border-white/40' : 'border-hairline border-surface-separator';
 
     if (bankProvider === ExternalSourceEnum.INZHUR) {
         return (
-            <View className="overflow-hidden border-hairline border-surface-separator dark:border-white/30" style={tileStyle}>
+            <View className={cn('overflow-hidden', tileBorderClassName)} style={tileStyle}>
                 <InzhurIcon size={size} />
             </View>
         );
@@ -40,7 +42,7 @@ export const BankLogo = ({ bankProvider, bankName, size = 32 }: Props) => {
 
     if (isDefined(slug)) {
         return (
-            <View className="overflow-hidden border-hairline border-surface-separator dark:border-white/30" style={tileStyle}>
+            <View className={cn('overflow-hidden', tileBorderClassName)} style={tileStyle}>
                 <Image source={BANK_LOGO[slug]} style={StyleSheet.absoluteFill} contentFit="cover" />
             </View>
         );

@@ -15,6 +15,10 @@ const styles = StyleSheet.create({
         minWidth: 0,
         paddingHorizontal: 0,
         paddingVertical: 0
+    },
+    endInput: {
+        flexGrow: 0,
+        textAlign: 'right'
     }
 });
 
@@ -36,7 +40,7 @@ export const AmountFieldInput = (props: AmountFieldInputPropsInterface) => {
         ref,
         ...textInputProps
     } = props;
-    const { fontSize, contentOpacity } = useAmountFieldContext();
+    const { fontSize, contentOpacity, align } = useAmountFieldContext();
     const amountInputProps = useAmountInput({
         value,
         format,
@@ -51,7 +55,7 @@ export const AmountFieldInput = (props: AmountFieldInputPropsInterface) => {
         className,
         allowFontScaling,
         maxFontSizeMultiplier,
-        style: [styles.input, style, { fontSize, opacity: contentOpacity }]
+        style: [styles.input, align === 'end' && styles.endInput, style, { fontSize, opacity: contentOpacity }]
     };
     const measuredText = isNotEmptyString(amountInputProps.value) ? amountInputProps.value : placeholder;
 

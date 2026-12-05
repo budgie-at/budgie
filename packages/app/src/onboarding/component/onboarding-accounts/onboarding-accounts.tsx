@@ -81,7 +81,7 @@ export const OnboardingAccounts = () => {
     const isAddDisabled = !isPositiveNumber(newAccountCount) && !hasExistingAccounts;
     const addAccountsLabel = t({ message: plural(newAccountCount, { one: 'Add # account', other: 'Add # accounts' }) });
     const enabledAddLabel = isPositiveNumber(newAccountCount) ? addAccountsLabel : t`Continue`;
-    const addLabel = isAddDisabled ? t`Choose at least one` : enabledAddLabel;
+    const addLabel = isAddDisabled ? t`Add accounts` : enabledAddLabel;
 
     return (
         <OnboardingStepLayout

@@ -6,6 +6,8 @@ export { AmountFieldText } from './amount-field-text/amount-field-text';
 export { AmountSignToggle } from './amount-sign-toggle/amount-sign-toggle';
 export { useAmountInput } from './hooks/use-amount-input/use-amount-input.hook';
 export { useAmountSign } from './hooks/use-amount-sign/use-amount-sign.hook';
+export { groupAmountText } from './utils/group-amount-text/group-amount-text.util';
+export { resolveGroupingSeparator } from './utils/resolve-grouping-separator/resolve-grouping-separator.util';
 export type { AmountFieldInputPropsInterface } from './interface/amount-field-input-props.interface';
 export type { AmountFieldPropsInterface } from './interface/amount-field-props.interface';
 export type { AmountFieldSymbolPropsInterface } from './interface/amount-field-symbol-props.interface';

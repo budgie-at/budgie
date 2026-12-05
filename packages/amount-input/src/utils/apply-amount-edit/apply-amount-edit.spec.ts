@@ -4,6 +4,8 @@ import { applyAmountEdit } from './apply-amount-edit.util';
 
 const DOT_FORMAT = { decimalSeparator: '.', groupingSeparator: ',', decimalPlaces: 2 };
 const COMMA_FORMAT = { decimalSeparator: ',', groupingSeparator: ' ', decimalPlaces: 2 };
+const COMMA_DOT_FORMAT = { decimalSeparator: ',', groupingSeparator: '.', decimalPlaces: 2 };
+const COMMA_THIN_FORMAT = { decimalSeparator: ',', groupingSeparator: '\u202F', decimalPlaces: 2 };
 
 describe('applyAmountEdit', () => {
     it.each([
@@ -90,6 +92,34 @@ describe('applyAmountEdit', () => {
             next: '1 234,5',
             format: COMMA_FORMAT,
             expected: { text: '1 234,5', value: 1234.5, caret: 7 }
+        },
+        {
+            name: 'a comma typed as the decimal separator in a comma locale',
+            previous: '1.234',
+            next: '1.234,',
+            format: COMMA_DOT_FORMAT,
+            expected: { text: '1.234,', value: 1234, caret: 6 }
+        },
+        {
+            name: 'a decimal digit typed after a comma in a comma locale',
+            previous: '1.234,',
+            next: '1.234,5',
+            format: COMMA_DOT_FORMAT,
+            expected: { text: '1.234,5', value: 1234.5, caret: 7 }
+        },
+        {
+            name: 'a digit typed into a value grouped with the comma fallback',
+            previous: '123\u202F456',
+            next: '123\u202F4567',
+            format: COMMA_THIN_FORMAT,
+            expected: { text: '1\u202F234\u202F567', value: 1_234_567, caret: 9 }
+        },
+        {
+            name: 'a comma decimal typed into a value grouped with the comma fallback',
+            previous: '1\u202F234',
+            next: '1\u202F234,5',
+            format: COMMA_THIN_FORMAT,
+            expected: { text: '1\u202F234,5', value: 1234.5, caret: 7 }
         }
     ])('applies $name', ({ previous, next, format, expected }) => {
         expect.hasAssertions();

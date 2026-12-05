@@ -42,7 +42,7 @@ export const OnboardingBalanceField = ({ account, instrumentSymbol, value, input
                 focusClassName
             )}
         >
-            <AmountField fontSize={19} minimumFontScale={0.5}>
+            <AmountField fontSize={19} minimumFontScale={0.5} align="end">
                 <AmountFieldPrefix className={symbolClassName} maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}>
                     {instrumentSymbol}
                 </AmountFieldPrefix>

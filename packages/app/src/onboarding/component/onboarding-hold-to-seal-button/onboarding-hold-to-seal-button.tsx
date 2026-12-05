@@ -45,7 +45,6 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
         appRuntime.runFork(
             confirmAlert({
                 title: t`Seal with this PIN?`,
-                message: t`If you forget this PIN, nobody can open this file, not even us.`,
                 confirmText: t`Seal`,
                 cancelText: t`Cancel`,
                 isPreferred: true

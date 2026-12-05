@@ -2,12 +2,10 @@ import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
-import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useAiDownloadPreflight } from '../../../ai/hook/use-ai-download-preflight.hook';
@@ -29,7 +27,6 @@ export const OnboardingAi = () => {
     const { totalBytes, missingBytes, hasEnoughSpace } = useAiDownloadPreflight();
     const formatGigabytes = useFormatGigabytes();
     const { completion } = useOnboardingNavigation();
-    const isActionsInFlow = useWindowDimensions().fontScale > MAX_FONT_SIZE_MULTIPLIER;
 
     const finishWith = (isEnabled: boolean) => {
         setIsSaving(true);
@@ -51,16 +48,9 @@ export const OnboardingAi = () => {
 
     const totalSize = formatGigabytes(totalBytes);
     const missingSize = formatGigabytes(missingBytes);
-    const downloadCaption = hasEnoughSpace ? t`${totalSize} GB download over Wi‑Fi` : t`Needs ${missingSize} GB more free space first`;
-
-    const actions = (
-        <OnboardingAiActions
-            hasEnoughSpace={hasEnoughSpace}
-            isSaving={isSaving}
-            onTurnOn={handleTurnOnPress}
-            onNotNow={handleNotNowPress}
-        />
-    );
+    const downloadCaption = hasEnoughSpace
+        ? t`${totalSize} GB download over Wi‑Fi. You can turn this on later in Settings.`
+        : t`Needs ${missingSize} GB more free space first. You can turn this on later in Settings.`;
 
     return (
         <OnboardingStepLayout
@@ -68,7 +58,15 @@ export const OnboardingAi = () => {
             fileState={state}
             fileDetail={detail}
             fileLock={lock}
-            {...(!isActionsInFlow && { footer: actions })}
+            footer={
+                <OnboardingAiActions
+                    caption={downloadCaption}
+                    hasEnoughSpace={hasEnoughSpace}
+                    isSaving={isSaving}
+                    onTurnOn={handleTurnOnPress}
+                    onNotNow={handleNotNowPress}
+                />
+            }
         >
             <OnboardingStepScroll>
                 <OnboardingStepIntro
@@ -77,15 +75,13 @@ export const OnboardingAi = () => {
                     description={t`Runs on this phone. Nothing it reads is sent anywhere.`}
                 />
 
-                <GroupedListSection title={t`What it does`} footer={downloadCaption}>
+                <GroupedListSection title={t`What it does`}>
                     <GroupedListRow
                         left={<GroupedListIcon icon={UserIconNameEnum.Tags} />}
                         title={t`Sorts transactions into categories and suggests tags`}
                     />
                     <GroupedListRow left={<GroupedListIcon icon={UserIconNameEnum.Mic} />} title={t`Turns a voice note into an expense`} />
                 </GroupedListSection>
-
-                {isActionsInFlow ? actions : null}
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

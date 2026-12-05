@@ -1132,8 +1132,8 @@ msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {O
 msgstr "{totalCount, plural, one {Dentro del presupuesto {onBudgetCount} de # periodo} other {Dentro del presupuesto {onBudgetCount} de # periodos}}"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB download over Wi‑Fi"
-msgstr "Descarga de {totalSize} GB por Wi‑Fi"
+msgid "{totalSize} GB download over Wi‑Fi. You can turn this on later in Settings."
+msgstr "Descarga de {totalSize} GB por Wi‑Fi. Puedes activarlo más tarde en Ajustes."
 
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -1567,6 +1567,10 @@ msgstr "Añade un valor para continuar"
 #: src/account/component/accounts-empty-state/accounts-empty-state.tsx
 msgid "Add Account"
 msgstr "Añadir Cuenta"
+
+#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
+msgid "Add accounts"
+msgstr "Añadir cuentas"
 
 #: src/rule/components/rule-actions-section/rule-actions-section.tsx
 msgid "Add action"
@@ -3076,10 +3080,6 @@ msgstr "Elige y confirma un PIN"
 #: src/sync/component/enable-banking-waiting-step/enable-banking-waiting-step.tsx
 msgid "Choose another bank"
 msgstr "Elegir otro banco"
-
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "Choose at least one"
-msgstr "Elige al menos una"
 
 #: src/sync/component/enable-banking-connect-account-step/enable-banking-connect-account-step.tsx
 msgid "Choose bank account"
@@ -5810,10 +5810,6 @@ msgstr "Si Privat24 te envía el archivo por correo en lugar de descargarlo, gua
 msgid "If you forget it, nobody can open this file, including you and us."
 msgstr "Si lo olvidas, nadie podrá abrir este archivo, ni tú ni nosotros."
 
-#: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
-msgid "If you forget this PIN, nobody can open this file, not even us."
-msgstr "Si olvidas este PIN, nadie podrá abrir este archivo, ni siquiera nosotros."
-
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
 msgid "Ignores the minus sign."
 msgstr "Se ignora el signo menos."
@@ -6904,8 +6900,8 @@ msgid "Navigate to Account → Statements"
 msgstr "Navega a Cuenta → Extractos"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Needs {missingSize} GB more free space first"
-msgstr "Primero necesita {missingSize} GB más de espacio libre"
+msgid "Needs {missingSize} GB more free space first. You can turn this on later in Settings."
+msgstr "Primero necesita {missingSize} GB más de espacio libre. Puedes activarlo más tarde en Ajustes."
 
 #: src/sync/component/bank-integration-status-pill/bank-integration-status-pill.tsx
 msgid "Needs attention"
@@ -9245,10 +9241,6 @@ msgstr "¿Sellar con este PIN?"
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
 msgid "Sealed"
 msgstr "Sellado"
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Sealed · {sealedDate}"
-msgstr "Sellado · {sealedDate}"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Sealed. Only your PIN opens it."
@@ -11701,10 +11693,6 @@ msgstr "Puedes añadir un PIN en cualquier momento en Configuración. Budgie cif
 #: src/account/component/create-account-options-section/create-account-options-section.tsx
 msgid "You can rename it and change options later."
 msgstr "Podrás cambiar el nombre y las opciones más tarde."
-
-#: src/onboarding/component/onboarding-ai-actions/onboarding-ai-actions.tsx
-msgid "You can turn this on later in Settings."
-msgstr "Puedes activarlo más tarde en Ajustes."
 
 #: src/account/component/account-dept-type-card/account-dept-type-card.tsx
 msgid "You gave money"

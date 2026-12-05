@@ -38,9 +38,9 @@ export const OnboardingSealedBadge = () => {
             entering={lockEntering}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            className="size-[64px] items-center justify-center rounded-full bg-surface-disc"
+            className="size-[48px] items-center justify-center rounded-full bg-positive-action"
         >
-            <Icon icon={UserIconNameEnum.LockKeyhole} size={30} strokeWidth={1.75} className="text-primary" />
+            <Icon icon={UserIconNameEnum.LockKeyhole} size={24} strokeWidth={2} className="text-positive-action-foreground" />
         </Animated.View>
     );
 };

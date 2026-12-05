@@ -13,6 +13,13 @@ describe('groupAmountText', () => {
         { name: 'trailing decimal separator', text: '1234.', decimalSeparator: '.', groupingSeparator: ',', expected: '1,234.' },
         { name: 'fraction without integer digits', text: ',5', decimalSeparator: ',', groupingSeparator: ' ', expected: ',5' },
         { name: 'negative value', text: '-1234,5', decimalSeparator: ',', groupingSeparator: ' ', expected: '-1 234,5' },
+        {
+            name: 'comma decimals with a narrow space',
+            text: '1234567,5',
+            decimalSeparator: ',',
+            groupingSeparator: '\u202F',
+            expected: '1\u202F234\u202F567,5'
+        },
         { name: 'nothing for an empty separator', text: '1234567', decimalSeparator: '.', groupingSeparator: '', expected: '1234567' }
     ])('groups $name', ({ text, decimalSeparator, groupingSeparator, expected }) => {
         expect.hasAssertions();

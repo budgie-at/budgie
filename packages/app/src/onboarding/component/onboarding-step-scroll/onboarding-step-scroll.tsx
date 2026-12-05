@@ -5,6 +5,7 @@ import Animated from 'react-native-reanimated';
 
 import { useBottomChromeInset, useScreenChromeScrollProps } from '@rnw-community/react-native-screen-chrome';
 
+import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { COMPACT_HEIGHT } from '../../constant/compact-height.constant';
 
 interface Props {
@@ -13,18 +14,20 @@ interface Props {
 
 const KEYBOARD_BAR_HEIGHT = 60;
 const FOCUSED_FIELD_CLEARANCE = 24;
+const STACKED_NEXT_ROW_CLEARANCE = 112;
 
 const AnimatedKeyboardAwareScrollView = Animated.createAnimatedComponent(KeyboardAwareScrollView);
 
 export const OnboardingStepScroll = ({ children }: Props) => {
-    const { height } = useWindowDimensions();
+    const { height, fontScale } = useWindowDimensions();
     const { chromeHeight, inset } = useBottomChromeInset();
     const scrollProps = useScreenChromeScrollProps({
         includeTopSafeArea: false,
         contentInsetBottom: Math.max(chromeHeight + 16, 20)
     });
 
-    const bottomOffset = Math.max(inset, KEYBOARD_BAR_HEIGHT) + FOCUSED_FIELD_CLEARANCE;
+    const nextRowClearance = fontScale > MAX_FONT_SIZE_MULTIPLIER ? STACKED_NEXT_ROW_CLEARANCE : 0;
+    const bottomOffset = Math.max(inset, KEYBOARD_BAR_HEIGHT) + FOCUSED_FIELD_CLEARANCE + nextRowClearance;
     const contentStyle = { rowGap: height <= COMPACT_HEIGHT ? 16 : 28 };
 
     return (
