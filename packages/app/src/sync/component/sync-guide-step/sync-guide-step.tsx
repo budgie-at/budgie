@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
+import { INTRO_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/intro-max-font-size-multiplier.constant';
 
 import type { ReactNode } from 'react';
 
@@ -13,11 +14,20 @@ interface Props {
 export const SyncGuideStep = ({ number, children, onPress }: Props) => (
     <GroupedListRow
         left={
-            <View className="size-[36px] items-center justify-center self-start rounded-full bg-surface-disc">
-                <Text className="text-[15px] font-semibold text-primary">{number}</Text>
+            <View className="min-h-[36px] min-w-[36px] items-center justify-center self-start rounded-full bg-surface-disc px-xs">
+                <Text
+                    maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
+                    className="text-[15px] leading-[21px] font-semibold text-primary"
+                >
+                    {number}
+                </Text>
             </View>
         }
-        title={<Text className="text-[15px] leading-[21px] text-primary">{children}</Text>}
+        title={
+            <Text maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER} className="text-[15px] leading-[21px] text-primary">
+                {children}
+            </Text>
+        }
         onPress={onPress}
     />
 );

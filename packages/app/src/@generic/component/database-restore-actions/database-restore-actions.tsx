@@ -2,7 +2,9 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/footnote-max-font-size-multiplier.constant';
-import { Button } from '../button/button';
+import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../constant/max-chrome-font-size-multiplier.constant';
+import { cn } from '../../utils/cn.util';
+import { HapticPressable } from '../haptic-pressable/haptic-pressable';
 import { PillButton } from '../pill-button/pill-button';
 
 import { DatabaseRestoreActionsSelector } from './database-restore-actions.selector';
@@ -16,6 +18,7 @@ interface Props {
 
 export const DatabaseRestoreActions = ({ isLoading, onRetry, onRestore, onStartFresh }: Props) => {
     const { t } = useLingui();
+    const accessibilityState = { disabled: isLoading };
 
     return (
         <View className="gap-y-md px-5xl pb-lg">
@@ -33,13 +36,21 @@ export const DatabaseRestoreActions = ({ isLoading, onRetry, onRestore, onStartF
                 onPress={onRestore}
             />
             <View>
-                <Button
-                    variant="ghost"
-                    content={t`Start fresh`}
-                    disabled={isLoading}
-                    onPress={onStartFresh}
+                <HapticPressable
                     testID={DatabaseRestoreActionsSelector.StartFreshButton}
-                />
+                    onPress={onStartFresh}
+                    disabled={isLoading}
+                    accessibilityRole="button"
+                    accessibilityState={accessibilityState}
+                    className={cn('min-h-[44px] items-center justify-center active:opacity-60', isLoading && 'opacity-40')}
+                >
+                    <Text
+                        maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}
+                        className="text-primary text-center text-[17px] font-semibold"
+                    >
+                        <Trans>Start fresh</Trans>
+                    </Text>
+                </HapticPressable>
                 <Text
                     maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
                     className="text-secondary-foreground text-center text-[13px] leading-[18px]"

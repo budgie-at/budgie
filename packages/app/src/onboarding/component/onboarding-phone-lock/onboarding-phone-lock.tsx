@@ -34,7 +34,7 @@ export const OnboardingPhoneLock = () => {
                     />
                     <OnboardingFooterAction
                         testID={OnboardingPhoneLockSelector.MakePinButton}
-                        label={t`Make a PIN after all`}
+                        label={t`Use a PIN instead`}
                         onPress={handleMakePinPress}
                     />
                 </>

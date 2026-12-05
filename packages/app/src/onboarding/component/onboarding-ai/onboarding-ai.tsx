@@ -1,5 +1,5 @@
 import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
-import { useLingui } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { useState } from 'react';
 import { Text } from 'react-native';
@@ -27,7 +27,7 @@ export const OnboardingAi = () => {
 
     const [isSaving, setIsSaving] = useState(false);
 
-    const { state, lock } = useOnboardingFileState();
+    const { state, detail, lock } = useOnboardingFileState();
     const { totalBytes, freeDiskBytes, missingBytes, hasEnoughSpace } = useAiDownloadPreflight();
     const formatGigabytes = useFormatGigabytes();
     const { completion } = useOnboardingNavigation();
@@ -61,6 +61,7 @@ export const OnboardingAi = () => {
         <OnboardingStepLayout
             step={OnboardingStepEnum.AI}
             fileState={state}
+            fileDetail={detail}
             fileLock={lock}
             footer={
                 <>
@@ -85,6 +86,12 @@ export const OnboardingAi = () => {
                         isDisabled={isSaving}
                         onPress={handleNotNowPress}
                     />
+                    <Text
+                        maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
+                        className="text-secondary-foreground text-center text-[13px] leading-[18px]"
+                    >
+                        <Trans>You can turn this on later in Settings.</Trans>
+                    </Text>
                 </>
             }
         >
@@ -95,7 +102,7 @@ export const OnboardingAi = () => {
                     description={t`Runs on this phone. Nothing it reads is sent anywhere.`}
                 />
 
-                <GroupedListSection title={t`What it does`} footer={t`You can turn this on later in Settings.`}>
+                <GroupedListSection title={t`What it does`}>
                     <GroupedListRow
                         left={<GroupedListIcon icon={UserIconNameEnum.Tags} />}
                         title={t`Sorts transactions into categories and suggests tags`}

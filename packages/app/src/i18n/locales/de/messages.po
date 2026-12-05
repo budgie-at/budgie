@@ -2565,10 +2565,6 @@ msgstr "Budgie kann deine PIN nicht zurücksetzen"
 msgid "Budgie continues when you return. If you stay in the browser, use the Return to Budgie link on the page."
 msgstr "Budgie macht weiter, sobald du zurückkehrst. Wenn du im Browser bleibst, nutze den Link „Zurück zu Budgie“ auf der Seite."
 
-#: src/@generic/component/database-restore-message/database-restore-message.tsx
-msgid "Budgie could not open your data"
-msgstr "Budgie konnte deine Daten nicht öffnen"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the response from your bank. Start again."
 msgstr "Budgie konnte die Antwort deiner Bank nicht lesen. Starte erneut."
@@ -3991,6 +3987,10 @@ msgstr "Liste konnte nicht geladen werden"
 #: src/@generic/component/usage-failure-row/usage-failure-row.tsx
 msgid "Couldn’t load transaction counts"
 msgstr "Transaktionszahlen konnten nicht geladen werden"
+
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
+msgid "Couldn’t open your data"
+msgstr "Deine Daten ließen sich nicht öffnen"
 
 #: src/auth/hook/use-pin-setup.hook.ts
 msgid "Couldn't save your PIN. Enter it again to retry."
@@ -6208,8 +6208,8 @@ msgid "Keep it under <0>{perDayAmount}/day</0>"
 msgstr "Bleib unter <0>{perDayAmount}/Tag</0>"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Keep only \"Enable Reading\" on — never allow trading or withdrawals"
-msgstr "Aktivieren Sie nur \"Lesen aktivieren\" — erlauben Sie niemals Handel oder Auszahlungen"
+msgid "Keep only “Enable Reading” on — never allow trading or withdrawals"
+msgstr "Aktivieren Sie nur „Lesen aktivieren“ — erlauben Sie niemals Handel oder Auszahlungen"
 
 #: src/cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt.tsx
 msgid "Keep this device's data"
@@ -6511,10 +6511,6 @@ msgstr "Hauptwährung"
 #: src/app/(tabs)/settings/data.tsx
 msgid "Maintenance"
 msgstr "Wartung"
-
-#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Make a PIN after all"
-msgstr "Doch eine PIN erstellen"
 
 #: src/tag/components/tag-selector-row/tag-selector-row.tsx
 msgid "Make primary"
@@ -8301,12 +8297,9 @@ msgid "Personal finance tracking"
 msgstr "Personal finance tracking"
 
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
+#: src/onboarding/hook/use-onboarding-file-state.hook.ts
 msgid "Phone lock"
 msgstr "Handysperre"
-
-#: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "Phone lock · {contents}"
-msgstr "Handysperre · {contents}"
 
 #: src/auth/components/security-lock-button/security-lock-button.tsx
 msgid "Phone lock only. Make a PIN to encrypt your data."
@@ -9282,8 +9275,8 @@ msgid "Seal with this PIN?"
 msgstr "Mit dieser PIN versiegeln?"
 
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "Sealed · {contents}"
-msgstr "Versiegelt · {contents}"
+msgid "Sealed"
+msgstr "Versiegelt"
 
 #: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
 msgid "Sealed."
@@ -10253,11 +10246,11 @@ msgid "Tap"
 msgstr "Bezahlen"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API key\" above and sign in to Binance"
+msgid "Tap “Get API key” above and sign in to Binance"
 msgstr "Tippe oben auf „API-Schlüssel abrufen“ und melde dich bei Binance an"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API token\" above"
+msgid "Tap “Get API token” above"
 msgstr "Tippe oben auf „API-Token abrufen“"
 
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
@@ -11070,10 +11063,6 @@ msgstr "Versuche einen anderen Namen."
 msgid "Try loading your contacts again."
 msgstr "Versuche, deine Kontakte erneut zu laden."
 
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Try switching on Airplane Mode. Budgie works exactly the same."
-msgstr "Schalte mal den Flugmodus ein. Budgie funktioniert genauso."
-
 #: src/budget/components/budget-auto-tune-switch-row/budget-auto-tune-switch-row.tsx
 msgid "Tune limits automatically"
 msgstr "Limits automatisch anpassen"
@@ -11409,6 +11398,10 @@ msgstr "Verwende 1 bis {CATEGORY_TITLE_MAX_LENGTH} Zeichen"
 #: src/tag/components/tag-form/tag-form.tsx
 msgid "Use 1 to {TAG_TITLE_MAX_LENGTH} characters"
 msgstr "Verwende 1 bis {TAG_TITLE_MAX_LENGTH} Zeichen"
+
+#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
+msgid "Use a PIN instead"
+msgstr "Stattdessen eine PIN nutzen"
 
 #: src/auth/hook/use-biometric-enable-label.hook.ts
 msgid "Use biometrics"
@@ -11888,8 +11881,8 @@ msgid "Your data is still on this phone. Try again, or restore a backup made on 
 msgstr "Deine Daten sind noch auf diesem Telefon. Versuche es erneut oder stelle ein Backup wieder her, das auf diesem Telefon erstellt wurde."
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
-msgid "Your data: {state}"
-msgstr "Deine Daten: {state}"
+msgid "Your data: {accessibleState}"
+msgstr "Deine Daten: {accessibleState}"
 
 #: src/sync/constant/sync-error-label.constant.ts
 msgid "Your device clock is out of sync. Enable automatic date and time, then try again."

@@ -23,6 +23,7 @@ import { OnboardingStepLayoutSelector } from './onboarding-step-layout.selector'
 interface Props {
     readonly step: OnboardingStepEnum;
     readonly fileState: string;
+    readonly fileDetail?: string;
     readonly fileLock: OnboardingFileLockEnum;
     readonly isLoading?: boolean;
     readonly footer?: ReactNode;
@@ -30,7 +31,7 @@ interface Props {
 }
 
 export const OnboardingStepLayout = (props: Props) => {
-    const { step, fileState, fileLock, isLoading = false, footer, children } = props;
+    const { step, fileState, fileDetail, fileLock, isLoading = false, footer, children } = props;
 
     const { goBack } = useOnboardingNavigation();
     const onboardingStep = useSetting('onboardingStep');
@@ -51,7 +52,12 @@ export const OnboardingStepLayout = (props: Props) => {
                 <BottomChromeInsetProvider>
                     <ScreenChromeFrame>
                         <ScreenChromeHeader inFlow rowStyle={headerRowStyle}>
-                            <OnboardingStepHeader fileState={fileState} fileLock={fileLock} {...(isBackVisible && { onBack: goBack })} />
+                            <OnboardingStepHeader
+                                fileState={fileState}
+                                fileLock={fileLock}
+                                {...(isDefined(fileDetail) && { fileDetail })}
+                                {...(isBackVisible && { onBack: goBack })}
+                            />
                         </ScreenChromeHeader>
 
                         <RevealGate isLoading={isLoading}>{children}</RevealGate>

@@ -37,7 +37,7 @@ export const OnboardingAccounts = () => {
 
     const { goToStep, completeOnboarding } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery();
-    const { state, lock } = useOnboardingFileState();
+    const { state, detail, lock } = useOnboardingFileState();
     const currencyCode = useAtomValue(defaultInstrumentAtom).code;
 
     const accountOptions: readonly OnboardingAccountOptionInterface[] = ONBOARDING_ACCOUNT_OPTIONS.map(option => ({
@@ -91,6 +91,7 @@ export const OnboardingAccounts = () => {
         <OnboardingStepLayout
             step={OnboardingStepEnum.ACCOUNTS}
             fileState={state}
+            fileDetail={detail}
             fileLock={lock}
             isLoading={isLoading}
             footer={

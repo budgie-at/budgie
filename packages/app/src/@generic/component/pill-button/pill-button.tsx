@@ -29,8 +29,8 @@ const containerVariants = cva('min-h-[52px] items-center justify-center rounded-
     compoundVariants: [
         { variant: 'primary', isDisabled: false, className: 'bg-positive-action' },
         { variant: 'primary', isDisabled: true, className: 'bg-cta-disabled-background' },
-        { variant: 'secondary', isDisabled: false, className: 'bg-surface-disc' },
-        { variant: 'secondary', isDisabled: true, className: 'bg-surface-disc opacity-40' },
+        { variant: 'secondary', isDisabled: false, className: 'border border-primary/25 bg-grouped-surface-row' },
+        { variant: 'secondary', isDisabled: true, className: 'border border-primary/25 bg-grouped-surface-row opacity-40' },
         { variant: 'destructive', isDisabled: false, className: 'bg-destructive-action' },
         { variant: 'destructive', isDisabled: true, className: 'bg-destructive-action/40' }
     ]

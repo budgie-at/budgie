@@ -10,14 +10,13 @@ import { GroupedListRow } from '../../../@generic/component/grouped-list-row/gro
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { useOpenModal } from '../../../@generic/hook/use-open-modal/use-open-modal.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
-import { getLocalizedCurrencyName } from '../../../@generic/utils/get-localized-currency-name.util';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 
 import { OnboardingCurrencyRowSelector } from './onboarding-currency-row.selector';
 
 export const OnboardingCurrencyRow = () => {
-    const { t, i18n } = useLingui();
+    const { t } = useLingui();
     const defaultInstrument = useAtomValue(defaultInstrumentAtom);
     const openCurrencySelector = useOpenModal('/currency-selector');
 
@@ -29,7 +28,7 @@ export const OnboardingCurrencyRow = () => {
         });
     };
 
-    const currencyName = getLocalizedCurrencyName(i18n.locale, defaultInstrument);
+    const currencyName = defaultInstrument.name;
     const regionSubtitle = t`${currencyName} · from your region`;
 
     return (

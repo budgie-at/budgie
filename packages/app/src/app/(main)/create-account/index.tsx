@@ -13,6 +13,7 @@ import { SearchListBottomSpacer } from '../../../@generic/component/search-list-
 import { SearchablePageSearchInput } from '../../../@generic/component/searchable-page-search-input/searchable-page-search-input';
 import { StackedLargeTitle } from '../../../@generic/component/stacked-large-title/stacked-large-title';
 import { StackedSmallTitle } from '../../../@generic/component/stacked-small-title/stacked-small-title';
+import { GROUPED_SURFACE_CHROME_COLORS } from '../../../@generic/constant/grouped-surface-chrome-colors.constant';
 import { READABLE_CONTENT_CLASSNAME } from '../../../@generic/constant/readable-content-classname.constant';
 import { STACKED_TITLE_CHROME_CONFIG } from '../../../@generic/constant/stacked-title-chrome-config.constant';
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
@@ -38,10 +39,7 @@ const GROUPED_STACKED_TITLE_CHROME_CONFIG = {
     collapseEnd: 28,
     topFadeHeight: 68,
     headerBackdropHeight: 68,
-    colors: {
-        light: { solid: 'rgb(242,242,247)', wash: 'rgb(242,242,247)' },
-        dark: { solid: 'rgb(0,0,0)', wash: 'rgb(0,0,0)' }
-    },
+    colors: GROUPED_SURFACE_CHROME_COLORS,
     maskStops: {
         top: {
             0: { color: '#000000' },

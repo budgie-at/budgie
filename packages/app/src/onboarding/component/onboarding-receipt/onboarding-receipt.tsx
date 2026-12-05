@@ -16,7 +16,7 @@ import { OnboardingReceiptSelector } from './onboarding-receipt.selector';
 export const OnboardingReceipt = () => {
     const { t } = useLingui();
     const { goToStep, completeOnboarding } = useOnboardingNavigation();
-    const { state, lock } = useOnboardingFileState();
+    const { state, detail, lock } = useOnboardingFileState();
 
     const handleChooseContentsPress = () => void goToStep(OnboardingStepEnum.ACCOUNTS);
 
@@ -24,6 +24,7 @@ export const OnboardingReceipt = () => {
         <OnboardingStepLayout
             step={OnboardingStepEnum.SEALED}
             fileState={state}
+            fileDetail={detail}
             fileLock={lock}
             footer={
                 <>
@@ -47,7 +48,7 @@ export const OnboardingReceipt = () => {
                     description={t`This is where your data lives and who can read it. You can find it again in Settings › Your data.`}
                 />
 
-                <OnboardingReceiptSection footer={t`Try switching on Airplane Mode. Budgie works exactly the same.`} />
+                <OnboardingReceiptSection />
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

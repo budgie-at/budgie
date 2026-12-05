@@ -2565,10 +2565,6 @@ msgstr "Budgie не може скинути ваш PIN‑код"
 msgid "Budgie continues when you return. If you stay in the browser, use the Return to Budgie link on the page."
 msgstr "Budgie продовжить, щойно ви повернетеся. Якщо ви залишилися в браузері, скористайтеся посиланням «Повернутися до Budgie» на сторінці."
 
-#: src/@generic/component/database-restore-message/database-restore-message.tsx
-msgid "Budgie could not open your data"
-msgstr "Budgie не вдалося відкрити ваші дані"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the response from your bank. Start again."
 msgstr "Budgie не зміг прочитати відповідь вашого банку. Почніть знову."
@@ -2599,7 +2595,7 @@ msgstr "Budgie ще не має курсу для валюти цього пла
 
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Budgie has no server. Requests go from this phone to Enable Banking, which talks to your bank. Your key stays in this phone's secure storage."
-msgstr "Budgie не має сервера. Запити йдуть з цього телефона до Enable Banking, який спілкується з вашим банком. Ваш ключ залишається в захищеному сховищі цього телефона."
+msgstr "Budgie не має сервера. Запити йдуть з цього телефону до Enable Banking, який спілкується з вашим банком. Ваш ключ залишається в захищеному сховищі цього телефону."
 
 #: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 msgid "Budgie hit an unexpected problem. You can restart the app or report the issue so we can investigate."
@@ -3808,7 +3804,7 @@ msgstr "Не вдалося зберегти зміну."
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Could not save the key in this phone's secure storage. Nothing was connected."
-msgstr "Не вдалося зберегти ключ у захищеному сховищі цього телефона. Нічого не підключено."
+msgstr "Не вдалося зберегти ключ у захищеному сховищі цього телефону. Нічого не підключено."
 
 #: src/inzhur/hook/use-inzhur-purchase-submit.hook.ts
 msgid "Could not save the purchase"
@@ -3991,6 +3987,10 @@ msgstr "Не вдалося завантажити список"
 #: src/@generic/component/usage-failure-row/usage-failure-row.tsx
 msgid "Couldn’t load transaction counts"
 msgstr "Не вдалося завантажити кількість транзакцій"
+
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
+msgid "Couldn’t open your data"
+msgstr "Не вдалося відкрити ваші дані"
 
 #: src/auth/hook/use-pin-setup.hook.ts
 msgid "Couldn't save your PIN. Enter it again to retry."
@@ -4387,7 +4387,7 @@ msgstr "«{accountTitle}» видалено"
 
 #: src/auth/components/forgot-pin-recovery-options/forgot-pin-recovery-options.tsx
 msgid "Deletes {DB_NAME} from this phone"
-msgstr "Видаляє {DB_NAME} з цього телефона"
+msgstr "Видаляє {DB_NAME} з цього телефону"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -6208,8 +6208,8 @@ msgid "Keep it under <0>{perDayAmount}/day</0>"
 msgstr "Тримайтеся до <0>{perDayAmount}/день</0>"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Keep only \"Enable Reading\" on — never allow trading or withdrawals"
-msgstr "Залиште увімкненим лише \"Дозволити читання\" — ніколи не дозволяйте торгівлю чи виведення"
+msgid "Keep only “Enable Reading” on — never allow trading or withdrawals"
+msgstr "Залиште увімкненим лише «Дозволити читання» — ніколи не дозволяйте торгівлю чи виведення"
 
 #: src/cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt.tsx
 msgid "Keep this device's data"
@@ -6511,10 +6511,6 @@ msgstr "Основна валюта"
 #: src/app/(tabs)/settings/data.tsx
 msgid "Maintenance"
 msgstr "Обслуговування"
-
-#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Make a PIN after all"
-msgstr "Усе ж створити PIN‑код"
 
 #: src/tag/components/tag-selector-row/tag-selector-row.tsx
 msgid "Make primary"
@@ -8301,16 +8297,13 @@ msgid "Personal finance tracking"
 msgstr "Personal finance tracking"
 
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Phone lock"
-msgstr "Блокування телефона"
-
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "Phone lock · {contents}"
-msgstr "Блокування телефона · {contents}"
+msgid "Phone lock"
+msgstr "Блокування телефону"
 
 #: src/auth/components/security-lock-button/security-lock-button.tsx
 msgid "Phone lock only. Make a PIN to encrypt your data."
-msgstr "Лише блокування телефона. Створіть PIN‑код, щоб зашифрувати дані."
+msgstr "Лише блокування телефону. Створіть PIN‑код, щоб зашифрувати дані."
 
 #: src/settings/components/icloud-restore-row/icloud-restore-row.tsx
 msgid "Pick a backup from any of your devices"
@@ -8950,7 +8943,7 @@ msgstr "Повідомити про помилку чи ідею"
 
 #: src/sync/component/enable-banking-connection-card/enable-banking-connection-card.tsx
 msgid "Requests go from this phone to Enable Banking and your bank. Budgie has no server."
-msgstr "Запити йдуть з цього телефона до Enable Banking і вашого банку. Budgie не має сервера."
+msgstr "Запити йдуть з цього телефону до Enable Banking і вашого банку. Budgie не має сервера."
 
 #: src/app/(main)/import-csv.tsx
 #: src/rule/components/rule-value-picker-button/rule-value-picker-button.tsx
@@ -9282,8 +9275,8 @@ msgid "Seal with this PIN?"
 msgstr "Цей PIN‑код захистить дані⁠?"
 
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "Sealed · {contents}"
-msgstr "Запечатано · {contents}"
+msgid "Sealed"
+msgstr "Запечатано"
 
 #: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
 msgid "Sealed."
@@ -10253,11 +10246,11 @@ msgid "Tap"
 msgstr "Оплата"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API key\" above and sign in to Binance"
+msgid "Tap “Get API key” above and sign in to Binance"
 msgstr "Натисніть «Отримати API-ключ» вгорі та увійдіть у Binance"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API token\" above"
+msgid "Tap “Get API token” above"
 msgstr "Натисніть «Отримати API-токен» вгорі"
 
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
@@ -10556,7 +10549,7 @@ msgstr "Це підключення не повернуло рахунків, я
 
 #: src/auth/components/forgot-pin-recovery-options/forgot-pin-recovery-options.tsx
 msgid "This deletes {DB_NAME} and everything in it from this phone. It can't be undone."
-msgstr "Це видалить {DB_NAME} і все, що в ньому, з цього телефона. Скасувати неможливо."
+msgstr "Це видалить {DB_NAME} і все, що в ньому, з цього телефону. Скасувати неможливо."
 
 #: src/cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt.tsx
 msgid "This device and iCloud hold different Budgie data. Choose which one to continue with. A safety copy of this device's data is kept either way."
@@ -10629,7 +10622,7 @@ msgstr "Лише цей телефон"
 
 #: src/onboarding/hook/use-onboarding-receipt-rows.hook.ts
 msgid "This phone’s lock"
-msgstr "Блокування цього телефона"
+msgstr "Блокування цього телефону"
 
 #: src/ai/component/ai-embedding-status-card/ai-embedding-status-card.tsx
 msgid "This re-indexes every transaction. Continue?"
@@ -11070,10 +11063,6 @@ msgstr "Спробуйте іншу назву."
 msgid "Try loading your contacts again."
 msgstr "Спробуйте завантажити контакти ще раз."
 
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Try switching on Airplane Mode. Budgie works exactly the same."
-msgstr "Спробуйте ввімкнути режим польоту. Budgie працює так само."
-
 #: src/budget/components/budget-auto-tune-switch-row/budget-auto-tune-switch-row.tsx
 msgid "Tune limits automatically"
 msgstr "Налаштовувати ліміти автоматично"
@@ -11409,6 +11398,10 @@ msgstr "Використайте від 1 до {CATEGORY_TITLE_MAX_LENGTH} си�
 #: src/tag/components/tag-form/tag-form.tsx
 msgid "Use 1 to {TAG_TITLE_MAX_LENGTH} characters"
 msgstr "Використайте від 1 до {TAG_TITLE_MAX_LENGTH} символів"
+
+#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
+msgid "Use a PIN instead"
+msgstr "Використати PIN‑код"
 
 #: src/auth/hook/use-biometric-enable-label.hook.ts
 msgid "Use biometrics"
@@ -11888,8 +11881,8 @@ msgid "Your data is still on this phone. Try again, or restore a backup made on 
 msgstr "Ваші дані досі на цьому телефоні. Спробуйте ще раз або відновіть резервну копію, створену на цьому телефоні."
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
-msgid "Your data: {state}"
-msgstr "Ваші дані: {state}"
+msgid "Your data: {accessibleState}"
+msgstr "Ваші дані: {accessibleState}"
 
 #: src/sync/constant/sync-error-label.constant.ts
 msgid "Your device clock is out of sync. Enable automatic date and time, then try again."
@@ -11909,7 +11902,7 @@ msgstr "Ваш файл. Ваш PIN‑код."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Your key stays in this phone's secure storage."
-msgstr "Ваш ключ залишається в захищеному сховищі цього телефона."
+msgstr "Ваш ключ залишається в захищеному сховищі цього телефону."
 
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 msgid "Your limit grows as income arrives this period"
@@ -11929,7 +11922,7 @@ msgstr "Ваш чистий капітал становить {formattedNetWorth
 
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "Your phone’s lock will be the only lock."
-msgstr "Блокування телефона буде єдиним замком."
+msgstr "Блокування телефону буде єдиним замком."
 
 #: src/onboarding/hook/use-onboarding-receipt-rows.hook.ts
 msgid "Your PIN"

@@ -37,7 +37,7 @@ export const OnboardingBalances = () => {
 
     const { goToStep } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery();
-    const { state, lock } = useOnboardingFileState();
+    const { state, detail, lock } = useOnboardingFileState();
 
     const accountTypeOrder = ONBOARDING_ACCOUNT_OPTIONS.map(option => option.type);
     const manualAccounts = accounts
@@ -136,6 +136,7 @@ export const OnboardingBalances = () => {
         <OnboardingStepLayout
             step={OnboardingStepEnum.BALANCES}
             fileState={state}
+            fileDetail={detail}
             fileLock={lock}
             isLoading={isLoading}
             footer={

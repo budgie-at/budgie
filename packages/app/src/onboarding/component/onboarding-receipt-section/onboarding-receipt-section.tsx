@@ -1,5 +1,7 @@
 import { Text } from 'react-native';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { GROUPED_LIST_TITLE_CLASS_NAME } from '../../../@generic/constant/grouped-list-title-class-name.constant';
@@ -8,7 +10,7 @@ import { cn } from '../../../@generic/utils/cn.util';
 import { useOnboardingReceiptRows } from '../../hook/use-onboarding-receipt-rows.hook';
 
 interface Props {
-    readonly footer: string;
+    readonly footer?: string;
 }
 
 export const OnboardingReceiptSection = ({ footer }: Props) => {
@@ -17,7 +19,7 @@ export const OnboardingReceiptSection = ({ footer }: Props) => {
     const valueAlignClassName = isAccessibilityTextSize ? 'text-left' : 'text-right';
 
     return (
-        <GroupedListSection footer={footer}>
+        <GroupedListSection {...(isDefined(footer) && { footer })}>
             {rows.map(row => (
                 <GroupedListRow
                     key={row.label}

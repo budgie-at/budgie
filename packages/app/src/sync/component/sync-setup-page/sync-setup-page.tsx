@@ -5,6 +5,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { GoBackButton } from '../../../@generic/component/go-back-button/go-back-button';
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
+import { GROUPED_SURFACE_CHROME_COLORS } from '../../../@generic/constant/grouped-surface-chrome-colors.constant';
 import { INTRO_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/intro-max-font-size-multiplier.constant';
 import { SCREEN_CHROME_CONFIG } from '../../../@generic/constant/screen-chrome-config.constant';
 
@@ -23,7 +24,7 @@ interface Props {
 const SYNC_SETUP_CHROME_CONFIG: ScreenChromeConfigOverridesInterface = {
     ...SCREEN_CHROME_CONFIG,
     headerBackdropHeight: 140,
-    maxBlurIntensity: 40,
+    colors: GROUPED_SURFACE_CHROME_COLORS,
     maskStops: {
         top: {
             0: { color: '#000000' },

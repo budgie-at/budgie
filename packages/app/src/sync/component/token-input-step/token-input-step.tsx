@@ -6,6 +6,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { Icon } from '../../../@generic/component/icon/icon';
+import { INTRO_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/intro-max-font-size-multiplier.constant';
 import { PasteTokenButton } from '../paste-token-button/paste-token-button';
 import { SyncCredentialRow } from '../sync-credential-row/sync-credential-row';
 import { SyncCredentialsStepHeader } from '../sync-credentials-step-header/sync-credentials-step-header';
@@ -29,6 +30,21 @@ export const TokenInputStep = ({ token, error, isRejected, onTokenChange }: Prop
             <SyncCredentialsStepHeader provider={ExternalSourceEnum.MONOBANK} />
 
             <View>
+                {isDefined(error) ? (
+                    <View
+                        className="flex-row items-start gap-x-sm px-3xl pb-md"
+                        accessibilityLiveRegion="polite"
+                        testID={TokenInputStepSelector.Status}
+                    >
+                        <Icon icon={UserIconNameEnum.CircleAlert} size={14} className="mt-[2px] text-destructive-foreground" />
+                        <Text
+                            maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
+                            className="flex-1 text-[13px] leading-[18px] text-destructive-foreground"
+                        >
+                            {error}
+                        </Text>
+                    </View>
+                ) : null}
                 <View>
                     <GroupedListSection>
                         <SyncCredentialRow
@@ -50,17 +66,6 @@ export const TokenInputStep = ({ token, error, isRejected, onTokenChange }: Prop
                         />
                     ) : null}
                 </View>
-
-                {isDefined(error) ? (
-                    <View
-                        className="flex-row items-start gap-x-sm px-3xl pt-md"
-                        accessibilityLiveRegion="polite"
-                        testID={TokenInputStepSelector.Status}
-                    >
-                        <Icon icon={UserIconNameEnum.CircleAlert} size={14} className="mt-[2px] text-destructive-foreground" />
-                        <Text className="flex-1 text-[13px] leading-[18px] text-destructive-foreground">{error}</Text>
-                    </View>
-                ) : null}
             </View>
         </>
     );
