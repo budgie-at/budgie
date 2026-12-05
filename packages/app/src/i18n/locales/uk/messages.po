@@ -1356,10 +1356,6 @@ msgstr "Очікувався платіж, але його ще не зафік�
 msgid "A purchase cannot be dated before its top-up"
 msgstr "Покупка не може бути датована раніше за поповнення"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "A rough number is fine. Fix it any time."
-msgstr "Приблизної суми досить. Виправте її будь-коли."
-
 #: src/rule/components/rules-feature-intro/rules-feature-intro.tsx
 msgid "A rule matches incoming bank transactions and applies a category and tags for you."
 msgstr "Правило визначає вхідні банківські транзакції та автоматично призначає категорію і теги."
@@ -1546,10 +1542,6 @@ msgstr "Додати нотатку..."
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "Add a person in Contacts, then return here."
 msgstr "Додайте людину в «Контактах» і поверніться сюди."
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Add a PIN any time later"
-msgstr "PIN‑код можна додати будь-коли пізніше"
 
 #: src/brokerage/component/brokerage-empty-state/brokerage-empty-state.tsx
 msgid "Add a stock or ETF to see its value and return here."
@@ -3225,7 +3217,7 @@ msgstr "Буфер обміну порожній"
 #: src/@generic/hook/use-morphing-sheet-back.hook.ts
 #: src/ai/component/voice-input-overlay-content/voice-input-overlay-content.tsx
 #: src/budget/components/budget-sheet-state/budget-sheet-state.tsx
-#: src/sync/component/get-token-card/get-token-card.tsx
+#: src/sync/component/sync-token-page-step/sync-token-page-step.tsx
 #: src/transaction/components/transaction-fee-step/transaction-fee-step.tsx
 msgid "Close"
 msgstr "Закрити"
@@ -5600,14 +5592,6 @@ msgstr "Німеччина"
 msgid "Get a new key"
 msgstr "Отримати новий ключ"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API key"
-msgstr "Отримати API-ключ"
-
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API token"
-msgstr "Отримати API-токен"
-
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Get category, tag, and note suggestions from your history."
 msgstr "Отримуйте пропозиції категорій, тегів і нотаток на основі своєї історії."
@@ -6363,6 +6347,10 @@ msgstr "залишилось із {formattedLimit}"
 #: src/account/constant/account-debt-type.constant.ts
 msgid "Lent"
 msgstr "Позичено"
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Less secure · Add a PIN any time later"
+msgstr "Менш безпечно · PIN‑код можна додати будь-коли"
 
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Less than"
@@ -7685,8 +7673,8 @@ msgid "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 msgstr "Відкрийте <0>Enable Banking</0> і увійдіть за посиланням, надісланим на вашу пошту."
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Binance to get your API key"
-msgstr "Відкрийте Binance, щоб отримати API-ключ"
+msgid "Open Binance and sign in"
+msgstr "Відкрийте Binance і увійдіть"
 
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Open Budgie once after updating, then return to Shortcuts and search for Budgie again."
@@ -7772,10 +7760,6 @@ msgstr "Відкриває всі активи та угоди в цього п�
 msgid "Opens Family settings"
 msgstr "Відкриває налаштування родини"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Opens Monobank’s token page"
-msgstr "Відкриває сторінку токена Monobank"
-
 #: src/category/components/category-form-hero-icon/category-form-hero-icon.tsx
 msgid "Opens the icon picker"
 msgstr "Відкриває вибір іконки"
@@ -7808,6 +7792,10 @@ msgstr "Необов’язково"
 #: src/account/component/debt-opening-account-row/debt-opening-account-row.tsx
 msgid "Optional — without it the amount stays manual"
 msgstr "Необов’язково — без нього сума залишається ручною"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Optional. Add or change them any time."
+msgstr "Необов’язково. Додайте чи змініть будь-коли."
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 msgid "Optional. Leave empty to track the event as a single limit."
@@ -8106,6 +8094,10 @@ msgstr "Останній рік"
 #: src/budget/constant/budget-period-past-label.constant.ts
 msgid "Past years"
 msgstr "Минулі роки"
+
+#: src/sync/component/paste-token-button/paste-token-button.tsx
+msgid "Paste"
+msgstr "Вставити"
 
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Paste API key"
@@ -10213,10 +10205,6 @@ msgstr "Теги перетинають категорії — відстежу�
 msgid "Tap"
 msgstr "Оплата"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap “Get API key” above and sign in to Binance"
-msgstr "Натисніть «Отримати API-ключ» вгорі та увійдіть у Binance"
-
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "Tap + to add your first transaction"
 msgstr "Натисніть +, щоб додати першу транзакцію"
@@ -10518,10 +10506,6 @@ msgstr "На цьому пристрої та в iCloud різні дані Budg
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This file is not an unencrypted RSA private key in PEM format."
 msgstr "Цей файл не є незашифрованим приватним ключем RSA у форматі PEM."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "This is where your data lives and who can read it. You can find it again in Settings › Your data."
-msgstr "Тут зберігаються ваші дані й видно, хто може їх прочитати. Знайти це знову можна в Налаштування › Ваші дані."
 
 #: src/siri/service/siri-catalog.service.ts
 msgid "This isn’t available in Budgie yet."
@@ -11693,6 +11677,10 @@ msgstr "Ви"
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
 msgstr "PIN‑код можна додати будь-коли в Налаштуваннях. Тоді Budgie зашифрує ним файл."
+
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "You can find it again in Settings › Your data."
+msgstr "Знайти це знову можна в Налаштування › Ваші дані."
 
 #: src/account/component/create-account-options-section/create-account-options-section.tsx
 msgid "You can rename it and change options later."

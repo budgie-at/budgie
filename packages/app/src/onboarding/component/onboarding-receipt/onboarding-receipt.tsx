@@ -1,4 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
+import { View } from 'react-native';
 
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
@@ -21,13 +22,17 @@ export const OnboardingReceipt = () => {
     const handleChooseAccountsPress = () => void goToStep(OnboardingStepEnum.ACCOUNTS);
 
     return (
-        <OnboardingStepLayout
-            step={OnboardingStepEnum.SEALED}
-            fileState={state}
-            fileDetail={detail}
-            fileLock={lock}
-            footer={
-                <>
+        <OnboardingStepLayout step={OnboardingStepEnum.SEALED} fileState={state} fileDetail={detail} fileLock={lock}>
+            <OnboardingStepScroll>
+                <OnboardingStepIntro
+                    badge={<OnboardingSealedBadge />}
+                    title={t`Your file. Your PIN.`}
+                    description={t`You can find it again in Settings › Your data.`}
+                />
+
+                <OnboardingReceiptSection />
+
+                <View className="gap-y-md">
                     <PillButton
                         testID={OnboardingReceiptSelector.ChooseContentsButton}
                         label={t`Choose accounts`}
@@ -38,17 +43,7 @@ export const OnboardingReceipt = () => {
                         label={t`Go straight to Budgie`}
                         onPress={completeOnboarding}
                     />
-                </>
-            }
-        >
-            <OnboardingStepScroll>
-                <OnboardingStepIntro
-                    badge={<OnboardingSealedBadge />}
-                    title={t`Your file. Your PIN.`}
-                    description={t`This is where your data lives and who can read it. You can find it again in Settings › Your data.`}
-                />
-
-                <OnboardingReceiptSection />
+                </View>
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

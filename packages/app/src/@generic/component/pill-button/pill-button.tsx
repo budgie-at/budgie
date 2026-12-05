@@ -31,8 +31,8 @@ const containerVariants = cva('min-h-[52px] items-center justify-center rounded-
     compoundVariants: [
         { variant: 'primary', isDisabled: false, className: 'bg-positive-action' },
         { variant: 'primary', isDisabled: true, className: 'bg-cta-disabled-background' },
-        { variant: 'tonal', isDisabled: false, className: 'bg-positive-tonal dark:bg-positive-action' },
-        { variant: 'tonal', isDisabled: true, className: 'bg-positive-tonal opacity-40 dark:bg-positive-action' },
+        { variant: 'tonal', isDisabled: false, className: 'bg-positive-tonal dark:bg-positive-action/30' },
+        { variant: 'tonal', isDisabled: true, className: 'bg-positive-tonal opacity-40 dark:bg-positive-action/30' },
         { variant: 'secondary', isDisabled: false, className: 'border border-primary/25 bg-grouped-surface-row' },
         { variant: 'secondary', isDisabled: true, className: 'border border-primary/25 bg-grouped-surface-row opacity-40' },
         { variant: 'quiet', isDisabled: false, className: 'border border-primary/15 bg-grouped-surface-row' },
@@ -47,10 +47,10 @@ const labelVariants = cva('text-center text-[17px] font-semibold', {
     compoundVariants: [
         { variant: 'primary', isDisabled: false, className: 'text-positive-action-foreground' },
         { variant: 'primary', isDisabled: true, className: 'text-secondary-foreground' },
-        { variant: 'tonal', className: 'text-positive-action dark:text-positive-action-foreground' },
+        { variant: 'tonal', className: 'text-positive-action dark:text-positive-strong' },
         { variant: 'secondary', isDisabled: false, className: 'text-primary' },
         { variant: 'secondary', isDisabled: true, className: 'text-primary' },
-        { variant: 'quiet', className: 'text-primary' },
+        { variant: 'quiet', className: 'text-secondary-foreground' },
         { variant: 'destructive', isDisabled: false, className: 'text-white' },
         { variant: 'destructive', isDisabled: true, className: 'text-primary/70' }
     ]

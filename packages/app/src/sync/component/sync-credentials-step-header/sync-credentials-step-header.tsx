@@ -5,8 +5,8 @@ import { isDefined } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { BANK_CREDENTIALS_STEP_CONFIG } from '../../constant/bank-credentials-step-config.constant';
-import { GetTokenCard } from '../get-token-card/get-token-card';
-import { SyncGuideSteps } from '../sync-guide-steps/sync-guide-steps';
+import { SyncGuideStep } from '../sync-guide-step/sync-guide-step';
+import { SyncTokenPageStep } from '../sync-token-page-step/sync-token-page-step';
 
 interface Props {
     readonly provider: ExternalSourceEnum;
@@ -20,22 +20,17 @@ export const SyncCredentialsStepHeader = ({ provider }: Props) => {
         return null;
     }
 
-    const steps = config.steps.map(step => t(step));
     const { warningTitle } = config;
+    const steps = config.steps.map((step, index) => ({ key: step.id, label: t(step), number: index + 2 }));
 
     return (
-        <>
-            <GroupedListSection>
-                <GetTokenCard
-                    provider={provider}
-                    url={config.url}
-                    title={t(config.title)}
-                    description={t(config.description)}
-                    modalTitle={t(config.modalTitle)}
-                />
-            </GroupedListSection>
-
-            <SyncGuideSteps title={t(config.stepsTitle)} steps={steps} {...(isDefined(warningTitle) && { footer: t(warningTitle) })} />
-        </>
+        <GroupedListSection title={t(config.stepsTitle)} {...(isDefined(warningTitle) && { footer: t(warningTitle) })}>
+            <SyncTokenPageStep url={config.url} label={t(config.openStep)} modalTitle={t(config.modalTitle)} />
+            {steps.map(step => (
+                <SyncGuideStep key={step.key} number={step.number}>
+                    {step.label}
+                </SyncGuideStep>
+            ))}
+        </GroupedListSection>
     );
 };

@@ -1357,10 +1357,6 @@ msgstr "A payment was expected but has not been recorded yet."
 msgid "A purchase cannot be dated before its top-up"
 msgstr "A purchase cannot be dated before its top-up"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "A rough number is fine. Fix it any time."
-msgstr "A rough number is fine. Fix it any time."
-
 #: src/rule/components/rules-feature-intro/rules-feature-intro.tsx
 msgid "A rule matches incoming bank transactions and applies a category and tags for you."
 msgstr "A rule matches incoming bank transactions and applies a category and tags for you."
@@ -1547,10 +1543,6 @@ msgstr "Add a note..."
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "Add a person in Contacts, then return here."
 msgstr "Add a person in Contacts, then return here."
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Add a PIN any time later"
-msgstr "Add a PIN any time later"
 
 #: src/brokerage/component/brokerage-empty-state/brokerage-empty-state.tsx
 msgid "Add a stock or ETF to see its value and return here."
@@ -3226,7 +3218,7 @@ msgstr "Clipboard is empty"
 #: src/@generic/hook/use-morphing-sheet-back.hook.ts
 #: src/ai/component/voice-input-overlay-content/voice-input-overlay-content.tsx
 #: src/budget/components/budget-sheet-state/budget-sheet-state.tsx
-#: src/sync/component/get-token-card/get-token-card.tsx
+#: src/sync/component/sync-token-page-step/sync-token-page-step.tsx
 #: src/transaction/components/transaction-fee-step/transaction-fee-step.tsx
 msgid "Close"
 msgstr "Close"
@@ -5601,14 +5593,6 @@ msgstr "Germany"
 msgid "Get a new key"
 msgstr "Get a new key"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API key"
-msgstr "Get API key"
-
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API token"
-msgstr "Get API token"
-
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Get category, tag, and note suggestions from your history."
 msgstr "Get category, tag, and note suggestions from your history."
@@ -6364,6 +6348,10 @@ msgstr "left of {formattedLimit}"
 #: src/account/constant/account-debt-type.constant.ts
 msgid "Lent"
 msgstr "Lent"
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Less secure · Add a PIN any time later"
+msgstr "Less secure · Add a PIN any time later"
 
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Less than"
@@ -7686,8 +7674,8 @@ msgid "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 msgstr "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Binance to get your API key"
-msgstr "Open Binance to get your API key"
+msgid "Open Binance and sign in"
+msgstr "Open Binance and sign in"
 
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Open Budgie once after updating, then return to Shortcuts and search for Budgie again."
@@ -7773,10 +7761,6 @@ msgstr "Opens all holdings and trades at this provider"
 msgid "Opens Family settings"
 msgstr "Opens Family settings"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Opens Monobank’s token page"
-msgstr "Opens Monobank’s token page"
-
 #: src/category/components/category-form-hero-icon/category-form-hero-icon.tsx
 msgid "Opens the icon picker"
 msgstr "Opens the icon picker"
@@ -7809,6 +7793,10 @@ msgstr "Optional"
 #: src/account/component/debt-opening-account-row/debt-opening-account-row.tsx
 msgid "Optional — without it the amount stays manual"
 msgstr "Optional — without it the amount stays manual"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Optional. Add or change them any time."
+msgstr "Optional. Add or change them any time."
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 msgid "Optional. Leave empty to track the event as a single limit."
@@ -8107,6 +8095,10 @@ msgstr "Past year"
 #: src/budget/constant/budget-period-past-label.constant.ts
 msgid "Past years"
 msgstr "Past years"
+
+#: src/sync/component/paste-token-button/paste-token-button.tsx
+msgid "Paste"
+msgstr "Paste"
 
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Paste API key"
@@ -10214,10 +10206,6 @@ msgstr "Tags cut across categories — track a trip, a project or a person and s
 msgid "Tap"
 msgstr "Tap"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap “Get API key” above and sign in to Binance"
-msgstr "Tap “Get API key” above and sign in to Binance"
-
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "Tap + to add your first transaction"
 msgstr "Tap + to add your first transaction"
@@ -10519,10 +10507,6 @@ msgstr "This device and iCloud hold different Budgie data. Choose which one to c
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This file is not an unencrypted RSA private key in PEM format."
 msgstr "This file is not an unencrypted RSA private key in PEM format."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "This is where your data lives and who can read it. You can find it again in Settings › Your data."
-msgstr "This is where your data lives and who can read it. You can find it again in Settings › Your data."
 
 #: src/siri/service/siri-catalog.service.ts
 msgid "This isn’t available in Budgie yet."
@@ -11694,6 +11678,10 @@ msgstr "You"
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
 msgstr "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
+
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "You can find it again in Settings › Your data."
+msgstr "You can find it again in Settings › Your data."
 
 #: src/account/component/create-account-options-section/create-account-options-section.tsx
 msgid "You can rename it and change options later."

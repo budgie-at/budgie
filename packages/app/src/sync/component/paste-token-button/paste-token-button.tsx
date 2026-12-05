@@ -49,6 +49,7 @@ export const PasteTokenButton = ({ onPaste, testID, className }: Props) => {
         <Button
             className={cn('min-h-[44px] min-w-[44px]', className)}
             leftIcon={UserIconNameEnum.ClipboardPaste}
+            content={t`Paste`}
             size="sm"
             variant="secondary"
             onPress={handlePress}

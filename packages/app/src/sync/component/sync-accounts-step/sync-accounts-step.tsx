@@ -41,6 +41,7 @@ export const SyncAccountsStep = ({
     const description = emptyDescription ?? t`This connection returned no accounts Budgie can add.`;
     const sectionFooter = footer ?? t`Choose what to track. Balances and history come straight from the bank.`;
     const accountIds = accountRows.map(preview => preview.externalId);
+    const hasToggleAll = accountIds.length > 1;
     const areAllSelected = accountIds.every(externalId => selectedAccounts.has(externalId));
     const toggleAllLabel = areAllSelected ? t`Deselect all` : t`Select all`;
     const handleToggleAll = () => void (areAllSelected ? onDeselectAll : onSelectAll)(accountIds);
@@ -64,17 +65,19 @@ export const SyncAccountsStep = ({
             <View>
                 <View className="flex-row items-end justify-between">
                     <GroupedListSectionTitle title={t`Accounts`} />
-                    <HapticPressable
-                        pressFeedback={HapticPressFeedbackEnum.SELECTION}
-                        onPress={handleToggleAll}
-                        accessibilityRole="button"
-                        className="-mt-[16px] min-h-[44px] justify-end px-3xl pb-md active:opacity-70"
-                        testID={SyncAccountsStepSelector.ToggleAll}
-                    >
-                        <Text className="text-primary text-[15px] font-semibold" maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}>
-                            {toggleAllLabel}
-                        </Text>
-                    </HapticPressable>
+                    {hasToggleAll ? (
+                        <HapticPressable
+                            pressFeedback={HapticPressFeedbackEnum.SELECTION}
+                            onPress={handleToggleAll}
+                            accessibilityRole="button"
+                            className="-mt-[16px] min-h-[44px] justify-end px-3xl pb-md active:opacity-70"
+                            testID={SyncAccountsStepSelector.ToggleAll}
+                        >
+                            <Text className="text-primary text-[15px] font-semibold" maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}>
+                                {toggleAllLabel}
+                            </Text>
+                        </HapticPressable>
+                    ) : null}
                 </View>
                 <GroupedListSection footer={sectionFooter}>{accountRows.map(renderRow)}</GroupedListSection>
             </View>

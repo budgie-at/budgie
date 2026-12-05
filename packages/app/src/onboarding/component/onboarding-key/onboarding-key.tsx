@@ -80,7 +80,7 @@ export const OnboardingKey = () => {
                                 maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
                                 className="text-secondary-foreground text-[13px] leading-[18px]"
                             >
-                                <Trans>Add a PIN any time later</Trans>
+                                <Trans>Less secure · Add a PIN any time later</Trans>
                             </Text>
                         }
                         onPress={handlePhoneLockPress}

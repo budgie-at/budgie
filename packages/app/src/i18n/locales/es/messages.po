@@ -1356,10 +1356,6 @@ msgstr "Se esperaba un pago, pero aún no se ha registrado."
 msgid "A purchase cannot be dated before its top-up"
 msgstr "Una compra no puede tener fecha anterior a su ingreso"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "A rough number is fine. Fix it any time."
-msgstr "Una cifra aproximada basta. Corrígela cuando quieras."
-
 #: src/rule/components/rules-feature-intro/rules-feature-intro.tsx
 msgid "A rule matches incoming bank transactions and applies a category and tags for you."
 msgstr "Una regla identifica las transacciones bancarias entrantes y les asigna una categoría y etiquetas."
@@ -1546,10 +1542,6 @@ msgstr "Agregar una nota..."
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "Add a person in Contacts, then return here."
 msgstr "Añade una persona en Contactos y vuelve aquí."
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Add a PIN any time later"
-msgstr "Puedes añadir un PIN más tarde"
 
 #: src/brokerage/component/brokerage-empty-state/brokerage-empty-state.tsx
 msgid "Add a stock or ETF to see its value and return here."
@@ -3225,7 +3217,7 @@ msgstr "El portapapeles está vacío"
 #: src/@generic/hook/use-morphing-sheet-back.hook.ts
 #: src/ai/component/voice-input-overlay-content/voice-input-overlay-content.tsx
 #: src/budget/components/budget-sheet-state/budget-sheet-state.tsx
-#: src/sync/component/get-token-card/get-token-card.tsx
+#: src/sync/component/sync-token-page-step/sync-token-page-step.tsx
 #: src/transaction/components/transaction-fee-step/transaction-fee-step.tsx
 msgid "Close"
 msgstr "Cerrar"
@@ -5600,14 +5592,6 @@ msgstr "Alemania"
 msgid "Get a new key"
 msgstr "Obtener una clave nueva"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API key"
-msgstr "Obtener clave API"
-
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API token"
-msgstr "Obtener token API"
-
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Get category, tag, and note suggestions from your history."
 msgstr "Recibe sugerencias de categorías, etiquetas y notas a partir de tu historial."
@@ -6363,6 +6347,10 @@ msgstr "disponible de {formattedLimit}"
 #: src/account/constant/account-debt-type.constant.ts
 msgid "Lent"
 msgstr "Prestado"
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Less secure · Add a PIN any time later"
+msgstr "Menos seguro · Puedes añadir un PIN cuando quieras"
 
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Less than"
@@ -7685,8 +7673,8 @@ msgid "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 msgstr "Abre <0>Enable Banking</0> e inicia sesión con el enlace enviado a tu correo."
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Binance to get your API key"
-msgstr "Abra Binance para obtener su clave API"
+msgid "Open Binance and sign in"
+msgstr "Abre Binance e inicia sesión"
 
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Open Budgie once after updating, then return to Shortcuts and search for Budgie again."
@@ -7772,10 +7760,6 @@ msgstr "Abre todas las posiciones y operaciones de este proveedor"
 msgid "Opens Family settings"
 msgstr "Abre los ajustes de Familia"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Opens Monobank’s token page"
-msgstr "Abre la página de token de Monobank"
-
 #: src/category/components/category-form-hero-icon/category-form-hero-icon.tsx
 msgid "Opens the icon picker"
 msgstr "Abre el selector de iconos"
@@ -7808,6 +7792,10 @@ msgstr "Opcional"
 #: src/account/component/debt-opening-account-row/debt-opening-account-row.tsx
 msgid "Optional — without it the amount stays manual"
 msgstr "Opcional: sin ella el importe sigue siendo manual"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Optional. Add or change them any time."
+msgstr "Opcional. Añádelos o cámbialos cuando quieras."
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 msgid "Optional. Leave empty to track the event as a single limit."
@@ -8106,6 +8094,10 @@ msgstr "Último año"
 #: src/budget/constant/budget-period-past-label.constant.ts
 msgid "Past years"
 msgstr "Años pasados"
+
+#: src/sync/component/paste-token-button/paste-token-button.tsx
+msgid "Paste"
+msgstr "Pegar"
 
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Paste API key"
@@ -10213,10 +10205,6 @@ msgstr "Las etiquetas atraviesan las categorías: sigue un viaje, un proyecto o 
 msgid "Tap"
 msgstr "Pago"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap “Get API key” above and sign in to Binance"
-msgstr "Toca «Obtener clave API» arriba e inicia sesión en Binance"
-
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "Tap + to add your first transaction"
 msgstr "Toca + para añadir tu primera transacción"
@@ -10518,10 +10506,6 @@ msgstr "Este dispositivo e iCloud tienen datos de Budgie distintos. Elige con cu
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This file is not an unencrypted RSA private key in PEM format."
 msgstr "Este archivo no es una clave privada RSA sin cifrar en formato PEM."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "This is where your data lives and who can read it. You can find it again in Settings › Your data."
-msgstr "Aquí viven tus datos y quién puede leerlos. Puedes volver a encontrarlo en Configuración › Tus datos."
 
 #: src/siri/service/siri-catalog.service.ts
 msgid "This isn’t available in Budgie yet."
@@ -11693,6 +11677,10 @@ msgstr "Tú"
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
 msgstr "Puedes añadir un PIN en cualquier momento en Configuración. Budgie cifrará entonces el archivo con él."
+
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "You can find it again in Settings › Your data."
+msgstr "Puedes volver a encontrarlo en Configuración › Tus datos."
 
 #: src/account/component/create-account-options-section/create-account-options-section.tsx
 msgid "You can rename it and change options later."
