@@ -11884,8 +11884,8 @@ msgid "Your data is sealed. Only your PIN opens it."
 msgstr "Tes données sont scellées. Seul ton code PIN les ouvre."
 
 #: src/@generic/component/database-restore-message/database-restore-message.tsx
-msgid "Your data is still on this phone. Try again, or restore a backup you exported, using its PIN."
-msgstr "Tes données sont toujours sur ce téléphone. Réessaie, ou restaure une sauvegarde exportée avec son code PIN."
+msgid "Your data is still on this phone. Try again, or restore a backup made on this phone."
+msgstr "Vos données sont toujours sur ce téléphone. Réessayez ou restaurez une sauvegarde créée sur ce téléphone."
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
 msgid "Your data: {state}"

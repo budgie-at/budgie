@@ -21,7 +21,7 @@ export const DatabaseRestoreMessage = ({ error }: Props) => (
             <Trans>Budgie could not open your data</Trans>
         </Text>
         <Text maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER} className="text-secondary-foreground mt-md text-[15px] leading-[21px]">
-            <Trans>Your data is still on this phone. Try again, or restore a backup you exported, using its PIN.</Trans>
+            <Trans>Your data is still on this phone. Try again, or restore a backup made on this phone.</Trans>
         </Text>
         {isDefined(error) ? (
             <Text
