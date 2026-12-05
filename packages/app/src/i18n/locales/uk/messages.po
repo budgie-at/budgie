@@ -3334,7 +3334,7 @@ msgstr "Підключити банки ЄС"
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Connect Monobank"
-msgstr "Підключити Монобанк"
+msgstr "Підключити Monobank"
 
 #: src/sync/component/account-connect-bank-row/account-connect-bank-row.tsx
 msgid "Connect to bank"
@@ -4982,7 +4982,7 @@ msgstr "Введіть свій API-секрет Binance"
 
 #: src/sync/component/token-input-step/token-input-step.tsx
 msgid "Enter your Monobank API token"
-msgstr "Введіть ваш API-токен Монобанку"
+msgstr "Введіть ваш API-токен Monobank"
 
 #: src/auth/components/pin-unlock/pin-unlock.tsx
 msgid "Enter your PIN"
@@ -5741,7 +5741,7 @@ msgstr "Як це розраховується?"
 msgid "How to compare"
 msgstr "Як порівнювати"
 
-#: src/sync/component/sync-credentials-step-header/sync-credentials-step-header.tsx
+#: src/sync/constant/bank-credentials-step-config.constant.ts
 msgid "How to configure"
 msgstr "Як налаштувати"
 
@@ -5749,6 +5749,10 @@ msgstr "Як налаштувати"
 #: src/sync/component/file-upload-step/file-upload-step.tsx
 msgid "How to export"
 msgstr "Як експортувати"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "How to get a token"
+msgstr "Як отримати токен"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -6745,7 +6749,7 @@ msgstr "Гроші, які ви позичили або взяли в борг"
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/rule/constant/external-source.constant.ts
 msgid "Monobank"
-msgstr "Монобанк"
+msgstr "Monobank"
 
 #: src/sync/component/bank-integration-key-modal-content/bank-integration-key-modal-content.tsx
 msgid "Monobank API key"

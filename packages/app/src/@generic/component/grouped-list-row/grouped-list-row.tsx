@@ -51,7 +51,7 @@ const ACCESSIBILITY_TEXT_LAYOUT = {
     rowClassName: 'items-start',
     leftClassName: 'pt-[4px]',
     contentClassName: 'flex-wrap gap-y-xs',
-    textClassName: 'min-w-[210px] grow basis-[210px]',
+    textClassName: 'min-w-[200px] grow basis-[200px]',
     accessoryClassName: 'max-w-full',
     titleLines: 3,
     subtitleLines: 4

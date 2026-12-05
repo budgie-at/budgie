@@ -35,7 +35,7 @@ export const SyncCredentialsStepHeader = ({ provider }: Props) => {
                 />
             </GroupedListSection>
 
-            <SyncGuideSteps title={t`How to configure`} steps={steps} {...(isDefined(warningTitle) && { footer: t(warningTitle) })} />
+            <SyncGuideSteps title={t(config.stepsTitle)} steps={steps} {...(isDefined(warningTitle) && { footer: t(warningTitle) })} />
         </>
     );
 };

@@ -9,6 +9,7 @@ import { GroupedListSectionTitle } from '../../../@generic/component/grouped-lis
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { SearchablePageEmptyState } from '../../../@generic/component/searchable-page-empty-state/searchable-page-empty-state';
+import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
 import { HapticPressFeedbackEnum } from '../../../@generic/enum/haptic-press-feedback.enum';
 import { SyncAccountRow } from '../sync-account-row/sync-account-row';
 
@@ -70,7 +71,9 @@ export const SyncAccountsStep = ({
                         className="-mt-[16px] min-h-[44px] justify-end px-3xl pb-md active:opacity-70"
                         testID={SyncAccountsStepSelector.ToggleAll}
                     >
-                        <Text className="text-primary text-[15px] font-semibold">{toggleAllLabel}</Text>
+                        <Text className="text-primary text-[15px] font-semibold" maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}>
+                            {toggleAllLabel}
+                        </Text>
                     </HapticPressable>
                 </View>
                 <GroupedListSection footer={sectionFooter}>{accountRows.map(renderRow)}</GroupedListSection>

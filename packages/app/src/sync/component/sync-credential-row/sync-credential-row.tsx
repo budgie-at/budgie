@@ -1,5 +1,9 @@
+import { Text } from 'react-native';
+
+import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { Input } from '../../../@generic/component/input/input';
-import { SettingsRow } from '../../../settings/components/settings-row/settings-row';
+import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
+import { SettingsRowIcon } from '../../../settings/components/settings-row-icon/settings-row-icon';
 
 import type { UserIconType } from '@budgie/contracts';
 import type { ReactNode } from 'react';
@@ -16,10 +20,13 @@ interface Props {
 }
 
 export const SyncCredentialRow = ({ icon, title, value, onChangeText, placeholder, secureTextEntry, right, testID }: Props) => (
-    <SettingsRow
-        icon={icon}
-        variant="secondary"
-        title={title}
+    <GroupedListRow
+        left={<SettingsRowIcon icon={icon} variant="secondary" />}
+        title={
+            <Text className="text-primary text-[17px]" numberOfLines={2} maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}>
+                {title}
+            </Text>
+        }
         right={right}
         subtitle={
             <Input
@@ -33,6 +40,7 @@ export const SyncCredentialRow = ({ icon, title, value, onChangeText, placeholde
                 textContentType="none"
                 importantForAutofill="no"
                 secureTextEntry={secureTextEntry}
+                maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
                 borderless
                 className="-my-[13px] h-auto min-h-[44px] px-0 text-[13px]"
                 testID={testID}

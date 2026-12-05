@@ -1,4 +1,4 @@
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 
 import { BottomChromeInsetProvider, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 
@@ -13,14 +13,9 @@ import { OnboardingWelcomeHero } from '../onboarding-welcome-hero/onboarding-wel
 
 import { OnboardingWelcomeSelector } from './onboarding-welcome.selector';
 
-const WELCOME_INLINE_FONT_SCALE_LIMIT = 1.2;
-
 export const OnboardingWelcome = () => {
-    const { fontScale } = useWindowDimensions();
     const { goToStep } = useOnboardingNavigation();
     const handleStartPress = () => void goToStep(OnboardingStepEnum.KEY);
-    const actions = <OnboardingWelcomeActions onStart={handleStartPress} />;
-    const isFooterPinned = fontScale > WELCOME_INLINE_FONT_SCALE_LIMIT;
 
     return (
         <GroupedSurface testID={OnboardingWelcomeSelector.Root}>
@@ -30,10 +25,11 @@ export const OnboardingWelcome = () => {
                         <View className="flex-1 pt-safe">
                             <OnboardingHeroStepScroll>
                                 <OnboardingWelcomeHero />
-                                {isFooterPinned ? null : actions}
                             </OnboardingHeroStepScroll>
                         </View>
-                        {isFooterPinned ? <OnboardingStepFooter>{actions}</OnboardingStepFooter> : null}
+                        <OnboardingStepFooter>
+                            <OnboardingWelcomeActions onStart={handleStartPress} />
+                        </OnboardingStepFooter>
                     </ScreenChromeFrame>
                 </BottomChromeInsetProvider>
             </ScreenChromeThemeProvider>

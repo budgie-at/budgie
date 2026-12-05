@@ -8,6 +8,7 @@ import { GroupedSurface } from '../../../@generic/component/grouped-surface/grou
 import { CHROME_TITLE_TEXT_PROPS } from '../../../@generic/constant/chrome-title-text-props.constant';
 import { GROUPED_SURFACE_CHROME_COLORS } from '../../../@generic/constant/grouped-surface-chrome-colors.constant';
 import { INTRO_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/intro-max-font-size-multiplier.constant';
+import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { SCREEN_CHROME_CONFIG } from '../../../@generic/constant/screen-chrome-config.constant';
 import { SCREEN_CHROME_CONTENT_INSET_TOP } from '../../../@generic/constant/screen-chrome-content-inset.constant';
 
@@ -35,7 +36,7 @@ const SYNC_SETUP_CHROME_CONFIG: ScreenChromeConfigOverridesInterface = {
             0.25: { color: '#000000' },
             0.5: { color: '#000000' },
             0.75: { color: '#000000' },
-            0.88: { color: 'rgba(0,0,0,0.5)' },
+            0.9: { color: '#000000' },
             1: { color: 'transparent' }
         }
     }
@@ -54,9 +55,9 @@ export const SyncSetupPage = ({ title, description, onGoBack, footerButton, test
     const smallTitle = (
         <View className="items-center">
             <Text
-                className="text-primary text-lg font-semibold text-center"
-                {...CHROME_TITLE_TEXT_PROPS}
-                maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
+                className="text-primary text-lg leading-[22px] font-semibold text-center"
+                numberOfLines={1}
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             >
                 {title}
             </Text>

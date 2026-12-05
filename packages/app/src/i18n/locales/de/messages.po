@@ -5741,7 +5741,7 @@ msgstr "Wie wird das berechnet?"
 msgid "How to compare"
 msgstr "Vergleichsart"
 
-#: src/sync/component/sync-credentials-step-header/sync-credentials-step-header.tsx
+#: src/sync/constant/bank-credentials-step-config.constant.ts
 msgid "How to configure"
 msgstr "So konfigurieren Sie"
 
@@ -5749,6 +5749,10 @@ msgstr "So konfigurieren Sie"
 #: src/sync/component/file-upload-step/file-upload-step.tsx
 msgid "How to export"
 msgstr "So exportieren Sie"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "How to get a token"
+msgstr "So erhalten Sie einen Token"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
