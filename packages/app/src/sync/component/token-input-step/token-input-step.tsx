@@ -1,5 +1,5 @@
 import { ExternalSourceEnum, UserIconNameEnum } from '@budgie/contracts';
-import { useLingui } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
@@ -66,6 +66,14 @@ export const TokenInputStep = ({ token, error, isRejected, onTokenChange }: Prop
                         />
                     ) : null}
                 </View>
+                {isRejected ? (
+                    <Text
+                        maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
+                        className="px-3xl pt-md text-[13px] leading-[18px] text-secondary-foreground"
+                    >
+                        <Trans>Edit the token to try again.</Trans>
+                    </Text>
+                ) : null}
             </View>
         </>
     );

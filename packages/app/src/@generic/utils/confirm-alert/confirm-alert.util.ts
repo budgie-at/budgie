@@ -10,6 +10,7 @@ export const confirmAlert = (options: ConfirmAlertOptionsInterface): Effect.Effe
             {
                 text: options.confirmText,
                 style: options.isDestructive ? 'destructive' : 'default',
+                isPreferred: options.isPreferred,
                 onPress: () => void resume(Effect.succeed(true))
             }
         ]);

@@ -28,7 +28,7 @@ export const OnboardingAi = () => {
     const [isSaving, setIsSaving] = useState(false);
 
     const { state, detail, lock } = useOnboardingFileState();
-    const { totalBytes, freeDiskBytes, missingBytes, hasEnoughSpace } = useAiDownloadPreflight();
+    const { totalBytes, missingBytes, hasEnoughSpace } = useAiDownloadPreflight();
     const formatGigabytes = useFormatGigabytes();
     const { completion } = useOnboardingNavigation();
 
@@ -51,10 +51,9 @@ export const OnboardingAi = () => {
     const handleNotNowPress = () => void finishWith(false);
 
     const totalSize = formatGigabytes(totalBytes);
-    const freeSize = formatGigabytes(freeDiskBytes);
     const missingSize = formatGigabytes(missingBytes);
     const downloadCaption = hasEnoughSpace
-        ? t`On-device model · ${totalSize} GB · ${freeSize} GB free`
+        ? t`On-device model · ${totalSize} GB · downloads on Wi-Fi`
         : t`Needs ${missingSize} GB more free space first`;
 
     return (
@@ -75,8 +74,8 @@ export const OnboardingAi = () => {
                     </Text>
                     <PillButton
                         testID={OnboardingAiSelector.TurnOnButton}
-                        label={t`Turn on (Wi-Fi only)`}
-                        variant="secondary"
+                        label={t`Turn on`}
+                        variant="tonal"
                         isDisabled={!hasEnoughSpace}
                         isLoading={isSaving}
                         onPress={handleTurnOnPress}

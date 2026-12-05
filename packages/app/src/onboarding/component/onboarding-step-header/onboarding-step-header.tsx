@@ -18,10 +18,10 @@ export const OnboardingStepHeader = ({ fileState, fileDetail, fileLock, onBack }
     <View className="w-full bg-surface px-5xl pt-lg pb-lg flex-row items-center gap-x-md">
         {isDefined(onBack) ? (
             <GoBackButton testID={OnboardingStepLayoutSelector.BackButton} className="m-0 size-[44px]" onPress={onBack} />
-        ) : (
-            <View className="size-[44px]" />
-        )}
+        ) : null}
 
-        <OnboardingFileStrip state={fileState} lock={fileLock} {...(isDefined(fileDetail) && { detail: fileDetail })} />
+        <View className="min-h-[44px] flex-1 flex-row items-center">
+            <OnboardingFileStrip state={fileState} lock={fileLock} {...(isDefined(fileDetail) && { detail: fileDetail })} />
+        </View>
     </View>
 );

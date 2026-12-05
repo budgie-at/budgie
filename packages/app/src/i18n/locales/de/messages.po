@@ -350,10 +350,6 @@ msgstr "{count, plural, one {{formattedAmount} auf # Kategorie übertragen} othe
 msgid "passive-income.hero.sentence"
 msgstr "{count, plural, one {{trend, select, up {{amount} vor Steuern {rangeCaption} verdient, {rate} pro Jahr über {count} Anlage, {change} mehr.} down {{amount} vor Steuern {rangeCaption} verdient, {rate} pro Jahr über {count} Anlage, {change} weniger.} new {{amount} vor Steuern {rangeCaption} verdient, {rate} pro Jahr über {count} Anlage, neu in diesem Zeitraum.} other {{amount} vor Steuern {rangeCaption} verdient, {rate} pro Jahr über {count} Anlage.}}} other {{trend, select, up {{amount} vor Steuern {rangeCaption} verdient, {rate} pro Jahr über {count} Anlagen, {change} mehr.} down {{amount} vor Steuern {rangeCaption} verdient, {rate} pro Jahr über {count} Anlagen, {change} weniger.} new {{amount} vor Steuern {rangeCaption} verdient, {rate} pro Jahr über {count} Anlagen, neu in diesem Zeitraum.} other {{amount} vor Steuern {rangeCaption} verdient, {rate} pro Jahr über {count} Anlagen.}}}}"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "{count, plural, one {# account. Balances come straight from the bank.} other {# accounts. Balances come straight from the bank.}}"
-msgstr "{count, plural, one {# Konto. Salden kommen direkt von der Bank.} other {# Konten. Salden kommen direkt von der Bank.}}"
-
 #: src/settings/utils/get-sync-repair-text.util.ts
 msgid "{count, plural, one {# duplicate} other {# duplicates}}"
 msgstr "{count, plural, one {# Duplikat} other {# Duplikate}}"
@@ -1058,10 +1054,6 @@ msgstr "{spikeLabel} enthielt eine Einmalausgabe von {spikeAmount}."
 #: src/transaction/components/transaction-split-field-icon/transaction-split-field-icon.tsx
 msgid "{splitEntryCount, plural, one {# item} other {# items}}"
 msgstr "{splitEntryCount, plural, one {# Element} other {# Elemente}}"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "{statementAccountCount, plural, one {# account. Balances come from the statement.} other {# accounts. Balances come from the statement.}}"
-msgstr "{statementAccountCount, plural, one {# Konto. Die Salden stammen aus dem Kontoauszug.} other {# Konten. Die Salden stammen aus dem Kontoauszug.}}"
 
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "{statusLabel} · {downloaded} of {total} GB"
@@ -2316,6 +2308,14 @@ msgstr "Saldo: {formattedBalance}"
 msgid "Balances and history come from your bank through Enable Banking."
 msgstr "Salden und Verlauf kommen über Enable Banking von deiner Bank."
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Balances come from the statement."
+msgstr "Salden stammen aus dem Kontoauszug."
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Balances come straight from the bank."
+msgstr "Salden kommen direkt von der Bank."
+
 #: src/settings/components/recalculate-balances/recalculate-balances.tsx
 msgid "Balances rebuilt"
 msgstr "Salden neu berechnet"
@@ -3058,6 +3058,7 @@ msgstr "Typ wählen"
 msgid "Choose account"
 msgstr "Konto wählen"
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/transaction/components/statistics-content/statistics-content.tsx
 msgid "Choose accounts"
@@ -3166,10 +3167,6 @@ msgstr "Wähle den Operationsexport (XLSX, «Виписка по операці�
 #: src/rule/components/rule-action-account-selector/rule-action-account-selector.tsx
 msgid "Choose the other account"
 msgstr "Anderes Konto wählen"
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Choose what goes inside"
-msgstr "Auswählen, was hineinkommt"
 
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Choose what to share"
@@ -3404,7 +3401,7 @@ msgid "Contains"
 msgstr "Enthält"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-#: src/onboarding/component/onboarding-sealed-moment/onboarding-sealed-moment.tsx
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/sync/component/create-file-bank-account-footer/create-file-bank-account-footer.tsx
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
@@ -4833,6 +4830,10 @@ msgstr "Tag bearbeiten"
 msgid "Edit the amount"
 msgstr "Betrag bearbeiten"
 
+#: src/sync/component/token-input-step/token-input-step.tsx
+msgid "Edit the token to try again."
+msgstr "Ändere das Token, um es erneut zu versuchen."
+
 #: src/transaction/components/transaction-list-edit-menu-item/transaction-list-edit-menu-item.tsx
 msgid "Edit Transaction"
 msgstr "Transaktion bearbeiten"
@@ -5547,6 +5548,10 @@ msgstr "Von einem Betrag bis zu einem anderen"
 msgid "From transaction"
 msgstr "Aus Transaktion"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "From your bank statement"
+msgstr "Aus deinem Kontoauszug"
+
 #: src/budget/components/budget-fund-suggestion-banner/budget-fund-suggestion-banner.tsx
 msgid "From your recurring charges: {name}, {amountLabel} per cycle"
 msgstr "Aus deinen wiederkehrenden Zahlungen: {name}, {amountLabel} pro Zyklus"
@@ -5829,6 +5834,10 @@ msgstr "Falls Privat24 Ihnen die Datei per E-Mail statt zum Download sendet, spe
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "If you forget it, nobody can open this file, including you and us."
 msgstr "Wenn du sie vergisst, kann niemand diese Datei öffnen, auch du und wir nicht."
+
+#: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
+msgid "If you forget this PIN, nobody can open this file, not even us."
+msgstr "Wenn du diese PIN vergisst, kann niemand diese Datei öffnen, nicht einmal wir."
 
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
 msgid "Ignores the minus sign."
@@ -6772,8 +6781,8 @@ msgid "Monobank rejected this key. Check it and try again."
 msgstr "Monobank hat diesen Schlüssel abgelehnt. Prüfe ihn und versuche es erneut."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Monobank rejected this token. Create a new one at api.monobank.ua and paste it here."
-msgstr "Monobank hat diesen Token abgelehnt. Erstelle auf api.monobank.ua einen neuen und füge ihn hier ein."
+msgid "Monobank rejected this token. Get a new one above and paste it here."
+msgstr "Monobank hat dieses Token abgelehnt. Hol dir oben ein neues und füge es hier ein."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank sends about one month of history per minute, for each account you selected."
@@ -7631,8 +7640,8 @@ msgid "On-device AI"
 msgstr "On-Device-KI"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "On-device model · {totalSize} GB · {freeSize} GB free"
-msgstr "Modell auf dem Gerät · {totalSize} GB · {freeSize} GB frei"
+msgid "On-device model · {totalSize} GB · downloads on Wi-Fi"
+msgstr "Modell auf dem Gerät · {totalSize} GB · lädt über WLAN"
 
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
@@ -9282,15 +9291,15 @@ msgstr "Mit dieser PIN versiegeln?"
 msgid "Sealed"
 msgstr "Versiegelt"
 
-#: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
-msgid "Sealed."
-msgstr "Versiegelt."
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Sealed · {sealedMoment}"
+msgstr "Versiegelt · {sealedMoment}"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Sealed. Only your PIN opens it."
 msgstr "Versiegelt. Nur deine PIN öffnet sie."
 
-#: src/onboarding/component/onboarding-sealed-moment/onboarding-sealed-moment.tsx
+#: src/onboarding/component/onboarding-sealed-badge/onboarding-sealed-badge.tsx
 msgid "Sealed. Only your PIN opens this file."
 msgstr "Versiegelt. Nur deine PIN öffnet diese Datei."
 
@@ -10172,6 +10181,14 @@ msgstr "Synchronisierte Daten sind jetzt konsistent."
 msgid "Synced data looks consistent."
 msgstr "Synchronisierte Daten wirken konsistent."
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Synced from Monobank"
+msgstr "Synchronisiert mit Monobank"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Synced from your bank"
+msgstr "Synchronisiert mit deiner Bank"
+
 #: src/account/constant/account-sync-state-label.constant.ts
 msgid "Syncing"
 msgstr "Synchronisierung läuft"
@@ -10288,10 +10305,6 @@ msgstr "Tippen, um eine andere auszuwählen"
 #: src/@generic/component/input-clear-button/input-clear-button.tsx
 msgid "Tap to clear"
 msgstr "Tippen zum Leeren"
-
-#: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
-msgid "Tap to continue"
-msgstr "Tippen zum Fortfahren"
 
 #: src/settings/components/budget-push-toggle/budget-push-toggle.tsx
 msgid "Tap to open Settings and allow notifications."
@@ -11084,13 +11097,13 @@ msgstr "Deaktiviere „Auf Startseite anzeigen“ im Bearbeitungsbildschirm eine
 msgid "Turn off to remove it from family devices."
 msgstr "Ausschalten, um es von den Geräten der Familie zu entfernen."
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Turn on"
+msgstr "Einschalten"
+
 #: src/household/component/household-sync-required-notice/household-sync-required-notice.tsx
 msgid "Turn on \"Sync across devices\" to share with family."
 msgstr "Aktiviere „Geräteübergreifend synchronisieren“, um mit der Familie zu teilen."
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Turn on (Wi-Fi only)"
-msgstr "Einschalten (nur WLAN)"
 
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Turn on iCloud backup in Settings. Your first backup appears here."

@@ -43,17 +43,13 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
 
     const handleConfirmPress = () => {
         appRuntime.runFork(
-            Effect.gen(function* () {
-                const isConfirmed = yield* confirmAlert({
-                    title: t`Seal with this PIN?`,
-                    confirmText: t`Seal`,
-                    cancelText: t`Cancel`
-                });
-
-                if (isConfirmed) {
-                    onComplete();
-                }
-            })
+            confirmAlert({
+                title: t`Seal with this PIN?`,
+                message: t`If you forget this PIN, nobody can open this file, not even us.`,
+                confirmText: t`Seal`,
+                cancelText: t`Cancel`,
+                isPreferred: true
+            }).pipe(Effect.flatMap(isConfirmed => (isConfirmed ? Effect.sync(onComplete) : Effect.void)))
         );
     };
 

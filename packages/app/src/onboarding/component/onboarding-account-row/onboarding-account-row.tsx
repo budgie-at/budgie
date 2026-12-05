@@ -5,6 +5,7 @@ import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/g
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
+import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
 import { HapticPressFeedbackEnum } from '../../../@generic/enum/haptic-press-feedback.enum';
 
 import type { OnboardingAccountOptionInterface } from '../../interface/onboarding-account-option.interface';
@@ -44,7 +45,7 @@ export const OnboardingAccountRow = ({ option, isSelected, isLocked, onToggle, t
             <GroupedListRow
                 left={<GroupedListIcon icon={option.icon} />}
                 title={
-                    <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+                    <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
                         {option.title}
                     </Text>
                 }

@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-nat
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
 import { OnboardingBalanceField } from '../onboarding-balance-field/onboarding-balance-field';
 
 import type { AccountEntityInterface } from '@budgie/contracts';
@@ -19,7 +20,7 @@ export const OnboardingBalanceRow = ({ account, value, onChangeValue }: Props) =
     const { fontScale } = useWindowDimensions();
     const isStacked = fontScale > MAX_FONT_SIZE_MULTIPLIER;
     const title = (
-        <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+        <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="shrink text-primary text-[17px]">
             {account.title}
         </Text>
     );
@@ -30,15 +31,17 @@ export const OnboardingBalanceRow = ({ account, value, onChangeValue }: Props) =
             {amountField}
         </View>
     ) : (
-        title
+        <View className="flex-row items-center justify-between gap-x-md">
+            {title}
+            {amountField}
+        </View>
     );
-    const accessory = isStacked ? null : amountField;
 
     const handlePress = () => void inputRef.current?.focus();
 
     return (
         <Pressable accessible={false} onPress={handlePress}>
-            <GroupedListRow left={<GroupedListIcon icon={account.icon} />} title={titleContent} right={accessory} />
+            <GroupedListRow left={<GroupedListIcon icon={account.icon} />} title={titleContent} />
         </Pressable>
     );
 };

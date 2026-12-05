@@ -350,10 +350,6 @@ msgstr "{count, plural, one {{formattedAmount} перенесено на # ка�
 msgid "passive-income.hero.sentence"
 msgstr "{count, plural, one {{trend, select, up {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активі, на {change} більше.} down {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активі, на {change} менше.} new {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активі, нове за цей період.} other {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активі.}}} few {{trend, select, up {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, на {change} більше.} down {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, на {change} менше.} new {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, нове за цей період.} other {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах.}}} many {{trend, select, up {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, на {change} більше.} down {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, на {change} менше.} new {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, нове за цей період.} other {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах.}}} other {{trend, select, up {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активу, на {change} більше.} down {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активу, на {change} менше.} new {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активу, нове за цей період.} other {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активу.}}}}"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "{count, plural, one {# account. Balances come straight from the bank.} other {# accounts. Balances come straight from the bank.}}"
-msgstr "{count, plural, one {# рахунок. Баланси надходять безпосередньо з банку.} few {# рахунки. Баланси надходять безпосередньо з банку.} many {# рахунків. Баланси надходять безпосередньо з банку.} other {# рахунку. Баланси надходять безпосередньо з банку.}}"
-
 #: src/settings/utils/get-sync-repair-text.util.ts
 msgid "{count, plural, one {# duplicate} other {# duplicates}}"
 msgstr "{count, plural, one {# дублікат} few {# дублікати} many {# дублікатів} other {# дубліката}}"
@@ -1058,10 +1054,6 @@ msgstr "{spikeLabel}: разова витрата {spikeAmount}."
 #: src/transaction/components/transaction-split-field-icon/transaction-split-field-icon.tsx
 msgid "{splitEntryCount, plural, one {# item} other {# items}}"
 msgstr "{splitEntryCount, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}}"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "{statementAccountCount, plural, one {# account. Balances come from the statement.} other {# accounts. Balances come from the statement.}}"
-msgstr "{statementAccountCount, plural, one {# рахунок. Баланси взято з виписки.} few {# рахунки. Баланси взято з виписки.} many {# рахунків. Баланси взято з виписки.} other {# рахунків. Баланси взято з виписки.}}"
 
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "{statusLabel} · {downloaded} of {total} GB"
@@ -2316,6 +2308,14 @@ msgstr "Баланс: {formattedBalance}"
 msgid "Balances and history come from your bank through Enable Banking."
 msgstr "Баланси та історія надходять із вашого банку через Enable Banking."
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Balances come from the statement."
+msgstr "Баланси беруться з виписки."
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Balances come straight from the bank."
+msgstr "Баланси надходять напряму з банку."
+
 #: src/settings/components/recalculate-balances/recalculate-balances.tsx
 msgid "Balances rebuilt"
 msgstr "Баланси перераховано"
@@ -3058,6 +3058,7 @@ msgstr "Виберіть тип"
 msgid "Choose account"
 msgstr "Виберіть рахунок"
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/transaction/components/statistics-content/statistics-content.tsx
 msgid "Choose accounts"
@@ -3166,10 +3167,6 @@ msgstr "Оберіть експорт операцій (XLSX, «Виписка �
 #: src/rule/components/rule-action-account-selector/rule-action-account-selector.tsx
 msgid "Choose the other account"
 msgstr "Виберіть інший рахунок"
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Choose what goes inside"
-msgstr "Вибрати, що буде всередині"
 
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Choose what to share"
@@ -3404,7 +3401,7 @@ msgid "Contains"
 msgstr "Містить"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-#: src/onboarding/component/onboarding-sealed-moment/onboarding-sealed-moment.tsx
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/sync/component/create-file-bank-account-footer/create-file-bank-account-footer.tsx
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
@@ -4833,6 +4830,10 @@ msgstr "Редагувати тег"
 msgid "Edit the amount"
 msgstr "Змінити суму"
 
+#: src/sync/component/token-input-step/token-input-step.tsx
+msgid "Edit the token to try again."
+msgstr "Змініть токен, щоб спробувати ще раз."
+
 #: src/transaction/components/transaction-list-edit-menu-item/transaction-list-edit-menu-item.tsx
 msgid "Edit Transaction"
 msgstr "Редагувати транзакцію"
@@ -5547,6 +5548,10 @@ msgstr "Від однієї суми до іншої"
 msgid "From transaction"
 msgstr "З транзакції"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "From your bank statement"
+msgstr "З вашої банківської виписки"
+
 #: src/budget/components/budget-fund-suggestion-banner/budget-fund-suggestion-banner.tsx
 msgid "From your recurring charges: {name}, {amountLabel} per cycle"
 msgstr "З ваших регулярних платежів: {name}, {amountLabel} за цикл"
@@ -5829,6 +5834,10 @@ msgstr "Якщо Приват24 надсилає файл на пошту зам
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "If you forget it, nobody can open this file, including you and us."
 msgstr "Якщо ви його забудете, ніхто не зможе відкрити цей файл — ні ви, ні ми."
+
+#: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
+msgid "If you forget this PIN, nobody can open this file, not even us."
+msgstr "Якщо ви забудете цей PIN-код, ніхто не зможе відкрити цей файл, навіть ми."
 
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
 msgid "Ignores the minus sign."
@@ -6772,8 +6781,8 @@ msgid "Monobank rejected this key. Check it and try again."
 msgstr "Monobank відхилив цей ключ. Перевірте його та спробуйте ще раз."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Monobank rejected this token. Create a new one at api.monobank.ua and paste it here."
-msgstr "Monobank відхилив цей токен. Створіть новий на api.monobank.ua і вставте його сюди."
+msgid "Monobank rejected this token. Get a new one above and paste it here."
+msgstr "Monobank відхилив цей токен. Отримайте новий вище й вставте його сюди."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank sends about one month of history per minute, for each account you selected."
@@ -7631,8 +7640,8 @@ msgid "On-device AI"
 msgstr "ШІ на пристрої"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "On-device model · {totalSize} GB · {freeSize} GB free"
-msgstr "Модель на пристрої · {totalSize} ГБ · вільно {freeSize} ГБ"
+msgid "On-device model · {totalSize} GB · downloads on Wi-Fi"
+msgstr "Модель на пристрої · {totalSize} ГБ · завантажується через Wi-Fi"
 
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
@@ -9282,15 +9291,15 @@ msgstr "Цей PIN‑код захистить дані⁠?"
 msgid "Sealed"
 msgstr "Запечатано"
 
-#: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
-msgid "Sealed."
-msgstr "Запечатано."
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Sealed · {sealedMoment}"
+msgstr "Запечатано · {sealedMoment}"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Sealed. Only your PIN opens it."
 msgstr "Запечатано. Лише ваш PIN‑код його відкриває."
 
-#: src/onboarding/component/onboarding-sealed-moment/onboarding-sealed-moment.tsx
+#: src/onboarding/component/onboarding-sealed-badge/onboarding-sealed-badge.tsx
 msgid "Sealed. Only your PIN opens this file."
 msgstr "Запечатано. Лише ваш PIN‑код відкриває цей файл."
 
@@ -10172,6 +10181,14 @@ msgstr "Синхронізовані дані тепер узгоджені."
 msgid "Synced data looks consistent."
 msgstr "Синхронізовані дані виглядають узгодженими."
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Synced from Monobank"
+msgstr "Синхронізується з Monobank"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Synced from your bank"
+msgstr "Синхронізується з вашим банком"
+
 #: src/account/constant/account-sync-state-label.constant.ts
 msgid "Syncing"
 msgstr "Синхронізація"
@@ -10288,10 +10305,6 @@ msgstr "Торкніться, щоб вибрати інший"
 #: src/@generic/component/input-clear-button/input-clear-button.tsx
 msgid "Tap to clear"
 msgstr "Натисніть, щоб очистити"
-
-#: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
-msgid "Tap to continue"
-msgstr "Торкніться, щоб продовжити"
 
 #: src/settings/components/budget-push-toggle/budget-push-toggle.tsx
 msgid "Tap to open Settings and allow notifications."
@@ -11084,13 +11097,13 @@ msgstr "Вимкніть «Показувати на головній» на е�
 msgid "Turn off to remove it from family devices."
 msgstr "Вимкніть, щоб прибрати його з пристроїв родини."
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Turn on"
+msgstr "Увімкнути"
+
 #: src/household/component/household-sync-required-notice/household-sync-required-notice.tsx
 msgid "Turn on \"Sync across devices\" to share with family."
 msgstr "Увімкніть «Синхронізація між пристроями», щоб ділитися з родиною."
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Turn on (Wi-Fi only)"
-msgstr "Увімкнути (лише Wi-Fi)"
 
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Turn on iCloud backup in Settings. Your first backup appears here."

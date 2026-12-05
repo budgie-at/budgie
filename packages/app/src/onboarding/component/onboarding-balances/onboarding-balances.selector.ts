@@ -3,5 +3,6 @@ export const OnboardingBalancesSelector = {
     EuBanksOption: 'OnboardingBalances.EuBanksOption',
     StatementOption: 'OnboardingBalances.StatementOption',
     SaveButton: 'OnboardingBalances.SaveButton',
-    LaterButton: 'OnboardingBalances.LaterButton'
+    LaterButton: 'OnboardingBalances.LaterButton',
+    BankAccount: (accountId: number): string => `OnboardingBalances.BankAccount.${accountId}`
 } as const;

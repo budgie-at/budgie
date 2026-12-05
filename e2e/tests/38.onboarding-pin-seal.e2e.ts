@@ -31,12 +31,12 @@ test('38 onboarding PIN seal', { tags: ['onboarding'] }, async ({ budgie }) => {
         await b.expectText(ctx, 'Seal with this PIN?');
         await b.alertButton(ctx.screen, 'Cancel').tap();
         await b.expectId(ctx, 'OnboardingSeal.HoldButton');
-        await b.expectNoId(ctx, 'OnboardingSealedMoment.ContinueButton');
+        await b.expectNoId(ctx, 'OnboardingReceipt.GoToBudgieButton');
         await b.tapId(ctx, 'OnboardingSeal.HoldButton');
         await b.expectText(ctx, 'Seal with this PIN?');
         await b.alertButton(ctx.screen, 'Seal').tap();
-        await b.expectId(ctx, 'OnboardingSealedMoment.ContinueButton', 30_000);
-        await b.tapUntil(ctx, 'OnboardingSealedMoment.ContinueButton', () => b.expectId(ctx, 'OnboardingReceipt.GoToBudgieButton', 3_000));
+        await b.expectId(ctx, 'OnboardingReceipt.GoToBudgieButton', 30_000);
+        await b.expectText(ctx, 'Your file. Your PIN.');
         await b.tapId(ctx, 'OnboardingReceipt.GoToBudgieButton');
         await b.expectId(ctx, 'AccountsEmptyState.AddAccountButton', 30_000);
     });

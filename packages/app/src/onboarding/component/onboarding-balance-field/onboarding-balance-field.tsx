@@ -32,7 +32,7 @@ export const OnboardingBalanceField = ({ account, value, inputRef, onChangeValue
     const handleFocus = () => void setIsFocused(true);
     const handleBlur = () => void setIsFocused(false);
     const focusClassName = isFocused ? 'border-primary' : 'border-transparent';
-    const widthClassName = fontScale > MAX_FONT_SIZE_MULTIPLIER ? 'self-stretch' : 'w-[132px] max-w-full';
+    const widthClassName = fontScale > MAX_FONT_SIZE_MULTIPLIER ? 'self-stretch' : 'min-w-[104px] max-w-[132px] flex-1';
     const symbolClassName = value === 0 && !isFocused ? 'text-secondary-foreground' : 'text-primary';
 
     return (

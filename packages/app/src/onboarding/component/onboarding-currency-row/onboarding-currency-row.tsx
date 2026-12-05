@@ -8,6 +8,7 @@ import { isDefined } from '@rnw-community/shared';
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
+import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
 import { useOpenModal } from '../../../@generic/hook/use-open-modal/use-open-modal.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
@@ -38,12 +39,15 @@ export const OnboardingCurrencyRow = () => {
                     testID={OnboardingCurrencyRowSelector.ChangeButton}
                     left={<GroupedListIcon icon={UserIconNameEnum.Coins} />}
                     title={
-                        <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+                        <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
                             <Trans>Main currency</Trans>
                         </Text>
                     }
                     subtitle={
-                        <Text maxFontSizeMultiplier={2} className="text-secondary-foreground text-[13px] leading-[18px]">
+                        <Text
+                            maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
+                            className="text-secondary-foreground text-[13px] leading-[18px]"
+                        >
                             {regionSubtitle}
                         </Text>
                     }

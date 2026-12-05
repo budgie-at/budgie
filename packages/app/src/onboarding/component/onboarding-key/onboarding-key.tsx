@@ -7,6 +7,7 @@ import { GroupedListRow } from '../../../@generic/component/grouped-list-row/gro
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
+import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
 import { IS_CLOUD_BACKUP_SUPPORTED } from '../../../cloud-backup/constant/is-cloud-backup-supported.constant';
 import { CloudSyncInitialFetchRow } from '../../../cloud-sync/component/cloud-sync-initial-fetch-row/cloud-sync-initial-fetch-row';
 import { useCloudSyncInitialFetch } from '../../../cloud-sync/hook/use-cloud-sync-initial-fetch.hook';
@@ -52,12 +53,15 @@ export const OnboardingKey = () => {
                         testID={OnboardingKeySelector.PinOption}
                         left={<GroupedListIcon icon={UserIconNameEnum.KeyRound} />}
                         title={
-                            <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+                            <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
                                 <Trans>Only me, with a PIN</Trans>
                             </Text>
                         }
                         subtitle={
-                            <Text maxFontSizeMultiplier={2} className="text-secondary-foreground text-[13px] leading-[18px]">
+                            <Text
+                                maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
+                                className="text-secondary-foreground text-[13px] leading-[18px]"
+                            >
                                 <Trans>The PIN becomes the encryption key</Trans>
                             </Text>
                         }
@@ -67,12 +71,15 @@ export const OnboardingKey = () => {
                         testID={OnboardingKeySelector.PhoneLockOption}
                         left={<GroupedListIcon icon={UserIconNameEnum.Smartphone} />}
                         title={
-                            <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+                            <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
                                 <Trans>Anyone who can unlock this phone</Trans>
                             </Text>
                         }
                         subtitle={
-                            <Text maxFontSizeMultiplier={2} className="text-secondary-foreground text-[13px] leading-[18px]">
+                            <Text
+                                maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
+                                className="text-secondary-foreground text-[13px] leading-[18px]"
+                            >
                                 <Trans>Add a PIN any time later</Trans>
                             </Text>
                         }
@@ -87,7 +94,7 @@ export const OnboardingKey = () => {
                         testID={OnboardingKeySelector.RestoreButton}
                         left={<GroupedListIcon icon={UserIconNameEnum.ArchiveRestore} />}
                         title={
-                            <Text maxFontSizeMultiplier={2} className="text-primary text-[17px]">
+                            <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
                                 <Trans>I have a Budgie backup</Trans>
                             </Text>
                         }

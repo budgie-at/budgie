@@ -1,10 +1,12 @@
 import { UserIconNameEnum } from '@budgie/contracts';
+import { ReactNode } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
 import { INTRO_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/intro-max-font-size-multiplier.constant';
+import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-chrome-font-size-multiplier.constant';
 import { ColorPaletteVariant } from '../../../@generic/type/color-palette-variant.type';
 import { cn } from '../../../@generic/utils/cn.util';
 import { COMPACT_HEIGHT } from '../../constant/compact-height.constant';
@@ -14,9 +16,11 @@ interface Props {
     readonly description?: string;
     readonly icon?: UserIconNameEnum;
     readonly iconVariant?: ColorPaletteVariant;
+    readonly badge?: ReactNode;
+    readonly eyebrow?: string;
 }
 
-export const OnboardingStepIntro = ({ title, description, icon, iconVariant }: Props) => {
+export const OnboardingStepIntro = ({ title, description, icon, iconVariant, badge, eyebrow }: Props) => {
     const { height } = useWindowDimensions();
     const iconMarginClassName = height <= COMPACT_HEIGHT ? 'mb-[16px]' : 'mb-3xl';
     const accentIcon =
@@ -41,6 +45,16 @@ export const OnboardingStepIntro = ({ title, description, icon, iconVariant }: P
         <View>
             {accentIcon}
             {neutralIcon}
+            {isDefined(badge) ? <View className={iconMarginClassName}>{badge}</View> : null}
+
+            {isNotEmptyString(eyebrow) ? (
+                <Text
+                    maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}
+                    className="text-secondary-foreground text-[13px] leading-[18px] font-semibold mb-xs text-left"
+                >
+                    {eyebrow}
+                </Text>
+            ) : null}
 
             <Text
                 maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
