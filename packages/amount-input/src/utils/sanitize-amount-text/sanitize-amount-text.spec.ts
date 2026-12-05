@@ -32,4 +32,21 @@ describe('sanitizeAmountText', () => {
 
         expect(sanitizeAmountText('', ',', ' ', 2)).toBe('');
     });
+    it('keeps a pasted dot as the decimal separator in a comma locale', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText('1234567.89', ',', ' ', 2)).toBe('1234567,89');
+    });
+
+    it('drops a dot followed by a full group in a comma locale', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText('1.234', ',', ' ', 2)).toBe('1234');
+    });
+
+    it('drops the locale grouping separator followed by fewer digits than a group', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText('1,23', '.', ',', 2)).toBe('123');
+    });
 });

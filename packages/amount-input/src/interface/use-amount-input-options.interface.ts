@@ -9,4 +9,5 @@ export interface UseAmountInputOptionsInterface extends Pick<
     readonly format: AmountFormatInterface;
     readonly onChangeValue: (value: number) => void;
     readonly commitOnBlur?: boolean;
+    readonly groupWhileEditing?: boolean;
 }

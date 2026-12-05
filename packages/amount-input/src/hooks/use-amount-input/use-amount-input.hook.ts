@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { applyAmountEdit } from '../../utils/apply-amount-edit/apply-amount-edit.util';
 import { formatEditableAmount } from '../../utils/format-editable-amount/format-editable-amount.util';
-import { parseAmountText } from '../../utils/parse-amount-text/parse-amount-text.util';
+import { groupAmountText } from '../../utils/group-amount-text/group-amount-text.util';
 
 import type { AmountInputPropsInterface } from '../../interface/amount-input-props.interface';
 import type { UseAmountInputOptionsInterface } from '../../interface/use-amount-input-options.interface';
@@ -15,6 +16,7 @@ export const useAmountInput = (options: UseAmountInputOptionsInterface): AmountI
         format,
         onChangeValue,
         commitOnBlur = false,
+        groupWhileEditing = false,
         selectTextOnFocus = false,
         submitBehavior = 'submit',
         onFocus,
@@ -25,12 +27,16 @@ export const useAmountInput = (options: UseAmountInputOptionsInterface): AmountI
     const [selection, setSelection] = useState<TextInputProps['selection'] | null>(null);
     const pendingValueRef = useRef(value);
 
-    const handleChangeText = (text: string) => {
-        const parsedAmount = parseAmountText(text, format);
-        const nextValue = parsedAmount?.value ?? 0;
+    const displayGroupingSeparator = groupWhileEditing ? format.groupingSeparator : '';
 
-        setSelection(null);
-        setEditableText(parsedAmount?.text ?? '');
+    const handleChangeText = (text: string) => {
+        const editedAmount = applyAmountEdit(editableText ?? '', text, format, displayGroupingSeparator);
+        const nextText = editedAmount?.text ?? '';
+        const nextValue = editedAmount?.value ?? 0;
+        const isCaretInside = groupWhileEditing && isDefined(editedAmount) && editedAmount.caret < nextText.length;
+
+        setSelection(isCaretInside ? { start: editedAmount.caret, end: editedAmount.caret } : null);
+        setEditableText(nextText);
         pendingValueRef.current = nextValue;
 
         if (!commitOnBlur) {
@@ -39,7 +45,11 @@ export const useAmountInput = (options: UseAmountInputOptionsInterface): AmountI
     };
 
     const handleFocus = (event: FocusEvent) => {
-        const text = formatEditableAmount(value, format.decimalSeparator, format.decimalPlaces);
+        const text = groupAmountText(
+            formatEditableAmount(value, format.decimalSeparator, format.decimalPlaces),
+            format.decimalSeparator,
+            displayGroupingSeparator
+        );
 
         onFocus?.(event);
         setEditableText(text);

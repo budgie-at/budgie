@@ -23,6 +23,7 @@ export const AmountFieldInput = (props: AmountFieldInputPropsInterface) => {
         value,
         format,
         onChangeValue,
+        groupWhileEditing,
         selectTextOnFocus,
         submitBehavior,
         onFocus,
@@ -36,7 +37,16 @@ export const AmountFieldInput = (props: AmountFieldInputPropsInterface) => {
         ...textInputProps
     } = props;
     const { fontSize, contentOpacity } = useAmountFieldContext();
-    const amountInputProps = useAmountInput({ value, format, onChangeValue, selectTextOnFocus, submitBehavior, onFocus, onBlur });
+    const amountInputProps = useAmountInput({
+        value,
+        format,
+        onChangeValue,
+        groupWhileEditing,
+        selectTextOnFocus,
+        submitBehavior,
+        onFocus,
+        onBlur
+    });
     const typographyProps = {
         className,
         allowFontScaling,

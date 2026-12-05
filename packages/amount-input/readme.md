@@ -78,14 +78,16 @@ Row that fits its parts. Extends `ViewProps` (applied to the outer view).
 
 ### `AmountFieldInput`
 
-Editable amount (`decimal-pad`). Shows `format.format(value)` when blurred and the raw ungrouped value when focused.
-Extends `TextInputProps` except `value`, `onChangeText` and `keyboardType`.
+Editable amount (`decimal-pad`). Shows `format.format(value)` when blurred and the raw ungrouped value when focused,
+or the value grouped with `format.groupingSeparator` while typing when `groupWhileEditing` is set. Extends
+`TextInputProps` except `value`, `onChangeText` and `keyboardType`.
 
 | Prop            | Type                      | Description                                           |
 | --------------- | ------------------------- | ----------------------------------------------------- |
 | `value`         | `number`                  | Current amount; `0` renders the placeholder.          |
 | `format`        | `AmountFormatInterface`   | Separators, decimal places and the display formatter. |
 | `onChangeValue` | `(value: number) => void` | Called on every keystroke with the parsed number.     |
+| `groupWhileEditing` | `boolean` | Group the integer digits while focused (default `false`). |
 | `className`     | `string`                  | Forwarded to the input and its measuring copy.        |
 | `ref`           | `Ref<TextInput>`          | The inner `TextInput`, e.g. to focus it (React 19).   |
 
@@ -121,7 +123,17 @@ Pressable that flips between two faces. Extends `PressableProps`; exposes `acces
 | `useAmountSign(value, onChange)`   | `{ isNegative, absoluteValue, toggleSign, changeAbsoluteValue }`.          |
 
 `useAmountInput` options: `value`, `format`, `onChangeValue`, `commitOnBlur` (report only on blur),
-`selectTextOnFocus`, `onFocus`, `onBlur`. `useAmountSign` keeps a chosen sign while the value is `0`.
+`groupWhileEditing`, `selectTextOnFocus`, `onFocus`, `onBlur`. `useAmountSign` keeps a chosen sign while the value is `0`.
+
+## Grouping while typing
+
+With `groupWhileEditing`, the focused text reads `1,234,567.8` instead of `1234567.8`: only the integer digits are
+grouped, with the same separator as the blurred display, and `onChangeValue` still receives the plain number. Deleting
+a grouping separator deletes the digit before it, and an edit inside the value keeps the caret after the edited
+digit. Pasted text is parsed with the locale's rules, and a `.` or `,` that is not the locale's grouping separator is
+read as the decimal point when the decimal places allow it (`1234567.89` and `1 234,5` both paste correctly in a
+comma locale). The measuring copy contains the separators, so the fit accounts for them. Leave it off when your own
+`onChangeText` rewrites separators before the hook sees the text.
 
 ## Platform notes
 

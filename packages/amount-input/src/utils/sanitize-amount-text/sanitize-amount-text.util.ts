@@ -1,5 +1,7 @@
 import { isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
+const DECIMAL_MARKS = new Set(['.', ',']);
+
 const isDigit = (char: string): boolean => char >= '0' && char <= '9';
 
 export const sanitizeAmountText = (text: string, decimalSeparator: string, groupingSeparator: string, decimalPlaces: number): string => {
@@ -7,14 +9,16 @@ export const sanitizeAmountText = (text: string, decimalSeparator: string, group
         return '';
     }
 
-    const separators = new Set([decimalSeparator, groupingSeparator, '.', ',']);
+    const separators = new Set([decimalSeparator, groupingSeparator, ...DECIMAL_MARKS]);
     const chars = Array.from(text).filter(char => isDigit(char) || separators.has(char));
     const lastSeparatorIndex = chars.reduce((lastIndex, char, index) => (separators.has(char) ? index : lastIndex), -1);
+    const lastSeparator = chars[lastSeparatorIndex];
+    const isDecimalCandidate =
+        lastSeparator === decimalSeparator || (lastSeparator !== groupingSeparator && DECIMAL_MARKS.has(lastSeparator));
     const digitCountAfterLastSeparator = chars.slice(lastSeparatorIndex + 1).filter(isDigit).length;
     const shouldKeepDecimalSeparator =
         isPositiveNumber(decimalPlaces) &&
-        (lastSeparatorIndex === chars.length - 1 ||
-            (chars[lastSeparatorIndex] === decimalSeparator && digitCountAfterLastSeparator <= decimalPlaces));
+        (lastSeparatorIndex === chars.length - 1 || (isDecimalCandidate && digitCountAfterLastSeparator <= decimalPlaces));
 
     return chars
         .map((char, index) => {

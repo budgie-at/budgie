@@ -55,6 +55,7 @@ export const OnboardingBalanceField = ({ account, value, inputRef, onChangeValue
                     value={value}
                     format={format}
                     onChangeValue={handleChangeValue}
+                    groupWhileEditing
                     onFocus={handleFocus}
                     onBlur={handleBlur}
                     className="text-primary tabular-nums"

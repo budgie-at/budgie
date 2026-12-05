@@ -6,6 +6,7 @@ export interface AmountFieldInputPropsInterface extends Omit<TextInputProps, 'va
     readonly value: number;
     readonly format: AmountFormatInterface;
     readonly onChangeValue: (value: number) => void;
+    readonly groupWhileEditing?: boolean;
     readonly className?: string;
     readonly ref?: Ref<ComponentRef<typeof TextInput>>;
 }
