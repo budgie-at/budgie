@@ -30,8 +30,9 @@ export const OnboardingCurrencyRow = () => {
         });
     };
 
-    const currencyName = defaultInstrument?.name;
-    const regionSubtitle = isDefined(currencyName) ? t`${currencyName} · from your region` : '';
+    const hasDistinctSymbol = isDefined(defaultInstrument) && defaultInstrument.symbol !== defaultInstrument.code;
+    const currency = hasDistinctSymbol ? `${defaultInstrument.symbol} · ${defaultInstrument.code}` : defaultInstrument?.code;
+    const regionSubtitle = isDefined(currency) ? t`${currency} · from your region` : '';
 
     return (
         <View testID={OnboardingCurrencyRowSelector.Root}>

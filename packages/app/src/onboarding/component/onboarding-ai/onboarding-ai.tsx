@@ -51,13 +51,10 @@ export const OnboardingAi = () => {
 
     const totalSize = formatGigabytes(totalBytes);
     const missingSize = formatGigabytes(missingBytes);
-    const downloadCaption = hasEnoughSpace
-        ? t`On-device model · ${totalSize} GB · Wi‑Fi only`
-        : t`Needs ${missingSize} GB more free space first`;
+    const downloadCaption = hasEnoughSpace ? t`${totalSize} GB download over Wi‑Fi` : t`Needs ${missingSize} GB more free space first`;
 
     const actions = (
         <OnboardingAiActions
-            caption={downloadCaption}
             hasEnoughSpace={hasEnoughSpace}
             isSaving={isSaving}
             onTurnOn={handleTurnOnPress}
@@ -80,7 +77,7 @@ export const OnboardingAi = () => {
                     description={t`Runs on this phone. Nothing it reads is sent anywhere.`}
                 />
 
-                <GroupedListSection title={t`What it does`}>
+                <GroupedListSection title={t`What it does`} footer={downloadCaption}>
                     <GroupedListRow
                         left={<GroupedListIcon icon={UserIconNameEnum.Tags} />}
                         title={t`Sorts transactions into categories and suggests tags`}

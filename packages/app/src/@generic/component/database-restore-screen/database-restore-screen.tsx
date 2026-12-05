@@ -83,7 +83,7 @@ export const DatabaseRestoreScreen = () => {
         <GroupedSurface>
             <Page
                 safeEdges={safeEdges}
-                contentClassName="pt-5xl"
+                contentClassName="justify-center"
                 footer={
                     <DatabaseRestoreActions
                         isLoading={isLoading}

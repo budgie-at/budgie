@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
@@ -23,7 +23,6 @@ import { OnboardingBalanceRow } from '../onboarding-balance-row/onboarding-balan
 import { OnboardingBankBalanceRow } from '../onboarding-bank-balance-row/onboarding-bank-balance-row';
 import { OnboardingImportRow } from '../onboarding-import-row/onboarding-import-row';
 import { OnboardingKeyboardCommitButton } from '../onboarding-keyboard-commit-button/onboarding-keyboard-commit-button';
-import { OnboardingKeyboardControls } from '../onboarding-keyboard-controls/onboarding-keyboard-controls';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
 import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
@@ -115,13 +114,31 @@ export const OnboardingBalances = () => {
     const isStatementImported = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.PRIVATBANK, ExternalSourceEnum.ERSTE]));
     const hasImportSources = !isMonobankConnected || !isEuBankConnected || !isStatementImported;
 
-    const isPrimaryVisible = !isKeyboardVisible;
-    const accountsLabel = hasEnteredBalances ? t`Save balances` : t`Continue`;
-    const saveLabel = hasAccounts ? accountsLabel : t`Continue without accounts`;
+    const continueLabel = hasAccounts ? t`Continue` : t`Continue without accounts`;
     const handleContinuePress = hasEnteredBalances ? handleSavePress : handleLaterPress;
     const title = hasAccounts ? t`What’s in them today?` : t`No accounts yet`;
     const description = hasAccounts ? t`A rough number is fine. Fix it any time.` : t`Import accounts now, or add them later in Budgie.`;
     const importTitle = hasListedAccounts ? t`Or import from` : t`Import`;
+
+    const footer = isKeyboardVisible ? (
+        <View className="flex-row justify-end">
+            <OnboardingKeyboardCommitButton
+                testID={OnboardingBalancesSelector.KeyboardSaveButton}
+                label={continueLabel}
+                isLoading={isSaving}
+                onPress={handleContinuePress}
+            />
+        </View>
+    ) : (
+        <Animated.View entering={FadeIn} exiting={FadeOut}>
+            <PillButton
+                testID={OnboardingBalancesSelector.SaveButton}
+                label={continueLabel}
+                isLoading={isSaving}
+                onPress={handleContinuePress}
+            />
+        </Animated.View>
+    );
 
     return (
         <OnboardingStepLayout
@@ -130,28 +147,7 @@ export const OnboardingBalances = () => {
             fileDetail={detail}
             fileLock={lock}
             isLoading={isLoading}
-            footer={
-                <>
-                    <OnboardingKeyboardControls>
-                        <OnboardingKeyboardCommitButton
-                            testID={OnboardingBalancesSelector.KeyboardSaveButton}
-                            label={saveLabel}
-                            isLoading={isSaving}
-                            onPress={handleContinuePress}
-                        />
-                    </OnboardingKeyboardControls>
-                    {isPrimaryVisible ? (
-                        <Animated.View entering={FadeIn} exiting={FadeOut}>
-                            <PillButton
-                                testID={OnboardingBalancesSelector.SaveButton}
-                                label={saveLabel}
-                                isLoading={isSaving}
-                                onPress={handleContinuePress}
-                            />
-                        </Animated.View>
-                    ) : null}
-                </>
-            }
+            footer={footer}
         >
             <OnboardingStepScroll>
                 <OnboardingStepIntro title={title} description={description} />

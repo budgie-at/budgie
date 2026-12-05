@@ -1,8 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
-import { getCalendars } from 'expo-localization';
 import { useState } from 'react';
-
-import { isDefined } from '@rnw-community/shared';
 
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { useI18nContext } from '../../../i18n/context/i18n.context';
@@ -25,14 +22,7 @@ export const OnboardingReceipt = () => {
     const { state, detail, lock } = useOnboardingFileState();
 
     const [sealedAt] = useState(() => new Date());
-    const uses24hourClock = getCalendars().at(0)?.uses24hourClock;
-    const sealedMoment = intl.formatDate(sealedAt, {
-        day: 'numeric',
-        month: 'long',
-        hour: 'numeric',
-        minute: '2-digit',
-        ...(isDefined(uses24hourClock) && { hour12: !uses24hourClock })
-    });
+    const sealedDate = intl.formatDate(sealedAt, { day: 'numeric', month: 'long' });
 
     const handleChooseAccountsPress = () => void goToStep(OnboardingStepEnum.ACCOUNTS);
 
@@ -60,7 +50,7 @@ export const OnboardingReceipt = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     badge={<OnboardingSealedBadge />}
-                    eyebrow={sealedMoment}
+                    eyebrow={t`Sealed · ${sealedDate}`}
                     title={t`Your file. Your PIN.`}
                     description={t`This is where your data lives and who can read it. You can find it again in Settings › Your data.`}
                 />

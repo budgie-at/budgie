@@ -5,11 +5,9 @@ import { AccessibilityInfo } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
 import { Icon } from '../../../@generic/component/icon/icon';
-import { EASE_OUT } from '../../../@generic/constant/motion.constant';
 import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 
-const SEAL_FADE_DURATION = 240;
 const SEAL_ZOOM_DURATION = 500;
 const SEAL_ZOOM_DAMPING_RATIO = 0.7;
 const SEAL_ZOOM_START_SCALE = 0.6;
@@ -19,7 +17,6 @@ export const OnboardingSealedBadge = () => {
     const reducedMotion = useReducedMotion();
     const [hapticNotification] = useVibration();
 
-    const ringEntering = reducedMotion ? FadeIn : FadeIn.duration(SEAL_FADE_DURATION).easing(EASE_OUT);
     const lockEntering = reducedMotion
         ? FadeIn
         : ZoomIn.springify()
@@ -38,14 +35,12 @@ export const OnboardingSealedBadge = () => {
 
     return (
         <Animated.View
-            entering={ringEntering}
+            entering={lockEntering}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            className="size-[120px] items-center justify-center rounded-full border border-primary/12"
+            className="size-[64px] items-center justify-center rounded-full bg-surface-disc"
         >
-            <Animated.View entering={lockEntering} className="size-[80px] items-center justify-center rounded-full bg-primary">
-                <Icon icon={UserIconNameEnum.LockKeyhole} size={38} strokeWidth={1.75} className="text-primary-reverse" />
-            </Animated.View>
+            <Icon icon={UserIconNameEnum.LockKeyhole} size={30} strokeWidth={1.75} className="text-primary" />
         </Animated.View>
     );
 };

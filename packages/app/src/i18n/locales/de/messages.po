@@ -428,8 +428,8 @@ msgid "{country} · Beta"
 msgstr "{country} · Beta"
 
 #: src/onboarding/component/onboarding-currency-row/onboarding-currency-row.tsx
-msgid "{currencyName} · from your region"
-msgstr "{currencyName} · aus deiner Region"
+msgid "{currency} · from your region"
+msgstr "{currency} · aus deiner Region"
 
 #: src/budget/components/budget-upcoming-charge-row/budget-upcoming-charge-row.tsx
 msgid "{dateLabel}, {kindLabel}"
@@ -803,10 +803,6 @@ msgid "{net} after tax"
 msgstr "{net} nach Steuern"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "{newAccountCount, plural, one {Add # account in {currencySymbol}} other {Add # accounts in {currencySymbol}}}"
-msgstr "{newAccountCount, plural, one {# Konto in {currencySymbol} hinzufügen} other {# Konten in {currencySymbol} hinzufügen}}"
-
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
 msgid "{newAccountCount, plural, one {Add # account} other {Add # accounts}}"
 msgstr "{newAccountCount, plural, one {# Konto hinzufügen} other {# Konten hinzufügen}}"
 
@@ -1134,6 +1130,10 @@ msgstr "{totalCount, plural, one {bei {holdingCount} von # Anlage} other {bei {h
 #: src/budget/components/budget-history-section/budget-history-section.tsx
 msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
 msgstr "{totalCount, plural, one {{onBudgetCount} von # Zeitraum im Budget} other {{onBudgetCount} von # Zeiträumen im Budget}}"
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "{totalSize} GB download over Wi‑Fi"
+msgstr "{totalSize} GB Download über WLAN"
 
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -6999,10 +6999,6 @@ msgstr "Nächste {formattedNextAmount} · {nextDate}"
 msgid "Next 7 days"
 msgstr "Nächste 7 Tage"
 
-#: src/onboarding/component/onboarding-keyboard-controls/onboarding-keyboard-controls.tsx
-msgid "Next field"
-msgstr "Nächstes Feld"
-
 #: src/installment-plan/component/convert-to-installment-parts/convert-to-installment-parts.tsx
 msgid "next month"
 msgstr "nächsten Monat"
@@ -7051,10 +7047,6 @@ msgstr "Keine Konten gefunden"
 #: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 msgid "No accounts to connect"
 msgstr "Keine Konten zum Verbinden"
-
-#: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "no accounts yet"
-msgstr "noch keine Konten"
 
 #: src/account/component/account-select-content/account-select-content.tsx
 #: src/account/component/accounts-empty-state/accounts-empty-state.tsx
@@ -7610,10 +7602,6 @@ msgstr "Im Plan"
 msgid "On-device AI"
 msgstr "On-Device-KI"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "On-device model · {totalSize} GB · Wi‑Fi only"
-msgstr "Modell auf dem Gerät · {totalSize} GB · nur über WLAN"
-
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
 msgstr "Modelle und Speicher auf dem Gerät"
@@ -7769,8 +7757,8 @@ msgid "Open the Settings app and sign in to your Apple Account. Backups from you
 msgstr "Öffne die Einstellungen-App und melde dich mit deinem Apple Account an. Sicherungen von iPhone und iPad erscheinen hier."
 
 #: src/@generic/component/database-restore-actions/database-restore-actions.tsx
-msgid "Opens a new, empty file. Your current data stays on this phone."
-msgstr "Öffnet eine neue, leere Datei. Deine aktuellen Daten bleiben auf diesem Telefon."
+msgid "Opens a new, empty file. Your previous file is set aside on this phone."
+msgstr "Öffnet eine neue, leere Datei. Deine bisherige Datei wird auf diesem Telefon beiseitegelegt."
 
 #: src/account/component/account-details-institution-link/account-details-institution-link.tsx
 msgid "Opens all holdings and trades at this provider"
@@ -8438,10 +8426,6 @@ msgstr "Umrechnungen werden vorbereitet"
 #: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
 msgid "Press and hold to seal"
 msgstr "Gedrückt halten zum Versiegeln"
-
-#: src/onboarding/component/onboarding-keyboard-controls/onboarding-keyboard-controls.tsx
-msgid "Previous field"
-msgstr "Vorheriges Feld"
 
 #: src/recurring/components/recurring-calendar-toolbar/recurring-calendar-toolbar.tsx
 msgid "Previous month"
@@ -9171,10 +9155,6 @@ msgstr "Speichere eine Sicherungsdatei, um deine Daten zu schützen."
 msgid "Save and add another"
 msgstr "Speichern und weiteren hinzufügen"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Save balances"
-msgstr "Salden speichern"
-
 #: src/account/component/update-account-page/update-account-page.tsx
 #: src/budget/components/budget-event-form/budget-event-form.tsx
 #: src/budget/components/budget-fund-form/budget-fund-form.tsx
@@ -9265,6 +9245,10 @@ msgstr "Mit dieser PIN versiegeln?"
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
 msgid "Sealed"
 msgstr "Versiegelt"
+
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Sealed · {sealedDate}"
+msgstr "Versiegelt · {sealedDate}"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Sealed. Only your PIN opens it."

@@ -11,6 +11,9 @@ interface Props {
     readonly children: ReactNode;
 }
 
+const KEYBOARD_BAR_HEIGHT = 60;
+const FOCUSED_FIELD_CLEARANCE = 24;
+
 const AnimatedKeyboardAwareScrollView = Animated.createAnimatedComponent(KeyboardAwareScrollView);
 
 export const OnboardingStepScroll = ({ children }: Props) => {
@@ -21,7 +24,7 @@ export const OnboardingStepScroll = ({ children }: Props) => {
         contentInsetBottom: Math.max(chromeHeight + 16, 20)
     });
 
-    const bottomOffset = inset + 16;
+    const bottomOffset = Math.max(inset, KEYBOARD_BAR_HEIGHT) + FOCUSED_FIELD_CLEARANCE;
     const contentStyle = { rowGap: height <= COMPACT_HEIGHT ? 16 : 28 };
 
     return (

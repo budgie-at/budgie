@@ -4,18 +4,20 @@ import { useBottomChromeInset, useScreenChrome } from '@rnw-community/react-nati
 
 import { ChromeKeyboardScrollView } from '../chrome-keyboard-scroll-view/chrome-keyboard-scroll-view';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 interface Props {
     readonly children: ReactNode;
     readonly testID?: string;
     readonly footerHeight?: number;
+    readonly ref?: Ref<KeyboardAwareScrollViewRef>;
 }
 
 const CONTENT_BOTTOM_CLEARANCE = 16;
 const FOCUSED_FIELD_CLEARANCE = 24;
 
-export const FixedChromeScroll = ({ children, testID, footerHeight = 0 }: Props) => {
+export const FixedChromeScroll = ({ children, testID, footerHeight = 0, ref }: Props) => {
     const { chromeHeight } = useBottomChromeInset();
     const { config } = useScreenChrome();
     const contentInsetBottom = Math.max(chromeHeight, footerHeight) + CONTENT_BOTTOM_CLEARANCE;
@@ -23,6 +25,7 @@ export const FixedChromeScroll = ({ children, testID, footerHeight = 0 }: Props)
 
     return (
         <ChromeKeyboardScrollView
+            ref={ref}
             contentInsetTop={config.headerHeight}
             contentInsetBottom={contentInsetBottom}
             bottomOffset={bottomOffset}

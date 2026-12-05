@@ -16,10 +16,11 @@ export const useOnboardingFileState = (): OnboardingFileStateInterface => {
     const isPinEnabled = useSetting('isPinEnabled');
     const accountCount = AsyncResult.getOrElse(useLiveAtomValue(accountCountAtom), () => []).at(0)?.count ?? 0;
 
-    const detail = isPositiveNumber(accountCount)
-        ? t({ message: plural(accountCount, { one: '# account', other: '# accounts' }) })
-        : t`no accounts yet`;
     const state = isPinEnabled ? t`Sealed` : t`Phone lock`;
 
-    return { state, detail, lock: isPinEnabled ? OnboardingFileLockEnum.SEALED : OnboardingFileLockEnum.PHONE };
+    return {
+        state,
+        lock: isPinEnabled ? OnboardingFileLockEnum.SEALED : OnboardingFileLockEnum.PHONE,
+        ...(isPositiveNumber(accountCount) && { detail: t({ message: plural(accountCount, { one: '# account', other: '# accounts' }) }) })
+    };
 };

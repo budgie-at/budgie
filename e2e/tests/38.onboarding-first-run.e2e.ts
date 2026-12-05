@@ -23,7 +23,7 @@ test('38 onboarding first run', { tags: ['onboarding'], platforms: PENDING_ANDRO
         await b.expectId(ctx, 'OnboardingBalances.EuBanksOption');
         await b.fillId(ctx, 'OnboardingBalanceRow.1.Amount', '1234567');
         await b.expectId(ctx, 'OnboardingBalances.KeyboardSaveButton', 3_000);
-        await b.expectText(ctx, 'Save balances', 3_000);
+        await b.expectText(ctx, 'Continue', 3_000);
         await b.tapId(ctx, 'OnboardingStepLayout.BackButton');
         await b.expectId(ctx, 'OnboardingAccounts.CASH', 3_000);
         await b.tapId(ctx, 'OnboardingAccounts.AddButton');

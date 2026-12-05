@@ -6,14 +6,13 @@ import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/fo
 import { OnboardingAiSelector } from '../onboarding-ai/onboarding-ai.selector';
 
 interface Props {
-    readonly caption: string;
     readonly hasEnoughSpace: boolean;
     readonly isSaving: boolean;
     readonly onTurnOn: () => void;
     readonly onNotNow: () => void;
 }
 
-export const OnboardingAiActions = ({ caption, hasEnoughSpace, isSaving, onTurnOn, onNotNow }: Props) => {
+export const OnboardingAiActions = ({ hasEnoughSpace, isSaving, onTurnOn, onNotNow }: Props) => {
     const { t } = useLingui();
 
     return (
@@ -22,8 +21,6 @@ export const OnboardingAiActions = ({ caption, hasEnoughSpace, isSaving, onTurnO
                 maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
                 className="text-secondary-foreground text-center text-[13px] leading-[18px]"
             >
-                <Text className="text-primary/70 font-medium">{caption}</Text>
-                {'\n'}
                 <Trans>You can turn this on later in Settings.</Trans>
             </Text>
             <PillButton
