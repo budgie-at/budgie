@@ -15,10 +15,13 @@ import { TokenInputStepSelector } from './token-input-step.selector';
 interface Props {
     readonly token: string;
     readonly error: string | null;
+    readonly isRejected: boolean;
     readonly onTokenChange: (token: string) => void;
 }
 
-export const TokenInputStep = ({ token, error, onTokenChange }: Props) => {
+const CONTINUOUS_CORNERS = { borderCurve: 'continuous' } as const;
+
+export const TokenInputStep = ({ token, error, isRejected, onTokenChange }: Props) => {
     const { t } = useLingui();
 
     return (
@@ -26,18 +29,27 @@ export const TokenInputStep = ({ token, error, onTokenChange }: Props) => {
             <SyncCredentialsStepHeader provider={ExternalSourceEnum.MONOBANK} />
 
             <View>
-                <GroupedListSection>
-                    <SyncCredentialRow
-                        icon={UserIconNameEnum.KeyRound}
-                        title={t`API token`}
-                        value={token}
-                        onChangeText={onTokenChange}
-                        placeholder={t`Enter your Monobank API token`}
-                        secureTextEntry
-                        right={<PasteTokenButton onPaste={onTokenChange} />}
-                        testID={TokenInputStepSelector.Input}
-                    />
-                </GroupedListSection>
+                <View>
+                    <GroupedListSection>
+                        <SyncCredentialRow
+                            icon={UserIconNameEnum.KeyRound}
+                            title={t`API token`}
+                            value={token}
+                            onChangeText={onTokenChange}
+                            placeholder={t`Enter your Monobank API token`}
+                            secureTextEntry
+                            right={<PasteTokenButton onPaste={onTokenChange} />}
+                            testID={TokenInputStepSelector.Input}
+                        />
+                    </GroupedListSection>
+                    {isRejected ? (
+                        <View
+                            pointerEvents="none"
+                            className="absolute inset-0 rounded-3xl border-[1.5px] border-destructive-foreground"
+                            style={CONTINUOUS_CORNERS}
+                        />
+                    ) : null}
+                </View>
 
                 {isDefined(error) ? (
                     <View

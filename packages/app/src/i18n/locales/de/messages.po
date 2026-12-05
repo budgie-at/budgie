@@ -1484,6 +1484,7 @@ msgstr "Konto nicht gefunden"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/bank-integration-account-list/bank-integration-account-list.tsx
+#: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 #: src/transaction/components/transaction-filters/transaction-filters.tsx
 msgid "Accounts"
@@ -1494,7 +1495,6 @@ msgid "Accounts · {accountCount}"
 msgstr "Konten · {accountCount}"
 
 #: src/account/component/institution-accounts/institution-accounts.tsx
-#: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 msgid "Accounts · {accountsCount}"
 msgstr "Konten · {accountsCount}"
 
@@ -2565,7 +2565,7 @@ msgstr "Budgie kann deine PIN nicht zurücksetzen"
 msgid "Budgie continues when you return. If you stay in the browser, use the Return to Budgie link on the page."
 msgstr "Budgie macht weiter, sobald du zurückkehrst. Wenn du im Browser bleibst, nutze den Link „Zurück zu Budgie“ auf der Seite."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
 msgid "Budgie could not open your data"
 msgstr "Budgie konnte deine Daten nicht öffnen"
 
@@ -5625,11 +5625,11 @@ msgid "Get a new key"
 msgstr "Neuen Schlüssel holen"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API Key"
+msgid "Get API key"
 msgstr "API-Schlüssel abrufen"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API Token"
+msgid "Get API token"
 msgstr "API-Token abrufen"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
@@ -6768,10 +6768,6 @@ msgid "Monobank connected"
 msgstr "Monobank verbunden"
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Monobank gives you a personal token. Budgie uses it to talk to the bank directly, with no one in between."
-msgstr "Monobank gibt dir einen persönlichen Token. Budgie nutzt ihn, um direkt mit der Bank zu sprechen, ohne jemanden dazwischen."
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank key updated"
 msgstr "Monobank-Schlüssel aktualisiert"
 
@@ -7760,10 +7756,6 @@ msgstr "Anlage öffnen"
 msgid "Open its statement and choose a date range that covers your full history"
 msgstr "Öffnen Sie den Kontoauszug und wählen Sie einen Zeitraum, der Ihren gesamten Verlauf abdeckt"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Monobank to get your token"
-msgstr "Öffnen Sie Monobank, um Ihren Token zu erhalten"
-
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
 msgid "Open possible duplicate"
 msgstr "Mögliches Duplikat öffnen"
@@ -7799,6 +7791,10 @@ msgstr "Öffne die Einstellungen-App und melde dich mit deinem Apple Account an.
 #: src/account/component/account-details-institution-link/account-details-institution-link.tsx
 msgid "Opens all holdings and trades at this provider"
 msgstr "Öffnet alle Bestände und Trades bei diesem Anbieter"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Opens api.monobank.ua"
+msgstr "Öffnet api.monobank.ua"
 
 #: src/account/component/family-section-header/family-section-header.tsx
 msgid "Opens Family settings"
@@ -8997,9 +8993,9 @@ msgstr "Sicherung wiederherstellen?"
 msgid "Restore from a file instead"
 msgstr "Stattdessen aus Datei wiederherstellen"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Restore from Backup"
-msgstr "Aus Sicherung wiederherstellen"
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Restore from backup"
+msgstr "Aus Backup wiederherstellen"
 
 #: src/import/components/import-database/import-database.tsx
 msgid "Restore from file"
@@ -9937,8 +9933,8 @@ msgstr "Staking & Earn"
 msgid "Start Deposit"
 msgstr "Einzahlung starten"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Start Fresh"
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Start fresh"
 msgstr "Neu beginnen"
 
 #: src/import/component/import-backup-pin/import-backup-pin.tsx
@@ -10257,12 +10253,12 @@ msgid "Tap"
 msgstr "Bezahlen"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API Key\" above and sign in to Binance"
-msgstr "Tippen Sie oben auf \"API-Schlüssel abrufen\" und melden Sie sich bei Binance an"
+msgid "Tap \"Get API key\" above and sign in to Binance"
+msgstr "Tippe oben auf „API-Schlüssel abrufen“ und melde dich bei Binance an"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API Token\" above to open api.monobank.ua"
-msgstr "Tippe oben auf „Get API Token“, um api.monobank.ua zu öffnen"
+msgid "Tap \"Get API token\" above"
+msgstr "Tippe oben auf „API-Token abrufen“"
 
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "Tap + to add your first transaction"
@@ -11041,6 +11037,7 @@ msgid "Try adjusting your filters to see more results"
 msgstr "Versuchen Sie, Ihre Filter anzupassen, um mehr Ergebnisse zu sehen"
 
 #: src/@generic/component/contact-selector-state/contact-selector-state.tsx
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
 #: src/@generic/component/searchable-page-error-state/searchable-page-error-state.tsx
 #: src/account/component/create-bank-search-retry-row/create-bank-search-retry-row.tsx
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
@@ -11057,7 +11054,6 @@ msgstr "Versuchen Sie, Ihre Filter anzupassen, um mehr Ergebnisse zu sehen"
 msgid "Try again"
 msgstr "Erneut versuchen"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
 #: src/ai/component/voice-input-error/voice-input-error.tsx
 msgid "Try Again"
 msgstr "Erneut versuchen"
@@ -11745,6 +11741,10 @@ msgstr "Du kannst jederzeit in den Einstellungen eine PIN hinzufügen. Budgie ve
 msgid "You can rename it and change options later."
 msgstr "Name und Optionen kannst du später ändern."
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "You can turn this on later in Settings."
+msgstr "Du kannst das später in den Einstellungen einschalten."
+
 #: src/account/component/account-dept-type-card/account-dept-type-card.tsx
 msgid "You gave money"
 msgstr "Sie haben Geld gegeben"
@@ -11855,6 +11855,10 @@ msgstr "Deine Wahl"
 msgid "Your contacts will appear here."
 msgstr "Deine Kontakte erscheinen hier."
 
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Your current data is set aside on this phone, never deleted."
+msgstr "Deine aktuellen Daten werden auf diesem Telefon beiseitegelegt, nie gelöscht."
+
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Your current key was rejected. Paste a new one to resume syncing."
 msgstr "Dein aktueller Schlüssel wurde abgelehnt. Füge einen neuen ein, um die Synchronisierung fortzusetzen."
@@ -11879,9 +11883,9 @@ msgstr "Deine Daten sind sicher. Nur das Lesen ist diesmal fehlgeschlagen."
 msgid "Your data is sealed. Only your PIN opens it."
 msgstr "Deine Daten sind versiegelt. Nur deine PIN öffnet sie."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Your data stays on this device untouched. Try again, restore a backup made with your current PIN, or start fresh: the current data is set aside on this device, never deleted."
-msgstr "Deine Daten bleiben unverändert auf diesem Gerät. Versuche es erneut, stelle ein mit deiner aktuellen PIN erstelltes Backup wieder her oder beginne neu: Die aktuellen Daten werden auf diesem Gerät beiseitegelegt, nie gelöscht."
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
+msgid "Your data is still on this phone. Try again, or restore a backup you exported, using its PIN."
+msgstr "Deine Daten sind noch auf diesem Telefon. Versuche es erneut oder stelle ein exportiertes Backup mit seiner PIN wieder her."
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
 msgid "Your data: {state}"

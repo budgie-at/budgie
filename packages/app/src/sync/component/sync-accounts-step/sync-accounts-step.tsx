@@ -37,12 +37,12 @@ export const SyncAccountsStep = ({
     const { t } = useLingui();
     const accountRows = accountPreviews.filter(preview => preview.type !== SyncAccountTypeEnum.JAR);
     const jarRows = accountPreviews.filter(preview => preview.type === SyncAccountTypeEnum.JAR);
-    const accountsCount = accountRows.length;
     const description = emptyDescription ?? t`This connection returned no accounts Budgie can add.`;
     const sectionFooter = footer ?? t`Choose what to track. Balances and history come straight from the bank.`;
-    const areAllSelected = selectedAccounts.size === accountPreviews.length;
+    const accountIds = accountRows.map(preview => preview.externalId);
+    const areAllSelected = accountIds.every(externalId => selectedAccounts.has(externalId));
     const toggleAllLabel = areAllSelected ? t`Deselect all` : t`Select all`;
-    const handleToggleAll = areAllSelected ? onDeselectAll : onSelectAll;
+    const handleToggleAll = () => void (areAllSelected ? onDeselectAll : onSelectAll)(accountIds);
 
     const renderRow = (preview: SyncAccountPreviewInterface) => (
         <SyncAccountRow
@@ -62,7 +62,7 @@ export const SyncAccountsStep = ({
         <>
             <View>
                 <View className="flex-row items-end justify-between">
-                    <GroupedListSectionTitle title={t`Accounts · ${accountsCount}`} />
+                    <GroupedListSectionTitle title={t`Accounts`} />
                     <HapticPressable
                         pressFeedback={HapticPressFeedbackEnum.SELECTION}
                         onPress={handleToggleAll}

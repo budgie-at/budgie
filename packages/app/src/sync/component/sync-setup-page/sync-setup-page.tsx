@@ -5,6 +5,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { GoBackButton } from '../../../@generic/component/go-back-button/go-back-button';
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
+import { INTRO_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/intro-max-font-size-multiplier.constant';
 import { SCREEN_CHROME_CONFIG } from '../../../@generic/constant/screen-chrome-config.constant';
 
 import type { ScreenChromeConfigOverridesInterface } from '@rnw-community/react-native-screen-chrome';
@@ -54,7 +55,12 @@ export const SyncSetupPage = ({ title, description, onGoBack, footerButton, test
                 chromeConfig={SYNC_SETUP_CHROME_CONFIG}
             >
                 {isNotEmptyString(description) ? (
-                    <Text className="text-secondary-foreground px-3xl text-[15px] leading-[20px]">{description}</Text>
+                    <Text
+                        maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
+                        className="text-secondary-foreground px-3xl text-[15px] leading-[20px]"
+                    >
+                        {description}
+                    </Text>
                 ) : null}
                 {children}
             </CollapsibleChromePage>

@@ -123,10 +123,6 @@ export const CreateMonobankAccount = () => {
         dispatch({ type: CreateMonobankAccountActionTypeEnum.HISTORY_DEPTH_SELECTED, historyDepth: value });
     };
 
-    const tokenStepDescription =
-        step === SetupStepEnum.TOKEN
-            ? t`Monobank gives you a personal token. Budgie uses it to talk to the bank directly, with no one in between.`
-            : '';
     const selectedAccountCount = accountSelection.selectedAccounts.size;
     const addAccountsLabel = t({ message: plural(selectedAccountCount, { one: 'Add # account', other: 'Add # accounts' }) });
     const onboardingHistoryNote = isOnboardingActive ? (
@@ -154,7 +150,7 @@ export const CreateMonobankAccount = () => {
     const connectLabel = isDefined(fetchError) && !isTokenRejected ? t`Try again` : t`Connect`;
     const isConnectDisabled = isTokenRejected || !isNotEmptyString(token.trim());
 
-    let stepContent = <TokenInputStep token={token} error={fetchError} onTokenChange={handleTokenChange} />;
+    let stepContent = <TokenInputStep token={token} error={fetchError} isRejected={isTokenRejected} onTokenChange={handleTokenChange} />;
     let footer = (
         <PillButton
             label={connectLabel}
@@ -216,7 +212,6 @@ export const CreateMonobankAccount = () => {
     return (
         <SyncSetupPage
             title={t`Connect Monobank`}
-            description={tokenStepDescription}
             onGoBack={handleStepAwareGoBack}
             footerButton={footer}
             testID={CreateMonobankAccountSelector.ScrollView}

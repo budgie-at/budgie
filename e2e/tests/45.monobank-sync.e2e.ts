@@ -23,8 +23,7 @@ test('45 monobank sync', { tags: ['sync'], platforms: PENDING_ANDROID_PORT }, as
         await b.tapId(ctx, 'TokenInputStep.Input');
         await b.byId(screen, 'TokenInputStep.Input').pressSequentially('e2e-monobank-token-0123456789abcdef');
         await b.tapId(ctx, 'CreateMonobankAccount.FetchAccountsButton');
-        await b.expectText(ctx, 'Accounts · 1', 15_000);
-        await b.expectId(ctx, 'SyncAccountSelection.Row.Monobank_Black_1234');
+        await b.expectId(ctx, 'SyncAccountSelection.Row.Monobank_Black_1234', 15_000);
         await b.expectId(ctx, 'SyncAccountSelection.Row.Monobank_E2E_Jar_');
     });
 

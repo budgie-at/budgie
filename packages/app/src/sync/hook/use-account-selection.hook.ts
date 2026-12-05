@@ -25,12 +25,12 @@ export const useAccountSelection = (): AccountSelectionInterface => {
         });
     };
 
-    const onSelectAll = () => {
-        setSelectedAccounts(new Set(accountPreviews.map(preview => preview.externalId)));
+    const onSelectAll = (externalIds: readonly string[]) => {
+        setSelectedAccounts(previous => new Set([...previous, ...externalIds]));
     };
 
-    const onDeselectAll = () => {
-        setSelectedAccounts(new Set());
+    const onDeselectAll = (externalIds: readonly string[]) => {
+        setSelectedAccounts(previous => new Set([...previous].filter(externalId => !externalIds.includes(externalId))));
     };
 
     return { accountPreviews, selectedAccounts, setPreviews, onToggle, onSelectAll, onDeselectAll };

@@ -1484,6 +1484,7 @@ msgstr "Рахунок не знайдено"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/bank-integration-account-list/bank-integration-account-list.tsx
+#: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 #: src/transaction/components/transaction-filters/transaction-filters.tsx
 msgid "Accounts"
@@ -1494,7 +1495,6 @@ msgid "Accounts · {accountCount}"
 msgstr "Рахунки · {accountCount}"
 
 #: src/account/component/institution-accounts/institution-accounts.tsx
-#: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 msgid "Accounts · {accountsCount}"
 msgstr "Рахунки · {accountsCount}"
 
@@ -2565,7 +2565,7 @@ msgstr "Budgie не може скинути ваш PIN‑код"
 msgid "Budgie continues when you return. If you stay in the browser, use the Return to Budgie link on the page."
 msgstr "Budgie продовжить, щойно ви повернетеся. Якщо ви залишилися в браузері, скористайтеся посиланням «Повернутися до Budgie» на сторінці."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
 msgid "Budgie could not open your data"
 msgstr "Budgie не вдалося відкрити ваші дані"
 
@@ -5625,11 +5625,11 @@ msgid "Get a new key"
 msgstr "Отримати новий ключ"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API Key"
+msgid "Get API key"
 msgstr "Отримати API-ключ"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API Token"
+msgid "Get API token"
 msgstr "Отримати API-токен"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
@@ -6768,10 +6768,6 @@ msgid "Monobank connected"
 msgstr "Monobank підключено"
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Monobank gives you a personal token. Budgie uses it to talk to the bank directly, with no one in between."
-msgstr "Monobank видає вам особистий токен. Budgie використовує його, щоб говорити з банком напряму, без посередників."
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank key updated"
 msgstr "Ключ Monobank оновлено"
 
@@ -7760,10 +7756,6 @@ msgstr "Відкрити актив"
 msgid "Open its statement and choose a date range that covers your full history"
 msgstr "Відкрийте виписку та оберіть період, що охоплює всю вашу історію"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Monobank to get your token"
-msgstr "Відкрийте Монобанк, щоб отримати токен"
-
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
 msgid "Open possible duplicate"
 msgstr "Відкрити можливий дублікат"
@@ -7799,6 +7791,10 @@ msgstr "Відкрийте «Налаштування» та ввійдіть в
 #: src/account/component/account-details-institution-link/account-details-institution-link.tsx
 msgid "Opens all holdings and trades at this provider"
 msgstr "Відкриває всі активи та угоди в цього провайдера"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Opens api.monobank.ua"
+msgstr "Відкриває api.monobank.ua"
 
 #: src/account/component/family-section-header/family-section-header.tsx
 msgid "Opens Family settings"
@@ -8997,8 +8993,8 @@ msgstr "Відновити з копії?"
 msgid "Restore from a file instead"
 msgstr "Відновити з файлу натомість"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Restore from Backup"
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Restore from backup"
 msgstr "Відновити з резервної копії"
 
 #: src/import/components/import-database/import-database.tsx
@@ -9937,8 +9933,8 @@ msgstr "Стейкінг і Earn"
 msgid "Start Deposit"
 msgstr "Розпочати депозит"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Start Fresh"
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Start fresh"
 msgstr "Почати з нуля"
 
 #: src/import/component/import-backup-pin/import-backup-pin.tsx
@@ -10257,12 +10253,12 @@ msgid "Tap"
 msgstr "Оплата"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API Key\" above and sign in to Binance"
-msgstr "Натисніть \"Отримати API-ключ\" вгорі та увійдіть у Binance"
+msgid "Tap \"Get API key\" above and sign in to Binance"
+msgstr "Натисніть «Отримати API-ключ» вгорі та увійдіть у Binance"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API Token\" above to open api.monobank.ua"
-msgstr "Торкніться «Get API Token» вище, щоб відкрити api.monobank.ua"
+msgid "Tap \"Get API token\" above"
+msgstr "Натисніть «Отримати API-токен» вгорі"
 
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "Tap + to add your first transaction"
@@ -11041,6 +11037,7 @@ msgid "Try adjusting your filters to see more results"
 msgstr "Спробуйте налаштувати фільтри, щоб побачити більше результатів"
 
 #: src/@generic/component/contact-selector-state/contact-selector-state.tsx
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
 #: src/@generic/component/searchable-page-error-state/searchable-page-error-state.tsx
 #: src/account/component/create-bank-search-retry-row/create-bank-search-retry-row.tsx
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
@@ -11057,7 +11054,6 @@ msgstr "Спробуйте налаштувати фільтри, щоб поб�
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
 #: src/ai/component/voice-input-error/voice-input-error.tsx
 msgid "Try Again"
 msgstr "Спробувати знову"
@@ -11745,6 +11741,10 @@ msgstr "PIN‑код можна додати будь-коли в Налашту
 msgid "You can rename it and change options later."
 msgstr "Назву й параметри можна змінити пізніше."
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "You can turn this on later in Settings."
+msgstr "Увімкнути можна й пізніше в Налаштуваннях."
+
 #: src/account/component/account-dept-type-card/account-dept-type-card.tsx
 msgid "You gave money"
 msgstr "Ви дали гроші"
@@ -11855,6 +11855,10 @@ msgstr "Ваш вибір"
 msgid "Your contacts will appear here."
 msgstr "Ваші контакти з’являться тут."
 
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Your current data is set aside on this phone, never deleted."
+msgstr "Поточні дані буде відкладено на цьому телефоні, а не видалено."
+
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Your current key was rejected. Paste a new one to resume syncing."
 msgstr "Ваш поточний ключ відхилено. Вставте новий, щоб відновити синхронізацію."
@@ -11879,9 +11883,9 @@ msgstr "Ваші дані в безпеці. Цього разу не вдало
 msgid "Your data is sealed. Only your PIN opens it."
 msgstr "Ваші дані запечатано. Лише ваш PIN‑код їх відкриває."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Your data stays on this device untouched. Try again, restore a backup made with your current PIN, or start fresh: the current data is set aside on this device, never deleted."
-msgstr "Ваші дані залишаються на цьому пристрої недоторканими. Спробуйте ще раз, відновіть резервну копію, створену з поточним PIN-кодом, або почніть з нуля: поточні дані буде відкладено на цьому пристрої, а не видалено."
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
+msgid "Your data is still on this phone. Try again, or restore a backup you exported, using its PIN."
+msgstr "Ваші дані досі на цьому телефоні. Спробуйте ще раз або відновіть експортовану резервну копію з її PIN-кодом."
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
 msgid "Your data: {state}"

@@ -66,7 +66,7 @@ export const OnboardingAi = () => {
                 <>
                     <Text
                         maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
-                        className="text-secondary-foreground text-center text-[13px] leading-[18px]"
+                        className="text-primary/70 text-center text-[13px] leading-[18px] font-medium"
                     >
                         {downloadCaption}
                     </Text>
@@ -95,7 +95,7 @@ export const OnboardingAi = () => {
                     description={t`Runs on this phone. Nothing it reads is sent anywhere.`}
                 />
 
-                <GroupedListSection title={t`What it does`}>
+                <GroupedListSection title={t`What it does`} footer={t`You can turn this on later in Settings.`}>
                     <GroupedListRow
                         left={<GroupedListIcon icon={UserIconNameEnum.Tags} />}
                         title={t`Sorts transactions into categories and suggests tags`}

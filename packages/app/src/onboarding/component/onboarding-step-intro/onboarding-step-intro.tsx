@@ -4,10 +4,10 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
+import { INTRO_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/intro-max-font-size-multiplier.constant';
 import { ColorPaletteVariant } from '../../../@generic/type/color-palette-variant.type';
 import { cn } from '../../../@generic/utils/cn.util';
 import { COMPACT_HEIGHT } from '../../constant/compact-height.constant';
-import { ONBOARDING_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/onboarding-max-font-size-multiplier.constant';
 
 interface Props {
     readonly title: string;
@@ -43,7 +43,7 @@ export const OnboardingStepIntro = ({ title, description, icon, iconVariant }: P
             {neutralIcon}
 
             <Text
-                maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
+                maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
                 className="text-primary text-(length:--text-4xl) font-semibold tracking-tight text-left"
             >
                 {title}
@@ -51,7 +51,7 @@ export const OnboardingStepIntro = ({ title, description, icon, iconVariant }: P
 
             {isNotEmptyString(description) ? (
                 <Text
-                    maxFontSizeMultiplier={ONBOARDING_MAX_FONT_SIZE_MULTIPLIER}
+                    maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
                     className="text-secondary-foreground text-[15px] leading-[21px] mt-md text-left"
                 >
                     {description}
