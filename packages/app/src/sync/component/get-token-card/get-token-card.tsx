@@ -7,6 +7,10 @@ import WebView from 'react-native-webview';
 import { BankLogo } from '../../../@generic/component/bank-logo/bank-logo';
 import { Button } from '../../../@generic/component/button/button';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
+import { GROUPED_LIST_SUBTITLE_CLASSNAME } from '../../../@generic/constant/grouped-list-subtitle-class-name.constant';
+import { GROUPED_LIST_TITLE_CLASS_NAME } from '../../../@generic/constant/grouped-list-title-class-name.constant';
+import { INTRO_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/intro-max-font-size-multiplier.constant';
+import { cn } from '../../../@generic/utils/cn.util';
 
 interface Props {
     readonly provider: ExternalSourceEnum;
@@ -22,6 +26,19 @@ export const GetTokenCard = ({ provider, url, title, description, modalTitle }: 
     const [isWebViewVisible, setIsWebViewVisible] = useState(false);
 
     const webViewSource = { uri: url };
+    const titleNode = (
+        <Text maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER} className={cn('text-primary', GROUPED_LIST_TITLE_CLASS_NAME)}>
+            {title}
+        </Text>
+    );
+    const subtitleNode = (
+        <Text
+            maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
+            className={cn('text-secondary-foreground', GROUPED_LIST_SUBTITLE_CLASSNAME)}
+        >
+            {description}
+        </Text>
+    );
 
     const handleOpenWebView = () => {
         setIsWebViewVisible(true);
@@ -35,8 +52,8 @@ export const GetTokenCard = ({ provider, url, title, description, modalTitle }: 
         <>
             <GroupedListRow
                 left={<BankLogo bankProvider={provider} size={36} />}
-                title={title}
-                subtitle={description}
+                title={titleNode}
+                subtitle={subtitleNode}
                 onPress={handleOpenWebView}
             />
 

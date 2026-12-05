@@ -1139,10 +1139,6 @@ msgstr "{totalCount, plural, one {для {holdingCount} із # активу} few
 msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
 msgstr "{totalCount, plural, one {У межах бюджету {onBudgetCount} з # періоду} few {У межах бюджету {onBudgetCount} з # періодів} many {У межах бюджету {onBudgetCount} з # періодів} other {У межах бюджету {onBudgetCount} з # періодів}}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB download · {freeSize} GB free"
-msgstr "Завантаження {totalSize} ГБ · вільно {freeSize} ГБ"
-
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
 msgstr "{transactionCount, plural, one {# транзакцію буде перенесено до вибраної категорії.} few {# транзакції буде перенесено до вибраної категорії.} many {# транзакцій буде перенесено до вибраної категорії.} other {# транзакції буде перенесено до вибраної категорії.}}"
@@ -4853,10 +4849,6 @@ msgstr "Змінює загальну суму плану"
 msgid "Emoji"
 msgstr "Емодзі"
 
-#: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "empty"
-msgstr "порожній"
-
 #: src/budget/components/budget-template-chooser/budget-template-chooser.tsx
 msgid "Empty canvas"
 msgstr "Порожній шаблон"
@@ -7076,6 +7068,10 @@ msgstr "Рахунків не знайдено"
 msgid "No accounts to connect"
 msgstr "Немає рахунків для підключення"
 
+#: src/onboarding/hook/use-onboarding-file-state.hook.ts
+msgid "no accounts yet"
+msgstr "ще без рахунків"
+
 #: src/account/component/account-select-content/account-select-content.tsx
 #: src/account/component/accounts-empty-state/accounts-empty-state.tsx
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
@@ -7630,6 +7626,10 @@ msgstr "За планом"
 msgid "On-device AI"
 msgstr "ШІ на пристрої"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "On-device model · {totalSize} GB · {freeSize} GB free"
+msgstr "Модель на пристрої · {totalSize} ГБ · вільно {freeSize} ГБ"
+
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
 msgstr "Моделі та сховище на пристрої"
@@ -7788,13 +7788,13 @@ msgstr "Відкрийте «Налаштування» та ввійдіть в
 msgid "Opens all holdings and trades at this provider"
 msgstr "Відкриває всі активи та угоди в цього провайдера"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Opens api.monobank.ua"
-msgstr "Відкриває api.monobank.ua"
-
 #: src/account/component/family-section-header/family-section-header.tsx
 msgid "Opens Family settings"
 msgstr "Відкриває налаштування родини"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Opens Monobank's token page"
+msgstr "Відкриває сторінку токена Monobank"
 
 #: src/category/components/category-form-hero-icon/category-form-hero-icon.tsx
 msgid "Opens the icon picker"
@@ -8299,7 +8299,7 @@ msgstr "Personal finance tracking"
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
 msgid "Phone lock"
-msgstr "Блокування телефону"
+msgstr "Код телефону"
 
 #: src/auth/components/security-lock-button/security-lock-button.tsx
 msgid "Phone lock only. Make a PIN to encrypt your data."

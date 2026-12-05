@@ -1139,10 +1139,6 @@ msgstr "{totalCount, plural, one {en {holdingCount} de # posición} other {en {h
 msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
 msgstr "{totalCount, plural, one {Dentro del presupuesto {onBudgetCount} de # periodo} other {Dentro del presupuesto {onBudgetCount} de # periodos}}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB download · {freeSize} GB free"
-msgstr "Descarga de {totalSize} GB · {freeSize} GB libres"
-
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
 msgstr "{transactionCount, plural, one {# transacción se moverá a la categoría que elijas.} other {# transacciones se moverán a la categoría que elijas.}}"
@@ -4853,10 +4849,6 @@ msgstr "Edita el importe total del plan"
 msgid "Emoji"
 msgstr "Emoji"
 
-#: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "empty"
-msgstr "vacío"
-
 #: src/budget/components/budget-template-chooser/budget-template-chooser.tsx
 msgid "Empty canvas"
 msgstr "Lienzo en blanco"
@@ -7076,6 +7068,10 @@ msgstr "No se encontraron cuentas"
 msgid "No accounts to connect"
 msgstr "No hay cuentas para conectar"
 
+#: src/onboarding/hook/use-onboarding-file-state.hook.ts
+msgid "no accounts yet"
+msgstr "aún sin cuentas"
+
 #: src/account/component/account-select-content/account-select-content.tsx
 #: src/account/component/accounts-empty-state/accounts-empty-state.tsx
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
@@ -7630,6 +7626,10 @@ msgstr "Vas bien"
 msgid "On-device AI"
 msgstr "IA en el dispositivo"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "On-device model · {totalSize} GB · {freeSize} GB free"
+msgstr "Modelo en el dispositivo · {totalSize} GB · {freeSize} GB libres"
+
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
 msgstr "Modelos y almacenamiento en el dispositivo"
@@ -7788,13 +7788,13 @@ msgstr "Abre la app Ajustes e inicia sesión con tu cuenta de Apple. Las copias 
 msgid "Opens all holdings and trades at this provider"
 msgstr "Abre todas las posiciones y operaciones de este proveedor"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Opens api.monobank.ua"
-msgstr "Abre api.monobank.ua"
-
 #: src/account/component/family-section-header/family-section-header.tsx
 msgid "Opens Family settings"
 msgstr "Abre los ajustes de Familia"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Opens Monobank's token page"
+msgstr "Abre la página de token de Monobank"
 
 #: src/category/components/category-form-hero-icon/category-form-hero-icon.tsx
 msgid "Opens the icon picker"

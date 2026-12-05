@@ -54,7 +54,7 @@ export const OnboardingAi = () => {
     const freeSize = formatGigabytes(freeDiskBytes);
     const missingSize = formatGigabytes(missingBytes);
     const downloadCaption = hasEnoughSpace
-        ? t`${totalSize} GB download · ${freeSize} GB free`
+        ? t`On-device model · ${totalSize} GB · ${freeSize} GB free`
         : t`Needs ${missingSize} GB more free space first`;
 
     return (
@@ -67,9 +67,11 @@ export const OnboardingAi = () => {
                 <>
                     <Text
                         maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
-                        className="text-primary/70 text-center text-[13px] leading-[18px] font-medium"
+                        className="text-secondary-foreground text-center text-[13px] leading-[18px]"
                     >
-                        {downloadCaption}
+                        <Text className="text-primary/70 font-medium">{downloadCaption}</Text>
+                        {'\n'}
+                        <Trans>You can turn this on later in Settings.</Trans>
                     </Text>
                     <PillButton
                         testID={OnboardingAiSelector.TurnOnButton}
@@ -86,12 +88,6 @@ export const OnboardingAi = () => {
                         isDisabled={isSaving}
                         onPress={handleNotNowPress}
                     />
-                    <Text
-                        maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
-                        className="text-secondary-foreground text-center text-[13px] leading-[18px]"
-                    >
-                        <Trans>You can turn this on later in Settings.</Trans>
-                    </Text>
                 </>
             }
         >

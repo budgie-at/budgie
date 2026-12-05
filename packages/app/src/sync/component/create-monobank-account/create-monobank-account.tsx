@@ -4,7 +4,7 @@ import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { router } from 'expo-router';
-import { useReducer } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import Toast from 'react-native-toast-message';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
@@ -25,11 +25,14 @@ import { TokenInputStep } from '../token-input-step/token-input-step';
 
 import { CreateMonobankAccountSelector } from './create-monobank-account.selector';
 
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
+
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const CreateMonobankAccount = () => {
     const { t } = useLingui();
 
     const isOnboardingActive = useIsOnboardingActive();
+    const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
 
     const [{ step, token, historyDepth, fetchError, isTokenRejected }, dispatch] = useReducer(createMonobankAccountReducer, {
         step: SetupStepEnum.TOKEN,
@@ -38,6 +41,12 @@ export const CreateMonobankAccount = () => {
         fetchError: null,
         isTokenRejected: false
     });
+    useEffect(() => {
+        if (isTokenRejected) {
+            scrollRef.current?.scrollToEnd({ animated: true });
+        }
+    }, [isTokenRejected]);
+
     const effectiveHistoryDepth = isOnboardingActive ? SyncHistoryDepthEnum.MONTH_1 : historyDepth;
 
     const { accountSelection, isLoading, fetchAccountPreviews, handleGoBack, handleSetupSync, isStartSyncDisabled } =
@@ -215,6 +224,7 @@ export const CreateMonobankAccount = () => {
             onGoBack={handleStepAwareGoBack}
             footerButton={footer}
             testID={CreateMonobankAccountSelector.ScrollView}
+            scrollRef={scrollRef}
         >
             {stepContent}
         </SyncSetupPage>

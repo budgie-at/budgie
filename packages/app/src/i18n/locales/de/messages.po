@@ -1139,10 +1139,6 @@ msgstr "{totalCount, plural, one {bei {holdingCount} von # Anlage} other {bei {h
 msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
 msgstr "{totalCount, plural, one {{onBudgetCount} von # Zeitraum im Budget} other {{onBudgetCount} von # Zeiträumen im Budget}}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB download · {freeSize} GB free"
-msgstr "{totalSize} GB Download · {freeSize} GB frei"
-
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
 msgstr "{transactionCount, plural, one {# Transaktion wird in die gewählte Kategorie verschoben.} other {# Transaktionen werden in die gewählte Kategorie verschoben.}}"
@@ -4853,10 +4849,6 @@ msgstr "Ändert den Gesamtbetrag des Plans"
 msgid "Emoji"
 msgstr "Emoji"
 
-#: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "empty"
-msgstr "leer"
-
 #: src/budget/components/budget-template-chooser/budget-template-chooser.tsx
 msgid "Empty canvas"
 msgstr "Leere Vorlage"
@@ -7076,6 +7068,10 @@ msgstr "Keine Konten gefunden"
 msgid "No accounts to connect"
 msgstr "Keine Konten zum Verbinden"
 
+#: src/onboarding/hook/use-onboarding-file-state.hook.ts
+msgid "no accounts yet"
+msgstr "noch keine Konten"
+
 #: src/account/component/account-select-content/account-select-content.tsx
 #: src/account/component/accounts-empty-state/accounts-empty-state.tsx
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
@@ -7630,6 +7626,10 @@ msgstr "Im Plan"
 msgid "On-device AI"
 msgstr "On-Device-KI"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "On-device model · {totalSize} GB · {freeSize} GB free"
+msgstr "Modell auf dem Gerät · {totalSize} GB · {freeSize} GB frei"
+
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
 msgstr "Modelle und Speicher auf dem Gerät"
@@ -7788,13 +7788,13 @@ msgstr "Öffne die Einstellungen-App und melde dich mit deinem Apple Account an.
 msgid "Opens all holdings and trades at this provider"
 msgstr "Öffnet alle Bestände und Trades bei diesem Anbieter"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Opens api.monobank.ua"
-msgstr "Öffnet api.monobank.ua"
-
 #: src/account/component/family-section-header/family-section-header.tsx
 msgid "Opens Family settings"
 msgstr "Öffnet die Familieneinstellungen"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Opens Monobank's token page"
+msgstr "Öffnet die Token-Seite von Monobank"
 
 #: src/category/components/category-form-hero-icon/category-form-hero-icon.tsx
 msgid "Opens the icon picker"

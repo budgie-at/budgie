@@ -18,7 +18,7 @@ export const useOnboardingFileState = (): OnboardingFileStateInterface => {
 
     const detail = isPositiveNumber(accountCount)
         ? t({ message: plural(accountCount, { one: '# account', other: '# accounts' }) })
-        : t`empty`;
+        : t`no accounts yet`;
     const state = isPinEnabled ? t`Sealed` : t`Phone lock`;
 
     return { state, detail, lock: isPinEnabled ? OnboardingFileLockEnum.SEALED : OnboardingFileLockEnum.PHONE };

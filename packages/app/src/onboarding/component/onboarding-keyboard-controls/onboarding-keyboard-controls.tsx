@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { FocusedInputEvents, KeyboardController, useKeyboardState } from 'react-native-keyboard-controller';
 
 import { Icon } from '../../../@generic/component/icon/icon';
+import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-chrome-font-size-multiplier.constant';
 import { cn } from '../../../@generic/utils/cn.util';
 
 export const OnboardingKeyboardControls = () => {
@@ -60,7 +61,7 @@ export const OnboardingKeyboardControls = () => {
                 onPress={handleDonePress}
                 className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-60"
             >
-                <Text className="text-primary text-[17px] font-medium">
+                <Text maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px] font-medium">
                     <Trans>Done</Trans>
                 </Text>
             </Pressable>
