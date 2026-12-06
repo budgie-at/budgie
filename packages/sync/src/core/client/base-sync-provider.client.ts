@@ -1,4 +1,3 @@
-import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
@@ -65,17 +64,16 @@ export abstract class BaseSyncProviderClient {
 
             return yield* client.execute(isDefined(body) ? HttpClientRequest.bodyJsonUnsafe(request, body) : request);
         },
-        Effect.timeout(SYNC_TIMEOUT_MS),
         effect => effect.pipe(Effect.catch(error => this.toSyncError(error)))
     );
 
     private readonly toSyncError = Effect.fn('BaseSyncProviderClient.toSyncError')(function* (
         this: BaseSyncProviderClient,
-        error: HttpClientError.HttpClientError | Cause.TimeoutError
+        error: HttpClientError.HttpClientError
     ) {
         const { provider } = this;
 
-        if (Cause.isTimeoutError(error) || !isDefined(error.response)) {
+        if (!isDefined(error.response)) {
             return yield* SyncNetworkError.make({ provider, message: 'Network error' });
         }
 
@@ -101,6 +99,7 @@ export abstract class BaseSyncProviderClient {
     ) {
         return this.execute(endpoint, method, body).pipe(
             Effect.flatMap(HttpClientResponse.schemaBodyJson(schema, { errors: 'all' })),
+            Effect.timeout(SYNC_TIMEOUT_MS),
             Effect.catchTags({
                 SchemaError: error =>
                     Effect.fail(
@@ -109,7 +108,8 @@ export abstract class BaseSyncProviderClient {
                             message: `Unexpected response shape: ${summarizeSchemaIssues(error.issue)}`
                         })
                     ),
-                HttpClientError: () => Effect.fail(SyncNetworkError.make({ provider: this.provider, message: 'Network error' }))
+                HttpClientError: () => Effect.fail(SyncNetworkError.make({ provider: this.provider, message: 'Network error' })),
+                TimeoutError: () => Effect.fail(SyncNetworkError.make({ provider: this.provider, message: 'Network error' }))
             })
         );
     }
