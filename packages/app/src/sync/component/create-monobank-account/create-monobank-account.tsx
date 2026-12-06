@@ -82,7 +82,8 @@ export const CreateMonobankAccount = () => {
                                     () =>
                                         void dispatch({
                                             type: CreateMonobankAccountActionTypeEnum.TOKEN_REJECTED,
-                                            message: t`Monobank rejected this token. Get a new one above, then paste it here.`
+                                            message: t`Monobank rejected this token. Get a new one above, then paste it here.`,
+                                            token: trimmedToken
                                         })
                                 ),
                                 null

@@ -36,10 +36,11 @@ export const OnboardingBalanceField = ({ account, instrumentSymbol, value, input
     const focusClassName = isFocused ? 'border-primary' : 'border-transparent';
     const widthClassName = fontScale > MAX_FONT_SIZE_MULTIPLIER ? 'self-stretch' : 'w-[132px] shrink-0';
     const symbolClassName = value === 0 && !isFocused ? 'text-secondary-foreground' : 'text-primary';
+    const pointerEvents = isFocused ? 'auto' : 'none';
 
     return (
         <View
-            pointerEvents="none"
+            pointerEvents={pointerEvents}
             className={cn(
                 'min-h-[44px] justify-center rounded-[10px] border-[1.5px] bg-surface px-md dark:bg-surface-fill',
                 widthClassName,

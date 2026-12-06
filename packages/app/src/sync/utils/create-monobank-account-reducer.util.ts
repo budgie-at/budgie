@@ -21,7 +21,7 @@ export const createMonobankAccountReducer = (
         return { ...state, fetchError: action.message, isTokenRejected: false };
     }
     if (action.type === CreateMonobankAccountActionTypeEnum.TOKEN_REJECTED) {
-        return { ...state, token: '', fetchError: action.message, isTokenRejected: true };
+        return state.token.trim() === action.token ? { ...state, token: '', fetchError: action.message, isTokenRejected: true } : state;
     }
     if (action.type === CreateMonobankAccountActionTypeEnum.CONTINUED_TO_HISTORY) {
         return { ...state, step: SetupStepEnum.HISTORY };
