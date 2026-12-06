@@ -6,6 +6,8 @@ import { parseAmountText } from '../parse-amount-text/parse-amount-text.util';
 import type { AmountFormatInterface } from '../../interface/amount-format.interface';
 import type { EditedAmountTextInterface } from '../../interface/edited-amount-text.interface';
 
+const DECIMAL_MARKS = new Set(['.', ',']);
+
 const isDigit = (char: string): boolean => char >= '0' && char <= '9';
 
 const getCommonPrefixLength = (left: string, right: string): number => {
@@ -51,6 +53,20 @@ const normalizeKeypadDecimal = (previousText: string, nextText: string, format: 
         : nextText;
 };
 
+const isSecondDecimalMark = (previousText: string, editedText: string, decimalSeparator: string): boolean => {
+    const prefixLength = getCommonPrefixLength(previousText, editedText);
+    const decimalIndex = previousText.indexOf(decimalSeparator);
+    const insertedText = editedText.slice(prefixLength, prefixLength + 1);
+    const isSingleInsertion =
+        editedText.length === previousText.length + 1 && editedText.slice(prefixLength + 1) === previousText.slice(prefixLength);
+
+    return (
+        isSingleInsertion &&
+        decimalIndex !== -1 &&
+        (insertedText === decimalSeparator || (DECIMAL_MARKS.has(insertedText) && prefixLength > decimalIndex))
+    );
+};
+
 export const applyAmountEdit = (
     previousText: string,
     nextText: string,
@@ -69,7 +85,9 @@ export const applyAmountEdit = (
     }
 
     const countDigits = (text: string) => Array.from(text).filter(isDigit).length;
-    const isRejectedKeystroke = editedText.length === previousText.length + 1 && countDigits(parsedAmount.text) < countDigits(editedText);
+    const isRejectedKeystroke =
+        (editedText.length === previousText.length + 1 && countDigits(parsedAmount.text) < countDigits(editedText)) ||
+        isSecondDecimalMark(previousText, editedText, format.decimalSeparator);
     const previousAmount = parseAmountText(previousText, format);
 
     if (isRejectedKeystroke && isDefined(previousAmount)) {

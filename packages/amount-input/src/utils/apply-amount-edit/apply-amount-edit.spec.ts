@@ -210,6 +210,55 @@ describe('applyAmountEdit', () => {
         });
     });
 
+    it.each([
+        { name: 'a second dot typed after a fraction', previous: '12.5', next: '12.5.', format: DOT_FORMAT, value: 12.5, caret: 4 },
+        { name: 'a second dot typed inside a fraction', previous: '12.34', next: '12.3.4', format: DOT_FORMAT, value: 12.34, caret: 4 },
+        { name: 'a second dot typed into the integer part', previous: '12.34', next: '1.2.34', format: DOT_FORMAT, value: 12.34, caret: 1 },
+        {
+            name: 'a second dot typed after a grouped fraction',
+            previous: '1,234.56',
+            next: '1,234.56.',
+            format: DOT_FORMAT,
+            value: 1234.56,
+            caret: 8
+        },
+        { name: 'a grouping comma typed after a fraction', previous: '12.5', next: '12.5,', format: DOT_FORMAT, value: 12.5, caret: 4 },
+        {
+            name: 'a keypad comma typed after a fraction in an English display',
+            previous: '12.5',
+            next: '12.5,',
+            format: DOT_FORMAT_COMMA_KEYPAD,
+            value: 12.5,
+            caret: 4
+        },
+        {
+            name: 'a keypad dot typed after a fraction in a Ukrainian display',
+            previous: '12,5',
+            next: '12,5.',
+            format: COMMA_FORMAT_DOT_KEYPAD,
+            value: 12.5,
+            caret: 4
+        },
+        {
+            name: 'a second comma typed after a fraction in a Ukrainian display',
+            previous: '1 234,5',
+            next: '1 234,5,',
+            format: COMMA_FORMAT,
+            value: 1234.5,
+            caret: 7
+        }
+    ])('rejects $name', ({ previous, next, format, value, caret }) => {
+        expect.hasAssertions();
+
+        expect(applyAmountEdit(previous, next, format, format.groupingSeparator)).toStrictEqual({ text: previous, value, caret });
+    });
+
+    it('reads a pasted amount with a trailing second decimal mark as the amount before it', () => {
+        expect.hasAssertions();
+
+        expect(applyAmountEdit('', '12.5.', DOT_FORMAT, ',')).toStrictEqual({ text: '12.5', value: 12.5, caret: 4 });
+    });
+
     it('truncates a pasted fraction longer than the decimal places', () => {
         expect.hasAssertions();
 

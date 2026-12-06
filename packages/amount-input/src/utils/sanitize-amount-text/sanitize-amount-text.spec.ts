@@ -57,6 +57,17 @@ describe('sanitizeAmountText', () => {
         expect(sanitizeAmountText('1.234', ',', ' ', 3)).toBe('1,234');
     });
 
+    it.each([
+        { text: '12.5.', decimalSeparator: '.', groupingSeparator: ',', expected: '12.5' },
+        { text: '1,234.56.', decimalSeparator: '.', groupingSeparator: ',', expected: '1234.56' },
+        { text: '12,5,', decimalSeparator: ',', groupingSeparator: ' ', expected: '12,5' },
+        { text: '12,5.', decimalSeparator: ',', groupingSeparator: ' ', expected: '12,5' }
+    ])('drops a trailing mark after an existing fraction in $text', ({ text, decimalSeparator, groupingSeparator, expected }) => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText(text, decimalSeparator, groupingSeparator, 2)).toBe(expected);
+    });
+
     it('keeps a trailing separator typed as the decimal point', () => {
         expect.hasAssertions();
 

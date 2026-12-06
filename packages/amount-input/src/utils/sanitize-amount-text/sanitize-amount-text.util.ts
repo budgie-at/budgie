@@ -13,6 +13,15 @@ export const sanitizeAmountText = (text: string, decimalSeparator: string, group
     const separators = new Set([decimalSeparator, groupingSeparator, ...DECIMAL_MARKS]);
     const chars = Array.from(text).filter(char => isDigit(char) || separators.has(char));
     const lastSeparatorIndex = chars.reduce((lastIndex, char, index) => (separators.has(char) ? index : lastIndex), -1);
+    const isTrailingSeparator = lastSeparatorIndex !== -1 && lastSeparatorIndex === chars.length - 1;
+    const textBeforeTrailingSeparator = isTrailingSeparator
+        ? sanitizeAmountText(chars.slice(0, -1).join(''), decimalSeparator, groupingSeparator, decimalPlaces)
+        : '';
+
+    if (textBeforeTrailingSeparator.includes(decimalSeparator)) {
+        return textBeforeTrailingSeparator;
+    }
+
     const lastSeparator = chars[lastSeparatorIndex];
     const leadingDigits = chars.slice(0, Math.max(lastSeparatorIndex, 0)).filter(isDigit).join('');
     const trailingDigits = chars.slice(lastSeparatorIndex + 1).filter(isDigit);
@@ -26,8 +35,7 @@ export const sanitizeAmountText = (text: string, decimalSeparator: string, group
         !hasEarlierOtherMark &&
         trailingDigits.length === GROUP_SIZE &&
         trailingDigits.length > decimalPlaces;
-    const isDecimalMark =
-        lastSeparatorIndex !== -1 && ((isDecimalCandidate && !isAmbiguousGroup) || lastSeparatorIndex === chars.length - 1);
+    const isDecimalMark = lastSeparatorIndex !== -1 && ((isDecimalCandidate && !isAmbiguousGroup) || isTrailingSeparator);
 
     if (!isDecimalMark) {
         return `${leadingDigits}${trailingDigits.join('')}`;
