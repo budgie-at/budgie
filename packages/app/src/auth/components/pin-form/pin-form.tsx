@@ -96,7 +96,7 @@ export const PinForm = ({
                     </Shake>
                 </View>
 
-                <View className="min-h-[40px] mt-lg">
+                <View className="min-h-[40px] my-lg">
                     {isBusy ? <ActivityIndicator size="small" colorClassName="accent-secondary-foreground" /> : null}
 
                     {hasError && !isBusy ? (

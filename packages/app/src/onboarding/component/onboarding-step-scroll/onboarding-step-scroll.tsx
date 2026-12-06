@@ -5,6 +5,7 @@ import Animated from 'react-native-reanimated';
 
 import { useBottomChromeInset, useScreenChromeScrollProps } from '@rnw-community/react-native-screen-chrome';
 
+import { FOOTER_CONTENT_CLEARANCE } from '../../../@generic/constant/footer-content-clearance.constant';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { COMPACT_HEIGHT } from '../../constant/compact-height.constant';
 
@@ -23,7 +24,7 @@ export const OnboardingStepScroll = ({ children }: Props) => {
     const { chromeHeight, inset } = useBottomChromeInset();
     const scrollProps = useScreenChromeScrollProps({
         includeTopSafeArea: false,
-        contentInsetBottom: Math.max(chromeHeight + 16, 20)
+        contentInsetBottom: chromeHeight + FOOTER_CONTENT_CLEARANCE
     });
 
     const nextRowClearance = fontScale > MAX_FONT_SIZE_MULTIPLIER ? STACKED_NEXT_ROW_CLEARANCE : 0;

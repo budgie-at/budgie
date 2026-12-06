@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { useBottomChromeInset, useScreenChrome } from '@rnw-community/react-native-screen-chrome';
 
+import { FOOTER_CONTENT_CLEARANCE } from '../../constant/footer-content-clearance.constant';
 import { ChromeKeyboardScrollView } from '../chrome-keyboard-scroll-view/chrome-keyboard-scroll-view';
 
 import type { ReactNode, Ref } from 'react';
@@ -14,13 +15,12 @@ interface Props {
     readonly ref?: Ref<KeyboardAwareScrollViewRef>;
 }
 
-const CONTENT_BOTTOM_CLEARANCE = 16;
 const FOCUSED_FIELD_CLEARANCE = 24;
 
 export const FixedChromeScroll = ({ children, testID, footerHeight = 0, ref }: Props) => {
     const { chromeHeight } = useBottomChromeInset();
     const { config } = useScreenChrome();
-    const contentInsetBottom = Math.max(chromeHeight, footerHeight) + CONTENT_BOTTOM_CLEARANCE;
+    const contentInsetBottom = Math.max(chromeHeight, footerHeight) + FOOTER_CONTENT_CLEARANCE;
     const bottomOffset = contentInsetBottom + FOCUSED_FIELD_CLEARANCE;
 
     return (

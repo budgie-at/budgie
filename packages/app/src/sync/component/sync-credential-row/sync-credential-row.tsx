@@ -39,6 +39,7 @@ export const SyncCredentialRow = ({ icon, title, value, onChangeText, placeholde
                         accessibilityLabel={title}
                         autoCapitalize="none"
                         autoCorrect={false}
+                        spellCheck={false}
                         autoComplete="off"
                         textContentType="none"
                         importantForAutofill="no"
