@@ -32,6 +32,7 @@ export const AmountFieldInput = (props: AmountFieldInputPropsInterface) => {
         submitBehavior,
         onFocus,
         onBlur,
+        onSelectionChange,
         placeholder = '',
         style,
         className,
@@ -49,7 +50,8 @@ export const AmountFieldInput = (props: AmountFieldInputPropsInterface) => {
         selectTextOnFocus,
         submitBehavior,
         onFocus,
-        onBlur
+        onBlur,
+        onSelectionChange
     });
     const typographyProps = {
         className,

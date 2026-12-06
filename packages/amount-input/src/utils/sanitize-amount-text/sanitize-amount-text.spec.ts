@@ -15,10 +15,40 @@ describe('sanitizeAmountText', () => {
         expect(sanitizeAmountText('1 234a', ',', ' ', 2)).toBe('1234');
     });
 
-    it('drops the decimal separator when no decimal places are allowed', () => {
+    it('drops the fraction when no decimal places are allowed', () => {
         expect.hasAssertions();
 
-        expect(sanitizeAmountText('12,5', ',', ' ', 0)).toBe('125');
+        expect(sanitizeAmountText('12,5', ',', ' ', 0)).toBe('12');
+    });
+
+    it('drops a trailing separator when no decimal places are allowed', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText('12,', ',', ' ', 0)).toBe('12');
+    });
+
+    it('truncates extra digits after the locale decimal separator', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText('12.345', '.', ',', 2)).toBe('12.34');
+    });
+
+    it('truncates extra digits after a pasted dot that cannot be a group in a comma locale', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText('12.3456', ',', ' ', 2)).toBe('12,34');
+    });
+
+    it('truncates extra digits after a decimal that follows a grouping mark', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText('1,234.567', ',', ' ', 2)).toBe('1234,56');
+    });
+
+    it('keeps three fraction digits when three decimal places are allowed', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText('1.234', ',', ' ', 3)).toBe('1,234');
     });
 
     it('keeps a trailing separator typed as the decimal point', () => {

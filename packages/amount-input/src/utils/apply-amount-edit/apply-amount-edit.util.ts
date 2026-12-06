@@ -68,6 +68,14 @@ export const applyAmountEdit = (
         return null;
     }
 
+    const countDigits = (text: string) => Array.from(text).filter(isDigit).length;
+    const isRejectedKeystroke = editedText.length === previousText.length + 1 && countDigits(parsedAmount.text) < countDigits(editedText);
+    const previousAmount = parseAmountText(previousText, format);
+
+    if (isRejectedKeystroke && isDefined(previousAmount)) {
+        return { text: previousText, value: previousAmount.value, caret: getCommonPrefixLength(previousText, editedText) };
+    }
+
     const isCaretAnchor = (char: string) => isDigit(char) || char === format.decimalSeparator;
     const countAnchors = (text: string) => Array.from(text).filter(isCaretAnchor).length;
     const suffixLength = getCommonSuffixLength(previousText, editedText, getCommonPrefixLength(previousText, editedText));

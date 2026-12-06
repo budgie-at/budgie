@@ -123,16 +123,17 @@ Pressable that flips between two faces. Extends `PressableProps`; exposes `acces
 | `useAmountSign(value, onChange)`   | `{ isNegative, absoluteValue, toggleSign, changeAbsoluteValue }`.          |
 
 `useAmountInput` options: `value`, `format`, `onChangeValue`, `commitOnBlur` (report only on blur),
-`groupWhileEditing`, `selectTextOnFocus`, `onFocus`, `onBlur`. `useAmountSign` keeps a chosen sign while the value is `0`.
+`groupWhileEditing`, `selectTextOnFocus`, `onFocus`, `onBlur`, `onSelectionChange`. `useAmountSign` keeps a chosen sign while the value is `0`.
 
 ## Grouping while typing
 
 With `groupWhileEditing`, the focused text reads `1,234,567.8` instead of `1234567.8`: only the integer digits are
 grouped, with the same separator as the blurred display, and `onChangeValue` still receives the plain number. Deleting
-a grouping separator deletes the digit before it, and an edit inside the value keeps the caret after the edited
+a grouping separator with a collapsed caret deletes the digit before it (replacing a selection never does), and an edit inside the value keeps the caret after the edited
 digit. Pasted text is parsed with the locale's rules, and a `.` or `,` that is not the locale's grouping separator is
 read as the decimal point when the decimal places allow it (`1234567.89` and `1 234,5` both paste correctly in a
-comma locale). The measuring copy contains the separators, so the fit accounts for them. Leave it off when your own
+comma locale). A typed digit beyond the decimal places is rejected and keeps the previous text; pasted text with too
+many decimals is truncated to the decimal places, never read as grouping. The measuring copy contains the separators, so the fit accounts for them. Leave it off when your own
 `onChangeText` rewrites separators before the hook sees the text.
 
 ## Platform notes

@@ -196,6 +196,22 @@ describe('applyAmountEdit', () => {
         expect(applyAmountEdit('12', '1', DOT_FORMAT, '')).toStrictEqual({ text: '1', value: 1, caret: 1 });
     });
 
+    it.each([
+        { name: 'a digit typed past the decimal places', previous: '1,234.56', next: '1,234.567', caret: 8 },
+        { name: 'a digit typed inside a full fraction', previous: '1,234.56', next: '1,234.506', caret: 7 },
+        { name: 'a decimal separator typed into the integer part', previous: '12,345', next: '1.2,345', caret: 1 }
+    ])('rejects $name and keeps the previous value', ({ previous, next, caret }) => {
+        expect.hasAssertions();
+
+        expect(applyAmountEdit(previous, next, DOT_FORMAT, ',')).toStrictEqual({ text: previous, value: Number(previous.replaceAll(',', '')), caret });
+    });
+
+    it('truncates a pasted fraction longer than the decimal places', () => {
+        expect.hasAssertions();
+
+        expect(applyAmountEdit('', '1234.5678', DOT_FORMAT, ',')).toStrictEqual({ text: '1,234.56', value: 1234.56, caret: 8 });
+    });
+
     it('returns null when the last digit is deleted', () => {
         expect.hasAssertions();
 
