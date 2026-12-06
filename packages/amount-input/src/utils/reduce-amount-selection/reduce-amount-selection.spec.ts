@@ -7,52 +7,68 @@ import { removeSelectedText } from '../remove-selected-text/remove-selected-text
 import { reduceAmountSelection } from './reduce-amount-selection.util';
 
 const DOT_FORMAT = { decimalSeparator: '.', groupingSeparator: ',', keypadDecimalSeparator: '.', decimalPlaces: 2 };
-const INITIAL_STATE = { controlledSelection: null, latestSelection: { start: 0, end: 0 } };
+const INITIAL_STATE = { controlledSelection: null, rawCaret: null };
 
-const formatCaret = (caret: number) => ({ source: AmountSelectionSourceEnum.FORMATTER, selection: { start: caret, end: caret } });
+const formatCaret = (caret: number, rawCaret: number | null) => ({
+    source: AmountSelectionSourceEnum.FORMATTER,
+    selection: { start: caret, end: caret },
+    rawCaret
+});
 const nativeSelection = (start: number, end: number) => ({ source: AmountSelectionSourceEnum.NATIVE, selection: { start, end } });
 
 describe('reduceAmountSelection', () => {
-    it('controls the caret the formatter placed', () => {
+    it('controls the caret the formatter placed and remembers the raw caret', () => {
         expect.hasAssertions();
 
-        expect(reduceAmountSelection(INITIAL_STATE, formatCaret(2))).toStrictEqual({
+        expect(reduceAmountSelection(INITIAL_STATE, formatCaret(2, 3))).toStrictEqual({
             controlledSelection: { start: 2, end: 2 },
-            latestSelection: { start: 2, end: 2 }
+            rawCaret: 3
         });
     });
 
-    it('releases the controlled caret on the next native selection change', () => {
+    it('keeps the formatter caret on the native echo of the raw edit', () => {
         expect.hasAssertions();
 
-        expect(reduceAmountSelection(reduceAmountSelection(INITIAL_STATE, formatCaret(2)), nativeSelection(4, 4))).toStrictEqual({
-            controlledSelection: null,
-            latestSelection: { start: 4, end: 4 }
+        expect(reduceAmountSelection(reduceAmountSelection(INITIAL_STATE, formatCaret(2, 3)), nativeSelection(3, 3))).toStrictEqual({
+            controlledSelection: { start: 2, end: 2 },
+            rawCaret: null
         });
     });
 
-    it('keeps the native selection as the latest one after release', () => {
+    it('releases the controlled caret on a second native event after the echo', () => {
         expect.hasAssertions();
 
-        const state = [formatCaret(2), nativeSelection(4, 4), nativeSelection(0, 6)].reduce(reduceAmountSelection, INITIAL_STATE);
+        const state = [formatCaret(2, 3), nativeSelection(3, 3), nativeSelection(3, 3)].reduce(reduceAmountSelection, INITIAL_STATE);
 
-        expect(state).toStrictEqual({ controlledSelection: null, latestSelection: { start: 0, end: 6 } });
+        expect(state).toStrictEqual(INITIAL_STATE);
     });
 
-    it('returns the same state for a repeated native selection', () => {
+    it('releases the controlled caret on a native event at a different caret', () => {
         expect.hasAssertions();
 
-        const state = { controlledSelection: null, latestSelection: { start: 3, end: 3 } };
-
-        expect(reduceAmountSelection(state, nativeSelection(3, 3))).toBe(state);
+        expect(reduceAmountSelection(reduceAmountSelection(INITIAL_STATE, formatCaret(2, 3)), nativeSelection(4, 4))).toStrictEqual(
+            INITIAL_STATE
+        );
     });
 
-    it('replaces the whole value with a decimal typed after the user moved the caret and selected all', () => {
+    it('releases a focus selection on any native event', () => {
         expect.hasAssertions();
 
-        const state = [formatCaret(2), nativeSelection(4, 4), nativeSelection(0, 6)].reduce(reduceAmountSelection, INITIAL_STATE);
+        expect(reduceAmountSelection(reduceAmountSelection(INITIAL_STATE, formatCaret(5, null)), nativeSelection(5, 5))).toStrictEqual(
+            INITIAL_STATE
+        );
+    });
 
-        expect(applyAmountEdit(removeSelectedText('12,345', state.latestSelection), '.', DOT_FORMAT, ',')).toStrictEqual({
+    it('returns the same state when a native event arrives with nothing controlled', () => {
+        expect.hasAssertions();
+
+        expect(reduceAmountSelection(INITIAL_STATE, nativeSelection(3, 3))).toBe(INITIAL_STATE);
+    });
+
+    it('replaces the whole value with a decimal typed after the user selected all', () => {
+        expect.hasAssertions();
+
+        expect(applyAmountEdit(removeSelectedText('12,345', { start: 0, end: 6 }), '.', DOT_FORMAT, ',')).toStrictEqual({
             text: '.',
             value: 0,
             caret: 1

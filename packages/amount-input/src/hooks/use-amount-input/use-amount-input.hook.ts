@@ -28,17 +28,18 @@ export const useAmountInput = (options: UseAmountInputOptionsInterface): AmountI
     } = options;
 
     const [editableText, setEditableText] = useState<string | null>(null);
-    const [{ controlledSelection, latestSelection }, dispatchSelection] = useReducer(reduceAmountSelection, {
+    const [{ controlledSelection }, dispatchSelection] = useReducer(reduceAmountSelection, {
         controlledSelection: null,
-        latestSelection: { start: 0, end: 0 }
+        rawCaret: null
     });
+    const latestSelectionRef = useRef({ start: 0, end: 0 });
     const pendingValueRef = useRef(value);
 
     const displayGroupingSeparator = groupWhileEditing ? format.groupingSeparator : '';
 
     const handleChangeText = (text: string) => {
         const editedAmount = applyAmountEdit(
-            removeSelectedText(editableText ?? '', latestSelection),
+            removeSelectedText(editableText ?? '', latestSelectionRef.current),
             text,
             format,
             displayGroupingSeparator
@@ -46,8 +47,10 @@ export const useAmountInput = (options: UseAmountInputOptionsInterface): AmountI
         const nextText = editedAmount?.text ?? '';
         const nextValue = editedAmount?.value ?? 0;
         const caret = editedAmount?.caret ?? 0;
+        const rawCaret = text.length - ((editableText ?? '').length - latestSelectionRef.current.end);
 
-        dispatchSelection({ source: AmountSelectionSourceEnum.FORMATTER, selection: { start: caret, end: caret } });
+        latestSelectionRef.current = { start: caret, end: caret };
+        dispatchSelection({ source: AmountSelectionSourceEnum.FORMATTER, selection: { start: caret, end: caret }, rawCaret });
         setEditableText(nextText);
         pendingValueRef.current = nextValue;
 
@@ -65,15 +68,16 @@ export const useAmountInput = (options: UseAmountInputOptionsInterface): AmountI
 
         onFocus?.(event);
         setEditableText(text);
-        dispatchSelection({
-            source: AmountSelectionSourceEnum.FORMATTER,
-            selection: { start: selectTextOnFocus ? 0 : text.length, end: text.length }
-        });
+        const focusSelection = { start: selectTextOnFocus ? 0 : text.length, end: text.length };
+
+        latestSelectionRef.current = focusSelection;
+        dispatchSelection({ source: AmountSelectionSourceEnum.FORMATTER, selection: focusSelection, rawCaret: null });
         pendingValueRef.current = value;
     };
 
     const handleSelectionChange = (event: TextInputSelectionChangeEvent) => {
         onSelectionChange?.(event);
+        latestSelectionRef.current = event.nativeEvent.selection;
         dispatchSelection({ source: AmountSelectionSourceEnum.NATIVE, selection: event.nativeEvent.selection });
     };
 

@@ -96,4 +96,10 @@ describe('sanitizeAmountText', () => {
 
         expect(sanitizeAmountText('1,23', '.', ',', 2)).toBe('123');
     });
+
+    it('reads a very long trailing separator run once without recursing', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText(`12.5${'.'.repeat(5000)}`, '.', ',', 2)).toBe('12.5');
+    });
 });

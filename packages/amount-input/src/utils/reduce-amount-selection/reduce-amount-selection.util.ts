@@ -7,16 +7,21 @@ import type { AmountSelectionStateInterface } from '../../interface/amount-selec
 
 export const reduceAmountSelection = (
     state: AmountSelectionStateInterface,
-    { source, selection }: AmountSelectionActionInterface
+    { source, selection, rawCaret = null }: AmountSelectionActionInterface
 ): AmountSelectionStateInterface => {
     if (source === AmountSelectionSourceEnum.FORMATTER) {
-        return { controlledSelection: selection, latestSelection: selection };
+        return { controlledSelection: selection, rawCaret };
     }
 
-    const isUnchanged =
-        !isDefined(state.controlledSelection) &&
-        state.latestSelection.start === selection.start &&
-        state.latestSelection.end === selection.end;
+    const isRawEcho =
+        isDefined(state.controlledSelection) &&
+        isDefined(state.rawCaret) &&
+        selection.start === state.rawCaret &&
+        selection.end === state.rawCaret;
 
-    return isUnchanged ? state : { controlledSelection: null, latestSelection: selection };
+    if (isRawEcho) {
+        return { controlledSelection: state.controlledSelection, rawCaret: null };
+    }
+
+    return isDefined(state.controlledSelection) || isDefined(state.rawCaret) ? { controlledSelection: null, rawCaret: null } : state;
 };

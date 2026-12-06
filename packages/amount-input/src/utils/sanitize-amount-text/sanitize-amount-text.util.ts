@@ -15,7 +15,7 @@ export const sanitizeAmountText = (text: string, decimalSeparator: string, group
     const lastSeparatorIndex = chars.reduce((lastIndex, char, index) => (separators.has(char) ? index : lastIndex), -1);
     const isTrailingSeparator = lastSeparatorIndex !== -1 && lastSeparatorIndex === chars.length - 1;
     const textBeforeTrailingSeparator = isTrailingSeparator
-        ? sanitizeAmountText(chars.slice(0, -1).join(''), decimalSeparator, groupingSeparator, decimalPlaces)
+        ? sanitizeAmountText(chars.slice(0, chars.findLastIndex(isDigit) + 1).join(''), decimalSeparator, groupingSeparator, decimalPlaces)
         : '';
 
     if (textBeforeTrailingSeparator.includes(decimalSeparator)) {

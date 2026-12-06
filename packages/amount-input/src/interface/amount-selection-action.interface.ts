@@ -4,4 +4,5 @@ import type { TextInputSelectionChangeEvent } from 'react-native';
 export interface AmountSelectionActionInterface {
     readonly source: AmountSelectionSourceEnum;
     readonly selection: TextInputSelectionChangeEvent['nativeEvent']['selection'];
+    readonly rawCaret?: number | null;
 }
