@@ -20,8 +20,9 @@ export const sanitizeAmountText = (text: string, decimalSeparator: string, group
     const isDecimalCandidate =
         lastSeparator === decimalSeparator ||
         (DECIMAL_MARKS.has(lastSeparator) && (lastSeparator !== groupingSeparator || hasEarlierOtherMark));
+    const hasEarlierSameMark = chars.slice(0, lastSeparatorIndex).includes(lastSeparator);
     const isAmbiguousGroup =
-        lastSeparator !== decimalSeparator &&
+        (lastSeparator !== decimalSeparator || hasEarlierSameMark) &&
         !hasEarlierOtherMark &&
         trailingDigits.length === GROUP_SIZE &&
         trailingDigits.length > decimalPlaces;

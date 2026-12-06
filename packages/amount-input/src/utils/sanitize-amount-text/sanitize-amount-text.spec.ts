@@ -45,6 +45,12 @@ describe('sanitizeAmountText', () => {
         expect(sanitizeAmountText('1,234.567', ',', ' ', 2)).toBe('1234,56');
     });
 
+    it('reads repeated locale decimal marks followed by a full group as grouping', () => {
+        expect.hasAssertions();
+
+        expect(sanitizeAmountText('1.234.567', '.', ',', 2)).toBe('1234567');
+    });
+
     it('keeps three fraction digits when three decimal places are allowed', () => {
         expect.hasAssertions();
 
