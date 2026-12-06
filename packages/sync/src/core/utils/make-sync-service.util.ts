@@ -127,26 +127,23 @@ export const makeSyncService = Effect.fnUntraced(function* (
             const existingByIbanMap = new Map(existingByIban.map(account => [account.iban, account]));
             const existingSyncs = yield* syncRepository.getByProvider(definition.provider);
             const syncedAccountIds = new Set(existingSyncs.map(sync => sync.accountId));
-            const instrumentCodes = new Set((yield* instrumentRepository.getAll).map(instrument => instrument.code));
 
-            return accounts
-                .filter(account => instrumentCodes.has(account.currencyCode))
-                .map((account): SyncAccountPreviewInterface => {
-                    const matchableIban = resolveMatchableIban(account.iban);
-                    const existingAccount =
-                        existingByExternalIdMap.get(account.id) ?? (isDefined(matchableIban) ? existingByIbanMap.get(matchableIban) : null);
+            return accounts.map((account): SyncAccountPreviewInterface => {
+                const matchableIban = resolveMatchableIban(account.iban);
+                const existingAccount =
+                    existingByExternalIdMap.get(account.id) ?? (isDefined(matchableIban) ? existingByIbanMap.get(matchableIban) : null);
 
-                    return {
-                        externalId: account.id,
-                        title: definition.generateAccountTitle(account),
-                        type: account.type,
-                        currencyCode: account.currencyCode,
-                        iban: matchableIban,
-                        existingAccountId: existingAccount?.id ?? null,
-                        hasSync: isDefined(existingAccount) && syncedAccountIds.has(existingAccount.id),
-                        isParked: isParked(account)
-                    };
-                });
+                return {
+                    externalId: account.id,
+                    title: definition.generateAccountTitle(account),
+                    type: account.type,
+                    currencyCode: account.currencyCode,
+                    iban: matchableIban,
+                    existingAccountId: existingAccount?.id ?? null,
+                    hasSync: isDefined(existingAccount) && syncedAccountIds.has(existingAccount.id),
+                    isParked: isParked(account)
+                };
+            });
         })
     };
 });
