@@ -203,7 +203,11 @@ describe('applyAmountEdit', () => {
     ])('rejects $name and keeps the previous value', ({ previous, next, caret }) => {
         expect.hasAssertions();
 
-        expect(applyAmountEdit(previous, next, DOT_FORMAT, ',')).toStrictEqual({ text: previous, value: Number(previous.replaceAll(',', '')), caret });
+        expect(applyAmountEdit(previous, next, DOT_FORMAT, ',')).toStrictEqual({
+            text: previous,
+            value: Number(previous.replaceAll(',', '')),
+            caret
+        });
     });
 
     it('truncates a pasted fraction longer than the decimal places', () => {
