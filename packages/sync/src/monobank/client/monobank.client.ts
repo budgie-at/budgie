@@ -16,12 +16,7 @@ import { monobankJarMapper } from '../mapper/monobank-jar.mapper';
 import { monobankTransactionMapper } from '../mapper/monobank-transaction.mapper';
 
 import type { SyncProviderClientInterface } from '../../core/interface/sync-provider-client.interface';
-
-interface DecodedClientInfo {
-    readonly name: string;
-    readonly accounts: ReturnType<typeof monobankAccountMapper>[];
-    readonly jars: ReturnType<typeof monobankJarMapper>[];
-}
+import type { MonobankDecodedClientInfoInterface } from '../interface/monobank-decoded-client-info.interface';
 
 export class MonobankClient extends BaseSyncProviderClient implements SyncProviderClientInterface {
     readonly getAccounts = Effect.gen({ self: this }, function* () {
@@ -56,7 +51,7 @@ export class MonobankClient extends BaseSyncProviderClient implements SyncProvid
     protected override readonly headers: Record<string, string>;
     protected override readonly retryBaseDelay: number;
 
-    private cachedClientInfo: DecodedClientInfo | undefined;
+    private cachedClientInfo: MonobankDecodedClientInfoInterface | undefined;
 
     private readonly fetchClientInfo = Effect.fn('MonobankClient.fetchClientInfo')(function* (this: MonobankClient) {
         if (!isDefined(this.cachedClientInfo)) {

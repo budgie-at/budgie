@@ -132,7 +132,7 @@ grouped, with the same separator as the blurred display, and `onChangeValue` sti
 a grouping separator with a collapsed caret deletes the digit before it (replacing a selection never does), and an edit inside the value keeps the caret after the edited
 digit; that caret is applied once and released, so the next caret move or selection the user makes is the one the following edit uses. Pasted text is parsed with the locale's rules, and a `.` or `,` that is not the locale's grouping separator is
 read as the decimal point when the decimal places allow it (`1234567.89` and `1 234,5` both paste correctly in a
-comma locale). A typed digit beyond the decimal places, or a second decimal mark, is rejected and keeps the previous text; pasted text with too
+comma-decimal locale that groups with a space; where `.` groups, as in de or es, `1234.56` pastes as `123456`). A typed digit beyond the decimal places, or a second decimal mark, is rejected and keeps the previous text; pasted text with too
 many decimals is truncated to the decimal places, never read as grouping. The measuring copy contains the separators, so the fit accounts for them. Leave it off when your own
 `onChangeText` rewrites separators before the hook sees the text.
 
