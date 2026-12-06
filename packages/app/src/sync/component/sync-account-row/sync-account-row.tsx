@@ -22,6 +22,7 @@ export const SyncAccountRow = ({ preview, logo, isSelected, onToggle }: Props) =
     const { t } = useLingui();
 
     const subtitle = preview.hasSync ? t`Already syncing` : getAccountIdentityLabel(preview.currencyCode, preview.iban);
+    const accessibilityLabel = `${preview.title}, ${subtitle}`;
     const accessibilityState = { checked: isSelected };
     const handlePress = () => void onToggle(preview.externalId);
 
@@ -32,7 +33,7 @@ export const SyncAccountRow = ({ preview, logo, isSelected, onToggle }: Props) =
             testID={SyncAccountRowSelector.Row(preview.title)}
             onPress={handlePress}
             accessibilityRole="checkbox"
-            accessibilityLabel={preview.title}
+            accessibilityLabel={accessibilityLabel}
             accessibilityState={accessibilityState}
             className="active:opacity-70"
         >
