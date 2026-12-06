@@ -10,7 +10,7 @@ describe('parseAmountText', () => {
         { name: 'grouped integer', text: '405 000', format: COMMA_FORMAT, expected: { text: '405000', value: 405_000 } },
         { name: 'locale decimal', text: '12,5', format: COMMA_FORMAT, expected: { text: '12,5', value: 12.5 } },
         { name: 'trailing decimal separator', text: '12,', format: COMMA_FORMAT, expected: { text: '12,', value: 12 } },
-        { name: 'extra fraction digits', text: '1.239', format: DOT_FORMAT, expected: { text: '1239', value: 1239 } },
+        { name: 'extra fraction digits truncated', text: '1.239', format: DOT_FORMAT, expected: { text: '1.23', value: 1.23 } },
         {
             name: 'nine digit grouped value',
             text: '123,456,789.00',

@@ -29,6 +29,7 @@ import {
     subtractMonths,
     testDb,
     TestClockLayer,
+    withoutRequestTimeout,
     Workload
 } from '../../harness';
 import { mockServer } from '../../harness/scenario/mock-server';
@@ -203,9 +204,9 @@ describe('monobank/backfill-continuation', () => {
                 )
             );
 
-            const firstSync = yield* monobankSyncService.sync().pipe(inWorkload, Effect.forkChild);
+            const firstSync = yield* monobankSyncService.sync().pipe(withoutRequestTimeout, inWorkload, Effect.forkChild);
             yield* Deferred.await(firstRequestStarted);
-            const secondSync = yield* Effect.forkChild(monobankSyncService.sync());
+            const secondSync = yield* monobankSyncService.sync().pipe(withoutRequestTimeout, Effect.forkChild);
             const userWork = yield* Effect.forkChild(workload.runUser(Effect.void));
             for (let attempt = 0; attempt < 100 && !(yield* workload.hasQueuedUserWork); attempt += 1) {
                 yield* TestClock.withLive(Effect.sleep(10));

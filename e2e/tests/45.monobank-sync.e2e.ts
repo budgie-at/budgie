@@ -15,24 +15,19 @@ test('45 monobank sync', { tags: ['sync'], platforms: PENDING_ANDROID_PORT }, as
         await b.expectId(ctx, 'CreateMonobankAccount.FetchAccountsButton', 10_000);
         await b.fillId(ctx, 'TokenInputStep.Input', 'e2e-rejected-token-0123456789abcdef');
         await b.tapId(ctx, 'CreateMonobankAccount.FetchAccountsButton');
-        await b.expectText(
-            ctx,
-            'The API key or token was rejected. Check that it is correct, read-only and not restricted to other IP addresses.',
-            15_000
-        );
+        await b.expectText(ctx, 'Monobank rejected this token. Get a new one above, then paste it here.', 15_000);
+        await expect(b.byId(screen, 'CreateMonobankAccount.FetchAccountsButton')).toBeDisabled();
     });
 
     await b.phase('accounts and jars come from the bank', async () => {
         await b.tapId(ctx, 'TokenInputStep.Input');
         await b.byId(screen, 'TokenInputStep.Input').pressSequentially('e2e-monobank-token-0123456789abcdef');
         await b.tapId(ctx, 'CreateMonobankAccount.FetchAccountsButton');
-        await b.expectText(ctx, 'Accounts · 1', 15_000);
-        await b.expectId(ctx, 'SyncAccountSelection.Row.Monobank_Black_1234');
+        await b.expectId(ctx, 'SyncAccountSelection.Row.Monobank_Black_1234', 15_000);
         await b.expectId(ctx, 'SyncAccountSelection.Row.Monobank_E2E_Jar_');
     });
 
     await b.phase('start syncing only new transactions', async () => {
-        await b.tapId(ctx, 'SyncAccountSelection.Row.Monobank_Black_1234');
         await b.tapId(ctx, 'CreateMonobankAccount.ContinueButton');
         await b.tapId(ctx, 'SyncHistoryDepthOption.NEW_ONLY');
         await b.tapId(ctx, 'CreateMonobankAccount.StartSyncButton');

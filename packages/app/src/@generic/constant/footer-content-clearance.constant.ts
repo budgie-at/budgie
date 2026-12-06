@@ -1,0 +1,1 @@
+export const FOOTER_CONTENT_CLEARANCE = 24;

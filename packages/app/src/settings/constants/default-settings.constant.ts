@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS = {
     isPinEnabled: false,
     createdAt: new Date(),
     updatedAt: new Date(),
-    theme: ThemeEnum.DARK,
+    theme: ThemeEnum.SYSTEM,
     defaultInstrumentId: 0,
     isVibrationEnabled: true,
     isBiometricEnabled: false,

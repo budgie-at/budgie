@@ -1,10 +1,12 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
+import { Text } from 'react-native';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
+import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
 import { CloudBackupListingStatusEnum } from '../../../cloud-backup/enum/cloud-backup-listing-status.enum';
 import { useCloudBackups } from '../../../cloud-backup/hook/use-cloud-backups.hook';
 import { useICloudAccount } from '../../../cloud-backup/hook/use-icloud-account.hook';
@@ -31,8 +33,19 @@ export const OnboardingICloudRestoreRow = () => {
         <GroupedListRow
             testID={OnboardingKeySelector.ICloudRestoreButton}
             left={<GroupedListIcon icon={UserIconNameEnum.CloudDownload} />}
-            title={title}
-            subtitle={subtitle}
+            title={
+                <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
+                    {title}
+                </Text>
+            }
+            subtitle={
+                <Text
+                    maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
+                    className="text-secondary-foreground text-[13px] leading-[18px]"
+                >
+                    {subtitle}
+                </Text>
+            }
             onPress={handlePress}
         />
     );

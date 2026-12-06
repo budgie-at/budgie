@@ -1,6 +1,7 @@
 import { logAndContinue } from '@budgie/contracts';
 import { resolveSyncErrorCode } from '@budgie/sync';
 import { useLingui } from '@lingui/react/macro';
+import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import { NotificationFeedbackType } from 'expo-haptics';
 import { router } from 'expo-router';
@@ -11,7 +12,7 @@ import { useProcessingHaptic } from '../../@generic/hook/use-processing-haptic.h
 import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { goBackOrReplace } from '../../@generic/utils/go-back-or-replace.util';
-import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
+import { showErrorToast } from '../../@generic/utils/show-error-toast/show-error-toast';
 import { useOnboardingRedirect } from '../../onboarding/hook/use-onboarding-redirect.hook';
 import { SYNC_ERROR_LABEL } from '../constant/sync-error-label.constant';
 import { BackgroundSyncSessionService } from '../service/background-sync-session.service';
@@ -20,7 +21,6 @@ import { useAccountSelection } from './use-account-selection.hook';
 
 import type { AppServices } from '../../@generic/runtime/app.runtime';
 import type { SyncAccountPreviewInterface } from '@budgie/sync';
-import type * as Cause from 'effect/Cause';
 import type * as Context from 'effect/Context';
 
 export const useSyncAccountSetupFlow = <Identifier extends AppServices, Shape>(
@@ -37,11 +37,15 @@ export const useSyncAccountSetupFlow = <Identifier extends AppServices, Shape>(
 
     useProcessingHaptic(isLoading);
 
-    const explainError = <E>(error: E) => {
-        const errorCode = resolveSyncErrorCode(error);
+    const onFailure =
+        (fallbackMessage: string, report: (message: string) => void) =>
+        <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+            Effect.tapCause(effect, cause => {
+                const errorCode = resolveSyncErrorCode(cause.pipe(Cause.squash));
+                const message = isDefined(errorCode) ? t(SYNC_ERROR_LABEL[errorCode]) : fallbackMessage;
 
-        return isDefined(errorCode) ? new Error(t(SYNC_ERROR_LABEL[errorCode])) : error;
-    };
+                return Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.sync(() => void report(message));
+            });
 
     const handleGoBack = () => void goBackOrReplace(exitHref);
 
@@ -55,12 +59,18 @@ export const useSyncAccountSetupFlow = <Identifier extends AppServices, Shape>(
                 );
                 hapticNotification(NotificationFeedbackType.Success);
                 router.dismissTo(exitHref);
-            }).pipe(Effect.mapError(explainError), toastOnFailure(t`Could not set up sync`))
+            }).pipe(
+                onFailure(
+                    t`Budgie couldn’t finish connecting. Try again in a moment.`,
+                    message => void showErrorToast(t`Could not set up sync`, message)
+                )
+            )
         );
 
     const fetchAccountPreviews = (
         loadPreviews: (syncService: Shape) => Effect.Effect<SyncAccountPreviewInterface[] | null, Cause.YieldableError, AppServices>,
-        onLoaded: (previews: SyncAccountPreviewInterface[]) => void
+        onLoaded: (previews: SyncAccountPreviewInterface[]) => void,
+        onFailed: (message: string) => void
     ) =>
         run(
             Effect.gen(function* () {
@@ -68,7 +78,7 @@ export const useSyncAccountSetupFlow = <Identifier extends AppServices, Shape>(
                 if (isDefined(previews)) {
                     onLoaded(previews);
                 }
-            }).pipe(Effect.mapError(explainError), toastOnFailure(t`Could not fetch accounts`))
+            }).pipe(onFailure(t`Budgie couldn’t load your accounts. Try again in a moment.`, onFailed))
         );
 
     const isStartSyncDisabled = isLoading || accountSelection.selectedAccounts.size === 0;

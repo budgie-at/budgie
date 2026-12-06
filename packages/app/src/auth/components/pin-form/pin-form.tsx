@@ -8,7 +8,6 @@ import { EmptyFn, isNotEmptyString } from '@rnw-community/shared';
 import { Shake } from '../../../@generic/component/shake/shake';
 import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-chrome-font-size-multiplier.constant';
 import { EASE_OUT } from '../../../@generic/constant/motion.constant';
-import { useIsLargeTextSize } from '../../../@generic/hook/use-is-large-text-size.hook';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { cn } from '../../../@generic/utils/cn.util';
 import { PIN_LENGTH } from '../../constant/pin-length.constant';
@@ -67,8 +66,6 @@ export const PinForm = ({
         keypadRowGapClassName: isCompact ? 'gap-y-xl' : 'gap-y-3xl',
         footerClassName: isCompact ? 'min-h-[48px] mb-md' : 'min-h-[56px] mb-3xl'
     };
-    const isFooterAboveKeypad = useIsLargeTextSize() && isCompact;
-    const footerContent = <View className={cn('justify-center', classNames.footerClassName)}>{footer}</View>;
 
     const signalRejection = useEffectEvent(() => {
         hapticNotification(NotificationFeedbackType.Error);
@@ -99,7 +96,7 @@ export const PinForm = ({
                     </Shake>
                 </View>
 
-                <View className="min-h-[40px] mt-lg">
+                <View className="min-h-[40px] my-lg">
                     {isBusy ? <ActivityIndicator size="small" colorClassName="accent-secondary-foreground" /> : null}
 
                     {hasError && !isBusy ? (
@@ -115,8 +112,6 @@ export const PinForm = ({
                     ) : null}
                 </View>
             </View>
-
-            {isFooterAboveKeypad ? footerContent : null}
 
             <View className={cn('items-center', classNames.keypadRowGapClassName)}>
                 {DIGIT_ROWS.map(row => (
@@ -136,7 +131,7 @@ export const PinForm = ({
                 </View>
             </View>
 
-            {isFooterAboveKeypad ? null : footerContent}
+            <View className={cn('justify-center', classNames.footerClassName)}>{footer}</View>
         </ScrollView>
     );
 };

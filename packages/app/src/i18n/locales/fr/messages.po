@@ -350,10 +350,6 @@ msgstr "{count, plural, one {{formattedAmount} reportés sur # catégorie} other
 msgid "passive-income.hero.sentence"
 msgstr "{count, plural, one {{trend, select, up {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} position, {change} de plus.} down {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} position, {change} de moins.} new {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} position, nouveau sur cette période.} other {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} position.}}} other {{trend, select, up {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} positions, {change} de plus.} down {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} positions, {change} de moins.} new {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} positions, nouveau sur cette période.} other {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} positions.}}} many {{trend, select, up {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} positions, {change} de plus.} down {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} positions, {change} de moins.} new {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} positions, nouveau sur cette période.} other {{amount} gagnés avant impôt {rangeCaption}, {rate} par an sur {count} positions.}}}}"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "{count, plural, one {# account. Balances come straight from the bank.} other {# accounts. Balances come straight from the bank.}}"
-msgstr "{count, plural, one {# compte. Les soldes viennent directement de la banque.} other {# comptes. Les soldes viennent directement de la banque.}}"
-
 #: src/settings/utils/get-sync-repair-text.util.ts
 msgid "{count, plural, one {# duplicate} other {# duplicates}}"
 msgstr "{count, plural, one {# doublon} other {# doublons}}"
@@ -432,8 +428,8 @@ msgid "{country} · Beta"
 msgstr "{country} · Bêta"
 
 #: src/onboarding/component/onboarding-currency-row/onboarding-currency-row.tsx
-msgid "{currencyName} · from your region"
-msgstr "{currencyName} · de votre région"
+msgid "{currency} · from your region"
+msgstr "{currency} · de votre région"
 
 #: src/budget/components/budget-upcoming-charge-row/budget-upcoming-charge-row.tsx
 msgid "{dateLabel}, {kindLabel}"
@@ -660,10 +656,6 @@ msgstr "{freeAmount} ÷ {daysLabel}"
 msgid "{freeAmount} left · {daysLabel}"
 msgstr "{freeAmount} restants · {daysLabel}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{freeSize} GB free"
-msgstr "{freeSize} Go libres"
-
 #: src/rule/hooks/use-rule-condition-formatter.hook.ts
 msgid "{fromAmount} and {toAmount}"
 msgstr "{fromAmount} et {toAmount}"
@@ -811,8 +803,8 @@ msgid "{net} after tax"
 msgstr "{net} après impôt"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "{newAccountCount, plural, one {Add # account in {currencyCode}} other {Add # accounts in {currencyCode}}}"
-msgstr "{newAccountCount, plural, one {Ajouter # compte en {currencyCode}} other {Ajouter # comptes en {currencyCode}}}"
+msgid "{newAccountCount, plural, one {Add # account} other {Add # accounts}}"
+msgstr "{newAccountCount, plural, one {Ajouter # compte} other {Ajouter # comptes}}"
 
 #: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
 msgid "{newTransactionCount, plural, one {Import # transaction} other {Import # transactions}}"
@@ -1063,10 +1055,6 @@ msgstr "{spikeLabel} comprenait une dépense exceptionnelle de {spikeAmount}."
 msgid "{splitEntryCount, plural, one {# item} other {# items}}"
 msgstr "{splitEntryCount, plural, one {# élément} other {# éléments}}"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "{statementAccountCount, plural, one {# account. Balances come from the statement.} other {# accounts. Balances come from the statement.}}"
-msgstr "{statementAccountCount, plural, one {# compte. Les soldes viennent du relevé.} other {# comptes. Les soldes viennent du relevé.}}"
-
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "{statusLabel} · {downloaded} of {total} GB"
 msgstr "{statusLabel} · {downloaded} sur {total} Go"
@@ -1144,8 +1132,8 @@ msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {O
 msgstr "{totalCount, plural, one {Dans le budget {onBudgetCount} sur # période} other {Dans le budget {onBudgetCount} sur # périodes}}"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB"
-msgstr "{totalSize} Go"
+msgid "{totalSize} GB download over Wi‑Fi. You can turn this on later in Settings."
+msgstr "Téléchargement de {totalSize} Go en Wi‑Fi. Tu pourras l’activer plus tard dans les Réglages."
 
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -1368,10 +1356,6 @@ msgstr "Un paiement était attendu mais n'a pas encore été enregistré."
 msgid "A purchase cannot be dated before its top-up"
 msgstr "Un achat ne peut pas être daté avant son versement"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "A rough number is fine. Fix it any time."
-msgstr "Un montant approximatif suffit. Corrige-le à tout moment."
-
 #: src/rule/components/rules-feature-intro/rules-feature-intro.tsx
 msgid "A rule matches incoming bank transactions and applies a category and tags for you."
 msgstr "Une règle identifie les transactions bancaires entrantes et leur applique une catégorie et des tags."
@@ -1488,6 +1472,7 @@ msgstr "Compte introuvable"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/bank-integration-account-list/bank-integration-account-list.tsx
+#: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 #: src/transaction/components/transaction-filters/transaction-filters.tsx
 msgid "Accounts"
@@ -1498,7 +1483,6 @@ msgid "Accounts · {accountCount}"
 msgstr "Comptes · {accountCount}"
 
 #: src/account/component/institution-accounts/institution-accounts.tsx
-#: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 msgid "Accounts · {accountsCount}"
 msgstr "Comptes · {accountsCount}"
 
@@ -1559,10 +1543,6 @@ msgstr "Ajouter une note..."
 msgid "Add a person in Contacts, then return here."
 msgstr "Ajoutez une personne dans Contacts, puis revenez ici."
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Add a PIN any time later"
-msgstr "Tu pourras ajouter un code PIN plus tard"
-
 #: src/brokerage/component/brokerage-empty-state/brokerage-empty-state.tsx
 msgid "Add a stock or ETF to see its value and return here."
 msgstr "Ajoutez une action ou un ETF pour voir ici sa valeur et son rendement."
@@ -1580,6 +1560,10 @@ msgstr "Ajoutez une valeur pour continuer"
 msgid "Add Account"
 msgstr "Ajouter un compte"
 
+#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
+msgid "Add accounts"
+msgstr "Ajouter des comptes"
+
 #: src/rule/components/rule-actions-section/rule-actions-section.tsx
 msgid "Add action"
 msgstr "Ajouter une action"
@@ -1595,10 +1579,6 @@ msgstr "Ajoutez un montant et un nom pour enregistrer"
 #: src/account/component/account-list-item/account-list-item.tsx
 msgid "Add balance"
 msgstr "Ajouter un solde"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Add balances later"
-msgstr "Ajouter les soldes plus tard"
 
 #: src/rule/utils/get-rule-form-issue.util.ts
 msgid "Add both amounts to continue"
@@ -1989,6 +1969,10 @@ msgstr "Secret API"
 #: src/sync/component/token-input-step/token-input-step.tsx
 msgid "API token"
 msgstr "Jeton API"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "api.monobank.ua · confirm in the Monobank app"
+msgstr "api.monobank.ua · confirme dans l’app Monobank"
 
 #: src/settings/components/app-lock-row/app-lock-row.tsx
 msgid "App lock"
@@ -2444,6 +2428,10 @@ msgstr "Binance n'est pas disponible dans votre région ; ce compte ne peut donc
 msgid "Binance P2P orders are unavailable: the API key is missing P2P read permission."
 msgstr "Les ordres P2P Binance sont indisponibles : la clé API n'a pas la permission de lecture P2P."
 
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "binance.com · sign in to your account"
+msgstr "binance.com · connecte-toi à ton compte"
+
 #: src/auth/components/biometric-configuration/biometric-configuration.tsx
 msgid "Biometric data never leaves this phone"
 msgstr "Les données biométriques ne quittent jamais ce téléphone"
@@ -2569,13 +2557,21 @@ msgstr "Budgie ne peut pas réinitialiser ton code PIN"
 msgid "Budgie continues when you return. If you stay in the browser, use the Return to Budgie link on the page."
 msgstr "Budgie reprend dès votre retour. Si vous restez dans le navigateur, utilisez le lien « Retourner à Budgie » sur la page."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Budgie could not open your data"
-msgstr "Budgie n'a pas pu ouvrir vos données"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the response from your bank. Start again."
 msgstr "Budgie n'a pas pu lire la réponse de votre banque. Recommencez."
+
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Budgie could not set your data aside. Please try again."
+msgstr "Budgie n’a pas pu mettre vos données de côté. Veuillez réessayer."
+
+#: src/sync/hook/use-sync-account-setup-flow.hook.ts
+msgid "Budgie couldn’t finish connecting. Try again in a moment."
+msgstr "Budgie n’a pas pu terminer la connexion. Réessayez dans un instant."
+
+#: src/sync/hook/use-sync-account-setup-flow.hook.ts
+msgid "Budgie couldn’t load your accounts. Try again in a moment."
+msgstr "Budgie n’a pas pu charger vos comptes. Réessayez dans un instant."
 
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "Budgie deleted the damaged part. It starts again only when you ask."
@@ -2706,6 +2702,7 @@ msgstr "Illisible : vos données iCloud chiffrées ont été réinitialisées ap
 msgid "Can't find your bank?"
 msgstr "Vous ne trouvez pas votre banque ?"
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
 #: src/@generic/component/deletable-row/deletable-row.tsx
 #: src/@generic/component/modal-form-cancel-button/modal-form-cancel-button.tsx
 #: src/account/hooks/use-delete-archived-account.hook.ts
@@ -3058,6 +3055,7 @@ msgstr "Choisir un type"
 msgid "Choose account"
 msgstr "Choisir un compte"
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/transaction/components/statistics-content/statistics-content.tsx
 msgid "Choose accounts"
@@ -3083,10 +3081,6 @@ msgstr "Choisis et confirme un code PIN"
 #: src/sync/component/enable-banking-waiting-step/enable-banking-waiting-step.tsx
 msgid "Choose another bank"
 msgstr "Choisir une autre banque"
-
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "Choose at least one"
-msgstr "Choisissez au moins une option"
 
 #: src/sync/component/enable-banking-connect-account-step/enable-banking-connect-account-step.tsx
 msgid "Choose bank account"
@@ -3167,10 +3161,6 @@ msgstr "Choisissez l’export des opérations (XLSX, «Виписка по оп�
 msgid "Choose the other account"
 msgstr "Choisir l’autre compte"
 
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Choose what goes inside"
-msgstr "Choisir ce qu'il contient"
-
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Choose what to share"
 msgstr "Choisir ce qu'il faut partager"
@@ -3236,7 +3226,7 @@ msgstr "Le presse-papiers est vide"
 #: src/@generic/hook/use-morphing-sheet-back.hook.ts
 #: src/ai/component/voice-input-overlay-content/voice-input-overlay-content.tsx
 #: src/budget/components/budget-sheet-state/budget-sheet-state.tsx
-#: src/sync/component/get-token-card/get-token-card.tsx
+#: src/sync/component/sync-token-page-step/sync-token-page-step.tsx
 #: src/transaction/components/transaction-fee-step/transaction-fee-step.tsx
 msgid "Close"
 msgstr "Fermer"
@@ -3404,7 +3394,7 @@ msgid "Contains"
 msgstr "Contient"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-#: src/onboarding/component/onboarding-sealed-moment/onboarding-sealed-moment.tsx
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/sync/component/create-file-bank-account-footer/create-file-bank-account-footer.tsx
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
@@ -3632,7 +3622,7 @@ msgstr "Impossible d'effacer les données"
 msgid "Could not export CSV"
 msgstr "Impossible d'exporter le CSV"
 
-#: src/sync/hook/use-sync-account-setup-flow.hook.ts
+#: src/sync/component/create-binance-account/create-binance-account.tsx
 msgid "Could not fetch accounts"
 msgstr "Impossible de récupérer les comptes"
 
@@ -3983,6 +3973,10 @@ msgstr "Impossible de charger la liste"
 #: src/@generic/component/usage-failure-row/usage-failure-row.tsx
 msgid "Couldn’t load transaction counts"
 msgstr "Impossible de charger le nombre de transactions"
+
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
+msgid "Couldn’t open your data"
+msgstr "Impossible d’ouvrir tes données"
 
 #: src/auth/hook/use-pin-setup.hook.ts
 msgid "Couldn't save your PIN. Enter it again to retry."
@@ -4544,7 +4538,6 @@ msgstr "Ne contient pas"
 #: src/@generic/component/sheet-title-row/sheet-title-row.tsx
 #: src/categorize-inbox/components/categorize-inbox-done-button/categorize-inbox-done-button.tsx
 #: src/inzhur/component/inzhur-import-summary-footer/inzhur-import-summary-footer.tsx
-#: src/onboarding/component/onboarding-keyboard-controls/onboarding-keyboard-controls.tsx
 #: src/tag/components/tags-selector-step/tags-selector-step.tsx
 #: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
 #: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
@@ -4587,14 +4580,6 @@ msgstr "Télécharger {remaining} Go"
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "Download {remaining} GB again"
 msgstr "Retélécharger {remaining} Go"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Download {totalSize} GB now"
-msgstr "Télécharger {totalSize} Go maintenant"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Download {totalSize} GB on mobile data"
-msgstr "Télécharger {totalSize} Go avec les données mobiles"
 
 #: src/ai/constant/ai-download-card-visuals.constant.ts
 msgid "Download damaged"
@@ -4853,10 +4838,6 @@ msgstr "Modifie le montant total du plan"
 msgid "Emoji"
 msgstr "Emoji"
 
-#: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "empty"
-msgstr "vide"
-
 #: src/budget/components/budget-template-chooser/budget-template-chooser.tsx
 msgid "Empty canvas"
 msgstr "Page blanche"
@@ -4928,10 +4909,6 @@ msgstr "Se termine le {endsDate}"
 msgid "English"
 msgstr "Anglais"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Enter a balance to save"
-msgstr "Saisissez un solde pour enregistrer"
-
 #: src/inzhur/hook/use-inzhur-purchase-submit.hook.ts
 msgid "Enter a whole number of certificates and a positive amount"
 msgstr "Saisissez un nombre entier de certificats et un montant positif"
@@ -4987,10 +4964,6 @@ msgstr "Saisissez votre clé API Binance"
 #: src/sync/component/key-secret-input-step/key-secret-input-step.tsx
 msgid "Enter your Binance API secret"
 msgstr "Saisissez votre secret API Binance"
-
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "Enter your Monobank API token"
-msgstr "Entrez votre jeton API Monobank"
 
 #: src/auth/components/pin-unlock/pin-unlock.tsx
 msgid "Enter your PIN"
@@ -5049,10 +5022,6 @@ msgstr "Estimé à partir de tes transactions passées avec tes limites actuelle
 msgctxt "Country"
 msgid "Estonia"
 msgstr "Estonie"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "EU bank connected"
-msgstr "Banque de l'UE connectée"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "EU banks"
@@ -5397,6 +5366,10 @@ msgstr "Filtres · {activeCount}"
 msgid "Find a stock or ETF"
 msgstr "Trouvez une action ou un ETF"
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Find this file any time in Settings › Your data."
+msgstr "Retrouve ce fichier à tout moment dans Paramètres › Vos données."
+
 #: src/import/components/import-preset-options/import-preset-options.tsx
 #: src/import/components/import-preset-picker/import-preset-picker.tsx
 msgid "FinEye"
@@ -5555,6 +5528,10 @@ msgstr "D’un montant à un autre"
 msgid "From transaction"
 msgstr "Depuis la transaction"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "From your bank statement"
+msgstr "D’après votre relevé bancaire"
+
 #: src/budget/components/budget-fund-suggestion-banner/budget-fund-suggestion-banner.tsx
 msgid "From your recurring charges: {name}, {amountLabel} per cycle"
 msgstr "De vos paiements récurrents : {name}, {amountLabel} par cycle"
@@ -5625,12 +5602,8 @@ msgid "Get a new key"
 msgstr "Obtenir une nouvelle clé"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API Key"
-msgstr "Obtenir la clé API"
-
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API Token"
-msgstr "Obtenir le jeton API"
+msgid "Get API key from Binance"
+msgstr "Obtenir une clé API sur Binance"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Get category, tag, and note suggestions from your history."
@@ -5639,6 +5612,10 @@ msgstr "Recevez des suggestions de catégories, d’étiquettes et de notes à p
 #: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
 msgid "Get started"
 msgstr "Commencer"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Get token from Monobank"
+msgstr "Obtenir un jeton sur Monobank"
 
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
@@ -5668,10 +5645,6 @@ msgstr "En croissance"
 #: src/market-data/component/currency-market-accounts/currency-market-accounts.tsx
 msgid "Held in"
 msgstr "Détenu dans"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Help sorting your expenses?"
-msgstr "Besoin d’aide pour trier tes dépenses ?"
 
 #: src/app/(tabs)/settings/inactive.tsx
 #: src/settings/components/accounts-settings-rows/accounts-settings-rows.tsx
@@ -5749,7 +5722,7 @@ msgstr "Comment est-ce calculé ?"
 msgid "How to compare"
 msgstr "Mode de comparaison"
 
-#: src/sync/component/sync-credentials-step-header/sync-credentials-step-header.tsx
+#: src/sync/constant/bank-credentials-step-config.constant.ts
 msgid "How to configure"
 msgstr "Comment configurer"
 
@@ -5757,6 +5730,10 @@ msgstr "Comment configurer"
 #: src/sync/component/file-upload-step/file-upload-step.tsx
 msgid "How to export"
 msgstr "Comment exporter"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "How to get a token"
+msgstr "Comment obtenir un jeton"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -6208,8 +6185,8 @@ msgid "Keep it under <0>{perDayAmount}/day</0>"
 msgstr "Restez sous <0>{perDayAmount}/jour</0>"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Keep only \"Enable Reading\" on — never allow trading or withdrawals"
-msgstr "Activez uniquement \"Activer la lecture\" — n'autorisez jamais le trading ni les retraits"
+msgid "Keep only “Enable Reading” on — never allow trading or withdrawals"
+msgstr "Activez uniquement « Activer la lecture » — n'autorisez jamais le trading ni les retraits"
 
 #: src/cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt.tsx
 msgid "Keep this device's data"
@@ -6224,7 +6201,7 @@ msgid "Keeps this account and its history. New transactions come from your bank,
 msgstr "Conserve ce compte et son historique. Les nouvelles transactions viennent de votre banque, à partir du lendemain de la dernière."
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Kept inside Budgie's file on this phone. Sent only to Monobank, never to us."
+msgid "Kept inside Budgie’s file on this phone. Sent only to Monobank, never to us."
 msgstr "Conservé dans le fichier de Budgie sur ce téléphone. Envoyé uniquement à Monobank, jamais à nous."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
@@ -6341,10 +6318,6 @@ msgstr "Plus tard"
 msgid "Later this month"
 msgstr "Plus tard ce mois-ci"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Later, next time I’m on Wi-Fi"
-msgstr "Plus tard, à la prochaine connexion Wi-Fi"
-
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Latvia"
@@ -6391,6 +6364,10 @@ msgstr "restant sur {formattedLimit}"
 #: src/account/constant/account-debt-type.constant.ts
 msgid "Lent"
 msgstr "Prêté"
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Less secure · Add a PIN any time later"
+msgstr "Moins sûr · Tu pourras ajouter un code PIN à tout moment"
 
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Less than"
@@ -6495,10 +6472,6 @@ msgstr "Recharge la liste des banques"
 msgid "Lock Budgie with a PIN"
 msgstr "Verrouille Budgie avec un code PIN"
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "Looks right"
-msgstr "Ça a l'air bon"
-
 #: src/budget/constant/budget-save-blocker-label.constant.ts
 msgid "Lower category limits to continue"
 msgstr "Réduisez les limites de catégorie pour continuer"
@@ -6519,10 +6492,6 @@ msgstr "Devise principale"
 #: src/app/(tabs)/settings/data.tsx
 msgid "Maintenance"
 msgstr "Maintenance"
-
-#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Make a PIN after all"
-msgstr "Créer un code PIN finalement"
 
 #: src/tag/components/tag-selector-row/tag-selector-row.tsx
 msgid "Make primary"
@@ -6748,10 +6717,6 @@ msgstr "Un compte manque ? Liez-le à votre application dans Enable Banking, pui
 msgid "Missing categories"
 msgstr "Catégories manquantes"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Mobile data"
-msgstr "Données mobiles"
-
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "Models and downloads"
 msgstr "Modèles et téléchargements"
@@ -6775,14 +6740,6 @@ msgstr "Monobank"
 msgid "Monobank API key"
 msgstr "Clé API Monobank"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Monobank connected"
-msgstr "Monobank connecté"
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Monobank gives you a personal token. Budgie uses it to talk to the bank directly, with no one in between."
-msgstr "Monobank te fournit un jeton personnel. Budgie l'utilise pour parler directement à la banque, sans intermédiaire."
-
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank key updated"
 msgstr "Clé Monobank mise à jour"
@@ -6794,6 +6751,10 @@ msgstr "Monobank limite la fréquence de vérification des clés. Réessayez dan
 #: src/sync/component/bank-integration-key-modal-content/bank-integration-key-modal-content.tsx
 msgid "Monobank rejected this key. Check it and try again."
 msgstr "Monobank a refusé cette clé. Vérifiez-la et réessayez."
+
+#: src/sync/component/create-monobank-account/create-monobank-account.tsx
+msgid "Monobank rejected this token. Get a new one above, then paste it here."
+msgstr "Monobank a refusé ce jeton. Obtenez-en un nouveau ci-dessus, puis collez-le ici."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank sends about one month of history per minute, for each account you selected."
@@ -6943,6 +6904,10 @@ msgstr "Les noms sont à jour. Touchez pour réessayer."
 msgid "Navigate to Account → Statements"
 msgstr "Allez dans Compte → Relevés"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Needs {missingSize} GB more free space first. You can turn this on later in Settings."
+msgstr "Il faut d’abord {missingSize} Go d’espace libre en plus. Tu pourras l’activer plus tard dans les Réglages."
+
 #: src/sync/component/bank-integration-status-pill/bank-integration-status-pill.tsx
 msgid "Needs attention"
 msgstr "Action requise"
@@ -7027,6 +6992,10 @@ msgstr "Nouveau sur cette période"
 msgid "New Transfer"
 msgstr "Nouveau transfert"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Next"
+msgstr "Suivant"
+
 #: src/installment-plan/component/installment-plan-next-payment/installment-plan-next-payment.tsx
 msgid "Next {formattedNextAmount} · {nextDate}"
 msgstr "Prochain paiement : {formattedNextAmount} · {nextDate}"
@@ -7034,10 +7003,6 @@ msgstr "Prochain paiement : {formattedNextAmount} · {nextDate}"
 #: src/recurring/components/recurring-list-section-header/recurring-list-section-header.tsx
 msgid "Next 7 days"
 msgstr "7 prochains jours"
-
-#: src/onboarding/component/onboarding-keyboard-controls/onboarding-keyboard-controls.tsx
-msgid "Next field"
-msgstr "Champ suivant"
 
 #: src/installment-plan/component/convert-to-installment-parts/convert-to-installment-parts.tsx
 msgid "next month"
@@ -7336,10 +7301,6 @@ msgstr "Aucune étiquette ne correspond à « {trimmedSearch} »"
 msgid "No tags yet"
 msgstr "Aucune étiquette pour l’instant"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "No thanks"
-msgstr "Non merci"
-
 #: src/transaction/components/transaction-picker-row/transaction-picker-row.tsx
 msgid "No title"
 msgstr "Sans titre"
@@ -7460,6 +7421,7 @@ msgid "Not linked to a holding"
 msgstr "Non lié à une position"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
+#: src/onboarding/component/onboarding-ai-actions/onboarding-ai-actions.tsx
 msgid "Not now"
 msgstr "Pas maintenant"
 
@@ -7586,10 +7548,6 @@ msgstr "Désactivé"
 msgid "Off after an error"
 msgstr "Désactivée après une erreur"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Offline"
-msgstr "Hors ligne"
-
 #: src/ai/component/ai-download-wifi-banner/ai-download-wifi-banner.tsx
 msgid "OK"
 msgstr "OK"
@@ -7648,10 +7606,6 @@ msgstr "Dans les clous"
 #: src/transaction/components/suggestion-loading-indicator/suggestion-loading-indicator.tsx
 msgid "On-device AI"
 msgstr "IA sur l'appareil"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "On-device model"
-msgstr "Modèle sur l’appareil"
 
 #: src/ai/component/ai-features-settings-card/ai-features-settings-card.tsx
 msgid "On-device models and storage"
@@ -7735,10 +7689,6 @@ msgstr "Ouvrez <0>API applications</0>, puis <1>Add a new application</1>."
 msgid "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 msgstr "Ouvrez <0>Enable Banking</0> et connectez-vous avec le lien envoyé par e-mail."
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Binance to get your API key"
-msgstr "Ouvrez Binance pour obtenir votre clé API"
-
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Open Budgie once after updating, then return to Shortcuts and search for Budgie again."
 msgstr "Ouvrez Budgie une fois après la mise à jour, puis revenez dans Shortcuts et recherchez à nouveau Budgie."
@@ -7775,10 +7725,6 @@ msgstr "Ouvrir la position"
 msgid "Open its statement and choose a date range that covers your full history"
 msgstr "Ouvrez le relevé et choisissez une période qui couvre tout votre historique"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Monobank to get your token"
-msgstr "Ouvrez Monobank pour obtenir votre jeton"
-
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
 msgid "Open possible duplicate"
 msgstr "Ouvrir le doublon possible"
@@ -7810,6 +7756,10 @@ msgstr "Ouvrez l'app Inzhur"
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Open the Settings app and sign in to your Apple Account. Backups from your iPhone and iPad appear here."
 msgstr "Ouvrez l’app Réglages et connectez-vous à votre compte Apple. Les sauvegardes de votre iPhone et iPad apparaîtront ici."
+
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Opens a new, empty file. Budgie can’t reopen your current one."
+msgstr "Ouvre un nouveau fichier vide. Budgie ne pourra pas rouvrir le fichier actuel."
 
 #: src/account/component/account-details-institution-link/account-details-institution-link.tsx
 msgid "Opens all holdings and trades at this provider"
@@ -7851,6 +7801,10 @@ msgstr "Facultatif"
 #: src/account/component/debt-opening-account-row/debt-opening-account-row.tsx
 msgid "Optional — without it the amount stays manual"
 msgstr "Facultatif — sans lui, le montant reste manuel"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Optional. Change them any time."
+msgstr "Facultatif. Modifiable à tout moment."
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 msgid "Optional. Leave empty to track the event as a single limit."
@@ -8150,6 +8104,10 @@ msgstr "Dernière année"
 msgid "Past years"
 msgstr "Années passées"
 
+#: src/sync/component/paste-token-button/paste-token-button.tsx
+msgid "Paste"
+msgstr "Coller"
+
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Paste API key"
 msgstr "Coller la clé API"
@@ -8167,6 +8125,10 @@ msgstr "Collez votre clé API Binance :"
 #: src/sync/component/binance-sync-token-summary/binance-sync-token-summary.tsx
 msgid "Paste your Binance API secret:"
 msgstr "Collez votre secret API Binance :"
+
+#: src/sync/component/token-input-step/token-input-step.tsx
+msgid "Paste your token"
+msgstr "Colle ton jeton"
 
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
 msgid "Pause"
@@ -8320,12 +8282,9 @@ msgid "Personal finance tracking"
 msgstr "Personal finance tracking"
 
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
+#: src/onboarding/hook/use-onboarding-file-state.hook.ts
 msgid "Phone lock"
 msgstr "Verrouillage du téléphone"
-
-#: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "Phone lock · {contents}"
-msgstr "Verrouillage du téléphone · {contents}"
 
 #: src/auth/components/security-lock-button/security-lock-button.tsx
 msgid "Phone lock only. Make a PIN to encrypt your data."
@@ -8431,10 +8390,6 @@ msgstr "Veuillez vérifier les détails du compte"
 msgid "Please enter your Binance API key and secret"
 msgstr "Veuillez saisir votre clé et votre secret API Binance"
 
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Please enter your Monobank API token"
-msgstr "Veuillez entrer votre jeton API Monobank"
-
 #: src/app/convert-to-transfer.tsx
 #: src/installment-plan/component/convert-to-installment-create-button/convert-to-installment-create-button.tsx
 #: src/installment-plan/hook/use-revert-installment-plan.hook.ts
@@ -8480,10 +8435,6 @@ msgstr "Préparation des conversions"
 #: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
 msgid "Press and hold to seal"
 msgstr "Appuie longuement pour sceller"
-
-#: src/onboarding/component/onboarding-keyboard-controls/onboarding-keyboard-controls.tsx
-msgid "Previous field"
-msgstr "Champ précédent"
 
 #: src/recurring/components/recurring-calendar-toolbar/recurring-calendar-toolbar.tsx
 msgid "Previous month"
@@ -9016,9 +8967,9 @@ msgstr "Restaurer la sauvegarde ?"
 msgid "Restore from a file instead"
 msgstr "Restaurer plutôt depuis un fichier"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Restore from Backup"
-msgstr "Restaurer depuis une sauvegarde"
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Restore from backup"
+msgstr "Restaurer une sauvegarde"
 
 #: src/import/components/import-database/import-database.tsx
 msgid "Restore from file"
@@ -9213,10 +9164,6 @@ msgstr "Enregistrez un fichier de sauvegarde pour protéger vos données."
 msgid "Save and add another"
 msgstr "Enregistrer et en ajouter un autre"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Save balances"
-msgstr "Enregistrer les soldes"
-
 #: src/account/component/update-account-page/update-account-page.tsx
 #: src/budget/components/budget-event-form/budget-event-form.tsx
 #: src/budget/components/budget-fund-form/budget-fund-form.tsx
@@ -9284,10 +9231,6 @@ msgstr "Scanner"
 msgid "Scan receipt"
 msgstr "Scanner un reçu"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Scan the QR code with the Monobank app"
-msgstr "Scanne le code QR avec l'app Monobank"
-
 #: src/receipt/components/receipt-source-menu/receipt-source-menu.tsx
 msgid "Scan with camera"
 msgstr "Scanner avec l'appareil photo"
@@ -9305,18 +9248,14 @@ msgid "Seal with this PIN?"
 msgstr "Sceller avec ce code PIN ?"
 
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "Sealed · {contents}"
-msgstr "Scellé · {contents}"
-
-#: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
-msgid "Sealed."
-msgstr "Scellé."
+msgid "Sealed"
+msgstr "Scellé"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Sealed. Only your PIN opens it."
 msgstr "Scellé. Seul ton code PIN l'ouvre."
 
-#: src/onboarding/component/onboarding-sealed-moment/onboarding-sealed-moment.tsx
+#: src/onboarding/component/onboarding-sealed-badge/onboarding-sealed-badge.tsx
 msgid "Sealed. Only your PIN opens this file."
 msgstr "Scellé. Seul ton code PIN ouvre ce fichier."
 
@@ -9956,6 +9895,11 @@ msgstr "Staking et Earn"
 msgid "Start Deposit"
 msgstr "Démarrer un dépôt"
 
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Start fresh"
+msgstr "Repartir de zéro"
+
 #: src/import/component/import-backup-pin/import-backup-pin.tsx
 msgid "Start fresh instead"
 msgstr "Repartir de zéro"
@@ -9970,6 +9914,10 @@ msgstr "Partez de zéro et définissez chaque limite vous-même"
 msgid "Start sync"
 msgstr "Démarrer la synchronisation"
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Start with an empty file?"
+msgstr "Commencer avec un fichier vide ?"
+
 #: src/budget/components/budget-template-chooser/budget-template-chooser.tsx
 msgid "Starter budget"
 msgstr "Budget de départ"
@@ -9977,6 +9925,10 @@ msgstr "Budget de départ"
 #: src/account/component/create-simple-account/create-simple-account.tsx
 msgid "Starting balance"
 msgstr "Solde initial"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Starting balances"
+msgstr "Soldes de départ"
 
 #: src/ai/constant/ai-umbrella-status-atom.constant.ts
 msgid "Starting up AI…"
@@ -9998,10 +9950,6 @@ msgstr "Commence le"
 #: src/account/utils/get-household-account-footer.util.ts
 msgid "Starts when you sign in to iCloud."
 msgstr "Démarre quand vous vous connectez à iCloud."
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Statement imported"
-msgstr "Relevé importé"
 
 #: src/sync/component/bank-integration-statements/bank-integration-statements.tsx
 msgid "Statements"
@@ -10194,6 +10142,14 @@ msgstr "Les données synchronisées sont maintenant cohérentes."
 msgid "Synced data looks consistent."
 msgstr "Les données synchronisées semblent cohérentes."
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Synced from Monobank"
+msgstr "Synchronisé avec Monobank"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Synced from your bank"
+msgstr "Synchronisé avec votre banque"
+
 #: src/account/constant/account-sync-state-label.constant.ts
 msgid "Syncing"
 msgstr "Synchronisation en cours"
@@ -10271,14 +10227,6 @@ msgstr "Les tags traversent les catégories — suivez un voyage, un projet ou u
 msgid "Tap"
 msgstr "Paiement"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API Key\" above and sign in to Binance"
-msgstr "Touchez \"Obtenir la clé API\" ci-dessus et connectez-vous à Binance"
-
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API Token\" above to open api.monobank.ua"
-msgstr "Touche « Get API Token » ci-dessus pour ouvrir api.monobank.ua"
-
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "Tap + to add your first transaction"
 msgstr "Touchez + pour ajouter votre première transaction"
@@ -10310,10 +10258,6 @@ msgstr "Touchez pour en choisir un autre"
 #: src/@generic/component/input-clear-button/input-clear-button.tsx
 msgid "Tap to clear"
 msgstr "Appuyez pour effacer"
-
-#: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
-msgid "Tap to continue"
-msgstr "Touche pour continuer"
 
 #: src/settings/components/budget-push-toggle/budget-push-toggle.tsx
 msgid "Tap to open Settings and allow notifications."
@@ -10581,17 +10525,9 @@ msgstr "Cela supprime {DB_NAME} et tout son contenu de ce téléphone. C'est irr
 msgid "This device and iCloud hold different Budgie data. Choose which one to continue with. A safety copy of this device's data is kept either way."
 msgstr "Cet appareil et iCloud contiennent des données Budgie différentes. Choisissez celles à conserver. Une copie de sécurité des données de cet appareil est gardée dans tous les cas."
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "This doesn't look like a Monobank token yet"
-msgstr "Ça ne ressemble pas encore à un jeton Monobank"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This file is not an unencrypted RSA private key in PEM format."
 msgstr "Ce fichier n'est pas une clé privée RSA non chiffrée au format PEM."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "This is where your data lives and who can read it. You can find it again in Settings › Your data."
-msgstr "Voici où vivent vos données et qui peut les lire. Vous retrouverez ces infos dans Paramètres › Vos données."
 
 #: src/siri/service/siri-catalog.service.ts
 msgid "This isn’t available in Budgie yet."
@@ -10645,10 +10581,6 @@ msgstr "Ce téléphone a d'abord besoin de {missing} Go d'espace libre en plus."
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "This phone needs {missing} GB more free space."
 msgstr "Ce téléphone a besoin de {missing} Go d'espace libre en plus."
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "This phone needs {missingSize} GB more free space first. Your money data isn’t affected."
-msgstr "Ce téléphone a d’abord besoin de {missingSize} Go d’espace libre en plus. Tes données financières ne sont pas touchées."
 
 #: src/app/(tabs)/settings/ai.tsx
 msgid "This phone only"
@@ -10835,14 +10767,6 @@ msgstr "Aujourd'hui"
 #: src/sync/hook/use-format-sync-time.hook.ts
 msgid "Today {time}"
 msgstr "Aujourd’hui {time}"
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Token already connected"
-msgstr "Jeton déjà connecté"
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Token required"
-msgstr "Jeton requis"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Token stays on this phone, sent only to Monobank."
@@ -11072,6 +10996,7 @@ msgid "Try adjusting your filters to see more results"
 msgstr "Essayez d'ajuster vos filtres pour voir plus de résultats"
 
 #: src/@generic/component/contact-selector-state/contact-selector-state.tsx
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
 #: src/@generic/component/searchable-page-error-state/searchable-page-error-state.tsx
 #: src/account/component/create-bank-search-retry-row/create-bank-search-retry-row.tsx
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
@@ -11083,11 +11008,11 @@ msgstr "Essayez d'ajuster vos filtres pour voir plus de résultats"
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
+#: src/sync/component/create-monobank-account/create-monobank-account.tsx
 #: src/transaction/components/transaction-picker-failure/transaction-picker-failure.tsx
 msgid "Try again"
 msgstr "Réessayer"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
 #: src/ai/component/voice-input-error/voice-input-error.tsx
 msgid "Try Again"
 msgstr "Réessayer"
@@ -11103,10 +11028,6 @@ msgstr "Essayez un autre nom."
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "Try loading your contacts again."
 msgstr "Essayez de charger vos contacts à nouveau."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Try switching on Airplane Mode. Budgie works exactly the same."
-msgstr "Essaie d'activer le mode avion. Budgie fonctionne exactement pareil."
 
 #: src/budget/components/budget-auto-tune-switch-row/budget-auto-tune-switch-row.tsx
 msgid "Tune limits automatically"
@@ -11124,6 +11045,10 @@ msgstr "Désactivez « Afficher sur l’accueil » dans l’écran de modificati
 #: src/account/utils/get-household-account-footer.util.ts
 msgid "Turn off to remove it from family devices."
 msgstr "Désactivez pour le retirer des appareils de la famille."
+
+#: src/onboarding/component/onboarding-ai-actions/onboarding-ai-actions.tsx
+msgid "Turn on"
+msgstr "Activer"
 
 #: src/household/component/household-sync-required-notice/household-sync-required-notice.tsx
 msgid "Turn on \"Sync across devices\" to share with family."
@@ -11440,6 +11365,10 @@ msgstr "Utilisez de 1 à {CATEGORY_TITLE_MAX_LENGTH} caractères"
 msgid "Use 1 to {TAG_TITLE_MAX_LENGTH} characters"
 msgstr "Utilisez de 1 à {TAG_TITLE_MAX_LENGTH} caractères"
 
+#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
+msgid "Use a PIN instead"
+msgstr "Utiliser un code PIN"
+
 #: src/auth/hook/use-biometric-enable-label.hook.ts
 msgid "Use biometrics"
 msgstr "Utiliser la biométrie"
@@ -11588,6 +11517,10 @@ msgstr "Espèces, épargne et cagnottes"
 msgid "Wallets you track yourself"
 msgstr "Portefeuilles que vous suivez vous-même"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Want help sorting your expenses?"
+msgstr "Envie d’aide pour trier tes dépenses ?"
+
 #: src/sync/component/account-sync-warning-row/account-sync-warning-row.tsx
 msgid "Warning"
 msgstr "Avertissement"
@@ -11641,17 +11574,9 @@ msgstr "Qu'est-ce qu'il contient ?"
 msgid "What is it?"
 msgstr "Qu’est-ce que c’est ?"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "What it does"
-msgstr "Ce qu’elle fait"
-
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
 msgstr "Ce qui le pousse"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "What’s in them today?"
-msgstr "Qu’y a-t-il dedans aujourd’hui ?"
 
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "What's new"
@@ -11701,10 +11626,6 @@ msgstr "Qui vous doit de l'argent ?"
 #: src/sync/component/sync-history-step/sync-history-step.tsx
 msgid "Whole period"
 msgstr "Toute la période"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
 
 #: src/account/constant/bank-provider-title.constant.ts
 #: src/app/(main)/create-account/index.tsx
@@ -11885,6 +11806,10 @@ msgstr "À toi de voir"
 msgid "Your contacts will appear here."
 msgstr "Vos contacts apparaîtront ici."
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Your current data can’t be reopened from Budgie."
+msgstr "Vos données actuelles ne pourront pas être rouvertes dans Budgie."
+
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Your current key was rejected. Paste a new one to resume syncing."
 msgstr "Votre clé actuelle a été rejetée. Collez-en une nouvelle pour reprendre la synchronisation."
@@ -11909,13 +11834,13 @@ msgstr "Vos données sont en sécurité. Seule la lecture a échoué cette fois.
 msgid "Your data is sealed. Only your PIN opens it."
 msgstr "Tes données sont scellées. Seul ton code PIN les ouvre."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Your data stays on this device untouched. Try again, or restore a backup made with your current PIN."
-msgstr "Vos données restent intactes sur cet appareil. Réessayez ou restaurez une sauvegarde créée avec votre code PIN actuel."
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
+msgid "Your data is still on this phone. Try again, or restore a backup made on this phone."
+msgstr "Vos données sont toujours sur ce téléphone. Réessayez ou restaurez une sauvegarde créée sur ce téléphone."
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
-msgid "Your data: {state}"
-msgstr "Tes données : {state}"
+msgid "Your data: {accessibleState}"
+msgstr "Tes données : {accessibleState}"
 
 #: src/sync/constant/sync-error-label.constant.ts
 msgid "Your device clock is out of sync. Enable automatic date and time, then try again."

@@ -32,7 +32,7 @@ export const BankLogo = ({ bankProvider, bankName, size = 32 }: Props) => {
 
     if (bankProvider === ExternalSourceEnum.INZHUR) {
         return (
-            <View className="overflow-hidden border-hairline border-surface-separator dark:border-white/30" style={tileStyle}>
+            <View className="overflow-hidden border-hairline border-surface-separator dark:border dark:border-white/40" style={tileStyle}>
                 <InzhurIcon size={size} />
             </View>
         );
@@ -40,7 +40,7 @@ export const BankLogo = ({ bankProvider, bankName, size = 32 }: Props) => {
 
     if (isDefined(slug)) {
         return (
-            <View className="overflow-hidden border-hairline border-surface-separator dark:border-white/30" style={tileStyle}>
+            <View className="overflow-hidden border-hairline border-surface-separator dark:border dark:border-white/40" style={tileStyle}>
                 <Image source={BANK_LOGO[slug]} style={StyleSheet.absoluteFill} contentFit="cover" />
             </View>
         );

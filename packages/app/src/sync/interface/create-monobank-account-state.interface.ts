@@ -5,4 +5,6 @@ export interface CreateMonobankAccountStateInterface {
     readonly step: SetupStepEnum;
     readonly token: string;
     readonly historyDepth: SyncHistoryDepthEnum;
+    readonly fetchError: string | null;
+    readonly isTokenRejected: boolean;
 }

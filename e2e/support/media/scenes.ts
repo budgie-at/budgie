@@ -487,14 +487,13 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     'privatbank-import-1': {
         run: async ctx => {
             await statementImport(ctx, 'PRIVATBANK', 'privatbank-statement-001, xlsx', 'SyncAccountSelection.Row.Privatbank_1234');
-            await b.expectId(ctx, 'SyncAccountSelection.ToggleAll', 5_000);
         }
     },
     'privatbank-import-2': {
         run: async ctx => {
             await statementImport(ctx, 'PRIVATBANK', 'privatbank-statement-001, xlsx', 'SyncAccountSelection.Row.Privatbank_1234');
             await b.tapId(ctx, 'SyncAccountSelection.Row.Privatbank_1234');
-            await b.expectId(ctx, 'SyncAccountSelection.ToggleAll', 3_000);
+            await expect(b.byId(ctx.screen, 'SyncAccountSelection.Row.Privatbank_1234')).toBeChecked({ timeout: 3_000 });
         }
     },
     'recurring-payments-calendar-1': { run: openRecurringCalendar },
