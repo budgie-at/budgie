@@ -2702,6 +2702,7 @@ msgstr "No se puede leer: tus datos cifrados de iCloud se restablecieron despué
 msgid "Can't find your bank?"
 msgstr "¿No encuentras tu banco?"
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
 #: src/@generic/component/deletable-row/deletable-row.tsx
 #: src/@generic/component/modal-form-cancel-button/modal-form-cancel-button.tsx
 #: src/account/hooks/use-delete-archived-account.hook.ts
@@ -7757,8 +7758,8 @@ msgid "Open the Settings app and sign in to your Apple Account. Backups from you
 msgstr "Abre la app Ajustes e inicia sesión con tu cuenta de Apple. Las copias de tu iPhone y iPad aparecerán aquí."
 
 #: src/@generic/component/database-restore-actions/database-restore-actions.tsx
-msgid "Opens a new, empty file. Your previous file is set aside on this phone."
-msgstr "Abre un archivo nuevo y vacío. Tu archivo anterior se guarda aparte en este teléfono."
+msgid "Opens a new, empty file. Budgie can't reopen your current one."
+msgstr "Abre un archivo nuevo y vacío. Budgie no podrá volver a abrir el actual."
 
 #: src/account/component/account-details-institution-link/account-details-institution-link.tsx
 msgid "Opens all holdings and trades at this provider"
@@ -9895,6 +9896,7 @@ msgid "Start Deposit"
 msgstr "Iniciar depósito"
 
 #: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
 msgid "Start fresh"
 msgstr "Empezar de cero"
 
@@ -9911,6 +9913,10 @@ msgstr "Empieza desde cero y define cada límite tú mismo"
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Start sync"
 msgstr "Iniciar sincronización"
+
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Start with an empty file?"
+msgstr "¿Empezar con un archivo vacío?"
 
 #: src/budget/components/budget-template-chooser/budget-template-chooser.tsx
 msgid "Starter budget"
@@ -11799,6 +11805,10 @@ msgstr "Tú decides"
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "Your contacts will appear here."
 msgstr "Tus contactos aparecerán aquí."
+
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Your current data can't be reopened from Budgie."
+msgstr "Budgie no podrá volver a abrir tus datos actuales."
 
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Your current key was rejected. Paste a new one to resume syncing."

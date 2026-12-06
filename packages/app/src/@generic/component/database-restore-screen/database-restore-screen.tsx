@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { databaseRestoreLanguageAtom } from '../../constant/database-restore-i18n.constant';
 import { restoreDatabaseFromPickedBackup } from '../../drizzle/utils/restore-database-from-picked-backup.util';
 import { setAsideUnopenableDatabase } from '../../drizzle/utils/set-aside-unopenable-database.util';
+import { confirmAlert } from '../../utils/confirm-alert/confirm-alert.util';
 import { isLoggingEnabled } from '../../utils/is-logging-enabled.util';
 import { reloadApp } from '../../utils/reload-app.util';
 import { DatabaseRestoreActions } from '../database-restore-actions/database-restore-actions';
@@ -67,15 +68,24 @@ export const DatabaseRestoreScreen = () => {
             return Promise.resolve();
         }
 
-        setIsLoading(true);
-        setBackupError(null);
+        const startFresh = Effect.sync(() => {
+            setIsLoading(true);
+            setBackupError(null);
+        }).pipe(
+            Effect.andThen(setAsideUnopenableDatabase),
+            Effect.andThen(reloadApp),
+            Effect.catchCause(() => Effect.sync(() => void setBackupError(t`Budgie could not set your data aside. Please try again.`))),
+            Effect.ensuring(Effect.sync(() => void setIsLoading(false)))
+        );
 
         return Effect.runPromise(
-            setAsideUnopenableDatabase.pipe(
-                Effect.andThen(reloadApp),
-                Effect.catchCause(() => Effect.sync(() => void setBackupError(t`Budgie could not set your data aside. Please try again.`))),
-                Effect.ensuring(Effect.sync(() => void setIsLoading(false)))
-            )
+            confirmAlert({
+                title: t`Start with an empty file?`,
+                message: t`Your current data can't be reopened from Budgie.`,
+                confirmText: t`Start fresh`,
+                cancelText: t`Cancel`,
+                isDestructive: true
+            }).pipe(Effect.andThen(isConfirmed => (isConfirmed ? startFresh : Effect.void)))
         );
     };
 
