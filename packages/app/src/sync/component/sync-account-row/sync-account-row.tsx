@@ -1,7 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
-import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { SelectionCheckCircle } from '../../../@generic/component/selection-check-circle/selection-check-circle';
 import { HapticPressFeedbackEnum } from '../../../@generic/enum/haptic-press-feedback.enum';
 import { getAccountIdentityLabel } from '../../utils/get-account-identity-label.util';
@@ -22,27 +21,23 @@ export const SyncAccountRow = ({ preview, logo, isSelected, onToggle }: Props) =
     const { t } = useLingui();
 
     const subtitle = preview.hasSync ? t`Already syncing` : getAccountIdentityLabel(preview.currencyCode, preview.iban);
-    const accessibilityLabel = `${preview.title}, ${subtitle}`;
-    const accessibilityState = { checked: isSelected };
+    const pressableProps = {
+        pressFeedback: HapticPressFeedbackEnum.SELECTION,
+        accessibilityRole: 'checkbox' as const,
+        accessibilityLabel: `${preview.title}, ${subtitle}`,
+        accessibilityState: { checked: isSelected }
+    };
     const handlePress = () => void onToggle(preview.externalId);
 
     return (
-        <HapticPressable
-            pressedScale={1}
-            pressFeedback={HapticPressFeedbackEnum.SELECTION}
+        <GroupedListRow
+            left={logo}
+            title={preview.title}
+            subtitle={subtitle}
+            right={<SelectionCheckCircle isSelected={isSelected} />}
             testID={SyncAccountRowSelector.Row(preview.title)}
             onPress={handlePress}
-            accessibilityRole="checkbox"
-            accessibilityLabel={accessibilityLabel}
-            accessibilityState={accessibilityState}
-            className="active:opacity-70"
-        >
-            <GroupedListRow
-                left={logo}
-                title={preview.title}
-                subtitle={subtitle}
-                right={<SelectionCheckCircle isSelected={isSelected} />}
-            />
-        </HapticPressable>
+            pressableProps={pressableProps}
+        />
     );
 };
