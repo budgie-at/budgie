@@ -1,12 +1,10 @@
-import { useReducer, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { AmountSelectionSourceEnum } from '../../enum/amount-selection-source.enum';
 import { applyAmountEdit } from '../../utils/apply-amount-edit/apply-amount-edit.util';
 import { formatEditableAmount } from '../../utils/format-editable-amount/format-editable-amount.util';
 import { groupAmountText } from '../../utils/group-amount-text/group-amount-text.util';
-import { reduceAmountSelection } from '../../utils/reduce-amount-selection/reduce-amount-selection.util';
 import { removeSelectedText } from '../../utils/remove-selected-text/remove-selected-text.util';
 
 import type { AmountInputPropsInterface } from '../../interface/amount-input-props.interface';
@@ -28,11 +26,9 @@ export const useAmountInput = (options: UseAmountInputOptionsInterface): AmountI
     } = options;
 
     const [editableText, setEditableText] = useState<string | null>(null);
-    const [{ controlledSelection }, dispatchSelection] = useReducer(reduceAmountSelection, {
-        controlledSelection: null,
-        rawCaret: null
-    });
+    const [controlledSelection, setControlledSelection] = useState<TextInputSelectionChangeEvent['nativeEvent']['selection'] | null>(null);
     const latestSelectionRef = useRef({ start: 0, end: 0 });
+    const rawCaretRef = useRef<number | null>(null);
     const pendingValueRef = useRef(value);
 
     const displayGroupingSeparator = groupWhileEditing ? format.groupingSeparator : '';
@@ -47,10 +43,11 @@ export const useAmountInput = (options: UseAmountInputOptionsInterface): AmountI
         const nextText = editedAmount?.text ?? '';
         const nextValue = editedAmount?.value ?? 0;
         const caret = editedAmount?.caret ?? 0;
-        const rawCaret = text.length - ((editableText ?? '').length - latestSelectionRef.current.end);
+        const caretSelection = { start: caret, end: caret };
 
-        latestSelectionRef.current = { start: caret, end: caret };
-        dispatchSelection({ source: AmountSelectionSourceEnum.FORMATTER, selection: { start: caret, end: caret }, rawCaret });
+        rawCaretRef.current = text.length - ((editableText ?? '').length - latestSelectionRef.current.end);
+        latestSelectionRef.current = caretSelection;
+        setControlledSelection(caretSelection);
         setEditableText(nextText);
         pendingValueRef.current = nextValue;
 
@@ -65,20 +62,30 @@ export const useAmountInput = (options: UseAmountInputOptionsInterface): AmountI
             format.decimalSeparator,
             displayGroupingSeparator
         );
+        const focusSelection = { start: selectTextOnFocus ? 0 : text.length, end: text.length };
 
         onFocus?.(event);
         setEditableText(text);
-        const focusSelection = { start: selectTextOnFocus ? 0 : text.length, end: text.length };
 
+        rawCaretRef.current = null;
         latestSelectionRef.current = focusSelection;
-        dispatchSelection({ source: AmountSelectionSourceEnum.FORMATTER, selection: focusSelection, rawCaret: null });
+        setControlledSelection(focusSelection);
         pendingValueRef.current = value;
     };
 
     const handleSelectionChange = (event: TextInputSelectionChangeEvent) => {
+        const { selection } = event.nativeEvent;
+        const isRawEditEcho = selection.start === rawCaretRef.current && selection.end === rawCaretRef.current;
+
         onSelectionChange?.(event);
-        latestSelectionRef.current = event.nativeEvent.selection;
-        dispatchSelection({ source: AmountSelectionSourceEnum.NATIVE, selection: event.nativeEvent.selection });
+        rawCaretRef.current = null;
+
+        if (isRawEditEcho) {
+            return;
+        }
+
+        latestSelectionRef.current = selection;
+        setControlledSelection(null);
     };
 
     const handleBlur = (event: BlurEvent) => {
