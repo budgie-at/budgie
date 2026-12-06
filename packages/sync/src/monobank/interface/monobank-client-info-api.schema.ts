@@ -6,7 +6,7 @@ export const MonobankAccountApiSchema = Schema.Struct({
     id: Schema.String,
     currencyCode: Schema.Finite,
     balance: Schema.Finite,
-    creditLimit: optionalNullable(Schema.Finite),
+    creditLimit: Schema.Finite,
     type: optionalNullable(Schema.String),
     cashbackType: optionalNullable(Schema.String),
     iban: optionalNullable(Schema.String),

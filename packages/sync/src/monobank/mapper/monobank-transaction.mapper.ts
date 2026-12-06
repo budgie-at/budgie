@@ -14,9 +14,19 @@ const ZERO_DECIMAL_CURRENCY_CODES: ReadonlySet<string> = new Set(['JPY']);
 const getTransactionType = (amount: number): SyncTransactionTypeEnum =>
     isPositiveNumber(amount) ? SyncTransactionTypeEnum.INCOME : SyncTransactionTypeEnum.EXPENSE;
 
+const getOperationAmount = (operationAmount: number | null | undefined, currencyCode: number): number => {
+    if (!isDefined(operationAmount)) {
+        return 0;
+    }
+
+    return ZERO_DECIMAL_CURRENCY_CODES.has(monobankCurrencyCodeMapper(currencyCode))
+        ? operationAmount
+        : operationAmount / MONOBANK_BALANCE_DIVISOR;
+};
+
 export const monobankTransactionMapper = (transaction: MonobankStatementItemApiInterface, accountId: string): SyncTransactionInterface => {
     const mcc = transaction.mcc ?? 0;
-    const operationAmount = transaction.operationAmount ?? transaction.amount;
+    const { operationAmount } = transaction;
     const commissionRate = transaction.commissionRate ?? 0;
 
     return {
@@ -28,11 +38,9 @@ export const monobankTransactionMapper = (transaction: MonobankStatementItemApiI
         mcc,
         originalMcc: transaction.originalMcc ?? mcc,
         amount: transaction.amount / MONOBANK_BALANCE_DIVISOR,
-        operationAmount: ZERO_DECIMAL_CURRENCY_CODES.has(monobankCurrencyCodeMapper(transaction.currencyCode))
-            ? operationAmount
-            : operationAmount / MONOBANK_BALANCE_DIVISOR,
+        operationAmount: getOperationAmount(operationAmount, transaction.currencyCode),
         currencyCode: transaction.currencyCode,
-        operationCurrencyCode: transaction.currencyCode,
+        ...(isDefined(operationAmount) && { operationCurrencyCode: transaction.currencyCode }),
         commissionRate: commissionRate / MONOBANK_BALANCE_DIVISOR,
         cashbackAmount: (transaction.cashbackAmount ?? 0) / MONOBANK_BALANCE_DIVISOR,
         balance: transaction.balance / MONOBANK_BALANCE_DIVISOR,

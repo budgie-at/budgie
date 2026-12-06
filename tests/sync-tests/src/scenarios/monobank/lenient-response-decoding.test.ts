@@ -1,4 +1,4 @@
-import { CashbackTypeEnum, MonobankClient, SyncAccountTypeEnum, SyncInvalidResponseError } from '@budgie/sync';
+import { CashbackTypeEnum, MonobankClient, MonobankSyncService, SyncAccountTypeEnum, SyncInvalidResponseError } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import { HttpResponse, http } from 'msw';
@@ -19,7 +19,7 @@ describe('monobank/lenient-response-decoding', () => {
         Effect.gen(function* () {
             mockClientInfo({
                 name: 'Test',
-                accounts: [{ id: 'mono-new', currencyCode: 980, balance: 100, type: 'diamond', cashbackType: 'Bitcoin' }]
+                accounts: [{ id: 'mono-new', currencyCode: 980, balance: 100, creditLimit: 0, type: 'diamond', cashbackType: 'Bitcoin' }]
             });
 
             const accounts = yield* new MonobankClient('test-token', 0).getAccounts;
@@ -30,17 +30,51 @@ describe('monobank/lenient-response-decoding', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('accepts accounts without cashbackType, iban, sendId, maskedPan and creditLimit', () =>
+    it.effect('accepts accounts without cashbackType, iban, sendId and maskedPan', () =>
         Effect.gen(function* () {
-            mockClientInfo({ clientId: 'c1', accounts: [{ id: 'mono-bare', currencyCode: 980, balance: 5000, type: 'fop' }] });
+            mockClientInfo({
+                clientId: 'c1',
+                accounts: [{ id: 'mono-bare', currencyCode: 980, balance: 5000, creditLimit: 1000, type: 'fop' }]
+            });
 
             const client = new MonobankClient('test-token', 0);
             const accounts = yield* client.getAccounts;
 
-            expect(accounts[0]).toMatchObject({ id: 'mono-bare', balance: 50, creditLimit: 0, type: SyncAccountTypeEnum.FOP });
+            expect(accounts[0]).toMatchObject({ id: 'mono-bare', balance: 50, creditLimit: 10, type: SyncAccountTypeEnum.FOP });
             expect(accounts[0]?.iban).toBeUndefined();
             expect(yield* client.getJars()).toEqual([]);
             expect(yield* client.getClientName()).toBe('');
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('skips an account without a credit limit instead of counting the credit as own money', () =>
+        Effect.gen(function* () {
+            mockClientInfo({
+                name: 'Test',
+                accounts: [buildMonobank.account({ id: 'good' }), { id: 'no-limit', currencyCode: 980, balance: 500_000, type: 'black' }]
+            });
+
+            const accounts = yield* new MonobankClient('test-token', 0).getAccounts;
+
+            expect(accounts.map(account => account.id)).toEqual(['good']);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('does not offer an account whose currency has no instrument', () =>
+        Effect.gen(function* () {
+            const monobankSyncService = yield* MonobankSyncService;
+            mockClientInfo({
+                name: 'Test',
+                accounts: [
+                    buildMonobank.account({ id: 'mono-uah' }),
+                    buildMonobank.account({ id: 'mono-huf', currencyCode: 348 }),
+                    buildMonobank.account({ id: 'mono-unknown', currencyCode: 999 })
+                ]
+            });
+
+            const previews = yield* monobankSyncService.fetchAccountsPreview('test-token');
+
+            expect(previews.map(preview => preview.externalId)).toEqual(['mono-uah']);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -81,11 +115,12 @@ describe('monobank/lenient-response-decoding', () => {
             expect(transactions[0]).toMatchObject({
                 id: 'tx-new',
                 amount: -25,
-                operationAmount: -25,
+                operationAmount: 0,
                 mcc: 0,
                 hold: false,
                 description: ''
             });
+            expect(transactions[0]?.operationCurrencyCode).toBeUndefined();
         }).pipe(Effect.provide(TestLayer))
     );
 

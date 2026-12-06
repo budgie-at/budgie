@@ -18,7 +18,7 @@ export const monobankAccountMapper = (account: MonobankAccountApiInterface): Syn
     currencyCodeNumeric: account.currencyCode,
     balance: account.balance / MONOBANK_BALANCE_DIVISOR,
     balanceState: SyncAccountBalanceStateEnum.REPRESENTABLE,
-    creditLimit: (account.creditLimit ?? 0) / MONOBANK_BALANCE_DIVISOR,
+    creditLimit: account.creditLimit / MONOBANK_BALANCE_DIVISOR,
     type: monobankAccountTypeMapper(account.type),
     ...(isDefined(account.iban) && { iban: account.iban }),
     ...(isDefined(account.maskedPan) && { maskedPan: [...account.maskedPan] }),
