@@ -34,7 +34,7 @@ describe('monobank/response-body-timeout', () => {
             yield* Effect.yieldNow.pipe(Effect.repeat({ times: 200 }));
             yield* TestClock.adjust(REQUEST_TIMEOUT_MS);
 
-            const error = yield* Effect.flip(Fiber.join(fiber));
+            const error = yield* fiber.pipe(Fiber.join, Effect.flip);
 
             expect(error).toBeInstanceOf(SyncNetworkError);
         }).pipe(Effect.provide(FetchHttpClient.layer))
