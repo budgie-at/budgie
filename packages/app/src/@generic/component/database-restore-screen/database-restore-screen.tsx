@@ -81,7 +81,7 @@ export const DatabaseRestoreScreen = () => {
         return Effect.runPromise(
             confirmAlert({
                 title: t`Start with an empty file?`,
-                message: t`Your current data can't be reopened from Budgie.`,
+                message: t`Your current data can’t be reopened from Budgie.`,
                 confirmText: t`Start fresh`,
                 cancelText: t`Cancel`,
                 isDestructive: true

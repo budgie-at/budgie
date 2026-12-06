@@ -55,7 +55,7 @@ export const DatabaseRestoreActions = ({ isLoading, onRetry, onRestore, onStartF
                     maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
                     className="text-secondary-foreground text-center text-[13px] leading-[18px]"
                 >
-                    <Trans>Opens a new, empty file. Budgie can't reopen your current one.</Trans>
+                    <Trans>Opens a new, empty file. Budgie can’t reopen your current one.</Trans>
                 </Text>
             </View>
         </View>
