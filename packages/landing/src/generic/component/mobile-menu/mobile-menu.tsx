@@ -36,7 +36,7 @@ export const MobileMenu = ({ onClose, lang }: Props) => (
                     <LanguageSwitcher />
                 </div>
 
-                <AppStoreButton className="h-12 self-start" />
+                <AppStoreButton className="h-12 self-start" onClick={onClose} />
             </div>
         </div>
     </div>
