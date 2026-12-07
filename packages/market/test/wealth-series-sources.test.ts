@@ -292,9 +292,10 @@ describe('wealth valuation sources', () => {
         }).pipe(Effect.provide(SeriesLayer))
     );
 
-    it.effect('flags a fiat day older than the first stored rate as estimated while valuing it at that rate', () =>
+    it.effect('flags fiat days valued at the earliest direct rate as estimated, even when a bridged rate is already dated', () =>
         Effect.gen(function* () {
             const euro = yield* requireInstrumentByCode('EUR');
+            const dollar = yield* requireInstrumentByCode('USD');
             const pound = yield* requireInstrumentByCode('GBP');
             const account = yield* testSeedService.account({ instrumentId: pound.id });
 
@@ -307,12 +308,15 @@ describe('wealth valuation sources', () => {
                         eq(HistoricalExchangeRateEntityTable.targetInstrumentId, pound.id)
                     )
                 );
-            yield* seedHistoricalRates(pound.id, euro.id, daysBetween('2026-02-01', TODAY), 1.2);
-            yield* seedUnits({ accountId: account.id, units: 100, day: '2026-01-05', baseInstrumentId: euro.id, baseAmount: 120 });
-            const { points } = yield* loadOnlySeries(euro.id, '2026-01-01');
+            yield* seedHistoricalRates(pound.id, euro.id, daysBetween('2026-01-15', TODAY), 1.2);
+            yield* seedHistoricalRates(dollar.id, euro.id, daysBetween('2026-01-01', TODAY), 0.9);
+            yield* seedHistoricalRates(pound.id, dollar.id, daysBetween('2026-02-01', TODAY), 1.3);
+            yield* seedUnits({ accountId: account.id, units: 100, day: '2026-01-05', baseInstrumentId: dollar.id, baseAmount: 130 });
+            const { points } = yield* loadOnlySeries(dollar.id, '2026-01-01');
 
-            expect(yield* pointOn(points, '2026-01-10')).toStrictEqual({ day: '2026-01-10', units: 100, value: 120, isEstimated: true });
-            expect(yield* pointOn(points, '2026-02-10')).toStrictEqual({ day: '2026-02-10', units: 100, value: 120, isEstimated: false });
+            expect(yield* pointOn(points, '2026-01-10')).toStrictEqual({ day: '2026-01-10', units: 100, value: 130, isEstimated: true });
+            expect(yield* pointOn(points, '2026-01-20')).toStrictEqual({ day: '2026-01-20', units: 100, value: 130, isEstimated: true });
+            expect(yield* pointOn(points, '2026-02-10')).toStrictEqual({ day: '2026-02-10', units: 100, value: 130, isEstimated: false });
         }).pipe(Effect.provide(SeriesLayer))
     );
 

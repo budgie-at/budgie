@@ -198,8 +198,14 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
                 targetInstrumentId
             );
 
-            return isDefined(dateRate)
-                ? dateRate
+            if (isDefined(dateRate)) {
+                return dateRate;
+            }
+
+            const oldestRate = yield* resolveDirectOrInverseRate(lookups.findEarliest, sourceInstrumentId, targetInstrumentId);
+
+            return isDefined(oldestRate)
+                ? null
                 : yield* resolveHistoricalBridgeExchangeRate(lookups, sourceInstrumentId, targetInstrumentId, rateDate);
         });
 
@@ -209,34 +215,15 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
             targetInstrumentId: number,
             rateDate: string
         ) {
-            const dateRate = yield* resolveDirectOrInverseRate(
-                (sourceId, targetId) => lookups.findForDateOrBefore(sourceId, targetId, rateDate),
-                sourceInstrumentId,
-                targetInstrumentId
-            );
+            const datedRate = yield* resolveDatedRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate);
 
-            if (isDefined(dateRate)) {
-                return dateRate;
+            if (isDefined(datedRate)) {
+                return datedRate;
             }
 
             const oldestRate = yield* resolveDirectOrInverseRate(lookups.findEarliest, sourceInstrumentId, targetInstrumentId);
 
-            if (isDefined(oldestRate)) {
-                return oldestRate;
-            }
-
-            const bridgeExchangeRate = yield* resolveHistoricalBridgeExchangeRate(
-                lookups,
-                sourceInstrumentId,
-                targetInstrumentId,
-                rateDate
-            );
-
-            if (isDefined(bridgeExchangeRate)) {
-                return bridgeExchangeRate;
-            }
-
-            return yield* resolveDirectOrInverseRate(lookups.findLatest, sourceInstrumentId, targetInstrumentId);
+            return oldestRate ?? (yield* resolveDirectOrInverseRate(lookups.findLatest, sourceInstrumentId, targetInstrumentId));
         });
 
         const resolveBaseExchangeRateOrNull = Effect.fnUntraced(function* (
