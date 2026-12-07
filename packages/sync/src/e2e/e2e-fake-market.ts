@@ -1,3 +1,5 @@
+import { CurrencyEnum } from '@budgie/contracts';
+
 import type { E2eFakeRoutesType } from './interface/e2e-fake-routes.type';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -112,5 +114,12 @@ const YAHOO_ROUTES: E2eFakeRoutesType = [
 export const MARKET_ROUTES_BY_HOST: ReadonlyArray<readonly [string, E2eFakeRoutesType]> = [
     ['query1.finance.yahoo.com', YAHOO_ROUTES],
     ['api.coingecko.com', [['GET', /^\/api\/v3\/coins\/[^/]+\/market_chart\/range$/u, coinGeckoMarketChart]]],
-    ['data-api.binance.vision', [['GET', /^\/api\/v3\/klines$/u, binanceKlines]]]
+    ['data-api.binance.vision', [['GET', /^\/api\/v3\/klines$/u, binanceKlines]]],
+    [
+        'api.frankfurter.dev',
+        [
+            ['GET', /^\/v2\/currencies$/u, () => Object.values(CurrencyEnum).map(isoCode => ({ iso_code: isoCode }))],
+            ['GET', /^\/v2\/rates$/u, () => []]
+        ]
+    ]
 ];
