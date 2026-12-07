@@ -1,6 +1,5 @@
 import type { RecurringChargesInterface } from './recurring-charges.interface';
-import type { RecurringUpcomingChargeInterface } from './recurring-upcoming-charge.interface';
-import type { Db, DbError } from '@budgie/contracts';
+import type { Db, DbError, RecurringUpcomingChargeInterface } from '@budgie/contracts';
 import type * as Effect from 'effect/Effect';
 
 export interface FinanceRecurringQueryInterface {

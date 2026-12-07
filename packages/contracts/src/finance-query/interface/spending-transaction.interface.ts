@@ -1,4 +1,5 @@
-import type { InstrumentEntityInterface, TransactionTypeEnum } from '@budgie/contracts';
+import type { InstrumentEntityInterface } from '../../instrument/entity/instrument-entity.interface';
+import type { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
 
 export interface SpendingTransactionInterface {
     readonly transactionId: number;

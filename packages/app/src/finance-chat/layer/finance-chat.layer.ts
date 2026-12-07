@@ -11,11 +11,12 @@ import * as Layer from 'effect/Layer';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
-import { financeQueryPortsLayer } from '../../finance-query/layer/finance-query-ports.layer';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 import { FinanceChatModelRouter } from '../service/finance-chat-model-router.service';
 import { FinanceChatSessionService } from '../service/finance-chat-session.service';
+
+import { financeQueryPortsLayer } from './finance-query-ports.layer';
 
 const financeChatHostConfigLayer = Layer.succeed(FinanceChatHostConfig, {
     defaultInstrument: DEFAULT_INSTRUMENT,

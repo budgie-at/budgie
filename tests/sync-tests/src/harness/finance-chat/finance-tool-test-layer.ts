@@ -1,4 +1,4 @@
-import { financeQueryPortsLayer } from '@app/finance-query/layer/finance-query-ports.layer';
+import { financeQueryPortsLayer } from '@app/finance-chat/layer/finance-query-ports.layer';
 import { DEFAULT_DECIMAL_PLACES } from '@app/i18n/constant/default-decimal-places.constant';
 import { DEFAULT_INSTRUMENT } from '@app/settings/constants/default-instrument.constant';
 import { FinanceChatHostConfig } from '@budgie/finance-chat';

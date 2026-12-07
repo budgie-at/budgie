@@ -336,6 +336,14 @@ export type { LedgerMovementInterface } from './investment-return/interface/ledg
 export type { StatisticsFilterInterface } from './statistics/interface/statistics-filter.interface';
 export type { TransactionTitleSearchQueryInterface } from './statistics/interface/transaction-title-search-query.interface';
 
+export { SpendingKindEnum } from './finance-query/enum/spending-kind.enum';
+
+export type { BalanceAccountInterface } from './finance-query/interface/balance-account.interface';
+export type { RecurringUpcomingChargeInterface } from './finance-query/interface/recurring-upcoming-charge.interface';
+export type { SpendingGroupInterface } from './finance-query/interface/spending-group.interface';
+export type { SpendingTotalsInterface } from './finance-query/interface/spending-totals.interface';
+export type { SpendingTransactionInterface } from './finance-query/interface/spending-transaction.interface';
+
 export { MerchantEmbeddingEntityTable } from './merchant-embedding/table/merchant-embedding-entity.table';
 export { MerchantEmbeddingTagEntityTable } from './merchant-embedding/table/merchant-embedding-tag-entity.table';
 

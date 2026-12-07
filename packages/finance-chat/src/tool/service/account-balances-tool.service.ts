@@ -18,8 +18,8 @@ import {
 import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
-import type { BalanceAccountInterface } from '../../query/interface/balance-account.interface';
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
+import type { BalanceAccountInterface } from '@budgie/contracts';
 
 export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()('@budgie/finance-chat/AccountBalancesTool', {
     make: Effect.gen(function* () {

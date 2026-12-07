@@ -1,8 +1,14 @@
-import type { SpendingKindEnum } from '../enum/spending-kind.enum';
-import type { SpendingGroupInterface } from './spending-group.interface';
-import type { SpendingTotalsInterface } from './spending-totals.interface';
-import type { SpendingTransactionInterface } from './spending-transaction.interface';
-import type { Db, DbError, LanguageEnum, TransactionFilterInterface, TransactionTitleSearchQueryInterface } from '@budgie/contracts';
+import type {
+    Db,
+    DbError,
+    LanguageEnum,
+    SpendingGroupInterface,
+    SpendingKindEnum,
+    SpendingTotalsInterface,
+    SpendingTransactionInterface,
+    TransactionFilterInterface,
+    TransactionTitleSearchQueryInterface
+} from '@budgie/contracts';
 import type * as Effect from 'effect/Effect';
 
 export interface FinanceSpendingQueryInterface {

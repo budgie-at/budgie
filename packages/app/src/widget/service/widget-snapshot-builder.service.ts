@@ -43,8 +43,7 @@ import type { WidgetSnapshotContextInterface } from '../interface/widget-snapsho
 import type { WidgetSnapshotStringsInterface } from '../interface/widget-snapshot-strings.interface';
 import type { WidgetSnapshotInterface } from '../interface/widget-snapshot.interface';
 import type { BudgetCategoryProjectionInterface } from '@budgie/budget';
-import type { InstrumentEntityInterface } from '@budgie/contracts';
-import type { BalanceAccountInterface } from '@budgie/finance-chat';
+import type { BalanceAccountInterface, InstrumentEntityInterface } from '@budgie/contracts';
 import type { I18n } from '@lingui/core';
 
 export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshotBuilderService>()(

@@ -1,6 +1,5 @@
 import { SpendingQueryService } from '@app/finance-query/service/spending-query.service';
-import { LanguageEnum, StatisticsRepository, convertToMicroUnits } from '@budgie/contracts';
-import { SpendingKindEnum } from '@budgie/finance-chat';
+import { LanguageEnum, SpendingKindEnum, StatisticsRepository, convertToMicroUnits } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 

@@ -1,4 +1,4 @@
-import type { BudgetStatusInterface } from './budget-status.interface';
+import type { BudgetStatusInterface } from '@budgie/budget';
 import type { Db, DbError } from '@budgie/contracts';
 import type * as Effect from 'effect/Effect';
 

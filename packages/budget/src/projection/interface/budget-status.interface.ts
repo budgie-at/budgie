@@ -1,4 +1,5 @@
-import type { BudgetPeriodWindowInterface, BudgetProjectionInterface } from '@budgie/budget';
+import type { BudgetPeriodWindowInterface } from '../../period/interface/budget-period-window.interface';
+import type { BudgetProjectionInterface } from './budget-projection.interface';
 import type { BudgetEntityInterface } from '@budgie/contracts';
 
 export interface BudgetStatusInterface {

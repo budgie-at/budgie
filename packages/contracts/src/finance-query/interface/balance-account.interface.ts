@@ -1,5 +1,6 @@
+import type { AccountTypeEnum } from '../../account/enum/account-type.enum';
+import type { InstrumentEntityInterface } from '../../instrument/entity/instrument-entity.interface';
 import type { BalanceDebtOutstandingInterface } from './balance-debt-outstanding.interface';
-import type { AccountTypeEnum, InstrumentEntityInterface } from '@budgie/contracts';
 
 export interface BalanceAccountInterface {
     readonly id: number;

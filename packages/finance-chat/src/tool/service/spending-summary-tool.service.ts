@@ -1,4 +1,4 @@
-import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
+import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -9,7 +9,6 @@ import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/sha
 import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
-import { SpendingKindEnum } from '../../query/enum/spending-kind.enum';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import {
     FINANCE_TOOL_ARGUMENT,
@@ -17,6 +16,7 @@ import {
     FINANCE_TOOL_NOTE,
     FINANCE_TOOL_UNTITLED
 } from '../constant/finance-tool-text.constant';
+import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
@@ -24,9 +24,8 @@ import { FinanceNameResolverService } from './finance-name-resolver.service';
 import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
-import type { SpendingGroupInterface } from '../../query/interface/spending-group.interface';
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
-import type { Db, DbError, TransactionFilterInterface } from '@budgie/contracts';
+import type { Db, DbError, SpendingGroupInterface, TransactionFilterInterface } from '@budgie/contracts';
 
 export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()('@budgie/finance-chat/SpendingSummaryTool', {
     make: Effect.gen(function* () {
@@ -36,7 +35,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
         const argumentsSchema = Schema.Struct({
             period: FinancePeriodSchema,
             groupBy: Schema.optionalKey(Schema.Enum(FinanceGroupByEnum).annotate({ description: FINANCE_TOOL_ARGUMENT.GROUP_BY })),
-            kind: Schema.optionalKey(Schema.Enum(SpendingKindEnum).annotate({ description: FINANCE_TOOL_ARGUMENT.KIND })),
+            kind: SpendingKindArgumentSchema,
             filter: Schema.optionalKey(Schema.String.annotate({ description: FINANCE_TOOL_ARGUMENT.SPENDING_FILTER }))
         });
 

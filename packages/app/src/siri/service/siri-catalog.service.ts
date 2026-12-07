@@ -6,10 +6,10 @@ import {
     InstrumentTypeEnum,
     LanguageEnum,
     SettingsRepository,
+    SpendingKindEnum,
     convertFromMicroUnits,
     logAndContinue
 } from '@budgie/contracts';
-import { SpendingKindEnum } from '@budgie/finance-chat';
 import { setupI18n } from '@lingui/core';
 import { msg, plural } from '@lingui/core/macro';
 import { addDays } from 'date-fns/addDays';
@@ -43,8 +43,7 @@ import { SiriMetadataKeyEnum } from '../enum/siri-metadata-key.enum';
 
 import type { SiriAnswerContextInterface } from '../interface/siri-answer-context.interface';
 import type { BudgetProjectionScopeInterface } from '@budgie/budget';
-import type { AccountEntityInterface, TransactionFilterInterface } from '@budgie/contracts';
-import type { SpendingGroupInterface } from '@budgie/finance-chat';
+import type { AccountEntityInterface, SpendingGroupInterface, TransactionFilterInterface } from '@budgie/contracts';
 import type { AppIntentEntity } from 'expo-app-intents';
 
 export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@budgie/app/SiriCatalogService', {

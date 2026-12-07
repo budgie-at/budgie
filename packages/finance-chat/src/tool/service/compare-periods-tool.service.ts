@@ -1,4 +1,4 @@
-import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
+import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts';
 import { addDays } from 'date-fns/addDays';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { endOfDay } from 'date-fns/endOfDay';
@@ -14,7 +14,6 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
-import { SpendingKindEnum } from '../../query/enum/spending-kind.enum';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import {
     FINANCE_TOOL_ARGUMENT,
@@ -23,6 +22,7 @@ import {
     FINANCE_TOOL_PERIOD_VERSUS,
     FINANCE_TOOL_UNTITLED
 } from '../constant/finance-tool-text.constant';
+import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
@@ -32,8 +32,8 @@ import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinancePeriod } from '../../engine/constant/finance-period-schema.constant';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
-import type { SpendingGroupInterface } from '../../query/interface/spending-group.interface';
 import type { FinanceMoverInterface } from '../interface/finance-mover.interface';
+import type { SpendingGroupInterface } from '@budgie/contracts';
 
 export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@budgie/finance-chat/ComparePeriodsTool', {
     make: Effect.gen(function* () {
@@ -45,7 +45,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
         const argumentsSchema = Schema.Struct({
             period: FinancePeriodSchema,
             previousPeriod: FinancePeriodSchema,
-            kind: Schema.optionalKey(Schema.Enum(SpendingKindEnum).annotate({ description: FINANCE_TOOL_ARGUMENT.KIND })),
+            kind: SpendingKindArgumentSchema,
             filter: Schema.optionalKey(Schema.String.annotate({ description: FINANCE_TOOL_ARGUMENT.COMPARE_FILTER }))
         });
 

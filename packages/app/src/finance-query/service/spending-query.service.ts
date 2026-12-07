@@ -1,5 +1,4 @@
-import { StatisticsRepository } from '@budgie/contracts';
-import { SpendingKindEnum } from '@budgie/finance-chat';
+import { SpendingKindEnum, StatisticsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -8,8 +7,14 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { getTransactionDisplayTitle } from '../../transaction/utils/get-transaction-display-title.util';
 
-import type { LanguageEnum, TransactionFilterInterface, TransactionTitleSearchQueryInterface } from '@budgie/contracts';
-import type { SpendingGroupInterface, SpendingTotalsInterface, SpendingTransactionInterface } from '@budgie/finance-chat';
+import type {
+    LanguageEnum,
+    SpendingGroupInterface,
+    SpendingTotalsInterface,
+    SpendingTransactionInterface,
+    TransactionFilterInterface,
+    TransactionTitleSearchQueryInterface
+} from '@budgie/contracts';
 
 export class SpendingQueryService extends Context.Service<SpendingQueryService>()('@budgie/app/SpendingQueryService', {
     make: Effect.gen(function* () {
