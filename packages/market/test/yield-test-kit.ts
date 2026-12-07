@@ -19,10 +19,10 @@ import { isDefined } from '@rnw-community/shared';
 import { formatUtcDay } from '../src/@generic/utils/format-utc-day.util';
 import { ExchangeRateRepository } from '../src/exchange-rate/repository/exchange-rate.repository';
 import { InstrumentDailyMarketPriceRepository } from '../src/market-data/repository/instrument-daily-market-price.repository';
+import { DailyValuationService } from '../src/valuation/service/daily-valuation.service';
 import { EntryBaseValuationService } from '../src/valuation/service/entry-base-valuation.service';
 import { YieldRangeEnum } from '../src/yield/enum/yield-range.enum';
 import { YieldHoldingService } from '../src/yield/service/yield-holding.service';
-import { YieldPriceService } from '../src/yield/service/yield-price.service';
 import { YieldService } from '../src/yield/service/yield.service';
 
 import { testDb } from './test-context';
@@ -85,6 +85,7 @@ export const dailyPrices = (
         quoteInstrumentId,
         priceDate,
         price,
+        adjustedPrice: null,
         marketCap: null,
         volume: null,
         source: 'test'
@@ -119,7 +120,7 @@ export const fiat = (id: number, code: string): InstrumentEntityInterface => ({
 const FIAT_INSTRUMENTS = [fiat(UAH_ID, 'UAH'), fiat(USD_ID, 'USD')];
 
 export const makeYieldPriceLayer = (world: YieldWorldInterface) =>
-    Layer.effect(YieldPriceService, YieldPriceService.make).pipe(
+    Layer.effect(DailyValuationService, DailyValuationService.make).pipe(
         Layer.provide([
             Layer.mock(InstrumentDailyMarketPriceRepository)({
                 findInDateRange: (instrumentId, quoteInstrumentId, fromDate, toDate) =>

@@ -11,21 +11,26 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
+import { countDays } from '../../@generic/utils/count-days.util';
 import { findLastIndexOnOrBefore } from '../../@generic/utils/find-last-index-on-or-before.util';
+import { formatLocalDay } from '../../@generic/utils/format-local-day.util';
+import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
 import { ExchangeRateRepository } from '../../exchange-rate/repository/exchange-rate.repository';
 import { InstrumentDailyMarketPriceRepository } from '../../market-data/repository/instrument-daily-market-price.repository';
-import { CRYPTO_PRICE_CARRY_DAYS, FUND_PRICE_CARRY_DAYS } from '../../valuation/constant/price-carry-days.constant';
-import { STABLECOIN_CODES } from '../../valuation/constant/stablecoin-codes.constant';
-import { EntryBaseValuationService } from '../../valuation/service/entry-base-valuation.service';
+import { CRYPTO_PRICE_CARRY_DAYS, FUND_PRICE_CARRY_DAYS } from '../constant/price-carry-days.constant';
+import { STABLECOIN_CODES } from '../constant/stablecoin-codes.constant';
 
-import type { YieldLatestPriceInterface } from '../interface/yield-latest-price.interface';
-import type { YieldPriceLookupType } from '../interface/yield-price-lookup.type';
-import type { YieldPricePointInterface } from '../interface/yield-price-point.interface';
-import type { YieldPriceSampleInterface } from '../interface/yield-price-sample.interface';
-import type { YieldPriceSeriesInterface } from '../interface/yield-price-series.interface';
-import type { YieldPricedInstrumentType } from '../interface/yield-priced-instrument.type';
+import { EntryBaseValuationService } from './entry-base-valuation.service';
 
-export class YieldPriceService extends Context.Service<YieldPriceService>()('@budgie/market/YieldPriceService', {
+import type { DailyUnitsInterface } from '../interface/daily-units.interface';
+import type { LatestPriceInterface } from '../interface/latest-price.interface';
+import type { PricePointInterface } from '../interface/price-point.interface';
+import type { PriceSampleInterface } from '../interface/price-sample.interface';
+import type { PriceSeriesInterface } from '../interface/price-series.interface';
+import type { PriceLookupType } from '../type/price-lookup.type';
+import type { PricedInstrumentType } from '../type/priced-instrument.type';
+
+export class DailyValuationService extends Context.Service<DailyValuationService>()('@budgie/market/DailyValuationService', {
     make: Effect.gen(function* () {
         const dailyPriceRepository = yield* InstrumentDailyMarketPriceRepository;
         const exchangeRateRepository = yield* ExchangeRateRepository;
@@ -33,34 +38,34 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
         const entryBaseValuationService = yield* EntryBaseValuationService;
         const DAY_FORMAT = 'yyyy-MM-dd';
         const FAR_ESTIMATE_DAYS = 30;
-        const NO_SAMPLES: readonly YieldPriceSampleInterface[] = [];
-        const IDENTITY_RATE: YieldPriceLookupType = () => Effect.succeed(1);
-        const MISSING_RATE: YieldPriceLookupType = () => Effect.succeed(null);
-        const BASE_PRICE: YieldLatestPriceInterface = { price: 1, isEstimated: false };
+        const NO_SAMPLES: readonly PriceSampleInterface[] = [];
+        const IDENTITY_RATE: PriceLookupType = () => Effect.succeed(1);
+        const MISSING_RATE: PriceLookupType = () => Effect.succeed(null);
+        const BASE_PRICE: LatestPriceInterface = { price: 1, isEstimated: false };
 
         const gapInDays = (laterDay: string, earlierDay: string) => differenceInCalendarDays(parseISO(laterDay), parseISO(earlierDay));
 
         const rateOnDay =
-            (instrumentId: number, baseInstrumentId: number): YieldPriceLookupType =>
+            (instrumentId: number, baseInstrumentId: number): PriceLookupType =>
             day =>
                 instrumentId === baseInstrumentId
                     ? Effect.succeed(1)
                     : entryBaseValuationService.resolveHistoricalBaseExchangeRateForDay(instrumentId, baseInstrumentId, day);
 
-        const memoize = (lookup: YieldPriceLookupType) =>
+        const memoize = (lookup: PriceLookupType) =>
             Effect.map(Cache.make({ capacity: Number.MAX_SAFE_INTEGER, lookup }), cache => {
-                const memoized: YieldPriceLookupType = day => Cache.get(cache, day);
+                const memoized: PriceLookupType = day => Cache.get(cache, day);
 
                 return memoized;
             });
 
         const buildSeries = Effect.fnUntraced(function* (
-            samples: readonly YieldPriceSampleInterface[],
-            rule: Pick<YieldPriceSeriesInterface, 'carryDays' | 'isEstimable' | 'isNearest'>,
-            quoteToBase: YieldPriceLookupType,
-            fallbackPrice: YieldPriceLookupType
+            samples: readonly PriceSampleInterface[],
+            rule: Pick<PriceSeriesInterface, 'carryDays' | 'isEstimable' | 'isNearest'>,
+            quoteToBase: PriceLookupType,
+            fallbackPrice: PriceLookupType
         ) {
-            const series: YieldPriceSeriesInterface = {
+            const series: PriceSeriesInterface = {
                 ...rule,
                 days: samples.map(sample => sample.day),
                 prices: samples.map(sample => sample.price),
@@ -105,7 +110,7 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
         const findQuoteInstrumentId = (instrumentId: number, baseInstrumentId: number) =>
             Effect.map(instrumentRepository.findById(instrumentId), instrument => instrument?.quoteInstrumentId ?? baseInstrumentId);
 
-        const resolve = Effect.fn('YieldPriceService.resolve')(function* (series: YieldPriceSeriesInterface, day: string) {
+        const resolve = Effect.fn('DailyValuationService.resolve')(function* (series: PriceSeriesInterface, day: string) {
             const beforeIndex = findLastIndexOnOrBefore(series.days, day);
             const beforeDay = series.days[beforeIndex];
             const afterDay = series.days[beforeIndex + 1];
@@ -118,7 +123,7 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
             const samplePrice = series.prices[index];
 
             if (isDefined(samplePrice) && isDefined(quoteRate)) {
-                const priced: YieldPricePointInterface = {
+                const priced: PricePointInterface = {
                     price: samplePrice * quoteRate,
                     isEstimated: false,
                     isFarEstimated: false,
@@ -128,7 +133,7 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
                 return priced;
             }
 
-            const fallback: YieldPricePointInterface = {
+            const fallback: PricePointInterface = {
                 price: yield* series.fallbackPrice(day),
                 isEstimated: series.isEstimable,
                 isFarEstimated: series.isEstimable && nearestGap > FAR_ESTIMATE_DAYS,
@@ -163,7 +168,7 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
         });
 
         const loadMarketSeries = Effect.fnUntraced(function* (
-            instrument: YieldPricedInstrumentType,
+            instrument: PricedInstrumentType,
             baseInstrumentId: number,
             fromDay: string,
             toDay: string
@@ -186,7 +191,7 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
             const hryvnia = yield* instrumentRepository.findByCode(CurrencyEnum.UAH);
             const nav = isDefined(hryvnia) ? yield* dailyPriceRepository.findLatest(fundInstrumentId, hryvnia.id) : null;
             const rate = isDefined(hryvnia) ? yield* findLatestRate(hryvnia.id, baseInstrumentId) : null;
-            const latest: YieldLatestPriceInterface = {
+            const latest: LatestPriceInterface = {
                 price: isDefined(nav) && isDefined(rate) ? nav.price * rate : null,
                 isEstimated: false
             };
@@ -200,13 +205,13 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
             const rate = yield* findLatestRate(instrumentId, quoteInstrumentId);
 
             if (isDefined(rate) && isDefined(quoteRate)) {
-                const priced: YieldLatestPriceInterface = { price: rate * quoteRate, isEstimated: false };
+                const priced: LatestPriceInterface = { price: rate * quoteRate, isEstimated: false };
 
                 return priced;
             }
 
             const latest = yield* dailyPriceRepository.findLatest(instrumentId, quoteInstrumentId);
-            const estimated: YieldLatestPriceInterface = {
+            const estimated: LatestPriceInterface = {
                 price: isDefined(latest) && isDefined(quoteRate) ? latest.price * quoteRate : null,
                 isEstimated: true
             };
@@ -215,10 +220,31 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
         });
 
         return {
+            buildDailyUnits: (movements: readonly DailyUnitsInterface[], fromDay: string, toDay: string) => {
+                const deltas = movements
+                    .filter(movement => movement.day >= fromDay && movement.day <= toDay)
+                    .reduce(
+                        (byDay, movement) => byDay.set(movement.day, (byDay.get(movement.day) ?? 0) + movement.units),
+                        new Map<string, number>()
+                    );
+                const origin = parseISO(fromDay);
+                const daily: DailyUnitsInterface[] = [];
+                let units = sumNumbers(movements.filter(movement => movement.day < fromDay).map(movement => movement.units));
+
+                for (let index = 0; index < countDays(fromDay, toDay); index += 1) {
+                    const day = formatLocalDay(addDays(origin, index));
+
+                    units += deltas.get(day) ?? 0;
+                    daily.push({ day, units });
+                }
+
+                return daily;
+            },
+
             resolve,
 
-            loadSeries: Effect.fn('YieldPriceService.loadSeries')(function* (
-                instrument: YieldPricedInstrumentType,
+            loadSeries: Effect.fn('DailyValuationService.loadSeries')(function* (
+                instrument: PricedInstrumentType,
                 baseInstrumentId: number,
                 fromDay: string,
                 toDay: string
@@ -237,8 +263,8 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
                 return yield* loadMarketSeries(instrument, baseInstrumentId, seriesFromDay, toDay);
             }),
 
-            findLatestPrice: Effect.fn('YieldPriceService.findLatestPrice')(function* (
-                instrument: YieldPricedInstrumentType,
+            findLatestPrice: Effect.fn('DailyValuationService.findLatestPrice')(function* (
+                instrument: PricedInstrumentType,
                 baseInstrumentId: number
             ) {
                 if (instrument.id === baseInstrumentId) {
@@ -246,7 +272,7 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
                 }
 
                 if (instrument.type === InstrumentTypeEnum.FIAT) {
-                    const fiat: YieldLatestPriceInterface = {
+                    const fiat: LatestPriceInterface = {
                         price: yield* findLatestRate(instrument.id, baseInstrumentId),
                         isEstimated: false
                     };
@@ -263,7 +289,7 @@ export class YieldPriceService extends Context.Service<YieldPriceService>()('@bu
         };
     })
 }) {
-    static readonly layer = Layer.effect(YieldPriceService, YieldPriceService.make).pipe(
+    static readonly layer = Layer.effect(DailyValuationService, DailyValuationService.make).pipe(
         Layer.provide([
             InstrumentDailyMarketPriceRepository.layer,
             ExchangeRateRepository.layer,

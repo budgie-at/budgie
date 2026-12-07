@@ -38,7 +38,7 @@ export class InstrumentDailyMarketPriceRepository extends Context.Service<Instru
                             InstrumentDailyMarketPriceEntityTable.priceDate
                         ],
                         inputs,
-                        ['price', 'marketCap', 'volume', 'source']
+                        ['price', 'adjustedPrice', 'marketCap', 'volume', 'source']
                     ),
                 insertMissing: (inputs: InstrumentDailyMarketPriceCreateEntityInterface[]) =>
                     isNotEmptyArray(inputs)

@@ -1,4 +1,4 @@
-import { sumNumbers } from './sum-numbers.util';
+import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
 
 import type { YieldFactInterface } from '../interface/yield-fact.interface';
 

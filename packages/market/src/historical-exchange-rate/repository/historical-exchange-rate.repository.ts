@@ -46,6 +46,11 @@ export class HistoricalExchangeRateRepository extends Context.Service<Historical
                                     string | null
                                 >`LEAD(${HistoricalExchangeRateEntityTable.rateDate}) OVER (ORDER BY ${HistoricalExchangeRateEntityTable.rateDate})`.as(
                                     'next_rate_date'
+                                ),
+                                previousRateDate: sql<
+                                    string | null
+                                >`LAG(${HistoricalExchangeRateEntityTable.rateDate}) OVER (ORDER BY ${HistoricalExchangeRateEntityTable.rateDate})`.as(
+                                    'previous_rate_date'
                                 )
                             })
                             .from(HistoricalExchangeRateEntityTable)
@@ -58,11 +63,16 @@ export class HistoricalExchangeRateRepository extends Context.Service<Historical
                             )
                             .as('rates');
 
+                        const isLeadingGapSql = sql`${rates.previousRateDate} IS NULL AND julianday(${rates.rateDate}) - julianday(${sinceDate}) > ${maxGapDays}`;
+
                         return db
-                            .select({ rateDate: rates.rateDate })
+                            .select({
+                                rateDate: sql<string>`CASE WHEN ${isLeadingGapSql} THEN date(${sinceDate}, '-1 day') ELSE ${rates.rateDate} END`
+                            })
                             .from(rates)
                             .where(
                                 or(
+                                    isLeadingGapSql,
                                     isNull(rates.nextRateDate),
                                     sql`julianday(${rates.nextRateDate}) - julianday(${rates.rateDate}) > ${maxGapDays}`
                                 )

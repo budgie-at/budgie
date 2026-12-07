@@ -39,13 +39,33 @@ import type { DB } from '../../@generic/type/db.type';
 import type { AccountEntityInterface } from '../../account/entity/account-entity.interface';
 import type { AccountBalanceCreateEntityInterface } from '../entity/account-balance-create-entity.interface';
 
-const getTransactionsSumSql = () =>
-    sql<number>`SUM(CASE WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT} THEN -${TransactionEntryEntityTable.amount} WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.FEE} THEN -${TransactionEntryEntityTable.amount} WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT} THEN ${TransactionEntryEntityTable.amount} ELSE 0 END)`;
+const getSignedEntryAmountSql = () =>
+    sql<number>`CASE WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT} THEN -${TransactionEntryEntityTable.amount} WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.FEE} THEN -${TransactionEntryEntityTable.amount} WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT} THEN ${TransactionEntryEntityTable.amount} ELSE 0 END`;
+
+const getTransactionsSumSql = () => sql<number>`SUM(${getSignedEntryAmountSql()})`;
 
 const getConvertedBalanceSql = (balanceSql: SQL | SQLWrapper, exchangeRateSql: SQL | SQLWrapper) =>
     roundToMinorUnitSql(sql`(${balanceSql}) * ${exchangeRateSql}`);
 
 const isAccountOwnedSql = buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT);
+
+const netWorthAccountsWhereSql = and(
+    eq(AccountEntityTable.includeInNetWorth, true),
+    isNull(AccountEntityTable.deletedAt),
+    isAccountOwnedSql
+);
+
+const ledgerOriginalTransaction = alias(TransactionEntityTable, 'ledger_original_transaction');
+
+const ledgerDaySql = sql<string>`date(COALESCE(${ledgerOriginalTransaction.operatedAt}, ${TransactionEntityTable.operatedAt}), 'unixepoch')`;
+
+const buildLedgerEntriesWhere = (accountIds: readonly number[]) =>
+    and(
+        isNull(TransactionEntryEntityTable.deletedAt),
+        transactionFilters.buildVisibleTransactionCondition(),
+        transactionFilters.buildRefundAwareLedgerEntryCondition(),
+        inArray(TransactionEntryEntityTable.accountId, [...accountIds])
+    );
 
 const getActiveAccountWhereSql = (...conditions: SQL[]) =>
     and(...conditions, eq(AccountEntityTable.isActive, true), isNull(AccountEntityTable.deletedAt));
@@ -251,19 +271,97 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                     .select({ accountId: TransactionEntryEntityTable.accountId, balance: getTransactionsSumSql().mapWith(Number) })
                     .from(TransactionEntryEntityTable)
                     .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
-                    .where(
-                        and(
-                            isNull(TransactionEntryEntityTable.deletedAt),
-                            transactionFilters.buildVisibleTransactionCondition(),
-                            transactionFilters.buildRefundAwareLedgerEntryCondition(),
-                            inArray(TransactionEntryEntityTable.accountId, accountIds)
-                        )
-                    )
+                    .where(buildLedgerEntriesWhere(accountIds))
                     .groupBy(TransactionEntryEntityTable.accountId)
             );
 
             return new Map(results.map(({ accountId, balance }) => [accountId, balance]));
         }),
+        getDailyLedgerChanges: (accountIds: readonly number[]) =>
+            Db.query(db =>
+                db
+                    .select({
+                        accountId: TransactionEntryEntityTable.accountId,
+                        day: ledgerDaySql,
+                        amount: getTransactionsSumSql().mapWith(Number)
+                    })
+                    .from(TransactionEntryEntityTable)
+                    .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                    .leftJoin(
+                        ledgerOriginalTransaction,
+                        eq(ledgerOriginalTransaction.id, TransactionEntryEntityTable.originalTransactionId)
+                    )
+                    .where(buildLedgerEntriesWhere(accountIds))
+                    .groupBy(TransactionEntryEntityTable.accountId, ledgerDaySql)
+                    .orderBy(asc(ledgerDaySql))
+            ),
+        getLedgerUnitEntries: (accountIds: readonly number[]) =>
+            Db.query(db =>
+                db
+                    .select({
+                        entryId: TransactionEntryEntityTable.id,
+                        accountId: TransactionEntryEntityTable.accountId,
+                        day: ledgerDaySql,
+                        createdAt: TransactionEntryEntityTable.createdAt,
+                        transactionType: TransactionEntityTable.type,
+                        amount: getSignedEntryAmountSql().mapWith(Number),
+                        baseAmount: TransactionEntryEntityTable.baseAmount
+                    })
+                    .from(TransactionEntryEntityTable)
+                    .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                    .leftJoin(
+                        ledgerOriginalTransaction,
+                        eq(ledgerOriginalTransaction.id, TransactionEntryEntityTable.originalTransactionId)
+                    )
+                    .where(buildLedgerEntriesWhere(accountIds))
+                    .orderBy(asc(ledgerDaySql), asc(TransactionEntryEntityTable.id))
+            ),
+        getDailyDebtChanges: (accountIds: readonly number[]) => {
+            const debtDaySql = sql<string>`date(${DebtEventEntityTable.operatedAt}, 'unixepoch')`;
+            const getDirectionSumSql = (direction: DebtEventDirectionEnum) =>
+                sql<number>`COALESCE(SUM(CASE WHEN ${DebtEventEntityTable.direction} = ${direction} THEN ${DebtEventEntityTable.amount} ELSE 0 END), 0)`.mapWith(
+                    Number
+                );
+
+            return Db.query(db =>
+                db
+                    .select({
+                        accountId: DebtEventEntityTable.debtAccountId,
+                        day: debtDaySql,
+                        openedAmount: getDirectionSumSql(DebtEventDirectionEnum.OPEN),
+                        closedAmount: getDirectionSumSql(DebtEventDirectionEnum.CLOSE)
+                    })
+                    .from(DebtEventEntityTable)
+                    .where(and(inArray(DebtEventEntityTable.debtAccountId, [...accountIds]), isNull(DebtEventEntityTable.deletedAt)))
+                    .groupBy(DebtEventEntityTable.debtAccountId, debtDaySql)
+                    .orderBy(asc(debtDaySql))
+            );
+        },
+        getNetWorthAccountBalances: (defaultInstrumentId: number) =>
+            Db.query(db => {
+                const { distinctInstruments, instrumentRates } = buildInstrumentRatesCte(db, defaultInstrumentId);
+                const resolvedBalances = buildResolvedAccountBalancesCte(db);
+
+                return db
+                    .with(distinctInstruments, instrumentRates, resolvedBalances)
+                    .select({
+                        accountId: AccountEntityTable.id,
+                        type: AccountEntityTable.type,
+                        debtType: AccountEntityTable.debtType,
+                        targetBalance: AccountEntityTable.targetBalance,
+                        instrument: InstrumentEntityTable,
+                        balance: sql<number>`${resolvedBalances.balance}`.mapWith(Number),
+                        convertedBalance: sql<
+                            number | null
+                        >`${getConvertedBalanceSql(resolvedBalances.balance, buildNetWorthRateFromCteSql(instrumentRates.strictRate))}`
+                    })
+                    .from(AccountEntityTable)
+                    .innerJoin(InstrumentEntityTable, eq(InstrumentEntityTable.id, AccountEntityTable.instrumentId))
+                    .innerJoin(resolvedBalances, eq(resolvedBalances.accountId, AccountEntityTable.id))
+                    .leftJoin(instrumentRates, eq(instrumentRates.instrumentId, AccountEntityTable.instrumentId))
+                    .where(netWorthAccountsWhereSql)
+                    .orderBy(asc(AccountEntityTable.id));
+            }),
         getDebtLedgerBalances: Effect.fn('AccountBalanceRepository.getDebtLedgerBalances')(function* (
             debtAccounts: Pick<AccountEntityInterface, 'id' | 'debtType' | 'targetBalance'>[]
         ) {
@@ -403,7 +501,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                     .from(AccountEntityTable)
                     .innerJoin(resolvedBalances, eq(resolvedBalances.accountId, AccountEntityTable.id))
                     .leftJoin(instrumentRates, eq(instrumentRates.instrumentId, AccountEntityTable.instrumentId))
-                    .where(and(eq(AccountEntityTable.includeInNetWorth, true), isNull(AccountEntityTable.deletedAt), isAccountOwnedSql));
+                    .where(netWorthAccountsWhereSql);
             }),
         getTotalByUnitInstrument: (instrumentId: number) =>
             Db.query(db => {
@@ -519,10 +617,9 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
             );
         },
         getNetWorth: (defaultInstrumentId: number) =>
-            queryConvertedBalanceSum(
-                defaultInstrumentId,
-                and(eq(AccountEntityTable.includeInNetWorth, true), isNull(AccountEntityTable.deletedAt), isAccountOwnedSql)
-            ).pipe(Effect.map(rows => rows.map(({ total }) => ({ netWorth: total })))),
+            queryConvertedBalanceSum(defaultInstrumentId, netWorthAccountsWhereSql).pipe(
+                Effect.map(rows => rows.map(({ total }) => ({ netWorth: total })))
+            ),
         getTotalByAccountType: (defaultInstrumentId: number, accountType: AccountTypeEnum) =>
             queryConvertedBalanceSum(defaultInstrumentId, getActiveAccountWhereSql(eq(AccountEntityTable.type, accountType))),
         getLiquidTotal: (defaultInstrumentId: number, isCryptoIncluded: boolean) => {

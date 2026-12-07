@@ -134,10 +134,12 @@ export { InstrumentTypeEnum } from './instrument/enum/instrument-type.enum';
 export { InstrumentPriceProviderEnum } from './instrument/enum/instrument-price-provider.enum';
 export { BINANCE_ASSET_ALIAS } from './instrument/constant/binance-asset-alias.constant';
 export { InstrumentMarketDataJobStatusEnum } from './instrument-market-data-job/enum/instrument-market-data-job-status.enum';
+export { InstrumentMarketEventTypeEnum } from './instrument-market-event/enum/instrument-market-event-type.enum';
 
 export { InstrumentEntityTable } from './instrument/table/instrument-entity.table';
 export { InstrumentDailyMarketPriceEntityTable } from './instrument-daily-market-price/table/instrument-daily-market-price-entity.table';
 export { InstrumentMarketDataJobEntityTable } from './instrument-market-data-job/table/instrument-market-data-job-entity.table';
+export { InstrumentMarketEventEntityTable } from './instrument-market-event/table/instrument-market-event-entity.table';
 
 export type { InstrumentEntityInterface } from './instrument/entity/instrument-entity.interface';
 export type { InstrumentCreateEntityInterface } from './instrument/entity/instrument-create-entity.interface';
@@ -145,6 +147,8 @@ export type { InstrumentDailyMarketPriceEntityInterface } from './instrument-dai
 export type { InstrumentDailyMarketPriceCreateEntityInterface } from './instrument-daily-market-price/entity/instrument-daily-market-price-create-entity.interface';
 export type { InstrumentMarketDataJobEntityInterface } from './instrument-market-data-job/entity/instrument-market-data-job-entity.interface';
 export type { InstrumentMarketDataJobCreateEntityInterface } from './instrument-market-data-job/entity/instrument-market-data-job-create-entity.interface';
+export type { InstrumentMarketEventEntityInterface } from './instrument-market-event/entity/instrument-market-event-entity.interface';
+export type { InstrumentMarketEventCreateEntityInterface } from './instrument-market-event/entity/instrument-market-event-create-entity.interface';
 
 export { InstrumentRepository } from './instrument/repository/instrument.repository';
 

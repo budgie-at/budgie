@@ -1,5 +1,4 @@
 import { AccountTypeEnum, YieldKindEnum, YieldRepository, convertFromMicroUnits } from '@budgie/contracts';
-import { addDays } from 'date-fns/addDays';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { parseISO } from 'date-fns/parseISO';
 import { subDays } from 'date-fns/subDays';
@@ -9,27 +8,26 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { countDays } from '../../@generic/utils/count-days.util';
+import { formatLocalDay } from '../../@generic/utils/format-local-day.util';
+import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
+import { DailyValuationService } from '../../valuation/service/daily-valuation.service';
 import { YIELD_WINDOW_DAYS } from '../constant/yield-window-days.constant';
 import { YieldUnavailableReasonEnum } from '../enum/yield-unavailable-reason.enum';
-import { countYieldDays } from '../utils/count-yield-days.util';
-import { formatYieldDay } from '../utils/format-yield-day.util';
 import { isShareEstimated } from '../utils/is-share-estimated.util';
 import { isYieldEstimated } from '../utils/is-yield-estimated.util';
-import { sumNumbers } from '../utils/sum-numbers.util';
 import { sumYieldValues } from '../utils/sum-yield-values.util';
 import { toYieldPriceDay } from '../utils/to-yield-price-day.util';
 
-import { YieldPriceService } from './yield-price.service';
-
+import type { DailyUnitsInterface } from '../../valuation/interface/daily-units.interface';
+import type { PriceSeriesInterface } from '../../valuation/interface/price-series.interface';
 import type { YieldCombinedYieldInterface } from '../interface/yield-combined-yield.interface';
 import type { YieldEstimatedFigureInterface } from '../interface/yield-estimated-figure.interface';
 import type { YieldFactInterface } from '../interface/yield-fact.interface';
 import type { YieldHoldingsInterface } from '../interface/yield-holdings.interface';
-import type { YieldMovementInterface } from '../interface/yield-movement.interface';
 import type { YieldPositionContextInterface } from '../interface/yield-position-context.interface';
 import type { YieldPositionInputInterface } from '../interface/yield-position-input.interface';
 import type { YieldPositionYieldInterface } from '../interface/yield-position-yield.interface';
-import type { YieldPriceSeriesInterface } from '../interface/yield-price-series.interface';
 import type { YieldRateInterface } from '../interface/yield-rate.interface';
 import type { YieldVsRateInterface } from '../interface/yield-vs-rate.interface';
 import type { Db, DbError, YieldPositionMovementRowInterface, YieldPositionRowInterface, YieldScopeInterface } from '@budgie/contracts';
@@ -37,7 +35,7 @@ import type { Db, DbError, YieldPositionMovementRowInterface, YieldPositionRowIn
 export class YieldHoldingService extends Context.Service<YieldHoldingService>()('@budgie/market/YieldHoldingService', {
     make: Effect.gen(function* () {
         const yieldRepository = yield* YieldRepository;
-        const yieldPriceService = yield* YieldPriceService;
+        const dailyValuationService = yield* DailyValuationService;
 
         const MIN_HISTORY_DAYS = 28;
         const MIN_LUMPY_PAYOUTS = 2;
@@ -54,33 +52,12 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
         ]);
         const LUMPY_KINDS: ReadonlySet<YieldKindEnum> = new Set([YieldKindEnum.DIVIDEND, YieldKindEnum.INTEREST]);
 
-        const toMovement = (row: YieldPositionMovementRowInterface): YieldMovementInterface => ({
-            day: formatYieldDay(row.operatedAt),
+        const toMovement = (row: YieldPositionMovementRowInterface): DailyUnitsInterface => ({
+            day: formatLocalDay(row.operatedAt),
             units: convertFromMicroUnits(row.amount)
         });
 
-        const buildDailyUnits = (movements: readonly YieldMovementInterface[], fromDay: string, toDayKey: string) => {
-            const deltas = movements
-                .filter(movement => movement.day >= fromDay && movement.day <= toDayKey)
-                .reduce(
-                    (byDay, movement) => byDay.set(movement.day, (byDay.get(movement.day) ?? 0) + movement.units),
-                    new Map<string, number>()
-                );
-            const origin = parseISO(fromDay);
-            const daily: YieldMovementInterface[] = [];
-            let units = sumNumbers(movements.filter(movement => movement.day < fromDay).map(movement => movement.units));
-
-            for (let index = 0; index < countYieldDays(fromDay, toDayKey); index += 1) {
-                const day = formatYieldDay(addDays(origin, index));
-
-                units += deltas.get(day) ?? 0;
-                daily.push({ day, units });
-            }
-
-            return daily;
-        };
-
-        const trimToHeld = (daily: readonly YieldMovementInterface[]) => {
+        const trimToHeld = (daily: readonly DailyUnitsInterface[]) => {
             let lastHeldIndex = -1;
 
             daily.forEach((entry, index) => {
@@ -93,17 +70,17 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
         };
 
         const computeHoldings = Effect.fnUntraced(function* (
-            movements: readonly YieldMovementInterface[],
-            series: YieldPriceSeriesInterface,
+            movements: readonly DailyUnitsInterface[],
+            series: PriceSeriesInterface,
             fromDay: string,
             toDayKey: string
         ) {
             const firstInflowDay = movements.find(movement => isPositiveNumber(movement.units))?.day ?? null;
             const startDay = isDefined(firstInflowDay) && firstInflowDay > fromDay ? firstInflowDay : fromDay;
-            const daily = buildDailyUnits(movements, fromDay, toDayKey);
+            const daily = dailyValuationService.buildDailyUnits(movements, fromDay, toDayKey);
             const held = trimToHeld(daily.filter(entry => entry.day >= startDay));
             const points = yield* Effect.forEach(held, ({ day, units }) =>
-                Effect.map(yieldPriceService.resolve(series, toYieldPriceDay(day)), point => ({ day, units, point }))
+                Effect.map(dailyValuationService.resolve(series, toYieldPriceDay(day)), point => ({ day, units, point }))
             );
             const droppedDays = new Set<string>();
             let unitSum = 0;
@@ -127,7 +104,7 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
 
             const holdings: YieldHoldingsInterface = {
                 firstInflowDay,
-                historyDays: isDefined(firstInflowDay) ? countYieldDays(firstInflowDay, toDayKey) : 0,
+                historyDays: isDefined(firstInflowDay) ? countDays(firstInflowDay, toDayKey) : 0,
                 days: held.length,
                 pricedDays,
                 averageUnits: isPositiveNumber(held.length) ? unitSum / held.length : 0,
@@ -262,7 +239,7 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
                 return null;
             }
 
-            const deadlineDay = isDefined(row.deadline) ? formatYieldDay(row.deadline) : todayDay;
+            const deadlineDay = isDefined(row.deadline) ? formatLocalDay(row.deadline) : todayDay;
             const endDay = deadlineDay < todayDay ? deadlineDay : todayDay;
             const days = Math.max(differenceInCalendarDays(parseISO(endDay), parseISO(firstInflowDay)), 0);
 
@@ -288,13 +265,13 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
 
         const buildPositionContext = Effect.fnUntraced(function* (row: YieldPositionRowInterface, input: YieldPositionInputInterface) {
             const instrument = { id: row.instrumentId, code: row.instrumentCode, type: row.instrumentType };
-            const series = yield* yieldPriceService.loadSeries(
+            const series = yield* dailyValuationService.loadSeries(
                 instrument,
                 input.baseInstrumentId,
                 toYieldPriceDay(input.yieldWindowStart),
                 toYieldPriceDay(input.todayDay)
             );
-            const latest = yield* yieldPriceService.findLatestPrice(instrument, input.baseInstrumentId);
+            const latest = yield* dailyValuationService.findLatestPrice(instrument, input.baseInstrumentId);
             const holdings = yield* computeHoldings(input.movements, series, input.yieldWindowStart, input.todayDay);
             const rewards = input.facts.filter(
                 fact => RATE_KINDS.has(fact.kind) && fact.day >= input.yieldWindowStart && fact.day <= input.todayDay
@@ -412,7 +389,7 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
                 const positionIds = [...new Set(facts.map(fact => fact.positionAccountId).filter(isDefined))];
                 const rows = yield* yieldRepository.findPositions(positionIds, scope);
                 const movements = yield* yieldRepository.findPositionMovements(rows.map(row => row.id));
-                const yieldWindowStart = formatYieldDay(subDays(parseISO(todayDay), YIELD_WINDOW_DAYS - 1));
+                const yieldWindowStart = formatLocalDay(subDays(parseISO(todayDay), YIELD_WINDOW_DAYS - 1));
 
                 return yield* Effect.forEach(rows, row =>
                     buildPositionContext(row, {
@@ -432,6 +409,6 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
     })
 }) {
     static readonly layer = Layer.effect(YieldHoldingService, YieldHoldingService.make).pipe(
-        Layer.provide([YieldRepository.layer, YieldPriceService.layer])
+        Layer.provide([YieldRepository.layer, DailyValuationService.layer])
     );
 }
