@@ -1,9 +1,10 @@
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
+import { ArrowRight } from 'reicon-react';
 
+import { AppStoreButton } from '../../../generic/component/app-store-button/app-store-button';
 import { Motion } from '../../../generic/component/motion/motion';
 import { UpdatedDate } from '../../../generic/component/updated-date/updated-date';
-import { Button } from '../../../ui/button';
 
 import type { ReactNode } from 'react';
 
@@ -23,19 +24,17 @@ export const PillarHubHero = ({ locale, heading, tagline, breadcrumbs, children,
                 {breadcrumbs}
                 <h1 className="mt-6 text-3xl md:text-5xl font-bold tracking-tight">{heading}</h1>
                 <p className="mt-4 text-lg md:text-xl text-muted-foreground max-w-2xl">{tagline}</p>
-                {children}
-                <div className="mt-8 flex flex-wrap gap-3">
-                    <Button asChild size="lg">
-                        <Link href={`/${locale}#waitlist`}>
-                            <Trans>Join Waitlist</Trans>
-                        </Link>
-                    </Button>
-                    <Button asChild size="lg" variant="outline">
-                        <Link href={`/${locale}/features`}>
-                            <Trans>All Features</Trans>
-                        </Link>
-                    </Button>
+                <div className="mt-8 flex flex-col items-start gap-y-4 sm:flex-row sm:items-center sm:gap-x-6">
+                    <AppStoreButton />
+                    <Link
+                        className="inline-flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
+                        href={`/${locale}/features`}
+                    >
+                        <Trans>Browse all features</Trans>
+                        <ArrowRight aria-hidden="true" className="size-4" />
+                    </Link>
                 </div>
+                {children}
                 <UpdatedDate className="mt-6 text-sm text-muted-foreground" date={updatedAt} locale={locale} />
             </Motion>
         </div>

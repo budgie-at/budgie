@@ -1086,7 +1086,8 @@ export default async function LocalFirstMovementDevelopersArticle(props: PageLan
 
                     <BlogArticleProse>
                         <Trans>
-                            Ready to experience local-first personal finance? Join our waitlist to be among the first to try Budgie.
+                            Ready to experience local-first personal finance? Download Budgie from the App Store and try it on your iPhone
+                            today.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>

@@ -43,17 +43,12 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
 
     const handleConfirmPress = () => {
         appRuntime.runFork(
-            Effect.gen(function* () {
-                const isConfirmed = yield* confirmAlert({
-                    title: t`Seal with this PIN?`,
-                    confirmText: t`Seal`,
-                    cancelText: t`Cancel`
-                });
-
-                if (isConfirmed) {
-                    onComplete();
-                }
-            })
+            confirmAlert({
+                title: t`Seal with this PIN?`,
+                confirmText: t`Seal`,
+                cancelText: t`Cancel`,
+                isPreferred: true
+            }).pipe(Effect.flatMap(isConfirmed => (isConfirmed ? Effect.sync(onComplete) : Effect.void)))
         );
     };
 
@@ -109,16 +104,16 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
                 accessibilityState={accessibilityState}
                 accessibilityActions={ACCESSIBILITY_ACTIONS}
                 onAccessibilityAction={handleAccessibilityAction}
-                className="min-h-[52px] justify-center overflow-hidden rounded-full bg-cta-background px-5xl py-md"
+                className="min-h-[52px] justify-center overflow-hidden rounded-xl bg-positive-action px-5xl py-md"
                 style={CONTINUOUS_CORNERS}
             >
-                <OnboardingHoldToSealLabel label={visibleLabel} isLoading={isDisabled} colorClassName="text-cta-foreground" />
+                <OnboardingHoldToSealLabel label={visibleLabel} isLoading={isDisabled} colorClassName="text-positive-action-foreground" />
                 <OnboardingHoldToSealFill label={visibleLabel} isLoading={isDisabled} progress={progress} />
                 <View
                     pointerEvents="none"
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
-                    className="absolute inset-0 rounded-full border-[1.5px] border-cta-background"
+                    className="absolute inset-0 rounded-xl border-[1.5px] border-positive-action"
                     style={CONTINUOUS_CORNERS}
                 />
             </View>

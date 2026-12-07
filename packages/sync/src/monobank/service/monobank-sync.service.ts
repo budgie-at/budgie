@@ -7,6 +7,7 @@ import {
     BankIntegrationRepository,
     Db,
     ExternalSourceEnum,
+    InstrumentRepository,
     MccCategoryRepository,
     SettingsRepository,
     SyncModeEnum,
@@ -71,6 +72,7 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
     make: Effect.gen(function* () {
         const accountRepository = yield* AccountRepository;
         const bankIntegrationRepository = yield* BankIntegrationRepository;
+        const instrumentRepository = yield* InstrumentRepository;
         const accountBalanceRepository = yield* AccountBalanceRepository;
         const syncRepository = yield* SyncRepository;
         const transactionRepository = yield* TransactionRepository;
@@ -377,8 +379,12 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
             yield* pollingSyncService.requestSync();
         });
 
-        const mapBankAccountsToPreview = (bankAccounts: SyncAccountInterface[]) =>
-            isNotEmptyArray(bankAccounts) ? pollingSyncService.mapAccountsToPreview(bankAccounts) : Effect.succeed([]);
+        const mapBankAccountsToPreview = Effect.fnUntraced(function* (bankAccounts: SyncAccountInterface[]) {
+            const instrumentCodes = new Set((yield* instrumentRepository.getAll).map(instrument => instrument.code));
+            const supportedBankAccounts = bankAccounts.filter(bankAccount => instrumentCodes.has(bankAccount.currencyCode));
+
+            return isNotEmptyArray(supportedBankAccounts) ? yield* pollingSyncService.mapAccountsToPreview(supportedBankAccounts) : [];
+        });
 
         const findRotatedIntegrationId = Effect.fnUntraced(function* (bankAccounts: SyncAccountInterface[]) {
             const linkedIntegrationIds = (yield* accountRepository.findByExternalIds(bankAccounts.map(bankAccount => bankAccount.id)))

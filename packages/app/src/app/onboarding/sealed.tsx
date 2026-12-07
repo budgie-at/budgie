@@ -1,5 +1,5 @@
-import { OnboardingSealed } from '../../onboarding/component/onboarding-sealed/onboarding-sealed';
+import { OnboardingReceipt } from '../../onboarding/component/onboarding-receipt/onboarding-receipt';
 
 export default function OnboardingSealedScreen() {
-    return <OnboardingSealed />;
+    return <OnboardingReceipt />;
 }

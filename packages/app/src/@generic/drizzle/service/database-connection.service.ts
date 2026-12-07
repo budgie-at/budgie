@@ -18,6 +18,7 @@ import { DB_NAME } from '../constant/db-name.constant';
 import { REPLACED_DATABASE_PREFIX } from '../constant/replaced-database-prefix.constant';
 import { DatabaseOpenError } from '../error/database-open.error';
 import { openSqliteClient } from '../utils/open-sqlite-client.util';
+import { persistDatabaseKey } from '../utils/persist-database-key.util';
 import { readDatabaseKey } from '../utils/read-database-key.util';
 
 import { DatabaseChangeService } from './database-change.service';
@@ -91,6 +92,10 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
 
             return Effect.all([openConnection, openConnection], { concurrency: 'unbounded' });
         };
+
+        if (!DATABASE_DIRECTORY.exists) {
+            yield* persistDatabaseKey(null).pipe(Effect.catchCause(Effect.logError));
+        }
 
         const isLiveBeforeRecovery = new File(DATABASE_DIRECTORY, DB_NAME).exists;
         const pendingSwap = yield* databaseSwapService.read;

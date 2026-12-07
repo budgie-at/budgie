@@ -1,31 +1,24 @@
 import { Trans } from '@lingui/react/macro';
-import Link from 'next/link';
 
+import { AppStoreButton } from '../../../generic/component/app-store-button/app-store-button';
 import { Motion } from '../../../generic/component/motion/motion';
-import { Button } from '../../../ui/button';
 
-interface Props {
-    locale: string;
-}
-
-export const BlogArticleCta = ({ locale }: Props) => (
+export const BlogArticleCta = () => (
     <section className="w-full py-16 md:py-24 bg-muted/50">
         <div className="container px-4 md:px-6 max-w-4xl">
             <Motion>
-                <div className="text-center space-y-4">
-                    <h2 className="text-2xl md:text-3xl font-bold tracking-tight">
-                        <Trans>Ready to Take Control of Your Financial Privacy?</Trans>
+                <div className="text-center">
+                    <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-balance">
+                        <Trans>Ready to take control of your financial privacy?</Trans>
                     </h2>
 
-                    <p className="text-lg text-muted-foreground">
-                        <Trans>Join the Budgie waitlist and be the first to experience truly private expense tracking.</Trans>
+                    <p className="mt-4 text-lg text-muted-foreground text-balance">
+                        <Trans>Truly private expense tracking. No account needed.</Trans>
                     </p>
 
-                    <Button asChild size="lg">
-                        <Link href={`/${locale}#waitlist`}>
-                            <Trans>Join Waitlist</Trans>
-                        </Link>
-                    </Button>
+                    <div className="mt-8">
+                        <AppStoreButton />
+                    </div>
                 </div>
             </Motion>
         </div>

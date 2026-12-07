@@ -1,5 +1,4 @@
 import { AccountTypeEnum, logAndContinue } from '@budgie/contracts';
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
@@ -11,7 +10,6 @@ import { GroupedListSection } from '../../../@generic/component/grouped-list-sec
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useSearchAccountsSortedQuery } from '../../../account/query/use-search-accounts-sorted.query';
-import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { ONBOARDING_ACCOUNT_OPTIONS } from '../../constant/onboarding-account-options.constant';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hook';
@@ -22,6 +20,7 @@ import { OnboardingCurrencyRow } from '../onboarding-currency-row/onboarding-cur
 import { OnboardingFooterAction } from '../onboarding-footer-action/onboarding-footer-action';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
+import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingAccountsSelector } from './onboarding-accounts.selector';
 
@@ -36,8 +35,7 @@ export const OnboardingAccounts = () => {
 
     const { goToStep, completeOnboarding } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery();
-    const { state, lock } = useOnboardingFileState();
-    const currencyCode = useAtomValue(defaultInstrumentAtom).code;
+    const { state, detail, lock } = useOnboardingFileState();
 
     const accountOptions: readonly OnboardingAccountOptionInterface[] = ONBOARDING_ACCOUNT_OPTIONS.map(option => ({
         ...option,
@@ -81,15 +79,15 @@ export const OnboardingAccounts = () => {
     };
 
     const isAddDisabled = !isPositiveNumber(newAccountCount) && !hasExistingAccounts;
-    const enabledAddLabel = isPositiveNumber(newAccountCount)
-        ? t({ message: plural(newAccountCount, { one: `Add # account in ${currencyCode}`, other: `Add # accounts in ${currencyCode}` }) })
-        : t`Continue`;
-    const addLabel = isAddDisabled ? t`Choose at least one` : enabledAddLabel;
+    const addAccountsLabel = t({ message: plural(newAccountCount, { one: 'Add # account', other: 'Add # accounts' }) });
+    const enabledAddLabel = isPositiveNumber(newAccountCount) ? addAccountsLabel : t`Continue`;
+    const addLabel = isAddDisabled ? t`Add accounts` : enabledAddLabel;
 
     return (
         <OnboardingStepLayout
             step={OnboardingStepEnum.ACCOUNTS}
             fileState={state}
+            fileDetail={detail}
             fileLock={lock}
             isLoading={isLoading}
             footer={
@@ -109,22 +107,24 @@ export const OnboardingAccounts = () => {
                 </>
             }
         >
-            <OnboardingStepIntro title={t`What goes inside?`} description={t`Choose your accounts. Rename them later.`} />
+            <OnboardingStepScroll>
+                <OnboardingStepIntro title={t`What goes inside?`} description={t`Choose your accounts. Rename them later.`} />
 
-            <OnboardingCurrencyRow />
+                <OnboardingCurrencyRow />
 
-            <GroupedListSection>
-                {accountOptions.map(option => (
-                    <OnboardingAccountRow
-                        key={option.type}
-                        testID={OnboardingAccountsSelector.Option(option.type)}
-                        option={option}
-                        isSelected={isTypeSelected(option.type)}
-                        isLocked={existingTypes.has(option.type)}
-                        onToggle={handleToggleType}
-                    />
-                ))}
-            </GroupedListSection>
+                <GroupedListSection>
+                    {accountOptions.map(option => (
+                        <OnboardingAccountRow
+                            key={option.type}
+                            testID={OnboardingAccountsSelector.Option(option.type)}
+                            option={option}
+                            isSelected={isTypeSelected(option.type)}
+                            isLocked={existingTypes.has(option.type)}
+                            onToggle={handleToggleType}
+                        />
+                    ))}
+                </GroupedListSection>
+            </OnboardingStepScroll>
         </OnboardingStepLayout>
     );
 };

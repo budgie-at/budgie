@@ -26,6 +26,7 @@ import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.ho
 import { OnboardingSealFooter } from '../onboarding-seal-footer/onboarding-seal-footer';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
+import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingSealSelector } from './onboarding-seal.selector';
 
@@ -93,30 +94,32 @@ export const OnboardingSeal = () => {
             fileLock={OnboardingFileLockEnum.OPEN}
             footer={<OnboardingSealFooter isSealing={isSealing} onSeal={handleSeal} onBack={goBack} />}
         >
-            <OnboardingStepIntro
-                icon={UserIconNameEnum.KeyRound}
-                title={t`There is no “forgot PIN”.`}
-                description={t`We never see your PIN, and there’s no account to reset it through. ${noResetSentence}`}
-            />
-
-            <GroupedListSection footer={biometricFooter}>
-                <GroupedListRow
-                    left={<GroupedListIcon icon={UserIconNameEnum.NotebookPen} />}
-                    title={t`Keep your PIN safe`}
-                    subtitle={t`Write it down or keep it in a password manager.`}
+            <OnboardingStepScroll>
+                <OnboardingStepIntro
+                    icon={UserIconNameEnum.KeyRound}
+                    title={t`There is no “forgot PIN”.`}
+                    description={t`We never see your PIN, and there’s no account to reset it through. ${noResetSentence}`}
                 />
 
-                {isSomeAvailable ? (
-                    <GroupedListSwitchRow
-                        left={<GroupedListIcon icon={biometricIcon} />}
-                        title={biometricLabel}
-                        subtitle=""
-                        value={isBiometricEnabled}
-                        switchTestID={OnboardingSealSelector.BiometricSwitch}
-                        onChange={handleBiometricChange}
+                <GroupedListSection footer={biometricFooter}>
+                    <GroupedListRow
+                        left={<GroupedListIcon icon={UserIconNameEnum.NotebookPen} />}
+                        title={t`Keep your PIN safe`}
+                        subtitle={t`Write it down or keep it in a password manager.`}
                     />
-                ) : null}
-            </GroupedListSection>
+
+                    {isSomeAvailable ? (
+                        <GroupedListSwitchRow
+                            left={<GroupedListIcon icon={biometricIcon} />}
+                            title={biometricLabel}
+                            subtitle=""
+                            value={isBiometricEnabled}
+                            switchTestID={OnboardingSealSelector.BiometricSwitch}
+                            onChange={handleBiometricChange}
+                        />
+                    ) : null}
+                </GroupedListSection>
+            </OnboardingStepScroll>
         </OnboardingStepLayout>
     );
 };

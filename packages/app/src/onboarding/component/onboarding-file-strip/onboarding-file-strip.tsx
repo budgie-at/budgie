@@ -1,7 +1,9 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import { Text } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { FileChip } from '../../../@generic/component/file-chip/file-chip';
 import { Icon } from '../../../@generic/component/icon/icon';
@@ -17,6 +19,7 @@ import { OnboardingFileStripSelector } from './onboarding-file-strip.selector';
 const STATE_ENTER_DURATION = 180;
 const STATE_EXIT_DURATION = 90;
 const STATE_ENTER_DELAY = 60;
+const STATE_LINE_HEIGHT = 18;
 
 const LOCK_ICON: Record<OnboardingFileLockEnum, UserIconNameEnum> = {
     [OnboardingFileLockEnum.OPEN]: UserIconNameEnum.LockOpen,
@@ -33,11 +36,13 @@ const LOCK_COLOR_CLASS_NAME: Record<OnboardingFileLockEnum, string> = {
 interface Props {
     readonly state: string;
     readonly lock: OnboardingFileLockEnum;
+    readonly detail?: string;
 }
 
-export const OnboardingFileStrip = ({ state, lock }: Props) => {
+export const OnboardingFileStrip = ({ state, lock, detail }: Props) => {
     const { t } = useLingui();
     const reducedMotion = useReducedMotion();
+    const { fontScale } = useWindowDimensions();
 
     const stateEntering = FadeIn.duration(reducedMotion ? 0 : STATE_ENTER_DURATION)
         .easing(EASE_OUT)
@@ -45,28 +50,43 @@ export const OnboardingFileStrip = ({ state, lock }: Props) => {
     const stateExiting = FadeOut.duration(reducedMotion ? 0 : STATE_EXIT_DURATION).easing(EASE_OUT);
     const stateColorClassName = LOCK_COLOR_CLASS_NAME[lock];
     const stateIcon = LOCK_ICON[lock];
+    const lineStyle = { height: STATE_LINE_HEIGHT * Math.min(fontScale, MAX_FONT_SIZE_MULTIPLIER) };
+    const accessibleState = isDefined(detail) ? `${state} · ${detail}` : state;
 
     return (
         <FileChip
             testID={OnboardingFileStripSelector.Root}
             icon={UserIconNameEnum.Database}
             name={DB_NAME}
-            accessibilityLabel={t`Your data: ${state}`}
+            accessibilityLabel={t`Your data: ${accessibleState}`}
         >
             <Animated.View
                 key={state}
                 entering={stateEntering}
                 exiting={stateExiting}
-                className="min-w-0 flex-1 flex-row items-center justify-end gap-x-xs flex-wrap gap-y-xs"
+                style={lineStyle}
+                className="min-w-0 flex-1 flex-row flex-wrap items-center justify-end overflow-hidden"
             >
-                <Icon icon={stateIcon} size={14} className={stateColorClassName} />
-                <Text
-                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                    testID={OnboardingFileStripSelector.State}
-                    className={cn('shrink text-right text-[13px]', stateColorClassName)}
-                >
-                    {state}
-                </Text>
+                <View className="shrink flex-row items-center gap-x-xs">
+                    <Icon icon={stateIcon} size={14} className={stateColorClassName} />
+                    <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                        testID={OnboardingFileStripSelector.State}
+                        className={cn('shrink text-[13px] leading-[18px]', stateColorClassName)}
+                    >
+                        {state}
+                    </Text>
+                </View>
+                {isDefined(detail) ? (
+                    <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                        className={cn('text-[13px] leading-[18px]', stateColorClassName)}
+                    >
+                        {` · ${detail}`}
+                    </Text>
+                ) : null}
             </Animated.View>
         </FileChip>
     );

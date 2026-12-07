@@ -1,6 +1,5 @@
 export const OnboardingAiSelector = {
-    DownloadButton: 'OnboardingAi.DownloadButton',
-    LaterButton: 'OnboardingAi.LaterButton',
+    TurnOnButton: 'OnboardingAi.TurnOnButton',
     NoThanksButton: 'OnboardingAi.NoThanksButton',
     ModelRow: (model: string) => `OnboardingAi.ModelRow.${model}`
 } as const;

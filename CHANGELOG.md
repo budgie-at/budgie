@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.196.0](https://github.com/budgie-at/budgie/compare/v6.195.1...v6.196.0) (2026-12-07)
+
+### Features
+
+* **landing:** replace waitlist with App Store download links ([#2313](https://github.com/budgie-at/budgie/issues/2313)) ([29611ba](https://github.com/budgie-at/budgie/commit/29611ba8ddbda38eaba186dc22384d15cb9a7f44))
+
+
+## [6.195.1](https://github.com/budgie-at/budgie/compare/v6.195.0...v6.195.1) (2026-12-06)
+
+### Bug Fixes
+
+* **app:** fix onboarding issues from App Store field reports ([#2310](https://github.com/budgie-at/budgie/issues/2310)) ([7806ea1](https://github.com/budgie-at/budgie/commit/7806ea1e6685ed37d8a25803936baf480799a171))
+* gate iOS background modes and replace stale builds in review ([#2308](https://github.com/budgie-at/budgie/issues/2308)) ([0c90673](https://github.com/budgie-at/budgie/commit/0c90673ffafa4ed144678b0410278c6f88f32181))
+
+
 # [6.195.0](https://github.com/budgie-at/budgie/compare/v6.194.5...v6.195.0) (2026-12-01)
 
 ### Features

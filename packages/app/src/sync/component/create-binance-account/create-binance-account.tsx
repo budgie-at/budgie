@@ -63,7 +63,8 @@ export const CreateBinanceAccount = () => {
                     type: CreateBinanceAccountActionTypeEnum.ACCOUNTS_FETCHED,
                     parkedPreviews: previews.filter(preview => preview.isParked)
                 });
-            }
+            },
+            message => void showErrorToast(t`Could not fetch accounts`, message)
         );
     };
 

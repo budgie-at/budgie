@@ -58,7 +58,7 @@ test('44 enable banking', { tags: ['sync'], platforms: ['ios'] }, async ({ budgi
         await expect(id('CreateEnableBankingAccount.ContinueButton')).toBeEnabled();
         await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
         await b.expectText(ctx, 'Choose accounts', 30_000);
-        const account = screen.getByRole('switch', { name: /^E2E Synthetic Bank E2E Current, EUR/ }).first();
+        const account = screen.getByRole('checkbox', { name: /^E2E Synthetic Bank E2E Current, EUR/ }).first();
         await expect(account).toBeVisible();
         await expect(id('CreateEnableBankingAccount.ContinueButton')).toBeEnabled();
         await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
@@ -91,8 +91,8 @@ test('44 enable banking', { tags: ['sync'], platforms: ['ios'] }, async ({ budgi
         await expect(id('EnableBankingKeyStep.ChooseKeyFile')).toHaveText(/^Key file loaded/);
         await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
         await b.expectText(ctx, 'Choose accounts', 30_000);
-        await expect(screen.getByRole('switch', { name: /^Wise EUR, EUR/ }).first()).toBeVisible();
-        await expect(screen.getByRole('switch', { name: /^Wise USD, USD/ }).first()).toBeVisible();
+        await expect(screen.getByRole('checkbox', { name: /^Wise EUR, EUR/ }).first()).toBeVisible();
+        await expect(screen.getByRole('checkbox', { name: /^Wise USD, USD/ }).first()).toBeVisible();
         await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
         await b.expectId(ctx, 'SyncHistoryDepthOption.FULL', 10_000);
         await b.tapId(ctx, 'CreateEnableBankingAccount.StartSyncButton');

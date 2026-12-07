@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.196.0](https://github.com/budgie-at/budgie/compare/v6.195.1...v6.196.0) (2026-12-07)
+
+### Features
+
+* **landing:** replace waitlist with App Store download links ([#2313](https://github.com/budgie-at/budgie/issues/2313)) ([29611ba](https://github.com/budgie-at/budgie/commit/29611ba8ddbda38eaba186dc22384d15cb9a7f44))
+
+
 # [6.195.0](https://github.com/budgie-at/budgie/compare/v6.194.5...v6.195.0) (2026-12-01)
 
 ### Features

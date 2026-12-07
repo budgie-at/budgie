@@ -1,13 +1,12 @@
 import { Trans } from '@lingui/react/macro';
 
 import { Badge } from '../../../ui/badge';
-import { WaitlistVariantEnum } from '../../enum/waitlist-variant.enum';
-import { WaitlistForm } from '../waitlist-form/waitlist-form';
+import { AppStoreButton } from '../app-store-button/app-store-button';
 
 export const HeroSectionHeader = () => (
     <div className="hero-copy">
         <Badge className="hero-enter hero-badge rounded-full px-4 py-1.5 text-sm font-medium" variant="secondary">
-            <Trans>Private beta</Trans>
+            <Trans>Now available on iPhone</Trans>
         </Badge>
 
         <h1 className="hero-enter hero-title text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-balance">
@@ -19,7 +18,7 @@ export const HeroSectionHeader = () => (
         </p>
 
         <div className="hero-enter hero-action">
-            <WaitlistForm variant={WaitlistVariantEnum.HERO} />
+            <AppStoreButton />
         </div>
     </div>
 );

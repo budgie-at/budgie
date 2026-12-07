@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.195.1](https://github.com/budgie-at/budgie/compare/v6.195.0...v6.195.1) (2026-12-06)
+
+### Bug Fixes
+
+* **app:** fix onboarding issues from App Store field reports ([#2310](https://github.com/budgie-at/budgie/issues/2310)) ([7806ea1](https://github.com/budgie-at/budgie/commit/7806ea1e6685ed37d8a25803936baf480799a171))
+
+
 ## [6.193.3](https://github.com/budgie-at/budgie/compare/v6.193.2...v6.193.3) (2026-11-26)
 
 ### Performance Improvements

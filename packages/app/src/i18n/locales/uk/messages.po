@@ -354,10 +354,6 @@ msgstr "{count, plural, one {{formattedAmount} перенесено на # ка�
 msgid "passive-income.hero.sentence"
 msgstr "{count, plural, one {{trend, select, up {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активі, на {change} більше.} down {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активі, на {change} менше.} new {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активі, нове за цей період.} other {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активі.}}} few {{trend, select, up {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, на {change} більше.} down {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, на {change} менше.} new {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, нове за цей період.} other {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах.}}} many {{trend, select, up {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, на {change} більше.} down {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, на {change} менше.} new {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах, нове за цей період.} other {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активах.}}} other {{trend, select, up {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активу, на {change} більше.} down {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активу, на {change} менше.} new {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активу, нове за цей період.} other {Зароблено {amount} до податків {rangeCaption}, {rate} річних у {count} активу.}}}}"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "{count, plural, one {# account. Balances come straight from the bank.} other {# accounts. Balances come straight from the bank.}}"
-msgstr "{count, plural, one {# рахунок. Баланси надходять безпосередньо з банку.} few {# рахунки. Баланси надходять безпосередньо з банку.} many {# рахунків. Баланси надходять безпосередньо з банку.} other {# рахунку. Баланси надходять безпосередньо з банку.}}"
-
 #: src/settings/utils/get-sync-repair-text.util.ts
 msgid "{count, plural, one {# duplicate} other {# duplicates}}"
 msgstr "{count, plural, one {# дублікат} few {# дублікати} many {# дублікатів} other {# дубліката}}"
@@ -436,8 +432,8 @@ msgid "{country} · Beta"
 msgstr "{country} · Бета"
 
 #: src/onboarding/component/onboarding-currency-row/onboarding-currency-row.tsx
-msgid "{currencyName} · from your region"
-msgstr "{currencyName} · з вашого регіону"
+msgid "{currency} · from your region"
+msgstr "{currency} · з вашого регіону"
 
 #: src/budget/components/budget-upcoming-charge-row/budget-upcoming-charge-row.tsx
 msgid "{dateLabel}, {kindLabel}"
@@ -664,10 +660,6 @@ msgstr "{freeAmount} ÷ {daysLabel}"
 msgid "{freeAmount} left · {daysLabel}"
 msgstr "{freeAmount} залишилось · {daysLabel}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{freeSize} GB free"
-msgstr "{freeSize} ГБ вільно"
-
 #: src/rule/hooks/use-rule-condition-formatter.hook.ts
 msgid "{fromAmount} and {toAmount}"
 msgstr "{fromAmount} і {toAmount}"
@@ -815,8 +807,8 @@ msgid "{net} after tax"
 msgstr "{net} після податку"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "{newAccountCount, plural, one {Add # account in {currencyCode}} other {Add # accounts in {currencyCode}}}"
-msgstr "{newAccountCount, plural, one {Додати # рахунок у {currencyCode}} few {Додати # рахунки у {currencyCode}} many {Додати # рахунків у {currencyCode}} other {Додати # рахунку у {currencyCode}}}"
+msgid "{newAccountCount, plural, one {Add # account} other {Add # accounts}}"
+msgstr "{newAccountCount, plural, one {Додати # рахунок} few {Додати # рахунки} many {Додати # рахунків} other {Додати # рахунку}}"
 
 #: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
 msgid "{newTransactionCount, plural, one {Import # transaction} other {Import # transactions}}"
@@ -1067,10 +1059,6 @@ msgstr "{spikeLabel}: разова витрата {spikeAmount}."
 msgid "{splitEntryCount, plural, one {# item} other {# items}}"
 msgstr "{splitEntryCount, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}}"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "{statementAccountCount, plural, one {# account. Balances come from the statement.} other {# accounts. Balances come from the statement.}}"
-msgstr "{statementAccountCount, plural, one {# рахунок. Баланси взято з виписки.} few {# рахунки. Баланси взято з виписки.} many {# рахунків. Баланси взято з виписки.} other {# рахунків. Баланси взято з виписки.}}"
-
 #: src/ai/component/ai-on-device-link-card/ai-on-device-link-card.tsx
 msgid "{statusLabel} · {downloaded} of {total} GB"
 msgstr "{statusLabel} · {downloaded} з {total} ГБ"
@@ -1148,8 +1136,8 @@ msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {O
 msgstr "{totalCount, plural, one {У межах бюджету {onBudgetCount} з # періоду} few {У межах бюджету {onBudgetCount} з # періодів} many {У межах бюджету {onBudgetCount} з # періодів} other {У межах бюджету {onBudgetCount} з # періодів}}"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB"
-msgstr "{totalSize} ГБ"
+msgid "{totalSize} GB download over Wi‑Fi. You can turn this on later in Settings."
+msgstr "Завантаження {totalSize} ГБ через Wi‑Fi. Увімкнути можна й пізніше в Налаштуваннях."
 
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -1372,10 +1360,6 @@ msgstr "Очікувався платіж, але його ще не зафік�
 msgid "A purchase cannot be dated before its top-up"
 msgstr "Покупка не може бути датована раніше за поповнення"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "A rough number is fine. Fix it any time."
-msgstr "Приблизної суми досить. Виправте її будь-коли."
-
 #: src/rule/components/rules-feature-intro/rules-feature-intro.tsx
 msgid "A rule matches incoming bank transactions and applies a category and tags for you."
 msgstr "Правило визначає вхідні банківські транзакції та автоматично призначає категорію і теги."
@@ -1496,6 +1480,7 @@ msgstr "Рахунок не знайдено"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/bank-integration-account-list/bank-integration-account-list.tsx
+#: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 #: src/transaction/components/transaction-filters/transaction-filters.tsx
 msgid "Accounts"
@@ -1506,7 +1491,6 @@ msgid "Accounts · {accountCount}"
 msgstr "Рахунки · {accountCount}"
 
 #: src/account/component/institution-accounts/institution-accounts.tsx
-#: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 msgid "Accounts · {accountsCount}"
 msgstr "Рахунки · {accountsCount}"
 
@@ -1567,10 +1551,6 @@ msgstr "Додати нотатку..."
 msgid "Add a person in Contacts, then return here."
 msgstr "Додайте людину в «Контактах» і поверніться сюди."
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Add a PIN any time later"
-msgstr "PIN‑код можна додати будь-коли пізніше"
-
 #: src/brokerage/component/brokerage-empty-state/brokerage-empty-state.tsx
 msgid "Add a stock or ETF to see its value and return here."
 msgstr "Додайте акцію чи ETF, щоб бачити тут їхню вартість і дохідність."
@@ -1588,6 +1568,10 @@ msgstr "Додайте значення, щоб продовжити"
 msgid "Add Account"
 msgstr "Додати рахунок"
 
+#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
+msgid "Add accounts"
+msgstr "Додати рахунки"
+
 #: src/rule/components/rule-actions-section/rule-actions-section.tsx
 msgid "Add action"
 msgstr "Додати дію"
@@ -1603,10 +1587,6 @@ msgstr "Додайте суму й назву, щоб зберегти"
 #: src/account/component/account-list-item/account-list-item.tsx
 msgid "Add balance"
 msgstr "Додати баланс"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Add balances later"
-msgstr "Додати баланси пізніше"
 
 #: src/rule/utils/get-rule-form-issue.util.ts
 msgid "Add both amounts to continue"
@@ -2014,6 +1994,10 @@ msgstr "Секрет API"
 #: src/sync/component/token-input-step/token-input-step.tsx
 msgid "API token"
 msgstr "Токен API"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "api.monobank.ua · confirm in the Monobank app"
+msgstr "api.monobank.ua · підтвердьте в застосунку Monobank"
 
 #: src/settings/components/app-lock-row/app-lock-row.tsx
 msgid "App lock"
@@ -2503,6 +2487,10 @@ msgstr "Binance недоступний у вашому регіоні, тому 
 msgid "Binance P2P orders are unavailable: the API key is missing P2P read permission."
 msgstr "Ордери Binance P2P недоступні: API-ключу бракує дозволу на читання P2P."
 
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "binance.com · sign in to your account"
+msgstr "binance.com · увійдіть у свій акаунт"
+
 #: src/auth/components/biometric-configuration/biometric-configuration.tsx
 msgid "Biometric data never leaves this phone"
 msgstr "Біометричні дані ніколи не залишають цей телефон"
@@ -2636,13 +2624,21 @@ msgstr "Budgie не може скинути ваш PIN‑код"
 msgid "Budgie continues when you return. If you stay in the browser, use the Return to Budgie link on the page."
 msgstr "Budgie продовжить, щойно ви повернетеся. Якщо ви залишилися в браузері, скористайтеся посиланням «Повернутися до Budgie» на сторінці."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Budgie could not open your data"
-msgstr "Budgie не вдалося відкрити ваші дані"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the response from your bank. Start again."
 msgstr "Budgie не зміг прочитати відповідь вашого банку. Почніть знову."
+
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Budgie could not set your data aside. Please try again."
+msgstr "Budgie не вдалося відкласти ваші дані. Спробуйте ще раз."
+
+#: src/sync/hook/use-sync-account-setup-flow.hook.ts
+msgid "Budgie couldn’t finish connecting. Try again in a moment."
+msgstr "Budgie не вдалося завершити підключення. Спробуйте трохи згодом."
+
+#: src/sync/hook/use-sync-account-setup-flow.hook.ts
+msgid "Budgie couldn’t load your accounts. Try again in a moment."
+msgstr "Budgie не вдалося завантажити ваші рахунки. Спробуйте трохи згодом."
 
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "Budgie deleted the damaged part. It starts again only when you ask."
@@ -2658,7 +2654,7 @@ msgstr "Budgie ще не має курсу для валюти цього пла
 
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Budgie has no server. Requests go from this phone to Enable Banking, which talks to your bank. Your key stays in this phone's secure storage."
-msgstr "Budgie не має сервера. Запити йдуть з цього телефона до Enable Banking, який спілкується з вашим банком. Ваш ключ залишається в захищеному сховищі цього телефона."
+msgstr "Budgie не має сервера. Запити йдуть з цього телефону до Enable Banking, який спілкується з вашим банком. Ваш ключ залишається в захищеному сховищі цього телефону."
 
 #: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 msgid "Budgie hit an unexpected problem. You can restart the app or report the issue so we can investigate."
@@ -2793,6 +2789,7 @@ msgstr "Не вдасться прочитати: ваші зашифрован�
 msgid "Can't find your bank?"
 msgstr "Не знайшли свій банк?"
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
 #: src/@generic/component/deletable-row/deletable-row.tsx
 #: src/@generic/component/modal-form-cancel-button/modal-form-cancel-button.tsx
 #: src/account/hooks/use-delete-archived-account.hook.ts
@@ -3169,6 +3166,7 @@ msgstr "Виберіть тип"
 msgid "Choose account"
 msgstr "Виберіть рахунок"
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/transaction/components/statistics-content/statistics-content.tsx
 msgid "Choose accounts"
@@ -3194,10 +3192,6 @@ msgstr "Виберіть і підтвердьте PIN‑код"
 #: src/sync/component/enable-banking-waiting-step/enable-banking-waiting-step.tsx
 msgid "Choose another bank"
 msgstr "Вибрати інший банк"
-
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "Choose at least one"
-msgstr "Оберіть принаймні один варіант"
 
 #: src/sync/component/enable-banking-connect-account-step/enable-banking-connect-account-step.tsx
 msgid "Choose bank account"
@@ -3278,10 +3272,6 @@ msgstr "Оберіть експорт операцій (XLSX, «Виписка �
 msgid "Choose the other account"
 msgstr "Виберіть інший рахунок"
 
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Choose what goes inside"
-msgstr "Вибрати, що буде всередині"
-
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Choose what to share"
 msgstr "Оберіть, чим ділитися"
@@ -3347,7 +3337,7 @@ msgstr "Буфер обміну порожній"
 #: src/@generic/hook/use-morphing-sheet-back.hook.ts
 #: src/ai/component/voice-input-overlay-content/voice-input-overlay-content.tsx
 #: src/budget/components/budget-sheet-state/budget-sheet-state.tsx
-#: src/sync/component/get-token-card/get-token-card.tsx
+#: src/sync/component/sync-token-page-step/sync-token-page-step.tsx
 #: src/transaction/components/transaction-fee-step/transaction-fee-step.tsx
 msgid "Close"
 msgstr "Закрити"
@@ -3449,7 +3439,7 @@ msgstr "Підключити банки ЄС"
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Connect Monobank"
-msgstr "Підключити Монобанк"
+msgstr "Підключити Monobank"
 
 #: src/sync/component/account-connect-bank-row/account-connect-bank-row.tsx
 msgid "Connect to bank"
@@ -3519,7 +3509,7 @@ msgid "Contains"
 msgstr "Містить"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-#: src/onboarding/component/onboarding-sealed-moment/onboarding-sealed-moment.tsx
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/sync/component/create-file-bank-account-footer/create-file-bank-account-footer.tsx
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
@@ -3747,7 +3737,7 @@ msgstr "Не вдалося стерти дані"
 msgid "Could not export CSV"
 msgstr "Не вдалося експортувати CSV"
 
-#: src/sync/hook/use-sync-account-setup-flow.hook.ts
+#: src/sync/component/create-binance-account/create-binance-account.tsx
 msgid "Could not fetch accounts"
 msgstr "Не вдалося отримати рахунки"
 
@@ -3915,7 +3905,7 @@ msgstr "Не вдалося зберегти зміну."
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Could not save the key in this phone's secure storage. Nothing was connected."
-msgstr "Не вдалося зберегти ключ у захищеному сховищі цього телефона. Нічого не підключено."
+msgstr "Не вдалося зберегти ключ у захищеному сховищі цього телефону. Нічого не підключено."
 
 #: src/inzhur/hook/use-inzhur-purchase-submit.hook.ts
 msgid "Could not save the purchase"
@@ -4099,6 +4089,10 @@ msgstr "Не вдалося завантажити список"
 #: src/@generic/component/usage-failure-row/usage-failure-row.tsx
 msgid "Couldn’t load transaction counts"
 msgstr "Не вдалося завантажити кількість транзакцій"
+
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
+msgid "Couldn’t open your data"
+msgstr "Не вдалося відкрити ваші дані"
 
 #: src/auth/hook/use-pin-setup.hook.ts
 msgid "Couldn't save your PIN. Enter it again to retry."
@@ -4495,7 +4489,7 @@ msgstr "«{accountTitle}» видалено"
 
 #: src/auth/components/forgot-pin-recovery-options/forgot-pin-recovery-options.tsx
 msgid "Deletes {DB_NAME} from this phone"
-msgstr "Видаляє {DB_NAME} з цього телефона"
+msgstr "Видаляє {DB_NAME} з цього телефону"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -4676,7 +4670,6 @@ msgstr "Не підтримує поточну мову"
 #: src/categorize-inbox/components/categorize-inbox-done-button/categorize-inbox-done-button.tsx
 #: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
 #: src/inzhur/component/inzhur-import-summary-footer/inzhur-import-summary-footer.tsx
-#: src/onboarding/component/onboarding-keyboard-controls/onboarding-keyboard-controls.tsx
 #: src/tag/components/tags-selector-step/tags-selector-step.tsx
 #: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
 #: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
@@ -4705,7 +4698,6 @@ msgid "down {changeShare} over the last 24 hours"
 msgstr "знизилась на {changeShare} за останні 24 години"
 
 #: src/app/(tabs)/settings/ai.tsx
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "Download"
 msgstr "Завантажити"
 
@@ -4720,14 +4712,6 @@ msgstr "Завантажити {remaining} ГБ"
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "Download {remaining} GB again"
 msgstr "Завантажити {remaining} ГБ знову"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Download {totalSize} GB now"
-msgstr "Завантажити {totalSize} ГБ зараз"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Download {totalSize} GB on mobile data"
-msgstr "Завантажити {totalSize} ГБ через мобільний інтернет"
 
 #: src/ai/constant/ai-download-card-visuals.constant.ts
 msgid "Download damaged"
@@ -4986,10 +4970,6 @@ msgstr "Змінює загальну суму плану"
 msgid "Emoji"
 msgstr "Емодзі"
 
-#: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "empty"
-msgstr "порожній"
-
 #: src/budget/components/budget-template-chooser/budget-template-chooser.tsx
 msgid "Empty canvas"
 msgstr "Порожній шаблон"
@@ -5061,10 +5041,6 @@ msgstr "Завершується {endsDate}"
 msgid "English"
 msgstr "Англійська"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Enter a balance to save"
-msgstr "Введіть баланс, щоб зберегти"
-
 #: src/inzhur/hook/use-inzhur-purchase-submit.hook.ts
 msgid "Enter a whole number of certificates and a positive amount"
 msgstr "Введіть ціле число сертифікатів і додатну суму"
@@ -5120,10 +5096,6 @@ msgstr "Введіть свій API-ключ Binance"
 #: src/sync/component/key-secret-input-step/key-secret-input-step.tsx
 msgid "Enter your Binance API secret"
 msgstr "Введіть свій API-секрет Binance"
-
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "Enter your Monobank API token"
-msgstr "Введіть ваш API-токен Монобанку"
 
 #: src/auth/components/pin-unlock/pin-unlock.tsx
 msgid "Enter your PIN"
@@ -5182,10 +5154,6 @@ msgstr "Оцінено за твоїми минулими транзакціям
 msgctxt "Country"
 msgid "Estonia"
 msgstr "Естонія"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "EU bank connected"
-msgstr "Банк ЄС підключено"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "EU banks"
@@ -5534,6 +5502,10 @@ msgstr "Фільтри · {activeCount}"
 msgid "Find a stock or ETF"
 msgstr "Знайдіть акцію або ETF"
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Find this file any time in Settings › Your data."
+msgstr "Цей файл завжди можна знайти в Налаштування › Ваші дані."
+
 #: src/import/components/import-preset-options/import-preset-options.tsx
 #: src/import/components/import-preset-picker/import-preset-picker.tsx
 msgid "FinEye"
@@ -5692,6 +5664,10 @@ msgstr "Від однієї суми до іншої"
 msgid "From transaction"
 msgstr "З транзакції"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "From your bank statement"
+msgstr "З вашої банківської виписки"
+
 #: src/budget/components/budget-fund-suggestion-banner/budget-fund-suggestion-banner.tsx
 msgid "From your recurring charges: {name}, {amountLabel} per cycle"
 msgstr "З ваших регулярних платежів: {name}, {amountLabel} за цикл"
@@ -5762,12 +5738,8 @@ msgid "Get a new key"
 msgstr "Отримати новий ключ"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API Key"
-msgstr "Отримати API-ключ"
-
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Get API Token"
-msgstr "Отримати API-токен"
+msgid "Get API key from Binance"
+msgstr "Отримати ключ API в Binance"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Get category, tag, and note suggestions from your history."
@@ -5776,6 +5748,10 @@ msgstr "Отримуйте пропозиції категорій, тегів �
 #: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
 msgid "Get started"
 msgstr "Почати"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "Get token from Monobank"
+msgstr "Отримати токен у Monobank"
 
 #: src/finance-chat/component/finance-chat-model-loading-status/finance-chat-model-loading-status.tsx
 msgid "Getting Budgie Lite ready…"
@@ -5886,7 +5862,7 @@ msgstr "Як це розраховується?"
 msgid "How to compare"
 msgstr "Як порівнювати"
 
-#: src/sync/component/sync-credentials-step-header/sync-credentials-step-header.tsx
+#: src/sync/constant/bank-credentials-step-config.constant.ts
 msgid "How to configure"
 msgstr "Як налаштувати"
 
@@ -5894,6 +5870,10 @@ msgstr "Як налаштувати"
 #: src/sync/component/file-upload-step/file-upload-step.tsx
 msgid "How to export"
 msgstr "Як експортувати"
+
+#: src/sync/constant/bank-credentials-step-config.constant.ts
+msgid "How to get a token"
+msgstr "Як отримати токен"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -6357,8 +6337,8 @@ msgid "Keep it under <0>{perDayAmount}/day</0>"
 msgstr "Тримайтеся до <0>{perDayAmount}/день</0>"
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Keep only \"Enable Reading\" on — never allow trading or withdrawals"
-msgstr "Залиште увімкненим лише \"Дозволити читання\" — ніколи не дозволяйте торгівлю чи виведення"
+msgid "Keep only “Enable Reading” on — never allow trading or withdrawals"
+msgstr "Залиште увімкненим лише «Дозволити читання» — ніколи не дозволяйте торгівлю чи виведення"
 
 #: src/cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt.tsx
 msgid "Keep this device's data"
@@ -6373,7 +6353,7 @@ msgid "Keeps this account and its history. New transactions come from your bank,
 msgstr "Рахунок та його історія залишаються. Нові транзакції надходитимуть із банку, починаючи з наступного дня після останньої."
 
 #: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Kept inside Budgie's file on this phone. Sent only to Monobank, never to us."
+msgid "Kept inside Budgie’s file on this phone. Sent only to Monobank, never to us."
 msgstr "Зберігається у файлі Budgie на цьому телефоні. Надсилається лише в Monobank, ніколи нам."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
@@ -6490,10 +6470,6 @@ msgstr "Пізніше"
 msgid "Later this month"
 msgstr "Пізніше цього місяця"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Later, next time I’m on Wi-Fi"
-msgstr "Пізніше, коли буду в Wi-Fi"
-
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Latvia"
@@ -6540,6 +6516,10 @@ msgstr "залишилось із {formattedLimit}"
 #: src/account/constant/account-debt-type.constant.ts
 msgid "Lent"
 msgstr "Позичено"
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Less secure · Add a PIN any time later"
+msgstr "Менш безпечно · PIN‑код можна додати будь-коли"
 
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Less than"
@@ -6652,10 +6632,6 @@ msgstr "Заблокуйте Budgie PIN‑кодом"
 msgid "Looking at recurring charges…"
 msgstr "Переглядаю регулярні платежі…"
 
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "Looks right"
-msgstr "Виглядає правильно"
-
 #: src/budget/constant/budget-save-blocker-label.constant.ts
 msgid "Lower category limits to continue"
 msgstr "Зменште ліміти категорій, щоб продовжити"
@@ -6676,10 +6652,6 @@ msgstr "Основна валюта"
 #: src/app/(tabs)/settings/data.tsx
 msgid "Maintenance"
 msgstr "Обслуговування"
-
-#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Make a PIN after all"
-msgstr "Усе ж створити PIN‑код"
 
 #: src/tag/components/tag-selector-row/tag-selector-row.tsx
 msgid "Make primary"
@@ -6910,10 +6882,6 @@ msgid "Missing categories"
 msgstr "Без категорій"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Mobile data"
-msgstr "Мобільні дані"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "Model"
 msgstr "Модель"
 
@@ -6930,19 +6898,11 @@ msgstr "Гроші, які ви позичили або взяли в борг"
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/rule/constant/external-source.constant.ts
 msgid "Monobank"
-msgstr "Монобанк"
+msgstr "Monobank"
 
 #: src/sync/component/bank-integration-key-modal-content/bank-integration-key-modal-content.tsx
 msgid "Monobank API key"
 msgstr "API-ключ Monobank"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Monobank connected"
-msgstr "Monobank підключено"
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Monobank gives you a personal token. Budgie uses it to talk to the bank directly, with no one in between."
-msgstr "Monobank видає вам особистий токен. Budgie використовує його, щоб говорити з банком напряму, без посередників."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank key updated"
@@ -6955,6 +6915,10 @@ msgstr "Monobank обмежує, як часто можна перевіряти
 #: src/sync/component/bank-integration-key-modal-content/bank-integration-key-modal-content.tsx
 msgid "Monobank rejected this key. Check it and try again."
 msgstr "Monobank відхилив цей ключ. Перевірте його та спробуйте ще раз."
+
+#: src/sync/component/create-monobank-account/create-monobank-account.tsx
+msgid "Monobank rejected this token. Get a new one above, then paste it here."
+msgstr "Monobank відхилив цей токен. Отримайте новий вище, а потім вставте його сюди."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Monobank sends about one month of history per minute, for each account you selected."
@@ -7104,6 +7068,10 @@ msgstr "Назви актуальні. Торкніться, щоб спробу
 msgid "Navigate to Account → Statements"
 msgstr "Перейдіть до Рахунок → Виписки"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Needs {missingSize} GB more free space first. You can turn this on later in Settings."
+msgstr "Спершу потрібно ще {missingSize} ГБ вільного місця. Увімкнути можна й пізніше в Налаштуваннях."
+
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Needs a newer version of iOS"
 msgstr "Потрібна новіша версія iOS"
@@ -7201,6 +7169,10 @@ msgstr "Новий у цьому періоді"
 msgid "New Transfer"
 msgstr "Новий переказ"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Next"
+msgstr "Далі"
+
 #: src/installment-plan/component/installment-plan-next-payment/installment-plan-next-payment.tsx
 msgid "Next {formattedNextAmount} · {nextDate}"
 msgstr "Наступний {formattedNextAmount} · {nextDate}"
@@ -7208,10 +7180,6 @@ msgstr "Наступний {formattedNextAmount} · {nextDate}"
 #: src/recurring/components/recurring-list-section-header/recurring-list-section-header.tsx
 msgid "Next 7 days"
 msgstr "Найближчі 7 днів"
-
-#: src/onboarding/component/onboarding-keyboard-controls/onboarding-keyboard-controls.tsx
-msgid "Next field"
-msgstr "Наступне поле"
 
 #: src/installment-plan/component/convert-to-installment-parts/convert-to-installment-parts.tsx
 msgid "next month"
@@ -7510,10 +7478,6 @@ msgstr "Немає тегів за запитом «{trimmedSearch}»"
 msgid "No tags yet"
 msgstr "Ще немає тегів"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "No thanks"
-msgstr "Ні, дякую"
-
 #: src/transaction/components/transaction-picker-row/transaction-picker-row.tsx
 msgid "No title"
 msgstr "Без назви"
@@ -7642,6 +7606,7 @@ msgid "Not linked to a holding"
 msgstr "Не пов’язано з активом"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
+#: src/onboarding/component/onboarding-ai-actions/onboarding-ai-actions.tsx
 msgid "Not now"
 msgstr "Не зараз"
 
@@ -7775,10 +7740,6 @@ msgstr "Вимкнено"
 #: src/sync/component/account-sync-toggle-row/account-sync-toggle-row.tsx
 msgid "Off after an error"
 msgstr "Вимкнено після помилки"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Offline"
-msgstr "Офлайн"
 
 #: src/ai/component/ai-download-wifi-banner/ai-download-wifi-banner.tsx
 msgid "OK"
@@ -7925,10 +7886,6 @@ msgstr "Відкрийте <0>API applications</0>, потім <1>Add a new appl
 msgid "Open <0>Enable Banking</0> and sign in with the link sent to your email."
 msgstr "Відкрийте <0>Enable Banking</0> і увійдіть за посиланням, надісланим на вашу пошту."
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Binance to get your API key"
-msgstr "Відкрийте Binance, щоб отримати API-ключ"
-
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Open Budgie once after updating, then return to Shortcuts and search for Budgie again."
 msgstr "Після оновлення один раз відкрийте Budgie, потім поверніться до Shortcuts і знову знайдіть Budgie."
@@ -7965,10 +7922,6 @@ msgstr "Відкрити актив"
 msgid "Open its statement and choose a date range that covers your full history"
 msgstr "Відкрийте виписку та оберіть період, що охоплює всю вашу історію"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Open Monobank to get your token"
-msgstr "Відкрийте Монобанк, щоб отримати токен"
-
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
 msgid "Open possible duplicate"
 msgstr "Відкрити можливий дублікат"
@@ -8000,6 +7953,10 @@ msgstr "Відкрийте застосунок Inzhur"
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Open the Settings app and sign in to your Apple Account. Backups from your iPhone and iPad appear here."
 msgstr "Відкрийте «Налаштування» та ввійдіть в обліковий запис Apple. Копії з вашого iPhone та iPad з’являться тут."
+
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Opens a new, empty file. Budgie can’t reopen your current one."
+msgstr "Відкриває новий порожній файл. Budgie не зможе знову відкрити поточний."
 
 #: src/account/component/account-details-institution-link/account-details-institution-link.tsx
 msgid "Opens all holdings and trades at this provider"
@@ -8041,6 +7998,10 @@ msgstr "Необов’язково"
 #: src/account/component/debt-opening-account-row/debt-opening-account-row.tsx
 msgid "Optional — without it the amount stays manual"
 msgstr "Необов’язково — без нього сума залишається ручною"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Optional. Change them any time."
+msgstr "Необов’язково. Змініть будь-коли."
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 msgid "Optional. Leave empty to track the event as a single limit."
@@ -8340,6 +8301,10 @@ msgstr "Останній рік"
 msgid "Past years"
 msgstr "Минулі роки"
 
+#: src/sync/component/paste-token-button/paste-token-button.tsx
+msgid "Paste"
+msgstr "Вставити"
+
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Paste API key"
 msgstr "Вставте ключ API"
@@ -8357,6 +8322,10 @@ msgstr "Вставте свій API-ключ Binance:"
 #: src/sync/component/binance-sync-token-summary/binance-sync-token-summary.tsx
 msgid "Paste your Binance API secret:"
 msgstr "Вставте свій API-секрет Binance:"
+
+#: src/sync/component/token-input-step/token-input-step.tsx
+msgid "Paste your token"
+msgstr "Вставте ваш токен"
 
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
 msgid "Pause"
@@ -8514,16 +8483,13 @@ msgid "Personal finance tracking"
 msgstr "Personal finance tracking"
 
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Phone lock"
-msgstr "Блокування телефона"
-
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "Phone lock · {contents}"
-msgstr "Блокування телефона · {contents}"
+msgid "Phone lock"
+msgstr "Код телефону"
 
 #: src/auth/components/security-lock-button/security-lock-button.tsx
 msgid "Phone lock only. Make a PIN to encrypt your data."
-msgstr "Лише блокування телефона. Створіть PIN‑код, щоб зашифрувати дані."
+msgstr "Лише код телефону. Створіть PIN‑код, щоб зашифрувати дані."
 
 #: src/settings/components/icloud-restore-row/icloud-restore-row.tsx
 msgid "Pick a backup from any of your devices"
@@ -8625,10 +8591,6 @@ msgstr "Перевірте дані рахунку"
 msgid "Please enter your Binance API key and secret"
 msgstr "Будь ласка, введіть свій API-ключ і секрет Binance"
 
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Please enter your Monobank API token"
-msgstr "Будь ласка, введіть ваш API-токен Монобанку"
-
 #: src/app/convert-to-transfer.tsx
 #: src/installment-plan/component/convert-to-installment-create-button/convert-to-installment-create-button.tsx
 #: src/installment-plan/hook/use-revert-installment-plan.hook.ts
@@ -8674,10 +8636,6 @@ msgstr "Підготовка конвертацій"
 #: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
 msgid "Press and hold to seal"
 msgstr "Натисніть і утримуйте, щоб запечатати"
-
-#: src/onboarding/component/onboarding-keyboard-controls/onboarding-keyboard-controls.tsx
-msgid "Previous field"
-msgstr "Попереднє поле"
 
 #: src/recurring/components/recurring-calendar-toolbar/recurring-calendar-toolbar.tsx
 msgid "Previous month"
@@ -9175,7 +9133,7 @@ msgstr "Повідомити про помилку чи ідею"
 
 #: src/sync/component/enable-banking-connection-card/enable-banking-connection-card.tsx
 msgid "Requests go from this phone to Enable Banking and your bank. Budgie has no server."
-msgstr "Запити йдуть з цього телефона до Enable Banking і вашого банку. Budgie не має сервера."
+msgstr "Запити йдуть з цього телефону до Enable Banking і вашого банку. Budgie не має сервера."
 
 #: src/app/(main)/import-csv.tsx
 #: src/rule/components/rule-value-picker-button/rule-value-picker-button.tsx
@@ -9218,8 +9176,8 @@ msgstr "Відновити з копії?"
 msgid "Restore from a file instead"
 msgstr "Відновити з файлу натомість"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Restore from Backup"
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+msgid "Restore from backup"
 msgstr "Відновити з резервної копії"
 
 #: src/import/components/import-database/import-database.tsx
@@ -9419,10 +9377,6 @@ msgstr "Збережіть файл резервної копії, щоб зах
 msgid "Save and add another"
 msgstr "Зберегти й додати ще"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Save balances"
-msgstr "Зберегти баланси"
-
 #: src/account/component/update-account-page/update-account-page.tsx
 #: src/budget/components/budget-event-form/budget-event-form.tsx
 #: src/budget/components/budget-fund-form/budget-fund-form.tsx
@@ -9490,10 +9444,6 @@ msgstr "Сканувати"
 msgid "Scan receipt"
 msgstr "Сканувати чек"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Scan the QR code with the Monobank app"
-msgstr "Відскануйте QR-код у застосунку Monobank"
-
 #: src/receipt/components/receipt-source-menu/receipt-source-menu.tsx
 msgid "Scan with camera"
 msgstr "Сканувати камерою"
@@ -9511,18 +9461,14 @@ msgid "Seal with this PIN?"
 msgstr "Цей PIN‑код захистить дані⁠?"
 
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "Sealed · {contents}"
-msgstr "Запечатано · {contents}"
-
-#: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
-msgid "Sealed."
-msgstr "Запечатано."
+msgid "Sealed"
+msgstr "Запечатано"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Sealed. Only your PIN opens it."
 msgstr "Запечатано. Лише ваш PIN‑код його відкриває."
 
-#: src/onboarding/component/onboarding-sealed-moment/onboarding-sealed-moment.tsx
+#: src/onboarding/component/onboarding-sealed-badge/onboarding-sealed-badge.tsx
 msgid "Sealed. Only your PIN opens this file."
 msgstr "Запечатано. Лише ваш PIN‑код відкриває цей файл."
 
@@ -10179,6 +10125,11 @@ msgstr "Стейкінг і Earn"
 msgid "Start Deposit"
 msgstr "Розпочати депозит"
 
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Start fresh"
+msgstr "Почати з нуля"
+
 #: src/import/component/import-backup-pin/import-backup-pin.tsx
 msgid "Start fresh instead"
 msgstr "Почати з чистого аркуша"
@@ -10193,6 +10144,10 @@ msgstr "Почніть з нуля та задайте кожен ліміт с�
 msgid "Start sync"
 msgstr "Розпочати синхронізацію"
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Start with an empty file?"
+msgstr "Почати з порожнього файлу?"
+
 #: src/budget/components/budget-template-chooser/budget-template-chooser.tsx
 msgid "Starter budget"
 msgstr "Стартовий бюджет"
@@ -10200,6 +10155,10 @@ msgstr "Стартовий бюджет"
 #: src/account/component/create-simple-account/create-simple-account.tsx
 msgid "Starting balance"
 msgstr "Початковий баланс"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Starting balances"
+msgstr "Початкові залишки"
 
 #: src/ai/constant/ai-umbrella-status-atom.constant.ts
 msgid "Starting up AI…"
@@ -10221,10 +10180,6 @@ msgstr "Починається"
 #: src/account/utils/get-household-account-footer.util.ts
 msgid "Starts when you sign in to iCloud."
 msgstr "Почнеться, коли ви ввійдете в iCloud."
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Statement imported"
-msgstr "Виписку імпортовано"
 
 #: src/sync/component/bank-integration-statements/bank-integration-statements.tsx
 msgid "Statements"
@@ -10447,6 +10402,14 @@ msgstr "Синхронізовані дані тепер узгоджені."
 msgid "Synced data looks consistent."
 msgstr "Синхронізовані дані виглядають узгодженими."
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Synced from Monobank"
+msgstr "Синхронізується з Monobank"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Synced from your bank"
+msgstr "Синхронізується з вашим банком"
+
 #: src/account/constant/account-sync-state-label.constant.ts
 msgid "Syncing"
 msgstr "Синхронізація"
@@ -10524,14 +10487,6 @@ msgstr "Теги перетинають категорії — відстежу�
 msgid "Tap"
 msgstr "Оплата"
 
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API Key\" above and sign in to Binance"
-msgstr "Натисніть \"Отримати API-ключ\" вгорі та увійдіть у Binance"
-
-#: src/sync/constant/bank-credentials-step-config.constant.ts
-msgid "Tap \"Get API Token\" above to open api.monobank.ua"
-msgstr "Торкніться «Get API Token» вище, щоб відкрити api.monobank.ua"
-
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "Tap + to add your first transaction"
 msgstr "Натисніть +, щоб додати першу транзакцію"
@@ -10563,10 +10518,6 @@ msgstr "Торкніться, щоб вибрати інший"
 #: src/@generic/component/input-clear-button/input-clear-button.tsx
 msgid "Tap to clear"
 msgstr "Натисніть, щоб очистити"
-
-#: src/onboarding/component/onboarding-sealed-body/onboarding-sealed-body.tsx
-msgid "Tap to continue"
-msgstr "Торкніться, щоб продовжити"
 
 #: src/settings/components/budget-push-toggle/budget-push-toggle.tsx
 msgid "Tap to open Settings and allow notifications."
@@ -10864,15 +10815,11 @@ msgstr "Це підключення не повернуло рахунків, я
 
 #: src/auth/components/forgot-pin-recovery-options/forgot-pin-recovery-options.tsx
 msgid "This deletes {DB_NAME} and everything in it from this phone. It can't be undone."
-msgstr "Це видалить {DB_NAME} і все, що в ньому, з цього телефона. Скасувати неможливо."
+msgstr "Це видалить {DB_NAME} і все, що в ньому, з цього телефону. Скасувати неможливо."
 
 #: src/cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt.tsx
 msgid "This device and iCloud hold different Budgie data. Choose which one to continue with. A safety copy of this device's data is kept either way."
 msgstr "На цьому пристрої та в iCloud різні дані Budgie. Виберіть, з якими продовжити. Страхувальна копія даних цього пристрою зберігається в будь-якому разі."
-
-#: src/sync/component/token-input-step/token-input-step.tsx
-msgid "This doesn't look like a Monobank token yet"
-msgstr "Це ще не схоже на токен Monobank"
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This file is not an unencrypted RSA private key in PEM format."
@@ -10881,10 +10828,6 @@ msgstr "Цей файл не є незашифрованим приватним 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "This iPhone doesn’t support Apple Intelligence"
 msgstr "Цей iPhone не підтримує Apple Intelligence"
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "This is where your data lives and who can read it. You can find it again in Settings › Your data."
-msgstr "Тут зберігаються ваші дані й видно, хто може їх прочитати. Знайти це знову можна в Налаштування › Ваші дані."
 
 #: src/siri/service/siri-catalog.service.ts
 msgid "This isn’t available in Budgie yet."
@@ -10939,17 +10882,13 @@ msgstr "Спершу цьому телефону потрібно ще {missing}
 msgid "This phone needs {missing} GB more free space."
 msgstr "Цьому телефону потрібно ще {missing} ГБ вільного місця."
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "This phone needs {missingSize} GB more free space first. Your money data isn’t affected."
-msgstr "Цьому телефону спершу потрібно ще {missingSize} ГБ вільного місця. Ваші фінансові дані не постраждають."
-
 #: src/app/(tabs)/settings/ai.tsx
 msgid "This phone only"
 msgstr "Лише цей телефон"
 
 #: src/onboarding/hook/use-onboarding-receipt-rows.hook.ts
 msgid "This phone’s lock"
-msgstr "Блокування цього телефона"
+msgstr "Код цього телефону"
 
 #: src/ai/component/ai-embedding-status-card/ai-embedding-status-card.tsx
 msgid "This re-indexes every transaction. Continue?"
@@ -11128,14 +11067,6 @@ msgstr "Сьогодні"
 #: src/sync/hook/use-format-sync-time.hook.ts
 msgid "Today {time}"
 msgstr "Сьогодні {time}"
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Token already connected"
-msgstr "Токен уже підключено"
-
-#: src/sync/component/create-monobank-account/create-monobank-account.tsx
-msgid "Token required"
-msgstr "Потрібен токен"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Token stays on this phone, sent only to Monobank."
@@ -11366,6 +11297,7 @@ msgid "Try adjusting your filters to see more results"
 msgstr "Спробуйте налаштувати фільтри, щоб побачити більше результатів"
 
 #: src/@generic/component/contact-selector-state/contact-selector-state.tsx
+#: src/@generic/component/database-restore-actions/database-restore-actions.tsx
 #: src/@generic/component/searchable-page-error-state/searchable-page-error-state.tsx
 #: src/account/component/create-bank-search-retry-row/create-bank-search-retry-row.tsx
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
@@ -11378,11 +11310,11 @@ msgstr "Спробуйте налаштувати фільтри, щоб поб�
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
+#: src/sync/component/create-monobank-account/create-monobank-account.tsx
 #: src/transaction/components/transaction-picker-failure/transaction-picker-failure.tsx
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
 #: src/ai/component/voice-input-error/voice-input-error.tsx
 msgid "Try Again"
 msgstr "Спробувати знову"
@@ -11398,10 +11330,6 @@ msgstr "Спробуйте іншу назву."
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "Try loading your contacts again."
 msgstr "Спробуйте завантажити контакти ще раз."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Try switching on Airplane Mode. Budgie works exactly the same."
-msgstr "Спробуйте ввімкнути режим польоту. Budgie працює так само."
 
 #: src/budget/components/budget-auto-tune-switch-row/budget-auto-tune-switch-row.tsx
 msgid "Tune limits automatically"
@@ -11421,6 +11349,7 @@ msgid "Turn off to remove it from family devices."
 msgstr "Вимкніть, щоб прибрати його з пристроїв родини."
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
+#: src/onboarding/component/onboarding-ai-actions/onboarding-ai-actions.tsx
 msgid "Turn on"
 msgstr "Увімкнути"
 
@@ -11747,6 +11676,10 @@ msgstr "Використайте від 1 до {CATEGORY_TITLE_MAX_LENGTH} си�
 msgid "Use 1 to {TAG_TITLE_MAX_LENGTH} characters"
 msgstr "Використайте від 1 до {TAG_TITLE_MAX_LENGTH} символів"
 
+#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
+msgid "Use a PIN instead"
+msgstr "Використати PIN‑код"
+
 #: src/auth/hook/use-biometric-enable-label.hook.ts
 msgid "Use biometrics"
 msgstr "Використовувати біометрію"
@@ -11771,10 +11704,6 @@ msgstr "Використати дані iCloud"
 #: src/ai/component/ai-download-wifi-banner/ai-download-wifi-banner.tsx
 msgid "Use mobile data for {remaining} GB"
 msgstr "Використати мобільні дані для {remaining} ГБ"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Use on-device AI?"
-msgstr "Використовувати ШІ на пристрої?"
 
 #: src/auth/components/biometric-configuration/biometric-configuration.tsx
 msgid "Use PIN only"
@@ -11931,6 +11860,10 @@ msgstr "Готівка, заощадження та скарбнички"
 msgid "Wallets you track yourself"
 msgstr "Гаманці, які ви ведете самі"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Want help sorting your expenses?"
+msgstr "Потрібна допомога із сортуванням витрат?"
+
 #: src/sync/component/account-sync-warning-row/account-sync-warning-row.tsx
 msgid "Warning"
 msgstr "Попередження"
@@ -11992,10 +11925,6 @@ msgstr "Що це?"
 msgid "What is my net worth?"
 msgstr "Який мій чистий капітал?"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "What it does"
-msgstr "Що вона робить"
-
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "What subscriptions do I pay for?"
 msgstr "За які підписки я плачу?"
@@ -12003,10 +11932,6 @@ msgstr "За які підписки я плачу?"
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
 msgstr "Що на це впливає"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "What’s in them today?"
-msgstr "Що на них сьогодні?"
 
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "What's new"
@@ -12056,10 +11981,6 @@ msgstr "Хто винен вам гроші?"
 #: src/sync/component/sync-history-step/sync-history-step.tsx
 msgid "Whole period"
 msgstr "Увесь період"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
 
 #: src/account/constant/bank-provider-title.constant.ts
 #: src/app/(main)/create-account/index.tsx
@@ -12260,6 +12181,10 @@ msgstr "Ваш вибір"
 msgid "Your contacts will appear here."
 msgstr "Ваші контакти з’являться тут."
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+msgid "Your current data can’t be reopened from Budgie."
+msgstr "Ваші поточні дані не можна буде знову відкрити в Budgie."
+
 #: src/sync/component/bank-integration-key-field/bank-integration-key-field.tsx
 msgid "Your current key was rejected. Paste a new one to resume syncing."
 msgstr "Ваш поточний ключ відхилено. Вставте новий, щоб відновити синхронізацію."
@@ -12284,13 +12209,13 @@ msgstr "Ваші дані в безпеці. Цього разу не вдало
 msgid "Your data is sealed. Only your PIN opens it."
 msgstr "Ваші дані запечатано. Лише ваш PIN‑код їх відкриває."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
-msgid "Your data stays on this device untouched. Try again, or restore a backup made with your current PIN."
-msgstr "Ваші дані залишаються недоторканими на цьому пристрої. Спробуйте ще раз або відновіть резервну копію, створену з вашим поточним PIN‑кодом."
+#: src/@generic/component/database-restore-message/database-restore-message.tsx
+msgid "Your data is still on this phone. Try again, or restore a backup made on this phone."
+msgstr "Ваші дані досі на цьому телефоні. Спробуйте ще раз або відновіть резервну копію, створену на цьому телефоні."
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
-msgid "Your data: {state}"
-msgstr "Ваші дані: {state}"
+msgid "Your data: {accessibleState}"
+msgstr "Ваші дані: {accessibleState}"
 
 #: src/sync/constant/sync-error-label.constant.ts
 msgid "Your device clock is out of sync. Enable automatic date and time, then try again."
@@ -12310,7 +12235,7 @@ msgstr "Ваш файл. Ваш PIN‑код."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Your key stays in this phone's secure storage."
-msgstr "Ваш ключ залишається в захищеному сховищі цього телефона."
+msgstr "Ваш ключ залишається в захищеному сховищі цього телефону."
 
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 msgid "Your limit grows as income arrives this period"
@@ -12330,7 +12255,7 @@ msgstr "Ваш чистий капітал становить {formattedNetWorth
 
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "Your phone’s lock will be the only lock."
-msgstr "Блокування телефона буде єдиним замком."
+msgstr "Код телефону буде єдиним замком."
 
 #: src/onboarding/hook/use-onboarding-receipt-rows.hook.ts
 msgid "Your PIN"

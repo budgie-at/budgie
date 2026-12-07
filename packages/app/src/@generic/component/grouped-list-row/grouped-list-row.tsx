@@ -42,7 +42,7 @@ const DEFAULT_TEXT_LAYOUT = {
     leftClassName: '',
     contentClassName: '',
     textClassName: 'min-w-0 flex-1',
-    accessoryClassName: 'shrink',
+    accessoryClassName: 'max-w-[60%] shrink',
     titleLines: 2,
     subtitleLines: 3
 } as const;
@@ -51,7 +51,7 @@ const ACCESSIBILITY_TEXT_LAYOUT = {
     rowClassName: 'items-start',
     leftClassName: 'pt-[4px]',
     contentClassName: 'flex-wrap gap-y-xs',
-    textClassName: 'min-w-[210px] grow basis-[210px]',
+    textClassName: 'min-w-[200px] grow basis-[200px]',
     accessoryClassName: 'max-w-full',
     titleLines: 3,
     subtitleLines: 4

@@ -5,7 +5,10 @@ import { sanitizeAmountText } from '../sanitize-amount-text/sanitize-amount-text
 import type { AmountFormatInterface } from '../../interface/amount-format.interface';
 import type { ParsedAmountTextInterface } from '../../interface/parsed-amount-text.interface';
 
-export const parseAmountText = (text: string, format: Omit<AmountFormatInterface, 'format'>): ParsedAmountTextInterface | null => {
+export const parseAmountText = (
+    text: string,
+    format: Omit<AmountFormatInterface, 'format' | 'keypadDecimalSeparator'>
+): ParsedAmountTextInterface | null => {
     const sanitizedText = sanitizeAmountText(text, format.decimalSeparator, format.groupingSeparator, format.decimalPlaces);
 
     if (!isNotEmptyString(sanitizedText)) {

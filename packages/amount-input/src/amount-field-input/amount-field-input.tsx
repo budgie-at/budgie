@@ -15,6 +15,10 @@ const styles = StyleSheet.create({
         minWidth: 0,
         paddingHorizontal: 0,
         paddingVertical: 0
+    },
+    endInput: {
+        flexGrow: 0,
+        textAlign: 'right'
     }
 });
 
@@ -23,30 +27,43 @@ export const AmountFieldInput = (props: AmountFieldInputPropsInterface) => {
         value,
         format,
         onChangeValue,
+        groupWhileEditing,
         selectTextOnFocus,
         submitBehavior,
         onFocus,
         onBlur,
+        onSelectionChange,
         placeholder = '',
         style,
         className,
         allowFontScaling,
         maxFontSizeMultiplier,
+        ref,
         ...textInputProps
     } = props;
-    const { fontSize, contentOpacity } = useAmountFieldContext();
-    const amountInputProps = useAmountInput({ value, format, onChangeValue, selectTextOnFocus, submitBehavior, onFocus, onBlur });
+    const { fontSize, contentOpacity, align } = useAmountFieldContext();
+    const amountInputProps = useAmountInput({
+        value,
+        format,
+        onChangeValue,
+        groupWhileEditing,
+        selectTextOnFocus,
+        submitBehavior,
+        onFocus,
+        onBlur,
+        onSelectionChange
+    });
     const typographyProps = {
         className,
         allowFontScaling,
         maxFontSizeMultiplier,
-        style: [styles.input, style, { fontSize, opacity: contentOpacity }]
+        style: [styles.input, align === 'end' && styles.endInput, style, { fontSize, opacity: contentOpacity }]
     };
     const measuredText = isNotEmptyString(amountInputProps.value) ? amountInputProps.value : placeholder;
 
     return (
         <>
-            <TextInput {...textInputProps} {...amountInputProps} {...typographyProps} placeholder={placeholder} />
+            <TextInput {...textInputProps} {...amountInputProps} {...typographyProps} ref={ref} placeholder={placeholder} />
             <AmountFieldMeasure
                 text={measuredText}
                 scale={1}

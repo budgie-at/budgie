@@ -35,7 +35,7 @@ export const BlogArticlePageShell = ({ article, children, lang }: Props) => {
 
             <FeaturePageRelated locale={lang} slugs={article.relatedFeatureSlugs} />
 
-            <BlogArticleCta locale={lang} />
+            <BlogArticleCta />
         </main>
     );
 };

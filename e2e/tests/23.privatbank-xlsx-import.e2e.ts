@@ -32,13 +32,15 @@ test('23 privatbank xlsx import', { tags: ['import'], platforms: ['ios'] }, asyn
         await b.scrollTo(ctx, 'CreateAccount.PRIVATBANK');
         await b.tapId(ctx, 'CreateAccount.PRIVATBANK');
         await i.importStatementFromPicker(ctx, 'privatbank-statement-001, xlsx', 'SyncAccountSelection.Row.Privatbank_1234', async () => {
-            await b.expectText(ctx, 'Select all');
+            const row = b.byId(ctx.screen, 'SyncAccountSelection.Row.Privatbank_1234');
+            await expect(row).not.toBeChecked();
+            await expect(b.byId(ctx.screen, 'SyncAccountSelection.ToggleAll')).toBeHidden();
             await b.tapId(ctx, 'SyncAccountSelection.Row.Privatbank_1234');
-            await b.expectText(ctx, 'Deselect all', 3_000);
-            await b.tapId(ctx, 'SyncAccountSelection.ToggleAll');
-            await b.expectText(ctx, 'Select all', 3_000);
-            await b.tapId(ctx, 'SyncAccountSelection.ToggleAll');
-            await b.expectText(ctx, 'Deselect all', 3_000);
+            await expect(row).toBeChecked({ timeout: 3_000 });
+            await b.tapId(ctx, 'SyncAccountSelection.Row.Privatbank_1234');
+            await expect(row).not.toBeChecked({ timeout: 3_000 });
+            await b.tapId(ctx, 'SyncAccountSelection.Row.Privatbank_1234');
+            await expect(row).toBeChecked({ timeout: 3_000 });
         });
         await b.scrollTo(ctx, CARD);
         await b.expectId(ctx, 'AccountCard.Balance.Privatbank_1234.1_747');

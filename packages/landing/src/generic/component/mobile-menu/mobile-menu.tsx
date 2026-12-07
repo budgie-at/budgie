@@ -1,8 +1,7 @@
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
-import { ChevronRight } from 'reicon-react';
 
-import { Button } from '../../../ui/button';
+import { AppStoreButton } from '../app-store-button/app-store-button';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
 
 interface Props {
@@ -11,8 +10,8 @@ interface Props {
 }
 
 export const MobileMenu = ({ onClose, lang }: Props) => (
-    <div className="mobile-menu lg:hidden absolute top-16 inset-x-0 bg-background/95 backdrop-blur-lg border-b">
-        <div className="container py-4 flex flex-col gap-4">
+    <div className="mobile-menu lg:hidden absolute top-16 inset-x-0 flex min-h-[calc(100dvh-4rem)] flex-col bg-background border-b">
+        <div className="container flex flex-1 flex-col gap-4 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
             <Link prefetch={false} className="py-2 text-sm font-medium" href={`/${lang}/features`} onClick={onClose}>
                 <Trans>Features</Trans>
             </Link>
@@ -29,21 +28,14 @@ export const MobileMenu = ({ onClose, lang }: Props) => (
                 <Trans>FAQ</Trans>
             </Link>
 
-            <div className="flex flex-col gap-2 pt-2 border-t">
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">
-                        <Trans>Language</Trans>
-                    </span>
-                    <LanguageSwitcher />
-                </div>
-
-                <Button asChild className="rounded-full">
-                    <Link prefetch={false} href={`/${lang}#waitlist`} onClick={onClose}>
-                        <Trans>Join Waitlist</Trans>
-                        <ChevronRight className="ml-1 size-4" />
-                    </Link>
-                </Button>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t">
+                <span className="text-sm font-medium">
+                    <Trans>Language</Trans>
+                </span>
+                <LanguageSwitcher />
             </div>
+
+            <AppStoreButton className="mt-6 self-start md:hidden" onClick={onClose} />
         </div>
     </div>
 );

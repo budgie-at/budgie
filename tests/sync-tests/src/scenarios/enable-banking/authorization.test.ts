@@ -185,6 +185,32 @@ describe('enable-banking/authorization', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('offers an account whose currency has no instrument as parked', () =>
+        Effect.gen(function* () {
+            const service = yield* EnableBankingSyncService;
+            const hash = 'hash-unlisted-currency';
+            enableBankingStub.authorizeSession(
+                'session-unlisted-currency',
+                'Synthetic Bank',
+                [
+                    {
+                        uid: 'uid-unlisted-currency',
+                        identification_hash: hash,
+                        identification_hashes: [hash],
+                        name: 'Savings',
+                        cash_account_type: 'SVGS',
+                        currency: 'XTS'
+                    }
+                ],
+                '2099-06-01T00:00:00.000Z'
+            );
+
+            const result = yield* service.completeAuthorization(pending(), `${CALLBACK_URL}?code=code%2Fa&state=state-a`);
+
+            expect(result.previews).toMatchObject([{ externalId: hash, currencyCode: 'XTS', isParked: true }]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('lists banks and flags those requiring PSU headers as unsupported', () =>
         Effect.gen(function* () {
             const service = yield* EnableBankingSyncService;

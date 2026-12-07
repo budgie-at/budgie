@@ -307,6 +307,7 @@
     --hero-enter-delay: 180ms;
 
     display: flex;
+    margin-top: 1.125rem;
     flex-direction: column;
     align-items: center;
     width: 100%;
@@ -1958,6 +1959,12 @@ section[data-density='COMPACT'] .story-grid {
 .site-header[data-scrolled] {
     background-color: color-mix(in srgb, hsl(var(--background)) 80%, transparent);
     box-shadow: 0 1px 2px 0 color-mix(in srgb, hsl(var(--foreground)) 5%, transparent);
+}
+
+.site-header.site-header-menu-open {
+    background-color: hsl(var(--background));
+    backdrop-filter: none;
+    transition: none;
 }
 
 .bento-grid {

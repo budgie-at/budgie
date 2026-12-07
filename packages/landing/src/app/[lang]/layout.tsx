@@ -6,6 +6,7 @@ import localFont from 'next/font/local';
 import { Footer } from '../../generic/component/footer/footer';
 import { Header } from '../../generic/component/header/header';
 import { JsonLd } from '../../generic/component/json-ld/json-ld';
+import { APP_STORE_ID } from '../../generic/constant/app-store.constant';
 import { BASE_URL, OG_LOCALE_MAP, ORGANIZATION_ID, WEBSITE_ID } from '../../generic/constant/seo.constant';
 import { buildAlternates } from '../../generic/utils/build-alternates.util';
 import { clientMessages, getI18nInstance } from '../../i18n/app-router-i18n';
@@ -92,6 +93,7 @@ export async function generateMetadata(props: Props) {
         // oxlint-disable-next-line lingui/no-unlocalized-strings
         robots: 'index, follow',
         alternates: buildAlternates(lang, ''),
+        itunes: { appId: APP_STORE_ID },
         icons: {
             icon: [
                 { url: '/icon.svg', type: 'image/svg+xml' },
