@@ -177,7 +177,8 @@ export const makeYieldPriceLayer = (world: YieldWorldInterface) =>
                                     )
                                     .at(-1)?.rate ?? null
                             ),
-                        usdtBridgedRate: () => Effect.succeed(world.usdtBridgedPrice ?? null)
+                        usdtBridgedRate: () => Effect.succeed(world.usdtBridgedPrice ?? null),
+                        rateDayOnOrBefore: () => Effect.succeed(null)
                     })
             }),
             Layer.mock(ExchangeRateRepository)({

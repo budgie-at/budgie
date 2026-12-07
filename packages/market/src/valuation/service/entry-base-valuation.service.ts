@@ -462,7 +462,12 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
                     datedRate: (sourceInstrumentId, targetInstrumentId, rateDate) =>
                         resolveDatedRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate),
                     usdtBridgedRate: (instrumentId, baseInstrumentId, rateDate) =>
-                        resolveUsdtBridgedRate(lookups, instrumentId, baseInstrumentId, rateDate)
+                        resolveUsdtBridgedRate(lookups, instrumentId, baseInstrumentId, rateDate),
+                    rateDayOnOrBefore: (sourceInstrumentId, targetInstrumentId, rateDate) =>
+                        Effect.map(
+                            lookups.findForDateOrBefore(sourceInstrumentId, targetInstrumentId, rateDate),
+                            rate => rate?.rateDate ?? null
+                        )
                 };
 
                 return rangeRates;

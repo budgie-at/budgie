@@ -13,4 +13,9 @@ export interface RangeRatesInterface {
         baseInstrumentId: number,
         rateDate: string
     ) => Effect.Effect<number | null, DbError, Db>;
+    readonly rateDayOnOrBefore: (
+        sourceInstrumentId: number,
+        targetInstrumentId: number,
+        rateDate: string
+    ) => Effect.Effect<string | null, DbError, Db>;
 }

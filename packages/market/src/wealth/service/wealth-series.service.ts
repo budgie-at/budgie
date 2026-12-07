@@ -148,8 +148,11 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
 
         const resolvePrices = Effect.fnUntraced(function* (series: PriceSeriesInterface, fromDay: string, toDay: string) {
             const prices = new Map<string, PricePointInterface>();
-            let lastOwnPoint: PricePointInterface | null = null;
-            let lastOwnDay: string | null = null;
+            const seedDay = yield* series.lastBridgeDay(fromDay);
+            const seedPoint = isDefined(seedDay) ? yield* dailyValuationService.resolve(series, seedDay) : null;
+            let lastOwnPoint: PricePointInterface | null =
+                isDefined(seedPoint) && isDefined(seedPoint.price) && !seedPoint.isEstimated ? seedPoint : null;
+            let lastOwnDay: string | null = isDefined(lastOwnPoint) ? (lastOwnPoint.sourceDay ?? seedDay) : null;
 
             const days = dailyValuationService.buildDailyUnits([], fromDay, toDay).map(({ day }) => day);
             const points = yield* dailyValuationService.resolveDays(series, days);
@@ -161,7 +164,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 const resolved =
                     isOwn || (series.isPegged && isDefined(point.price)) ? point : yield* carrySample(series, day, fallback, lastOwnDay);
 
-                const isDated = yield* series.hasDatedRate(day);
+                const isDated = yield* series.hasDatedRate(day, resolved.sourceDay);
 
                 lastOwnPoint = isOwn ? point : lastOwnPoint;
                 lastOwnDay = isOwn ? (point.sourceDay ?? day) : lastOwnDay;

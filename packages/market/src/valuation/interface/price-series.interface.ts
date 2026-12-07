@@ -12,5 +12,6 @@ export interface PriceSeriesInterface {
     readonly quoteToBase: PriceLookupType;
     readonly bridgePrice: PriceLookupType;
     readonly fallbackPrice: PriceLookupType;
-    readonly hasDatedRate: (day: string) => Effect.Effect<boolean, DbError, Db>;
+    readonly hasDatedRate: (day: string, sourceDay: string | null) => Effect.Effect<boolean, DbError, Db>;
+    readonly lastBridgeDay: (day: string) => Effect.Effect<string | null, DbError, Db>;
 }

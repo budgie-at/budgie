@@ -10,6 +10,7 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
+import { USDT_INSTRUMENT_CODE } from '../../@generic/constant/usdt-instrument-code.constant';
 import { countDays } from '../../@generic/utils/count-days.util';
 import { findLastIndexOnOrBefore } from '../../@generic/utils/find-last-index-on-or-before.util';
 import { formatLocalDay } from '../../@generic/utils/format-local-day.util';
@@ -42,6 +43,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
         const MISSING_RATE: PriceLookupType = () => Effect.succeed(null);
         const BASE_PRICE: LatestPriceInterface = { price: 1, isEstimated: false };
         const ALWAYS_DATED: PriceSeriesInterface['hasDatedRate'] = () => Effect.succeed(true);
+        const NO_BRIDGE_DAY: PriceSeriesInterface['lastBridgeDay'] = () => Effect.succeed(null);
 
         const gapInDays = (laterDay: string, earlierDay: string) => differenceInCalendarDays(parseISO(laterDay), parseISO(earlierDay));
         const shiftDay = (day: string, days: number) => format(addDays(parseISO(day), days), DAY_FORMAT);
@@ -66,7 +68,8 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 quoteToBase: yield* memoize(lookups.quoteToBase),
                 bridgePrice: yield* memoize(lookups.bridgePrice),
                 fallbackPrice: yield* memoize(lookups.fallbackPrice),
-                hasDatedRate
+                hasDatedRate,
+                lastBridgeDay: NO_BRIDGE_DAY
             };
 
             return series;
@@ -200,8 +203,11 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 const stablecoinRate = isDefined(dollar) ? rateOnDay(dollar.id) : MISSING_RATE;
                 const isKlinesBridged = instrument.type === InstrumentTypeEnum.CRYPTO && !isDefined(explicitQuoteInstrumentId);
                 const bridgePrice: PriceLookupType = day => rates.usdtBridgedRate(instrument.id, baseInstrumentId, day);
+                const tether = isKlinesBridged ? yield* Cache.get(instrumentByCode, USDT_INSTRUMENT_CODE) : null;
+                const hasDatedRate: PriceSeriesInterface['hasDatedRate'] = (day, sourceDay) =>
+                    hasDatedRateOf(isDefined(sourceDay) || !isDefined(tether) ? quoteInstrumentId : tether.id)(day, sourceDay);
 
-                return yield* buildSeries(
+                const series = yield* buildSeries(
                     samples,
                     { carryDays: CRYPTO_PRICE_CARRY_DAYS, isNearest: false, isEstimable: true, isPegged: isStablecoin },
                     {
@@ -209,8 +215,13 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                         bridgePrice: isKlinesBridged ? bridgePrice : MISSING_RATE,
                         fallbackPrice: isStablecoin ? stablecoinRate : rateOnDay(instrument.id)
                     },
-                    hasDatedRateOf(quoteInstrumentId)
+                    hasDatedRate
                 );
+                const bridged: PriceSeriesInterface = isDefined(tether)
+                    ? { ...series, lastBridgeDay: day => rates.rateDayOnOrBefore(instrument.id, tether.id, day) }
+                    : series;
+
+                return bridged;
             });
 
             return {
@@ -300,7 +311,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
             ) {
                 const seriesLoader = yield* makeSeriesLoader(baseInstrumentId, fromDay, toDay);
                 const series = yield* seriesLoader.load(instrument);
-                const unbridged: PriceSeriesInterface = { ...series, bridgePrice: MISSING_RATE };
+                const unbridged: PriceSeriesInterface = { ...series, bridgePrice: MISSING_RATE, lastBridgeDay: NO_BRIDGE_DAY };
 
                 return unbridged;
             }),

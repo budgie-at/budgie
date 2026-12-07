@@ -83,7 +83,7 @@ const seedTestFund = Effect.fnUntraced(function* () {
     return { hryvnia, fund, account };
 });
 
-const loadKlinesBridgedCoin = Effect.fnUntraced(function* (lastKlineDay: string, firstSampleDay: string) {
+const seedKlinesBridgedCoin = Effect.fnUntraced(function* (lastKlineDay: string, firstSampleDay: string, firstTetherRateDay: string) {
     const dollar = yield* requireInstrumentByCode('USD');
     const tether = yield* requireInstrumentByCode('USDT');
     const coin = yield* Effect.flatMap(InstrumentRepository, instruments =>
@@ -100,11 +100,19 @@ const loadKlinesBridgedCoin = Effect.fnUntraced(function* (lastKlineDay: string,
 
     yield* setToday(TODAY);
     yield* seedPrices(coin.id, dollar.id, daysBetween(firstSampleDay, TODAY), 60);
+    yield* testDb
+        .delete(HistoricalExchangeRateEntityTable)
+        .where(
+            or(
+                eq(HistoricalExchangeRateEntityTable.sourceInstrumentId, tether.id),
+                eq(HistoricalExchangeRateEntityTable.targetInstrumentId, tether.id)
+            )
+        );
     yield* seedHistoricalRates(coin.id, tether.id, daysBetween('2026-03-01', lastKlineDay), 50);
-    yield* seedHistoricalRates(tether.id, dollar.id, daysBetween('2026-03-01', TODAY), 1);
+    yield* seedHistoricalRates(tether.id, dollar.id, daysBetween(firstTetherRateDay, TODAY), 1);
     yield* seedUnits({ accountId: account.id, units: 2, day: '2026-03-01', baseInstrumentId: dollar.id, baseAmount: 100 });
 
-    return (yield* loadOnlySeries(dollar.id, '2026-03-01')).points;
+    return (fromDay: string) => Effect.map(loadOnlySeries(dollar.id, fromDay), series => series.points);
 });
 
 describe('wealth valuation sources', () => {
@@ -385,21 +393,38 @@ describe('wealth valuation sources', () => {
         }).pipe(Effect.provide(SeriesLayer))
     );
 
-    it.effect('values old crypto days from stored Binance klines bridged through USDT before the CoinGecko series', () =>
+    it.effect('values old crypto days from Binance klines bridged through USDT, flagged as estimated before the first USDT rate', () =>
         Effect.gen(function* () {
-            const points = yield* loadKlinesBridgedCoin('2026-03-14', '2026-03-15');
+            const points = yield* (yield* seedKlinesBridgedCoin('2026-03-14', '2026-03-15', '2026-03-05'))('2026-03-01');
 
-            expect(yield* pointOn(points, '2026-03-05')).toStrictEqual({ day: '2026-03-05', units: 2, value: 100, isEstimated: false });
+            expect((yield* pointOn(points, '2026-03-03')).isEstimated).toBe(true);
+            expect(yield* pointOn(points, '2026-03-06')).toStrictEqual({ day: '2026-03-06', units: 2, value: 100, isEstimated: false });
             expect(yield* pointOn(points, '2026-03-20')).toStrictEqual({ day: '2026-03-20', units: 2, value: 120, isEstimated: false });
         }).pipe(Effect.provide(SeriesLayer))
     );
 
-    it.effect('carries the last bridged kline price across a gap instead of the next CoinGecko sample', () =>
-        Effect.gen(function* () {
-            const points = yield* loadKlinesBridgedCoin('2026-03-10', '2026-03-20');
+    it.effect(
+        'carries the last bridged kline price across a gap instead of the next CoinGecko sample, also from a later window start',
+        () =>
+            Effect.gen(function* () {
+                const loadFrom = yield* seedKlinesBridgedCoin('2026-03-10', '2026-03-20', '2026-03-01');
 
-            expect(yield* pointOn(points, '2026-03-16')).toStrictEqual({ day: '2026-03-16', units: 2, value: 100, isEstimated: true });
-            expect(yield* pointOn(points, '2026-03-20')).toStrictEqual({ day: '2026-03-20', units: 2, value: 120, isEstimated: false });
-        }).pipe(Effect.provide(SeriesLayer))
+                for (const fromDay of ['2026-03-01', '2026-03-16']) {
+                    const points = yield* loadFrom(fromDay);
+
+                    expect(yield* pointOn(points, '2026-03-16')).toStrictEqual({
+                        day: '2026-03-16',
+                        units: 2,
+                        value: 100,
+                        isEstimated: true
+                    });
+                    expect(yield* pointOn(points, '2026-03-20')).toStrictEqual({
+                        day: '2026-03-20',
+                        units: 2,
+                        value: 120,
+                        isEstimated: false
+                    });
+                }
+            }).pipe(Effect.provide(SeriesLayer))
     );
 });
