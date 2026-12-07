@@ -503,23 +503,22 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                         { discard: true }
                     );
 
-                    if (isRepairNeeded) {
-                        yield* Db.transaction(writeData);
+                    const isWritten = yield* Db.transaction(
+                        Effect.flatMap(instrumentMarketDataJobRepository.isClaimOwner(job), isClaimOwner =>
+                            isClaimOwner
+                                ? Effect.as(isRepairNeeded ? writeData : Effect.andThen(writeData, markJob), true)
+                                : Effect.succeed(false)
+                        )
+                    );
+
+                    if (isWritten && isRepairNeeded) {
                         yield* marketPricedRevaluationService.repairAfterPriceJob(
                             revaluedJob,
                             instrument.type,
                             isFirstPriceBatch && !isDefined(latestSplitDay)
                         );
                         yield* markJob;
-
-                        return;
                     }
-
-                    yield* Db.transaction(
-                        Effect.flatMap(instrumentMarketDataJobRepository.isClaimOwner(job), isClaimOwner =>
-                            isClaimOwner ? Effect.andThen(writeData, markJob) : Effect.void
-                        )
-                    );
                 }),
                 failJob: (job: InstrumentMarketDataJobEntityInterface, cause: Cause.Cause<unknown>) =>
                     instrumentMarketDataJobRepository.markFailed(job, cause.pipe(Cause.squash, getErrorMessage))

@@ -13,6 +13,7 @@ import { describe, expect, it } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as TestClock from 'effect/testing/TestClock';
 import { vi } from 'vitest';
 
 import { HistoricalExchangeRateRepository } from '../src/historical-exchange-rate/repository/historical-exchange-rate.repository';
@@ -32,6 +33,8 @@ import {
     testSeedService
 } from './test-context';
 import { daysBetween, seedPrices, seedSplit, seedStock, seedUnits, setToday, WealthLayer } from './wealth-test-kit';
+
+import type { InstrumentMarketDataJobEntityInterface } from '@budgie/contracts';
 
 const today = '2026-11-06';
 const requestedUrls: URL[] = [];
@@ -99,19 +102,31 @@ const seedHeldStock = Effect.fnUntraced(function* (symbol: string, entryDays: re
     return { dollar, stock, entries };
 });
 
-const storeClaimedJob = Effect.fnUntraced(function* (stockId: number, dollarId: number, splitDays: readonly string[]) {
-    const history = yield* HistoricalMarketDataService;
-    const job = yield* Effect.flatMap(history.claimNextJob, Effect.fromNullishOr);
-    const prices = daysBetween(job.fromDate, job.toDate).map(priceDate => ({
-        instrumentId: stockId,
-        quoteInstrumentId: dollarId,
+const buildJobPrices = (job: InstrumentMarketDataJobEntityInterface, price: number) =>
+    daysBetween(job.fromDate, job.toDate).map(priceDate => ({
+        instrumentId: job.instrumentId,
+        quoteInstrumentId: job.quoteInstrumentId,
         priceDate,
-        price: 90,
-        adjustedPrice: 90,
+        price,
+        adjustedPrice: price,
         marketCap: null,
         volume: null,
         source: 'test'
     }));
+
+const storeJobAtPrice = (job: InstrumentMarketDataJobEntityInterface, price: number) =>
+    Effect.flatMap(HistoricalMarketDataService, history =>
+        history.storeJobData(job, {
+            prices: buildJobPrices(job, price),
+            rates: buildHistoricalRateInputs(buildJobPrices(job, price)),
+            unsupportedInstruments: []
+        })
+    );
+
+const storeClaimedJob = Effect.fnUntraced(function* (stockId: number, splitDays: readonly string[]) {
+    const history = yield* HistoricalMarketDataService;
+    const job = yield* Effect.flatMap(history.claimNextJob, Effect.fromNullishOr);
+    const prices = buildJobPrices(job, 90);
     const events = splitDays.map(eventDate => ({
         instrumentId: stockId,
         type: InstrumentMarketEventTypeEnum.SPLIT,
@@ -165,7 +180,7 @@ describe('market data store', () => {
             const { dollar, stock, entries } = yield* seedHeldStock('NEWSPLIT', ['2026-11-02', '2026-11-04']);
 
             yield* jobs.enqueueMany([{ instrumentId: stock.id, quoteInstrumentId: dollar.id, fromDate: '2026-11-01', toDate: today }]);
-            yield* storeClaimedJob(stock.id, dollar.id, ['2026-11-03']);
+            yield* storeClaimedJob(stock.id, ['2026-11-03']);
 
             expect(yield* findEntryRate(entries[0]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 100 });
             expect(yield* findEntryRate(entries[1]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 90 });
@@ -181,14 +196,37 @@ describe('market data store', () => {
             yield* jobs.enqueueMany([
                 { instrumentId: ordinary.stock.id, quoteInstrumentId: ordinary.dollar.id, fromDate: '2026-11-01', toDate: today }
             ]);
-            yield* storeClaimedJob(ordinary.stock.id, ordinary.dollar.id, []);
+            yield* storeClaimedJob(ordinary.stock.id, []);
             yield* jobs.enqueueRefetches([
                 { instrumentId: refetched.stock.id, quoteInstrumentId: refetched.dollar.id, fromDate: '2026-11-01', toDate: today }
             ]);
-            yield* storeClaimedJob(refetched.stock.id, refetched.dollar.id, []);
+            yield* storeClaimedJob(refetched.stock.id, []);
 
             expect(yield* findEntryRate(ordinary.entries[0]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 90 });
             expect(yield* findEntryRate(refetched.entries[0]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 100 });
+        }).pipe(Effect.provide(StoreLayer))
+    );
+
+    it.effect('ignores a stale ordinary worker after a refetch reset, leaving refetched prices and entry costs untouched', () =>
+        Effect.gen(function* () {
+            const jobs = yield* InstrumentMarketDataJobRepository;
+            const history = yield* HistoricalMarketDataService;
+            const prices = yield* InstrumentDailyMarketPriceRepository;
+            const { dollar, stock, entries } = yield* seedHeldStock('STALE', ['2026-11-02']);
+            const range = { instrumentId: stock.id, quoteInstrumentId: dollar.id, fromDate: '2026-11-01', toDate: today };
+            const claim = Effect.flatMap(history.claimNextJob, Effect.fromNullishOr);
+
+            yield* jobs.enqueueMany([range]);
+            const staleClaim = yield* claim;
+
+            yield* TestClock.adjust('6 minutes');
+            yield* storeJobAtPrice(yield* claim, 90);
+            yield* jobs.enqueueRefetches([range]);
+            yield* storeJobAtPrice(yield* claim, 80);
+            yield* storeJobAtPrice(staleClaim, 70);
+
+            expect((yield* prices.findLatest(stock.id, dollar.id))?.price).toBe(80);
+            expect(yield* findEntryRate(entries[0]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 90 });
         }).pipe(Effect.provide(StoreLayer))
     );
 
@@ -200,7 +238,7 @@ describe('market data store', () => {
             const refetch = { instrumentId: stock.id, quoteInstrumentId: dollar.id, fromDate: '2026-11-01', toDate: today };
 
             yield* jobs.enqueueRefetches([refetch]);
-            yield* storeClaimedJob(stock.id, dollar.id, []);
+            yield* storeClaimedJob(stock.id, []);
             yield* jobs.enqueueRefetches([refetch]);
 
             expect(yield* history.claimNextJob).toMatchObject({ ...refetch, isRefetch: true });
@@ -266,7 +304,7 @@ describe('market data store', () => {
             yield* jobs.enqueueMany([
                 { instrumentId: stock.id, quoteInstrumentId: dollar.id, fromDate: '2026-11-01', toDate: '2026-11-04' }
             ]);
-            yield* storeClaimedJob(stock.id, dollar.id, []);
+            yield* storeClaimedJob(stock.id, []);
 
             expect(yield* findEntryRate(entries[0]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 100 });
         }).pipe(Effect.provide(StoreLayer))
@@ -279,7 +317,7 @@ describe('market data store', () => {
             const { dollar, stock, entries } = yield* seedHeldStock('TWOSPLIT', entryDays, '2026-03-01');
 
             yield* jobs.enqueueMany([{ instrumentId: stock.id, quoteInstrumentId: dollar.id, fromDate: '2026-03-01', toDate: today }]);
-            yield* storeClaimedJob(stock.id, dollar.id, ['2026-04-01', '2026-08-03']);
+            yield* storeClaimedJob(stock.id, ['2026-04-01', '2026-08-03']);
 
             expect(yield* Effect.forEach(entries, entry => findEntryRate(entry.transactionId))).toStrictEqual([
                 { baseExchangeRate: 100 },
@@ -305,7 +343,7 @@ describe('market data store', () => {
             yield* jobs.enqueueRefetches([
                 { instrumentId: discovering.stock.id, quoteInstrumentId: discovering.dollar.id, fromDate: '2026-11-01', toDate: today }
             ]);
-            yield* storeClaimedJob(discovering.stock.id, discovering.dollar.id, ['2026-11-03']);
+            yield* storeClaimedJob(discovering.stock.id, ['2026-11-03']);
 
             expect(yield* history.claimNextJob).toBeUndefined();
 
