@@ -9,21 +9,21 @@ import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/g
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { financeChatAppleAvailabilityAtom } from '../../constant/finance-chat-apple-availability-atom.constant';
-import { FINANCE_CHAT_MODEL_NAME, FINANCE_CHAT_UNAVAILABLE_REASON } from '../../constant/finance-chat-text.constant';
-import { FinanceChatSelector } from '../../selector/finance-chat.selector';
-import { isFinanceChatModelUsable } from '../../utils/is-finance-chat-model-usable.util';
+import { AI_LANGUAGE_MODEL_NAME, AI_LANGUAGE_MODEL_UNAVAILABLE_REASON } from '../../constant/ai-language-model-text.constant';
+import { appleIntelligenceAvailabilityAtom } from '../../constant/apple-intelligence-availability-atom.constant';
+import { AiSelector } from '../../selector/ai.selector';
+import { isAiLanguageModelUsable } from '../../utils/is-ai-language-model-usable.util';
 
-export const FinanceChatModelRow = () => {
+export const AiModelRow = () => {
     const { t } = useLingui();
     const model = useSetting('aiLanguageModel');
-    const availability = useAtomValue(financeChatAppleAvailabilityAtom);
+    const availability = useAtomValue(appleIntelligenceAvailabilityAtom);
 
-    const isUsable = isFinanceChatModelUsable(model, availability);
+    const isUsable = isAiLanguageModelUsable(model, availability);
     const unavailableSubtitle = isDefined(availability.reason)
-        ? t(FINANCE_CHAT_UNAVAILABLE_REASON[availability.reason])
+        ? t(AI_LANGUAGE_MODEL_UNAVAILABLE_REASON[availability.reason])
         : t`Doesn’t support the current language`;
-    const subtitle = isUsable ? t(FINANCE_CHAT_MODEL_NAME[model]) : unavailableSubtitle;
+    const subtitle = isUsable ? t(AI_LANGUAGE_MODEL_NAME[model]) : unavailableSubtitle;
 
     const handlePress = () => {
         router.push('/finance-chat-model');
@@ -36,7 +36,7 @@ export const FinanceChatModelRow = () => {
             left={<GroupedListIcon icon={UserIconNameEnum.Sparkles} />}
             right={<Icon icon={UserIconNameEnum.ChevronRight} className="text-secondary-foreground" size={18} />}
             onPress={handlePress}
-            testID={FinanceChatSelector.SettingsModelRow}
+            testID={AiSelector.SettingsModelRow}
         />
     );
 };

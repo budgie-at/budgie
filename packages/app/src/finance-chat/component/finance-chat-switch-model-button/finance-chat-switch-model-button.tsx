@@ -1,10 +1,10 @@
 import { AiLanguageModelEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
+import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
-import { financeChatAppleAvailabilityAtom } from '../../constant/finance-chat-apple-availability-atom.constant';
 import { useSwitchFinanceChatModel } from '../../hook/use-switch-finance-chat-model.hook';
-import { isFinanceChatModelUsable } from '../../utils/is-finance-chat-model-usable.util';
 
 interface Props {
     readonly model: AiLanguageModelEnum;
@@ -13,14 +13,14 @@ interface Props {
 }
 
 export const FinanceChatSwitchModelButton = ({ model, label, testID }: Props) => {
-    const availability = useAtomValue(financeChatAppleAvailabilityAtom);
+    const availability = useAtomValue(appleIntelligenceAvailabilityAtom);
     const switchModel = useSwitchFinanceChatModel();
 
     const handlePress = () => {
         switchModel(model);
     };
 
-    if (!isFinanceChatModelUsable(model, availability)) {
+    if (!isAiLanguageModelUsable(model, availability)) {
         return null;
     }
 

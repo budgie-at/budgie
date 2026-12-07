@@ -4,22 +4,22 @@ import { describe, expect, it } from 'vitest';
 
 import { AiModelDownloadStatusEnum } from '../src/ai/enum/ai-model-download-status.enum';
 import { AiSubsystemStatusEnum } from '../src/ai/enum/ai-subsystem-status.enum';
+import { isAiLanguageModelUsable } from '../src/ai/utils/is-ai-language-model-usable.util';
 import { FinanceChatChoiceReasonEnum } from '../src/finance-chat/enum/finance-chat-choice-reason.enum';
 import { FinanceChatReadinessEnum } from '../src/finance-chat/enum/finance-chat-readiness.enum';
 import { getFinanceChatChoiceReason } from '../src/finance-chat/utils/get-finance-chat-choice-reason.util';
 import { getFinanceChatReadiness } from '../src/finance-chat/utils/get-finance-chat-readiness.util';
-import { isFinanceChatModelUsable } from '../src/finance-chat/utils/is-finance-chat-model-usable.util';
 
-import type { FinanceChatAppleAvailabilityInterface } from '../src/finance-chat/interface/finance-chat-apple-availability.interface';
+import type { AppleIntelligenceAvailabilityInterface } from '../src/ai/interface/apple-intelligence-availability.interface';
 import type { FinanceChatReadinessInputInterface } from '../src/finance-chat/interface/finance-chat-readiness-input.interface';
 
-const UNAVAILABLE: FinanceChatAppleAvailabilityInterface = {
+const UNAVAILABLE: AppleIntelligenceAvailabilityInterface = {
     isAvailable: false,
     isLanguageSupported: false,
     reason: ChatModelUnavailableReasonEnum.PLATFORM
 };
-const AVAILABLE: FinanceChatAppleAvailabilityInterface = { isAvailable: true, isLanguageSupported: true, reason: null };
-const LANGUAGE_UNSUPPORTED: FinanceChatAppleAvailabilityInterface = { isAvailable: true, isLanguageSupported: false, reason: null };
+const AVAILABLE: AppleIntelligenceAvailabilityInterface = { isAvailable: true, isLanguageSupported: true, reason: null };
+const LANGUAGE_UNSUPPORTED: AppleIntelligenceAvailabilityInterface = { isAvailable: true, isLanguageSupported: false, reason: null };
 
 const READY_QWEN: FinanceChatReadinessInputInterface = {
     isAiChatEnabled: true,
@@ -84,12 +84,12 @@ describe('getFinanceChatReadiness', () => {
     });
 });
 
-describe('isFinanceChatModelUsable', () => {
+describe('isAiLanguageModelUsable', () => {
     it('treats Qwen as always usable and Apple only when available in the app language', () => {
-        expect(isFinanceChatModelUsable(AiLanguageModelEnum.QWEN_1_7B, UNAVAILABLE)).toBe(true);
-        expect(isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBe(true);
-        expect(isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, UNAVAILABLE)).toBe(false);
-        expect(isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, LANGUAGE_UNSUPPORTED)).toBe(false);
+        expect(isAiLanguageModelUsable(AiLanguageModelEnum.QWEN_1_7B, UNAVAILABLE)).toBe(true);
+        expect(isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBe(true);
+        expect(isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, UNAVAILABLE)).toBe(false);
+        expect(isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, LANGUAGE_UNSUPPORTED)).toBe(false);
     });
 });
 

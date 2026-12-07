@@ -5,16 +5,16 @@ import { Text } from 'react-native';
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
-import { financeChatAppleAvailabilityAtom } from '../../constant/finance-chat-apple-availability-atom.constant';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
+import { isAppleIntelligenceOffered } from '../../../ai/utils/is-apple-intelligence-offered.util';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
-import { isFinanceChatAppleOffered } from '../../utils/is-finance-chat-apple-offered.util';
 import { FinanceChatAppleModelCard } from '../finance-chat-apple-model-card/finance-chat-apple-model-card';
 import { FinanceChatLiteModelCard } from '../finance-chat-lite-model-card/finance-chat-lite-model-card';
 import { FinanceChatModelSheetHeader } from '../finance-chat-model-sheet-header/finance-chat-model-sheet-header';
 
 export const FinanceChatModelSheetContent = () => {
-    const appleAvailability = useAtomValue(financeChatAppleAvailabilityAtom);
-    const isAppleOffered = isFinanceChatAppleOffered(appleAvailability);
+    const appleAvailability = useAtomValue(appleIntelligenceAvailabilityAtom);
+    const isAppleOffered = isAppleIntelligenceOffered(appleAvailability);
 
     return (
         <ScrollableSheetCard

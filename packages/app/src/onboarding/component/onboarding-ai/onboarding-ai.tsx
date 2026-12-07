@@ -9,11 +9,11 @@ import { GroupedListRow } from '../../../@generic/component/grouped-list-row/gro
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
+import { recommendedAiLanguageModelAtom } from '../../../ai/constant/recommended-ai-language-model-atom.constant';
 import { useAiDownloadPreflight } from '../../../ai/hook/use-ai-download-preflight.hook';
 import { getEnabledAiSubsystems } from '../../../ai/utils/get-enabled-ai-subsystems.util';
-import { financeChatAppleAvailabilityAtom } from '../../../finance-chat/constant/finance-chat-apple-availability-atom.constant';
-import { financeChatRecommendedModelAtom } from '../../../finance-chat/constant/finance-chat-recommended-model-atom.constant';
-import { isFinanceChatAppleOffered } from '../../../finance-chat/utils/is-finance-chat-apple-offered.util';
+import { isAppleIntelligenceOffered } from '../../../ai/utils/is-apple-intelligence-offered.util';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hook';
@@ -31,10 +31,10 @@ export const OnboardingAi = () => {
 
     const [isSaving, setIsSaving] = useState(false);
     const [pickedModel, setPickedModel] = useState<AiLanguageModelEnum | null>(null);
-    const recommendedModel = useAtomValue(financeChatRecommendedModelAtom);
+    const recommendedModel = useAtomValue(recommendedAiLanguageModelAtom);
     const model = pickedModel ?? recommendedModel;
-    const appleAvailability = useAtomValue(financeChatAppleAvailabilityAtom);
-    const isAppleOffered = isFinanceChatAppleOffered(appleAvailability);
+    const appleAvailability = useAtomValue(appleIntelligenceAvailabilityAtom);
+    const isAppleOffered = isAppleIntelligenceOffered(appleAvailability);
 
     const { state, detail, lock } = useOnboardingFileState();
     const { totalBytes, missingBytes, hasEnoughSpace } = useAiDownloadPreflight(getEnabledAiSubsystems(getOnboardingAiSettings(model)));

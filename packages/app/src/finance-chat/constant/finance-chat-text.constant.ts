@@ -1,5 +1,4 @@
-import { AiLanguageModelEnum } from '@budgie/contracts';
-import { ChatModelUnavailableReasonEnum, FinanceChatFailureEnum, FinanceChatToolEnum } from '@budgie/finance-chat';
+import { FinanceChatFailureEnum, FinanceChatToolEnum } from '@budgie/finance-chat';
 import { msg } from '@lingui/core/macro';
 
 import { FinanceChatChoiceReasonEnum } from '../enum/finance-chat-choice-reason.enum';
@@ -57,24 +56,10 @@ export const getFinanceChatSwitchModelLabel = (otherModelName: string): MessageD
 
 export const getFinanceChatModelSwitchMessage = (modelName: string): MessageDescriptor => msg`Now using ${modelName}`;
 
-export const FINANCE_CHAT_MODEL_NAME: Record<AiLanguageModelEnum, MessageDescriptor> = {
-    [AiLanguageModelEnum.APPLE_FOUNDATION]: msg`Apple Intelligence`,
-    [AiLanguageModelEnum.QWEN_1_7B]: msg`Budgie Lite`
-};
-
 export const FINANCE_CHAT_CHOICE_REASON: Record<FinanceChatChoiceReasonEnum, MessageDescriptor> = {
     [FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE]: msg`Using Budgie Lite: Apple Intelligence isn’t available on this phone.`,
     [FinanceChatChoiceReasonEnum.LITE_LANGUAGE_UNSUPPORTED]: msg`Using Budgie Lite: Apple Intelligence doesn’t support your language.`,
     [FinanceChatChoiceReasonEnum.LITE_SELECTED]: msg`Using Budgie Lite, as you chose.`
-};
-
-export const FINANCE_CHAT_UNAVAILABLE_REASON: Record<ChatModelUnavailableReasonEnum, MessageDescriptor> = {
-    [ChatModelUnavailableReasonEnum.OS_TOO_OLD]: msg`Needs a newer version of iOS`,
-    [ChatModelUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE]: msg`This iPhone doesn’t support Apple Intelligence`,
-    [ChatModelUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED]: msg`Turn on Apple Intelligence in Settings`,
-    [ChatModelUnavailableReasonEnum.MODEL_NOT_READY]: msg`Apple Intelligence is still getting ready`,
-    [ChatModelUnavailableReasonEnum.MODEL_NOT_DOWNLOADED]: msg`The model isn’t downloaded yet`,
-    [ChatModelUnavailableReasonEnum.PLATFORM]: msg`Not available on this device`
 };
 
 export const FINANCE_CHAT_SUGGESTIONS: readonly MessageDescriptor[] = [

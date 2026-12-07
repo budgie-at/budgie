@@ -7,10 +7,10 @@ import { GroupedListRow } from '../../../@generic/component/grouped-list-row/gro
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { AiFeaturesPageSelector } from '../../../app/(tabs)/settings/ai-features-page.selector';
-import { financeChatRecommendedModelAtom } from '../../../finance-chat/constant/finance-chat-recommended-model-atom.constant';
 import { SettingSwitch } from '../../../settings/components/setting-switch/setting-switch';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { enableAiFeatureMutation, updateAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
+import { recommendedAiLanguageModelAtom } from '../../constant/recommended-ai-language-model-atom.constant';
 
 import type { AiFeatureToggleKey } from '../../type/ai-feature-toggle-key.type';
 import type { UserIconNameEnum } from '@budgie/contracts';
@@ -25,7 +25,7 @@ interface Props {
 export const AiFeatureToggle = ({ settingKey, title, description, icon }: Props) => {
     const { t } = useLingui();
     const isFeatureEnabled = useSetting(settingKey);
-    const recommendedModel = useAtomValue(financeChatRecommendedModelAtom);
+    const recommendedModel = useAtomValue(recommendedAiLanguageModelAtom);
 
     const handleValueChange = (next: boolean) => {
         const mutation = next ? enableAiFeatureMutation(settingKey, recommendedModel) : updateAiFeatureMutation(settingKey, next);

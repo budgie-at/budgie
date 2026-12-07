@@ -4,12 +4,12 @@ import { useLingui } from '@lingui/react/macro';
 
 import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { AI_LANGUAGE_MODEL_NAME } from '../../../ai/constant/ai-language-model-text.constant';
 import { AI_MODEL_FILES } from '../../../ai/constant/ai-model-files.constant';
 import { aiModelDownloadSnapshotAtom } from '../../../ai/constant/ai-snapshot-atoms.constant';
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
-import { FINANCE_CHAT_MODEL_NAME } from '../../constant/finance-chat-text.constant';
 import { FinanceChatModelCardFrame } from '../finance-chat-model-card-frame/finance-chat-model-card-frame';
 import { FinanceChatModelTradeOff } from '../finance-chat-model-trade-off/finance-chat-model-trade-off';
 
@@ -29,7 +29,7 @@ export const FinanceChatLiteModelCard = () => {
     return (
         <FinanceChatModelCardFrame
             model={AiLanguageModelEnum.QWEN_1_7B}
-            title={t(FINANCE_CHAT_MODEL_NAME[AiLanguageModelEnum.QWEN_1_7B])}
+            title={t(AI_LANGUAGE_MODEL_NAME[AiLanguageModelEnum.QWEN_1_7B])}
             isSelected={selectedModel === AiLanguageModelEnum.QWEN_1_7B}
             isDisabled={false}
             disabledReason={null}

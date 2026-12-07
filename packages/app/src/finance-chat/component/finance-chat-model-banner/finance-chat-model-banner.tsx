@@ -10,9 +10,9 @@ import { HapticPressable } from '../../../@generic/component/haptic-pressable/ha
 import { Icon } from '../../../@generic/component/icon/icon';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
-import { financeChatAppleAvailabilityAtom } from '../../constant/finance-chat-apple-availability-atom.constant';
 import { FINANCE_CHAT_CHOICE_REASON } from '../../constant/finance-chat-text.constant';
 import { FinanceChatChoiceReasonEnum } from '../../enum/finance-chat-choice-reason.enum';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
@@ -25,7 +25,7 @@ export const FinanceChatModelBanner = () => {
     const isDismissed = useSetting('isFinanceChatModelNoticeDismissed');
     const isChatEmpty = useAtomValue(financeChatMessagesAtom, messages => isEmptyArray(messages));
     const model = useSetting('aiLanguageModel');
-    const availability = useAtomValue(financeChatAppleAvailabilityAtom);
+    const availability = useAtomValue(appleIntelligenceAvailabilityAtom);
     const isChatDisabled = useFinanceChatReadiness() === FinanceChatReadinessEnum.CHAT_DISABLED;
     const choiceReason = getFinanceChatChoiceReason(model, availability);
     const isFallback = isDefined(choiceReason) && choiceReason !== FinanceChatChoiceReasonEnum.LITE_SELECTED;

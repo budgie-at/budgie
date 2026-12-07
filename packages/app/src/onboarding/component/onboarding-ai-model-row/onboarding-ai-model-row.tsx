@@ -8,12 +8,12 @@ import { isDefined } from '@rnw-community/shared';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.hook';
+import { RecommendedModelBadge } from '../../../ai/component/recommended-model-badge/recommended-model-badge';
+import { AI_LANGUAGE_MODEL_NAME, AI_LANGUAGE_MODEL_UNAVAILABLE_REASON } from '../../../ai/constant/ai-language-model-text.constant';
 import { AI_MODEL_FILES } from '../../../ai/constant/ai-model-files.constant';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
-import { FinanceChatRecommendedBadge } from '../../../finance-chat/component/finance-chat-recommended-badge/finance-chat-recommended-badge';
-import { financeChatAppleAvailabilityAtom } from '../../../finance-chat/constant/finance-chat-apple-availability-atom.constant';
-import { FINANCE_CHAT_MODEL_NAME, FINANCE_CHAT_UNAVAILABLE_REASON } from '../../../finance-chat/constant/finance-chat-text.constant';
-import { isFinanceChatModelUsable } from '../../../finance-chat/utils/is-finance-chat-model-usable.util';
+import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { OnboardingAiSelector } from '../onboarding-ai/onboarding-ai.selector';
 
 interface Props {
@@ -25,14 +25,14 @@ interface Props {
 export const OnboardingAiModelRow = ({ model, isSelected, onSelect }: Props) => {
     const { t } = useLingui();
     const formatGigabytes = useFormatGigabytes();
-    const availability = useAtomValue(financeChatAppleAvailabilityAtom);
+    const availability = useAtomValue(appleIntelligenceAvailabilityAtom);
     const { isAvailable, isLanguageSupported, reason } = availability;
 
     const isApple = model === AiLanguageModelEnum.APPLE_FOUNDATION;
-    const isDisabled = !isFinanceChatModelUsable(model, availability);
+    const isDisabled = !isAiLanguageModelUsable(model, availability);
     const liteSize = formatGigabytes(AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes);
     const appleSubtitle = isLanguageSupported ? t`Built into this iPhone` : t`Doesn’t support the current language`;
-    const unavailableSubtitle = isDefined(reason) ? t(FINANCE_CHAT_UNAVAILABLE_REASON[reason]) : appleSubtitle;
+    const unavailableSubtitle = isDefined(reason) ? t(AI_LANGUAGE_MODEL_UNAVAILABLE_REASON[reason]) : appleSubtitle;
     const appleRowSubtitle = isAvailable ? appleSubtitle : unavailableSubtitle;
     const subtitle = isApple ? appleRowSubtitle : t`Works on any phone · ${liteSize} GB more to download`;
     const pressableProps = {
@@ -45,11 +45,11 @@ export const OnboardingAiModelRow = ({ model, isSelected, onSelect }: Props) => 
 
     return (
         <GroupedListRow
-            title={t(FINANCE_CHAT_MODEL_NAME[model])}
+            title={t(AI_LANGUAGE_MODEL_NAME[model])}
             subtitle={subtitle}
             right={
                 <View className="flex-row items-center gap-x-md">
-                    <FinanceChatRecommendedBadge model={model} />
+                    <RecommendedModelBadge model={model} />
                     <View className="size-5">
                         {isSelected ? <Icon icon={UserIconNameEnum.CircleCheck} size={20} className="text-primary" /> : null}
                     </View>

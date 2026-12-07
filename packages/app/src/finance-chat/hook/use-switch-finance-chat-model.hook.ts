@@ -9,10 +9,10 @@ import * as Schedule from 'effect/Schedule';
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
 import { appRuntime } from '../../@generic/runtime/app.runtime';
 import { chatModelSnapshotAtom } from '../../ai/constant/ai-snapshot-atoms.constant';
+import { appleIntelligenceAvailabilityAtom } from '../../ai/constant/apple-intelligence-availability-atom.constant';
 import { AiSubsystemStatusEnum } from '../../ai/enum/ai-subsystem-status.enum';
+import { isAiLanguageModelUsable } from '../../ai/utils/is-ai-language-model-usable.util';
 import { updateSettingsMutation } from '../../settings/mutation/update-settings.mutation';
-import { financeChatAppleAvailabilityAtom } from '../constant/finance-chat-apple-availability-atom.constant';
-import { isFinanceChatModelUsable } from '../utils/is-finance-chat-model-usable.util';
 import { runFinanceChatConversation } from '../utils/run-finance-chat-conversation.util';
 
 const isChatModelReady = Effect.sync(() => appAtomRegistry.get(chatModelSnapshotAtom).status === AiSubsystemStatusEnum.READY);
@@ -23,10 +23,10 @@ const waitForChatModel = Effect.repeat(isChatModelReady, {
 }).pipe(Effect.timeoutOption(Duration.minutes(2)));
 
 export const useSwitchFinanceChatModel = (): ((model: AiLanguageModelEnum) => void) => {
-    const availability = useAtomValue(financeChatAppleAvailabilityAtom);
+    const availability = useAtomValue(appleIntelligenceAvailabilityAtom);
 
     return model => {
-        if (model === AiLanguageModelEnum.APPLE_FOUNDATION && !isFinanceChatModelUsable(model, availability)) {
+        if (model === AiLanguageModelEnum.APPLE_FOUNDATION && !isAiLanguageModelUsable(model, availability)) {
             appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: model })));
 
             return;

@@ -2,10 +2,10 @@ import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
-import { FinanceChatModelRow } from '../../../finance-chat/component/finance-chat-model-row/finance-chat-model-row';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { AiEmbeddingStatusCard } from '../ai-embedding-status-card/ai-embedding-status-card';
 import { AiFeatureToggle } from '../ai-feature-toggle/ai-feature-toggle';
+import { AiModelRow } from '../ai-model-row/ai-model-row';
 import { AiOnDeviceLinkCard } from '../ai-on-device-link-card/ai-on-device-link-card';
 import { AiSystemStatusBanner } from '../ai-system-status-banner/ai-system-status-banner';
 import { AiTranslationStatusCard } from '../ai-translation-status-card/ai-translation-status-card';
@@ -46,7 +46,7 @@ export const AiSettingsSection = () => {
                     description={t`Chat about your spending, budgets and balances. Runs privately on your phone.`}
                     icon={UserIconNameEnum.MessageCircle}
                 />
-                {isLanguageModelInUse ? <FinanceChatModelRow /> : null}
+                {isLanguageModelInUse ? <AiModelRow /> : null}
             </GroupedListSection>
             <GroupedListSection title={t`Status`}>
                 <AiOnDeviceLinkCard />

@@ -40,6 +40,5 @@ export const FinanceChatSelector = {
     ModelSheet: 'FinanceChat.ModelSheet',
     ModelSheetDone: 'FinanceChat.ModelSheetDone',
     ModelLoadingStatus: 'FinanceChat.ModelLoadingStatus',
-    ModelOption: (model: string) => `FinanceChat.ModelOption.${model}`,
-    SettingsModelRow: 'FinanceChat.Settings.ModelRow'
+    ModelOption: (model: string) => `FinanceChat.ModelOption.${model}`
 } as const;

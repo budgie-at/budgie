@@ -11,9 +11,9 @@ import { settingsAtom } from '../../settings/constants/settings-atoms.constant';
 
 import { APPLE_UNAVAILABLE_REASON_MAP } from './apple-unavailable-reason-map.constant';
 
-import type { FinanceChatAppleAvailabilityInterface } from '../interface/finance-chat-apple-availability.interface';
+import type { AppleIntelligenceAvailabilityInterface } from '../interface/apple-intelligence-availability.interface';
 
-const DEFAULT_AVAILABILITY: FinanceChatAppleAvailabilityInterface = {
+const DEFAULT_AVAILABILITY: AppleIntelligenceAvailabilityInterface = {
     isAvailable: false,
     isLanguageSupported: false,
     reason: ChatModelUnavailableReasonEnum.PLATFORM
@@ -31,7 +31,7 @@ const appleAvailabilityResultAtom = Atom.keepAlive(
                     Stream.mapEffect(availability =>
                         Effect.map(
                             availabilityService.supportsLanguage(language),
-                            (isLanguageSupported): FinanceChatAppleAvailabilityInterface =>
+                            (isLanguageSupported): AppleIntelligenceAvailabilityInterface =>
                                 availability.status === AppleAvailabilityStatusEnum.AVAILABLE
                                     ? { isAvailable: true, isLanguageSupported, reason: null }
                                     : {
@@ -47,6 +47,6 @@ const appleAvailabilityResultAtom = Atom.keepAlive(
     })
 );
 
-export const financeChatAppleAvailabilityAtom = Atom.map(appleAvailabilityResultAtom, result =>
+export const appleIntelligenceAvailabilityAtom = Atom.map(appleAvailabilityResultAtom, result =>
     AsyncResult.getOrElse(result, () => DEFAULT_AVAILABILITY)
 );

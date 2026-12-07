@@ -1742,7 +1742,7 @@ msgstr "Швидше за план"
 msgid "AI features"
 msgstr "Функції ШІ"
 
-#: src/finance-chat/component/finance-chat-model-row/finance-chat-model-row.tsx
+#: src/ai/component/ai-model-row/ai-model-row.tsx
 #: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
 msgid "AI model"
 msgstr "Модель ШІ"
@@ -2015,7 +2015,7 @@ msgstr "Обліковий запис Apple"
 msgid "Apple Account, not signed in"
 msgstr "Обліковий запис Apple, вхід не виконано"
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Apple Intelligence"
 msgstr "Apple Intelligence"
 
@@ -2023,7 +2023,7 @@ msgstr "Apple Intelligence"
 msgid "Apple Intelligence couldn’t process this. You can switch the AI model in AI Settings."
 msgstr "Apple Intelligence не зміг це обробити. Ви можете змінити модель ШІ в налаштуваннях ШІ."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Apple Intelligence is still getting ready"
 msgstr "Apple Intelligence ще готується"
 
@@ -2664,7 +2664,7 @@ msgstr "Budgie не має сервера. Запити йдуть з цього
 msgid "Budgie hit an unexpected problem. You can restart the app or report the issue so we can investigate."
 msgstr "Budgie зіткнувся з неочікуваною проблемою. Ви можете перезапустити застосунок або повідомити про проблему, щоб ми її дослідили."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Budgie Lite"
 msgstr "Budgie Lite"
 
@@ -4662,8 +4662,8 @@ msgstr "не містить"
 msgid "Does not contain"
 msgstr "Не містить"
 
+#: src/ai/component/ai-model-row/ai-model-row.tsx
 #: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
-#: src/finance-chat/component/finance-chat-model-row/finance-chat-model-row.tsx
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
 msgid "Doesn’t support the current language"
 msgstr "Не підтримує поточну мову"
@@ -7076,7 +7076,7 @@ msgstr "Перейдіть до Рахунок → Виписки"
 msgid "Needs {missingSize} GB more free space first. You can turn this on later in Settings."
 msgstr "Спершу потрібно ще {missingSize} ГБ вільного місця. Увімкнути можна й пізніше в Налаштуваннях."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Needs a newer version of iOS"
 msgstr "Потрібна новіша версія iOS"
 
@@ -7541,7 +7541,7 @@ msgstr "Недоступно в цій версії"
 msgid "Not available in your language"
 msgstr "Недоступно вашою мовою"
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Not available on this device"
 msgstr "Недоступно на цьому пристрої"
 
@@ -8930,7 +8930,7 @@ msgstr "Сума зарахування має бути більшою за ну
 msgid "Recent payments"
 msgstr "Останні платежі"
 
-#: src/finance-chat/component/finance-chat-recommended-badge/finance-chat-recommended-badge.tsx
+#: src/ai/component/recommended-model-badge/recommended-model-badge.tsx
 msgid "Recommended"
 msgstr "Рекомендовано"
 
@@ -10645,7 +10645,7 @@ msgstr "Ключ відсутній або його відхилено."
 msgid "The merged transactions become separate entries again."
 msgstr "Об’єднані транзакції знову стануть окремими записами."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "The model isn’t downloaded yet"
 msgstr "Модель ще не завантажено"
 
@@ -10829,7 +10829,7 @@ msgstr "На цьому пристрої та в iCloud різні дані Budg
 msgid "This file is not an unencrypted RSA private key in PEM format."
 msgstr "Цей файл не є незашифрованим приватним ключем RSA у форматі PEM."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "This iPhone doesn’t support Apple Intelligence"
 msgstr "Цей iPhone не підтримує Apple Intelligence"
 
@@ -11361,7 +11361,7 @@ msgstr "Увімкнути"
 msgid "Turn on \"Sync across devices\" to share with family."
 msgstr "Увімкніть «Синхронізація між пристроями», щоб ділитися з родиною."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Turn on Apple Intelligence in Settings"
 msgstr "Увімкніть Apple Intelligence у Параметрах"
 

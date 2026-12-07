@@ -1743,7 +1743,7 @@ msgstr "Ahead of pace"
 msgid "AI features"
 msgstr "AI features"
 
-#: src/finance-chat/component/finance-chat-model-row/finance-chat-model-row.tsx
+#: src/ai/component/ai-model-row/ai-model-row.tsx
 #: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
 msgid "AI model"
 msgstr "AI model"
@@ -2016,7 +2016,7 @@ msgstr "Apple Account"
 msgid "Apple Account, not signed in"
 msgstr "Apple Account, not signed in"
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Apple Intelligence"
 msgstr "Apple Intelligence"
 
@@ -2024,7 +2024,7 @@ msgstr "Apple Intelligence"
 msgid "Apple Intelligence couldn’t process this. You can switch the AI model in AI Settings."
 msgstr "Apple Intelligence couldn’t process this. You can switch the AI model in AI Settings."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Apple Intelligence is still getting ready"
 msgstr "Apple Intelligence is still getting ready"
 
@@ -2665,7 +2665,7 @@ msgstr "Budgie has no server. Requests go from this phone to Enable Banking, whi
 msgid "Budgie hit an unexpected problem. You can restart the app or report the issue so we can investigate."
 msgstr "Budgie hit an unexpected problem. You can restart the app or report the issue so we can investigate."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Budgie Lite"
 msgstr "Budgie Lite"
 
@@ -4663,8 +4663,8 @@ msgstr "does not contain"
 msgid "Does not contain"
 msgstr "Does not contain"
 
+#: src/ai/component/ai-model-row/ai-model-row.tsx
 #: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
-#: src/finance-chat/component/finance-chat-model-row/finance-chat-model-row.tsx
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
 msgid "Doesn’t support the current language"
 msgstr "Doesn’t support the current language"
@@ -7077,7 +7077,7 @@ msgstr "Navigate to Account → Statements"
 msgid "Needs {missingSize} GB more free space first. You can turn this on later in Settings."
 msgstr "Needs {missingSize} GB more free space first. You can turn this on later in Settings."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Needs a newer version of iOS"
 msgstr "Needs a newer version of iOS"
 
@@ -7542,7 +7542,7 @@ msgstr "Not available in this version"
 msgid "Not available in your language"
 msgstr "Not available in your language"
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Not available on this device"
 msgstr "Not available on this device"
 
@@ -8931,7 +8931,7 @@ msgstr "Receiving amount must be greater than zero"
 msgid "Recent payments"
 msgstr "Recent payments"
 
-#: src/finance-chat/component/finance-chat-recommended-badge/finance-chat-recommended-badge.tsx
+#: src/ai/component/recommended-model-badge/recommended-model-badge.tsx
 msgid "Recommended"
 msgstr "Recommended"
 
@@ -10646,7 +10646,7 @@ msgstr "The key is missing or was rejected."
 msgid "The merged transactions become separate entries again."
 msgstr "The merged transactions become separate entries again."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "The model isn’t downloaded yet"
 msgstr "The model isn’t downloaded yet"
 
@@ -10830,7 +10830,7 @@ msgstr "This device and iCloud hold different Budgie data. Choose which one to c
 msgid "This file is not an unencrypted RSA private key in PEM format."
 msgstr "This file is not an unencrypted RSA private key in PEM format."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "This iPhone doesn’t support Apple Intelligence"
 msgstr "This iPhone doesn’t support Apple Intelligence"
 
@@ -11362,7 +11362,7 @@ msgstr "Turn on"
 msgid "Turn on \"Sync across devices\" to share with family."
 msgstr "Turn on \"Sync across devices\" to share with family."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Turn on Apple Intelligence in Settings"
 msgstr "Turn on Apple Intelligence in Settings"
 

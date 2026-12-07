@@ -9,16 +9,16 @@ import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { AI_MODEL_FILES } from '../../../ai/constant/ai-model-files.constant';
 import { aiModelDownloadSnapshotAtom } from '../../../ai/constant/ai-snapshot-atoms.constant';
+import { recommendedAiLanguageModelAtom } from '../../../ai/constant/recommended-ai-language-model-atom.constant';
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { enableAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
-import { financeChatRecommendedModelAtom } from '../../constant/finance-chat-recommended-model-atom.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatEnableCard = () => {
     const { t } = useLingui();
-    const recommendedModel = useAtomValue(financeChatRecommendedModelAtom);
+    const recommendedModel = useAtomValue(recommendedAiLanguageModelAtom);
     const aiLanguageModel = useSetting('aiLanguageModel');
     const isAiVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
     const isAiTranslationsEnabled = useSetting('isAiTranslationsEnabled');

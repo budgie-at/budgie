@@ -7,17 +7,17 @@ import { isDefined } from '@rnw-community/shared';
 
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { AI_LANGUAGE_MODEL_UNAVAILABLE_REASON } from '../../../ai/constant/ai-language-model-text.constant';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
-import { financeChatAppleAvailabilityAtom } from '../../constant/finance-chat-apple-availability-atom.constant';
-import { FINANCE_CHAT_UNAVAILABLE_REASON } from '../../constant/finance-chat-text.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatAppleUnavailableCard = () => {
     const { t } = useLingui();
-    const { reason, isLanguageSupported } = useAtomValue(financeChatAppleAvailabilityAtom);
+    const { reason, isLanguageSupported } = useAtomValue(appleIntelligenceAvailabilityAtom);
     const unsupportedLanguageLabel = isLanguageSupported ? null : t`Doesn’t support the current language`;
-    const reasonLabel = isDefined(reason) ? t(FINANCE_CHAT_UNAVAILABLE_REASON[reason]) : unsupportedLanguageLabel;
+    const reasonLabel = isDefined(reason) ? t(AI_LANGUAGE_MODEL_UNAVAILABLE_REASON[reason]) : unsupportedLanguageLabel;
 
     const handleSwitchToLite = () => {
         appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B })));

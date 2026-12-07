@@ -4,11 +4,11 @@ import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { AI_LANGUAGE_MODEL_NAME } from '../../../ai/constant/ai-language-model-text.constant';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
+import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { financeChatAppleAvailabilityAtom } from '../../constant/finance-chat-apple-availability-atom.constant';
-import { FINANCE_CHAT_MODEL_NAME } from '../../constant/finance-chat-text.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
-import { isFinanceChatModelUsable } from '../../utils/is-finance-chat-model-usable.util';
 import { FinanceChatSwitchModelButton } from '../finance-chat-switch-model-button/finance-chat-switch-model-button';
 
 export const FinanceChatModelErrorCard = () => {
@@ -16,9 +16,9 @@ export const FinanceChatModelErrorCard = () => {
     const model = useSetting('aiLanguageModel');
     const otherModel =
         model === AiLanguageModelEnum.APPLE_FOUNDATION ? AiLanguageModelEnum.QWEN_1_7B : AiLanguageModelEnum.APPLE_FOUNDATION;
-    const otherModelName = t(FINANCE_CHAT_MODEL_NAME[otherModel]);
-    const availability = useAtomValue(financeChatAppleAvailabilityAtom);
-    const message = isFinanceChatModelUsable(otherModel, availability)
+    const otherModelName = t(AI_LANGUAGE_MODEL_NAME[otherModel]);
+    const availability = useAtomValue(appleIntelligenceAvailabilityAtom);
+    const message = isAiLanguageModelUsable(otherModel, availability)
         ? t`The chat model couldn’t start. Close and reopen the app, or switch models.`
         : t`The chat model couldn’t start. Close and reopen the app.`;
 

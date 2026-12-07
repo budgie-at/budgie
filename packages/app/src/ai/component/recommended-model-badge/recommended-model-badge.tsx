@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 
 import { MetaPill } from '../../../@generic/component/meta-pill/meta-pill';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
-import { financeChatRecommendedModelAtom } from '../../constant/finance-chat-recommended-model-atom.constant';
+import { recommendedAiLanguageModelAtom } from '../../constant/recommended-ai-language-model-atom.constant';
 
 import type { AiLanguageModelEnum } from '@budgie/contracts';
 
@@ -11,9 +11,9 @@ interface Props {
     readonly model: AiLanguageModelEnum;
 }
 
-export const FinanceChatRecommendedBadge = ({ model }: Props) => {
+export const RecommendedModelBadge = ({ model }: Props) => {
     const { t } = useLingui();
-    const recommendedModel = useAtomValue(financeChatRecommendedModelAtom);
+    const recommendedModel = useAtomValue(recommendedAiLanguageModelAtom);
 
     if (recommendedModel !== model) {
         return null;

@@ -28,12 +28,12 @@ import { AppleErrorCodeEnum } from '../../../modules/apple-foundation-models/src
 import { AppleEventTypeEnum } from '../../../modules/apple-foundation-models/src/apple-event-type.enum';
 import { AppleHistoryRoleEnum } from '../../../modules/apple-foundation-models/src/apple-history-role.enum';
 import { NativeCallError } from '../../@generic/error/native-call.error';
+import { APPLE_UNAVAILABLE_REASON_MAP } from '../../ai/constant/apple-unavailable-reason-map.constant';
 import { AppleRateLimitedError } from '../../ai/error/apple-rate-limited.error';
 import { AppleFoundationModelsAvailabilityService } from '../../ai/service/apple-foundation-models-availability.service';
 import { FINANCE_CHAT_TEXT_RESET } from '../../ai/utils/ai-constants.util';
 import { retryAppleRateLimit } from '../../ai/utils/retry-apple-rate-limit.util';
 import { startAppleRequest } from '../../ai/utils/start-apple-request.util';
-import { APPLE_UNAVAILABLE_REASON_MAP } from '../constant/apple-unavailable-reason-map.constant';
 
 import type { AppleErrorEventInterface } from '../../../modules/apple-foundation-models/src/apple-error-event.interface';
 import type { AppleEventType } from '../../../modules/apple-foundation-models/src/apple-event.type';

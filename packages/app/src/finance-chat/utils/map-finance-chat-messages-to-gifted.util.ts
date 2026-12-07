@@ -3,11 +3,11 @@ import { FinanceChatFailureEnum, FinanceChatMessageKindEnum } from '@budgie/fina
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
+import { AI_LANGUAGE_MODEL_NAME } from '../../ai/constant/ai-language-model-text.constant';
 import { ASSISTANT_CHAT_ACTOR, USER_CHAT_ACTOR } from '../constant/finance-chat-actor.constant';
 import {
     FINANCE_CHAT_FALLBACK_MESSAGE,
     FINANCE_CHAT_FAILURE_MESSAGE,
-    FINANCE_CHAT_MODEL_NAME,
     FINANCE_CHAT_NEW_CHAT_LABEL,
     FINANCE_CHAT_RETRY_LABEL,
     FINANCE_CHAT_SUGGESTIONS,
@@ -74,7 +74,7 @@ const getErrorReplies = (
         ...(canSwitch
             ? [
                   {
-                      title: translate(getFinanceChatSwitchModelLabel(translate(FINANCE_CHAT_MODEL_NAME[otherModel]))),
+                      title: translate(getFinanceChatSwitchModelLabel(translate(AI_LANGUAGE_MODEL_NAME[otherModel]))),
                       value: SWITCH_REPLY_BY_MODEL[otherModel]
                   }
               ]
@@ -150,7 +150,7 @@ const mapMessage = (
         default: {
             return {
                 ...base,
-                text: translate(getFinanceChatModelSwitchMessage(translate(FINANCE_CHAT_MODEL_NAME[financeMessage.model]))),
+                text: translate(getFinanceChatModelSwitchMessage(translate(AI_LANGUAGE_MODEL_NAME[financeMessage.model]))),
                 testID: FinanceChatSelector.ModelSwitchRow,
                 system: true
             };
