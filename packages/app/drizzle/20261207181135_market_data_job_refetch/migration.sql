@@ -1,0 +1,1 @@
+ALTER TABLE `instrument_market_data_jobs` ADD `is_refetch` integer DEFAULT false NOT NULL;

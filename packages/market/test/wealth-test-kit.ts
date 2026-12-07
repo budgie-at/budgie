@@ -71,6 +71,7 @@ export const seedPrices = (instrumentId: number, quoteInstrumentId: number, days
                 quoteInstrumentId,
                 priceDate,
                 price,
+                adjustedPrice: price,
                 marketCap: null,
                 volume: null,
                 source: 'test'

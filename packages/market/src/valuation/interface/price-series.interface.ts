@@ -7,5 +7,6 @@ export interface PriceSeriesInterface {
     readonly isNearest: boolean;
     readonly isEstimable: boolean;
     readonly quoteToBase: PriceLookupType;
+    readonly bridgePrice: PriceLookupType;
     readonly fallbackPrice: PriceLookupType;
 }

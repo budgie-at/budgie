@@ -152,17 +152,21 @@ export const makeYieldPriceLayer = (world: YieldWorldInterface) =>
                     )
             }),
             Layer.mock(EntryBaseValuationService)({
-                resolveHistoricalBaseExchangeRateForDay: (sourceInstrumentId, targetInstrumentId, rateDate) => {
-                    const pairRates = (world.historicalRates ?? []).filter(
-                        rate => rate.sourceInstrumentId === sourceInstrumentId && rate.targetInstrumentId === targetInstrumentId
-                    );
-                    const onOrBefore = pairRates.filter(rate => rate.rateDate <= rateDate).at(-1);
-                    const latest = (world.latestRates ?? []).find(
-                        rate => rate.baseInstrumentId === sourceInstrumentId && rate.quoteInstrumentId === targetInstrumentId
-                    );
+                makeRangeRates: () =>
+                    Effect.succeed({
+                        rate: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) => {
+                            const pairRates = (world.historicalRates ?? []).filter(
+                                rate => rate.sourceInstrumentId === sourceInstrumentId && rate.targetInstrumentId === targetInstrumentId
+                            );
+                            const onOrBefore = pairRates.filter(rate => rate.rateDate <= rateDate).at(-1);
+                            const latest = (world.latestRates ?? []).find(
+                                rate => rate.baseInstrumentId === sourceInstrumentId && rate.quoteInstrumentId === targetInstrumentId
+                            );
 
-                    return Effect.succeed(onOrBefore?.rate ?? pairRates.at(0)?.rate ?? latest?.rate ?? null);
-                }
+                            return Effect.succeed(onOrBefore?.rate ?? pairRates.at(0)?.rate ?? latest?.rate ?? null);
+                        },
+                        usdtBridgedRate: () => Effect.succeed(null)
+                    })
             }),
             Layer.mock(ExchangeRateRepository)({
                 findByBaseAndQuoteIds: (baseInstrumentId, quoteInstrumentId) =>

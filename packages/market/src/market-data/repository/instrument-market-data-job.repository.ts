@@ -1,5 +1,5 @@
 import { Db, InstrumentMarketDataJobEntityTable, InstrumentMarketDataJobStatusEnum } from '@budgie/contracts';
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -70,7 +70,52 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                         .returning({ id: InstrumentMarketDataJobEntityTable.id })
                 ).pipe(Effect.map(isNotEmptyArray));
 
+            const uniqueJobTarget = [
+                InstrumentMarketDataJobEntityTable.instrumentId,
+                InstrumentMarketDataJobEntityTable.quoteInstrumentId,
+                InstrumentMarketDataJobEntityTable.fromDate,
+                InstrumentMarketDataJobEntityTable.toDate
+            ];
+
             return {
+                enqueueRefetches: (inputs: InstrumentMarketDataJobCreateEntityInterface[]) =>
+                    isNotEmptyArray(inputs)
+                        ? Db.query(db =>
+                              db
+                                  .insert(InstrumentMarketDataJobEntityTable)
+                                  .values(inputs.map(input => ({ ...input, isRefetch: true })))
+                                  .onConflictDoUpdate({
+                                      target: uniqueJobTarget,
+                                      set: {
+                                          status: InstrumentMarketDataJobStatusEnum.PENDING,
+                                          attempts: 0,
+                                          lockedAt: null,
+                                          completedAt: null,
+                                          lastError: null,
+                                          isRefetch: true,
+                                          updatedAt: new Date()
+                                      },
+                                      setWhere: ne(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.RUNNING)
+                                  })
+                          ).pipe(Effect.asVoid)
+                        : Effect.void,
+                hasCompletedCovering: (instrumentId: number, quoteInstrumentId: number, fromDate: string, toDate: string) =>
+                    Db.query(db =>
+                        db
+                            .select({ id: InstrumentMarketDataJobEntityTable.id })
+                            .from(InstrumentMarketDataJobEntityTable)
+                            .where(
+                                and(
+                                    eq(InstrumentMarketDataJobEntityTable.instrumentId, instrumentId),
+                                    eq(InstrumentMarketDataJobEntityTable.quoteInstrumentId, quoteInstrumentId),
+                                    eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.COMPLETED),
+                                    lte(InstrumentMarketDataJobEntityTable.fromDate, fromDate),
+                                    gte(InstrumentMarketDataJobEntityTable.toDate, toDate),
+                                    isNull(InstrumentMarketDataJobEntityTable.deletedAt)
+                                )
+                            )
+                            .limit(1)
+                    ).pipe(Effect.map(isNotEmptyArray)),
                 enqueueMany: Effect.fn('InstrumentMarketDataJobRepository.enqueueMany')(function* (
                     inputs: InstrumentMarketDataJobCreateEntityInterface[]
                 ) {
@@ -79,17 +124,7 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                     }
 
                     yield* Db.query(db =>
-                        db
-                            .insert(InstrumentMarketDataJobEntityTable)
-                            .values(inputs)
-                            .onConflictDoNothing({
-                                target: [
-                                    InstrumentMarketDataJobEntityTable.instrumentId,
-                                    InstrumentMarketDataJobEntityTable.quoteInstrumentId,
-                                    InstrumentMarketDataJobEntityTable.fromDate,
-                                    InstrumentMarketDataJobEntityTable.toDate
-                                ]
-                            })
+                        db.insert(InstrumentMarketDataJobEntityTable).values(inputs).onConflictDoNothing({ target: uniqueJobTarget })
                     );
                 }),
                 claimNext: Effect.fn('InstrumentMarketDataJobRepository.claimNext')(function* (

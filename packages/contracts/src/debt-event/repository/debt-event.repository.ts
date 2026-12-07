@@ -177,6 +177,13 @@ export class DebtEventRepository extends Context.Service<DebtEventRepository>()(
         deleteByAccountId: (accountId: number) =>
             Db.query(db => db.delete(DebtEventEntityTable).where(eq(DebtEventEntityTable.debtAccountId, accountId))),
         truncate: Db.query(db => db.delete(DebtEventEntityTable)),
+        findOldestEventDay: (accountIds: readonly number[]) =>
+            Db.query(db =>
+                db
+                    .select({ day: sql<string | null>`date(MIN(${DebtEventEntityTable.operatedAt}), 'unixepoch')` })
+                    .from(DebtEventEntityTable)
+                    .where(and(inArray(DebtEventEntityTable.debtAccountId, [...accountIds]), isNull(DebtEventEntityTable.deletedAt)))
+            ).pipe(Effect.map(([row]) => row.day)),
         getManualSettledAmountByAccountId: (accountId: number) =>
             Db.query(db =>
                 db

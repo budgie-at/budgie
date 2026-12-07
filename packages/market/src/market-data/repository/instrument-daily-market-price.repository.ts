@@ -60,6 +60,18 @@ export class InstrumentDailyMarketPriceRepository extends Context.Service<Instru
                             orderBy: { priceDate: 'asc' }
                         })
                     ),
+                findEarliestMissingAdjustedPriceDate: (instrumentId: number, quoteInstrumentId: number) =>
+                    Db.query(db =>
+                        db
+                            .select({ priceDate: min(InstrumentDailyMarketPriceEntityTable.priceDate) })
+                            .from(InstrumentDailyMarketPriceEntityTable)
+                            .where(
+                                and(
+                                    buildInstrumentQuoteCondition(instrumentId, quoteInstrumentId),
+                                    isNull(InstrumentDailyMarketPriceEntityTable.adjustedPrice)
+                                )
+                            )
+                    ).pipe(Effect.map(([row]) => row.priceDate)),
                 findEarliestPriceDate: (instrumentId: number) =>
                     Db.query(db =>
                         db

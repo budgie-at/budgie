@@ -16,10 +16,12 @@ import { MoneyDataUpgradeService } from '@budgie/ledger';
 import {
     EntryBaseValuationService,
     ExchangeRatesService,
+    FiatHistoryService,
     HistoricalExchangeRateRepository,
     HistoricalMarketDataService,
     InstrumentDailyMarketPriceRepository,
     InstrumentMarketDataJobRepository,
+    InstrumentMarketEventRepository,
     InzhurPriceService,
     KlinesHistoryService,
     MarketPricedRevaluationService
@@ -133,7 +135,9 @@ describe('market-data/crypto-strict-valuation', () => {
                     AccountRepository.layer,
                     ExchangeRatesService.layer,
                     EntryBaseValuationService.layer,
-                    InstrumentDailyMarketPriceRepository.layer
+                    InstrumentDailyMarketPriceRepository.layer,
+                    FiatHistoryService.layer,
+                    InstrumentMarketEventRepository.layer
                 ])
             );
 

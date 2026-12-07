@@ -227,13 +227,13 @@ const bulkUpsert = (balances: Pick<AccountBalanceCreateEntityInterface, 'account
             })
     );
 
-const getDebtLedgerAmounts = (accountIds: number[]) => {
-    const getDebtEventDirectionSumSql = (direction: DebtEventDirectionEnum) =>
-        sql<number>`COALESCE(SUM(CASE WHEN ${DebtEventEntityTable.direction} = ${direction} THEN ${DebtEventEntityTable.amount} ELSE 0 END), 0)`.mapWith(
-            Number
-        );
+const getDebtEventDirectionSumSql = (direction: DebtEventDirectionEnum) =>
+    sql<number>`COALESCE(SUM(CASE WHEN ${DebtEventEntityTable.direction} = ${direction} THEN ${DebtEventEntityTable.amount} ELSE 0 END), 0)`.mapWith(
+        Number
+    );
 
-    return Db.query(db =>
+const getDebtLedgerAmounts = (accountIds: number[]) =>
+    Db.query(db =>
         db
             .select({
                 accountId: DebtEventEntityTable.debtAccountId,
@@ -244,7 +244,6 @@ const getDebtLedgerAmounts = (accountIds: number[]) => {
             .where(and(inArray(DebtEventEntityTable.debtAccountId, accountIds), isNull(DebtEventEntityTable.deletedAt)))
             .groupBy(DebtEventEntityTable.debtAccountId)
     );
-};
 
 const queryConvertedBalanceSum = (defaultInstrumentId: number, whereCondition: SQL | undefined) =>
     Db.query(db => {
@@ -305,6 +304,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                         createdAt: TransactionEntryEntityTable.createdAt,
                         transactionType: TransactionEntityTable.type,
                         amount: getSignedEntryAmountSql().mapWith(Number),
+                        baseInstrumentId: TransactionEntryEntityTable.baseInstrumentId,
                         baseAmount: TransactionEntryEntityTable.baseAmount
                     })
                     .from(TransactionEntryEntityTable)
@@ -318,18 +318,14 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
             ),
         getDailyDebtChanges: (accountIds: readonly number[]) => {
             const debtDaySql = sql<string>`date(${DebtEventEntityTable.operatedAt}, 'unixepoch')`;
-            const getDirectionSumSql = (direction: DebtEventDirectionEnum) =>
-                sql<number>`COALESCE(SUM(CASE WHEN ${DebtEventEntityTable.direction} = ${direction} THEN ${DebtEventEntityTable.amount} ELSE 0 END), 0)`.mapWith(
-                    Number
-                );
 
             return Db.query(db =>
                 db
                     .select({
                         accountId: DebtEventEntityTable.debtAccountId,
                         day: debtDaySql,
-                        openedAmount: getDirectionSumSql(DebtEventDirectionEnum.OPEN),
-                        closedAmount: getDirectionSumSql(DebtEventDirectionEnum.CLOSE)
+                        openedAmount: getDebtEventDirectionSumSql(DebtEventDirectionEnum.OPEN),
+                        closedAmount: getDebtEventDirectionSumSql(DebtEventDirectionEnum.CLOSE)
                     })
                     .from(DebtEventEntityTable)
                     .where(and(inArray(DebtEventEntityTable.debtAccountId, [...accountIds]), isNull(DebtEventEntityTable.deletedAt)))
@@ -346,6 +342,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                     .with(distinctInstruments, instrumentRates, resolvedBalances)
                     .select({
                         accountId: AccountEntityTable.id,
+                        createdAt: AccountEntityTable.createdAt,
                         type: AccountEntityTable.type,
                         debtType: AccountEntityTable.debtType,
                         targetBalance: AccountEntityTable.targetBalance,
