@@ -20,7 +20,8 @@ export const InstrumentMarketDataJobEntityTable = sqliteTable(
         attempts: int('attempts', { mode: 'number' }).default(0).notNull(),
         lockedAt: int('locked_at', { mode: 'timestamp' }),
         completedAt: int('completed_at', { mode: 'timestamp' }),
-        lastError: text('last_error')
+        lastError: text('last_error'),
+        isRefetch: int('is_refetch', { mode: 'boolean' }).default(false).notNull()
     }),
     table => [
         unique().on(table.instrumentId, table.quoteInstrumentId, table.fromDate, table.toDate),

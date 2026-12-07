@@ -8,6 +8,7 @@ export { TagEntityTable } from './tag/table/tag-entity.table';
 export { InstrumentEntityTable } from './instrument/table/instrument-entity.table';
 export { InstrumentDailyMarketPriceEntityTable } from './instrument-daily-market-price/table/instrument-daily-market-price-entity.table';
 export { InstrumentMarketDataJobEntityTable } from './instrument-market-data-job/table/instrument-market-data-job-entity.table';
+export { InstrumentMarketEventEntityTable } from './instrument-market-event/table/instrument-market-event-entity.table';
 export { CategoryEntityTable } from './category/table/category-entity.table';
 export { DefaultCategoryTranslationEntityTable } from './category-translation/table/default-category-translation-entity.table';
 export { MccGroupEntityTable } from './mcc-group/table/mcc-group-entity.table';

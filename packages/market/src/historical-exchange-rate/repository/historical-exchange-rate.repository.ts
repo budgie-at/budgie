@@ -4,6 +4,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { buildUpsertSet } from '../../@generic/utils/build-upsert-set.util';
 import { bulkUpsert } from '../../@generic/utils/bulk-upsert.util';
 
 import type { HistoricalExchangeRateEntityInterface } from '@budgie/contracts';
@@ -28,7 +29,7 @@ export class HistoricalExchangeRateRepository extends Context.Service<Historical
                             HistoricalExchangeRateEntityTable.rateDate
                         ],
                         inputs,
-                        ['rate']
+                        buildUpsertSet(HistoricalExchangeRateEntityTable, ['rate'], [])
                     ),
                 findForDateOrBefore: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) =>
                     Db.query(db =>
@@ -46,25 +47,36 @@ export class HistoricalExchangeRateRepository extends Context.Service<Historical
                                     string | null
                                 >`LEAD(${HistoricalExchangeRateEntityTable.rateDate}) OVER (ORDER BY ${HistoricalExchangeRateEntityTable.rateDate})`.as(
                                     'next_rate_date'
+                                ),
+                                previousRateDate: sql<
+                                    string | null
+                                >`LAG(${HistoricalExchangeRateEntityTable.rateDate}) OVER (ORDER BY ${HistoricalExchangeRateEntityTable.rateDate})`.as(
+                                    'previous_rate_date'
                                 )
                             })
                             .from(HistoricalExchangeRateEntityTable)
                             .where(
                                 and(
                                     eq(HistoricalExchangeRateEntityTable.sourceInstrumentId, sourceInstrumentId),
-                                    eq(HistoricalExchangeRateEntityTable.targetInstrumentId, targetInstrumentId),
-                                    gte(HistoricalExchangeRateEntityTable.rateDate, sinceDate)
+                                    eq(HistoricalExchangeRateEntityTable.targetInstrumentId, targetInstrumentId)
                                 )
                             )
                             .as('rates');
+                        const isLeadingGapSql = sql`${rates.previousRateDate} < ${sinceDate} AND julianday(${rates.rateDate}) - julianday(${sinceDate}) > ${maxGapDays}`;
 
                         return db
-                            .select({ rateDate: rates.rateDate })
+                            .select({
+                                rateDate: sql<string>`CASE WHEN ${isLeadingGapSql} THEN date(${sinceDate}, '-1 day') ELSE ${rates.rateDate} END`
+                            })
                             .from(rates)
                             .where(
-                                or(
-                                    isNull(rates.nextRateDate),
-                                    sql`julianday(${rates.nextRateDate}) - julianday(${rates.rateDate}) > ${maxGapDays}`
+                                and(
+                                    gte(rates.rateDate, sinceDate),
+                                    or(
+                                        isLeadingGapSql,
+                                        isNull(rates.nextRateDate),
+                                        sql`julianday(${rates.nextRateDate}) - julianday(${rates.rateDate}) > ${maxGapDays}`
+                                    )
                                 )
                             )
                             .orderBy(asc(rates.rateDate))

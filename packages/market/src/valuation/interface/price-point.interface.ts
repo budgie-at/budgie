@@ -1,4 +1,4 @@
-export interface YieldPricePointInterface {
+export interface PricePointInterface {
     readonly price: number | null;
     readonly isEstimated: boolean;
     readonly isFarEstimated: boolean;

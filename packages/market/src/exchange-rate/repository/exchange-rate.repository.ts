@@ -11,6 +11,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { buildUpsertSet } from '../../@generic/utils/build-upsert-set.util';
 import { bulkUpsert } from '../../@generic/utils/bulk-upsert.util';
 
 import type { ExchangeRateCreateEntityInterface } from '@budgie/contracts';
@@ -25,7 +26,7 @@ export class ExchangeRateRepository extends Context.Service<ExchangeRateReposito
                     ExchangeRateEntityTable,
                     [ExchangeRateEntityTable.baseInstrumentId, ExchangeRateEntityTable.quoteInstrumentId],
                     inputs,
-                    ['rate', 'source']
+                    buildUpsertSet(ExchangeRateEntityTable, ['rate', 'source'], [])
                 ),
             getLatestUpdatedAt: Db.query(db =>
                 db

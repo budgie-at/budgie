@@ -10,6 +10,7 @@ export const InstrumentDailyMarketPriceEntityTable = sqliteTable(
         ...instrumentPairTableColumns(),
         priceDate: text('price_date').notNull(),
         price: real('price').notNull(),
+        adjustedPrice: real('adjusted_price'),
         marketCap: real('market_cap'),
         volume: real('volume'),
         source: text('source').notNull()
