@@ -4,23 +4,24 @@ import * as Effect from 'effect/Effect';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
-import { useKeyboardState } from 'react-native-keyboard-controller';
+import { KeyboardController, useKeyboardState } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { MANUAL_BALANCE_ACCOUNT_TYPES } from '../../../account/constant/manual-balance-account-types.constant';
 import { useSearchAccountsSortedQuery } from '../../../account/query/use-search-accounts-sorted.query';
+import { isUntrackedOwnAccount } from '../../../account/utils/is-untracked-own-account.util';
 import { ONBOARDING_ACCOUNT_OPTIONS } from '../../constant/onboarding-account-options.constant';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hook';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
 import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingBalanceRow } from '../onboarding-balance-row/onboarding-balance-row';
-import { OnboardingBankBalanceRow } from '../onboarding-bank-balance-row/onboarding-bank-balance-row';
+import { OnboardingBankGroup } from '../onboarding-bank-group/onboarding-bank-group';
 import { OnboardingImportRow } from '../onboarding-import-row/onboarding-import-row';
 import { OnboardingKeyboardCommitButton } from '../onboarding-keyboard-commit-button/onboarding-keyboard-commit-button';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
@@ -45,21 +46,23 @@ export const OnboardingBalances = () => {
     const { state, detail, lock } = useOnboardingFileState();
     const isKeyboardVisible = useKeyboardState(keyboardState => keyboardState.isVisible);
 
-    const bankCaptionBySource: Partial<Record<ExternalSourceEnum, string>> = {
-        [ExternalSourceEnum.MONOBANK]: t`Synced from Monobank`,
-        [ExternalSourceEnum.ENABLE_BANKING]: t`Synced from your bank`,
-        [ExternalSourceEnum.PRIVATBANK]: t`From your bank statement`,
-        [ExternalSourceEnum.ERSTE]: t`From your bank statement`
-    };
-    const bankAccounts = accounts.flatMap(account => {
-        const caption = isDefined(account.externalSource) ? bankCaptionBySource[account.externalSource] : null;
+    const bankSources = [
+        { source: ExternalSourceEnum.MONOBANK, caption: t`Synced from Monobank` },
+        { source: ExternalSourceEnum.ENABLE_BANKING, caption: t`Synced from your bank` },
+        { source: ExternalSourceEnum.PRIVATBANK, caption: t`From your bank statement` },
+        { source: ExternalSourceEnum.ERSTE, caption: t`From your bank statement` }
+    ];
+    const bankGroups = bankSources.flatMap(({ source, caption }) => {
+        const groupAccounts = accounts.filter(account => account.externalSource === source);
 
-        return isDefined(caption) ? [{ account, caption }] : [];
+        return isNotEmptyArray(groupAccounts) ? [{ source, caption, accounts: groupAccounts }] : [];
     });
-    const bankAccountIds = new Set(bankAccounts.map(bankAccount => bankAccount.account.id));
+    const bankAccountIds = new Set(bankGroups.flatMap(group => group.accounts.map(account => account.id)));
     const accountTypeOrder = ONBOARDING_ACCOUNT_OPTIONS.map(option => option.type);
     const manualAccounts = accounts
-        .filter(account => MANUAL_BALANCE_ACCOUNT_TYPES.has(account.type) && !bankAccountIds.has(account.id))
+        .filter(
+            account => MANUAL_BALANCE_ACCOUNT_TYPES.has(account.type) && !bankAccountIds.has(account.id) && !isUntrackedOwnAccount(account)
+        )
         .sort((left, right) => accountTypeOrder.indexOf(left.type) - accountTypeOrder.indexOf(right.type));
     const enteredBalances = manualAccounts
         .filter(account => (balances[account.id] ?? 0) !== 0)
@@ -114,16 +117,15 @@ export const OnboardingBalances = () => {
     const hasAccounts = isNotEmptyArray(accounts);
     const hasManualAccounts = isNotEmptyArray(manualAccounts);
 
-    const hasBankAccounts = isNotEmptyArray(bankAccounts);
+    const hasBankAccounts = isNotEmptyArray(bankGroups);
     const hasEnteredBalances = isNotEmptyArray(enteredBalances);
     const hasListedAccounts = hasManualAccounts || hasBankAccounts;
 
-    const countBankAccountsFrom = (sources: readonly ExternalSourceEnum[]) =>
-        bankAccounts.filter(({ account }) => isDefined(account.externalSource) && sources.includes(account.externalSource)).length;
+    const isConnectedTo = (sources: readonly ExternalSourceEnum[]) => bankGroups.some(group => sources.includes(group.source));
 
-    const isMonobankConnected = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.MONOBANK]));
-    const isEuBankConnected = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.ENABLE_BANKING]));
-    const isStatementImported = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.PRIVATBANK, ExternalSourceEnum.ERSTE]));
+    const isMonobankConnected = isConnectedTo([ExternalSourceEnum.MONOBANK]);
+    const isEuBankConnected = isConnectedTo([ExternalSourceEnum.ENABLE_BANKING]);
+    const isStatementImported = isConnectedTo([ExternalSourceEnum.PRIVATBANK, ExternalSourceEnum.ERSTE]);
     const hasImportSources = !isMonobankConnected || !isEuBankConnected || !isStatementImported;
 
     const continueLabel = hasAccounts ? t`Continue` : t`Continue without accounts`;
@@ -135,8 +137,9 @@ export const OnboardingBalances = () => {
             inputsRef.current.get(nextAccount.id)?.focus();
         }
     };
-    const keyboardLabel = isDefined(nextAccount) ? t`Next` : continueLabel;
-    const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleContinuePress;
+    const handleDonePress = () => void KeyboardController.dismiss();
+    const keyboardLabel = isDefined(nextAccount) ? t`Next` : t`Done`;
+    const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleDonePress;
     const title = hasAccounts ? t`Starting balances` : t`No accounts yet`;
     const description = hasAccounts ? t`Optional. Change them any time.` : t`Import accounts now, or add them later in Budgie.`;
     const importTitle = hasListedAccounts ? t`Or import from` : t`Import`;
@@ -146,7 +149,6 @@ export const OnboardingBalances = () => {
             <OnboardingKeyboardCommitButton
                 testID={OnboardingBalancesSelector.KeyboardSaveButton}
                 label={keyboardLabel}
-                isLoading={isSaving}
                 onPress={handleKeyboardPress}
             />
         </View>
@@ -173,7 +175,7 @@ export const OnboardingBalances = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro title={title} description={description} />
 
-                {hasListedAccounts ? (
+                {hasManualAccounts ? (
                     <GroupedListSection title={t`Accounts`}>
                         {manualAccounts.map(account => (
                             <OnboardingBalanceRow
@@ -186,17 +188,12 @@ export const OnboardingBalances = () => {
                                 registerInput={handleRegisterInput}
                             />
                         ))}
-                        {bankAccounts.map(({ account, caption }) => (
-                            <OnboardingBankBalanceRow
-                                key={account.id}
-                                testID={OnboardingBalancesSelector.BankAccount(account.id)}
-                                account={account}
-                                instrumentSymbol={account.instrument.symbol}
-                                caption={caption}
-                            />
-                        ))}
                     </GroupedListSection>
                 ) : null}
+
+                {bankGroups.map(group => (
+                    <OnboardingBankGroup key={group.source} source={group.source} caption={group.caption} accounts={group.accounts} />
+                ))}
 
                 {hasImportSources ? (
                     <GroupedListSection title={importTitle}>

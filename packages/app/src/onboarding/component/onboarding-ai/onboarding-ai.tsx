@@ -49,7 +49,7 @@ export const OnboardingAi = () => {
     const totalSize = formatGigabytes(totalBytes);
     const missingSize = formatGigabytes(missingBytes);
     const downloadCaption = hasEnoughSpace
-        ? t`${totalSize} GB download over Wi‑Fi. You can turn this on later in Settings.`
+        ? t`Downloads a ${totalSize} GB AI model over Wi‑Fi. You can turn this on later in Settings.`
         : t`Needs ${missingSize} GB more free space first. You can turn this on later in Settings.`;
 
     return (
@@ -72,7 +72,7 @@ export const OnboardingAi = () => {
                 <OnboardingStepIntro
                     icon={UserIconNameEnum.Sparkles}
                     title={t`Want help sorting your expenses?`}
-                    description={t`Runs on this phone. Nothing it reads is sent anywhere.`}
+                    description={t`Budgie downloads a private AI model that runs only on this phone. Nothing it reads is sent anywhere.`}
                 />
 
                 <GroupedListSection>

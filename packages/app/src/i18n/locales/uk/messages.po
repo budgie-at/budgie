@@ -1131,10 +1131,6 @@ msgstr "{totalCount, plural, one {для {holdingCount} із # активу} few
 msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
 msgstr "{totalCount, plural, one {У межах бюджету {onBudgetCount} з # періоду} few {У межах бюджету {onBudgetCount} з # періодів} many {У межах бюджету {onBudgetCount} з # періодів} other {У межах бюджету {onBudgetCount} з # періодів}}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB download over Wi‑Fi. You can turn this on later in Settings."
-msgstr "Завантаження {totalSize} ГБ через Wi‑Fi. Увімкнути можна й пізніше в Налаштуваннях."
-
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
 msgstr "{transactionCount, plural, one {# транзакцію буде перенесено до вибраної категорії.} few {# транзакції буде перенесено до вибраної категорії.} many {# транзакцій буде перенесено до вибраної категорії.} other {# транзакції буде перенесено до вибраної категорії.}}"
@@ -2576,6 +2572,10 @@ msgstr "Budgie не вдалося завантажити ваші рахунк�
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "Budgie deleted the damaged part. It starts again only when you ask."
 msgstr "Budgie видалив пошкоджену частину. Завантаження почнеться знову лише на ваш запит."
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Budgie downloads a private AI model that runs only on this phone. Nothing it reads is sent anywhere."
+msgstr "Budgie завантажує приватну модель ШІ, яка працює лише на цьому телефоні. Нічого з прочитаного нікуди не надсилається."
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Budgie encrypts your data on this phone. It takes a few seconds."
@@ -4538,6 +4538,7 @@ msgstr "Не містить"
 #: src/@generic/component/sheet-title-row/sheet-title-row.tsx
 #: src/categorize-inbox/components/categorize-inbox-done-button/categorize-inbox-done-button.tsx
 #: src/inzhur/component/inzhur-import-summary-footer/inzhur-import-summary-footer.tsx
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/tag/components/tags-selector-step/tags-selector-step.tsx
 #: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
 #: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
@@ -4628,6 +4629,10 @@ msgstr "Завантаження моделей на цей телефон."
 #: src/account/component/accounts-downloading-state/accounts-downloading-state.tsx
 msgid "Downloading your data from iCloud…"
 msgstr "Завантажуємо ваші дані з iCloud…"
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Downloads a {totalSize} GB AI model over Wi‑Fi. You can turn this on later in Settings."
+msgstr "Завантажує модель ШІ розміром {totalSize} ГБ через Wi‑Fi. Увімкнути можна пізніше в Налаштуваннях."
 
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
 msgid "Due {date}"
@@ -9100,10 +9105,6 @@ msgstr "Виконується у фоновому режимі й значно 
 #: src/app/(tabs)/settings/ai.tsx
 msgid "Runs on"
 msgstr "Працює на"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Runs on this phone. Nothing it reads is sent anywhere."
-msgstr "Працює на цьому телефоні. Нічого з прочитаного нікуди не надсилається."
 
 #: src/budget/components/budget-category-forecast/budget-category-forecast.tsx
 #: src/budget/components/budget-forecast-run-out/budget-forecast-run-out.tsx

@@ -1132,10 +1132,6 @@ msgstr "{totalCount, plural, one {on {holdingCount} of # holding} other {on {hol
 msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
 msgstr "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB download over Wi‑Fi. You can turn this on later in Settings."
-msgstr "{totalSize} GB download over Wi‑Fi. You can turn this on later in Settings."
-
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
 msgstr "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -2577,6 +2573,10 @@ msgstr "Budgie couldn’t load your accounts. Try again in a moment."
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "Budgie deleted the damaged part. It starts again only when you ask."
 msgstr "Budgie deleted the damaged part. It starts again only when you ask."
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Budgie downloads a private AI model that runs only on this phone. Nothing it reads is sent anywhere."
+msgstr "Budgie downloads a private AI model that runs only on this phone. Nothing it reads is sent anywhere."
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Budgie encrypts your data on this phone. It takes a few seconds."
@@ -4539,6 +4539,7 @@ msgstr "Does not contain"
 #: src/@generic/component/sheet-title-row/sheet-title-row.tsx
 #: src/categorize-inbox/components/categorize-inbox-done-button/categorize-inbox-done-button.tsx
 #: src/inzhur/component/inzhur-import-summary-footer/inzhur-import-summary-footer.tsx
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/tag/components/tags-selector-step/tags-selector-step.tsx
 #: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
 #: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
@@ -4629,6 +4630,10 @@ msgstr "Downloading models to this phone."
 #: src/account/component/accounts-downloading-state/accounts-downloading-state.tsx
 msgid "Downloading your data from iCloud…"
 msgstr "Downloading your data from iCloud…"
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Downloads a {totalSize} GB AI model over Wi‑Fi. You can turn this on later in Settings."
+msgstr "Downloads a {totalSize} GB AI model over Wi‑Fi. You can turn this on later in Settings."
 
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
 msgid "Due {date}"
@@ -9101,10 +9106,6 @@ msgstr "Runs in the background, and much slower while the app is closed."
 #: src/app/(tabs)/settings/ai.tsx
 msgid "Runs on"
 msgstr "Runs on"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Runs on this phone. Nothing it reads is sent anywhere."
-msgstr "Runs on this phone. Nothing it reads is sent anywhere."
 
 #: src/budget/components/budget-category-forecast/budget-category-forecast.tsx
 #: src/budget/components/budget-forecast-run-out/budget-forecast-run-out.tsx

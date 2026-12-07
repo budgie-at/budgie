@@ -1131,10 +1131,6 @@ msgstr "{totalCount, plural, one {en {holdingCount} de # posición} other {en {h
 msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
 msgstr "{totalCount, plural, one {Dentro del presupuesto {onBudgetCount} de # periodo} other {Dentro del presupuesto {onBudgetCount} de # periodos}}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB download over Wi‑Fi. You can turn this on later in Settings."
-msgstr "Descarga de {totalSize} GB por Wi‑Fi. Puedes activarlo más tarde en Ajustes."
-
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
 msgstr "{transactionCount, plural, one {# transacción se moverá a la categoría que elijas.} other {# transacciones se moverán a la categoría que elijas.}}"
@@ -2576,6 +2572,10 @@ msgstr "Budgie no pudo cargar tus cuentas. Inténtalo de nuevo en un momento."
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "Budgie deleted the damaged part. It starts again only when you ask."
 msgstr "Budgie eliminó la parte dañada. Solo volverá a empezar cuando tú lo pidas."
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Budgie downloads a private AI model that runs only on this phone. Nothing it reads is sent anywhere."
+msgstr "Budgie descarga un modelo de IA privado que solo funciona en este teléfono. Nada de lo que lee se envía a ningún sitio."
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Budgie encrypts your data on this phone. It takes a few seconds."
@@ -4538,6 +4538,7 @@ msgstr "No contiene"
 #: src/@generic/component/sheet-title-row/sheet-title-row.tsx
 #: src/categorize-inbox/components/categorize-inbox-done-button/categorize-inbox-done-button.tsx
 #: src/inzhur/component/inzhur-import-summary-footer/inzhur-import-summary-footer.tsx
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/tag/components/tags-selector-step/tags-selector-step.tsx
 #: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
 #: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
@@ -4628,6 +4629,10 @@ msgstr "Descargando modelos en este teléfono."
 #: src/account/component/accounts-downloading-state/accounts-downloading-state.tsx
 msgid "Downloading your data from iCloud…"
 msgstr "Descargando tus datos de iCloud…"
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Downloads a {totalSize} GB AI model over Wi‑Fi. You can turn this on later in Settings."
+msgstr "Descarga un modelo de IA de {totalSize} GB por wifi. Puedes activarlo más tarde en Ajustes."
 
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
 msgid "Due {date}"
@@ -9100,10 +9105,6 @@ msgstr "Se ejecuta en segundo plano y mucho más lento con la app cerrada."
 #: src/app/(tabs)/settings/ai.tsx
 msgid "Runs on"
 msgstr "Funciona en"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Runs on this phone. Nothing it reads is sent anywhere."
-msgstr "Funciona en este teléfono. Nada de lo que lee se envía a ningún sitio."
 
 #: src/budget/components/budget-category-forecast/budget-category-forecast.tsx
 #: src/budget/components/budget-forecast-run-out/budget-forecast-run-out.tsx

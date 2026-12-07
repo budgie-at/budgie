@@ -33,6 +33,9 @@ export const OnboardingStepFooter = ({ children }: Props) => {
             >
                 <View className={cn('w-full border-t-hairline', surfaceClassName)}>
                     <View className={cn('gap-y-md px-5xl', paddingClassName)}>{children}</View>
+                    {isKeyboardVisible ? (
+                        <View className="absolute inset-x-0 top-full h-[48px] bg-transaction-detail-bar" pointerEvents="none" />
+                    ) : null}
                 </View>
             </ScreenChromeFooter>
         </Animated.View>
