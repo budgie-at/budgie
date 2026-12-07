@@ -50,3 +50,5 @@ const appleAvailabilityResultAtom = Atom.keepAlive(
 export const appleIntelligenceAvailabilityAtom = Atom.map(appleAvailabilityResultAtom, result =>
     AsyncResult.getOrElse(result, () => DEFAULT_AVAILABILITY)
 );
+
+export const isAppleIntelligenceAvailabilityKnownAtom = Atom.map(appleAvailabilityResultAtom, AsyncResult.isSuccess);
