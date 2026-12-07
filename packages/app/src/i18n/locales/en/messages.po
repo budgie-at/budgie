@@ -2575,8 +2575,8 @@ msgid "Budgie deleted the damaged part. It starts again only when you ask."
 msgstr "Budgie deleted the damaged part. It starts again only when you ask."
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Budgie downloads a private AI model that runs only on this phone. Nothing it reads is sent anywhere."
-msgstr "Budgie downloads a private AI model that runs only on this phone. Nothing it reads is sent anywhere."
+msgid "Budgie downloads private AI models that run only on this phone. Nothing they read is sent anywhere."
+msgstr "Budgie downloads private AI models that run only on this phone. Nothing they read is sent anywhere."
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Budgie encrypts your data on this phone. It takes a few seconds."
@@ -4632,8 +4632,8 @@ msgid "Downloading your data from iCloud…"
 msgstr "Downloading your data from iCloud…"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Downloads a {totalSize} GB AI model over Wi‑Fi. You can turn this on later in Settings."
-msgstr "Downloads a {totalSize} GB AI model over Wi‑Fi. You can turn this on later in Settings."
+msgid "Downloads {totalSize} GB of AI models over Wi‑Fi. You can turn this on later in Settings."
+msgstr "Downloads {totalSize} GB of AI models over Wi‑Fi. You can turn this on later in Settings."
 
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
 msgid "Due {date}"

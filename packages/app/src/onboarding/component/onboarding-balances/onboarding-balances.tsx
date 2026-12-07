@@ -12,9 +12,9 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { groupBy } from '../../../@generic/utils/group-by.util';
 import { MANUAL_BALANCE_ACCOUNT_TYPES } from '../../../account/constant/manual-balance-account-types.constant';
 import { useSearchAccountsSortedQuery } from '../../../account/query/use-search-accounts-sorted.query';
-import { isUntrackedOwnAccount } from '../../../account/utils/is-untracked-own-account.util';
 import { ONBOARDING_ACCOUNT_OPTIONS } from '../../constant/onboarding-account-options.constant';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hook';
@@ -42,7 +42,7 @@ export const OnboardingBalances = () => {
     const inputsRef = useRef(new Map<number, TextInput>());
 
     const { goToStep } = useOnboardingNavigation();
-    const { accounts, isLoading } = useSearchAccountsSortedQuery();
+    const { accounts, isLoading } = useSearchAccountsSortedQuery('', { onlyActive: true });
     const { state, detail, lock } = useOnboardingFileState();
     const isKeyboardVisible = useKeyboardState(keyboardState => keyboardState.isVisible);
 
@@ -52,17 +52,18 @@ export const OnboardingBalances = () => {
         { source: ExternalSourceEnum.PRIVATBANK, caption: t`From your bank statement` },
         { source: ExternalSourceEnum.ERSTE, caption: t`From your bank statement` }
     ];
-    const bankGroups = bankSources.flatMap(({ source, caption }) => {
-        const groupAccounts = accounts.filter(account => account.externalSource === source);
-
-        return isNotEmptyArray(groupAccounts) ? [{ source, caption, accounts: groupAccounts }] : [];
-    });
+    const bankGroups = bankSources.flatMap(({ source, caption }) =>
+        [
+            ...groupBy(
+                accounts.filter(account => account.externalSource === source),
+                account => account.integrationId
+            )
+        ].map(([integrationId, groupAccounts]) => ({ source, caption, integrationId, accounts: groupAccounts }))
+    );
     const bankAccountIds = new Set(bankGroups.flatMap(group => group.accounts.map(account => account.id)));
     const accountTypeOrder = ONBOARDING_ACCOUNT_OPTIONS.map(option => option.type);
     const manualAccounts = accounts
-        .filter(
-            account => MANUAL_BALANCE_ACCOUNT_TYPES.has(account.type) && !bankAccountIds.has(account.id) && !isUntrackedOwnAccount(account)
-        )
+        .filter(account => MANUAL_BALANCE_ACCOUNT_TYPES.has(account.type) && !bankAccountIds.has(account.id))
         .sort((left, right) => accountTypeOrder.indexOf(left.type) - accountTypeOrder.indexOf(right.type));
     const enteredBalances = manualAccounts
         .filter(account => (balances[account.id] ?? 0) !== 0)
@@ -192,7 +193,13 @@ export const OnboardingBalances = () => {
                 ) : null}
 
                 {bankGroups.map(group => (
-                    <OnboardingBankGroup key={group.source} source={group.source} caption={group.caption} accounts={group.accounts} />
+                    <OnboardingBankGroup
+                        key={`${group.source}.${group.integrationId ?? 0}`}
+                        source={group.source}
+                        integrationId={group.integrationId}
+                        caption={group.caption}
+                        accounts={group.accounts}
+                    />
                 ))}
 
                 {hasImportSources ? (
