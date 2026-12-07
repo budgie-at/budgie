@@ -49,9 +49,10 @@ export const Header = ({ lang }: Props) => {
     const handleMobileMenuClose = () => void setMobileMenuOpen(false);
 
     const { handleScrollToTestimonials, handleScrollToFaq } = useSmoothScroll();
+    const headerClassName = mobileMenuOpen ? 'site-header site-header-menu-open' : 'site-header';
 
     return (
-        <header className="site-header" ref={headerRef}>
+        <header className={headerClassName} ref={headerRef}>
             <div className="container flex h-16 items-center justify-between">
                 <Link prefetch={false} className="flex items-center gap-2 font-bold hover:opacity-80 transition-opacity" href={`/${lang}`}>
                     <Logo />
@@ -101,7 +102,7 @@ export const Header = ({ lang }: Props) => {
                     <LanguageSwitcher />
                     <ThemeSwitcher />
 
-                    <AppStoreButton className="hidden h-10 lg:inline-block" />
+                    <AppStoreButton className="hidden h-10 rounded-[7px] md:inline-block" />
 
                     <Button className="lg:hidden" onClick={handleMenuToggle} size="icon" variant="ghost">
                         {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}

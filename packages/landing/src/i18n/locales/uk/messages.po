@@ -2780,7 +2780,6 @@ msgstr "Усі картки та банки в одному підключенн
 msgid "All charts, category breakdowns, tag analytics, and net-worth calculations run against the local database. They work identically whether you are connected or not."
 msgstr "Усі графіки, розбивки по категоріях, аналітика тегів і розрахунки чистих активів виконуються з локальної бази даних. Вони працюють однаково незалежно від наявності підключення."
 
-#: src/feature/component/pillar-hub-hero/pillar-hub-hero.tsx
 #: src/generic/component/footer/footer.tsx
 msgid "All Features"
 msgstr "Усі функції"
@@ -3016,6 +3015,10 @@ msgstr "І блокування, яке його забезпечує"
 #: src/app/[lang]/features/receipt-scanning/opengraph-image.tsx
 msgid "Android"
 msgstr "Android"
+
+#: src/generic/component/trust-banner/trust-banner.tsx
+msgid "Android beta"
+msgstr "Бета для Android"
 
 #: src/beta/component/beta-android-card/beta-android-card.tsx
 msgid "Android preview build"
@@ -4217,7 +4220,8 @@ msgid "Bring in your PrivatBank history"
 msgstr "Перенесіть історію з PrivatBank"
 
 #: src/feature/component/feature-page-cta/feature-page-cta.tsx
-msgid "Browse All Features"
+#: src/feature/component/pillar-hub-hero/pillar-hub-hero.tsx
+msgid "Browse all features"
 msgstr "Переглянути всі функції"
 
 #: src/app/[lang]/legal/license/page.tsx
@@ -4872,17 +4876,8 @@ msgid "Budgie is an offline-first expense tracker built for iOS and Android. All
 msgstr "Budgie — застосунок для обліку витрат на iOS та Android, що працює передусім офлайн. Усі дані зберігаються в базі даних на вашому пристрої, шифруються після встановлення PIN-коду, а на iOS синхронізуються через ваш iCloud, де також залишаються зашифрованими. Немає серверів Budgie, що отримують ваші транзакції, агрегатора, який зберігає банківські облікові дані, чи підписки. Budgie безкоштовний, без платного тарифу."
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-#: src/feature/component/feature-page-cta/feature-page-cta.tsx
 msgid "Budgie is available now on the App Store for iPhone."
 msgstr "Budgie тепер доступна в App Store для iPhone."
-
-#: src/generic/component/cta-section/cta-section.tsx
-msgid "Budgie is available now on the App Store for iPhone. Download it and start tracking in minutes."
-msgstr "Budgie тепер доступна в App Store для iPhone. Завантажте її та почніть облік за кілька хвилин."
-
-#: src/blog/component/blog-article-cta/blog-article-cta.tsx
-msgid "Budgie is available now on the App Store. Download it and experience truly private expense tracking."
-msgstr "Budgie тепер доступна в App Store. Завантажте її та відчуйте справді приватний облік витрат."
 
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Budgie is built from the ground up as a local-first personal finance application. Here is how we implement the local-first ideals:"
@@ -9856,6 +9851,10 @@ msgstr "Безкоштовно, без підписки"
 msgid "Free, with no tiers"
 msgstr "Безкоштовно, без тарифів"
 
+#: src/generic/component/cta-section/cta-section.tsx
+msgid "Free. No account. Start tracking in minutes."
+msgstr "Безкоштовно. Без акаунта. Почніть облік витрат за кілька хвилин."
+
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 #: src/app/[lang]/blog/erste-george-pdf-statement-import/page.tsx
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
@@ -11347,10 +11346,6 @@ msgstr "Відстеження фондів Inzhur"
 #: src/app/[lang]/features/inzhur-fund-tracking/metadata.ts
 msgid "Inzhur Fund Tracking — Budgie"
 msgstr "Відстеження фондів Inzhur — Budgie"
-
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "iOS and Android"
-msgstr "iOS та Android"
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "iOS automation"
@@ -16069,6 +16064,10 @@ msgstr "Приватно за замовчуванням"
 msgid "Private by design"
 msgstr "Приватність закладена в основі"
 
+#: src/feature/component/feature-page-cta/feature-page-cta.tsx
+msgid "Private by design. No account needed."
+msgstr "Приватність за задумом. Акаунт не потрібен."
+
 #: src/app/[lang]/privacy/metadata.ts
 msgid "private expense tracker"
 msgstr "приватний трекер витрат"
@@ -16392,12 +16391,9 @@ msgid "Ready to take control of your financial data? Download Budgie from the Ap
 msgstr "Готові взяти під контроль свої фінансові дані? Завантажте Budgie з App Store і відчуйте справді приватний облік витрат."
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
+#: src/blog/component/blog-article-cta/blog-article-cta.tsx
 msgid "Ready to take control of your financial privacy?"
 msgstr "Готові до фінансової приватності, яку можна перевірити?"
-
-#: src/blog/component/blog-article-cta/blog-article-cta.tsx
-msgid "Ready to Take Control of Your Financial Privacy?"
-msgstr "Готові взяти під контроль свою фінансову конфіденційність?"
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Real billing rhythm"
@@ -21068,6 +21064,10 @@ msgstr "Справжня офлайн-робота"
 #: src/app/[lang]/features/dark-mode/page.tsx
 msgid "Truly dark, easy on the eyes"
 msgstr "По-справжньому темна, лагідна до очей"
+
+#: src/blog/component/blog-article-cta/blog-article-cta.tsx
+msgid "Truly private expense tracking. No account needed."
+msgstr "Справді приватний облік витрат. Акаунт не потрібен."
 
 #: src/blog/component/blog-browser/blog-browser.tsx
 msgid "Try adjusting your search query or browse all articles."

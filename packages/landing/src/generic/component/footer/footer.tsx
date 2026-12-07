@@ -91,7 +91,7 @@ export const Footer = async ({ lang }: Props) => {
                                 </Link>
                             </li>
                             <li>
-                                <Link className={linkClassName} href={APP_STORE_URL} rel="noreferrer" target="_blank">
+                                <Link className={linkClassName} href={APP_STORE_URL} rel="noreferrer">
                                     <Trans>Download on the App Store</Trans>
                                 </Link>
                             </li>

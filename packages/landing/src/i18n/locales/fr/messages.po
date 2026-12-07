@@ -2780,7 +2780,6 @@ msgstr "Toutes les cartes et cagnottes sur une seule connexion."
 msgid "All charts, category breakdowns, tag analytics, and net-worth calculations run against the local database. They work identically whether you are connected or not."
 msgstr "Tous les graphiques, détails par catégorie, analyses d'étiquettes et calculs de patrimoine net s'exécutent sur la base de données locale. Ils fonctionnent de manière identique que vous soyez connecté ou non."
 
-#: src/feature/component/pillar-hub-hero/pillar-hub-hero.tsx
 #: src/generic/component/footer/footer.tsx
 msgid "All Features"
 msgstr "Toutes les fonctionnalités"
@@ -3016,6 +3015,10 @@ msgstr "Et le verrouillage qui l’applique"
 #: src/app/[lang]/features/receipt-scanning/opengraph-image.tsx
 msgid "Android"
 msgstr "Android"
+
+#: src/generic/component/trust-banner/trust-banner.tsx
+msgid "Android beta"
+msgstr "Bêta Android"
 
 #: src/beta/component/beta-android-card/beta-android-card.tsx
 msgid "Android preview build"
@@ -4217,8 +4220,9 @@ msgid "Bring in your PrivatBank history"
 msgstr "Importez votre historique PrivatBank"
 
 #: src/feature/component/feature-page-cta/feature-page-cta.tsx
-msgid "Browse All Features"
-msgstr "Parcourir toutes les fonctionnalités"
+#: src/feature/component/pillar-hub-hero/pillar-hub-hero.tsx
+msgid "Browse all features"
+msgstr "Voir toutes les fonctionnalités"
 
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Browse the source code online"
@@ -4872,17 +4876,8 @@ msgid "Budgie is an offline-first expense tracker built for iOS and Android. All
 msgstr "Budgie est un outil de suivi des dépenses conçu pour fonctionner hors ligne sur iOS et Android. Toutes les données sont stockées dans une base de données sur votre appareil, chiffrées dès que vous définissez un code PIN, et synchronisées sur iOS via votre propre iCloud, où elles sont également chiffrées. Aucun serveur Budgie ne reçoit vos transactions, aucun agrégateur ne détient vos identifiants bancaires et aucun abonnement n’est requis. Budgie est gratuit, sans offre payante."
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-#: src/feature/component/feature-page-cta/feature-page-cta.tsx
 msgid "Budgie is available now on the App Store for iPhone."
 msgstr "Budgie est désormais disponible sur l’App Store pour iPhone."
-
-#: src/generic/component/cta-section/cta-section.tsx
-msgid "Budgie is available now on the App Store for iPhone. Download it and start tracking in minutes."
-msgstr "Budgie est désormais disponible sur l’App Store pour iPhone. Téléchargez-la et commencez le suivi en quelques minutes."
-
-#: src/blog/component/blog-article-cta/blog-article-cta.tsx
-msgid "Budgie is available now on the App Store. Download it and experience truly private expense tracking."
-msgstr "Budgie est désormais disponible sur l’App Store. Téléchargez-la et découvrez un suivi des dépenses vraiment privé."
 
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Budgie is built from the ground up as a local-first personal finance application. Here is how we implement the local-first ideals:"
@@ -9856,6 +9851,10 @@ msgstr "Gratuit, sans abonnement"
 msgid "Free, with no tiers"
 msgstr "Gratuit, sans paliers"
 
+#: src/generic/component/cta-section/cta-section.tsx
+msgid "Free. No account. Start tracking in minutes."
+msgstr "Gratuit. Sans compte. Suivez vos dépenses en quelques minutes."
+
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 #: src/app/[lang]/blog/erste-george-pdf-statement-import/page.tsx
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
@@ -11347,10 +11346,6 @@ msgstr "Suivi des fonds Inzhur"
 #: src/app/[lang]/features/inzhur-fund-tracking/metadata.ts
 msgid "Inzhur Fund Tracking — Budgie"
 msgstr "Suivi des fonds Inzhur — Budgie"
-
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "iOS and Android"
-msgstr "iOS et Android"
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "iOS automation"
@@ -16069,6 +16064,10 @@ msgstr "Privé par défaut"
 msgid "Private by design"
 msgstr "Privé par conception"
 
+#: src/feature/component/feature-page-cta/feature-page-cta.tsx
+msgid "Private by design. No account needed."
+msgstr "Privé par conception. Aucun compte requis."
+
 #: src/app/[lang]/privacy/metadata.ts
 msgid "private expense tracker"
 msgstr "suivi de dépenses privé"
@@ -16385,19 +16384,16 @@ msgstr "Prêt à découvrir les finances personnelles local-first ? Télécharge
 
 #: src/feature/component/feature-page-cta/feature-page-cta.tsx
 msgid "Ready to take Budgie for a spin?"
-msgstr "Prêt à essayer Budgie ?"
+msgstr "Prêt à essayer Budgie ?"
 
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "Ready to take control of your financial data? Download Budgie from the App Store and experience truly private expense tracking."
 msgstr "Prêt à reprendre le contrôle de vos données financières ? Téléchargez Budgie sur l’App Store et découvrez un suivi des dépenses vraiment privé."
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
+#: src/blog/component/blog-article-cta/blog-article-cta.tsx
 msgid "Ready to take control of your financial privacy?"
 msgstr "Prêt pour une confidentialité financière que vous pouvez vérifier ?"
-
-#: src/blog/component/blog-article-cta/blog-article-cta.tsx
-msgid "Ready to Take Control of Your Financial Privacy?"
-msgstr "Prêt à prendre le contrôle de votre confidentialité financière ?"
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Real billing rhythm"
@@ -21068,6 +21064,10 @@ msgstr "Un véritable fonctionnement hors ligne"
 #: src/app/[lang]/features/dark-mode/page.tsx
 msgid "Truly dark, easy on the eyes"
 msgstr "Vraiment sombre, reposant pour les yeux"
+
+#: src/blog/component/blog-article-cta/blog-article-cta.tsx
+msgid "Truly private expense tracking. No account needed."
+msgstr "Un suivi des dépenses vraiment privé. Aucun compte requis."
 
 #: src/blog/component/blog-browser/blog-browser.tsx
 msgid "Try adjusting your search query or browse all articles."

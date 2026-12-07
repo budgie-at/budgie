@@ -20,7 +20,7 @@ const FeaturePageHeroRoot = ({ heading, tagline, breadcrumbs, children }: Props)
                 {breadcrumbs}
                 <h1 className="feature-hero-title hero-enter hero-title">{heading}</h1>
                 <p className="feature-hero-lede hero-enter hero-lede">{tagline}</p>
-                <div className="mt-5 hero-enter hero-lede md:mt-6">
+                <div className="mt-8 hero-enter hero-lede">
                     <AppStoreButton />
                 </div>
                 <FeatureTrustStrip />

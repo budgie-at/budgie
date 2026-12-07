@@ -21,7 +21,7 @@ export const TrustBanner = () => (
 
                 <p className="flex items-center gap-2">
                     <Mobile aria-hidden="true" className="size-4 text-muted-foreground" />
-                    <Trans>iOS and Android</Trans>
+                    <Trans>Android beta</Trans>
                 </p>
             </div>
         </div>
