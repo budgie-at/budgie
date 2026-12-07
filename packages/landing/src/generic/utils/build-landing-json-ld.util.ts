@@ -4,6 +4,7 @@ import { msg } from '@lingui/core/macro';
 import { isDefined } from '@rnw-community/shared';
 
 import { version } from '../../../package.json';
+import { APP_STORE_URL } from '../constant/app-store.constant';
 import { BASE_URL, ORGANIZATION_ID } from '../constant/seo.constant';
 
 import { resolveMediaAssetPath } from './resolve-media-asset-path.util';
@@ -34,6 +35,8 @@ export const buildLandingJsonLd = (i18n: I18n, locale: string): Record<string, u
     softwareVersion: version,
     description: i18n._(msg`Privacy-first expense tracker that keeps your financial data on your device.`),
     url: `${BASE_URL}/${locale}`,
+    installUrl: APP_STORE_URL,
+    downloadUrl: APP_STORE_URL,
     inLanguage: locale,
     image: `${BASE_URL}/images/design-mode/ai-budgeting-app-4x.jpg`,
     screenshot: buildScreenshotUrls(locale),
@@ -55,7 +58,7 @@ export const buildLandingJsonLd = (i18n: I18n, locale: string): Record<string, u
         '@type': 'Offer',
         price: '0',
         priceCurrency: 'USD',
-        availability: 'https://schema.org/PreOrder',
+        availability: 'https://schema.org/InStock',
         url: `${BASE_URL}/${locale}`
     }
 });

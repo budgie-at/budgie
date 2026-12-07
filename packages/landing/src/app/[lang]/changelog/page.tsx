@@ -825,7 +825,7 @@ export default async function ChangelogPage(props: PageLangParam) {
                 </BlogArticleSection>
             </BlogArticleContent>
 
-            <BlogArticleCta locale={lang} />
+            <BlogArticleCta />
         </main>
     );
 }

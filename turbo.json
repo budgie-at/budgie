@@ -32,12 +32,7 @@
             "dependsOn": ["^build"],
             "env": [
                 "ADMIN_SECRET",
-                "INDEXNOW_KEY",
-                "KV_REST_API_READ_ONLY_TOKEN",
-                "KV_REST_API_TOKEN",
-                "KV_REST_API_URL",
-                "KV_URL",
-                "REDIS_URL"
+                "INDEXNOW_KEY"
             ],
             "outputs": ["dist/**", ".next/**", "node_modules/.cache/tsbuildinfo.json"]
         },

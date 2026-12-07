@@ -1202,8 +1202,8 @@ export default async function CloudBudgetingPrivacyRisksArticle(props: PageLangP
 
                     <BlogArticleProse>
                         <Trans>
-                            Ready to take control of your financial data? Join the Budgie waitlist and experience truly private expense
-                            tracking.
+                            Ready to take control of your financial data? Download Budgie from the App Store and experience truly private
+                            expense tracking.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
