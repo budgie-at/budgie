@@ -1,4 +1,3 @@
-import { FINANCE_TOOL_PERIOD_VERSUS, parseFinancePeriodLabel } from '@budgie/finance-chat';
 import { useLingui } from '@lingui/react/macro';
 import { Text } from 'react-native';
 
@@ -17,11 +16,7 @@ interface Props {
 export const FinanceChatSourceLine = ({ source }: Props) => {
     const { t } = useLingui();
     const formatDateRange = useFormatDateRange();
-    const periodRanges = (source.resolvedPeriod ?? '')
-        .split(FINANCE_TOOL_PERIOD_VERSUS)
-        .map(label => parseFinancePeriodLabel(label))
-        .filter(isDefined);
-    const periodLabel = isNotEmptyArray(periodRanges) ? periodRanges.map(range => formatDateRange(range)).join(t` vs `) : null;
+    const periodLabel = isNotEmptyArray(source.periods) ? source.periods.map(range => formatDateRange(range)).join(t` vs `) : null;
     const details = [t(FINANCE_CHAT_TOOL_LABEL[source.tool]), periodLabel, ...source.resolvedNames].filter(isDefined).join(' · ');
 
     return (

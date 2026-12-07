@@ -52,6 +52,7 @@ export class FinanceToolContextService extends Context.Service<FinanceToolContex
                         language: settings.language,
                         instrumentId: instrument.id,
                         symbol: instrument.symbol,
+                        currencyCode: instrument.code,
                         isRunwayCryptoIncluded: settings.isRunwayCryptoIncluded,
                         formatAmount: (microUnits, symbol = instrument.symbol, instrumentType = null) => {
                             const value = convertFromMicroUnits(microUnits);

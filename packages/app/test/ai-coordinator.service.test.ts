@@ -17,6 +17,7 @@ import { AiCoordinatorService } from '../src/ai/service/ai-coordinator.service';
 import { AiEmbeddingStatusService } from '../src/ai/service/ai-embedding-status.service';
 import { AiModelDownloadService } from '../src/ai/service/ai-model-download.service';
 import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.service';
+import { AppleChatService } from '../src/ai/service/apple-chat.service';
 import { EmbeddingDrainerService } from '../src/ai/service/embedding-drainer.service';
 import { TranslationDrainerService } from '../src/ai/service/translation-drainer.service';
 import { EmbeddingProgressStore } from '../src/ai/store/embedding-progress.store';
@@ -39,6 +40,9 @@ vi.mock('../src/ai/service/ai-model-download.service', async () => ({
 }));
 vi.mock('../src/ai/service/ai-model-residency.service', async () => ({
     AiModelResidencyService: (await import('./fixture/mock-modules')).tagModule('Residency')
+}));
+vi.mock('../src/ai/service/apple-chat.service', async () => ({
+    AppleChatService: (await import('./fixture/mock-modules')).tagModule('AppleChat')
 }));
 vi.mock('../src/ai/service/chat.service', async () => ({ ChatService: (await import('./fixture/mock-modules')).tagModule('Chat') }));
 vi.mock('../src/ai/service/embedding-drainer.service', async () => ({
@@ -80,6 +84,7 @@ const coordinatorLayer = Layer.effect(AiCoordinatorService, AiCoordinatorService
             suspend: () => Effect.suspend(() => ((counters.residencySuspends += 1) === 1 ? Effect.die('suspend failed') : Effect.void))
         }),
         chatLayer,
+        Layer.mock(AppleChatService)({ interrupt: Effect.void }),
         Layer.mock(EmbeddingDrainerService)({ drainers: [] }),
         Layer.mock(AiEmbeddingStatusService)({}),
         Layer.mock(TranslationDrainerService)({

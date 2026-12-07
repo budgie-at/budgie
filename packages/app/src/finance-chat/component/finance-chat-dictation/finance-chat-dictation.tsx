@@ -47,7 +47,7 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
         isFinishedRef.current = true;
 
         if (isDefined(startFiberRef.current)) {
-            appRuntime.runFork(Fiber.interrupt(startFiberRef.current));
+            startFiberRef.current.interruptUnsafe();
         }
 
         recording.cancel();
@@ -72,6 +72,10 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
                     Effect.catchDefect(defect => Effect.as(Effect.logError(defect), false)),
                     Effect.flatMap(isStarted =>
                         Effect.sync(() => {
+                            if (isFinishedRef.current) {
+                                return;
+                            }
+
                             if (isStarted) {
                                 recording.start();
                                 setIsRecording(true);

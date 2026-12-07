@@ -2,6 +2,8 @@ import { AiLanguageModelEnum, DEFAULT_SETTINGS, InstrumentRepository, SettingsRe
 import { describe, expect, it } from '@effect/vitest';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
+import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
 import * as Stream from 'effect/Stream';
@@ -27,6 +29,7 @@ import { ChatTimeoutError } from '../src/engine/error/chat-timeout.error';
 import { UnsupportedLanguageError } from '../src/engine/error/unsupported-language.error';
 import { FinanceChatService } from '../src/engine/service/finance-chat.service';
 import { FinanceChatHostConfig } from '../src/tool/service/finance-chat-host-config.service';
+import { FinanceToolContextService } from '../src/tool/service/finance-tool-context.service';
 
 import { TestDbLayer } from './test-context';
 
@@ -52,35 +55,39 @@ const settle = Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow,
 const testLayer = (
     ask: () => Stream.Stream<FinanceChatEvent, ChatTimeoutError | UnsupportedLanguageError | ChatModelUnavailableError>,
     updates: unknown[] = [],
-    updateDelay: Duration.Duration = Duration.zero
+    updateDelay: Duration.Duration = Duration.zero,
+    sessionClosed: Latch.Latch = Latch.makeUnsafe(true)
 ) => {
     const state: { settings: SettingsEntityInterface } = { settings: SETTINGS };
 
     return Layer.effect(FinanceChatConversationService, FinanceChatConversationService.make).pipe(
-        Layer.provide([
-            Layer.succeed(AtomRegistry.AtomRegistry, registry),
-            Layer.succeed(FinanceChatSessionPort, () => Effect.void),
-            Layer.succeed(FinanceChatHostConfig, {
-                defaultInstrument: { id: 1, code: 'USD', symbol: '$' },
-                defaultDecimalPlaces: 2
-            }),
-            Layer.mock(FinanceChatService)({ ask }),
-            Layer.mock(SettingsRepository)({
-                getSettings: () => Effect.sync(() => state.settings),
-                update: input =>
-                    Effect.sleep(updateDelay).pipe(
-                        Effect.andThen(
-                            Effect.sync(() => {
-                                updates.push(input);
-                                state.settings = { ...state.settings, ...input };
+        Layer.provide(Layer.effect(FinanceToolContextService, FinanceToolContextService.make)),
+        Layer.provideMerge(
+            Layer.mergeAll(
+                Layer.succeed(AtomRegistry.AtomRegistry, registry),
+                Layer.succeed(FinanceChatSessionPort, () => Effect.addFinalizer(() => sessionClosed.await)),
+                Layer.succeed(FinanceChatHostConfig, {
+                    defaultInstrument: { id: 1, code: 'USD', symbol: '$' },
+                    defaultDecimalPlaces: 2
+                }),
+                Layer.mock(FinanceChatService)({ ask }),
+                Layer.mock(SettingsRepository)({
+                    getSettings: () => Effect.sync(() => state.settings),
+                    update: input =>
+                        Effect.sleep(updateDelay).pipe(
+                            Effect.andThen(
+                                Effect.sync(() => {
+                                    updates.push(input);
+                                    state.settings = { ...state.settings, ...input };
 
-                                return state.settings;
-                            })
+                                    return state.settings;
+                                })
+                            )
                         )
-                    )
-            }),
-            Layer.mock(InstrumentRepository)({ findById: () => Effect.undefined })
-        ]),
+                }),
+                Layer.mock(InstrumentRepository)({ findById: () => Effect.undefined })
+            )
+        ),
         Layer.provideMerge(TestDbLayer)
     );
 };
@@ -96,6 +103,8 @@ const timeoutThenAnswer = () => {
         return calls.count === 1 ? Stream.fail(ChatTimeoutError.make()) : Stream.fromIterable([DONE]);
     };
 };
+
+const neverEnding = () => Stream.concat(Stream.fromIterable([TOOL]), Stream.never);
 
 const answerTimeoutThenAnswer = () => {
     const calls = { count: 0 };
@@ -463,4 +472,54 @@ describe('FinanceChatConversationService', () => {
             expect(messages()[3]).toMatchObject({ model: AiLanguageModelEnum.APPLE_FOUNDATION });
         }).pipe(Effect.provide(testLayer(answerTimeoutThenAnswer())))
     );
+
+    it.effect('does not bring a wiped question back when backgrounded while a reset is stopping the answer', () => {
+        const sessionClosed = Latch.makeUnsafe(false);
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('Private question');
+            yield* settle;
+
+            const reset = yield* Effect.forkChild(service.reset);
+
+            yield* settle;
+
+            const backgrounded = yield* Effect.forkChild(service.markBackgrounded());
+
+            yield* settle;
+            yield* sessionClosed.open;
+            yield* Fiber.join(reset);
+            yield* Fiber.join(backgrounded);
+
+            expect(messages()).toEqual([]);
+            expect(registry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.IDLE);
+        }).pipe(Effect.provide(testLayer(neverEnding, [], Duration.zero, sessionClosed)));
+    });
+
+    it.effect('adds a single stopped row when stop is pressed twice', () => {
+        const sessionClosed = Latch.makeUnsafe(false);
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('Q');
+            yield* settle;
+
+            const first = yield* Effect.forkChild(service.stop());
+            const second = yield* Effect.forkChild(service.stop());
+
+            yield* settle;
+            yield* sessionClosed.open;
+            yield* Fiber.join(first);
+            yield* Fiber.join(second);
+
+            expect(messages()).toMatchObject([
+                { kind: FinanceChatMessageKindEnum.USER },
+                { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.STOPPED }
+            ]);
+            expect(messages()).toHaveLength(2);
+        }).pipe(Effect.provide(testLayer(neverEnding, [], Duration.zero, sessionClosed)));
+    });
 });

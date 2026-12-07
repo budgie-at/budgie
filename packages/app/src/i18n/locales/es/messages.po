@@ -2031,6 +2031,10 @@ msgstr "Apple Intelligence aún se está preparando"
 msgid "Apple Intelligence isn’t available right now. Budgie Lite works on every iPhone."
 msgstr "Apple Intelligence no está disponible ahora. Budgie Lite funciona en cualquier iPhone."
 
+#: src/ai/utils/get-ai-error-message.util.ts
+msgid "Apple Intelligence isn’t available right now. You can switch the AI model in AI Settings."
+msgstr "Apple Intelligence no está disponible ahora mismo. Puedes cambiar el modelo de IA en los ajustes de IA."
+
 #: src/rule/constant/external-source.constant.ts
 msgid "Apple Pay automation"
 msgstr "Automatización de Apple Pay"

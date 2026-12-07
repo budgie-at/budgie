@@ -76,7 +76,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 );
 
                 if (!outcome.isResolved) {
-                    return { ...outcome.result, resolvedPeriod: period.label };
+                    return { ...outcome.result, resolvedPeriod: period.label, periods: [{ from: period.from, to: period.to }] };
                 }
 
                 const merchantText = isMerchantGrouping ? filterText : outcome.unmatchedName;
@@ -119,6 +119,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                             { key: 'count', value: String(group.transactionCount) }
                         ]),
                     resolvedPeriod: period.label,
+                    periods: [{ from: period.from, to: period.to }],
                     resolvedNames: [outcome.name, isMerchantFilter ? merchantText : null].filter(isDefined),
                     note: isNotEmptyArray(groups) ? unmatchedNote : FINANCE_TOOL_NOTE.NO_DATA
                 };

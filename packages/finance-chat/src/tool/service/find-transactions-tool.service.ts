@@ -76,6 +76,7 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                             : [])
                     ]),
                     resolvedPeriod: period.label,
+                    periods: [{ from: period.from, to: period.to }],
                     resolvedNames: [],
                     note: buildNote(shown.length, found.length, limit)
                 };

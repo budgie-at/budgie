@@ -65,6 +65,7 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                     ],
                     rows: [],
                     resolvedPeriod: null,
+                    periods: [],
                     resolvedNames: [],
                     note: buildNote(hasEnoughHistory, computation.runwayMonths)
                 };

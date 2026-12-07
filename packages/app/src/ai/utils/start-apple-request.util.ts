@@ -33,5 +33,5 @@ export const startAppleRequest = (
                 }).pipe(Effect.ignore)
             )
         ),
-        Effect.andThen(Effect.promise(() => client.start(startRequest)))
+        Effect.andThen(Effect.uninterruptible(Effect.promise(() => client.start(startRequest))))
     );

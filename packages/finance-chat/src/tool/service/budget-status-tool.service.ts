@@ -29,6 +29,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
             summary: [],
             rows: [],
             resolvedPeriod: null,
+            periods: [],
             resolvedNames: [],
             note: FINANCE_TOOL_NOTE.NO_BUDGET
         };
@@ -83,6 +84,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                     ],
                     rows: [],
                     resolvedPeriod: formatFinancePeriodLabel(window.periodStart, getInclusiveEnd(window.nextPeriodStart)),
+                    periods: [{ from: window.periodStart, to: getInclusiveEnd(window.nextPeriodStart) }],
                     resolvedNames: [budget.name],
                     note: isUnmatchedName ? FINANCE_TOOL_NOTE.UNMATCHED_BUDGET : null
                 };

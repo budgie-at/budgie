@@ -136,9 +136,9 @@ describe('AppleChatService', () => {
         Effect.gen(function* () {
             fakeApple.configure({ supportedLocales: [] });
 
-            const exit = yield* Effect.exit(generate());
+            const error = yield* Effect.flip(generate());
 
-            expect(Exit.isFailure(exit)).toBe(true);
+            expect(error.cause).toMatchObject({ _tag: 'AppleIntelligenceUnavailableError' });
             expect(fakeApple.calls.starts).toHaveLength(0);
         })
     );
@@ -211,6 +211,37 @@ describe('AppleChatService', () => {
             yield* Fiber.interrupt(fiber);
 
             expect(fakeApple.calls.cancelledRequestIds).toEqual([fakeApple.calls.starts[0]?.requestId]);
+            expect(fakeApple.listenerCount()).toBe(0);
+        })
+    );
+
+    it.effect('fails the in-flight request cleanly when the service is interrupted', () =>
+        Effect.gen(function* () {
+            const script = { isWaiting: false };
+
+            fakeApple.configure({
+                script: async api => {
+                    const cancelled = api.waitForCancel();
+
+                    script.isWaiting = true;
+                    await cancelled;
+                    api.emit({ type: AppleEventTypeEnum.ERROR, code: AppleErrorCodeEnum.CANCELLED, detail: 'cancelled' });
+                }
+            });
+
+            const exit = yield* withService(service =>
+                Effect.gen(function* () {
+                    const fiber = yield* service.generate('system prompt', 'user message').pipe(Effect.forkChild);
+
+                    yield* settleUntil(() => script.isWaiting);
+                    yield* service.interrupt;
+
+                    return yield* Fiber.await(fiber);
+                }).pipe(Effect.provide(inertDbLayer))
+            );
+
+            expect(fakeApple.calls.cancelledRequestIds[0]).toBe(fakeApple.calls.starts[0]?.requestId);
+            expect(Exit.isFailure(exit) && !Exit.hasInterrupts(exit)).toBe(true);
             expect(fakeApple.listenerCount()).toBe(0);
         })
     );

@@ -1,8 +1,9 @@
-import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, SettingsRepository, logAndContinue } from '@budgie/contracts';
 import { FinanceChatConversationService } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
 import * as Schedule from 'effect/Schedule';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
@@ -39,10 +40,16 @@ export const useSwitchFinanceChatModel = (): ((model: AiLanguageModelEnum) => vo
 
         appRuntime.runFork(
             logAndContinue(
-                updateSettingsMutation({ aiLanguageModel: model }).pipe(
-                    Effect.andThen(waitForChatModel),
-                    Effect.andThen(Effect.flatMap(FinanceChatConversationService, service => service.switchModelAndRetry(model)))
-                )
+                Effect.gen(function* () {
+                    yield* updateSettingsMutation({ aiLanguageModel: model });
+
+                    const readiness = yield* waitForChatModel;
+                    const settings = yield* Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.getSettings());
+
+                    if (Option.isSome(readiness) && settings.aiLanguageModel === model) {
+                        yield* Effect.flatMap(FinanceChatConversationService, service => service.retry());
+                    }
+                })
             )
         );
     };

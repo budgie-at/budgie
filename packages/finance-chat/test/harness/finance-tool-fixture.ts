@@ -27,6 +27,7 @@ export const makeResult = (overrides: Partial<FinanceToolResultInterface> = {}):
     summary: [{ key: 'total', value: '1,234.50 €' }],
     rows: [],
     resolvedPeriod: '2025-10',
+    periods: [],
     resolvedNames: [],
     note: null,
     ...overrides

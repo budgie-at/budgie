@@ -51,6 +51,7 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
                             ...(isDefined(charge.nextDate) ? [{ key: 'next', value: format(charge.nextDate, 'yyyy-MM-dd') }] : [])
                         ]),
                     resolvedPeriod: null,
+                    periods: [],
                     resolvedNames: [],
                     note: buildNote(charges.length, summary.hasAveragedBills)
                 };

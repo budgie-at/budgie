@@ -7,6 +7,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
 import * as Random from 'effect/Random';
+import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
 
 import { isDefined } from '@rnw-community/shared';
@@ -14,9 +15,9 @@ import { isDefined } from '@rnw-community/shared';
 import { AppleFoundationModelsModule } from '../../../modules/apple-foundation-models';
 import { AppleErrorCodeEnum } from '../../../modules/apple-foundation-models/src/apple-error-code.enum';
 import { AppleEventTypeEnum } from '../../../modules/apple-foundation-models/src/apple-event-type.enum';
-import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
+import { NativeCallError } from '../../@generic/error/native-call.error';
 import { AiContentRejectedError } from '../error/ai-content-rejected.error';
-import { AiNotReadyError } from '../error/ai-not-ready.error';
+import { AppleIntelligenceUnavailableError } from '../error/apple-intelligence-unavailable.error';
 import { AppleRateLimitedError } from '../error/apple-rate-limited.error';
 import { DEFAULT_MAX_TOKENS } from '../utils/ai-constants.util';
 import { retryAppleRateLimit } from '../utils/retry-apple-rate-limit.util';
@@ -43,7 +44,8 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
             AppleErrorCodeEnum.GUARDRAIL,
             AppleErrorCodeEnum.REFUSAL
         ]);
-        const notReadyFailure = Effect.fail(AiInvokeError.make({ cause: AiNotReadyError.make({ subsystem: AiSubsystemNameEnum.CHAT }) }));
+        const inFlightRequestId = yield* Ref.make<string | null>(null);
+        const notReadyFailure = Effect.fail(AiInvokeError.make({ cause: AppleIntelligenceUnavailableError.make({}) }));
 
         const isReady: ChatInvokerInterface['isReady'] = settingsRepository.getSettings().pipe(
             Effect.orDie,
@@ -105,16 +107,18 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
                             return yield* notReadyFailure;
                         }
 
-                        const requestNumber = yield* Random.nextInt;
+                        const requestId = `apple-chat-${yield* Random.nextInt}`;
                         const responseJsonSchema = isDefined(options?.responseFormat)
                             ? yield* toResponseJsonSchema(options.responseFormat.jsonSchema.schema)
                             : null;
                         const nativeEvents = yield* Queue.unbounded<AppleEventType>();
 
+                        yield* Effect.acquireRelease(Ref.set(inFlightRequestId, requestId), () => Ref.set(inFlightRequestId, null));
+
                         yield* startAppleRequest(
                             nativeModule,
                             {
-                                requestId: `apple-chat-${requestNumber}`,
+                                requestId,
                                 instructions: systemPrompt,
                                 history: [],
                                 prompt: userMessage,
@@ -144,6 +148,14 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
 
         return {
             isReady,
+            interrupt: Effect.flatMap(Ref.get(inFlightRequestId), requestId =>
+                isDefined(requestId) && isDefined(nativeModule)
+                    ? Effect.tryPromise({
+                          try: () => nativeModule.cancel(requestId),
+                          catch: cause => NativeCallError.make({ cause })
+                      }).pipe(Effect.ignore)
+                    : Effect.void
+            ),
             generate: Effect.fn('AppleChatService.generate')(function* (
                 systemPrompt: string,
                 userMessage: string,

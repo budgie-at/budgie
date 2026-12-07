@@ -184,6 +184,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const toSource = (tool: FinanceChatToolEnum, result: FinanceToolResultInterface): FinanceChatSourceInterface => ({
             tool,
             resolvedPeriod: isDefined(result.resolvedPeriod) ? flatten(result.resolvedPeriod) : null,
+            periods: result.periods,
             resolvedNames: result.resolvedNames.map(sanitize).filter(isNotEmptyString)
         });
 

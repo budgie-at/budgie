@@ -74,32 +74,18 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             onPartial: (text: string | undefined) => void
         ) =>
             Effect.callback<Awaited<ReturnType<LlamaChatContext['completion']>>, ChatContextExceededError>(resume => {
-                const state = { isSettled: false };
                 const completion = context.completion(params, data => {
                     onPartial(data.content);
                 });
                 const settled = completion.then(
-                    result => {
-                        state.isSettled = true;
-
-                        return void resume(Effect.succeed(result));
-                    },
-                    (cause: unknown) => {
-                        state.isSettled = true;
-
-                        return void resume(
-                            contextFullPattern.test(getErrorMessage(cause)) ? ChatContextExceededError.make() : Effect.die(cause)
-                        );
-                    }
+                    result => void resume(Effect.succeed(result)),
+                    (cause: unknown) =>
+                        void resume(contextFullPattern.test(getErrorMessage(cause)) ? ChatContextExceededError.make() : Effect.die(cause))
                 );
 
-                return Effect.suspend(() =>
-                    state.isSettled
-                        ? Effect.void
-                        : Effect.tryPromise({ try: () => context.stopCompletion(), catch: cause => NativeCallError.make({ cause }) }).pipe(
-                              Effect.ignore,
-                              Effect.andThen(Effect.promise(() => settled.then(emptyFn, emptyFn)))
-                          )
+                return Effect.tryPromise({ try: () => context.stopCompletion(), catch: cause => NativeCallError.make({ cause }) }).pipe(
+                    Effect.ignore,
+                    Effect.andThen(Effect.promise(() => settled.then(emptyFn, emptyFn)))
                 );
             });
 

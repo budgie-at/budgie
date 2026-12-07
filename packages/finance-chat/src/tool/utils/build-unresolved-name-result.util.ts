@@ -6,6 +6,7 @@ export const buildUnresolvedNameResult = (candidateTitles: readonly string[]): F
     summary: [],
     rows: candidateTitles.map(title => [{ key: 'candidate', value: title }]),
     resolvedPeriod: null,
+    periods: [],
     resolvedNames: [],
     note: FINANCE_TOOL_NOTE.AMBIGUOUS_NAME
 });

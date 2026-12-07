@@ -77,6 +77,7 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
                     ],
                     rows: sortedAccounts.map(account => buildRow(account, context)),
                     resolvedPeriod: null,
+                    periods: [],
                     resolvedNames: [],
                     note: isNotEmptyArray(accounts) ? null : FINANCE_TOOL_NOTE.NO_ACCOUNTS
                 };

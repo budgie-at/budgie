@@ -10,6 +10,7 @@ import { AiSubsystemNameEnum } from '@app/ai/enum/ai-subsystem-name.enum';
 import { AiCoordinatorService } from '@app/ai/service/ai-coordinator.service';
 import { AiEmbeddingStatusService } from '@app/ai/service/ai-embedding-status.service';
 import { AiModelResidencyService } from '@app/ai/service/ai-model-residency.service';
+import { AppleChatService } from '@app/ai/service/apple-chat.service';
 import { ChatService } from '@app/ai/service/chat.service';
 import { EmbeddingDrainerService } from '@app/ai/service/embedding-drainer.service';
 import { TranslationDrainerService } from '@app/ai/service/translation-drainer.service';
@@ -87,6 +88,7 @@ const makeLifecycle = Effect.fnUntraced(function* (
                     )
             }),
             Layer.succeed(ChatService, chat),
+            Layer.mock(AppleChatService, { interrupt: Effect.void }),
             Layer.mock(EmbeddingDrainerService, { drainers: [], start: recordStart('embedding') }),
             Layer.mock(AiEmbeddingStatusService, { migrateModel: () => Effect.void }),
             Layer.mock(TranslationDrainerService, {

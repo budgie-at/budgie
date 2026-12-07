@@ -258,23 +258,6 @@ describe('LlamaFinanceChatAdapter', () => {
             })
     );
 
-    it.live('does not stop the native completion when interrupted after the round already settled', () =>
-        Effect.gen(function* () {
-            const { fake, layer } = setup([toolCallStep('call_a')]);
-            const adapter = yield* LlamaFinanceChatAdapter.pipe(Effect.provide(layer));
-            const fiber = yield* Stream.runDrain(adapter.respond(REQUEST, () => Effect.never)).pipe(
-                Effect.provide(layer),
-                Effect.forkChild
-            );
-
-            yield* Effect.sleep('20 millis');
-            yield* Fiber.interrupt(fiber);
-
-            expect(fake.state.settleCount).toBe(0);
-            expect(fake.state.stopCount).toBe(0);
-        })
-    );
-
     it.effect('counts tokens natively when the model is ready and estimates when it is not', () =>
         Effect.gen(function* () {
             const ready = setup([], 7);

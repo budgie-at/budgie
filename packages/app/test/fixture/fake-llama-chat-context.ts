@@ -55,7 +55,7 @@ const buildCompletionResult = (overrides: Partial<CompletionResultType> = {}): C
 export const makeFakeLlamaChatContext = (steps: readonly FakeCompletionStepInterface[], promptTokens = 100) => {
     const completions: CompletionParamsType[] = [];
     const events: string[] = [];
-    const state = { completionCount: 0, stopCount: 0, settleCount: 0, isStopRejected: false, resolvePending: emptyFn };
+    const state = { completionCount: 0, stopCount: 0, isStopRejected: false, resolvePending: emptyFn };
 
     const context: LlamaChatContext = {
         getFormattedChat: () => Promise.resolve(FORMATTED_CHAT),
@@ -80,7 +80,6 @@ export const makeFakeLlamaChatContext = (steps: readonly FakeCompletionStepInter
                 const pending = Promise.withResolvers<CompletionResultType>();
 
                 state.resolvePending = () => {
-                    state.settleCount += 1;
                     events.push('settled');
                     pending.resolve(buildCompletionResult({ interrupted: true }));
                 };

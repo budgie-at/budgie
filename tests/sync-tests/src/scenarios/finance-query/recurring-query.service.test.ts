@@ -63,6 +63,19 @@ describe('RecurringQueryService', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('reads every month a window spans, not only the first and last', () =>
+        Effect.gen(function* () {
+            const recurringQueryService = yield* RecurringQueryService;
+            const { euro } = yield* seedEuroHryvniaAccounts();
+
+            yield* createSeries({ title: 'Monthly', instrumentId: euro.id, anchorDate: new Date(2026, 4, 20) });
+
+            const charges = yield* recurringQueryService.upcoming(FINANCE_NOW, 90);
+
+            expect(charges.map(({ date }) => date.getMonth())).toEqual([5, 6, 7]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('lists active expense series with the same monthly total the recurring screen shows', () =>
         Effect.gen(function* () {
             const recurringQueryService = yield* RecurringQueryService;

@@ -56,4 +56,18 @@ layer(TestDbLayer)('VoiceLlmService', it => {
             ]);
         })
     );
+
+    it.effect('does not spread one spoken currency over several items when the phrase has no separators', () =>
+        Effect.gen(function* () {
+            const result = yield* extractWith(
+                '[{"description":"coffee","amount":50,"currency":null},{"description":"taxi","amount":20,"currency":null}]',
+                'coffee fifty euros taxi twenty dollars'
+            );
+
+            expect(result).toEqual([
+                { description: 'coffee', amount: 50, currency: null },
+                { description: 'taxi', amount: 20, currency: null }
+            ]);
+        })
+    );
 });

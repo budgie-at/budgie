@@ -1,20 +1,19 @@
-import { AiLanguageModelEnum, InstrumentRepository, SettingsRepository, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, SettingsRepository, logAndContinue } from '@budgie/contracts';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
-import * as DateTime from 'effect/DateTime';
-import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
 import * as Ref from 'effect/Ref';
+import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinanceChatEventEnum } from '../../engine/enum/finance-chat-event.enum';
 import { FinanceChatService } from '../../engine/service/finance-chat.service';
-import { FinanceChatHostConfig } from '../../tool/service/finance-chat-host-config.service';
+import { FinanceToolContextService } from '../../tool/service/finance-tool-context.service';
 import { formatFinanceDay } from '../../tool/utils/format-finance-day.util';
 import {
     financeChatLiveTextAtom,
@@ -39,14 +38,15 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             const atomRegistry = yield* AtomRegistry.AtomRegistry;
             const financeChat = yield* FinanceChatService;
             const settingsRepository = yield* SettingsRepository;
-            const instrumentRepository = yield* InstrumentRepository;
+            const toolContext = yield* FinanceToolContextService;
             const openSession = yield* FinanceChatSessionPort;
-            const hostConfig = yield* FinanceChatHostConfig;
-            const backgroundResetMs = Duration.toMillis(Duration.minutes(30));
+            const backgroundResetMs = 30 * 60_000;
             const answerHandle = yield* FiberHandle.make();
             const backgroundedAt = yield* Ref.make<number | null>(null);
             const messageCounter = yield* Ref.make(0);
             const answeredModel = yield* Ref.make<AiLanguageModelEnum | null>(null);
+            const transitionLock = yield* Semaphore.make(1);
+            const serialized = <A, E, R>(effect: Effect.Effect<A, E, R>) => transitionLock.withPermit(effect);
 
             const readMessages = () => atomRegistry.get(financeChatMessagesAtom);
 
@@ -156,10 +156,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const answer = Effect.fnUntraced(function* (question: string) {
                 const settings = yield* settingsRepository.getSettings();
-                const instrument = isDefined(settings.defaultInstrumentId)
-                    ? yield* instrumentRepository.findById(settings.defaultInstrumentId)
-                    : null;
-                const today = yield* DateTime.nowAsDate;
+                const context = yield* toolContext.load();
                 const history = buildHistory(readConversation().slice(0, -1));
 
                 yield* markModelSwitch(settings.aiLanguageModel);
@@ -167,8 +164,8 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     .ask({
                         history,
                         question,
-                        today: formatFinanceDay(today),
-                        baseCurrency: instrument?.code ?? hostConfig.defaultInstrument.code
+                        today: formatFinanceDay(context.now),
+                        baseCurrency: context.currencyCode
                     })
                     .pipe(
                         Stream.runForEach(event => handleEvent(event, settings.aiLanguageModel, settings.isFinanceChatModelNoticeDismissed))
@@ -198,9 +195,6 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         ChatGuardrailError: () => appendFailure(FinanceChatFailureEnum.GUARDRAIL, question),
                         DbError: () => appendFailure(FinanceChatFailureEnum.DATABASE, question)
                     }),
-                    Effect.tapDefect(defect =>
-                        Effect.logError(`Finance chat answer failed: ${defect instanceof Error ? defect.name : typeof defect}`)
-                    ),
                     Effect.catchDefect(() => appendFailure(FinanceChatFailureEnum.UNKNOWN, question)),
                     Effect.ensuring(finishAnswer)
                 );
@@ -218,9 +212,9 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     return;
                 }
 
-                const last = readConversation().at(-1);
-
                 yield* stopAnswer;
+
+                const last = readConversation().at(-1);
 
                 if (last?.kind === FinanceChatMessageKindEnum.USER) {
                     yield* appendFailure(failure, last.text);
@@ -244,7 +238,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
                     yield* append(id => ({ kind: FinanceChatMessageKindEnum.USER, id, text: question }));
                     yield* startAnswer(question);
-                }),
+                }, serialized),
                 retry: Effect.fn('FinanceChatConversationService.retry')(function* () {
                     const question = readRetryableQuestion();
 
@@ -254,11 +248,11 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
                     dropLast();
                     yield* startAnswer(question);
-                }),
+                }, serialized),
                 stop: Effect.fn('FinanceChatConversationService.stop')(function* () {
                     yield* interruptAnswer(FinanceChatFailureEnum.STOPPED);
-                }),
-                reset: resetSession,
+                }, serialized),
+                reset: serialized(resetSession),
                 switchModelAndRetry: Effect.fn('FinanceChatConversationService.switchModelAndRetry')(function* (
                     model: AiLanguageModelEnum
                 ) {
@@ -274,13 +268,13 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         dropLast();
                         yield* startAnswer(question);
                     }
-                }),
+                }, serialized),
                 markBackgrounded: Effect.fn('FinanceChatConversationService.markBackgrounded')(function* () {
                     const now = yield* Clock.currentTimeMillis;
 
                     yield* Ref.set(backgroundedAt, now);
                     yield* interruptAnswer(FinanceChatFailureEnum.INTERRUPTED);
-                }),
+                }, serialized),
                 resumeFromBackground: Effect.fn('FinanceChatConversationService.resumeFromBackground')(function* () {
                     const since = yield* Ref.getAndSet(backgroundedAt, null);
                     const now = yield* Clock.currentTimeMillis;
@@ -288,12 +282,12 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     if (isDefined(since) && now - since >= backgroundResetMs) {
                         yield* resetSession;
                     }
-                })
+                }, serialized)
             };
         })
     }
 ) {
     static readonly layer = Layer.effect(FinanceChatConversationService, FinanceChatConversationService.make).pipe(
-        Layer.provide([SettingsRepository.layer, InstrumentRepository.layer, FinanceChatService.layer])
+        Layer.provide([SettingsRepository.layer, FinanceToolContextService.layer, FinanceChatService.layer])
     );
 }

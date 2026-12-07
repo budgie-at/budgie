@@ -98,7 +98,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 );
 
                 if (!currentOutcome.isResolved) {
-                    return { ...currentOutcome.result, resolvedPeriod: current.label };
+                    return { ...currentOutcome.result, resolvedPeriod: current.label, periods: [{ from: current.from, to: current.to }] };
                 }
 
                 if (isDefined(currentOutcome.unmatchedName)) {
@@ -106,6 +106,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                         summary: [{ key: 'filter', value: `no match for "${currentOutcome.unmatchedName}"` }],
                         rows: [],
                         resolvedPeriod: current.label,
+                        periods: [{ from: current.from, to: current.to }],
                         resolvedNames: [],
                         note: FINANCE_TOOL_NOTE.UNMATCHED_FILTER
                     } satisfies FinanceToolResultInterface;
@@ -147,6 +148,10 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                     resolvedPeriod: [current.label, formatFinancePeriodLabel(previousFull.from, previousTo)].join(
                         FINANCE_TOOL_PERIOD_VERSUS
                     ),
+                    periods: [
+                        { from: current.from, to: current.to },
+                        { from: previousFull.from, to: previousTo }
+                    ],
                     resolvedNames: [currentOutcome.name].filter(isDefined),
                     note: isTruncated ? FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED : null
                 };
