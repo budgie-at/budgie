@@ -3,12 +3,13 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Menu, X } from 'reicon-react';
+import { Menu, X } from 'reicon-react';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
 
 import { Button } from '../../../ui/button';
 import { useSmoothScroll } from '../../hook/use-smooth-scroll.hook';
+import { AppStoreButton } from '../app-store-button/app-store-button';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
 import { Logo } from '../logo/logo';
 import { MobileMenu } from '../mobile-menu/mobile-menu';
@@ -47,7 +48,7 @@ export const Header = ({ lang }: Props) => {
     const handleMenuToggle = () => void setMobileMenuOpen(prev => !prev);
     const handleMobileMenuClose = () => void setMobileMenuOpen(false);
 
-    const { handleScrollToTestimonials, handleScrollToWaitlist, handleScrollToFaq } = useSmoothScroll();
+    const { handleScrollToTestimonials, handleScrollToFaq } = useSmoothScroll();
 
     return (
         <header className="site-header" ref={headerRef}>
@@ -100,12 +101,7 @@ export const Header = ({ lang }: Props) => {
                     <LanguageSwitcher />
                     <ThemeSwitcher />
 
-                    <Button asChild className="hidden rounded-full lg:flex">
-                        <Link prefetch={false} href={`/${lang}#waitlist`} onClick={handleScrollToWaitlist}>
-                            <Trans>Join Waitlist</Trans>
-                            <ChevronRight className="ml-1 size-4" />
-                        </Link>
-                    </Button>
+                    <AppStoreButton className="hidden h-10 lg:inline-block" />
 
                     <Button className="lg:hidden" onClick={handleMenuToggle} size="icon" variant="ghost">
                         {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}

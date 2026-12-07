@@ -73,6 +73,13 @@ const nextConfig: NextConfig = {
                 ]
             },
             {
+                source: '/.well-known/apple-app-site-association',
+                headers: [
+                    // oxlint-disable-next-line lingui/no-unlocalized-strings
+                    { key: 'Content-Type', value: 'application/json' }
+                ]
+            },
+            {
                 source: '/ota/manifest.plist',
                 headers: [
                     // oxlint-disable-next-line lingui/no-unlocalized-strings

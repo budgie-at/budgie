@@ -1,6 +1,7 @@
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 
+import { AppStoreButton } from '../../../generic/component/app-store-button/app-store-button';
 import { Motion } from '../../../generic/component/motion/motion';
 import { UpdatedDate } from '../../../generic/component/updated-date/updated-date';
 import { Button } from '../../../ui/button';
@@ -25,11 +26,7 @@ export const PillarHubHero = ({ locale, heading, tagline, breadcrumbs, children,
                 <p className="mt-4 text-lg md:text-xl text-muted-foreground max-w-2xl">{tagline}</p>
                 {children}
                 <div className="mt-8 flex flex-wrap gap-3">
-                    <Button asChild size="lg">
-                        <Link href={`/${locale}#waitlist`}>
-                            <Trans>Join Waitlist</Trans>
-                        </Link>
-                    </Button>
+                    <AppStoreButton className="h-11" />
                     <Button asChild size="lg" variant="outline">
                         <Link href={`/${locale}/features`}>
                             <Trans>All Features</Trans>

@@ -375,7 +375,7 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Availability</strong>: Private beta, join the waitlist
+                                <strong>Availability</strong>: Available on the App Store for iPhone
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
@@ -632,7 +632,7 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
                     </BlogArticleProse>
 
                     <BlogArticleProse>
-                        <Trans>Budgie is in private beta. Join the waitlist and we will write to you when your build is ready.</Trans>
+                        <Trans>Budgie is available now on the App Store for iPhone.</Trans>
                     </BlogArticleProse>
 
                     <BlogArticleProse>
@@ -708,7 +708,7 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
                             <Trans>Mobile-focused (no web app currently)</Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Still in private beta, so access is by waitlist</Trans>
+                            <Trans>Available on iPhone only for now, with no Android release on Google Play yet</Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>Newer to market compared to established alternatives</Trans>
@@ -1736,10 +1736,10 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
 
                         <BlogFaqItem question={<Trans>Which YNAB alternative has the best mobile app?</Trans>}>
                             <Trans>
-                                Among privacy-focused options, Budgie is built mobile-first and is currently in private beta. Copilot has an
-                                excellent iOS app but requires Apple ecosystem and bank sync. Most open-source alternatives (Actual, Firefly
-                                III) have web interfaces that work on mobile but aren’t native apps, which can feel less polished on a
-                                phone.
+                                Among privacy-focused options, Budgie is built mobile-first and is available now on the App Store for
+                                iPhone. Copilot has an excellent iOS app but requires Apple ecosystem and bank sync. Most open-source
+                                alternatives (Actual, Firefly III) have web interfaces that work on mobile but aren’t native apps, which can
+                                feel less polished on a phone.
                             </Trans>
                         </BlogFaqItem>
 

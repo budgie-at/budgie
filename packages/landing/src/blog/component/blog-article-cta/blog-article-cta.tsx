@@ -1,14 +1,9 @@
 import { Trans } from '@lingui/react/macro';
-import Link from 'next/link';
 
+import { AppStoreButton } from '../../../generic/component/app-store-button/app-store-button';
 import { Motion } from '../../../generic/component/motion/motion';
-import { Button } from '../../../ui/button';
 
-interface Props {
-    locale: string;
-}
-
-export const BlogArticleCta = ({ locale }: Props) => (
+export const BlogArticleCta = () => (
     <section className="w-full py-16 md:py-24 bg-muted/50">
         <div className="container px-4 md:px-6 max-w-4xl">
             <Motion>
@@ -18,14 +13,10 @@ export const BlogArticleCta = ({ locale }: Props) => (
                     </h2>
 
                     <p className="text-lg text-muted-foreground">
-                        <Trans>Join the Budgie waitlist and be the first to experience truly private expense tracking.</Trans>
+                        <Trans>Budgie is available now on the App Store. Download it and experience truly private expense tracking.</Trans>
                     </p>
 
-                    <Button asChild size="lg">
-                        <Link href={`/${locale}#waitlist`}>
-                            <Trans>Join Waitlist</Trans>
-                        </Link>
-                    </Button>
+                    <AppStoreButton className="h-12" />
                 </div>
             </Motion>
         </div>

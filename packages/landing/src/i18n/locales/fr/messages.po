@@ -42,10 +42,6 @@ msgstr "« Nous prenons la sécurité au sérieux » (comment ? montrez-nous les
 msgid "“Your data is secure” (against what threat models? tested by whom?)"
 msgstr "« Vos données sont sécurisées » (contre quels modèles de menace ? testées par qui ?)"
 
-#: src/generic/component/waitlist-form/waitlist-count.tsx
-msgid "{initialCount, plural, one {#+ person already waiting} other {#+ people already waiting}}"
-msgstr "{initialCount, plural, one {#+ personne attend déjà} other {#+ personnes attendent déjà}}"
-
 #: src/generic/component/blog-card/blog-card.tsx
 msgid "{readingTimeMinutes} min read"
 msgstr "{readingTimeMinutes} min de lecture"
@@ -144,8 +140,8 @@ msgid "<0>Automerge</0> is a JSON CRDT implementation that makes it easy to work
 msgstr "<0>Automerge</0> est une implémentation JSON CRDT qui facilite le travail avec des structures de documents complexes. Elle est particulièrement performante pour les applications qui doivent synchroniser des données JSON arbitraires."
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-msgid "<0>Availability</0>: Private beta, join the waitlist"
-msgstr "<0>Disponibilité</0> : bêta privée, rejoignez la liste d’attente"
+msgid "<0>Availability</0>: Available on the App Store for iPhone"
+msgstr "<0>Disponibilité</0> : disponible sur l’App Store pour iPhone"
 
 #: src/app/[lang]/blog/privat24-statement-excel-import/page.tsx
 msgid "<0>Bank fees</0>: when the card was charged more than the purchase itself in the same currency, the difference is recorded as a separate bank fee."
@@ -2839,8 +2835,8 @@ msgid "Ambiguous matches stay as two untouched rows instead of a silent guess"
 msgstr "Les correspondances ambiguës restent deux lignes intactes plutôt qu'une supposition silencieuse"
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-msgid "Among privacy-focused options, Budgie is built mobile-first and is currently in private beta. Copilot has an excellent iOS app but requires Apple ecosystem and bank sync. Most open-source alternatives (Actual, Firefly III) have web interfaces that work on mobile but aren’t native apps, which can feel less polished on a phone."
-msgstr "Parmi les options respectueuses de la vie privée, Budgie est conçue dès le départ pour le mobile et se trouve actuellement en bêta privée. Copilot propose une excellente application iOS, mais exige l’écosystème Apple et la synchronisation bancaire. La plupart des alternatives open source (Actual, Firefly III) ont des interfaces web utilisables sur mobile, mais ce ne sont pas des applications natives, ce qui peut être moins agréable sur un téléphone."
+msgid "Among privacy-focused options, Budgie is built mobile-first and is available now on the App Store for iPhone. Copilot has an excellent iOS app but requires Apple ecosystem and bank sync. Most open-source alternatives (Actual, Firefly III) have web interfaces that work on mobile but aren’t native apps, which can feel less polished on a phone."
+msgstr "Parmi les options axées sur la confidentialité, Budgie est conçue d’abord pour le mobile et est désormais disponible sur l’App Store pour iPhone. Copilot propose une excellente app iOS, mais exige l’écosystème Apple et la synchronisation bancaire. La plupart des alternatives open source (Actual, Firefly III) ont des interfaces web qui fonctionnent sur mobile sans être des apps natives, ce qui peut sembler moins soigné sur un téléphone."
 
 #: src/app/[lang]/features/transfer-pair-detection/page.tsx
 msgid "Amount + time-window matching catches transfers and refunds without perfect bank metadata"
@@ -3179,6 +3175,10 @@ msgstr "Verrouillage de l'app : PIN et biométrie"
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "App requests connection to your bank"
 msgstr "L'application demande la connexion a votre banque"
+
+#: src/generic/component/app-store-button/app-store-button.tsx
+msgid "App Store"
+msgstr "App Store"
 
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Apple Notes and Reminders"
@@ -3538,6 +3538,10 @@ msgstr "Consolidation automatique des virements : les deux côtés d'un virement
 #: src/app/[lang]/features/categorization-rules/opengraph-image.tsx
 msgid "automation"
 msgstr "automatisation"
+
+#: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
+msgid "Available on iPhone only for now, with no Android release on Google Play yet"
+msgstr "Disponible uniquement sur iPhone pour l’instant, sans version Android sur Google Play"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Average cost and cost basis"
@@ -4871,6 +4875,19 @@ msgstr "Budgie est une application de finances personnelles à source disponible
 msgid "Budgie is an offline-first expense tracker built for iOS and Android. All data is stored in a database on your device, encrypted the moment you set a PIN, and on iOS synced through your own iCloud, encrypted there too. There are no Budgie servers that receive your transactions, no aggregator that holds your bank credentials, and no subscription. Budgie is free to use, with no paid tier."
 msgstr "Budgie est un outil de suivi des dépenses conçu pour fonctionner hors ligne sur iOS et Android. Toutes les données sont stockées dans une base de données sur votre appareil, chiffrées dès que vous définissez un code PIN, et synchronisées sur iOS via votre propre iCloud, où elles sont également chiffrées. Aucun serveur Budgie ne reçoit vos transactions, aucun agrégateur ne détient vos identifiants bancaires et aucun abonnement n’est requis. Budgie est gratuit, sans offre payante."
 
+#: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
+#: src/feature/component/feature-page-cta/feature-page-cta.tsx
+msgid "Budgie is available now on the App Store for iPhone."
+msgstr "Budgie est désormais disponible sur l’App Store pour iPhone."
+
+#: src/generic/component/cta-section/cta-section.tsx
+msgid "Budgie is available now on the App Store for iPhone. Download it and start tracking in minutes."
+msgstr "Budgie est désormais disponible sur l’App Store pour iPhone. Téléchargez-la et commencez le suivi en quelques minutes."
+
+#: src/blog/component/blog-article-cta/blog-article-cta.tsx
+msgid "Budgie is available now on the App Store. Download it and experience truly private expense tracking."
+msgstr "Budgie est désormais disponible sur l’App Store. Téléchargez-la et découvrez un suivi des dépenses vraiment privé."
+
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Budgie is built from the ground up as a local-first personal finance application. Here is how we implement the local-first ideals:"
 msgstr "Budgie est conçu de A à Z comme une application local-first de finances personnelles. Voici comment nous mettons en œuvre les idéaux local-first :"
@@ -4887,18 +4904,9 @@ msgstr "Budgie repose sur le principe que vous ne devriez pas avoir à nous fair
 msgid "Budgie is committed to transparency, security, and community collaboration. We believe that publicly available source code is essential for building trust, especially when it comes to financial applications that handle sensitive personal data. By making our source code publicly available, we enable security audits, community contributions, and user verification of our privacy claims."
 msgstr "Budgie s’engage en faveur de la transparence, de la sécurité et de la collaboration avec la communauté. Nous pensons qu’un code source accessible au public est indispensable pour instaurer la confiance, surtout pour des applications financières qui traitent des données personnelles sensibles. En rendant notre code source public, nous permettons les audits de sécurité, les contributions de la communauté et la vérification par les utilisateurs de nos engagements de confidentialité."
 
-#: src/generic/component/waitlist-form/waitlist-success.tsx
-msgid "Budgie is completely free — nothing to unlock later"
-msgstr "Budgie est entièrement gratuite — rien à débloquer plus tard"
-
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "Budgie is free to use. There is no paid tier, no advertising, and your data is never sold. Public source supports this because anyone can check that your data never reaches a Budgie server."
 msgstr "Budgie est gratuit. Il n’y a pas d’offre payante, pas de publicité et vos données ne sont jamais vendues. Le code public le garantit, car chacun peut vérifier que vos données n’atteignent jamais un serveur Budgie."
-
-#: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-#: src/generic/component/cta-section/cta-section.tsx
-msgid "Budgie is in private beta. Join the waitlist and we will write to you when your build is ready."
-msgstr "Budgie est en bêta privée. Inscrivez-vous à la liste d’attente et nous vous écrirons dès que votre version sera prête."
 
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Budgie is licensed under the O'Saasy License, a source-available license that allows free use, modification, and distribution while preventing direct SaaS competition. This license enables:"
@@ -8348,6 +8356,18 @@ msgstr "Points"
 msgid "Down to the last week"
 msgstr "Jusqu'à la dernière semaine"
 
+#: src/generic/component/app-store-button/app-store-button.tsx
+msgid "Download Budgie on the App Store"
+msgstr "Télécharger Budgie sur l’App Store"
+
+#: src/generic/component/app-store-button/app-store-button.tsx
+msgid "Download on the"
+msgstr "Télécharger dans l’"
+
+#: src/generic/component/footer/footer.tsx
+msgid "Download on the App Store"
+msgstr "Télécharger dans l’App Store"
+
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Download the ZIP file containing your data"
 msgstr "Téléchargez le fichier ZIP contenant vos données"
@@ -8697,10 +8717,6 @@ msgstr "Saisissez le total indiqué par votre banque. Le champ des frais montre 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Enter transactions in both apps"
 msgstr "Saisissez les transactions dans les deux applications"
-
-#: src/generic/component/waitlist-form/waitlist-form.tsx
-msgid "Enter your email"
-msgstr "Entrez votre e-mail"
 
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "Envestnet Yodlee, another major data aggregator, faced FTC action for allegedly selling detailed financial data that could be used to identify individuals. The data included transaction-level information that, combined with other data sources, enabled detailed consumer profiling."
@@ -10017,10 +10033,6 @@ msgstr "Flux piloté par gestes — une seule main, pas de chasse à la barre d'
 #: src/app/[lang]/features/transaction-long-press-menu/opengraph-image.tsx
 msgid "gestures"
 msgstr "gestes"
-
-#: src/generic/component/waitlist-form/waitlist-form.tsx
-msgid "Get the app when it opens"
-msgstr "Recevez l'app dès son ouverture"
 
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/metadata.ts
 msgid "Get the privacy of self-hosted finance apps without running a server. Budgie's data lives on your phone and syncs and backs up encrypted to your own iCloud on iOS; you can also keep the backup file wherever you like. Zero ops, full ownership."
@@ -11589,24 +11601,6 @@ msgstr "Cagnottes à côté de vos cartes"
 #: src/app/[lang]/features/monobank-sync/page.tsx
 msgid "Jars sync next to your cards, each one selectable on its own, with top-ups merged into transfers"
 msgstr "Les cagnottes se synchronisent aux côtés de vos cartes, chacune sélectionnable individuellement, avec les versements fusionnés en virements"
-
-#: src/blog/component/blog-article-cta/blog-article-cta.tsx
-msgid "Join the Budgie waitlist and be the first to experience truly private expense tracking."
-msgstr "Rejoignez la liste d'attente Budgie et soyez parmi les premiers à découvrir un suivi de dépenses véritablement privé."
-
-#: src/feature/component/feature-page-cta/feature-page-cta.tsx
-msgid "Join the waitlist — be first to try the offline-first expense tracker."
-msgstr "Rejoignez la liste d'attente — soyez le premier à essayer le gestionnaire de dépenses hors ligne."
-
-#: src/blog/component/blog-article-cta/blog-article-cta.tsx
-#: src/feature/component/feature-page-cta/feature-page-cta.tsx
-#: src/feature/component/pillar-hub-hero/pillar-hub-hero.tsx
-#: src/generic/component/footer/footer.tsx
-#: src/generic/component/header/header.tsx
-#: src/generic/component/mobile-menu/mobile-menu.tsx
-#: src/generic/component/waitlist-form/waitlist-form.tsx
-msgid "Join Waitlist"
-msgstr "Rejoindre la liste d'attente"
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Kartenzahlung BILLA DANKT 1030 WIEN 09.03 12:10"
@@ -13354,10 +13348,6 @@ msgstr "Aucune supposition cachée"
 msgid "No skip, no PIN reset"
 msgstr "Ni contournement, ni réinitialisation"
 
-#: src/generic/component/waitlist-form/waitlist-form.tsx
-msgid "No spam, ever. Unsubscribe anytime."
-msgstr "Jamais de spam. Désabonnement à tout moment."
-
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "No subscription for local options"
 msgstr "Pas d'abonnement pour les options locales"
@@ -13868,6 +13858,10 @@ msgstr "5 novembre 2026"
 #: src/app/[lang]/legal/license/metadata.ts
 msgid "November 6, 2024"
 msgstr "6 novembre 2024"
+
+#: src/generic/component/hero-section/hero-section-header.tsx
+msgid "Now available on iPhone"
+msgstr "Désormais disponible sur iPhone"
 
 #: src/app/[lang]/features/inzhur-fund-tracking/page.tsx
 msgid "Nowhere"
@@ -15751,10 +15745,6 @@ msgstr "Planification"
 msgid "Plans sit under You owe on Home, with what is left to pay and the amount and date of the next part."
 msgstr "Les plans figurent sous Vous devez sur l’écran d’accueil, avec le montant restant ainsi que le montant et la date de la prochaine échéance."
 
-#: src/generic/component/waitlist-form/waitlist-form.tsx
-msgid "Please enter a valid email address."
-msgstr "Veuillez saisir une adresse e-mail valide."
-
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Please report it responsibly by emailing security@budgie.at"
 msgstr "Veuillez le signaler de manière responsable par e-mail à security@budgie.at"
@@ -16073,10 +16063,6 @@ msgstr "application de budget avec IA privée"
 #: src/app/[lang]/privacy/metadata.ts
 msgid "private alternative cloud budget app"
 msgstr "alternative privée aux applications de budget dans le cloud"
-
-#: src/generic/component/hero-section/hero-section-header.tsx
-msgid "Private beta"
-msgstr "Bêta privée"
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "Private Budget App — A Cloud-Free Alternative"
@@ -16398,20 +16384,20 @@ msgid "Ready to accept"
 msgstr "Prêtes à accepter"
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
-msgid "Ready to experience financial tracking built on transparency? Explore our public source code, learn about our security practices, and join the waitlist to be among the first to use Budgie. Your money. Your data. Your ability to verify every claim we make."
-msgstr "Prêt à découvrir un suivi financier construit sur la transparence ? Explorez notre code source public, découvrez nos pratiques de sécurité et rejoignez la liste d'attente pour faire partie des premiers utilisateurs de Budgie. Votre argent. Vos données. Votre capacité à vérifier chacune de nos affirmations."
+msgid "Ready to experience financial tracking built on transparency? Explore our public source code, learn about our security practices, and download Budgie from the App Store. Your money. Your data. Your ability to verify every claim we make."
+msgstr "Prêt à suivre vos finances en toute transparence ? Explorez notre code source public, découvrez nos pratiques de sécurité et téléchargez Budgie sur l’App Store. Votre argent. Vos données. La possibilité de vérifier chacune de nos affirmations."
 
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
-msgid "Ready to experience local-first personal finance? Join our waitlist to be among the first to try Budgie."
-msgstr "Prêt à découvrir les finances personnelles local-first ? [Rejoignez notre liste d'attente](/{lang}#waitlist) pour être parmi les premiers à essayer Budgie."
+msgid "Ready to experience local-first personal finance? Download Budgie from the App Store and try it on your iPhone today."
+msgstr "Prêt à découvrir les finances personnelles local-first ? Téléchargez Budgie sur l’App Store et essayez-la dès aujourd’hui sur votre iPhone."
 
 #: src/feature/component/feature-page-cta/feature-page-cta.tsx
 msgid "Ready to take Budgie for a spin?"
 msgstr "Prêt à essayer Budgie ?"
 
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
-msgid "Ready to take control of your financial data? Join the Budgie waitlist and experience truly private expense tracking."
-msgstr "Prêt pour un suivi des dépenses qui garde vos données financières avec vous ? Rejoignez la liste d’attente Budgie."
+msgid "Ready to take control of your financial data? Download Budgie from the App Store and experience truly private expense tracking."
+msgstr "Prêt à reprendre le contrôle de vos données financières ? Téléchargez Budgie sur l’App Store et découvrez un suivi des dépenses vraiment privé."
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Ready to take control of your financial privacy?"
@@ -18533,10 +18519,6 @@ msgstr "La troisième étape est la plus importante : ne laissez activé que « 
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "Step three tells you to leave trading and withdrawals off, and Budgie only reads balances and history."
 msgstr "L'étape trois vous demande de laisser le trading et les retraits désactivés, et Budgie lit uniquement les soldes et l'historique."
-
-#: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-msgid "Still in private beta, so access is by waitlist"
-msgstr "Encore en bêta privée, l’accès se fait par liste d’attente"
 
 #: src/app/[lang]/features/sinking-funds/page.tsx
 msgid "Still in the main budget"
@@ -21666,14 +21648,6 @@ msgstr "Nous croyons qu'accueillir la recherche en sécurité rend Budgie plus s
 msgid "We believe transparency depends on practical access to the source. If you cannot examine, modify, and contribute to the code, the trust benefits are incomplete; if the project cannot sustain the official app, the product is fragile."
 msgstr "Nous pensons que la transparence dépend d'un accès pratique au code source. Si vous ne pouvez pas examiner, modifier et contribuer au code, les bénéfices de confiance sont incomplets ; si le projet ne peut pas soutenir l'application officielle, le produit est fragile."
 
-#: src/generic/component/waitlist-form/waitlist-form.tsx
-msgid "We couldn't confirm your signup. Please try again."
-msgstr "Nous n'avons pas pu confirmer votre inscription. Veuillez réessayer."
-
-#: src/generic/component/waitlist-form/waitlist-form.tsx
-msgid "We couldn't save your email. Please try again."
-msgstr "Nous n'avons pas pu enregistrer votre adresse e-mail. Veuillez réessayer."
-
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "We do not sell, trade, or rent your personal information to third parties. We may share limited information only in the following circumstances:"
 msgstr "Nous ne vendons, n'échangeons ni ne louons vos données personnelles à des tiers. Nous pouvons partager des informations limitées uniquement dans les circonstances suivantes :"
@@ -24029,10 +24003,6 @@ msgstr "Vous voulez repenser votre structure de catégories"
 msgid "You want YNAB-like experience"
 msgstr "Vous voulez une expérience type YNAB"
 
-#: src/generic/component/waitlist-form/waitlist-success.tsx
-msgid "You're #{displayPosition} on the waitlist. We'll notify you when Budgie launches!"
-msgstr "Vous êtes #{displayPosition} sur la liste d’attente. Nous vous préviendrons quand Budgie sera lancé."
-
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "You’re a power user"
 msgstr "Vous êtes un utilisateur avancé"
@@ -24048,10 +24018,6 @@ msgstr "L'auto-hébergement vous convient"
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "You’re comfortable with cloud storage"
 msgstr "Le stockage cloud vous convient"
-
-#: src/generic/component/waitlist-form/waitlist-success.tsx
-msgid "You're in!"
-msgstr "Vous êtes inscrit !"
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "You’re not locked into any ecosystem or vendor"

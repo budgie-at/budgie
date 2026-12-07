@@ -1086,8 +1086,8 @@ export default async function OpenSourceBudgetingTransparencyArticle(props: Page
                     <BlogArticleProse>
                         <Trans>
                             Ready to experience financial tracking built on transparency? Explore our public source code, learn about our
-                            security practices, and join the waitlist to be among the first to use Budgie. Your money. Your data. Your
-                            ability to verify every claim we make.
+                            security practices, and download Budgie from the App Store. Your money. Your data. Your ability to verify every
+                            claim we make.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>

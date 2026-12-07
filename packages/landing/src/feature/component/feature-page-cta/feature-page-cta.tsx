@@ -1,6 +1,7 @@
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 
+import { AppStoreButton } from '../../../generic/component/app-store-button/app-store-button';
 import { Motion } from '../../../generic/component/motion/motion';
 import { Button } from '../../../ui/button';
 
@@ -16,14 +17,10 @@ export const FeaturePageCta = ({ locale }: Props) => (
                     <Trans>Ready to take Budgie for a spin?</Trans>
                 </h2>
                 <p className="text-lg text-muted-foreground">
-                    <Trans>Join the waitlist — be first to try the offline-first expense tracker.</Trans>
+                    <Trans>Budgie is available now on the App Store for iPhone.</Trans>
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3">
-                    <Button asChild size="lg">
-                        <Link href={`/${locale}#waitlist`}>
-                            <Trans>Join Waitlist</Trans>
-                        </Link>
-                    </Button>
+                    <AppStoreButton className="h-11" />
                     <Button asChild size="lg" variant="outline">
                         <Link href={`/${locale}/features`}>
                             <Trans>Browse All Features</Trans>

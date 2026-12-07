@@ -1,8 +1,7 @@
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
-import { ChevronRight } from 'reicon-react';
 
-import { Button } from '../../../ui/button';
+import { AppStoreButton } from '../app-store-button/app-store-button';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
 
 interface Props {
@@ -37,12 +36,7 @@ export const MobileMenu = ({ onClose, lang }: Props) => (
                     <LanguageSwitcher />
                 </div>
 
-                <Button asChild className="rounded-full">
-                    <Link prefetch={false} href={`/${lang}#waitlist`} onClick={onClose}>
-                        <Trans>Join Waitlist</Trans>
-                        <ChevronRight className="ml-1 size-4" />
-                    </Link>
-                </Button>
+                <AppStoreButton className="h-12 self-start" />
             </div>
         </div>
     </div>
