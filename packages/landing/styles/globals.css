@@ -1964,6 +1964,7 @@ section[data-density='COMPACT'] .story-grid {
 .site-header.site-header-menu-open {
     background-color: hsl(var(--background));
     backdrop-filter: none;
+    transition: none;
 }
 
 .bento-grid {

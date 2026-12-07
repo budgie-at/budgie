@@ -28,7 +28,7 @@ export const MobileMenu = ({ onClose, lang }: Props) => (
                 <Trans>FAQ</Trans>
             </Link>
 
-            <div className="flex items-center gap-2 pt-2 border-t">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t">
                 <span className="text-sm font-medium">
                     <Trans>Language</Trans>
                 </span>
