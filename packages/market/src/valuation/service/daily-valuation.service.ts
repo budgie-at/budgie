@@ -106,7 +106,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
         const findQuoteInstrumentId = (instrumentId: number, baseInstrumentId: number) =>
             Effect.map(instrumentRepository.findById(instrumentId), instrument => instrument?.quoteInstrumentId ?? baseInstrumentId);
 
-        const resolve = Effect.fn('DailyValuationService.resolve')(function* (series: PriceSeriesInterface, day: string) {
+        const resolvePoint = Effect.fnUntraced(function* (series: PriceSeriesInterface, day: string) {
             const beforeIndex = findLastIndexOnOrBefore(series.days, day);
             const beforeDay = series.days[beforeIndex];
             const afterDay = series.days[beforeIndex + 1];
@@ -278,7 +278,11 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 return daily;
             },
 
-            resolve,
+            resolve: Effect.fn('DailyValuationService.resolve')(resolvePoint),
+
+            resolveDays: Effect.fn('DailyValuationService.resolveDays')((series: PriceSeriesInterface, days: readonly string[]) =>
+                Effect.forEach(days, day => resolvePoint(series, day))
+            ),
 
             makeSeriesLoader,
 
@@ -289,8 +293,10 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 toDay: string
             ) {
                 const seriesLoader = yield* makeSeriesLoader(baseInstrumentId, fromDay, toDay);
+                const series = yield* seriesLoader.load(instrument);
+                const unbridged: PriceSeriesInterface = { ...series, bridgePrice: MISSING_RATE };
 
-                return yield* seriesLoader.load(instrument);
+                return unbridged;
             }),
 
             findLatestPrice: Effect.fn('DailyValuationService.findLatestPrice')(function* (

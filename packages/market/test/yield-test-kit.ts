@@ -68,6 +68,7 @@ export interface YieldWorldInterface {
     >[];
     readonly latestRates?: readonly ExchangeRateEntityInterface[];
     readonly instruments?: readonly InstrumentEntityInterface[];
+    readonly usdtBridgedPrice?: number;
 }
 
 export const dailyPrices = (
@@ -176,7 +177,7 @@ export const makeYieldPriceLayer = (world: YieldWorldInterface) =>
                                     )
                                     .at(-1)?.rate ?? null
                             ),
-                        usdtBridgedRate: () => Effect.succeed(null)
+                        usdtBridgedRate: () => Effect.succeed(world.usdtBridgedPrice ?? null)
                     })
             }),
             Layer.mock(ExchangeRateRepository)({

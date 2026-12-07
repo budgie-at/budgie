@@ -142,8 +142,11 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
             const prices = new Map<string, PricePointInterface>();
             let lastOwnPoint: PricePointInterface | null = null;
 
-            for (const { day } of dailyValuationService.buildDailyUnits([], fromDay, toDay)) {
-                const point = yield* dailyValuationService.resolve(series, day);
+            const days = dailyValuationService.buildDailyUnits([], fromDay, toDay).map(({ day }) => day);
+            const points = yield* dailyValuationService.resolveDays(series, days);
+
+            for (const [index, day] of days.entries()) {
+                const point = points[index];
                 const isOwn = isDefined(point.price) && !point.isEstimated && (point.sourceDay ?? day) <= day;
                 const fallback = isDefined(lastOwnPoint) ? { ...lastOwnPoint, isEstimated: true } : point;
                 const resolved = isOwn || (series.isPegged && isDefined(point.price)) ? point : yield* carrySample(series, day, fallback);

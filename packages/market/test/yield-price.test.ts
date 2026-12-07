@@ -61,6 +61,19 @@ describe('DailyValuationService', () => {
         })
     );
 
+    it.effect('never prices a yield day from the Binance klines bridge past the crypto carry', () =>
+        Effect.gen(function* () {
+            const world = {
+                prices: dailyPrices(ETH_ID, BASE_ID, ['2026-03-10'], 2000),
+                latestRates: [latestRate(ETH_ID, BASE_ID, 2100)],
+                usdtBridgedPrice: 1500
+            };
+            const [fourDays] = yield* resolveDays(world, ETH, ['2026-03-14']);
+
+            expect(fourDays).toEqual(estimated(2100, false));
+        })
+    );
+
     it.effect('keys prices by the UTC day of an instant', () =>
         Effect.gen(function* () {
             const world = { prices: dailyPrices(ETH_ID, BASE_ID, ['2026-03-10'], 2000), latestRates: [latestRate(ETH_ID, BASE_ID, 2100)] };
