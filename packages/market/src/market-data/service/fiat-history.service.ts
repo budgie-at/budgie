@@ -24,10 +24,12 @@ import { fetchJson } from '../../@generic/utils/fetch-json.util';
 import { formatUtcDay } from '../../@generic/utils/format-utc-day.util';
 import { ExchangeRatesService } from '../../exchange-rate/service/exchange-rates.service';
 import { HistoricalExchangeRateRepository } from '../../historical-exchange-rate/repository/historical-exchange-rate.repository';
+import { MARKET_DATA_JOB_MAX_ATTEMPTS, MARKET_DATA_JOB_STALE_LOCK_MS } from '../constant/market-data-job-retry.constant';
 import { InstrumentMarketDataJobRepository } from '../repository/instrument-market-data-job.repository';
 
 import type { MarketDataJobResultInterface } from '../interface/market-data-job-result.interface';
 import type {
+    AccountEntityInterface,
     InstrumentEntityInterface,
     InstrumentMarketDataJobCreateEntityInterface,
     InstrumentMarketDataJobEntityInterface
@@ -59,6 +61,16 @@ export class FiatHistoryService extends Context.Service<FiatHistoryService>()('@
 
         const shiftDay = (day: string, days: number) => format(addDays(parseISO(day), days), rateDateFormat);
 
+        const hasOpenJob = (instrumentId: number, quoteInstrumentId: number) =>
+            Effect.flatMap(DateTime.now, now =>
+                instrumentMarketDataJobRepository.hasOpen(
+                    instrumentId,
+                    quoteInstrumentId,
+                    MARKET_DATA_JOB_MAX_ATTEMPTS,
+                    DateTime.toDateUtc(DateTime.subtractDuration(now, MARKET_DATA_JOB_STALE_LOCK_MS))
+                )
+            );
+
         const getHeldFiatInstruments = Effect.fn('FiatHistoryService.getHeldFiatInstruments')(function* (
             instrumentById: ReadonlyMap<number, InstrumentEntityInterface>
         ) {
@@ -70,10 +82,9 @@ export class FiatHistoryService extends Context.Service<FiatHistoryService>()('@
             }
 
             const accounts = yield* accountRepository.getAllActiveAccounts;
-            const accountInstrumentIds = accounts.map(account => account.instrumentId);
             const heldInstrumentIds = new Set([
                 baseInstrument.id,
-                ...accountInstrumentIds,
+                ...accounts.map(account => account.instrumentId),
                 ...accounts
                     .map(account => instrumentById.get(account.instrumentId))
                     .filter(isDefined)
@@ -84,17 +95,11 @@ export class FiatHistoryService extends Context.Service<FiatHistoryService>()('@
                 instrumentIds => new Set(instrumentIds)
             );
             const fiatInstruments = yield* instrumentRepository.findByType(InstrumentTypeEnum.FIAT);
-            const oldestEntryDate = yield* transactionEntryBaseValuationRepository.findOldestEntryDate(accountInstrumentIds);
-            const oldestDebtDay = yield* debtEventRepository.findOldestEventDay(
-                accounts.filter(account => account.type === AccountTypeEnum.DEBT).map(account => account.id)
-            );
-            const foreignAccountStartDays = accounts
-                .filter(account => account.instrumentId !== baseInstrument.id)
-                .map(account => formatUtcDay(account.createdAt));
 
             return {
-                euroInstrument,
-                oldestDate: Arr.sort([oldestEntryDate, oldestDebtDay, ...foreignAccountStartDays].filter(isDefined), Order.String).at(0),
+                accounts,
+                baseInstrumentId: baseInstrument.id,
+                euroInstrumentId: euroInstrument.id,
                 instruments: fiatInstruments.filter(
                     instrument =>
                         heldInstrumentIds.has(instrument.id) &&
@@ -102,6 +107,33 @@ export class FiatHistoryService extends Context.Service<FiatHistoryService>()('@
                         instrument.id !== euroInstrument.id
                 )
             };
+        });
+
+        const findOldestDate = Effect.fnUntraced(function* (
+            currencyId: number,
+            baseInstrumentId: number,
+            accounts: readonly AccountEntityInterface[],
+            instrumentById: ReadonlyMap<number, InstrumentEntityInterface>
+        ) {
+            const relatedAccounts =
+                currencyId === baseInstrumentId
+                    ? accounts
+                    : accounts.filter(
+                          account =>
+                              account.instrumentId === currencyId ||
+                              instrumentById.get(account.instrumentId)?.quoteInstrumentId === currencyId
+                      );
+            const oldestEntryDate = yield* transactionEntryBaseValuationRepository.findOldestEntryDate(
+                relatedAccounts.map(account => account.instrumentId)
+            );
+            const oldestDebtDay = yield* debtEventRepository.findOldestEventDay(
+                relatedAccounts.filter(account => account.type === AccountTypeEnum.DEBT).map(account => account.id)
+            );
+            const accountStartDays = relatedAccounts
+                .filter(account => account.instrumentId !== baseInstrumentId)
+                .map(account => formatUtcDay(account.createdAt));
+
+            return Arr.sort([oldestEntryDate, oldestDebtDay, ...accountStartDays].filter(isDefined), Order.String).at(0);
         });
 
         const buildForwardFromDate = Effect.fnUntraced(function* (
@@ -123,32 +155,24 @@ export class FiatHistoryService extends Context.Service<FiatHistoryService>()('@
         });
 
         const buildLeadingJobInput = Effect.fnUntraced(function* (
-            instruments: readonly InstrumentEntityInterface[],
+            currencyId: number,
             euroInstrumentId: number,
-            fromDate: string
+            fromDate: string,
+            today: string
         ) {
-            const earliestRates = yield* Effect.forEach(
-                instruments,
-                instrument => historicalExchangeRateRepository.findEarliest(instrument.id, euroInstrumentId),
-                { concurrency: 'unbounded' }
-            );
-            const lastEarliestRateDate = Arr.sort(
-                earliestRates.filter(isDefined).map(rate => rate.rateDate),
-                Order.String
-            )
-                .filter(rateDate => rateDate > fromDate)
-                .at(-1);
-            const toDate = isDefined(lastEarliestRateDate) ? shiftDay(lastEarliestRateDate, -1) : null;
+            const earliestRate = yield* historicalExchangeRateRepository.findEarliest(currencyId, euroInstrumentId);
+            const toDate = isDefined(earliestRate) ? shiftDay(earliestRate.rateDate, -1) : today;
 
             if (
-                !isDefined(toDate) ||
-                (yield* instrumentMarketDataJobRepository.hasCompletedCovering(euroInstrumentId, euroInstrumentId, fromDate, toDate))
+                fromDate > toDate ||
+                (yield* hasOpenJob(currencyId, euroInstrumentId)) ||
+                (yield* instrumentMarketDataJobRepository.hasCompletedCovering(currencyId, euroInstrumentId, fromDate, toDate))
             ) {
                 return null;
             }
 
             const input: InstrumentMarketDataJobCreateEntityInterface = {
-                instrumentId: euroInstrumentId,
+                instrumentId: currencyId,
                 quoteInstrumentId: euroInstrumentId,
                 fromDate,
                 toDate,
@@ -168,33 +192,42 @@ export class FiatHistoryService extends Context.Service<FiatHistoryService>()('@
                     return [];
                 }
 
-                const { euroInstrument, instruments, oldestDate } = heldFiatInstruments;
+                const { accounts, baseInstrumentId, euroInstrumentId, instruments } = heldFiatInstruments;
                 const today = yield* Effect.map(DateTime.nowAsDate, formatUtcDay);
                 const windowDate = shiftDay(today, 1 - dataWindowDays);
-                const forwardFromDate = yield* buildForwardFromDate(instruments, euroInstrument.id, windowDate);
+                const forwardFromDate = (yield* hasOpenJob(euroInstrumentId, euroInstrumentId))
+                    ? null
+                    : yield* buildForwardFromDate(instruments, euroInstrumentId, windowDate);
                 const forwardInput: InstrumentMarketDataJobCreateEntityInterface | null =
                     isDefined(forwardFromDate) && forwardFromDate <= today
                         ? {
-                              instrumentId: euroInstrument.id,
-                              quoteInstrumentId: euroInstrument.id,
+                              instrumentId: euroInstrumentId,
+                              quoteInstrumentId: euroInstrumentId,
                               fromDate: forwardFromDate,
                               toDate: today,
                               priority: jobPriority
                           }
                         : null;
-                const leadingInput =
-                    isDefined(oldestDate) && oldestDate < windowDate
-                        ? yield* buildLeadingJobInput(instruments, euroInstrument.id, oldestDate)
-                        : null;
+                const leadingInputs = yield* Effect.forEach(
+                    instruments,
+                    Effect.fnUntraced(function* (instrument) {
+                        const oldestDate = yield* findOldestDate(instrument.id, baseInstrumentId, accounts, instrumentById);
+                        const fromDate = isDefined(oldestDate) && oldestDate < windowDate ? oldestDate : windowDate;
 
-                return [forwardInput, leadingInput].filter(isDefined);
+                        return yield* buildLeadingJobInput(instrument.id, euroInstrumentId, fromDate, today);
+                    })
+                );
+
+                return [forwardInput, ...leadingInputs].filter(isDefined);
             }),
             fetchJobData: Effect.fn('FiatHistoryService.fetchJobData')(function* (job: InstrumentMarketDataJobEntityInterface) {
                 const allInstruments = yield* instrumentRepository.getAll;
                 const heldFiatInstruments = yield* getHeldFiatInstruments(
                     new Map(allInstruments.map(instrument => [instrument.id, instrument]))
                 );
-                const instruments = heldFiatInstruments?.instruments ?? [];
+                const instruments = (heldFiatInstruments?.instruments ?? []).filter(
+                    instrument => job.instrumentId === job.quoteInstrumentId || instrument.id === job.instrumentId
+                );
                 const currencies = yield* fetchJson(`${frankfurterApiUrl}/currencies`, frankfurterCurrenciesResponseSchema, fetchTimeoutMs);
                 const supportedCodes = new Set(currencies.map(currency => currency.iso_code));
                 const supportedInstruments = instruments.filter(instrument => supportedCodes.has(instrument.code));

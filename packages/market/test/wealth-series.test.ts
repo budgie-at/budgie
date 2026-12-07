@@ -3,6 +3,7 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { HistoricalExchangeRateRepository } from '../src/historical-exchange-rate/repository/historical-exchange-rate.repository';
 import { WealthSeriesService } from '../src/wealth/service/wealth-series.service';
 
 import { requireInstrumentByCode, TestLayer, testSeedService } from './test-context';
@@ -31,8 +32,18 @@ const seedSplitStock = Effect.fnUntraced(function* (symbol: string, price: numbe
         Effect.flatMap(WealthSeriesService, service => service.load(dollar.id, '2026-01-01')),
         ([series]) => Effect.fromNullishOr(series)
     );
+    const loadLateCorrected = Effect.gen(function* () {
+        const adjustment = yield* holding(30, '2026-02-09', 0, true);
+        const series = yield* load;
 
-    return { stock, account, holding, load };
+        expect(series.splitAdjustments).toStrictEqual([
+            { entryId: adjustment.id, day: '2026-02-09', splitDay: SPLIT_DAY, ratio: 4, units: 30 }
+        ]);
+
+        return series;
+    });
+
+    return { stock, account, holding, load, loadLateCorrected };
 });
 
 const heldValues = (points: readonly WealthSeriesPointInterface[]) =>
@@ -59,15 +70,11 @@ describe('wealth valuation series', () => {
 
     it.effect('keeps every held day at the same value when the user corrects a split by hand days later', () =>
         Effect.gen(function* () {
-            const { holding, load } = yield* seedSplitStock('LATE', 25);
+            const { holding, loadLateCorrected } = yield* seedSplitStock('LATE', 25);
 
             yield* holding(10, '2026-01-05', 1000);
-            const adjustment = yield* holding(30, '2026-02-09', 0, true);
-            const series = yield* load;
+            const series = yield* loadLateCorrected;
 
-            expect(series.splitAdjustments).toStrictEqual([
-                { entryId: adjustment.id, day: '2026-02-09', splitDay: SPLIT_DAY, ratio: 4, units: 30 }
-            ]);
             expect((yield* pointOn(series.points, '2026-02-05')).units).toBe(10);
             expect((yield* pointOn(series.points, '2026-02-09')).value).toBe(1000);
             expect((yield* pointOn(series.points, '2026-02-10')).value).toBe(1000);
@@ -121,15 +128,41 @@ describe('wealth valuation series', () => {
         }).pipe(Effect.provide(SeriesLayer))
     );
 
-    it.effect('ignores a trade cost recorded in another base currency when recognising a split', () =>
+    it.effect('converts a trade cost recorded in another currency at that day rate when recognising a split', () =>
         Effect.gen(function* () {
             const euro = yield* requireInstrumentByCode('EUR');
-            const { account, holding, load } = yield* seedSplitStock('OTHER', 25);
+            const dollar = yield* requireInstrumentByCode('USD');
+            const { account, loadLateCorrected } = yield* seedSplitStock('OTHER', 25);
 
-            yield* seedUnits({ accountId: account.id, units: 10, day: '2026-01-05', baseInstrumentId: euro.id, baseAmount: 1000 });
+            yield* Effect.flatMap(HistoricalExchangeRateRepository, rates =>
+                rates.bulkUpsert(
+                    daysBetween('2026-01-01', TODAY).map(rateDate => ({
+                        sourceInstrumentId: euro.id,
+                        targetInstrumentId: dollar.id,
+                        rateDate,
+                        rate: 2
+                    }))
+                )
+            );
+            yield* seedUnits({ accountId: account.id, units: 10, day: '2026-01-05', baseInstrumentId: euro.id, baseAmount: 500 });
+            const series = yield* loadLateCorrected;
+
+            expect(heldValues(series.points).every(value => value === 1000)).toBe(true);
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('values units a delayed correction restores after the whole pre-split position was sold', () =>
+        Effect.gen(function* () {
+            const { holding, load } = yield* seedSplitStock('SOLD', 25);
+
+            yield* holding(10, '2026-01-05', 1000);
+            yield* holding(-10, '2026-02-04', 250);
             yield* holding(30, '2026-02-09', 0, true);
+            const { points } = yield* load;
 
-            expect((yield* load).splitAdjustments).toStrictEqual([]);
+            expect((yield* pointOn(points, '2026-02-04')).units).toBe(0);
+            expect(points.filter(point => point.day >= '2026-02-04').every(point => point.value === 750)).toBe(true);
+            expect(points.filter(point => point.day >= '2026-02-04').some(point => point.isEstimated)).toBe(false);
         }).pipe(Effect.provide(SeriesLayer))
     );
 });

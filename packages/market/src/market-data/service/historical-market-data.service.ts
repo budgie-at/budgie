@@ -10,10 +10,7 @@ import {
 } from '@budgie/contracts';
 import { addDays } from 'date-fns/addDays';
 import { format } from 'date-fns/format';
-import { isAfter } from 'date-fns/isAfter';
-import { max } from 'date-fns/max';
 import { parseISO } from 'date-fns/parseISO';
-import { subDays } from 'date-fns/subDays';
 import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
@@ -41,6 +38,7 @@ import { InzhurPriceService } from './inzhur-price.service';
 import { KlinesHistoryService } from './klines-history.service';
 import { YahooMarketDataService } from './yahoo-market-data.service';
 
+import type { MarketDataJobInputsInterface } from '../interface/market-data-job-inputs.interface';
 import type { MarketDataJobResultInterface } from '../interface/market-data-job-result.interface';
 import type {
     AccountEntityInterface,
@@ -96,9 +94,6 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                 instrument?.type === InstrumentTypeEnum.CRYPTO &&
                 instrument.priceProvider === InstrumentPriceProviderEnum.COINGECKO;
 
-            const getSupportedFromDate = (fromDate: string): string =>
-                format(max([parseISO(fromDate), subDays(new Date(), dataWindowDays - 1)]), rateDateFormat);
-
             const buildTimedValueMap = (values: ReadonlyArray<readonly [number, number]>): Map<string, number> =>
                 values.reduce(
                     (valueByDay, [timestamp, value]) =>
@@ -110,12 +105,19 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
 
             const getToday = Effect.map(DateTime.nowAsDate, formatUtcDay);
 
+            const NO_JOB_INPUTS: MarketDataJobInputsInterface = { inputs: [], refetches: [] };
+
             const shiftDay = (day: string, days: number) => format(addDays(parseISO(day), days), rateDateFormat);
 
-            const buildYahooHistoryInputs = Effect.fnUntraced(function* (instrumentId: number, quoteInstrumentId: number, today: string) {
+            const toEpochSeconds = (day: string) => Math.floor(DateTime.toEpochMillis(DateTime.makeUnsafe(day)) / 1000);
+
+            const buildYahooHistoryInputs = Effect.fnUntraced(function* (
+                instrumentId: number,
+                quoteInstrumentId: number,
+                oldestEntryDate: string | null
+            ) {
                 const earliestPrice = yield* instrumentDailyMarketPriceRepository.findEarliest(instrumentId, quoteInstrumentId);
-                const oldestEntryDate = yield* transactionEntryBaseValuationRepository.findOldestEntryDate([instrumentId]);
-                const missingAdjustedFromDate = yield* instrumentDailyMarketPriceRepository.findEarliestMissingAdjustedPriceDate(
+                const missingAdjusted = yield* instrumentDailyMarketPriceRepository.findMissingAdjustedPriceRange(
                     instrumentId,
                     quoteInstrumentId
                 );
@@ -131,23 +133,35 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                         backfillToDate
                     ));
                 const isAdjustedRefreshNeeded =
-                    isDefined(missingAdjustedFromDate) &&
+                    isDefined(missingAdjusted.fromDate) &&
+                    isDefined(missingAdjusted.toDate) &&
                     !(yield* instrumentMarketDataJobRepository.hasCompletedCovering(
                         instrumentId,
                         quoteInstrumentId,
-                        missingAdjustedFromDate,
-                        today
+                        missingAdjusted.fromDate,
+                        missingAdjusted.toDate
                     ));
 
-                yield* instrumentMarketDataJobRepository.enqueueRefetches(
-                    isAdjustedRefreshNeeded && isDefined(earliestPrice)
-                        ? [{ instrumentId, quoteInstrumentId, fromDate: earliestPrice.priceDate, toDate: today, priority: 10 }]
-                        : []
-                );
+                const historyInputs: MarketDataJobInputsInterface = {
+                    inputs:
+                        isBackfillNeeded && isDefined(backfillToDate)
+                            ? [{ instrumentId, quoteInstrumentId, fromDate: oldestEntryDate, toDate: backfillToDate, priority: 10 }]
+                            : [],
+                    refetches:
+                        isAdjustedRefreshNeeded && isDefined(missingAdjusted.fromDate) && isDefined(missingAdjusted.toDate)
+                            ? [
+                                  {
+                                      instrumentId,
+                                      quoteInstrumentId,
+                                      fromDate: missingAdjusted.fromDate,
+                                      toDate: missingAdjusted.toDate,
+                                      priority: 10
+                                  }
+                              ]
+                            : []
+                };
 
-                return isBackfillNeeded && isDefined(backfillToDate)
-                    ? [{ instrumentId, quoteInstrumentId, fromDate: oldestEntryDate, toDate: backfillToDate, priority: 10 }]
-                    : [];
+                return historyInputs;
             });
 
             const buildAccountJobInputs = Effect.fn('HistoricalMarketDataService.buildAccountJobInputs')(function* (
@@ -155,7 +169,7 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                 quoteInstrumentId: number
             ) {
                 if (yield* hasOpenJob(instrument.id, quoteInstrumentId)) {
-                    return [];
+                    return NO_JOB_INPUTS;
                 }
 
                 const toDate = yield* getToday;
@@ -167,11 +181,18 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                     : null;
                 const firstFromDate = isDefined(oldestEntryDate) && oldestEntryDate < windowDate ? oldestEntryDate : windowDate;
                 const fromDate = isDefined(latestPrice) ? shiftDay(latestPrice.priceDate, 1) : firstFromDate;
-                const historyInputs = isYahoo ? yield* buildYahooHistoryInputs(instrument.id, quoteInstrumentId, toDate) : [];
+                const historyInputs = isYahoo
+                    ? yield* buildYahooHistoryInputs(instrument.id, quoteInstrumentId, oldestEntryDate)
+                    : NO_JOB_INPUTS;
                 const forwardInputs =
                     fromDate <= toDate ? [{ instrumentId: instrument.id, quoteInstrumentId, fromDate, toDate, priority: 10 }] : [];
 
-                return [...forwardInputs, ...historyInputs];
+                const jobInputs: MarketDataJobInputsInterface = {
+                    inputs: [...forwardInputs, ...historyInputs.inputs],
+                    refetches: historyInputs.refetches
+                };
+
+                return jobInputs;
             });
 
             const fetchHistoricalPrices = Effect.fn('HistoricalMarketDataService.fetchHistoricalPrices')(function* (
@@ -183,9 +204,11 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                 }
 
                 const quoteCode = (yield* instrumentRepository.findById(job.quoteInstrumentId))?.code.toLowerCase() ?? 'usd';
-                const fromDate = getSupportedFromDate(job.fromDate);
+                const today = yield* getToday;
+                const windowDate = shiftDay(today, 1 - dataWindowDays);
+                const fromDate = job.fromDate > windowDate ? job.fromDate : windowDate;
 
-                if (isAfter(parseISO(fromDate), parseISO(job.toDate))) {
+                if (fromDate > job.toDate) {
                     return [];
                 }
 
@@ -195,8 +218,8 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                     fetchTimeoutMs,
                     {
                         vs_currency: quoteCode,
-                        from: Math.floor(parseISO(fromDate).getTime() / 1000),
-                        to: Math.floor(parseISO(job.toDate).getTime() / 1000)
+                        from: toEpochSeconds(fromDate),
+                        to: toEpochSeconds(job.toDate)
                     }
                 );
 
@@ -323,13 +346,16 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                 earliestPriceDate: string | null
             ) {
                 const inserted = yield* instrumentMarketEventRepository.insertMissing(events);
-                const isRefetchNeeded = inserted.some(
-                    event =>
-                        event.type === InstrumentMarketEventTypeEnum.SPLIT &&
-                        isDefined(earliestPriceDate) &&
-                        event.eventDate > earliestPriceDate
-                );
                 const today = yield* getToday;
+                const isStoredRangeCovered = isDefined(earliestPriceDate) && job.fromDate <= earliestPriceDate && job.toDate >= today;
+                const isRefetchNeeded =
+                    !isStoredRangeCovered &&
+                    inserted.some(
+                        event =>
+                            event.type === InstrumentMarketEventTypeEnum.SPLIT &&
+                            isDefined(earliestPriceDate) &&
+                            event.eventDate > earliestPriceDate
+                    );
 
                 yield* instrumentMarketDataJobRepository.enqueueRefetches(
                     isRefetchNeeded && isDefined(earliestPriceDate)
@@ -358,7 +384,7 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                 const instruments = yield* instrumentRepository.getAll;
                 const instrumentById = new Map(instruments.map(instrument => [instrument.id, instrument]));
                 const heldInstrumentIds = [...new Set(accounts.map(account => account.instrumentId))];
-                const inputs = yield* Effect.forEach(
+                const jobInputs = yield* Effect.forEach(
                     heldInstrumentIds
                         .map(instrumentId => instrumentById.get(instrumentId))
                         .filter(isDefined)
@@ -384,11 +410,13 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                     : [];
 
                 const fiatInputs = yield* fiatHistoryService.buildJobInputs(instrumentById);
-                const fiatInstrumentId = fiatInputs.at(0)?.instrumentId;
-                const isFiatJobOpen = isDefined(fiatInstrumentId) && (yield* hasOpenJob(fiatInstrumentId, fiatInstrumentId));
 
-                yield* instrumentMarketDataJobRepository.enqueueMany([...inputs.flat(), ...klinesInputs.filter(isDefined)]);
-                yield* instrumentMarketDataJobRepository.enqueueMany(isFiatJobOpen ? [] : fiatInputs);
+                yield* instrumentMarketDataJobRepository.enqueueMany([
+                    ...jobInputs.flatMap(jobInput => jobInput.inputs),
+                    ...klinesInputs.filter(isDefined),
+                    ...fiatInputs
+                ]);
+                yield* instrumentMarketDataJobRepository.enqueueRefetches(jobInputs.flatMap(jobInput => jobInput.refetches));
             });
 
             return {
@@ -432,18 +460,22 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                     const writeRates = historicalExchangeRateRepository.bulkUpsert(result.rates);
                     const earliestPriceDate = yield* instrumentDailyMarketPriceRepository.findEarliestPriceDate(job.instrumentId);
                     const isFirstPriceBatch = !isDefined(earliestPriceDate) || earliestPriceDate >= job.fromDate;
-                    const storedSplitDays = new Set(
-                        (yield* instrumentMarketEventRepository.findSplits([job.instrumentId])).map(split => split.eventDate)
-                    );
-                    const newSplitDay = (result.events ?? [])
-                        .filter(event => event.type === InstrumentMarketEventTypeEnum.SPLIT && !storedSplitDays.has(event.eventDate))
-                        .map(event => event.eventDate)
+                    const storedSplits = yield* instrumentMarketEventRepository.findSplits([job.instrumentId]);
+                    const latestSplitDay = [
+                        ...storedSplits.map(split => split.eventDate),
+                        ...(result.events ?? [])
+                            .filter(event => event.type === InstrumentMarketEventTypeEnum.SPLIT)
+                            .map(event => event.eventDate)
+                    ]
+                        .filter(splitDay => splitDay > job.fromDate)
                         .sort()
-                        .at(0);
-                    const revaluedJob = isDefined(newSplitDay) && newSplitDay > job.fromDate ? { ...job, fromDate: newSplitDay } : job;
+                        .at(-1);
+                    const revaluedJob = isDefined(latestSplitDay) ? { ...job, fromDate: latestSplitDay } : job;
+                    const isRevaluedRangeEmpty = revaluedJob.fromDate > job.toDate;
                     const isJobUnsupported = result.unsupportedInstruments.some(unsupported => unsupported.id === job.instrumentId);
                     const isRepairNeeded =
                         !job.isRefetch &&
+                        !isRevaluedRangeEmpty &&
                         !isJobUnsupported &&
                         isDefined(instrument) &&
                         instrument.type !== InstrumentTypeEnum.FIAT &&
@@ -454,7 +486,7 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                     const writeData = Effect.all(
                         [
                             instrumentDailyMarketPriceRepository.bulkUpsert(result.prices),
-                            job.isRefetch ? writeRates : revalueEntriesAround(revaluedJob, writeRates),
+                            job.isRefetch || isRevaluedRangeEmpty ? writeRates : revalueEntriesAround(revaluedJob, writeRates),
                             storeEvents(job, result.events ?? [], earliestPriceDate),
                             instrumentMarketDataJobRepository.enqueueMany(
                                 result.unsupportedInstruments
@@ -476,14 +508,18 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                         yield* marketPricedRevaluationService.repairAfterPriceJob(
                             revaluedJob,
                             instrument.type,
-                            isFirstPriceBatch && !isDefined(newSplitDay)
+                            isFirstPriceBatch && !isDefined(latestSplitDay)
                         );
                         yield* markJob;
 
                         return;
                     }
 
-                    yield* Db.transaction(Effect.flatMap(markJob, isClaimOwner => (isClaimOwner ? writeData : Effect.void)));
+                    yield* Db.transaction(
+                        Effect.flatMap(instrumentMarketDataJobRepository.isClaimOwner(job), isClaimOwner =>
+                            isClaimOwner ? Effect.andThen(writeData, markJob) : Effect.void
+                        )
+                    );
                 }),
                 failJob: (job: InstrumentMarketDataJobEntityInterface, cause: Cause.Cause<unknown>) =>
                     instrumentMarketDataJobRepository.markFailed(job, cause.pipe(Cause.squash, getErrorMessage))

@@ -1,5 +1,5 @@
 import { Db, InstrumentMarketDataJobEntityTable, InstrumentMarketDataJobStatusEnum } from '@budgie/contracts';
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -95,7 +95,13 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                                           isRefetch: true,
                                           updatedAt: new Date()
                                       },
-                                      setWhere: ne(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.RUNNING)
+                                      setWhere: and(
+                                          ne(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.RUNNING),
+                                          or(
+                                              ne(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.FAILED),
+                                              lt(InstrumentMarketDataJobEntityTable.attempts, MARKET_DATA_JOB_MAX_ATTEMPTS)
+                                          )
+                                      )
                                   })
                           ).pipe(Effect.asVoid)
                         : Effect.void,
@@ -155,6 +161,13 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
 
                     return jobs.at(0);
                 }),
+                isClaimOwner: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts'>) =>
+                    Db.query(db =>
+                        db
+                            .select({ id: InstrumentMarketDataJobEntityTable.id })
+                            .from(InstrumentMarketDataJobEntityTable)
+                            .where(buildClaimOwnerCondition(job))
+                    ).pipe(Effect.map(isNotEmptyArray)),
                 hasOpen: (instrumentId: number, quoteInstrumentId: number, maxAttempts: number, staleLockedBefore: Date) =>
                     Db.query(db =>
                         db

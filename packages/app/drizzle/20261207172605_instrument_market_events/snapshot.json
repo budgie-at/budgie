@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "d91e94d4-8180-4d8b-96b0-68a207beea96",
+  "id": "b7614abf-034c-4a8a-b3ac-5fe68d648c74",
   "prevIds": [
     "929fbef1-9a48-4a94-b53e-04e10b5b6c35"
   ],
@@ -2541,6 +2541,16 @@
       "default": null,
       "generated": null,
       "name": "last_error",
+      "entityType": "columns",
+      "table": "instrument_market_data_jobs"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "name": "is_refetch",
       "entityType": "columns",
       "table": "instrument_market_data_jobs"
     },

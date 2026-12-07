@@ -1,11 +1,12 @@
 import { Db, InstrumentDailyMarketPriceEntityTable } from '@budgie/contracts';
-import { and, count, eq, isNull, min } from 'drizzle-orm';
+import { and, count, eq, isNull, max, min } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
+import { buildUpsertSet } from '../../@generic/utils/build-upsert-set.util';
 import { bulkUpsert } from '../../@generic/utils/bulk-upsert.util';
 
 import type { InstrumentDailyMarketPriceCreateEntityInterface } from '@budgie/contracts';
@@ -38,7 +39,7 @@ export class InstrumentDailyMarketPriceRepository extends Context.Service<Instru
                             InstrumentDailyMarketPriceEntityTable.priceDate
                         ],
                         inputs,
-                        ['price', 'adjustedPrice', 'marketCap', 'volume', 'source']
+                        buildUpsertSet(InstrumentDailyMarketPriceEntityTable, ['price', 'marketCap', 'volume', 'source'], ['adjustedPrice'])
                     ),
                 insertMissing: (inputs: InstrumentDailyMarketPriceCreateEntityInterface[]) =>
                     isNotEmptyArray(inputs)
@@ -60,10 +61,13 @@ export class InstrumentDailyMarketPriceRepository extends Context.Service<Instru
                             orderBy: { priceDate: 'asc' }
                         })
                     ),
-                findEarliestMissingAdjustedPriceDate: (instrumentId: number, quoteInstrumentId: number) =>
+                findMissingAdjustedPriceRange: (instrumentId: number, quoteInstrumentId: number) =>
                     Db.query(db =>
                         db
-                            .select({ priceDate: min(InstrumentDailyMarketPriceEntityTable.priceDate) })
+                            .select({
+                                fromDate: min(InstrumentDailyMarketPriceEntityTable.priceDate),
+                                toDate: max(InstrumentDailyMarketPriceEntityTable.priceDate)
+                            })
                             .from(InstrumentDailyMarketPriceEntityTable)
                             .where(
                                 and(
@@ -71,7 +75,7 @@ export class InstrumentDailyMarketPriceRepository extends Context.Service<Instru
                                     isNull(InstrumentDailyMarketPriceEntityTable.adjustedPrice)
                                 )
                             )
-                    ).pipe(Effect.map(([row]) => row.priceDate)),
+                    ).pipe(Effect.map(([row]) => row)),
                 findEarliestPriceDate: (instrumentId: number) =>
                     Db.query(db =>
                         db

@@ -200,16 +200,19 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 );
             });
 
-            return (instrument: PricedInstrumentType) => {
-                if (instrument.id === baseInstrumentId || instrument.type === InstrumentTypeEnum.FIAT) {
-                    return buildSeries(
-                        NO_SAMPLES,
-                        { carryDays: 0, isNearest: false, isEstimable: false },
-                        { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrument.id) }
-                    );
-                }
+            return {
+                rateOnDay,
+                load: (instrument: PricedInstrumentType) => {
+                    if (instrument.id === baseInstrumentId || instrument.type === InstrumentTypeEnum.FIAT) {
+                        return buildSeries(
+                            NO_SAMPLES,
+                            { carryDays: 0, isNearest: false, isEstimable: false },
+                            { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrument.id) }
+                        );
+                    }
 
-                return instrument.type === InstrumentTypeEnum.FUND ? loadFundSeries(instrument.id) : loadMarketSeries(instrument);
+                    return instrument.type === InstrumentTypeEnum.FUND ? loadFundSeries(instrument.id) : loadMarketSeries(instrument);
+                }
             };
         });
 
@@ -277,9 +280,9 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 fromDay: string,
                 toDay: string
             ) {
-                const loadSeries = yield* makeSeriesLoader(baseInstrumentId, fromDay, toDay);
+                const seriesLoader = yield* makeSeriesLoader(baseInstrumentId, fromDay, toDay);
 
-                return yield* loadSeries(instrument);
+                return yield* seriesLoader.load(instrument);
             }),
 
             findLatestPrice: Effect.fn('DailyValuationService.findLatestPrice')(function* (

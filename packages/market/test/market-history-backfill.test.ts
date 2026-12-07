@@ -73,19 +73,22 @@ const chartFor = (url: URL) => {
     };
 };
 
+const requestedQuotes: string[] = [];
+
 const HttpLayer = makeRoutedFakeHttpClientLayer(url => {
     if (url.pathname.endsWith('/currencies')) {
-        return [{ iso_code: CurrencyEnum.EUR }, { iso_code: CurrencyEnum.USD }];
+        return [{ iso_code: CurrencyEnum.EUR }, { iso_code: CurrencyEnum.USD }, { iso_code: CurrencyEnum.GBP }];
     }
     if (url.pathname.endsWith('/rates')) {
+        requestedQuotes.push(url.searchParams.get('quotes') ?? '');
+
         return daysBetween(url.searchParams.get('from') ?? today, url.searchParams.get('to') ?? today)
             .filter(date => date >= firstFrankfurterDay)
-            .map(date => ({
-                date,
-                base: CurrencyEnum.EUR,
-                quote: CurrencyEnum.USD,
-                rate: 1.1
-            }));
+            .flatMap(date =>
+                (url.searchParams.get('quotes') ?? CurrencyEnum.USD)
+                    .split(',')
+                    .map(quote => ({ date, base: CurrencyEnum.EUR, quote, rate: 1.1 }))
+            );
     }
 
     return chartFor(url);
@@ -140,24 +143,37 @@ const findJobRanges = (instrumentId: number) =>
         .from(InstrumentMarketDataJobEntityTable)
         .where(eq(InstrumentMarketDataJobEntityTable.instrumentId, instrumentId));
 
-const seedEuroBaseWithDollarRatesFrom = Effect.fnUntraced(function* (firstRateDay: string) {
+const seedEuroBaseRates = Effect.fnUntraced(function* (code: CurrencyEnum, rateDays: readonly string[]) {
     const historicalRates = yield* HistoricalExchangeRateRepository;
     const euro = yield* requireInstrumentByCode(CurrencyEnum.EUR);
-    const dollar = yield* requireInstrumentByCode(CurrencyEnum.USD);
+    const currency = yield* requireInstrumentByCode(code);
 
     yield* setToday(today);
     yield* setDefaultInstrument(euro.id);
-    yield* testDb.delete(HistoricalExchangeRateEntityTable).where(eq(HistoricalExchangeRateEntityTable.sourceInstrumentId, dollar.id));
+    yield* testDb.delete(HistoricalExchangeRateEntityTable).where(eq(HistoricalExchangeRateEntityTable.sourceInstrumentId, currency.id));
     yield* historicalRates.bulkUpsert(
-        daysBetween(firstRateDay, today).map(rateDate => ({
-            sourceInstrumentId: dollar.id,
-            targetInstrumentId: euro.id,
-            rateDate,
-            rate: 0.9
-        }))
+        rateDays.map(rateDate => ({ sourceInstrumentId: currency.id, targetInstrumentId: euro.id, rateDate, rate: 0.9 }))
     );
 
-    return { euro, dollar };
+    return currency;
+});
+
+const seedCashSince = Effect.fnUntraced(function* (instrumentId: number, day: string) {
+    const cash = yield* testSeedService.account({ instrumentId, createdAt: at('2026-11-02') });
+
+    yield* seedUnits({ accountId: cash.id, units: 100, day, baseInstrumentId: instrumentId, baseAmount: 100 });
+});
+
+const seedPricedLegacyStock = Effect.fnUntraced(function* (firstDay: string) {
+    const dollar = yield* requireInstrumentByCode(CurrencyEnum.USD);
+    const stock = yield* seedStock(unsplitSymbol, CurrencyEnum.USD);
+
+    yield* setToday(today);
+    yield* setDefaultInstrument(dollar.id);
+    yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
+    yield* seedPrices(stock.id, dollar.id, daysBetween(firstDay, '2026-12-06'), 100);
+
+    return stock;
 });
 
 describe('market history backfill', () => {
@@ -276,41 +292,35 @@ describe('market history backfill', () => {
 
     it.effect('refetches stored Yahoo history once when its rows predate adjusted prices', () =>
         Effect.gen(function* () {
-            const dollar = yield* requireInstrumentByCode(CurrencyEnum.USD);
-            const stock = yield* seedStock(unsplitSymbol, CurrencyEnum.USD);
             const firstDay = '2026-10-01';
+            const stock = yield* seedPricedLegacyStock(firstDay);
 
-            yield* setToday(today);
-            yield* setDefaultInstrument(dollar.id);
-            yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
-            yield* seedPrices(stock.id, dollar.id, daysBetween(firstDay, '2026-12-06'), 100);
             yield* testDb
                 .update(InstrumentDailyMarketPriceEntityTable)
                 .set({ adjustedPrice: null })
                 .where(eq(InstrumentDailyMarketPriceEntityTable.instrumentId, stock.id));
 
-            expect(yield* drainJobs()).toContain(`${firstDay}..${today}`);
+            expect(yield* drainJobs()).toContain(`${firstDay}..2026-12-06`);
             expect(yield* findPrice(stock.id, firstDay)).toStrictEqual([{ price: 90, adjustedPrice: 90 }]);
-            expect(yield* drainJobs()).not.toContain(`${firstDay}..${today}`);
+            expect(yield* drainJobs()).not.toContain(`${firstDay}..2026-12-06`);
         }).pipe(Effect.provide(BackfillLayer))
     );
 
     it.effect('fetches the fiat history before the earliest stored rate as its own job and does not repeat a range the source lacks', () =>
         Effect.gen(function* () {
-            const { dollar } = yield* seedEuroBaseWithDollarRatesFrom('2026-06-01');
+            const dollar = yield* seedEuroBaseRates(CurrencyEnum.USD, daysBetween('2026-06-01', today));
             const oldestDay = '2024-06-03';
-            const cash = yield* testSeedService.account({ instrumentId: dollar.id, createdAt: at('2026-11-02') });
 
-            yield* seedUnits({ accountId: cash.id, units: 100, day: oldestDay, baseInstrumentId: dollar.id, baseAmount: 100 });
+            yield* seedCashSince(dollar.id, oldestDay);
 
             expect(yield* drainJobs()).toContain(`${oldestDay}..2026-05-31`);
             expect((yield* drainJobs()).filter(range => range.startsWith(oldestDay))).toStrictEqual([]);
         }).pipe(Effect.provide(BackfillLayer))
     );
 
-    it.effect('starts fiat history at a debt opened before any entry', () =>
+    it.effect('starts fiat history at a debt opened before any entry when no rates are stored', () =>
         Effect.gen(function* () {
-            const { dollar } = yield* seedEuroBaseWithDollarRatesFrom('2026-06-01');
+            const dollar = yield* seedEuroBaseRates(CurrencyEnum.USD, []);
             const openedDay = '2025-02-03';
             const debt = yield* testSeedService.account({
                 instrumentId: dollar.id,
@@ -328,7 +338,59 @@ describe('market history backfill', () => {
                 operatedAt: at(openedDay)
             });
 
-            expect(yield* drainJobs()).toContain(`${openedDay}..2026-05-31`);
+            expect(yield* drainJobs()).toContain(`${openedDay}..${today}`);
+        }).pipe(Effect.provide(BackfillLayer))
+    );
+
+    it.effect('backfills the window for a currency whose only stored rate is today', () =>
+        Effect.gen(function* () {
+            const dollar = yield* seedEuroBaseRates(CurrencyEnum.USD, [today]);
+
+            yield* seedCashSince(dollar.id, '2026-09-07');
+
+            expect(yield* drainJobs()).toContain('2025-12-08..2026-12-06');
+        }).pipe(Effect.provide(BackfillLayer))
+    );
+
+    it.effect('keeps leading fiat jobs per currency so a completed dollar job does not block pounds', () =>
+        Effect.gen(function* () {
+            const dollar = yield* seedEuroBaseRates(CurrencyEnum.USD, daysBetween('2026-06-01', today));
+            const pound = yield* seedEuroBaseRates(CurrencyEnum.GBP, daysBetween('2026-06-01', today));
+            const oldestDay = '2024-06-03';
+
+            yield* seedCashSince(dollar.id, oldestDay);
+
+            expect(yield* drainJobs()).toContain(`${oldestDay}..2026-05-31`);
+
+            yield* seedCashSince(pound.id, oldestDay);
+            requestedQuotes.length = 0;
+
+            expect(yield* drainJobs()).toContain(`${oldestDay}..2026-05-31`);
+            expect(requestedQuotes).toContain(CurrencyEnum.GBP);
+            expect(yield* findJobRanges(pound.id)).toContainEqual({ fromDate: oldestDay, toDate: '2026-05-31' });
+        }).pipe(Effect.provide(BackfillLayer))
+    );
+
+    it.effect('refetches a NULL adjusted price only over its own stored range, never again for a day the source omits', () =>
+        Effect.gen(function* () {
+            const stock = yield* seedPricedLegacyStock('2026-10-01');
+            const saturday = '2026-10-03';
+
+            yield* testDb
+                .update(InstrumentDailyMarketPriceEntityTable)
+                .set({ adjustedPrice: null })
+                .where(
+                    and(
+                        eq(InstrumentDailyMarketPriceEntityTable.instrumentId, stock.id),
+                        eq(InstrumentDailyMarketPriceEntityTable.priceDate, saturday)
+                    )
+                );
+
+            expect(yield* drainJobs()).toContain(`${saturday}..${saturday}`);
+
+            yield* setToday('2026-12-08');
+
+            expect((yield* drainJobs()).filter(range => range.startsWith('2026-10-0'))).toStrictEqual([]);
         }).pipe(Effect.provide(BackfillLayer))
     );
 });

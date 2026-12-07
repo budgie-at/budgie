@@ -12,4 +12,5 @@ CREATE TABLE `instrument_market_events` (
 	CONSTRAINT `instrument_market_events_instrument_id_type_event_date_unique` UNIQUE(`instrument_id`,`type`,`event_date`)
 );
 --> statement-breakpoint
-ALTER TABLE `instrument_daily_market_prices` ADD `adjusted_price` real;
+ALTER TABLE `instrument_daily_market_prices` ADD `adjusted_price` real;--> statement-breakpoint
+ALTER TABLE `instrument_market_data_jobs` ADD `is_refetch` integer DEFAULT false NOT NULL;

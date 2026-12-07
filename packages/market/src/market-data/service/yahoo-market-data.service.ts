@@ -5,7 +5,6 @@ import {
     InstrumentRepository,
     InstrumentTypeEnum
 } from '@budgie/contracts';
-import { addDays } from 'date-fns/addDays';
 import { subDays } from 'date-fns/subDays';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
@@ -130,7 +129,7 @@ export class YahooMarketDataService extends Context.Service<YahooMarketDataServi
                 const data = yield* chart(
                     instrument.providerInstrumentId ?? instrument.code,
                     DateTime.toDateUtc(DateTime.makeUnsafe(job.fromDate)),
-                    addDays(DateTime.toDateUtc(DateTime.makeUnsafe(job.toDate)), 1)
+                    DateTime.toDateUtc(DateTime.add(DateTime.makeUnsafe(job.toDate), { days: 1 }))
                 );
                 const toEventDate = (timestamp: number) => formatUtcDay(new Date((timestamp + (data?.meta.gmtoffset ?? 0)) * 1000));
                 const toEvent = (type: InstrumentMarketEventTypeEnum, date: number, value: number) => ({

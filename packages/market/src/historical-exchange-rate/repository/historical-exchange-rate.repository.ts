@@ -4,6 +4,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { buildUpsertSet } from '../../@generic/utils/build-upsert-set.util';
 import { bulkUpsert } from '../../@generic/utils/bulk-upsert.util';
 
 import type { HistoricalExchangeRateEntityInterface } from '@budgie/contracts';
@@ -28,7 +29,7 @@ export class HistoricalExchangeRateRepository extends Context.Service<Historical
                             HistoricalExchangeRateEntityTable.rateDate
                         ],
                         inputs,
-                        ['rate']
+                        buildUpsertSet(HistoricalExchangeRateEntityTable, ['rate'], [])
                     ),
                 findForDateOrBefore: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) =>
                     Db.query(db =>

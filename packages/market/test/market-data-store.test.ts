@@ -4,6 +4,9 @@ import {
     HistoricalExchangeRateEntityTable,
     InstrumentDailyMarketPriceEntityTable,
     InstrumentMarketEventTypeEnum,
+    InstrumentPriceProviderEnum,
+    InstrumentRepository,
+    InstrumentTypeEnum,
     TransactionEntryEntityTable
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
@@ -13,6 +16,7 @@ import * as Layer from 'effect/Layer';
 import { vi } from 'vitest';
 
 import { HistoricalExchangeRateRepository } from '../src/historical-exchange-rate/repository/historical-exchange-rate.repository';
+import { MARKET_DATA_JOB_MAX_ATTEMPTS } from '../src/market-data/constant/market-data-job-retry.constant';
 import { InstrumentDailyMarketPriceRepository } from '../src/market-data/repository/instrument-daily-market-price.repository';
 import { InstrumentMarketDataJobRepository } from '../src/market-data/repository/instrument-market-data-job.repository';
 import { HistoricalMarketDataService } from '../src/market-data/service/historical-market-data.service';
@@ -27,7 +31,7 @@ import {
     testDb,
     testSeedService
 } from './test-context';
-import { daysBetween, seedPrices, seedStock, seedUnits, setToday, WealthLayer } from './wealth-test-kit';
+import { daysBetween, seedPrices, seedSplit, seedStock, seedUnits, setToday, WealthLayer } from './wealth-test-kit';
 
 const today = '2026-11-06';
 const requestedUrls: URL[] = [];
@@ -35,6 +39,10 @@ const toSeconds = (moment: string) => Date.parse(moment) / 1000;
 
 const HttpLayer = makeRoutedFakeHttpClientLayer(url => {
     requestedUrls.push(url);
+
+    if (url.pathname.endsWith('/market_chart/range')) {
+        return { prices: [[Date.parse('2025-06-02T00:00:00Z'), 5]], market_caps: [], total_volumes: [] };
+    }
 
     return {
         chart: {
@@ -65,7 +73,7 @@ const findEntryRate = (transactionId: number) =>
         .where(eq(TransactionEntryEntityTable.transactionId, transactionId))
         .get();
 
-const seedHeldStock = Effect.fnUntraced(function* (symbol: string, entryDays: readonly string[]) {
+const seedHeldStock = Effect.fnUntraced(function* (symbol: string, entryDays: readonly string[], firstDay: string = '2026-11-01') {
     const historicalRates = yield* HistoricalExchangeRateRepository;
     const dollar = yield* requireInstrumentByCode(CurrencyEnum.USD);
     const stock = yield* seedStock(symbol, CurrencyEnum.USD);
@@ -73,10 +81,10 @@ const seedHeldStock = Effect.fnUntraced(function* (symbol: string, entryDays: re
 
     yield* setToday(today);
     yield* setDefaultInstrument(dollar.id);
-    yield* seedPrices(stock.id, dollar.id, daysBetween('2026-11-01', today), 100);
+    yield* seedPrices(stock.id, dollar.id, daysBetween(firstDay, today), 100);
     yield* historicalRates.bulkUpsert(
         buildHistoricalRateInputs(
-            daysBetween('2026-11-01', today).map(priceDate => ({
+            daysBetween(firstDay, today).map(priceDate => ({
                 instrumentId: stock.id,
                 quoteInstrumentId: dollar.id,
                 priceDate,
@@ -91,7 +99,7 @@ const seedHeldStock = Effect.fnUntraced(function* (symbol: string, entryDays: re
     return { dollar, stock, entries };
 });
 
-const storeClaimedJob = Effect.fnUntraced(function* (stockId: number, dollarId: number, splitDay: string | null) {
+const storeClaimedJob = Effect.fnUntraced(function* (stockId: number, dollarId: number, splitDays: readonly string[]) {
     const history = yield* HistoricalMarketDataService;
     const job = yield* Effect.flatMap(history.claimNextJob, Effect.fromNullishOr);
     const prices = daysBetween(job.fromDate, job.toDate).map(priceDate => ({
@@ -104,10 +112,13 @@ const storeClaimedJob = Effect.fnUntraced(function* (stockId: number, dollarId: 
         volume: null,
         source: 'test'
     }));
-    const events =
-        splitDay === null
-            ? []
-            : [{ instrumentId: stockId, type: InstrumentMarketEventTypeEnum.SPLIT, eventDate: splitDay, value: 4, source: 'test' }];
+    const events = splitDays.map(eventDate => ({
+        instrumentId: stockId,
+        type: InstrumentMarketEventTypeEnum.SPLIT,
+        eventDate,
+        value: 4,
+        source: 'test'
+    }));
 
     yield* history.storeJobData(job, { prices, rates: buildHistoricalRateInputs(prices), unsupportedInstruments: [], events });
 });
@@ -130,6 +141,11 @@ describe('market data store', () => {
                 toDate: '2026-11-03'
             });
 
+            vi.stubEnv('TZ', 'America/New_York');
+            yield* yahoo
+                .fetchDailyPrices(stock, { quoteInstrumentId: dollar.id, fromDate: '2026-11-01', toDate: '2026-11-01' })
+                .pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())));
+
             expect(requestedUrls.map(url => [url.searchParams.get('period1'), url.searchParams.get('period2')]).at(0)).toStrictEqual([
                 String(toSeconds('2026-11-02T00:00:00Z')),
                 String(toSeconds('2026-11-04T00:00:00Z'))
@@ -139,6 +155,7 @@ describe('market data store', () => {
                 ['2026-11-03', 11, 11]
             ]);
             expect(missingEvents.events).toStrictEqual([]);
+            expect(requestedUrls.at(2)?.searchParams.get('period2')).toBe(String(toSeconds('2026-11-02T00:00:00Z')));
         }).pipe(Effect.provide(StoreLayer))
     );
 
@@ -148,7 +165,7 @@ describe('market data store', () => {
             const { dollar, stock, entries } = yield* seedHeldStock('NEWSPLIT', ['2026-11-02', '2026-11-04']);
 
             yield* jobs.enqueueMany([{ instrumentId: stock.id, quoteInstrumentId: dollar.id, fromDate: '2026-11-01', toDate: today }]);
-            yield* storeClaimedJob(stock.id, dollar.id, '2026-11-03');
+            yield* storeClaimedJob(stock.id, dollar.id, ['2026-11-03']);
 
             expect(yield* findEntryRate(entries[0]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 100 });
             expect(yield* findEntryRate(entries[1]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 90 });
@@ -164,11 +181,11 @@ describe('market data store', () => {
             yield* jobs.enqueueMany([
                 { instrumentId: ordinary.stock.id, quoteInstrumentId: ordinary.dollar.id, fromDate: '2026-11-01', toDate: today }
             ]);
-            yield* storeClaimedJob(ordinary.stock.id, ordinary.dollar.id, null);
+            yield* storeClaimedJob(ordinary.stock.id, ordinary.dollar.id, []);
             yield* jobs.enqueueRefetches([
                 { instrumentId: refetched.stock.id, quoteInstrumentId: refetched.dollar.id, fromDate: '2026-11-01', toDate: today }
             ]);
-            yield* storeClaimedJob(refetched.stock.id, refetched.dollar.id, null);
+            yield* storeClaimedJob(refetched.stock.id, refetched.dollar.id, []);
 
             expect(yield* findEntryRate(ordinary.entries[0]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 90 });
             expect(yield* findEntryRate(refetched.entries[0]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 100 });
@@ -183,7 +200,7 @@ describe('market data store', () => {
             const refetch = { instrumentId: stock.id, quoteInstrumentId: dollar.id, fromDate: '2026-11-01', toDate: today };
 
             yield* jobs.enqueueRefetches([refetch]);
-            yield* storeClaimedJob(stock.id, dollar.id, null);
+            yield* storeClaimedJob(stock.id, dollar.id, []);
             yield* jobs.enqueueRefetches([refetch]);
 
             expect(yield* history.claimNextJob).toMatchObject({ ...refetch, isRefetch: true });
@@ -210,7 +227,7 @@ describe('market data store', () => {
         }).pipe(Effect.provide(StoreLayer))
     );
 
-    it.effect('keeps a stored adjusted price when a later batch has none', () =>
+    it.effect('keeps a stored adjusted price but not other fields when a later batch has none', () =>
         Effect.gen(function* () {
             const prices = yield* InstrumentDailyMarketPriceRepository;
             const dollar = yield* requireInstrumentByCode(CurrencyEnum.USD);
@@ -224,18 +241,114 @@ describe('market data store', () => {
                 volume: null
             };
 
-            yield* prices.bulkUpsert([{ ...price, price: 50, adjustedPrice: 25 }]);
+            yield* prices.bulkUpsert([{ ...price, price: 50, adjustedPrice: 25, marketCap: 5 }]);
             yield* prices.bulkUpsert([{ ...price, price: 60 }]);
 
             expect(
                 yield* testDb
                     .select({
                         price: InstrumentDailyMarketPriceEntityTable.price,
-                        adjustedPrice: InstrumentDailyMarketPriceEntityTable.adjustedPrice
+                        adjustedPrice: InstrumentDailyMarketPriceEntityTable.adjustedPrice,
+                        marketCap: InstrumentDailyMarketPriceEntityTable.marketCap
                     })
                     .from(InstrumentDailyMarketPriceEntityTable)
                     .where(eq(InstrumentDailyMarketPriceEntityTable.instrumentId, stock.id))
-            ).toStrictEqual([{ price: 60, adjustedPrice: 25 }]);
+            ).toStrictEqual([{ price: 60, adjustedPrice: 25, marketCap: null }]);
+        }).pipe(Effect.provide(StoreLayer))
+    );
+
+    it.effect('leaves entries alone when a backfill job ends before an already stored split', () =>
+        Effect.gen(function* () {
+            const jobs = yield* InstrumentMarketDataJobRepository;
+            const { dollar, stock, entries } = yield* seedHeldStock('BEFORE', ['2026-11-02']);
+
+            yield* seedSplit(stock.id, '2026-11-05', 4);
+            yield* jobs.enqueueMany([
+                { instrumentId: stock.id, quoteInstrumentId: dollar.id, fromDate: '2026-11-01', toDate: '2026-11-04' }
+            ]);
+            yield* storeClaimedJob(stock.id, dollar.id, []);
+
+            expect(yield* findEntryRate(entries[0]?.transactionId ?? 0)).toStrictEqual({ baseExchangeRate: 100 });
+        }).pipe(Effect.provide(StoreLayer))
+    );
+
+    it.effect('revalues only entries after the latest split in a first full-history job spanning two splits', () =>
+        Effect.gen(function* () {
+            const jobs = yield* InstrumentMarketDataJobRepository;
+            const entryDays = ['2026-03-02', '2026-06-01', '2026-09-01'];
+            const { dollar, stock, entries } = yield* seedHeldStock('TWOSPLIT', entryDays, '2026-03-01');
+
+            yield* jobs.enqueueMany([{ instrumentId: stock.id, quoteInstrumentId: dollar.id, fromDate: '2026-03-01', toDate: today }]);
+            yield* storeClaimedJob(stock.id, dollar.id, ['2026-04-01', '2026-08-03']);
+
+            expect(yield* Effect.forEach(entries, entry => findEntryRate(entry.transactionId))).toStrictEqual([
+                { baseExchangeRate: 100 },
+                { baseExchangeRate: 100 },
+                { baseExchangeRate: 90 }
+            ]);
+        }).pipe(Effect.provide(StoreLayer))
+    );
+
+    it.effect('does not reopen a refetch that discovers a split, nor reset one that exhausted its attempts', () =>
+        Effect.gen(function* () {
+            const jobs = yield* InstrumentMarketDataJobRepository;
+            const history = yield* HistoricalMarketDataService;
+            const discovering = yield* seedHeldStock('SELF', []);
+            const exhausted = yield* seedHeldStock('TIRED', []);
+            const exhaustedRefetch = {
+                instrumentId: exhausted.stock.id,
+                quoteInstrumentId: exhausted.dollar.id,
+                fromDate: '2026-11-01',
+                toDate: today
+            };
+
+            yield* jobs.enqueueRefetches([
+                { instrumentId: discovering.stock.id, quoteInstrumentId: discovering.dollar.id, fromDate: '2026-11-01', toDate: today }
+            ]);
+            yield* storeClaimedJob(discovering.stock.id, discovering.dollar.id, ['2026-11-03']);
+
+            expect(yield* history.claimNextJob).toBeUndefined();
+
+            yield* jobs.enqueueRefetches([exhaustedRefetch]);
+
+            for (let attempt = 0; attempt < MARKET_DATA_JOB_MAX_ATTEMPTS; attempt += 1) {
+                const attemptJob = yield* Effect.flatMap(history.claimNextJob, Effect.fromNullishOr);
+
+                yield* jobs.markFailed(attemptJob, 'unavailable');
+            }
+
+            yield* jobs.enqueueRefetches([exhaustedRefetch]);
+
+            expect(yield* history.claimNextJob).toBeUndefined();
+        }).pipe(Effect.provide(StoreLayer))
+    );
+
+    it.effect('limits a CoinGecko request to the data window of the injected clock', () =>
+        Effect.gen(function* () {
+            const jobs = yield* InstrumentMarketDataJobRepository;
+            const history = yield* HistoricalMarketDataService;
+            const dollar = yield* requireInstrumentByCode(CurrencyEnum.USD);
+            const coin = yield* Effect.flatMap(InstrumentRepository, instruments =>
+                instruments.create({
+                    code: 'WINDOWCOIN',
+                    name: 'Window coin',
+                    symbol: 'WCN',
+                    type: InstrumentTypeEnum.CRYPTO,
+                    priceProvider: InstrumentPriceProviderEnum.COINGECKO,
+                    providerInstrumentId: 'window-coin'
+                })
+            );
+
+            yield* setToday('2025-12-31');
+            yield* jobs.enqueueMany([
+                { instrumentId: coin.id, quoteInstrumentId: dollar.id, fromDate: '2024-06-01', toDate: '2025-12-31' }
+            ]);
+            requestedUrls.length = 0;
+            const job = yield* Effect.flatMap(history.claimNextJob, Effect.fromNullishOr);
+
+            yield* history.fetchJobData(job);
+
+            expect(requestedUrls.at(0)?.searchParams.get('from')).toBe(String(toSeconds('2025-01-01T00:00:00Z')));
         }).pipe(Effect.provide(StoreLayer))
     );
 });

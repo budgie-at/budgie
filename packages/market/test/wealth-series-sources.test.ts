@@ -50,6 +50,18 @@ const seedLentDebt = Effect.fnUntraced(function* (createdAt: Date) {
     return { dollar, account };
 });
 
+const seedGapStock = Effect.fnUntraced(function* (firstDay: string, lastPricedDay: string) {
+    const dollar = yield* requireInstrumentByCode('USD');
+    const stock = yield* seedStock('GAP', 'USD');
+    const account = yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
+
+    yield* setToday(TODAY);
+    yield* seedPrices(stock.id, dollar.id, daysBetween(firstDay, lastPricedDay), 20);
+    yield* seedUnits({ accountId: account.id, units: 10, day: firstDay, baseInstrumentId: dollar.id, baseAmount: 200 });
+
+    return { dollar, stock };
+});
+
 describe('wealth valuation sources', () => {
     it.effect('ends a CRYPTO_SYNC account at the stored balance valued like the header and does not carry the residual back', () =>
         Effect.gen(function* () {
@@ -130,16 +142,10 @@ describe('wealth valuation sources', () => {
 
     it.effect('carries a missing price for three days and then flags the day as estimated', () =>
         Effect.gen(function* () {
-            const dollar = yield* requireInstrumentByCode('USD');
-            const stock = yield* seedStock('GAP', 'USD');
-            const account = yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
+            const { dollar, stock } = yield* seedGapStock('2026-03-01', '2026-03-10');
 
-            yield* setToday(TODAY);
-            yield* seedPrices(stock.id, dollar.id, daysBetween('2026-03-01', '2026-03-10'), 20);
             yield* seedPrices(stock.id, dollar.id, daysBetween('2026-03-20', TODAY), 30);
-            yield* seedUnits({ accountId: account.id, units: 10, day: '2026-03-01', baseInstrumentId: dollar.id, baseAmount: 200 });
-            const [series] = yield* Effect.flatMap(WealthSeriesService, service => service.load(dollar.id, '2026-03-01'));
-            const { points } = yield* Effect.fromNullishOr(series);
+            const { points } = yield* loadOnlySeries(dollar.id, '2026-03-01');
 
             expect(yield* pointOn(points, '2026-03-13')).toStrictEqual({ day: '2026-03-13', units: 10, value: 200, isEstimated: false });
             expect(daysBetween('2026-03-14', '2026-03-19').map(day => points.find(point => point.day === day)?.isEstimated)).toStrictEqual([
@@ -213,7 +219,21 @@ describe('wealth valuation sources', () => {
             const { points } = yield* loadOnlySeries(hryvnia.id, '2026-01-01');
 
             expect(yield* pointOn(points, '2026-01-05')).toStrictEqual({ day: '2026-01-05', units: 10, value: 120, isEstimated: true });
+            expect(yield* pointOn(points, '2026-03-19')).toStrictEqual({ day: '2026-03-19', units: 10, value: 120, isEstimated: true });
             expect(yield* pointOn(points, '2026-03-20')).toStrictEqual({ day: '2026-03-20', units: 10, value: 120, isEstimated: false });
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('carries the last stock price forward as an estimate across a long gap and when only an earlier sample exists', () =>
+        Effect.gen(function* () {
+            const { dollar } = yield* seedGapStock('2026-01-05', '2026-01-10');
+            const { points } = yield* loadOnlySeries(dollar.id, '2026-01-01');
+            const { points: lateWindow } = yield* loadOnlySeries(dollar.id, '2026-03-01');
+
+            expect(yield* pointOn(points, '2026-01-10')).toStrictEqual({ day: '2026-01-10', units: 10, value: 200, isEstimated: false });
+            expect(yield* pointOn(points, '2026-02-20')).toStrictEqual({ day: '2026-02-20', units: 10, value: 200, isEstimated: true });
+            expect(yield* pointOn(points, '2026-03-30')).toStrictEqual({ day: '2026-03-30', units: 10, value: 200, isEstimated: true });
+            expect(yield* pointOn(lateWindow, '2026-03-10')).toStrictEqual({ day: '2026-03-10', units: 10, value: 200, isEstimated: true });
         }).pipe(Effect.provide(SeriesLayer))
     );
 
