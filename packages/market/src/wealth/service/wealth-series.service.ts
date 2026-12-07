@@ -134,21 +134,26 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                     isDefined(point.sourceDay) && point.sourceDay > day ? { ...point, isEstimated: true } : point
                 )
             );
-            const lastSampleIndex = findLastIndexOnOrBefore(series.days, toDay);
-            const lastSamplePrice = series.prices[lastSampleIndex];
-            const lastSampleRate = isDefined(lastSamplePrice) ? yield* series.quoteToBase(fromDay) : null;
-            const lastSample: PricePointInterface | null =
-                isDefined(lastSamplePrice) && isDefined(lastSampleRate)
-                    ? { price: lastSamplePrice * lastSampleRate, isEstimated: true, isFarEstimated: true, sourceDay: null }
-                    : null;
+            const isSampled = (point: PricePointInterface) => isDefined(point.price) && (!point.isEstimated || isDefined(point.sourceDay));
+            const earlierIndex = findLastIndexOnOrBefore(series.days, fromDay);
+            const earlierPrice = series.prices[earlierIndex];
+            const earlierRate = isDefined(earlierPrice) ? yield* series.quoteToBase(fromDay) : null;
             const prices = new Map<string, PricePointInterface>();
-            let carried = points.find(point => isDefined(point.price)) ?? lastSample;
+            let carried =
+                isDefined(earlierPrice) && isDefined(earlierRate)
+                    ? {
+                          price: earlierPrice * earlierRate,
+                          isEstimated: true,
+                          isFarEstimated: true,
+                          sourceDay: series.days[earlierIndex] ?? null
+                      }
+                    : points.find(isSampled);
 
             for (const [index, day] of days.entries()) {
                 const point = points[index];
 
-                carried = isDefined(point.price) ? point : carried;
-                prices.set(day, isDefined(point.price) || !isDefined(carried) ? point : { ...carried, isEstimated: true });
+                carried = isSampled(point) ? point : carried;
+                prices.set(day, isSampled(point) || !isDefined(carried) ? point : { ...carried, isEstimated: true });
             }
 
             return prices;

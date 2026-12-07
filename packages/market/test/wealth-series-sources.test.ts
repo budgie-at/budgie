@@ -198,30 +198,40 @@ describe('wealth valuation sources', () => {
         }).pipe(Effect.provide(SeriesLayer))
     );
 
-    it.effect('carries the earliest fund price back over days before its first sample and flags them estimated', () =>
-        Effect.gen(function* () {
-            const hryvnia = yield* requireInstrumentByCode('UAH');
-            const fund = yield* Effect.flatMap(InstrumentRepository, instruments =>
-                instruments.create({
-                    code: 'INZHUR:TEST',
-                    name: 'Test fund',
-                    symbol: 'TF',
-                    type: InstrumentTypeEnum.FUND,
-                    priceProvider: InstrumentPriceProviderEnum.INZHUR,
-                    providerInstrumentId: 'TEST'
-                })
-            );
-            const account = yield* testSeedService.account({ instrumentId: fund.id, type: AccountTypeEnum.SAVINGS });
+    it.effect(
+        'carries the earliest fund price back over days before its first sample instead of the live rate and flags them estimated',
+        () =>
+            Effect.gen(function* () {
+                const hryvnia = yield* requireInstrumentByCode('UAH');
+                const fund = yield* Effect.flatMap(InstrumentRepository, instruments =>
+                    instruments.create({
+                        code: 'INZHUR:TEST',
+                        name: 'Test fund',
+                        symbol: 'TF',
+                        type: InstrumentTypeEnum.FUND,
+                        priceProvider: InstrumentPriceProviderEnum.INZHUR,
+                        providerInstrumentId: 'TEST'
+                    })
+                );
+                const account = yield* testSeedService.account({ instrumentId: fund.id, type: AccountTypeEnum.SAVINGS });
 
-            yield* setToday(TODAY);
-            yield* seedPrices(fund.id, hryvnia.id, ['2026-03-20'], 12);
-            yield* seedUnits({ accountId: account.id, units: 10, day: '2026-01-05', baseInstrumentId: hryvnia.id, baseAmount: 100 });
-            const { points } = yield* loadOnlySeries(hryvnia.id, '2026-01-01');
+                yield* setToday(TODAY);
+                yield* seedPrices(fund.id, hryvnia.id, ['2026-03-20'], 12);
+                yield* Effect.flatMap(ExchangeRateRepository, rates =>
+                    rates.bulkUpsert([{ baseInstrumentId: fund.id, quoteInstrumentId: hryvnia.id, rate: 20, source: 'test' }])
+                );
+                yield* seedUnits({ accountId: account.id, units: 10, day: '2026-01-05', baseInstrumentId: hryvnia.id, baseAmount: 100 });
+                const { points } = yield* loadOnlySeries(hryvnia.id, '2026-01-01');
 
-            expect(yield* pointOn(points, '2026-01-05')).toStrictEqual({ day: '2026-01-05', units: 10, value: 120, isEstimated: true });
-            expect(yield* pointOn(points, '2026-03-19')).toStrictEqual({ day: '2026-03-19', units: 10, value: 120, isEstimated: true });
-            expect(yield* pointOn(points, '2026-03-20')).toStrictEqual({ day: '2026-03-20', units: 10, value: 120, isEstimated: false });
-        }).pipe(Effect.provide(SeriesLayer))
+                expect(yield* pointOn(points, '2026-01-05')).toStrictEqual({ day: '2026-01-05', units: 10, value: 120, isEstimated: true });
+                expect(yield* pointOn(points, '2026-03-19')).toStrictEqual({ day: '2026-03-19', units: 10, value: 120, isEstimated: true });
+                expect(yield* pointOn(points, '2026-03-20')).toStrictEqual({
+                    day: '2026-03-20',
+                    units: 10,
+                    value: 120,
+                    isEstimated: false
+                });
+            }).pipe(Effect.provide(SeriesLayer))
     );
 
     it.effect('carries the last stock price forward as an estimate across a long gap and when only an earlier sample exists', () =>
@@ -234,6 +244,19 @@ describe('wealth valuation sources', () => {
             expect(yield* pointOn(points, '2026-02-20')).toStrictEqual({ day: '2026-02-20', units: 10, value: 200, isEstimated: true });
             expect(yield* pointOn(points, '2026-03-30')).toStrictEqual({ day: '2026-03-30', units: 10, value: 200, isEstimated: true });
             expect(yield* pointOn(lateWindow, '2026-03-10')).toStrictEqual({ day: '2026-03-10', units: 10, value: 200, isEstimated: true });
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('carries the last sample before a later window start instead of the next sample', () =>
+        Effect.gen(function* () {
+            const { dollar, stock } = yield* seedGapStock('2025-12-01', '2025-12-01');
+
+            yield* seedPrices(stock.id, dollar.id, ['2026-03-25'], 40);
+            const { points } = yield* loadOnlySeries(dollar.id, '2026-01-15');
+            const { points: fullWindow } = yield* loadOnlySeries(dollar.id, '2025-12-01');
+
+            expect(yield* pointOn(points, '2026-01-20')).toStrictEqual({ day: '2026-01-20', units: 10, value: 200, isEstimated: true });
+            expect(yield* pointOn(points, '2026-01-20')).toStrictEqual(yield* pointOn(fullWindow, '2026-01-20'));
         }).pipe(Effect.provide(SeriesLayer))
     );
 

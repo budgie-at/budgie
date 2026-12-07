@@ -70,6 +70,26 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                         .returning({ id: InstrumentMarketDataJobEntityTable.id })
                 ).pipe(Effect.map(isNotEmptyArray));
 
+            const makeCompletedCoveringCheck =
+                (isRefetchOnly: boolean) => (instrumentId: number, quoteInstrumentId: number, fromDate: string, toDate: string) =>
+                    Db.query(db =>
+                        db
+                            .select({ id: InstrumentMarketDataJobEntityTable.id })
+                            .from(InstrumentMarketDataJobEntityTable)
+                            .where(
+                                and(
+                                    eq(InstrumentMarketDataJobEntityTable.instrumentId, instrumentId),
+                                    eq(InstrumentMarketDataJobEntityTable.quoteInstrumentId, quoteInstrumentId),
+                                    eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.COMPLETED),
+                                    lte(InstrumentMarketDataJobEntityTable.fromDate, fromDate),
+                                    gte(InstrumentMarketDataJobEntityTable.toDate, toDate),
+                                    isNull(InstrumentMarketDataJobEntityTable.deletedAt),
+                                    ...(isRefetchOnly ? [eq(InstrumentMarketDataJobEntityTable.isRefetch, true)] : [])
+                                )
+                            )
+                            .limit(1)
+                    ).pipe(Effect.map(isNotEmptyArray));
+
             const uniqueJobTarget = [
                 InstrumentMarketDataJobEntityTable.instrumentId,
                 InstrumentMarketDataJobEntityTable.quoteInstrumentId,
@@ -105,23 +125,8 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                                   })
                           ).pipe(Effect.asVoid)
                         : Effect.void,
-                hasCompletedCovering: (instrumentId: number, quoteInstrumentId: number, fromDate: string, toDate: string) =>
-                    Db.query(db =>
-                        db
-                            .select({ id: InstrumentMarketDataJobEntityTable.id })
-                            .from(InstrumentMarketDataJobEntityTable)
-                            .where(
-                                and(
-                                    eq(InstrumentMarketDataJobEntityTable.instrumentId, instrumentId),
-                                    eq(InstrumentMarketDataJobEntityTable.quoteInstrumentId, quoteInstrumentId),
-                                    eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.COMPLETED),
-                                    lte(InstrumentMarketDataJobEntityTable.fromDate, fromDate),
-                                    gte(InstrumentMarketDataJobEntityTable.toDate, toDate),
-                                    isNull(InstrumentMarketDataJobEntityTable.deletedAt)
-                                )
-                            )
-                            .limit(1)
-                    ).pipe(Effect.map(isNotEmptyArray)),
+                hasCompletedCovering: makeCompletedCoveringCheck(false),
+                hasCompletedRefetchCovering: makeCompletedCoveringCheck(true),
                 enqueueMany: Effect.fn('InstrumentMarketDataJobRepository.enqueueMany')(function* (
                     inputs: InstrumentMarketDataJobCreateEntityInterface[]
                 ) {

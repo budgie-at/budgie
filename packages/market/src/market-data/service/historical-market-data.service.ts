@@ -135,7 +135,7 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                 const isAdjustedRefreshNeeded =
                     isDefined(missingAdjusted.fromDate) &&
                     isDefined(missingAdjusted.toDate) &&
-                    !(yield* instrumentMarketDataJobRepository.hasCompletedCovering(
+                    !(yield* instrumentMarketDataJobRepository.hasCompletedRefetchCovering(
                         instrumentId,
                         quoteInstrumentId,
                         missingAdjusted.fromDate,

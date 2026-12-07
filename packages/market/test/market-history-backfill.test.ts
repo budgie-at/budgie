@@ -12,10 +12,11 @@ import {
     HistoricalExchangeRateEntityTable,
     InstrumentDailyMarketPriceEntityTable,
     InstrumentMarketDataJobEntityTable,
+    InstrumentMarketDataJobStatusEnum,
     TransactionEntryEntityTable
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -170,10 +171,15 @@ const seedPricedLegacyStock = Effect.fnUntraced(function* (firstDay: string) {
 
     yield* setToday(today);
     yield* setDefaultInstrument(dollar.id);
-    yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
-    yield* seedPrices(stock.id, dollar.id, daysBetween(firstDay, '2026-12-06'), 100);
+    const holding = yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
 
-    return stock;
+    yield* seedPrices(stock.id, dollar.id, daysBetween(firstDay, '2026-12-06'), 100);
+    yield* testDb
+        .update(InstrumentDailyMarketPriceEntityTable)
+        .set({ adjustedPrice: null })
+        .where(eq(InstrumentDailyMarketPriceEntityTable.instrumentId, stock.id));
+
+    return { dollar, stock, holding };
 });
 
 describe('market history backfill', () => {
@@ -293,12 +299,7 @@ describe('market history backfill', () => {
     it.effect('refetches stored Yahoo history once when its rows predate adjusted prices', () =>
         Effect.gen(function* () {
             const firstDay = '2026-10-01';
-            const stock = yield* seedPricedLegacyStock(firstDay);
-
-            yield* testDb
-                .update(InstrumentDailyMarketPriceEntityTable)
-                .set({ adjustedPrice: null })
-                .where(eq(InstrumentDailyMarketPriceEntityTable.instrumentId, stock.id));
+            const { stock } = yield* seedPricedLegacyStock(firstDay);
 
             expect(yield* drainJobs()).toContain(`${firstDay}..2026-12-06`);
             expect(yield* findPrice(stock.id, firstDay)).toStrictEqual([{ price: 90, adjustedPrice: 90 }]);
@@ -373,16 +374,16 @@ describe('market history backfill', () => {
 
     it.effect('refetches a NULL adjusted price only over its own stored range, never again for a day the source omits', () =>
         Effect.gen(function* () {
-            const stock = yield* seedPricedLegacyStock('2026-10-01');
+            const { stock } = yield* seedPricedLegacyStock('2026-10-01');
             const saturday = '2026-10-03';
 
             yield* testDb
                 .update(InstrumentDailyMarketPriceEntityTable)
-                .set({ adjustedPrice: null })
+                .set({ adjustedPrice: 100 })
                 .where(
                     and(
                         eq(InstrumentDailyMarketPriceEntityTable.instrumentId, stock.id),
-                        eq(InstrumentDailyMarketPriceEntityTable.priceDate, saturday)
+                        ne(InstrumentDailyMarketPriceEntityTable.priceDate, saturday)
                     )
                 );
 
@@ -391,6 +392,47 @@ describe('market history backfill', () => {
             yield* setToday('2026-12-08');
 
             expect((yield* drainJobs()).filter(range => range.startsWith('2026-10-0'))).toStrictEqual([]);
+        }).pipe(Effect.provide(BackfillLayer))
+    );
+
+    it.effect('refreshes NULL adjusted prices once even when a completed ordinary job already covers them, without revaluing entries', () =>
+        Effect.gen(function* () {
+            const firstDay = '2026-10-01';
+            const { dollar, stock, holding } = yield* seedPricedLegacyStock(firstDay);
+            const opening = yield* seedUnits({
+                accountId: holding.id,
+                units: 10,
+                day: '2026-10-05',
+                baseInstrumentId: dollar.id,
+                baseAmount: 1000,
+                isAdjustment: true
+            });
+
+            yield* Effect.flatMap(HistoricalExchangeRateRepository, rates =>
+                rates.bulkUpsert(
+                    daysBetween(firstDay, '2026-12-06').map(rateDate => ({
+                        sourceInstrumentId: stock.id,
+                        targetInstrumentId: dollar.id,
+                        rateDate,
+                        rate: 100
+                    }))
+                )
+            );
+
+            yield* testDb.insert(InstrumentMarketDataJobEntityTable).values({
+                instrumentId: stock.id,
+                quoteInstrumentId: dollar.id,
+                fromDate: '2026-09-01',
+                toDate: today,
+                status: InstrumentMarketDataJobStatusEnum.COMPLETED
+            });
+
+            expect((yield* drainJobs()).filter(range => range === `${firstDay}..2026-12-06`)).toHaveLength(1);
+            expect(yield* findPrice(stock.id, firstDay)).toStrictEqual([{ price: 90, adjustedPrice: 90 }]);
+            expect((yield* findEntryBases(opening.transactionId)).map(entry => entry.baseAmount)).toStrictEqual([
+                convertToMicroUnits(1000)
+            ]);
+            expect(yield* drainJobs()).not.toContain(`${firstDay}..2026-12-06`);
         }).pipe(Effect.provide(BackfillLayer))
     );
 });
