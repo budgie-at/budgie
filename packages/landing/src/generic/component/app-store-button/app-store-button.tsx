@@ -15,7 +15,7 @@ export const AppStoreButton = ({ className }: Props) => {
             <span className="sr-only">
                 <Trans>Download Budgie on the App Store</Trans>
             </span>
-            <img alt="" aria-hidden="true" className="h-full w-auto" src={`/badges/app-store-${i18n.locale}.svg`} />
+            <img alt="" aria-hidden="true" className="h-full w-auto" height={40} width={120} src={`/badges/app-store-${i18n.locale}.svg`} />
         </a>
     );
 };
