@@ -27,7 +27,7 @@ export const OnboardingBankGroup = ({ source, integrationId, caption, accounts }
     return (
         <GroupedListSection
             title={title}
-            titleLeading={<BankLogo bankProvider={source} bankName={label ?? title} size={20} />}
+            titleLeading={<BankLogo bankProvider={source} bankName={label} size={20} />}
             footer={caption}
         >
             {accounts.map(account => (
