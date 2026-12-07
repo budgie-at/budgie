@@ -3176,10 +3176,6 @@ msgstr "Блокування застосунку: PIN і біометрія"
 msgid "App requests connection to your bank"
 msgstr "Додаток запитує підключення до вашого банку"
 
-#: src/generic/component/app-store-button/app-store-button.tsx
-msgid "App Store"
-msgstr "App Store"
-
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Apple Notes and Reminders"
 msgstr "Apple Notes та Reminders"
@@ -3540,8 +3536,8 @@ msgid "automation"
 msgstr "автоматизація"
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-msgid "Available on iPhone only for now, with no Android release on Google Play yet"
-msgstr "Поки що лише для iPhone, версії для Android у Google Play ще немає"
+msgid "Available on the App Store for iPhone and iPad, with no Android release on Google Play yet"
+msgstr "Доступний в App Store для iPhone та iPad, версії для Android у Google Play поки немає"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Average cost and cost basis"
@@ -8359,10 +8355,6 @@ msgstr "Аж до останнього тижня"
 #: src/generic/component/app-store-button/app-store-button.tsx
 msgid "Download Budgie on the App Store"
 msgstr "Завантажити Budgie з App Store"
-
-#: src/generic/component/app-store-button/app-store-button.tsx
-msgid "Download on the"
-msgstr "Завантажте з"
 
 #: src/generic/component/footer/footer.tsx
 msgid "Download on the App Store"

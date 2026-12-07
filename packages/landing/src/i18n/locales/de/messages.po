@@ -3176,10 +3176,6 @@ msgstr "App-Sperre: PIN und Biometrie"
 msgid "App requests connection to your bank"
 msgstr "Die App fordert die Verbindung zu Ihrer Bank an"
 
-#: src/generic/component/app-store-button/app-store-button.tsx
-msgid "App Store"
-msgstr "App Store"
-
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Apple Notes and Reminders"
 msgstr "Apple Notes und Reminders"
@@ -3540,8 +3536,8 @@ msgid "automation"
 msgstr "Automatisierung"
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-msgid "Available on iPhone only for now, with no Android release on Google Play yet"
-msgstr "Vorerst nur für das iPhone erhältlich, noch ohne Android-Version bei Google Play"
+msgid "Available on the App Store for iPhone and iPad, with no Android release on Google Play yet"
+msgstr "Im App Store für iPhone und iPad verfügbar, bisher ohne Android-Version bei Google Play"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Average cost and cost basis"
@@ -8359,10 +8355,6 @@ msgstr "Bis hinunter auf eine Woche"
 #: src/generic/component/app-store-button/app-store-button.tsx
 msgid "Download Budgie on the App Store"
 msgstr "Budgie im App Store laden"
-
-#: src/generic/component/app-store-button/app-store-button.tsx
-msgid "Download on the"
-msgstr "Laden im"
 
 #: src/generic/component/footer/footer.tsx
 msgid "Download on the App Store"

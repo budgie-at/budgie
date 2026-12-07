@@ -708,7 +708,7 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
                             <Trans>Mobile-focused (no web app currently)</Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Available on iPhone only for now, with no Android release on Google Play yet</Trans>
+                            <Trans>Available on the App Store for iPhone and iPad, with no Android release on Google Play yet</Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>Newer to market compared to established alternatives</Trans>
