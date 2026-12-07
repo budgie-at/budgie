@@ -83,6 +83,30 @@ const seedTestFund = Effect.fnUntraced(function* () {
     return { hryvnia, fund, account };
 });
 
+const loadKlinesBridgedCoin = Effect.fnUntraced(function* (lastKlineDay: string, firstSampleDay: string) {
+    const dollar = yield* requireInstrumentByCode('USD');
+    const tether = yield* requireInstrumentByCode('USDT');
+    const coin = yield* Effect.flatMap(InstrumentRepository, instruments =>
+        instruments.create({
+            code: 'OLDCOIN',
+            name: 'Old coin',
+            symbol: 'OLDC',
+            type: InstrumentTypeEnum.CRYPTO,
+            priceProvider: InstrumentPriceProviderEnum.COINGECKO,
+            providerInstrumentId: 'old-coin'
+        })
+    );
+    const account = yield* testSeedService.account({ instrumentId: coin.id, type: AccountTypeEnum.CRYPTO });
+
+    yield* setToday(TODAY);
+    yield* seedPrices(coin.id, dollar.id, daysBetween(firstSampleDay, TODAY), 60);
+    yield* seedHistoricalRates(coin.id, tether.id, daysBetween('2026-03-01', lastKlineDay), 50);
+    yield* seedHistoricalRates(tether.id, dollar.id, daysBetween('2026-03-01', TODAY), 1);
+    yield* seedUnits({ accountId: account.id, units: 2, day: '2026-03-01', baseInstrumentId: dollar.id, baseAmount: 100 });
+
+    return (yield* loadOnlySeries(dollar.id, '2026-03-01')).points;
+});
+
 describe('wealth valuation sources', () => {
     it.effect('ends a CRYPTO_SYNC account at the stored balance valued like the header and does not carry the residual back', () =>
         Effect.gen(function* () {
@@ -320,6 +344,27 @@ describe('wealth valuation sources', () => {
         }).pipe(Effect.provide(SeriesLayer))
     );
 
+    it.effect('flags stock days whose quote currency is valued at the earliest later rate as estimated', () =>
+        Effect.gen(function* () {
+            const euro = yield* requireInstrumentByCode('EUR');
+            const { dollar } = yield* seedGapStock('2026-01-05', TODAY);
+
+            yield* testDb
+                .delete(HistoricalExchangeRateEntityTable)
+                .where(
+                    or(
+                        eq(HistoricalExchangeRateEntityTable.sourceInstrumentId, dollar.id),
+                        eq(HistoricalExchangeRateEntityTable.targetInstrumentId, dollar.id)
+                    )
+                );
+            yield* seedHistoricalRates(dollar.id, euro.id, daysBetween('2026-02-01', TODAY), 0.9);
+            const { points } = yield* loadOnlySeries(euro.id, '2026-01-01');
+
+            expect(yield* pointOn(points, '2026-01-10')).toStrictEqual({ day: '2026-01-10', units: 10, value: 180, isEstimated: true });
+            expect(yield* pointOn(points, '2026-02-10')).toStrictEqual({ day: '2026-02-10', units: 10, value: 180, isEstimated: false });
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
     it.effect('sums fractional units in micro-units so a fully sold unpriced holding is exactly empty', () =>
         Effect.gen(function* () {
             const dollar = yield* requireInstrumentByCode('USD');
@@ -342,28 +387,18 @@ describe('wealth valuation sources', () => {
 
     it.effect('values old crypto days from stored Binance klines bridged through USDT before the CoinGecko series', () =>
         Effect.gen(function* () {
-            const dollar = yield* requireInstrumentByCode('USD');
-            const tether = yield* requireInstrumentByCode('USDT');
-            const coin = yield* Effect.flatMap(InstrumentRepository, instruments =>
-                instruments.create({
-                    code: 'OLDCOIN',
-                    name: 'Old coin',
-                    symbol: 'OLDC',
-                    type: InstrumentTypeEnum.CRYPTO,
-                    priceProvider: InstrumentPriceProviderEnum.COINGECKO,
-                    providerInstrumentId: 'old-coin'
-                })
-            );
-            const account = yield* testSeedService.account({ instrumentId: coin.id, type: AccountTypeEnum.CRYPTO });
-
-            yield* setToday(TODAY);
-            yield* seedPrices(coin.id, dollar.id, daysBetween('2026-03-15', TODAY), 60);
-            yield* seedHistoricalRates(coin.id, tether.id, daysBetween('2026-03-01', '2026-03-14'), 50);
-            yield* seedHistoricalRates(tether.id, dollar.id, daysBetween('2026-03-01', TODAY), 1);
-            yield* seedUnits({ accountId: account.id, units: 2, day: '2026-03-01', baseInstrumentId: dollar.id, baseAmount: 100 });
-            const { points } = yield* loadOnlySeries(dollar.id, '2026-03-01');
+            const points = yield* loadKlinesBridgedCoin('2026-03-14', '2026-03-15');
 
             expect(yield* pointOn(points, '2026-03-05')).toStrictEqual({ day: '2026-03-05', units: 2, value: 100, isEstimated: false });
+            expect(yield* pointOn(points, '2026-03-20')).toStrictEqual({ day: '2026-03-20', units: 2, value: 120, isEstimated: false });
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('carries the last bridged kline price across a gap instead of the next CoinGecko sample', () =>
+        Effect.gen(function* () {
+            const points = yield* loadKlinesBridgedCoin('2026-03-10', '2026-03-20');
+
+            expect(yield* pointOn(points, '2026-03-16')).toStrictEqual({ day: '2026-03-16', units: 2, value: 100, isEstimated: true });
             expect(yield* pointOn(points, '2026-03-20')).toStrictEqual({ day: '2026-03-20', units: 2, value: 120, isEstimated: false });
         }).pipe(Effect.provide(SeriesLayer))
     );

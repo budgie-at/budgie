@@ -167,6 +167,10 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 (instrumentId: number): PriceLookupType =>
                 day =>
                     instrumentId === baseInstrumentId ? Effect.succeed(1) : rates.rate(instrumentId, baseInstrumentId, day);
+            const hasDatedRateOf =
+                (instrumentId: number): PriceSeriesInterface['hasDatedRate'] =>
+                day =>
+                    Effect.map(rates.datedRate(instrumentId, baseInstrumentId, day), isDefined);
 
             const loadFundSeries = Effect.fnUntraced(function* (fundInstrumentId: number) {
                 const hryvnia = yield* Cache.get(instrumentByCode, CurrencyEnum.UAH);
@@ -179,11 +183,12 @@ export class DailyValuationService extends Context.Service<DailyValuationService
 
                 const navSamples = yield* loadMarketSamples(fundInstrumentId, hryvnia.id, seriesFromDay, navToDay);
 
-                return yield* buildSeries(navSamples, rule, {
-                    quoteToBase: rateOnDay(hryvnia.id),
-                    bridgePrice: MISSING_RATE,
-                    fallbackPrice
-                });
+                return yield* buildSeries(
+                    navSamples,
+                    rule,
+                    { quoteToBase: rateOnDay(hryvnia.id), bridgePrice: MISSING_RATE, fallbackPrice },
+                    hasDatedRateOf(hryvnia.id)
+                );
             });
 
             const loadMarketSeries = Effect.fnUntraced(function* (instrument: PricedInstrumentType) {
@@ -203,7 +208,8 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                         quoteToBase: rateOnDay(quoteInstrumentId),
                         bridgePrice: isKlinesBridged ? bridgePrice : MISSING_RATE,
                         fallbackPrice: isStablecoin ? stablecoinRate : rateOnDay(instrument.id)
-                    }
+                    },
+                    hasDatedRateOf(quoteInstrumentId)
                 );
             });
 
@@ -215,7 +221,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                             NO_SAMPLES,
                             { carryDays: 0, isNearest: false, isEstimable: false, isPegged: false },
                             { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrument.id) },
-                            day => Effect.map(rates.datedRate(instrument.id, baseInstrumentId, day), isDefined)
+                            hasDatedRateOf(instrument.id)
                         );
                     }
 

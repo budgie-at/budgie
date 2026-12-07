@@ -5,7 +5,7 @@ import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { MARKET_DATA_JOB_MAX_ATTEMPTS, MARKET_DATA_JOB_STALE_LOCK_MS } from '../constant/market-data-job-retry.constant';
 
@@ -51,15 +51,18 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                     )
                 );
 
-            const buildClaimOwnerCondition = (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts'>) =>
+            const buildClaimOwnerCondition = (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts' | 'lockedAt'>) =>
                 and(
                     eq(InstrumentMarketDataJobEntityTable.id, job.id),
                     eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.RUNNING),
-                    eq(InstrumentMarketDataJobEntityTable.attempts, job.attempts)
+                    eq(InstrumentMarketDataJobEntityTable.attempts, job.attempts),
+                    isDefined(job.lockedAt)
+                        ? eq(InstrumentMarketDataJobEntityTable.lockedAt, job.lockedAt)
+                        : isNull(InstrumentMarketDataJobEntityTable.lockedAt)
                 );
 
             const markFinished = (
-                job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts'>,
+                job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts' | 'lockedAt'>,
                 status: InstrumentMarketDataJobStatusEnum.COMPLETED | InstrumentMarketDataJobStatusEnum.UNSUPPORTED
             ) =>
                 Db.query(db =>
@@ -166,7 +169,7 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
 
                     return jobs.at(0);
                 }),
-                isClaimOwner: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts'>) =>
+                isClaimOwner: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts' | 'lockedAt'>) =>
                     Db.query(db =>
                         db
                             .select({ id: InstrumentMarketDataJobEntityTable.id })
@@ -207,11 +210,11 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                               ).pipe(Effect.map(isNotEmptyArray))
                           )
                         : Effect.succeed(false),
-                markCompleted: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts'>) =>
+                markCompleted: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts' | 'lockedAt'>) =>
                     markFinished(job, InstrumentMarketDataJobStatusEnum.COMPLETED),
-                markUnsupported: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts'>) =>
+                markUnsupported: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts' | 'lockedAt'>) =>
                     markFinished(job, InstrumentMarketDataJobStatusEnum.UNSUPPORTED),
-                markFailed: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts'>, errorMessage: string) =>
+                markFailed: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts' | 'lockedAt'>, errorMessage: string) =>
                     Db.query(db =>
                         db
                             .update(InstrumentMarketDataJobEntityTable)

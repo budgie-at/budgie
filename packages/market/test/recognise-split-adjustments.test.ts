@@ -23,6 +23,29 @@ describe('split adjustment recognition', () => {
         expect(recogniseSplitAdjustments(splits, [holding, movement(2, '2026-02-03', -0.1, true)])).toStrictEqual([]);
     });
 
+    it('treats a fractional holding sold down to zero as empty, so a dust adjustment is never a split correction', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 2 }];
+        const movements = [
+            movement(1, '2026-01-05', 0.1, false),
+            movement(2, '2026-01-06', 0.2, false),
+            movement(3, '2026-01-07', -0.3, false),
+            movement(4, '2026-02-03', 0.000_001, true)
+        ];
+
+        expect(recogniseSplitAdjustments(splits, movements)).toStrictEqual([]);
+    });
+
+    it('takes the adjustment closest to the expected correction when two are within tolerance', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 2 }];
+        const movements = [
+            movement(1, '2026-01-05', 10, false),
+            movement(2, '2026-02-03', 9.95, true),
+            movement(3, '2026-02-04', 10, true)
+        ];
+
+        expect(recogniseSplitAdjustments(splits, movements).map(adjustment => adjustment.entryId)).toStrictEqual([3]);
+    });
+
     it('counts a correction already recognised for an earlier split in the units held at a later one', () => {
         const splits = [
             { eventDate: '2026-02-02', value: 4 },

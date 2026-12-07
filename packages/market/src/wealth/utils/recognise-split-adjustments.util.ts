@@ -1,3 +1,5 @@
+import { convertFromMicroUnits, convertToMicroUnits } from '@budgie/contracts';
+
 import { isDefined } from '@rnw-community/shared';
 
 import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
@@ -37,14 +39,17 @@ export const recogniseSplitAdjustments = (
     const recognised: RecognisedSplitAdjustmentInterface[] = [];
     const isRecognised = (movement: SplitMovementInterface) => recognised.some(existing => existing.entryId === movement.entryId);
     const preSplitUnits = (split: SplitType) =>
-        sumNumbers(
-            movements
-                .filter(
-                    movement =>
-                        isRecognised(movement) ||
-                        (movement.day < split.eventDate && (movement.createdDay < split.eventDate || isOnUnadjustedBasis(movement, sorted)))
-                )
-                .map(movement => movement.units)
+        convertFromMicroUnits(
+            sumNumbers(
+                movements
+                    .filter(
+                        movement =>
+                            isRecognised(movement) ||
+                            (movement.day < split.eventDate &&
+                                (movement.createdDay < split.eventDate || isOnUnadjustedBasis(movement, sorted)))
+                    )
+                    .map(movement => convertToMicroUnits(movement.units))
+            )
         );
     let pendingIndex: number | null = null;
 
@@ -55,13 +60,16 @@ export const recogniseSplitAdjustments = (
             .map(group => {
                 const ratio = productOf(group);
                 const expectedUnits = preSplitUnits(group[0] ?? split) * (ratio - 1);
-                const adjustment = movements.find(
-                    movement =>
-                        movement.isAdjustment &&
-                        movement.day >= split.eventDate &&
-                        !isRecognised(movement) &&
-                        matchesExpectedUnits(movement.units, expectedUnits)
-                );
+                const adjustment = movements
+                    .filter(
+                        movement =>
+                            movement.isAdjustment &&
+                            movement.day >= split.eventDate &&
+                            !isRecognised(movement) &&
+                            matchesExpectedUnits(movement.units, expectedUnits)
+                    )
+                    .sort((left, right) => Math.abs(left.units - expectedUnits) - Math.abs(right.units - expectedUnits))
+                    .at(0);
 
                 return isDefined(adjustment) && expectedUnits !== 0 ? { adjustment, ratio } : null;
             })

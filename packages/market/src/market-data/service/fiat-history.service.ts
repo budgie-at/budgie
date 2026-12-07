@@ -222,12 +222,11 @@ export class FiatHistoryService extends Context.Service<FiatHistoryService>()('@
             }),
             fetchJobData: Effect.fn('FiatHistoryService.fetchJobData')(function* (job: InstrumentMarketDataJobEntityInterface) {
                 const allInstruments = yield* instrumentRepository.getAll;
-                const heldFiatInstruments = yield* getHeldFiatInstruments(
-                    new Map(allInstruments.map(instrument => [instrument.id, instrument]))
-                );
-                const instruments = (heldFiatInstruments?.instruments ?? []).filter(
-                    instrument => job.instrumentId === job.quoteInstrumentId || instrument.id === job.instrumentId
-                );
+                const instruments =
+                    job.instrumentId === job.quoteInstrumentId
+                        ? ((yield* getHeldFiatInstruments(new Map(allInstruments.map(instrument => [instrument.id, instrument]))))
+                              ?.instruments ?? [])
+                        : allInstruments.filter(instrument => instrument.id === job.instrumentId);
                 const currencies = yield* fetchJson(`${frankfurterApiUrl}/currencies`, frankfurterCurrenciesResponseSchema, fetchTimeoutMs);
                 const supportedCodes = new Set(currencies.map(currency => currency.iso_code));
                 const supportedInstruments = instruments.filter(instrument => supportedCodes.has(instrument.code));

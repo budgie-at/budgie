@@ -12,6 +12,7 @@ import {
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { eq } from 'drizzle-orm';
+import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as TestClock from 'effect/testing/TestClock';
@@ -110,6 +111,7 @@ export const seedUnits = Effect.fnUntraced(function* (input: {
     const [entry] = yield* database
         .update(TransactionEntryEntityTable)
         .set({
+            createdAt: yield* DateTime.nowAsDate,
             baseInstrumentId: input.baseInstrumentId,
             baseAmount: isDefined(input.baseAmount) ? convertToMicroUnits(input.baseAmount) : null,
             baseExchangeRate: isDefined(input.baseAmount) ? input.baseAmount / Math.abs(input.units) : null

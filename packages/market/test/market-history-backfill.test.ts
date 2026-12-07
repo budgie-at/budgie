@@ -2,6 +2,7 @@ import { assertStoredBalancesMatchLedger } from '@budgie-at/test-kit';
 import {
     AccountBalanceRepository,
     AccountDebtTypeEnum,
+    AccountEntityTable,
     AccountRepository,
     AccountTypeEnum,
     convertToMicroUnits,
@@ -353,6 +354,16 @@ describe('market history backfill', () => {
         }).pipe(Effect.provide(BackfillLayer))
     );
 
+    it.effect('backfills the window when an old rate sits before it and the next one only near today', () =>
+        Effect.gen(function* () {
+            const dollar = yield* seedEuroBaseRates(CurrencyEnum.USD, ['2025-06-01', ...daysBetween('2026-12-01', today)]);
+
+            yield* seedCashSince(dollar.id, '2026-09-07');
+
+            expect(yield* drainJobs()).toContain(`2025-12-08..${today}`);
+        }).pipe(Effect.provide(BackfillLayer))
+    );
+
     it.effect('keeps leading fiat jobs per currency so a completed dollar job does not block pounds', () =>
         Effect.gen(function* () {
             const dollar = yield* seedEuroBaseRates(CurrencyEnum.USD, daysBetween('2026-06-01', today));
@@ -369,6 +380,26 @@ describe('market history backfill', () => {
             expect(yield* drainJobs()).toContain(`${oldestDay}..2026-05-31`);
             expect(requestedQuotes).toContain(CurrencyEnum.GBP);
             expect(yield* findJobRanges(pound.id)).toContainEqual({ fromDate: oldestDay, toDate: '2026-05-31' });
+        }).pipe(Effect.provide(BackfillLayer))
+    );
+
+    it.effect('fetches a queued currency backfill after the only account holding that currency is archived', () =>
+        Effect.gen(function* () {
+            const history = yield* HistoricalMarketDataService;
+            const accounts = yield* AccountRepository;
+            const pound = yield* seedEuroBaseRates(CurrencyEnum.GBP, daysBetween('2026-06-01', today));
+            const oldestDay = '2024-06-03';
+
+            yield* seedCashSince(pound.id, oldestDay);
+            yield* history.enqueueAccounts(yield* accounts.getAllActiveAccounts);
+            yield* testDb
+                .update(AccountEntityTable)
+                .set({ deletedAt: at(today) })
+                .where(eq(AccountEntityTable.instrumentId, pound.id));
+            requestedQuotes.length = 0;
+
+            expect(yield* drainJobs()).toContain(`${oldestDay}..2026-05-31`);
+            expect(requestedQuotes).toContain(CurrencyEnum.GBP);
         }).pipe(Effect.provide(BackfillLayer))
     );
 
