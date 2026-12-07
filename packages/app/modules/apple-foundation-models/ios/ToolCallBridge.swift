@@ -18,14 +18,13 @@ actor ToolCallBridge {
 
   func call(name: String, argumentsJson: String, onToolCall: @Sendable () async -> Void) async throws -> String {
     callCount += 1
+    let callId = "\(requestId):\(callCount)"
 
     guard callCount <= maxRounds else {
       return Self.budgetExhaustedMessage
     }
 
     await onToolCall()
-
-    let callId = "\(requestId):\(callCount)"
 
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
