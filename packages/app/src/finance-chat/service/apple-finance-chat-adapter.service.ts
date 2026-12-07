@@ -1,9 +1,9 @@
+import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
 import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
     ChatContextExceededError,
     ChatGuardrailError,
     ChatModelUnavailableError,
-    ChatModelUnavailableReasonEnum,
     estimateFinanceChatTokens,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
@@ -64,11 +64,10 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             [AppleErrorCodeEnum.REFUSAL]: () => ChatGuardrailError.make(),
             [AppleErrorCodeEnum.RATE_LIMITED]: () => AppleRateLimitedError.make({}),
             [AppleErrorCodeEnum.UNSUPPORTED_SCHEMA]: () =>
-                ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.PLATFORM }),
+                ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.PLATFORM }),
             [AppleErrorCodeEnum.MODEL_UNAVAILABLE]: () =>
-                ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY }),
-            [AppleErrorCodeEnum.CANCELLED]: () =>
-                ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY }),
+                ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY }),
+            [AppleErrorCodeEnum.CANCELLED]: () => ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY }),
             [AppleErrorCodeEnum.UNKNOWN]: event => Effect.die(event.detail)
         } as const satisfies Record<
             AppleErrorCodeEnum,
@@ -152,7 +151,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
                     }
 
                     if (!isDefined(nativeModule)) {
-                        return yield* ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.PLATFORM });
+                        return yield* ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.PLATFORM });
                     }
 
                     const requestNumber = yield* Ref.updateAndGet(requestCounter, count => count + 1);
@@ -190,14 +189,14 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
                                 Effect.catchTags({
                                     AppleRateLimitedError: error =>
                                         attemptState.toolCalls > 0
-                                            ? ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY })
+                                            ? ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY })
                                             : Effect.fail(error)
                                 }),
                                 Effect.tapError(error => (isRateLimited(error) ? Queue.offer(output, textReset) : Effect.void)),
                                 retryAppleRateLimit,
                                 Effect.catchTags({
                                     AppleRateLimitedError: () =>
-                                        ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY })
+                                        ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY })
                                 })
                             )
                         )

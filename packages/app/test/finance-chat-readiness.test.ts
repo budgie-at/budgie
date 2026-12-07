@@ -1,5 +1,4 @@
-import { AiLanguageModelEnum } from '@budgie/contracts';
-import { ChatModelUnavailableReasonEnum } from '@budgie/finance-chat';
+import { AiLanguageModelEnum, AiModelUnavailableReasonEnum } from '@budgie/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { AiModelDownloadStatusEnum } from '../src/ai/enum/ai-model-download-status.enum';
@@ -16,7 +15,7 @@ import type { FinanceChatReadinessInputInterface } from '../src/finance-chat/int
 const UNAVAILABLE: AppleIntelligenceAvailabilityInterface = {
     isAvailable: false,
     isLanguageSupported: false,
-    reason: ChatModelUnavailableReasonEnum.PLATFORM
+    reason: AiModelUnavailableReasonEnum.PLATFORM
 };
 const AVAILABLE: AppleIntelligenceAvailabilityInterface = { isAvailable: true, isLanguageSupported: true, reason: null };
 const LANGUAGE_UNSUPPORTED: AppleIntelligenceAvailabilityInterface = { isAvailable: true, isLanguageSupported: false, reason: null };
@@ -100,7 +99,7 @@ describe('getFinanceChatChoiceReason', () => {
         expect(
             getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, {
                 ...UNAVAILABLE,
-                reason: ChatModelUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE
+                reason: AiModelUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE
             })
         ).toBe(FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE);
         expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, LANGUAGE_UNSUPPORTED)).toBe(

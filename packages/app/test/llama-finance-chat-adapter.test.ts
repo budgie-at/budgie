@@ -1,9 +1,5 @@
-import {
-    ChatModelUnavailableReasonEnum,
-    FinanceChatEventEnum,
-    FinanceChatToolEnum,
-    QWEN_1_7B_FINANCE_CHAT_PROFILE
-} from '@budgie/finance-chat';
+import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
+import { FinanceChatEventEnum, FinanceChatToolEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
@@ -230,7 +226,7 @@ describe('LlamaFinanceChatAdapter', () => {
         Effect.gen(function* () {
             const error = yield* Effect.flip(runRespond([{ result: { interrupted: true } }]).collect);
 
-            expect(error).toMatchObject({ _tag: 'ChatModelUnavailableError', reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY });
+            expect(error).toMatchObject({ _tag: 'ChatModelUnavailableError', reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY });
         })
     );
 
@@ -285,7 +281,7 @@ describe('LlamaFinanceChatAdapter', () => {
                 adapter.respond(REQUEST, () => Effect.succeed('')).pipe(Stream.runCollect, Effect.provide(layer))
             );
 
-            expect(error).toMatchObject({ _tag: 'ChatModelUnavailableError', reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY });
+            expect(error).toMatchObject({ _tag: 'ChatModelUnavailableError', reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY });
         })
     );
 });

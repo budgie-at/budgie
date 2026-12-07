@@ -1,10 +1,9 @@
-import { DbError } from '@budgie/contracts';
+import { AiModelUnavailableReasonEnum, DbError } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as Stream from 'effect/Stream';
 
-import { ChatModelUnavailableReasonEnum } from '../src/engine/enum/chat-model-unavailable-reason.enum';
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { ChatContextExceededError } from '../src/engine/error/chat-context-exceeded.error';
 import { ChatGuardrailError } from '../src/engine/error/chat-guardrail.error';
@@ -27,7 +26,7 @@ import { makeResult, makeSpendingTool } from './harness/finance-tool-fixture';
 import { TestDbLayer } from './test-context';
 
 const passedThroughErrors = [
-    ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED }),
+    ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED }),
     UnsupportedLanguageError.make(),
     ChatGuardrailError.make(),
     ChatContextExceededError.make(),

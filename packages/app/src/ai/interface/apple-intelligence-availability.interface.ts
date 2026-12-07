@@ -1,7 +1,7 @@
-import type { ChatModelUnavailableReasonEnum } from '@budgie/finance-chat';
+import type { AiModelUnavailableReasonEnum } from '@budgie/contracts';
 
 export interface AppleIntelligenceAvailabilityInterface {
     readonly isAvailable: boolean;
     readonly isLanguageSupported: boolean;
-    readonly reason: ChatModelUnavailableReasonEnum | null;
+    readonly reason: AiModelUnavailableReasonEnum | null;
 }

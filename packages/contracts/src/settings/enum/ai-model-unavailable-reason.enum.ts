@@ -1,4 +1,4 @@
-export enum ChatModelUnavailableReasonEnum {
+export enum AiModelUnavailableReasonEnum {
     OS_TOO_OLD = 'OS_TOO_OLD',
     DEVICE_NOT_ELIGIBLE = 'DEVICE_NOT_ELIGIBLE',
     APPLE_INTELLIGENCE_DISABLED = 'APPLE_INTELLIGENCE_DISABLED',

@@ -17,7 +17,7 @@ import { Workload } from '../../@generic/service/workload.service';
 import { waitForIdle } from '../../@generic/utils/wait-for-idle.util';
 import { DrainerStateEnum } from '../enum/drainer-state.enum';
 import { DrainerConfigInterface } from '../interface/drainer-config.interface';
-import { getRootErrorMessage } from '../utils/get-root-error-message.util';
+import { getAiErrorMessage } from '../utils/get-ai-error-message.util';
 import { patchAtom } from '../utils/patch-atom.util';
 
 import type { AiModelResidencyService } from './ai-model-residency.service';
@@ -99,7 +99,7 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
 
             return;
         }
-        const message = exit.cause.pipe(Cause.squash, getRootErrorMessage);
+        const message = exit.cause.pipe(Cause.squash, getAiErrorMessage);
         if (sqliteBusyPattern.test(message)) {
             return;
         }

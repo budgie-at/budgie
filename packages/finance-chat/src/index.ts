@@ -17,7 +17,6 @@ export type { FinanceChatMessage } from './conversation/type/finance-chat-messag
 export { FinanceChatEventEnum } from './engine/enum/finance-chat-event.enum';
 export { FinanceChatRoleEnum } from './engine/enum/finance-chat-role.enum';
 export { FinanceChatToolEnum } from './engine/enum/finance-chat-tool.enum';
-export { ChatModelUnavailableReasonEnum } from './engine/enum/chat-model-unavailable-reason.enum';
 
 export { ChatContextExceededError } from './engine/error/chat-context-exceeded.error';
 export { ChatGuardrailError } from './engine/error/chat-guardrail.error';

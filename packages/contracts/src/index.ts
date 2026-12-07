@@ -315,6 +315,7 @@ export type { HistoricalExchangeRateEntityInterface } from './historical-exchang
 
 export { DEFAULT_SETTINGS } from './settings/constant/default-settings.constant';
 export { AiLanguageModelEnum } from './settings/enum/ai-language-model.enum';
+export { AiModelUnavailableReasonEnum } from './settings/enum/ai-model-unavailable-reason.enum';
 export { SettingsEntityTable } from './settings/table/settings-entity.table';
 
 export type { SettingsEntityInterface } from './settings/entity/settings-entity.interface';

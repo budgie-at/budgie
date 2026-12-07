@@ -1,6 +1,6 @@
+import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
 import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
-    ChatModelUnavailableReasonEnum,
     FinanceChatEventEnum,
     FinanceChatToolEnum,
     FinanceToolArgumentsError
@@ -267,12 +267,9 @@ describe('AppleFinanceChatAdapter', () => {
         [AppleErrorCodeEnum.UNSUPPORTED_LOCALE, { _tag: 'UnsupportedLanguageError' }],
         [AppleErrorCodeEnum.GUARDRAIL, { _tag: 'ChatGuardrailError' }],
         [AppleErrorCodeEnum.REFUSAL, { _tag: 'ChatGuardrailError' }],
-        [AppleErrorCodeEnum.CANCELLED, { _tag: 'ChatModelUnavailableError', reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY }],
-        [
-            AppleErrorCodeEnum.MODEL_UNAVAILABLE,
-            { _tag: 'ChatModelUnavailableError', reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY }
-        ],
-        [AppleErrorCodeEnum.UNSUPPORTED_SCHEMA, { _tag: 'ChatModelUnavailableError', reason: ChatModelUnavailableReasonEnum.PLATFORM }]
+        [AppleErrorCodeEnum.CANCELLED, { _tag: 'ChatModelUnavailableError', reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY }],
+        [AppleErrorCodeEnum.MODEL_UNAVAILABLE, { _tag: 'ChatModelUnavailableError', reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY }],
+        [AppleErrorCodeEnum.UNSUPPORTED_SCHEMA, { _tag: 'ChatModelUnavailableError', reason: AiModelUnavailableReasonEnum.PLATFORM }]
     ] as const)('maps the native error code %s to its typed port error', ([code, expected]) =>
         Effect.gen(function* () {
             fakeApple.configure({
@@ -305,12 +302,12 @@ describe('AppleFinanceChatAdapter', () => {
     );
 
     it.effect.each([
-        [AppleUnavailableReasonEnum.OS_TOO_OLD, ChatModelUnavailableReasonEnum.OS_TOO_OLD],
-        [AppleUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE, ChatModelUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE],
-        [AppleUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED, ChatModelUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED],
-        [AppleUnavailableReasonEnum.MODEL_NOT_READY, ChatModelUnavailableReasonEnum.MODEL_NOT_READY],
-        [AppleUnavailableReasonEnum.PLATFORM, ChatModelUnavailableReasonEnum.PLATFORM],
-        [AppleUnavailableReasonEnum.UNKNOWN, ChatModelUnavailableReasonEnum.MODEL_NOT_READY]
+        [AppleUnavailableReasonEnum.OS_TOO_OLD, AiModelUnavailableReasonEnum.OS_TOO_OLD],
+        [AppleUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE, AiModelUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE],
+        [AppleUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED, AiModelUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED],
+        [AppleUnavailableReasonEnum.MODEL_NOT_READY, AiModelUnavailableReasonEnum.MODEL_NOT_READY],
+        [AppleUnavailableReasonEnum.PLATFORM, AiModelUnavailableReasonEnum.PLATFORM],
+        [AppleUnavailableReasonEnum.UNKNOWN, AiModelUnavailableReasonEnum.MODEL_NOT_READY]
     ] as const)('refuses to start when the model reports %s', ([reason, expectedReason]) =>
         Effect.gen(function* () {
             fakeApple.configure({ availability: { status: AppleAvailabilityStatusEnum.UNAVAILABLE, reason } });
@@ -372,7 +369,7 @@ describe('AppleFinanceChatAdapter', () => {
 
         expect(Exit.isSuccess(exit) && exit.value).toMatchObject({
             _tag: 'ChatModelUnavailableError',
-            reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY
+            reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY
         });
         expect(fakeApple.calls.starts).toHaveLength(startCount);
     });

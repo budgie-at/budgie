@@ -1,8 +1,8 @@
 import { stripThinkingTags } from '@budgie/ai';
+import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
 import {
     ChatContextExceededError,
     ChatModelUnavailableError,
-    ChatModelUnavailableReasonEnum,
     estimateFinanceChatTokens,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
@@ -143,7 +143,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                 const result = yield* runRound(conversation, messages, toolCallsDone);
 
                 if (result.interrupted) {
-                    return yield* ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY });
+                    return yield* ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY });
                 }
 
                 if (result.context_full || result.truncated) {
@@ -189,8 +189,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                 Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(queue =>
                     converse({ request, executeTool, queue }, buildInitialMessages(request), 0).pipe(
                         Effect.catchTags({
-                            AiNotReadyError: () =>
-                                ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY })
+                            AiNotReadyError: () => ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY })
                         }),
                         Effect.andThen(Queue.end(queue))
                     )

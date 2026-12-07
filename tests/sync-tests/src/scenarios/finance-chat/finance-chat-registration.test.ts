@@ -1,4 +1,5 @@
-import { ChatModelUnavailableReasonEnum, FinanceChatService } from '@budgie/finance-chat';
+import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
+import { FinanceChatService } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Stream from 'effect/Stream';
@@ -14,7 +15,7 @@ describe('finance chat runtime registration', () => {
                 .ask({ history: [], question: 'How much did I spend?', today: '2026-06-15', baseCurrency: 'EUR' })
                 .pipe(Stream.runCollect, Effect.flip);
 
-            expect(error).toMatchObject({ _tag: 'ChatModelUnavailableError', reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY });
+            expect(error).toMatchObject({ _tag: 'ChatModelUnavailableError', reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY });
         }).pipe(Effect.provide(TestLayer))
     );
 });

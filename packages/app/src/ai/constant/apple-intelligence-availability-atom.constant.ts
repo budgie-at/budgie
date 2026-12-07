@@ -1,4 +1,4 @@
-import { ChatModelUnavailableReasonEnum } from '@budgie/finance-chat';
+import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import * as Atom from 'effect/reactivity/Atom';
@@ -16,7 +16,7 @@ import type { AppleIntelligenceAvailabilityInterface } from '../interface/apple-
 const DEFAULT_AVAILABILITY: AppleIntelligenceAvailabilityInterface = {
     isAvailable: false,
     isLanguageSupported: false,
-    reason: ChatModelUnavailableReasonEnum.PLATFORM
+    reason: AiModelUnavailableReasonEnum.PLATFORM
 };
 
 const settingsLanguageAtom = Atom.map(settingsAtom, settings => settings.language);

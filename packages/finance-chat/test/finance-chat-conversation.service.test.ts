@@ -1,4 +1,10 @@
-import { AiLanguageModelEnum, DEFAULT_SETTINGS, InstrumentRepository, SettingsRepository } from '@budgie/contracts';
+import {
+    AiLanguageModelEnum,
+    AiModelUnavailableReasonEnum,
+    DEFAULT_SETTINGS,
+    InstrumentRepository,
+    SettingsRepository
+} from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
@@ -21,7 +27,6 @@ import { FinanceChatMessageKindEnum } from '../src/conversation/enum/finance-cha
 import { FinanceChatPhaseEnum } from '../src/conversation/enum/finance-chat-phase.enum';
 import { FinanceChatConversationService } from '../src/conversation/service/finance-chat-conversation.service';
 import { FinanceChatSessionPort } from '../src/conversation/service/finance-chat-session-port.service';
-import { ChatModelUnavailableReasonEnum } from '../src/engine/enum/chat-model-unavailable-reason.enum';
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 import { ChatModelUnavailableError } from '../src/engine/error/chat-model-unavailable.error';
@@ -224,7 +229,7 @@ describe('FinanceChatConversationService', () => {
             ]);
         }).pipe(
             Effect.provide(
-                testLayer(() => Stream.fail(ChatModelUnavailableError.make({ reason: ChatModelUnavailableReasonEnum.MODEL_NOT_READY })))
+                testLayer(() => Stream.fail(ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY })))
             )
         )
     );

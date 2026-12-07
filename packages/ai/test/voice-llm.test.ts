@@ -43,6 +43,20 @@ layer(TestDbLayer)('VoiceLlmService', it => {
         })
     );
 
+    it.effect('keeps two items with the same amount when their descriptions are real words', () =>
+        Effect.gen(function* () {
+            const result = yield* extractWith(
+                '[{"description":"coffee","amount":5,"currency":"EUR"},{"description":"muffin","amount":5,"currency":"USD"}]',
+                'coffee five euros muffin five dollars'
+            );
+
+            expect(result).toEqual([
+                { description: 'coffee', amount: 5, currency: CurrencyEnum.EUR },
+                { description: 'muffin', amount: 5, currency: CurrencyEnum.USD }
+            ]);
+        })
+    );
+
     it.effect('keeps both items when one phrase without separators lists two different amounts', () =>
         Effect.gen(function* () {
             const result = yield* extractWith(
