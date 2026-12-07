@@ -69,9 +69,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 openedAmount += change.openedAmount;
                 closedAmount += change.closedAmount;
 
-                const balance = convertFromMicroUnits(
-                    getDebtLedgerBalance(closedAmount, account.debtType, isLegacy ? account.targetBalance : openedAmount)
-                );
+                const balance = getDebtLedgerBalance(closedAmount, account.debtType, isLegacy ? account.targetBalance : openedAmount);
                 const units = balance - previousBalance;
 
                 previousBalance = balance;
@@ -87,7 +85,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
 
             return dailyValuationService
                 .buildDailyUnits(clamped, fromDay, todayDay)
-                .map(({ day, units }) => ({ day, units: day < firstDay ? 0 : units + residual }));
+                .map(({ day, units }) => ({ day, units: day < firstDay ? 0 : convertFromMicroUnits(units + residual) }));
         };
 
         const findSplitAdjustments = Effect.fnUntraced(function* (
@@ -165,7 +163,11 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
         const toCurrentBasis = (adjustments: readonly RecognisedSplitAdjustmentInterface[], day: string, units: number) =>
             adjustments.reduce((basisUnits, adjustment) => {
                 if (day < adjustment.splitDay) {
-                    return basisUnits * adjustment.ratio;
+                    const postSplitBasisUnits = sumNumbers(
+                        adjustment.postSplitBasisEntries.filter(entry => entry.day <= day).map(entry => entry.units)
+                    );
+
+                    return (basisUnits - postSplitBasisUnits) * adjustment.ratio + postSplitBasisUnits;
                 }
 
                 return day < adjustment.day ? basisUnits + adjustment.units : basisUnits;
@@ -221,10 +223,10 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                                 ? toDebtMovements(account, debtChangesByAccount.get(account.accountId) ?? [])
                                 : (ledgerChangesByAccount.get(account.accountId) ?? []).map(change => ({
                                       day: change.day,
-                                      units: convertFromMicroUnits(change.amount)
+                                      units: change.amount
                                   }));
                             const splitAdjustments = adjustmentsByAccount.get(account.accountId) ?? [];
-                            const points = buildBackwardUnits(movements, convertFromMicroUnits(account.balance), fromDay, todayDay).map(
+                            const points = buildBackwardUnits(movements, account.balance, fromDay, todayDay).map(
                                 ({ day, units }): WealthSeriesPointInterface => {
                                     if (day === todayDay) {
                                         return {

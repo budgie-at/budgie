@@ -73,7 +73,16 @@ export const recogniseSplitAdjustments = (
                 day: match.adjustment.day,
                 splitDay: split.eventDate,
                 ratio: match.ratio,
-                units: match.adjustment.units
+                units: match.adjustment.units,
+                postSplitBasisEntries: movements
+                    .filter(
+                        movement =>
+                            movement.day < split.eventDate &&
+                            movement.createdDay >= split.eventDate &&
+                            !isRecognised(movement) &&
+                            !isOnUnadjustedBasis(movement, sorted)
+                    )
+                    .map(movement => ({ day: movement.day, units: movement.units }))
             });
         }
 

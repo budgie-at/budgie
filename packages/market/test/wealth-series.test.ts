@@ -37,7 +37,7 @@ const seedSplitStock = Effect.fnUntraced(function* (symbol: string, price: numbe
         const series = yield* load;
 
         expect(series.splitAdjustments).toStrictEqual([
-            { entryId: adjustment.id, day: '2026-02-09', splitDay: SPLIT_DAY, ratio: 4, units: 30 }
+            { entryId: adjustment.id, day: '2026-02-09', splitDay: SPLIT_DAY, ratio: 4, units: 30, postSplitBasisEntries: [] }
         ]);
 
         return series;
@@ -59,7 +59,7 @@ describe('wealth valuation series', () => {
             const series = yield* load;
 
             expect(series.splitAdjustments).toStrictEqual([
-                { entryId: adjustment.id, day: SPLIT_DAY, splitDay: SPLIT_DAY, ratio: 4, units: 30 }
+                { entryId: adjustment.id, day: SPLIT_DAY, splitDay: SPLIT_DAY, ratio: 4, units: 30, postSplitBasisEntries: [] }
             ]);
             expect(new Set(heldValues(series.points))).toStrictEqual(new Set([1000]));
             expect(series.points.some(point => point.day >= '2026-01-05' && point.isEstimated)).toBe(false);
@@ -109,7 +109,7 @@ describe('wealth valuation series', () => {
             const series = yield* load;
 
             expect(series.splitAdjustments).toStrictEqual([
-                { entryId: adjustment.id, day: '2026-03-10', splitDay: SECOND_SPLIT_DAY, ratio: 40, units: 39 }
+                { entryId: adjustment.id, day: '2026-03-10', splitDay: SECOND_SPLIT_DAY, ratio: 40, units: 39, postSplitBasisEntries: [] }
             ]);
             expect(heldValues(series.points).every(value => value === 100)).toBe(true);
         }).pipe(Effect.provide(SeriesLayer))
@@ -125,6 +125,24 @@ describe('wealth valuation series', () => {
 
             expect(series.splitAdjustments).toStrictEqual([]);
             expect((yield* pointOn(series.points, '2026-02-01')).value).toBe(1000);
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('scales only the pre-split basis units when a backdated buy at the adjusted price follows a recognised split', () =>
+        Effect.gen(function* () {
+            const { holding, load } = yield* seedSplitStock('BACK', 25);
+
+            yield* holding(10, '2026-01-05', 1000);
+            yield* holding(30, SPLIT_DAY, 0, true);
+            yield* holding(8, '2026-01-20', 200);
+            const series = yield* load;
+
+            expect(series.splitAdjustments.map(adjustment => adjustment.postSplitBasisEntries)).toStrictEqual([
+                [{ day: '2026-01-20', units: 8 }]
+            ]);
+            expect((yield* pointOn(series.points, '2026-01-10')).value).toBe(1000);
+            expect((yield* pointOn(series.points, '2026-01-25')).value).toBe(1200);
+            expect((yield* pointOn(series.points, SPLIT_DAY)).value).toBe(1200);
         }).pipe(Effect.provide(SeriesLayer))
     );
 

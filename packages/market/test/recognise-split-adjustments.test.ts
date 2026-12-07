@@ -31,8 +31,8 @@ describe('split adjustment recognition', () => {
         const movements = [movement(1, '2026-01-05', 1, false), movement(2, '2026-03-10', 3, true), movement(3, '2026-03-11', 36, true)];
 
         expect(recogniseSplitAdjustments(splits, movements)).toStrictEqual([
-            { entryId: 2, day: '2026-03-10', splitDay: '2026-02-02', ratio: 4, units: 3 },
-            { entryId: 3, day: '2026-03-11', splitDay: '2026-03-02', ratio: 10, units: 36 }
+            { entryId: 2, day: '2026-03-10', splitDay: '2026-02-02', ratio: 4, units: 3, postSplitBasisEntries: [] },
+            { entryId: 3, day: '2026-03-11', splitDay: '2026-03-02', ratio: 10, units: 36, postSplitBasisEntries: [] }
         ]);
     });
 });

@@ -316,6 +316,26 @@ describe('wealth valuation sources', () => {
         }).pipe(Effect.provide(SeriesLayer))
     );
 
+    it.effect('sums fractional units in micro-units so a fully sold unpriced holding is exactly empty', () =>
+        Effect.gen(function* () {
+            const dollar = yield* requireInstrumentByCode('USD');
+            const stock = yield* seedStock('DUST', 'USD');
+            const account = yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
+
+            yield* setToday(TODAY);
+            yield* seedUnits({ accountId: account.id, units: 0.1, day: '2026-03-01', baseInstrumentId: dollar.id, baseAmount: 1 });
+            yield* seedUnits({ accountId: account.id, units: 0.2, day: '2026-03-02', baseInstrumentId: dollar.id, baseAmount: 2 });
+            yield* seedUnits({ accountId: account.id, units: -0.3, day: '2026-03-03', baseInstrumentId: dollar.id, baseAmount: 3 });
+            yield* seedUnits({ accountId: account.id, units: 1, day: '2026-03-10', baseInstrumentId: dollar.id, baseAmount: 10 });
+            const { points } = yield* loadOnlySeries(dollar.id, '2026-03-01');
+
+            expect(yield* pointOn(points, '2026-03-05')).toStrictEqual({ day: '2026-03-05', units: 0, value: 0, isEstimated: false });
+            expect((yield* pointOn(points, '2026-03-01')).units).toBe(0.1);
+            expect((yield* pointOn(points, '2026-03-02')).units).toBe(0.3);
+            expect((yield* pointOn(points, '2026-03-10')).units).toBe(1);
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
     it.effect('values old crypto days from stored Binance klines bridged through USDT before the CoinGecko series', () =>
         Effect.gen(function* () {
             const dollar = yield* requireInstrumentByCode('USD');
