@@ -47,10 +47,10 @@ export const OnboardingBalances = () => {
     const isKeyboardVisible = useKeyboardState(keyboardState => keyboardState.isVisible);
 
     const bankSources = [
-        { source: ExternalSourceEnum.MONOBANK, caption: t`Synced from Monobank` },
-        { source: ExternalSourceEnum.ENABLE_BANKING, caption: t`Synced from your bank` },
-        { source: ExternalSourceEnum.PRIVATBANK, caption: t`From your bank statement` },
-        { source: ExternalSourceEnum.ERSTE, caption: t`From your bank statement` }
+        { source: ExternalSourceEnum.MONOBANK, caption: t`Balances update automatically.` },
+        { source: ExternalSourceEnum.ENABLE_BANKING, caption: t`Balances update automatically.` },
+        { source: ExternalSourceEnum.PRIVATBANK, caption: t`From your bank statement. Import a newer one to update.` },
+        { source: ExternalSourceEnum.ERSTE, caption: t`From your bank statement. Import a newer one to update.` }
     ];
     const bankGroups = bankSources.flatMap(({ source, caption }) =>
         [
@@ -104,7 +104,7 @@ export const OnboardingBalances = () => {
     const handleStatementPress = () => {
         Alert.alert(t`Which bank is the statement from?`, t`Budgie reads these statements on this phone.`, [
             {
-                text: t`Privatbank (XLSX)`,
+                text: t`PrivatBank (XLSX)`,
                 onPress: () => void router.push({ pathname: '/create-account/[type]', params: { type: ExternalSourceEnum.PRIVATBANK } })
             },
             {
@@ -122,12 +122,7 @@ export const OnboardingBalances = () => {
     const hasEnteredBalances = isNotEmptyArray(enteredBalances);
     const hasListedAccounts = hasManualAccounts || hasBankAccounts;
 
-    const isConnectedTo = (sources: readonly ExternalSourceEnum[]) => bankGroups.some(group => sources.includes(group.source));
-
-    const isMonobankConnected = isConnectedTo([ExternalSourceEnum.MONOBANK]);
-    const isEuBankConnected = isConnectedTo([ExternalSourceEnum.ENABLE_BANKING]);
-    const isStatementImported = isConnectedTo([ExternalSourceEnum.PRIVATBANK, ExternalSourceEnum.ERSTE]);
-    const hasImportSources = !isMonobankConnected || !isEuBankConnected || !isStatementImported;
+    const isMonobankConnected = bankGroups.some(group => group.source === ExternalSourceEnum.MONOBANK);
 
     const continueLabel = hasAccounts ? t`Continue` : t`Continue without accounts`;
     const handleContinuePress = hasEnteredBalances ? handleSavePress : handleLaterPress;
@@ -142,8 +137,10 @@ export const OnboardingBalances = () => {
     const keyboardLabel = isDefined(nextAccount) ? t`Next` : t`Done`;
     const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleDonePress;
     const title = hasAccounts ? t`Starting balances` : t`No accounts yet`;
-    const description = hasAccounts ? t`Optional. Change them any time.` : t`Import accounts now, or add them later in Budgie.`;
-    const importTitle = hasListedAccounts ? t`Or import from` : t`Import`;
+    const bankDescription = hasManualAccounts ? t`Optional. Bank balances are already filled in.` : t`Bank balances are already filled in.`;
+    const accountsDescription = hasBankAccounts ? bankDescription : t`Optional. Change them any time.`;
+    const description = hasAccounts ? accountsDescription : t`Import accounts now, or add them later in Budgie.`;
+    const importTitle = hasListedAccounts ? t`Add accounts` : t`Import`;
 
     const footer = isKeyboardVisible ? (
         <View className="flex-row justify-end">
@@ -177,7 +174,7 @@ export const OnboardingBalances = () => {
                 <OnboardingStepIntro title={title} description={description} />
 
                 {hasManualAccounts ? (
-                    <GroupedListSection title={t`Accounts`}>
+                    <GroupedListSection title={t`Manual accounts`}>
                         {manualAccounts.map(account => (
                             <OnboardingBalanceRow
                                 key={account.id}
@@ -202,37 +199,31 @@ export const OnboardingBalances = () => {
                     />
                 ))}
 
-                {hasImportSources ? (
-                    <GroupedListSection title={importTitle}>
-                        {isMonobankConnected ? null : (
-                            <OnboardingImportRow
-                                testID={OnboardingBalancesSelector.MonobankOption}
-                                icon={UserIconNameEnum.Link}
-                                title={t`Monobank`}
-                                subtitle={t`Token stays on this phone, sent only to Monobank.`}
-                                onPress={handleMonobankPress}
-                            />
-                        )}
-                        {isEuBankConnected ? null : (
-                            <OnboardingImportRow
-                                testID={OnboardingBalancesSelector.EuBanksOption}
-                                icon={UserIconNameEnum.Landmark}
-                                title={t`EU banks`}
-                                subtitle={t`Trade Republic, N26 and other EU banks, read-only.`}
-                                onPress={handleEuBanksPress}
-                            />
-                        )}
-                        {isStatementImported ? null : (
-                            <OnboardingImportRow
-                                testID={OnboardingBalancesSelector.StatementOption}
-                                icon={UserIconNameEnum.FileText}
-                                title={t`Bank statement`}
-                                subtitle={t`Erste (PDF) or Privatbank (XLSX), read on this phone.`}
-                                onPress={handleStatementPress}
-                            />
-                        )}
-                    </GroupedListSection>
-                ) : null}
+                <GroupedListSection title={importTitle}>
+                    {isMonobankConnected ? null : (
+                        <OnboardingImportRow
+                            testID={OnboardingBalancesSelector.MonobankOption}
+                            icon={UserIconNameEnum.Link}
+                            title={t`Monobank`}
+                            subtitle={t`Token stays on this phone, sent only to Monobank.`}
+                            onPress={handleMonobankPress}
+                        />
+                    )}
+                    <OnboardingImportRow
+                        testID={OnboardingBalancesSelector.EuBanksOption}
+                        icon={UserIconNameEnum.Landmark}
+                        title={t`EU banks`}
+                        subtitle={t`Trade Republic, N26 and other EU banks, read-only.`}
+                        onPress={handleEuBanksPress}
+                    />
+                    <OnboardingImportRow
+                        testID={OnboardingBalancesSelector.StatementOption}
+                        icon={UserIconNameEnum.FileText}
+                        title={t`Bank statement`}
+                        subtitle={t`Erste (PDF) or PrivatBank (XLSX), read on this phone.`}
+                        onPress={handleStatementPress}
+                    />
+                </GroupedListSection>
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

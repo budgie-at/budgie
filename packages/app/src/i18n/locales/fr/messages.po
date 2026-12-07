@@ -1466,7 +1466,6 @@ msgstr "Compte introuvable"
 msgid "Account not found"
 msgstr "Compte introuvable"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/bank-integration-account-list/bank-integration-account-list.tsx
 #: src/sync/component/sync-accounts-step/sync-accounts-step.tsx
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
@@ -1557,6 +1556,7 @@ msgid "Add Account"
 msgstr "Ajouter un compte"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Add accounts"
 msgstr "Ajouter des comptes"
 
@@ -2308,6 +2308,10 @@ msgstr "Les soldes et l'historique proviennent de votre banque via Enable Bankin
 msgid "Balances rebuilt"
 msgstr "Soldes recalculés"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Balances update automatically."
+msgstr "Les soldes se mettent à jour automatiquement."
+
 #: src/account/constant/account-type.constant.ts
 msgid "Bank"
 msgstr "Banque"
@@ -2319,6 +2323,10 @@ msgstr "Compte bancaire"
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 msgid "Bank authorized again"
 msgstr "Banque autorisée à nouveau"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Bank balances are already filled in."
+msgstr "Les soldes bancaires sont déjà remplis."
 
 #: src/sync/component/enable-banking-disconnect-row/enable-banking-disconnect-row.tsx
 msgid "Bank disconnected"
@@ -2572,10 +2580,6 @@ msgstr "Budgie n’a pas pu charger vos comptes. Réessayez dans un instant."
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "Budgie deleted the damaged part. It starts again only when you ask."
 msgstr "Budgie a supprimé la partie endommagée. Le téléchargement ne reprend que si vous le demandez."
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Budgie downloads private AI models that run only on this phone. Nothing they read is sent anywhere."
-msgstr "Budgie télécharge des modèles d’IA privés qui fonctionnent uniquement sur ce téléphone. Rien de ce qu’ils lisent n’est envoyé ailleurs."
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Budgie encrypts your data on this phone. It takes a few seconds."
@@ -4631,8 +4635,8 @@ msgid "Downloading your data from iCloud…"
 msgstr "Téléchargement de vos données depuis iCloud…"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Downloads {totalSize} GB of AI models over Wi‑Fi. You can turn this on later in Settings."
-msgstr "Télécharge {totalSize} Go de modèles d’IA via le Wi‑Fi. Tu pourras l’activer plus tard dans les Réglages."
+msgid "Downloads {totalSize} GB of AI models over Wi‑Fi. You can turn this on later in Settings."
+msgstr "Télécharge {totalSize} Go de modèles d’IA via le Wi‑Fi. Tu pourras l’activer plus tard dans les Réglages."
 
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
 msgid "Due {date}"
@@ -5008,8 +5012,8 @@ msgid "Erste"
 msgstr "Erste"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Erste (PDF) or Privatbank (XLSX), read on this phone."
-msgstr "Erste (PDF) ou Privatbank (XLSX), lu sur ce téléphone."
+msgid "Erste (PDF) or PrivatBank (XLSX), read on this phone."
+msgstr "Erste (PDF) ou PrivatBank (XLSX), lu sur ce téléphone."
 
 #: src/app/(main)/create-account/index.tsx
 msgid "Erste Bank"
@@ -5534,8 +5538,8 @@ msgid "From transaction"
 msgstr "Depuis la transaction"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "From your bank statement"
-msgstr "D’après votre relevé bancaire"
+msgid "From your bank statement. Import a newer one to update."
+msgstr "Depuis ton relevé bancaire. Importe un relevé plus récent pour mettre à jour."
 
 #: src/budget/components/budget-fund-suggestion-banner/budget-fund-suggestion-banner.tsx
 msgid "From your recurring charges: {name}, {amountLabel} per cycle"
@@ -6247,6 +6251,10 @@ msgstr "Étiqueter les paiements correspondants"
 msgid "Language"
 msgstr "Langue"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Language and voice models run only on this phone, so your data never leaves it."
+msgstr "Les modèles de langage et de voix fonctionnent uniquement sur ce téléphone, tes données n’en sortent donc jamais."
+
 #: src/inzhur/component/inzhur-import-statement-action/inzhur-import-statement-action.tsx
 msgid "Last {statementDate}"
 msgstr "Dernier {statementDate}"
@@ -6524,6 +6532,10 @@ msgstr "Gérez ce remboursement depuis l’achat d’origine."
 #: src/rule/constant/external-source.constant.ts
 msgid "Manual"
 msgstr "Manuel"
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Manual accounts"
+msgstr "Comptes manuels"
 
 #: src/transaction/hook/use-transaction-subtitle-segments.hook.ts
 msgid "Manual adjustment"
@@ -6910,8 +6922,8 @@ msgid "Navigate to Account → Statements"
 msgstr "Allez dans Compte → Relevés"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Needs {missingSize} GB more free space first. You can turn this on later in Settings."
-msgstr "Il faut d’abord {missingSize} Go d’espace libre en plus. Tu pourras l’activer plus tard dans les Réglages."
+msgid "Needs {missingSize} GB more free space first. You can turn this on later in Settings."
+msgstr "Il faut d’abord {missingSize} Go d’espace libre en plus. Tu pourras l’activer plus tard dans les Réglages."
 
 #: src/sync/component/bank-integration-status-pill/bank-integration-status-pill.tsx
 msgid "Needs attention"
@@ -7808,6 +7820,10 @@ msgid "Optional — without it the amount stays manual"
 msgstr "Facultatif — sans lui, le montant reste manuel"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Optional. Bank balances are already filled in."
+msgstr "Facultatif. Les soldes bancaires sont déjà remplis."
+
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Optional. Change them any time."
 msgstr "Facultatif. Modifiable à tout moment."
 
@@ -7844,10 +7860,6 @@ msgstr "ou"
 #: src/rule/hooks/use-rule-row-summary.hook.ts
 msgid "or +{extraCount}"
 msgstr "ou +{extraCount}"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Or import from"
-msgstr "Ou importe depuis"
 
 #: src/auth/components/pin-unlock/pin-unlock.tsx
 msgid "Or unlock with biometrics."
@@ -8516,8 +8528,8 @@ msgid "PrivatBank"
 msgstr "PrivatBank"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Privatbank (XLSX)"
-msgstr "Privatbank (XLSX)"
+msgid "PrivatBank (XLSX)"
+msgstr "PrivatBank (XLSX)"
 
 #: src/transaction/components/transaction-private-account-row/transaction-private-account-row.tsx
 msgid "Private account"
@@ -10142,14 +10154,6 @@ msgstr "Les données synchronisées sont maintenant cohérentes."
 #: src/settings/components/sync-repairs-empty-state-card/sync-repairs-empty-state-card.tsx
 msgid "Synced data looks consistent."
 msgstr "Les données synchronisées semblent cohérentes."
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Synced from Monobank"
-msgstr "Synchronisé avec Monobank"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Synced from your bank"
-msgstr "Synchronisé avec votre banque"
 
 #: src/account/constant/account-sync-state-label.constant.ts
 msgid "Syncing"

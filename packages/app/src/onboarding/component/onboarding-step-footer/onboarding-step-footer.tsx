@@ -21,8 +21,8 @@ export const OnboardingStepFooter = ({ children }: Props) => {
 
     const paddingClassName = isKeyboardVisible ? 'pt-sm pb-sm' : 'pt-lg pb-safe-offset-[8px]';
     const surfaceClassName = isKeyboardVisible
-        ? 'bg-transaction-detail-bar border-transaction-detail-bar-separator'
-        : 'bg-surface border-surface-separator';
+        ? 'bg-transaction-detail-bar border-t-hairline border-transaction-detail-bar-separator'
+        : 'bg-surface';
 
     return (
         <Animated.View className="absolute inset-x-0 bottom-0" style={keyboardStyle} pointerEvents="box-none">
@@ -31,7 +31,7 @@ export const OnboardingStepFooter = ({ children }: Props) => {
                 style={IN_FLOW_STYLE}
                 {...(isKeyboardVisible && { edgeFadeProps: HIDDEN_EDGE_FADE_PROPS })}
             >
-                <View className={cn('w-full border-t-hairline', surfaceClassName)}>
+                <View className={cn('w-full', surfaceClassName)}>
                     <View className={cn('gap-y-md px-5xl', paddingClassName)}>{children}</View>
                     {isKeyboardVisible ? (
                         <View className="absolute inset-x-0 top-full h-[48px] bg-transaction-detail-bar" pointerEvents="none" />
