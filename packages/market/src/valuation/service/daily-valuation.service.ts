@@ -54,7 +54,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
 
         const buildSeries = Effect.fnUntraced(function* (
             samples: readonly PriceSampleInterface[],
-            rule: Pick<PriceSeriesInterface, 'carryDays' | 'isEstimable' | 'isNearest'>,
+            rule: Pick<PriceSeriesInterface, 'carryDays' | 'isEstimable' | 'isNearest' | 'isPegged'>,
             lookups: Pick<PriceSeriesInterface, 'quoteToBase' | 'bridgePrice' | 'fallbackPrice'>
         ) {
             const series: PriceSeriesInterface = {
@@ -163,7 +163,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
 
             const loadFundSeries = Effect.fnUntraced(function* (fundInstrumentId: number) {
                 const hryvnia = yield* Cache.get(instrumentByCode, CurrencyEnum.UAH);
-                const rule = { carryDays: FUND_PRICE_CARRY_DAYS, isNearest: true, isEstimable: true };
+                const rule = { carryDays: FUND_PRICE_CARRY_DAYS, isNearest: true, isEstimable: true, isPegged: false };
                 const fallbackPrice = rateOnDay(fundInstrumentId);
 
                 if (!isDefined(hryvnia)) {
@@ -191,7 +191,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
 
                 return yield* buildSeries(
                     samples,
-                    { carryDays: CRYPTO_PRICE_CARRY_DAYS, isNearest: false, isEstimable: true },
+                    { carryDays: CRYPTO_PRICE_CARRY_DAYS, isNearest: false, isEstimable: true, isPegged: isStablecoin },
                     {
                         quoteToBase: rateOnDay(quoteInstrumentId),
                         bridgePrice: isKlinesBridged ? bridgePrice : MISSING_RATE,
@@ -206,7 +206,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                     if (instrument.id === baseInstrumentId || instrument.type === InstrumentTypeEnum.FIAT) {
                         return buildSeries(
                             NO_SAMPLES,
-                            { carryDays: 0, isNearest: false, isEstimable: false },
+                            { carryDays: 0, isNearest: false, isEstimable: false, isPegged: false },
                             { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrument.id) }
                         );
                     }

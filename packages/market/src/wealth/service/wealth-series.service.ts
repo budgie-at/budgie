@@ -126,34 +126,30 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
             );
         });
 
+        const carrySample = Effect.fnUntraced(function* (series: PriceSeriesInterface, day: string, fallback: PricePointInterface) {
+            const sampleIndex = Math.max(findLastIndexOnOrBefore(series.days, day), 0);
+            const sample = series.prices[sampleIndex];
+            const rate = isDefined(sample) ? yield* series.quoteToBase(day) : null;
+            const carried: PricePointInterface =
+                isDefined(sample) && isDefined(rate)
+                    ? { price: sample * rate, isEstimated: true, isFarEstimated: true, sourceDay: series.days[sampleIndex] ?? null }
+                    : fallback;
+
+            return carried;
+        });
+
         const resolvePrices = Effect.fnUntraced(function* (series: PriceSeriesInterface, fromDay: string, toDay: string) {
-            const days = dailyValuationService.buildDailyUnits([], fromDay, toDay).map(({ day }) => day);
-
-            const points = yield* Effect.forEach(days, day =>
-                Effect.map(dailyValuationService.resolve(series, day), (point): PricePointInterface =>
-                    isDefined(point.sourceDay) && point.sourceDay > day ? { ...point, isEstimated: true } : point
-                )
-            );
-            const isSampled = (point: PricePointInterface) => isDefined(point.price) && (!point.isEstimated || isDefined(point.sourceDay));
-            const earlierIndex = findLastIndexOnOrBefore(series.days, fromDay);
-            const earlierPrice = series.prices[earlierIndex];
-            const earlierRate = isDefined(earlierPrice) ? yield* series.quoteToBase(fromDay) : null;
             const prices = new Map<string, PricePointInterface>();
-            let carried =
-                isDefined(earlierPrice) && isDefined(earlierRate)
-                    ? {
-                          price: earlierPrice * earlierRate,
-                          isEstimated: true,
-                          isFarEstimated: true,
-                          sourceDay: series.days[earlierIndex] ?? null
-                      }
-                    : points.find(isSampled);
+            let lastOwnPoint: PricePointInterface | null = null;
 
-            for (const [index, day] of days.entries()) {
-                const point = points[index];
+            for (const { day } of dailyValuationService.buildDailyUnits([], fromDay, toDay)) {
+                const point = yield* dailyValuationService.resolve(series, day);
+                const isOwn = isDefined(point.price) && !point.isEstimated && (point.sourceDay ?? day) <= day;
+                const fallback = isDefined(lastOwnPoint) ? { ...lastOwnPoint, isEstimated: true } : point;
+                const resolved = isOwn || (series.isPegged && isDefined(point.price)) ? point : yield* carrySample(series, day, fallback);
 
-                carried = isSampled(point) ? point : carried;
-                prices.set(day, isSampled(point) || !isDefined(carried) ? point : { ...carried, isEstimated: true });
+                lastOwnPoint = isOwn ? point : lastOwnPoint;
+                prices.set(day, resolved);
             }
 
             return prices;

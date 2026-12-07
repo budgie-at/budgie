@@ -6,6 +6,7 @@ export interface PriceSeriesInterface {
     readonly carryDays: number;
     readonly isNearest: boolean;
     readonly isEstimable: boolean;
+    readonly isPegged: boolean;
     readonly quoteToBase: PriceLookupType;
     readonly bridgePrice: PriceLookupType;
     readonly fallbackPrice: PriceLookupType;

@@ -62,6 +62,25 @@ const seedGapStock = Effect.fnUntraced(function* (firstDay: string, lastPricedDa
     return { dollar, stock };
 });
 
+const seedTestFund = Effect.fnUntraced(function* () {
+    const hryvnia = yield* requireInstrumentByCode('UAH');
+    const fund = yield* Effect.flatMap(InstrumentRepository, instruments =>
+        instruments.create({
+            code: 'INZHUR:TEST',
+            name: 'Test fund',
+            symbol: 'TF',
+            type: InstrumentTypeEnum.FUND,
+            priceProvider: InstrumentPriceProviderEnum.INZHUR,
+            providerInstrumentId: 'TEST'
+        })
+    );
+    const account = yield* testSeedService.account({ instrumentId: fund.id, type: AccountTypeEnum.SAVINGS });
+
+    yield* setToday(TODAY);
+
+    return { hryvnia, fund, account };
+});
+
 describe('wealth valuation sources', () => {
     it.effect('ends a CRYPTO_SYNC account at the stored balance valued like the header and does not carry the residual back', () =>
         Effect.gen(function* () {
@@ -199,23 +218,12 @@ describe('wealth valuation sources', () => {
     );
 
     it.effect(
-        'carries the earliest fund price back over days before its first sample instead of the live rate and flags them estimated',
+        'values fund days without a sample from the nearest earlier sample, else the earliest one, never the live rate, as estimates',
         () =>
             Effect.gen(function* () {
-                const hryvnia = yield* requireInstrumentByCode('UAH');
-                const fund = yield* Effect.flatMap(InstrumentRepository, instruments =>
-                    instruments.create({
-                        code: 'INZHUR:TEST',
-                        name: 'Test fund',
-                        symbol: 'TF',
-                        type: InstrumentTypeEnum.FUND,
-                        priceProvider: InstrumentPriceProviderEnum.INZHUR,
-                        providerInstrumentId: 'TEST'
-                    })
-                );
-                const account = yield* testSeedService.account({ instrumentId: fund.id, type: AccountTypeEnum.SAVINGS });
+                const { hryvnia, fund, account } = yield* seedTestFund();
 
-                yield* setToday(TODAY);
+                yield* seedPrices(fund.id, hryvnia.id, ['2026-03-01'], 11);
                 yield* seedPrices(fund.id, hryvnia.id, ['2026-03-20'], 12);
                 yield* Effect.flatMap(ExchangeRateRepository, rates =>
                     rates.bulkUpsert([{ baseInstrumentId: fund.id, quoteInstrumentId: hryvnia.id, rate: 20, source: 'test' }])
@@ -223,8 +231,8 @@ describe('wealth valuation sources', () => {
                 yield* seedUnits({ accountId: account.id, units: 10, day: '2026-01-05', baseInstrumentId: hryvnia.id, baseAmount: 100 });
                 const { points } = yield* loadOnlySeries(hryvnia.id, '2026-01-01');
 
-                expect(yield* pointOn(points, '2026-01-05')).toStrictEqual({ day: '2026-01-05', units: 10, value: 120, isEstimated: true });
-                expect(yield* pointOn(points, '2026-03-19')).toStrictEqual({ day: '2026-03-19', units: 10, value: 120, isEstimated: true });
+                expect(yield* pointOn(points, '2026-01-05')).toStrictEqual({ day: '2026-01-05', units: 10, value: 110, isEstimated: true });
+                expect(yield* pointOn(points, '2026-03-19')).toStrictEqual({ day: '2026-03-19', units: 10, value: 110, isEstimated: true });
                 expect(yield* pointOn(points, '2026-03-20')).toStrictEqual({
                     day: '2026-03-20',
                     units: 10,
@@ -247,16 +255,38 @@ describe('wealth valuation sources', () => {
         }).pipe(Effect.provide(SeriesLayer))
     );
 
-    it.effect('carries the last sample before a later window start instead of the next sample', () =>
+    it.effect('carries the last raw sample before a later window start at each day rate instead of the next sample', () =>
         Effect.gen(function* () {
+            const euro = yield* requireInstrumentByCode('EUR');
             const { dollar, stock } = yield* seedGapStock('2025-12-01', '2025-12-01');
 
             yield* seedPrices(stock.id, dollar.id, ['2026-03-25'], 40);
-            const { points } = yield* loadOnlySeries(dollar.id, '2026-01-15');
-            const { points: fullWindow } = yield* loadOnlySeries(dollar.id, '2025-12-01');
+            yield* seedHistoricalRates(dollar.id, euro.id, daysBetween('2025-12-01', '2026-01-14'), 0.9);
+            yield* seedHistoricalRates(dollar.id, euro.id, daysBetween('2026-01-15', '2026-01-19'), 0.8);
+            yield* seedHistoricalRates(dollar.id, euro.id, daysBetween('2026-01-20', TODAY), 0.85);
+            const { points } = yield* loadOnlySeries(euro.id, '2026-01-15');
+            const { points: fullWindow } = yield* loadOnlySeries(euro.id, '2025-12-01');
 
-            expect(yield* pointOn(points, '2026-01-20')).toStrictEqual({ day: '2026-01-20', units: 10, value: 200, isEstimated: true });
-            expect(yield* pointOn(points, '2026-01-20')).toStrictEqual(yield* pointOn(fullWindow, '2026-01-20'));
+            expect(yield* pointOn(points, '2026-01-20')).toStrictEqual({ day: '2026-01-20', units: 10, value: 170, isEstimated: true });
+            expect(yield* pointOn(fullWindow, '2026-01-20')).toStrictEqual(yield* pointOn(points, '2026-01-20'));
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('values a stablecoin held for over a year at each day dollar rate before its first CoinGecko sample', () =>
+        Effect.gen(function* () {
+            const euro = yield* requireInstrumentByCode('EUR');
+            const dollar = yield* requireInstrumentByCode('USD');
+            const tether = yield* requireInstrumentByCode('USDT');
+            const account = yield* testSeedService.account({ instrumentId: tether.id, type: AccountTypeEnum.CRYPTO });
+
+            yield* setToday(TODAY);
+            yield* seedPrices(tether.id, tether.quoteInstrumentId ?? euro.id, daysBetween('2025-04-01', TODAY), 0.95);
+            yield* seedHistoricalRates(dollar.id, euro.id, daysBetween('2025-01-01', '2025-03-31'), 0.9);
+            yield* seedHistoricalRates(dollar.id, euro.id, daysBetween('2025-04-01', TODAY), 0.8);
+            yield* seedUnits({ accountId: account.id, units: 100, day: '2025-01-05', baseInstrumentId: euro.id, baseAmount: 90 });
+            const { points } = yield* loadOnlySeries(euro.id, '2025-01-01');
+
+            expect(yield* pointOn(points, '2025-02-01')).toStrictEqual({ day: '2025-02-01', units: 100, value: 90, isEstimated: true });
         }).pipe(Effect.provide(SeriesLayer))
     );
 
