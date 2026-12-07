@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.196.1](https://github.com/budgie-at/budgie/compare/v6.196.0...v6.196.1) (2026-12-07)
+
+### Bug Fixes
+
+* **app:** polish onboarding balances and AI step from tester feedback ([#2333](https://github.com/budgie-at/budgie/issues/2333)) ([a649777](https://github.com/budgie-at/budgie/commit/a649777d031076131daddb8421e26749667790de))
+
+
 # [6.196.0](https://github.com/budgie-at/budgie/compare/v6.195.1...v6.196.0) (2026-12-07)
 
 ### Features
