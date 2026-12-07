@@ -25,7 +25,7 @@ import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-in
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
 import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
-// eslint-disable-next-line max-lines-per-function -- Form orchestration component with multiple hooks and handlers
+// eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const OnboardingAi = () => {
     const { t } = useLingui();
 
