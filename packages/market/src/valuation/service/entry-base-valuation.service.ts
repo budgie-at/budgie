@@ -182,6 +182,27 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
             return null;
         });
 
+        const resolveDatedRateOrNull = Effect.fnUntraced(function* (
+            lookups: RateLookupsInterface,
+            sourceInstrumentId: number,
+            targetInstrumentId: number,
+            rateDate: string
+        ) {
+            if (sourceInstrumentId === targetInstrumentId) {
+                return 1;
+            }
+
+            const dateRate = yield* resolveDirectOrInverseRate(
+                (sourceId, targetId) => lookups.findForDateOrBefore(sourceId, targetId, rateDate),
+                sourceInstrumentId,
+                targetInstrumentId
+            );
+
+            return isDefined(dateRate)
+                ? dateRate
+                : yield* resolveHistoricalBridgeExchangeRate(lookups, sourceInstrumentId, targetInstrumentId, rateDate);
+        });
+
         const resolveDirectHistoricalRateOrNull = Effect.fnUntraced(function* (
             lookups: RateLookupsInterface,
             sourceInstrumentId: number,
@@ -451,6 +472,8 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
                 const rangeRates: RangeRatesInterface = {
                     rate: (sourceInstrumentId, targetInstrumentId, rateDate) =>
                         resolveBaseExchangeRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate),
+                    datedRate: (sourceInstrumentId, targetInstrumentId, rateDate) =>
+                        resolveDatedRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate),
                     usdtBridgedRate: (instrumentId, baseInstrumentId, rateDate) =>
                         resolveUsdtBridgedRate(lookups, instrumentId, baseInstrumentId, rateDate)
                 };

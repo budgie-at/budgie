@@ -41,6 +41,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
         const IDENTITY_RATE: PriceLookupType = () => Effect.succeed(1);
         const MISSING_RATE: PriceLookupType = () => Effect.succeed(null);
         const BASE_PRICE: LatestPriceInterface = { price: 1, isEstimated: false };
+        const ALWAYS_DATED: PriceSeriesInterface['hasDatedRate'] = () => Effect.succeed(true);
 
         const gapInDays = (laterDay: string, earlierDay: string) => differenceInCalendarDays(parseISO(laterDay), parseISO(earlierDay));
         const shiftDay = (day: string, days: number) => format(addDays(parseISO(day), days), DAY_FORMAT);
@@ -55,7 +56,8 @@ export class DailyValuationService extends Context.Service<DailyValuationService
         const buildSeries = Effect.fnUntraced(function* (
             samples: readonly PriceSampleInterface[],
             rule: Pick<PriceSeriesInterface, 'carryDays' | 'isEstimable' | 'isNearest' | 'isPegged'>,
-            lookups: Pick<PriceSeriesInterface, 'quoteToBase' | 'bridgePrice' | 'fallbackPrice'>
+            lookups: Pick<PriceSeriesInterface, 'quoteToBase' | 'bridgePrice' | 'fallbackPrice'>,
+            hasDatedRate: PriceSeriesInterface['hasDatedRate'] = ALWAYS_DATED
         ) {
             const series: PriceSeriesInterface = {
                 ...rule,
@@ -63,7 +65,8 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 prices: samples.map(sample => sample.price),
                 quoteToBase: yield* memoize(lookups.quoteToBase),
                 bridgePrice: yield* memoize(lookups.bridgePrice),
-                fallbackPrice: yield* memoize(lookups.fallbackPrice)
+                fallbackPrice: yield* memoize(lookups.fallbackPrice),
+                hasDatedRate
             };
 
             return series;
@@ -144,7 +147,11 @@ export class DailyValuationService extends Context.Service<DailyValuationService
             return fallback;
         });
 
-        const makeSeriesLoader = Effect.fnUntraced(function* (baseInstrumentId: number, fromDay: string, toDay: string) {
+        const makeSeriesLoader = Effect.fn('DailyValuationService.makeSeriesLoader')(function* (
+            baseInstrumentId: number,
+            fromDay: string,
+            toDay: string
+        ) {
             const seriesFromDay = shiftDay(fromDay, -FUND_PRICE_CARRY_DAYS);
             const navToDay = shiftDay(toDay, FUND_PRICE_CARRY_DAYS);
             const rates = yield* entryBaseValuationService.makeRangeRates(seriesFromDay, navToDay);
@@ -207,7 +214,8 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                         return buildSeries(
                             NO_SAMPLES,
                             { carryDays: 0, isNearest: false, isEstimable: false, isPegged: false },
-                            { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrument.id) }
+                            { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrument.id) },
+                            day => Effect.map(rates.datedRate(instrument.id, baseInstrumentId, day), isDefined)
                         );
                     }
 

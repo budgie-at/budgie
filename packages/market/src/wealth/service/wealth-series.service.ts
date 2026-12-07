@@ -148,8 +148,10 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 const fallback = isDefined(lastOwnPoint) ? { ...lastOwnPoint, isEstimated: true } : point;
                 const resolved = isOwn || (series.isPegged && isDefined(point.price)) ? point : yield* carrySample(series, day, fallback);
 
+                const isDated = yield* series.hasDatedRate(day);
+
                 lastOwnPoint = isOwn ? point : lastOwnPoint;
-                prices.set(day, resolved);
+                prices.set(day, isDated ? resolved : { ...resolved, isEstimated: true });
             }
 
             return prices;

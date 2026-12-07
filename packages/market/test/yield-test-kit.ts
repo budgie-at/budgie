@@ -165,6 +165,17 @@ export const makeYieldPriceLayer = (world: YieldWorldInterface) =>
 
                             return Effect.succeed(onOrBefore?.rate ?? pairRates.at(0)?.rate ?? latest?.rate ?? null);
                         },
+                        datedRate: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) =>
+                            Effect.succeed(
+                                (world.historicalRates ?? [])
+                                    .filter(
+                                        rate =>
+                                            rate.sourceInstrumentId === sourceInstrumentId &&
+                                            rate.targetInstrumentId === targetInstrumentId &&
+                                            rate.rateDate <= rateDate
+                                    )
+                                    .at(-1)?.rate ?? null
+                            ),
                         usdtBridgedRate: () => Effect.succeed(null)
                     })
             }),

@@ -1,4 +1,6 @@
 import type { PriceLookupType } from '../type/price-lookup.type';
+import type { Db, DbError } from '@budgie/contracts';
+import type * as Effect from 'effect/Effect';
 
 export interface PriceSeriesInterface {
     readonly days: readonly string[];
@@ -10,4 +12,5 @@ export interface PriceSeriesInterface {
     readonly quoteToBase: PriceLookupType;
     readonly bridgePrice: PriceLookupType;
     readonly fallbackPrice: PriceLookupType;
+    readonly hasDatedRate: (day: string) => Effect.Effect<boolean, DbError, Db>;
 }

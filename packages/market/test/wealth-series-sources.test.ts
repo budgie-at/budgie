@@ -6,12 +6,14 @@ import {
     DebtEventDirectionEnum,
     DebtEventEntityTable,
     DebtEventSourceEnum,
+    HistoricalExchangeRateEntityTable,
     InstrumentPriceProviderEnum,
     InstrumentRepository,
     InstrumentTypeEnum,
     SyncModeEnum
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
+import { eq, or } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -287,6 +289,30 @@ describe('wealth valuation sources', () => {
             const { points } = yield* loadOnlySeries(euro.id, '2025-01-01');
 
             expect(yield* pointOn(points, '2025-02-01')).toStrictEqual({ day: '2025-02-01', units: 100, value: 90, isEstimated: true });
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('flags a fiat day older than the first stored rate as estimated while valuing it at that rate', () =>
+        Effect.gen(function* () {
+            const euro = yield* requireInstrumentByCode('EUR');
+            const pound = yield* requireInstrumentByCode('GBP');
+            const account = yield* testSeedService.account({ instrumentId: pound.id });
+
+            yield* setToday(TODAY);
+            yield* testDb
+                .delete(HistoricalExchangeRateEntityTable)
+                .where(
+                    or(
+                        eq(HistoricalExchangeRateEntityTable.sourceInstrumentId, pound.id),
+                        eq(HistoricalExchangeRateEntityTable.targetInstrumentId, pound.id)
+                    )
+                );
+            yield* seedHistoricalRates(pound.id, euro.id, daysBetween('2026-02-01', TODAY), 1.2);
+            yield* seedUnits({ accountId: account.id, units: 100, day: '2026-01-05', baseInstrumentId: euro.id, baseAmount: 120 });
+            const { points } = yield* loadOnlySeries(euro.id, '2026-01-01');
+
+            expect(yield* pointOn(points, '2026-01-10')).toStrictEqual({ day: '2026-01-10', units: 100, value: 120, isEstimated: true });
+            expect(yield* pointOn(points, '2026-02-10')).toStrictEqual({ day: '2026-02-10', units: 100, value: 120, isEstimated: false });
         }).pipe(Effect.provide(SeriesLayer))
     );
 
