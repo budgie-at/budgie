@@ -17,7 +17,7 @@ const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
 describe('SPENDING_SUMMARY tool', () => {
     freezeDateClock(FINANCE_NOW);
 
-    it.effect('groups this month expenses by category, largest first, also when the filter names nothing', () =>
+    it.effect('groups this month expenses by category, largest first, and reports no amount when the filter names nothing', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
             yield* seedFinanceSnapshotFixture();
@@ -31,11 +31,8 @@ describe('SPENDING_SUMMARY tool', () => {
                 { name: 'Transport', amount: '€40.00', count: '1' }
             ]);
             expect(result).toMatchObject({ resolvedPeriod: '2026-06-01..2026-06-30', resolvedNames: [], note: null });
-            expect(unmatched).toMatchObject({ rows: result.rows, resolvedNames: [] });
-            expect(toFieldRecord(unmatched.summary)).toEqual({
-                ...toFieldRecord(result.summary),
-                filter: 'no match for "biggest expenses", showing all spending'
-            });
+            expect(unmatched).toMatchObject({ rows: [], resolvedNames: [], resolvedPeriod: '2026-06-01..2026-06-30' });
+            expect(toFieldRecord(unmatched.summary)).toEqual({ filter: 'no match for "biggest expenses"' });
             expect(unmatched.note).toContain('matched nothing');
         }).pipe(Effect.provide(toolLayer))
     );
@@ -49,7 +46,8 @@ describe('SPENDING_SUMMARY tool', () => {
             const unmatched = yield* tool.run({ period: 'THIS_MONTH', kind: 'INCOME', filter: 'biggest expenses' });
 
             expect(toFieldRecord(result.summary)).toEqual({ kind: 'income', total: '€3,000.00' });
-            expect(toFieldRecord(unmatched.summary)['filter']).toBe('no match for "biggest expenses", showing all income');
+            expect(toFieldRecord(unmatched.summary)).toEqual({ filter: 'no match for "biggest expenses"' });
+            expect(unmatched.rows).toEqual([]);
             expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Uncategorized', amount: '€3,000.00', count: '1' }]);
         }).pipe(Effect.provide(toolLayer))
     );

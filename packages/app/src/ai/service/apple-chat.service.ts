@@ -87,13 +87,7 @@ export class AppleChatService extends Context.Service<AppleChatService>()('@budg
                 }
 
                 if (rejectionCodes.has(event.code)) {
-                    return Effect.fail(
-                        AiInvokeError.make({
-                            cause: AiContentRejectedError.make({
-                                isUnsupportedLocale: event.code === AppleErrorCodeEnum.UNSUPPORTED_LOCALE
-                            })
-                        })
-                    );
+                    return Effect.fail(AiInvokeError.make({ cause: AiContentRejectedError.make({}) }));
                 }
 
                 return Effect.fail(AiInvokeError.make({ cause: new Error(event.code) }));

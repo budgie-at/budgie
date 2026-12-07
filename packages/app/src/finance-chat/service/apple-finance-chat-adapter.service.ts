@@ -48,7 +48,6 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
         const availabilityService = yield* AppleFoundationModelsAvailabilityService;
         const requestCounter = yield* Ref.make(0);
         const nativeModule = AppleFoundationModelsModule;
-        const isRateLimited = Schema.is(AppleRateLimitedError);
         const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
         const textReset: FinanceChatModelEvent = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET };
 
@@ -185,14 +184,14 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
 
                     return availabilityService.requestPermit
                         .withPermit(
-                            runAttempt(request, countedExecuteTool, output).pipe(
+                            Queue.offer(output, textReset).pipe(
+                                Effect.andThen(runAttempt(request, countedExecuteTool, output)),
                                 Effect.catchTags({
                                     AppleRateLimitedError: error =>
                                         attemptState.toolCalls > 0
                                             ? ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY })
                                             : Effect.fail(error)
                                 }),
-                                Effect.tapError(error => (isRateLimited(error) ? Queue.offer(output, textReset) : Effect.void)),
                                 retryAppleRateLimit,
                                 Effect.catchTags({
                                     AppleRateLimitedError: () =>

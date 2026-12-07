@@ -61,6 +61,8 @@ const collect = (executor: FinanceToolExecutor = executeTool('total: €170.00')
 
 const settleUntil = (predicate: () => boolean) => Effect.yieldNow.pipe(Effect.repeat({ until: predicate }));
 
+const PERMIT_ACQUIRED_EVENT = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' };
+
 const RATE_LIMITED_EVENT = { type: AppleEventTypeEnum.ERROR, code: AppleErrorCodeEnum.RATE_LIMITED, detail: 'rateLimited' } as const;
 
 describe('AppleFinanceChatAdapter', () => {
@@ -101,6 +103,7 @@ describe('AppleFinanceChatAdapter', () => {
             });
 
             expect(Array.from(yield* collect())).toEqual([
+                PERMIT_ACQUIRED_EVENT,
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You' },
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent' },
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'Total' },
@@ -177,6 +180,7 @@ describe('AppleFinanceChatAdapter', () => {
             expect(fakeApple.calls.resolvedToolCalls).toEqual([{ callId: 'call-1', result: 'total: €170.00' }]);
             expect(fakeApple.listenerCount()).toBe(0);
             expect(Array.from(events)).toEqual([
+                PERMIT_ACQUIRED_EVENT,
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'Let me check' },
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
                 { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.SPENDING_SUMMARY },
@@ -244,7 +248,7 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             });
 
-            expect(Array.from(yield* collect())).toEqual([{ type: FinanceChatEventEnum.ANSWER_DONE, text: 'mine' }]);
+            expect(Array.from(yield* collect())).toEqual([PERMIT_ACQUIRED_EVENT, { type: FinanceChatEventEnum.ANSWER_DONE, text: 'mine' }]);
         })
     );
 
@@ -355,10 +359,7 @@ describe('AppleFinanceChatAdapter', () => {
             const exit = yield* runWithClock(collect());
 
             expect(exit).toEqual(
-                Exit.succeed([
-                    { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
-                    { type: FinanceChatEventEnum.ANSWER_DONE, text: 'second try' }
-                ])
+                Exit.succeed([PERMIT_ACQUIRED_EVENT, PERMIT_ACQUIRED_EVENT, { type: FinanceChatEventEnum.ANSWER_DONE, text: 'second try' }])
             );
             expect(fakeApple.calls.starts).toHaveLength(2);
         })
@@ -438,8 +439,40 @@ describe('AppleFinanceChatAdapter', () => {
 
             expect(fakeApple.calls.starts).toHaveLength(2);
             expect(fakeApple.calls.cancelledRequestIds).toHaveLength(2);
-            expect(exit).toEqual(Exit.succeed([{ type: FinanceChatEventEnum.ANSWER_DONE, text: 'second' }]));
+            expect(exit).toEqual(Exit.succeed([PERMIT_ACQUIRED_EVENT, { type: FinanceChatEventEnum.ANSWER_DONE, text: 'second' }]));
             expect(fakeApple.listenerCount()).toBe(0);
+        })
+    );
+
+    it.effect('emits its first event only after it takes the shared Apple permit', () =>
+        Effect.gen(function* () {
+            fakeApple.configure({
+                script: api => {
+                    api.emit({ type: AppleEventTypeEnum.DONE, text: 'after the wait' });
+
+                    return Promise.resolve();
+                }
+            });
+            const { adapter, availability } = yield* Effect.all({
+                adapter: AppleFinanceChatAdapter,
+                availability: AppleFoundationModelsAvailabilityService
+            }).pipe(Effect.provide(Layer.provideMerge(adapterLayer, AppleFoundationModelsAvailabilityService.layer)));
+            const events: unknown[] = [];
+
+            yield* availability.requestPermit.take(1);
+            const fiber = yield* adapter.respond(REQUEST, executeTool('')).pipe(
+                Stream.runForEach(event => Effect.sync(() => void events.push(event))),
+                Effect.provide(inertDbLayer),
+                Effect.forkChild
+            );
+
+            yield* Effect.yieldNow.pipe(Effect.repeat({ times: 20 }));
+            expect(events).toEqual([]);
+
+            yield* availability.requestPermit.release(1);
+            yield* Fiber.join(fiber);
+
+            expect(events).toEqual([PERMIT_ACQUIRED_EVENT, { type: FinanceChatEventEnum.ANSWER_DONE, text: 'after the wait' }]);
         })
     );
 });

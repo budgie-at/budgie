@@ -163,7 +163,6 @@ describe('AppleChatService', () => {
 
                 expect(error).toBeInstanceOf(AiInvokeError);
                 expect(error.cause).toBeInstanceOf(AiContentRejectedError);
-                expect(error.cause).toMatchObject({ isUnsupportedLocale: code === AppleErrorCodeEnum.UNSUPPORTED_LOCALE });
             })
     );
 

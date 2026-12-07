@@ -24,6 +24,7 @@ import {
 } from '../constant/finance-tool-text.constant';
 import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
@@ -102,14 +103,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 }
 
                 if (isDefined(currentOutcome.unmatchedName)) {
-                    return {
-                        summary: [{ key: 'filter', value: `no match for "${currentOutcome.unmatchedName}"` }],
-                        rows: [],
-                        resolvedPeriod: current.label,
-                        periods: [{ from: current.from, to: current.to }],
-                        resolvedNames: [],
-                        note: FINANCE_TOOL_NOTE.UNMATCHED_FILTER
-                    } satisfies FinanceToolResultInterface;
+                    return buildUnmatchedFilterResult(currentOutcome.unmatchedName, current);
                 }
 
                 const previousFilters = { ...currentOutcome.filters, date: { from: previousFull.from, to: previousTo } };

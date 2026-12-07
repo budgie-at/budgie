@@ -18,6 +18,7 @@ import {
 } from '../constant/finance-tool-text.constant';
 import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
 import { FinanceNameResolverService } from './finance-name-resolver.service';
@@ -85,6 +86,11 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                       )
                     : [];
                 const isMerchantFilter = isNotEmptyString(merchantText) && (isMerchantGrouping || isNotEmptyArray(merchantMatches));
+
+                if (!isMerchantFilter && isDefined(outcome.unmatchedName)) {
+                    return buildUnmatchedFilterResult(outcome.unmatchedName, period);
+                }
+
                 const shownGroupBy = isMerchantFilter ? FinanceGroupByEnum.MERCHANT : groupBy;
                 const [groups, totals] = yield* Effect.all(
                     [
@@ -95,20 +101,10 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 );
                 const keptTotal = groups.reduce((sum, group) => sum + group.amount, 0);
                 const kindTotal = kind === SpendingKindEnum.EXPENSE ? totals.expense : totals.income;
-                const unmatchedName = isMerchantFilter ? null : outcome.unmatchedName;
-                const unmatchedNote = isDefined(unmatchedName) ? FINANCE_TOOL_NOTE.UNMATCHED_FILTER : null;
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'kind', value: kind.toLowerCase() },
-                        { key: 'total', value: context.formatAmount(isMerchantFilter ? keptTotal : kindTotal) },
-                        ...(isDefined(unmatchedName)
-                            ? [
-                                  {
-                                      key: 'filter',
-                                      value: `no match for "${unmatchedName}", showing all ${kind === SpendingKindEnum.EXPENSE ? 'spending' : 'income'}`
-                                  }
-                              ]
-                            : [])
+                        { key: 'total', value: context.formatAmount(isMerchantFilter ? keptTotal : kindTotal) }
                     ],
                     rows: [...groups]
                         .sort((first, second) => second.amount - first.amount)
@@ -120,7 +116,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                     resolvedPeriod: period.label,
                     periods: [{ from: period.from, to: period.to }],
                     resolvedNames: [outcome.name, isMerchantFilter ? merchantText : null].filter(isDefined),
-                    note: isNotEmptyArray(groups) ? unmatchedNote : FINANCE_TOOL_NOTE.NO_DATA
+                    note: isNotEmptyArray(groups) ? null : FINANCE_TOOL_NOTE.NO_DATA
                 };
 
                 return result;
