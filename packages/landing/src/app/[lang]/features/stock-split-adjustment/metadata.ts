@@ -11,7 +11,7 @@ export const FEATURE_METADATA = {
     tier: FeatureTierEnum.NICHE,
     pillar: PillarEnum.BANK,
     name: msg`Automatic Stock Splits`,
-    tagline: msg`When a stock or ETF splits, Budgie fixes your share count, average cost and return on its own.`,
+    tagline: msg`When a stock or ETF splits, Budgie updates your share count, average cost and return.`,
     metaTitle: msg`Automatic Stock Split Adjustment — Budgie`,
     metaDescription: msg`Budgie adjusts your share count, average cost and return when a stock or ETF splits, forward or reverse. Nothing to enter, no false loss, no broker link.`,
     seoKeywords: [

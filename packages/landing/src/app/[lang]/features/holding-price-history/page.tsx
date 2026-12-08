@@ -45,7 +45,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
 
             <FeatureSpecTiles heading={<Trans>Price history at a glance</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>of daily prices</Trans>} value={<Trans>1 year</Trans>}>
-                    <Trans>From one week to one year.</Trans>
+                    <Trans>1W, 1M, 3M and 1Y each show the price change for that period.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile
                     title={<Trans>no amounts or trades sent</Trans>}
@@ -53,7 +53,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 >
                     <Trans>Price requests carry only a ticker and a date range.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Gapless</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Adjusted</Trans>}>
                     <Trans>Past prices reload for the split, so the line stays continuous.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
@@ -65,7 +65,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={WifiOff} title={<Trans>Charts open offline</Trans>}>
                     <Trans>Once loaded, each chart is stored on your phone and opens without a connection</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Price in its currency, totals in yours</Trans>}>
+                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Native price, totals in yours</Trans>}>
                     <Trans>A German stock keeps its euro price, while its value and return show in your base currency</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>

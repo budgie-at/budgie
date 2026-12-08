@@ -1366,7 +1366,7 @@ msgstr "1. Les transactions arrivent toutes seules"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "10 shares bought at $200 each, $2,000 in total. Then the stock had a 2-for-1 split, and the price today is $120."
-msgstr "10 actions achetées 200 € chacune, 2 000 € au total. Puis l'action a connu une division 2 pour 1, et le prix est aujourd'hui de 120 €."
+msgstr "10 actions achetées à 200 €, 2 000 € au total. Après une division 2 pour 1, le prix est aujourd'hui de 120 €."
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "10. Changes to This Privacy Policy"
@@ -1443,6 +1443,10 @@ msgstr "14. Coordonnées"
 #: src/app/[lang]/features/inzhur-fund-tracking/page.tsx
 msgid "1M, 3M, All"
 msgstr "1M, 3M, Tout"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "1W, 1M, 3M and 1Y each show the price change for that period."
+msgstr "1S, 1M, 3M et 1A affichent chacun la variation du prix sur cette période."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
@@ -2617,6 +2621,10 @@ msgstr "Interface additive — les suggestions se trouvent à côté du champ de
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjust it"
 msgstr "Ajustez-le"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Adjusted"
+msgstr "Continu"
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjustments are a first-class transaction type with their own read and edit screens"
@@ -5053,7 +5061,7 @@ msgstr "Logo Budgie"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Budgie looks for splits back to your earliest trade, so even a split from years ago is applied"
-msgstr "Budgie remonte à votre première opération : même une division d'il y a des années est prise en compte"
+msgstr "Budgie remonte à votre première opération : même une vieille division compte"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your amounts and trades are never uploaded: the provider only gets the search text you type and price requests for the tickers you hold."
@@ -10020,10 +10028,6 @@ msgstr "Dans chaque relevé, Budgie lit l'IBAN et le solde de clôture du compte
 msgid "From one token to your home screen"
 msgstr "D’un jeton à votre écran d’accueil"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "From one week to one year."
-msgstr "D'une semaine à un an."
-
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "From paper to a checked expense"
 msgstr "Du papier à une dépense vérifiée"
@@ -10107,10 +10111,6 @@ msgstr "La correspondance floue des marchands garde une série regroupée même 
 #: src/app/[lang]/features/multi-currency/opengraph-image.tsx
 msgid "fx"
 msgstr "fx"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Gapless"
-msgstr "Continu"
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "General Data Protection Regulation (GDPR) - European Union"
@@ -13146,6 +13146,10 @@ msgstr "iOS + Android natif"
 msgid "Native iOS and Android app"
 msgstr "App native iOS et Android"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Native price, totals in yours"
+msgstr "Prix coté, totaux dans la vôtre"
+
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "Natural speech is split into multiple transactions, each with its own amount and category"
 msgstr "La parole naturelle est découpée en plusieurs transactions, chacune avec son propre montant et sa propre catégorie"
@@ -13400,7 +13404,7 @@ msgstr "Aucun double comptage dans les analyses"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "no drop on the split day"
-msgstr "même le jour de la division"
+msgstr "même après une division"
 
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
@@ -15518,7 +15522,7 @@ msgstr "Les paiements bancaires passés vers Inzhur sont rattachés aux lignes c
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Past prices reload for the split, so the line stays continuous."
-msgstr "Les anciens prix se rechargent pour la division, sans rupture."
+msgstr "Les prix passés sont rechargés ajustés à la division."
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Past reports can shift without notice"
@@ -16036,10 +16040,6 @@ msgstr "Historique des prix"
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price history at a glance"
 msgstr "Les prix d’un coup d’œil"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Price in its currency, totals in yours"
-msgstr "Prix coté, totaux dans votre devise"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price requests carry only a ticker and a date range."
@@ -22618,8 +22618,8 @@ msgid "When a repayment lands as ordinary income, open the transaction and pick 
 msgstr "Quand un remboursement arrive comme un revenu ordinaire, ouvrez la transaction et choisissez la dette à laquelle elle appartient. Budgie la classe sous Prêt ou Emprunt et met à jour le solde restant de la dette, au lieu que vous ayez à enregistrer une seconde transaction."
 
 #: src/app/[lang]/features/stock-split-adjustment/metadata.ts
-msgid "When a stock or ETF splits, Budgie fixes your share count, average cost and return on its own."
-msgstr "Quand une action ou un ETF est divisé, Budgie corrige tout seul votre nombre de titres, votre coût moyen et votre rendement."
+msgid "When a stock or ETF splits, Budgie updates your share count, average cost and return."
+msgstr "Quand une action ou un ETF est divisé, Budgie met à jour votre nombre de titres, votre coût moyen et votre rendement."
 
 #: src/app/[lang]/bank-sync/page.tsx
 msgid "When a stock or ETF splits, your share count, average cost and return are fixed for you."

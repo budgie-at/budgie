@@ -1444,6 +1444,10 @@ msgstr "14. Información de contacto"
 msgid "1M, 3M, All"
 msgstr "1M, 3M, Todo"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "1W, 1M, 3M and 1Y each show the price change for that period."
+msgstr "1S, 1M, 3M y 1A muestran la variación del precio en cada periodo."
+
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
 msgstr "2 transacciones"
@@ -2617,6 +2621,10 @@ msgstr "Interfaz aditiva — las sugerencias aparecen junto al campo de texto, s
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjust it"
 msgstr "Ajústalo"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Adjusted"
+msgstr "Ajustado"
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjustments are a first-class transaction type with their own read and edit screens"
@@ -8287,7 +8295,7 @@ msgstr "¿Admite reembolsos parciales?"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Does it handle several splits over time, including reverse splits?"
-msgstr "¿Funciona con varios splits de una acción o ETF, incluidos los contrasplits?"
+msgstr "¿Funciona con varios splits seguidos, incluidos los contrasplits?"
 
 #: src/app/[lang]/features/erste-bank-pdf-import/page.tsx
 msgid "Does it need an internet connection?"
@@ -10020,10 +10028,6 @@ msgstr "De cada extracto, Budgie lee el IBAN y el saldo final de la cuenta, y ca
 msgid "From one token to your home screen"
 msgstr "De un token a tu pantalla de inicio"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "From one week to one year."
-msgstr "De una semana a un año."
-
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "From paper to a checked expense"
 msgstr "Del papel a un gasto verificado"
@@ -10107,10 +10111,6 @@ msgstr "La coincidencia difusa de comercios mantiene una serie unida incluso cua
 #: src/app/[lang]/features/multi-currency/opengraph-image.tsx
 msgid "fx"
 msgstr "fx"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Gapless"
-msgstr "Sin saltos"
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "General Data Protection Regulation (GDPR) - European Union"
@@ -13146,6 +13146,10 @@ msgstr "iOS + Android nativo"
 msgid "Native iOS and Android app"
 msgstr "App nativa para iOS y Android"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Native price, totals in yours"
+msgstr "Precio local, total en tu moneda"
+
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "Natural speech is split into multiple transactions, each with its own amount and category"
 msgstr "El habla natural se divide en varias transacciones, cada una con su propio importe y categoría"
@@ -13400,7 +13404,7 @@ msgstr "Sin doble contabilización en los análisis"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "no drop on the split day"
-msgstr "ni siquiera el día del split"
+msgstr "sin caída el día del split"
 
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
@@ -14232,7 +14236,7 @@ msgstr "Las exportaciones antiguas suelen incluir la moneda y el importe de la c
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Older splits count too"
-msgstr "También cuentan los splits antiguos"
+msgstr "Cuentan los splits antiguos"
 
 #: src/app/[lang]/features/mcc-auto-category/page.tsx
 msgid "On"
@@ -15518,7 +15522,7 @@ msgstr "Los pagos bancarios pasados a Inzhur se vinculan con las filas correspon
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Past prices reload for the split, so the line stays continuous."
-msgstr "Los precios pasados se recargan con el split: la línea sigue continua."
+msgstr "Los precios pasados se recargan ajustados al split."
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Past reports can shift without notice"
@@ -16038,10 +16042,6 @@ msgid "Price history at a glance"
 msgstr "Historial de un vistazo"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Price in its currency, totals in yours"
-msgstr "Precio en su moneda, total en la tuya"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price requests carry only a ticker and a date range."
 msgstr "Las consultas de precios solo llevan un ticker y un rango de fechas."
 
@@ -16529,7 +16529,7 @@ msgstr "Lee el código, verifica las declaraciones"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Read the price on any day"
-msgstr "Consulta el precio de cualquier día"
+msgstr "Precio de cada día"
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "Read the Privacy Policy vs. Actual Code"
@@ -22618,8 +22618,8 @@ msgid "When a repayment lands as ordinary income, open the transaction and pick 
 msgstr "Cuando un reembolso llega como ingreso normal, abre la transacción y elige la deuda a la que pertenece. Budgie la clasifica como Préstamo o Endeudamiento y actualiza el saldo pendiente de la deuda, en lugar de que tengas que registrar una segunda transacción."
 
 #: src/app/[lang]/features/stock-split-adjustment/metadata.ts
-msgid "When a stock or ETF splits, Budgie fixes your share count, average cost and return on its own."
-msgstr "Cuando una acción o ETF hace un split, Budgie corrige por sí solo tu número de acciones, tu coste medio y tu rentabilidad."
+msgid "When a stock or ETF splits, Budgie updates your share count, average cost and return."
+msgstr "Cuando una acción o ETF hace un split, Budgie actualiza tu número de acciones, tu coste medio y tu rentabilidad."
 
 #: src/app/[lang]/bank-sync/page.tsx
 msgid "When a stock or ETF splits, your share count, average cost and return are fixed for you."

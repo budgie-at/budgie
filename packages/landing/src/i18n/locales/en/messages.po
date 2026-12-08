@@ -1443,6 +1443,10 @@ msgstr "14. Contact Information"
 msgid "1M, 3M, All"
 msgstr "1M, 3M, All"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "1W, 1M, 3M and 1Y each show the price change for that period."
+msgstr "1W, 1M, 3M and 1Y each show the price change for that period."
+
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
 msgstr "2 transactions"
@@ -2616,6 +2620,10 @@ msgstr "Additive interface — suggestions sit alongside the text field, never r
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjust it"
 msgstr "Adjust it"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Adjusted"
+msgstr "Adjusted"
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjustments are a first-class transaction type with their own read and edit screens"
@@ -10019,10 +10027,6 @@ msgstr "From each statement Budgie reads the account's IBAN and closing balance,
 msgid "From one token to your home screen"
 msgstr "From one token to your home screen"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "From one week to one year."
-msgstr "From one week to one year."
-
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "From paper to a checked expense"
 msgstr "From paper to a checked expense"
@@ -10106,10 +10110,6 @@ msgstr "Fuzzy merchant matching keeps one series together even when a bank mangl
 #: src/app/[lang]/features/multi-currency/opengraph-image.tsx
 msgid "fx"
 msgstr "fx"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Gapless"
-msgstr "Gapless"
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "General Data Protection Regulation (GDPR) - European Union"
@@ -13145,6 +13145,10 @@ msgstr "Native iOS + Android"
 msgid "Native iOS and Android app"
 msgstr "Native iOS and Android app"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Native price, totals in yours"
+msgstr "Native price, totals in yours"
+
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "Natural speech is split into multiple transactions, each with its own amount and category"
 msgstr "Natural speech is split into multiple transactions, each with its own amount and category"
@@ -16035,10 +16039,6 @@ msgstr "Price History"
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price history at a glance"
 msgstr "Price history at a glance"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Price in its currency, totals in yours"
-msgstr "Price in its currency, totals in yours"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price requests carry only a ticker and a date range."
@@ -22617,8 +22617,8 @@ msgid "When a repayment lands as ordinary income, open the transaction and pick 
 msgstr "When a repayment lands as ordinary income, open the transaction and pick the debt it belongs to. Budgie files it under Lending or Borrowing and moves the debt's remaining balance, instead of you recording a second transaction."
 
 #: src/app/[lang]/features/stock-split-adjustment/metadata.ts
-msgid "When a stock or ETF splits, Budgie fixes your share count, average cost and return on its own."
-msgstr "When a stock or ETF splits, Budgie fixes your share count, average cost and return on its own."
+msgid "When a stock or ETF splits, Budgie updates your share count, average cost and return."
+msgstr "When a stock or ETF splits, Budgie updates your share count, average cost and return."
 
 #: src/app/[lang]/bank-sync/page.tsx
 msgid "When a stock or ETF splits, your share count, average cost and return are fixed for you."
