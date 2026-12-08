@@ -41,10 +41,11 @@ export const WealthChartStatus = ({ historyStatus }: Props) => {
         historyStatus === WealthHistoryStatusEnum.NONE ? (
             <Button
                 className="mt-lg"
-                variant="secondary"
+                variant="cta"
                 size="sm"
                 leftIcon={UserIconNameEnum.Plus}
                 content={t`Add account`}
+                maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
                 onPress={handleAddAccount}
                 testID={WealthSelector.AddAccount}
             />

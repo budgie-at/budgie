@@ -49,12 +49,12 @@ const PRICE_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.PRICE];
 const NET_WORTH_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.NET_WORTH];
 const CHART_LAYOUTS = {
     [MarketChartValueKindEnum.PRICE]: {
-        chart: { height: PRICE_HEIGHT },
+        chart: { minHeight: PRICE_HEIGHT },
         plot: { height: PRICE_HEIGHT - TIMELINE_HEIGHT },
         minHalfSpanShare: 0
     },
     [MarketChartValueKindEnum.NET_WORTH]: {
-        chart: { height: NET_WORTH_HEIGHT },
+        chart: { minHeight: NET_WORTH_HEIGHT },
         plot: { height: NET_WORTH_HEIGHT - TIMELINE_HEIGHT },
         minHalfSpanShare: 0.01
     }

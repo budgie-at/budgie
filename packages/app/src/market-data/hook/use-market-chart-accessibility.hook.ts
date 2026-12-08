@@ -29,16 +29,20 @@ export const useMarketChartAccessibility = (
     const values = prices.map(price => price.price);
     const { symbol } = useAtomValue(defaultInstrumentAtom);
     const { formatDayAndMonthAndYear } = useFormatDate();
-    const formatPrice = useMarketChartValueFormatter(values, valueKind);
+    const { isMasked, format } = useMarketChartValueFormatter(values, valueKind);
 
-    const [fromLabel, toLabel, highLabel, lowLabel] = [values.at(0) ?? 0, values.at(-1) ?? 0, Math.max(...values), Math.min(...values)].map(
-        value => formatPrice(value, symbol)
-    );
     const currentIndex = Math.min(selectedIndex ?? values.length - 1, values.length - 1);
+    const [fromLabel, toLabel, highLabel, lowLabel, priceLabel] = [
+        values.at(0) ?? 0,
+        values.at(-1) ?? 0,
+        Math.max(...values),
+        Math.min(...values),
+        values.at(currentIndex) ?? 0
+    ].map(value => format(value, symbol));
     const dateLabel = formatDayAndMonthAndYear(parseISO(prices.at(currentIndex)?.priceDate ?? ''));
-    const priceLabel = formatPrice(values.at(currentIndex) ?? 0, symbol);
+    const pointLabel = isMasked ? dateLabel : t`${dateLabel}, ${priceLabel}`;
 
-    const accessibilityLabel =
+    const chartLabel =
         valueKind === MarketChartValueKindEnum.NET_WORTH
             ? t`Net worth chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`
             : t`Price chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`;
@@ -59,10 +63,8 @@ export const useMarketChartAccessibility = (
     return {
         accessible: true,
         accessibilityRole: 'adjustable',
-        accessibilityLabel,
-        accessibilityValue: {
-            text: prices.at(currentIndex)?.isEstimated === true ? t`${dateLabel}, ${priceLabel}, estimated` : t`${dateLabel}, ${priceLabel}`
-        },
+        accessibilityLabel: isMasked ? t`Net worth chart, ${rangeLabel}` : chartLabel,
+        accessibilityValue: { text: prices.at(currentIndex)?.isEstimated === true ? t`${pointLabel}, estimated` : pointLabel },
         accessibilityActions: ACCESSIBILITY_ACTIONS,
         onAccessibilityAction: handleAccessibilityAction
     } as const;

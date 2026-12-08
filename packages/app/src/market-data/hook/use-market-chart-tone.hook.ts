@@ -25,7 +25,7 @@ const TONE_STYLES = {
     }
 } as const;
 const LIGHT_FUTURE_OPACITY = 0.7;
-const DARK_FUTURE_OPACITY = 0.35;
+const DARK_FUTURE_OPACITY = 0.55;
 
 export const useMarketChartTone = (prices: readonly MarketChartPointInterface[], selectedIndex: number | null, isNeutral: boolean) => {
     const values = prices.map(price => price.price);
