@@ -45,7 +45,7 @@ export const CurrencyMarketChartGuide = ({ geometry, valueKind }: Props) => {
             y2={geometry.zeroY}
             strokeClassName="accent-secondary-foreground"
             strokeOpacity={zeroLineOpacity}
-            strokeWidth={1}
+            strokeWidth={0.5}
         />
     ) : null;
 };

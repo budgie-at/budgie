@@ -56,7 +56,8 @@ export const buildMarketChartGeometry = (
                 return [...move, toCommand('L', x, ys[index] ?? 0)];
             })
             .join(' ');
-    const zeroY = low < 0 && high > 0 ? toY(0) : null;
+    const isCrossingZero = low < 0 && high > 0;
+    const zeroY = isCrossingZero ? toY(0) : null;
     const areaFloorY = zeroY ?? plotHeight;
     const firstX = xs.at(0) ?? 0;
     const lastX = xs.at(-1) ?? 0;
@@ -70,6 +71,7 @@ export const buildMarketChartGeometry = (
             high <= 0 && low < 0 ? '' : [linePath, toCommand('L', lastX, areaFloorY), toCommand('L', firstX, areaFloorY), 'Z'].join(' '),
         baselineY: toY(values.at(0) ?? min),
         zeroY,
+        zeroStop: isCrossingZero ? high / (high - low) : null,
         firstX,
         lastX,
         isFlat

@@ -105,8 +105,8 @@ export const CurrencyMarketChart = ({
                 <View className="w-full" style={layout.plot} onLayout={handleLayout}>
                     <Svg width={width} height={layout.plot.height}>
                         <Defs>
-                            <CurrencyMarketChartFill id={FILL_ID} color={tone.activeColor} />
-                            <CurrencyMarketChartFill id={FUTURE_FILL_ID} color={tone.futureColor} />
+                            <CurrencyMarketChartFill id={FILL_ID} color={tone.activeColor} zeroStop={geometry.zeroStop} />
+                            <CurrencyMarketChartFill id={FUTURE_FILL_ID} color={tone.futureColor} zeroStop={geometry.zeroStop} />
                             <CurrencyMarketChartScrubClip
                                 pastClipID={PAST_CLIP_ID}
                                 futureClipID={FUTURE_CLIP_ID}
