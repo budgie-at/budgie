@@ -1,7 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { ChartLine, Clock, Wallet } from 'reicon-react';
+import { ChartLine, Convert, Wallet } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -39,11 +39,11 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
             </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>A holding&apos;s price at a glance</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>1W · 1M · 3M · 1Y</Trans>} value={<Trans>4 ranges</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>of daily prices: 1W · 1M · 3M · 1Y</Trans>} value={<Trans>1 year</Trans>}>
                     <Trans>Tap a range and the change over it appears under the price.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>no connection needed</Trans>} value={<Trans>Offline</Trans>}>
-                    <Trans>The chart reads the daily prices already stored on your phone.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>stored on your phone</Trans>} value={<Trans>Offline</Trans>}>
+                    <Trans>The chart reads the daily prices saved on your phone, so it opens without a connection.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>no false crash on a split day</Trans>} value={<Trans>Split-safe</Trans>}>
                     <Trans>When a stock splits, Budgie reloads the earlier prices to match.</Trans>
@@ -54,12 +54,13 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={ChartLine} title={<Trans>Read the price on any day</Trans>}>
                     <Trans>Slide your finger along the chart and it shows that day&apos;s date and price</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>Your return under the chart</Trans>}>
-                    <Trans>Below the chart you see your balance, its value, what you paid and your return</Trans>
+                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>Your return stays tied to what you paid</Trans>}>
+                    <Trans>Whatever range you pick, the return below the chart compares your holding&apos;s value with what you paid</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Clock} title={<Trans>Out-of-date prices flagged</Trans>}>
+                <FeatureBenefits.Benefit icon={Convert} title={<Trans>Its price, your currency</Trans>}>
                     <Trans>
-                        If the latest price is more than a day old, Budgie says so and values your position at the last known price
+                        A stock&apos;s price shows in the currency it trades in, and your position&apos;s value and return in your main
+                        currency
                     </Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
@@ -69,8 +70,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                     <p>
                         <Trans>
                             The change under the price is how far the price moved over the range you picked, from its first day to today.
-                            The return under Your position compares what your holding is worth now with what you paid for it, so it stays
-                            the same whichever range you pick.
+                            The return on the position card below compares what your holding is worth now with what you paid for it.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -101,6 +101,25 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                             Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your
                             holdings and trades are never uploaded: the provider only gets the search text you type and price requests for
                             the tickers you hold.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>How far back does price history go?</Trans>}
+                    answer={
+                        <Trans>
+                            The longest range on the chart is one year, and Budgie keeps a year of daily prices for each holding. For stocks
+                            and ETFs it also loads prices back to your earliest trade, so older splits are still counted.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>What currency is the price shown in?</Trans>}
+                    answer={
+                        <Trans>
+                            A stock or ETF shows its price in the currency it trades in, such as US dollars for a US stock. The position
+                            card below converts your holding into your main currency, so its value and return match the rest of your
+                            accounts.
                         </Trans>
                     }
                 />

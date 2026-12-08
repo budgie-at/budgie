@@ -70,13 +70,13 @@ async function viewport(ctx: Ctx): Promise<{ width: number; height: number }> {
     return size;
 }
 
-/** `centerElement`: drag the node to `at` of the screen height (the middle by default), slowly enough that nothing flings. */
-async function center(ctx: Ctx, target: Locator, at = 0.5): Promise<void> {
+/** `centerElement`: drag the node to the middle of the screen, slowly enough that nothing flings. */
+async function center(ctx: Ctx, target: Locator): Promise<void> {
     const { width, height } = await viewport(ctx);
     for (let attempt = 0; attempt < 3; attempt++) {
         const box = await target.boundingBox();
         if (box === null) return;
-        const offset = box.y + box.height / 2 - height * at;
+        const offset = box.y + box.height / 2 - height / 2;
         if (Math.abs(offset) < height * 0.05) return;
         const half = Math.max(Math.min(offset / 2, height * 0.3), -height * 0.3);
         await ctx.screen.swipe({
@@ -553,7 +553,7 @@ export const SCENES: Readonly<Record<string, Scene>> = {
         run: async ctx => {
             await open(ctx, 'budgie://currency/800', 'CurrencyMarket.Header.BGTX', 30_000);
             await expect(ctx.screen.getByText('20 BGTX', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
-            await center(ctx, b.byId(ctx.screen, 'CurrencyMarket.Holdings.Balance.BGTX'), 0.2);
+            await b.expectId(ctx, 'CurrencyMarket.Sparkline.BGTX', 10_000);
             await b.sleep(1_500);
         }
     },

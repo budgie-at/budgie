@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
-import { ArrowSwapHorizontal, CalendarTick, Wallet } from 'reicon-react';
+import { CalendarTick, TickCircle, Wallet } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -26,7 +26,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
     const featureName = i18n._(FEATURE_METADATA.name);
     const heroShotAlt = t(
         i18n
-    )`Budgie market screen for Budgie Example Holdings scrolled to Your position: a balance of 20 BGTX worth $2,400, a cost basis of $2,000 at an average of $100 per BGTX and a return of $400, or 20%`;
+    )`Budgie market screen for Budgie Example Holdings with a $120 price, a one-month price chart and Your position below it: a balance of 20 BGTX worth $2,400, a cost basis of $2,000 at an average of $100 per BGTX and a return of $400, or 20%`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -35,8 +35,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 heading={<Trans>Stock or ETF split? Your numbers stay correct</Trans>}
                 tagline={
                     <Trans>
-                        Budgie records the change in shares as one Balance Adjustment on the split day, so your average cost and return come
-                        out right.
+                        Budgie updates your share count, average cost and return after a split on its own, and your past trades stay exactly
+                        as you entered them.
                     </Trans>
                 }
             >
@@ -51,41 +51,52 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
 
             <FeatureVersus
                 heading={<Trans>A 20% gain, not a 40% loss</Trans>}
-                lede={<Trans>10 shares bought at $200, $2,000 in total. Then a 2-for-1 split, and the price is now $120.</Trans>}
+                lede={<Trans>10 shares bought at $200 each, $2,000 in total. Then a 2-for-1 split, and the price is now $120.</Trans>}
             >
                 <FeatureVersus.Without title={<Trans>If the split is missed: −&#x2060;$800&nbsp;(−40%)</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>10 shares</Trans>
+                        <Trans>Balance 10 BGTX</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Average cost $200</Trans>
+                        <Trans>Value $1,200</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Position value $1,200</Trans>
+                        <Trans>Cost basis $2,000 (avg $200)</Trans>
+                    </FeatureVersus.Item>
+                    <FeatureVersus.Item>
+                        <Trans>Return −&#x2060;$800 · −40%</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.Without>
                 <FeatureVersus.With title={<Trans>With Budgie: +&#x2060;$400&nbsp;(+20%)</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>20 shares</Trans>
+                        <Trans>Balance 20 BGTX</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Average cost $100</Trans>
+                        <Trans>Value $2,400</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Position value $2,400</Trans>
+                        <Trans>Cost basis $2,000 (avg $100)</Trans>
+                    </FeatureVersus.Item>
+                    <FeatureVersus.Item>
+                        <Trans>Return +&#x2060;$400 · 20%</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.With>
             </FeatureVersus>
 
             <FeatureBenefits>
-                <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>One entry on the split day</Trans>}>
-                    <Trans>The change in shares arrives as a single Balance Adjustment in the account, dated the day of the split</Trans>
+                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>Average cost $100 on the $2,000 you paid</Trans>}>
+                    <Trans>
+                        The new shares arrive as a Balance Adjustment, a row that changes your share count but not your money, so what you
+                        paid stays the same and your return comes out right
+                    </Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>What you paid does not change</Trans>}>
-                    <Trans>The adjustment adds or removes shares, never money, so your cost and return still match what you paid</Trans>
+                <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>Older splits are fixed too</Trans>}>
+                    <Trans>Budgie looks for splits back to your earliest trade, so a split from years ago is counted too</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Reverse splits too</Trans>}>
-                    <Trans>In a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match</Trans>
+                <FeatureBenefits.Benefit icon={TickCircle} title={<Trans>Nothing to undo if you fixed it by hand</Trans>}>
+                    <Trans>
+                        If you already corrected the share count, Budgie counts your correction and adds only what is still missing
+                    </Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
 
@@ -93,9 +104,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 <FeatureDetails.Item title={<Trans>When Budgie applies a split</Trans>}>
                     <p>
                         <Trans>
-                            In the background, Budgie loads the daily prices for your holding back to your earliest trade. Once they are in,
-                            it applies each split once, as a single Balance Adjustment. Until then, your share count stays as you entered
-                            it.
+                            Budgie applies each split once, on the day of the split, as soon as it has the daily prices around your trades.
+                            Until then, your share count stays as you entered it.
                         </Trans>
                     </p>
                     <p>
@@ -105,11 +115,11 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
-                <FeatureDetails.Item title={<Trans>If you already fixed it by hand</Trans>}>
+                <FeatureDetails.Item title={<Trans>Corrections and imported statements</Trans>}>
                     <p>
                         <Trans>
-                            If you changed the share count yourself, Budgie counts your correction and adds only what is still missing. It
-                            never changes an adjustment you added yourself.
+                            Budgie never changes an adjustment you added yourself. If a statement you import later records the split, Budgie
+                            removes its own adjustment, so the new shares are never counted twice.
                         </Trans>
                     </p>
                     <p>
@@ -144,20 +154,39 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
 
             <FeatureFaq locale={lang}>
                 <FeatureFaq.Item
-                    question={<Trans>Why has my split not shown up yet?</Trans>}
-                    answer={
-                        <Trans>
-                            Budgie waits until it has the prices it needs around your trades, and those load in the background. Once they
-                            are in, the split is applied. Your trades are never sent anywhere to do this.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
                     question={<Trans>What if I sold the holding before the split?</Trans>}
                     answer={
                         <Trans>
                             If you sold all of it before the split, you held no shares that day, so Budgie adds nothing. If you sold part of
                             it, only the shares you still held are split.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Do my original buys and sells stay untouched?</Trans>}
+                    answer={
+                        <Trans>
+                            Yes. Budgie never edits your trades. The split arrives as a separate row, so your buys and sells keep the dates,
+                            amounts and prices you entered.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Does it handle several splits over time?</Trans>}
+                    answer={
+                        <Trans>
+                            Yes. Each split gets its own row on its own day, starting from the share count after the one before. Reverse
+                            splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to
+                            match.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Why has my split not shown up yet?</Trans>}
+                    answer={
+                        <Trans>
+                            Budgie first loads the daily prices for your holding back to your earliest trade, in the background. Once they
+                            are in, the split is applied. Your trades are never sent anywhere to do this.
                         </Trans>
                     }
                 />
