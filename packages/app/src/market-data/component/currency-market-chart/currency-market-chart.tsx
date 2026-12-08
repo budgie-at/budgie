@@ -49,8 +49,16 @@ const TIMELINE_HEIGHT = 20;
 const PRICE_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.PRICE];
 const NET_WORTH_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.NET_WORTH];
 const CHART_LAYOUTS = {
-    [MarketChartValueKindEnum.PRICE]: { chart: { height: PRICE_HEIGHT }, plot: { height: PRICE_HEIGHT - TIMELINE_HEIGHT } },
-    [MarketChartValueKindEnum.NET_WORTH]: { chart: { height: NET_WORTH_HEIGHT }, plot: { height: NET_WORTH_HEIGHT - TIMELINE_HEIGHT } }
+    [MarketChartValueKindEnum.PRICE]: {
+        chart: { height: PRICE_HEIGHT },
+        plot: { height: PRICE_HEIGHT - TIMELINE_HEIGHT },
+        minHalfSpanShare: 0
+    },
+    [MarketChartValueKindEnum.NET_WORTH]: {
+        chart: { height: NET_WORTH_HEIGHT },
+        plot: { height: NET_WORTH_HEIGHT - TIMELINE_HEIGHT },
+        minHalfSpanShare: 0.01
+    }
 } as const;
 const LINE_WIDTH = 2;
 const FLAT_LINE_WIDTH = 1.5;
@@ -70,7 +78,7 @@ export const CurrencyMarketChart = ({
     const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, prices.length, onScrub);
     const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
     const layout = CHART_LAYOUTS[valueKind];
-    const geometry = buildMarketChartGeometry(prices, width, layout.plot.height);
+    const geometry = buildMarketChartGeometry(prices, width, layout.plot.height, layout.minHalfSpanShare);
     const isNeutral = valueKind === MarketChartValueKindEnum.NET_WORTH ? isAmountProtected : geometry.isFlat;
     const { activeTone, futureTone, isRangeNeutral, activeColor, futureColor } = useMarketChartTone(prices, selectedIndex, isNeutral);
     const isFlat = valueKind === MarketChartValueKindEnum.NET_WORTH ? isRangeNeutral : geometry.isFlat;

@@ -1,6 +1,8 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 
+import { isNotEmptyString } from '@rnw-community/shared';
+
 import { PROTECTED_HERO_PLACEHOLDER } from '../../@generic/constant/protected-hero-placeholder.constant';
 import { useIsAmountProtected } from '../../@generic/hook/use-is-amount-protected.hook';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
@@ -31,12 +33,17 @@ export const useNetWorthHeroChange = (
     const amountLabel = isAmountProtected
         ? PROTECTED_HERO_PLACEHOLDER
         : `${getMarketChangeSign(change)}${formatAmount(Math.abs(change), symbol)}`;
-    const estimatedSuffix = basePoint?.isEstimated === true && !point.isEstimated ? ` · ${t`Estimated`}` : '';
+    const isBaseEstimated = basePoint?.isEstimated === true && !point.isEstimated;
+    const estimatedSuffix = isBaseEstimated ? ` ·\u00A0${t`Estimated`}` : '';
     const isBaseDay = point.day === basePoint?.day;
+    const accessibilityLabel = [isAmountProtected ? '' : amountLabel, periodLabel, isBaseEstimated ? t`estimated` : '']
+        .filter(isNotEmptyString)
+        .join(', ');
 
     return {
         changeLabel: isBaseDay ? '' : amountLabel,
         changeClassName: getMarketMoveClassName(isAmountProtected ? 0 : share),
-        changeSuffix: isBaseDay ? '' : ` ${periodLabel}${estimatedSuffix}`
+        changeSuffix: isBaseDay ? '' : ` ${periodLabel}${estimatedSuffix}`,
+        accessibilityLabel
     };
 };

@@ -16,7 +16,8 @@ const toCommand = (command: string, x: number, y: number): string => `${command}
 export const buildMarketChartGeometry = (
     prices: readonly MarketChartPointInterface[],
     width: number,
-    plotHeight: number
+    plotHeight: number,
+    minHalfSpanShare: number
 ): MarketChartGeometryInterface => {
     const values = prices.map(point => point.price);
     const low = Math.min(...values);
@@ -24,8 +25,10 @@ export const buildMarketChartGeometry = (
     const mean = values.reduce((total, value) => total + value, 0) / Math.max(values.length, 1);
     const minHalfSpan = Math.abs(mean) * MIN_RELATIVE_HALF_SPAN;
     const isFlat = high === low || high - low < Math.abs(mean) * FLAT_RELATIVE_SPAN;
-    const halfSpan = isFlat ? Math.max(minHalfSpan, Math.max(high - mean, mean - low) * FLAT_SPAN_PADDING) : (high - low) * MIDDLE;
-    const min = isFlat ? mean - halfSpan : low;
+    const meanMagnitude = values.reduce((total, value) => total + Math.abs(value), 0) / Math.max(values.length, 1);
+    const naturalHalfSpan = isFlat ? Math.max(minHalfSpan, Math.max(high - mean, mean - low) * FLAT_SPAN_PADDING) : (high - low) * MIDDLE;
+    const halfSpan = Math.max(naturalHalfSpan, meanMagnitude * minHalfSpanShare);
+    const min = (isFlat ? mean : (high + low) * MIDDLE) - halfSpan;
     const range = halfSpan * 2;
     const drawableWidth = Math.max(width - MARKET_CHART_PADDING_X * 2, 0);
     const drawableHeight = plotHeight - PADDING_Y * 2;

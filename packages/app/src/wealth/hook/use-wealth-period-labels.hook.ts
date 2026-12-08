@@ -10,16 +10,15 @@ export const useWealthPeriodLabels = (range: WealthRangeEnum, baseDay: string | 
     const { t } = useLingui();
     const { formatMonthAndDayAndOptionalYear } = useFormatDate();
 
-    const rangeLabels: Record<WealthRangeEnum, string> = {
+    const rangeLabels: Record<Exclude<WealthRangeEnum, WealthRangeEnum.ALL>, string> = {
         [WealthRangeEnum.MONTH]: t`Past month`,
         [WealthRangeEnum.THREE_MONTHS]: t`Past 3 months`,
         [WealthRangeEnum.YEAR_TO_DATE]: t`Year to date`,
-        [WealthRangeEnum.YEAR]: t`Past year`,
-        [WealthRangeEnum.ALL]: t`All time`
+        [WealthRangeEnum.YEAR]: t`Past year`
     };
     const day = isDefined(baseDay) ? formatMonthAndDayAndOptionalYear(parseISO(baseDay)).replaceAll(' ', ' ') : '';
     const sinceLabel = t`since ${day}`;
     const isPartialRange = isDefined(baseDay) && (!isDefined(rangeStartDay) || baseDay > rangeStartDay);
 
-    return { periodLabel: isPartialRange ? sinceLabel : rangeLabels[range], sinceLabel };
+    return { periodLabel: range === WealthRangeEnum.ALL || isPartialRange ? sinceLabel : rangeLabels[range], sinceLabel };
 };

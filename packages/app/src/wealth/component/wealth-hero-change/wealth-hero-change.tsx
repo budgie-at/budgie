@@ -24,7 +24,12 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, period
     const { fontScale } = useWindowDimensions();
 
     const shownPeriodLabel = isDefined(scrubbedPoint) ? sinceLabel : periodLabel;
-    const { changeLabel, changeClassName, changeSuffix } = useNetWorthHeroChange(latestPoint, scrubbedPoint, basePoint, shownPeriodLabel);
+    const { changeLabel, changeClassName, changeSuffix, accessibilityLabel } = useNetWorthHeroChange(
+        latestPoint,
+        scrubbedPoint,
+        basePoint,
+        shownPeriodLabel
+    );
 
     const lineCount = fontScale >= ACCESSIBILITY_FONT_SCALE ? 2 : 1;
     const reservedHeight = { minHeight: lineCount * LINE_HEIGHT * Math.min(Math.max(fontScale, 1), INTRO_MAX_FONT_SIZE_MULTIPLIER) };
@@ -40,6 +45,7 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, period
             adjustsFontSizeToFit
             minimumFontScale={0.65}
             maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
+            accessibilityLabel={accessibilityLabel}
             accessibilityElementsHidden={isHidden}
             importantForAccessibility={importantForAccessibility}
             testID={WealthSelector.Change}

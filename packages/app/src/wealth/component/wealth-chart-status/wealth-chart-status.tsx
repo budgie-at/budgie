@@ -20,7 +20,7 @@ export const WealthChartStatus = ({ historyStatus }: Props) => {
     const copy = {
         [WealthHistoryStatusEnum.NONE]: {
             title: t`No net worth history yet`,
-            subtitle: t`The chart fills in as you add transactions`
+            subtitle: t`The chart fills in as you add accounts`
         },
         [WealthHistoryStatusEnum.STARTS_TODAY]: {
             title: t`Net worth tracked from today`,
