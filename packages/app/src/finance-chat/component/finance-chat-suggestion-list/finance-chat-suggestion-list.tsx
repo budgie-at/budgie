@@ -17,7 +17,7 @@ export const FinanceChatSuggestionList = ({ descriptors, isReady }: Props) => {
 
     return (
         <View
-            className={cn('flex-row flex-wrap justify-center gap-[8px]', isHidden && 'opacity-0')}
+            className={cn('flex-row flex-wrap gap-[8px] self-stretch', isHidden && 'opacity-0')}
             pointerEvents={pointerEvents}
             accessibilityElementsHidden={isHidden}
             importantForAccessibility={importantForAccessibility}

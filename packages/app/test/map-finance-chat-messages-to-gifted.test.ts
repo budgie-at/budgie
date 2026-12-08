@@ -44,7 +44,8 @@ describe('mapFinanceChatMessagesToGifted', () => {
             testID: FinanceChatSelector.UserRow,
             sources: [],
             isAmountText: false,
-            isStreaming: false
+            isStreaming: false,
+            isPartial: false
         });
         expect(result[1]).toMatchObject({ text: '$42.00', user: ASSISTANT_CHAT_ACTOR, testID: FinanceChatSelector.AssistantRow });
         expect(result[0]).toMatchObject({ text: 'Now using Budgie Lite', system: true, isAmountText: false });

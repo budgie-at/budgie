@@ -3014,8 +3014,8 @@ msgid "Chart max {scaleAmount}"
 msgstr "Chart max {scaleAmount}"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
-msgid "Chat about your spending, budgets and balances."
-msgstr "Chat about your spending, budgets and balances."
+msgid "Chat about your spending, budgets, subscriptions and balances."
+msgstr "Chat about your spending, budgets, subscriptions and balances."
 
 #: src/finance-chat/component/finance-chat-model-pill/finance-chat-model-pill.tsx
 msgid "Chat model: {modelName}"
@@ -5781,6 +5781,7 @@ msgstr "Get started"
 msgid "Get token from Monobank"
 msgstr "Get token from Monobank"
 
+#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
 #: src/finance-chat/component/finance-chat-composer-send/finance-chat-composer-send.tsx
 msgid "Getting {modelName} ready…"
 msgstr "Getting {modelName} ready…"

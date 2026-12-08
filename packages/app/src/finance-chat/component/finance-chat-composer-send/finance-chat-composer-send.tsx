@@ -2,7 +2,7 @@ import { UserIconNameEnum } from '@budgie/contracts';
 import { FinanceChatPhaseEnum, financeChatPhaseAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { Send } from 'react-native-gifted-chat';
 
 import { isNotEmptyString } from '@rnw-community/shared';
@@ -28,16 +28,19 @@ interface Props {
     readonly onStartDictation: () => void;
 }
 
+const ENABLED_SEND_CLASS_NAMES = { discClassName: 'bg-primary', arrowClassName: 'text-primary-reverse' };
+const DISABLED_SEND_CLASS_NAMES = { discClassName: 'bg-surface-disc', arrowClassName: 'text-secondary-foreground opacity-60' };
+
 export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) => {
     const { t } = useLingui();
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const isVoiceAvailable = useIsFinanceChatVoiceAvailable();
     const readiness = useFinanceChatReadiness();
     const model = useSetting('aiLanguageModel');
-    const isReady = readiness === FinanceChatReadinessEnum.READY;
     const isModelLoading = readiness === FinanceChatReadinessEnum.MODEL_LOADING;
     const modelName = t(AI_LANGUAGE_MODEL_NAME[model]);
-    const isSendDisabled = !isReady || !isNotEmptyString(sendProps.text?.trim());
+    const isSendDisabled = readiness !== FinanceChatReadinessEnum.READY || !isNotEmptyString(sendProps.text?.trim());
+    const sendClassNames = isSendDisabled ? DISABLED_SEND_CLASS_NAMES : ENABLED_SEND_CLASS_NAMES;
     const sendButtonProps = {
         hitSlop: FINANCE_CHAT_CIRCLE_BUTTON_HIT_SLOP,
         accessibilityLabel: isModelLoading ? t`Getting ${modelName} ready…` : t`Send`,
@@ -50,7 +53,7 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
         return <FinanceChatStopButton />;
     }
 
-    if (isReady && isSendDisabled && isVoiceAvailable) {
+    if (readiness === FinanceChatReadinessEnum.READY && isSendDisabled && isVoiceAvailable) {
         return (
             <FinanceChatCircleButton label={t`Dictate`} onPress={onStartDictation} testID={FinanceChatSelector.Composer.Mic}>
                 <Icon icon={UserIconNameEnum.Mic} className="text-primary" size={20} />
@@ -63,13 +66,13 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
             <LoadingContent
                 isLoading={isModelLoading}
                 loadingIndicator={
-                    <ActivityIndicator size="small" colorClassName="accent-secondary-foreground" style={StyleSheet.absoluteFill} />
+                    <View className="absolute inset-0 items-center justify-center rounded-full bg-surface-disc">
+                        <ActivityIndicator size="small" colorClassName="accent-secondary-foreground" />
+                    </View>
                 }
             >
-                <View
-                    className={cn('h-[40px] w-[40px] items-center justify-center rounded-full bg-primary', isSendDisabled && 'opacity-40')}
-                >
-                    <Icon icon={UserIconNameEnum.ArrowUp} className="text-primary-reverse" size={20} />
+                <View className={cn('h-[40px] w-[40px] items-center justify-center rounded-full', sendClassNames.discClassName)}>
+                    <Icon icon={UserIconNameEnum.ArrowUp} className={sendClassNames.arrowClassName} size={20} />
                 </View>
             </LoadingContent>
         </Send>

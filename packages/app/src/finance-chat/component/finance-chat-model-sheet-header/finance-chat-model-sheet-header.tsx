@@ -13,8 +13,8 @@ export const FinanceChatModelSheetHeader = () => {
 
     return (
         <MorphingSheetDragZone>
-            <View className="gap-y-[4px] px-lg pt-[6px] pb-[10px]">
-                <View className="min-h-[44px] flex-row items-center justify-end">
+            <View className="gap-y-[4px] pt-[6px] pb-[10px]">
+                <View className="min-h-[44px] flex-row items-center justify-end px-lg">
                     <Text
                         className="text-primary absolute inset-x-[72px] text-center text-[17px] font-semibold leading-[22px]"
                         accessibilityRole="header"
@@ -28,7 +28,7 @@ export const FinanceChatModelSheetHeader = () => {
                     </View>
                 </View>
                 <Text
-                    className="text-secondary-foreground text-center text-[14px] leading-[19px]"
+                    className="text-secondary-foreground px-3xl text-center text-[14px] leading-[19px]"
                     maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                 >
                     <Trans>Used for Ask Budgie, voice notes and translations.</Trans>

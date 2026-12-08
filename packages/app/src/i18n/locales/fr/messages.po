@@ -3013,8 +3013,8 @@ msgid "Chart max {scaleAmount}"
 msgstr "Maximum du graphique {scaleAmount}"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
-msgid "Chat about your spending, budgets and balances."
-msgstr "Discutez de vos dépenses, budgets et soldes."
+msgid "Chat about your spending, budgets, subscriptions and balances."
+msgstr "Discutez de vos dépenses, budgets, abonnements et soldes."
 
 #: src/finance-chat/component/finance-chat-model-pill/finance-chat-model-pill.tsx
 msgid "Chat model: {modelName}"
@@ -5780,6 +5780,7 @@ msgstr "Commencer"
 msgid "Get token from Monobank"
 msgstr "Obtenir un jeton sur Monobank"
 
+#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
 #: src/finance-chat/component/finance-chat-composer-send/finance-chat-composer-send.tsx
 msgid "Getting {modelName} ready…"
 msgstr "Préparation de {modelName}…"
@@ -10762,7 +10763,7 @@ msgstr "Cette personne perd l’accès à votre groupe familial. Ses données pa
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Thinking…"
-msgstr "Réflexion…"
+msgstr "Je réfléchis…"
 
 #: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
 msgid "This account"

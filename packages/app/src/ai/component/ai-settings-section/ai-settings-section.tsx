@@ -50,7 +50,7 @@ export const AiSettingsSection = () => {
                 <AiFeatureToggle
                     settingKey="isAiChatEnabled"
                     title={t`Ask Budgie`}
-                    description={t`Chat about your spending, budgets and balances.`}
+                    description={t`Chat about your spending, budgets, subscriptions and balances.`}
                     icon={UserIconNameEnum.MessageCircle}
                 />
             </GroupedListSection>

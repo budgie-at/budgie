@@ -28,15 +28,21 @@ export const FinanceChatAppleUnavailableCard = () => {
 
     return (
         <View className="gap-y-[12px] px-5xl py-[12px]" testID={FinanceChatSelector.AppleUnavailableCard}>
-            <Text className="text-primary text-[15px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
-                <Trans>Apple Intelligence isn’t available right now. Budgie Lite works on any phone.</Trans>
-            </Text>
-            {isDefined(reasonLabel) ? (
-                <Text className="text-secondary-foreground text-[13px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
-                    {reasonLabel}
+            <View className="gap-y-[4px]">
+                <Text className="text-primary text-[15px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
+                    <Trans>Apple Intelligence isn’t available right now. Budgie Lite works on any phone.</Trans>
                 </Text>
-            ) : null}
+                {isDefined(reasonLabel) ? (
+                    <Text
+                        className="text-secondary-foreground text-[14px] leading-[19px]"
+                        maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
+                    >
+                        {reasonLabel}
+                    </Text>
+                ) : null}
+            </View>
             <SettingsPillButton
+                className="self-start"
                 label={t`Switch to Budgie Lite`}
                 variant="cta"
                 onPress={handleSwitchToLite}

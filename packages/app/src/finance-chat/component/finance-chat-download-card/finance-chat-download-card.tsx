@@ -49,7 +49,9 @@ export const FinanceChatDownloadCard = () => {
                     <AiProgressBar progress={percent} />
                 </View>
             ) : (
-                <AiDownloadStatusCard />
+                <View className="overflow-hidden rounded-[16px] bg-surface-disc">
+                    <AiDownloadStatusCard />
+                </View>
             )}
             <FinanceChatUseAppleButton />
         </View>

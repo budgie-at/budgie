@@ -772,7 +772,7 @@ msgstr "{missingRequiredCount, plural, one {Виберіть стовпець д
 
 #: src/finance-chat/hook/use-finance-chat-ready-announcement.hook.ts
 msgid "{modelName} is ready."
-msgstr "{modelName} — готово."
+msgstr "Модель {modelName} готова."
 
 #: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
 msgid "{month}, out {expenseAmount}, in {incomeAmount}"
@@ -2683,7 +2683,7 @@ msgstr "Budgie Lite"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Budgie Lite took too long to answer."
-msgstr "Budgie Lite відповідав надто довго."
+msgstr "Budgie Lite не встиг відповісти."
 
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Budgie matches the card name, then uses your default account. Rename the account to match, or choose Account in the Shortcuts action."
@@ -3013,8 +3013,8 @@ msgid "Chart max {scaleAmount}"
 msgstr "Максимум графіка {scaleAmount}"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
-msgid "Chat about your spending, budgets and balances."
-msgstr "Ставте запитання про витрати, бюджети й баланси."
+msgid "Chat about your spending, budgets, subscriptions and balances."
+msgstr "Ставте запитання про витрати, бюджети, підписки й баланси."
 
 #: src/finance-chat/component/finance-chat-model-pill/finance-chat-model-pill.tsx
 msgid "Chat model: {modelName}"
@@ -5780,6 +5780,7 @@ msgstr "Почати"
 msgid "Get token from Monobank"
 msgstr "Отримати токен у Monobank"
 
+#: src/finance-chat/component/finance-chat-composer-input/finance-chat-composer-input.tsx
 #: src/finance-chat/component/finance-chat-composer-send/finance-chat-composer-send.tsx
 msgid "Getting {modelName} ready…"
 msgstr "Готую {modelName}…"
@@ -5921,7 +5922,7 @@ msgstr "Не вдалося прочитати ваші дані."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "I couldn’t work that out. Try asking another way, or pick a question below."
-msgstr "Не вдалося розібратися. Спитайте інакше або виберіть питання нижче."
+msgstr "Не вдалося розібратися. Спитайте інакше або виберіть запитання нижче."
 
 #: src/onboarding/component/onboarding-key/onboarding-key.tsx
 msgid "I have a Budgie backup"
@@ -6620,7 +6621,7 @@ msgstr "Слухаю..."
 
 #: src/finance-chat/component/finance-chat-listening-field/finance-chat-listening-field.tsx
 msgid "Listening… ask your question"
-msgstr "Слухаю… поставте питання"
+msgstr "Слухаю… поставте запитання"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -10263,7 +10264,7 @@ msgstr "Ще думаю…"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Still thinking… Budgie Lite can take a minute."
-msgstr "Ще думаю… Budgie Lite може відповідати до хвилини."
+msgstr "Ще думаю… Budgie Lite може думати до хвилини."
 
 #: src/recurring/components/recurring-calendar-content/recurring-calendar-content.tsx
 #: src/recurring/components/recurring-calendar-entry-content/recurring-calendar-entry-content.tsx
@@ -11766,7 +11767,7 @@ msgstr "Використовує Apple Intelligence на цьому iPhone. Ні
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
 msgid "Uses Budgie Lite, already on this phone."
-msgstr "Використовує Budgie Lite, вже є на цьому телефоні."
+msgstr "Використовує Budgie Lite — уже на цьому телефоні."
 
 #: src/market-data/component/currency-market-value-row/currency-market-value-row.tsx
 msgid "Value"

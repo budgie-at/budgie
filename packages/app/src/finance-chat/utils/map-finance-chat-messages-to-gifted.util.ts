@@ -104,7 +104,8 @@ const mapMessage = (
         user: ASSISTANT_CHAT_ACTOR,
         sources: [],
         isAmountText: false,
-        isStreaming: false
+        isStreaming: false,
+        isPartial: false
     };
 
     switch (financeMessage.kind) {
@@ -117,7 +118,8 @@ const mapMessage = (
                 text: financeMessage.text,
                 testID: FinanceChatSelector.AssistantRow,
                 sources: financeMessage.sources,
-                isAmountText: true
+                isAmountText: true,
+                isPartial: financeMessage.isPartial
             };
         }
         case FinanceChatMessageKindEnum.FALLBACK: {
@@ -180,7 +182,8 @@ export const mapFinanceChatMessagesToGifted = (
         testID: FinanceChatSelector.StreamingRow,
         sources: [],
         isAmountText: true,
-        isStreaming: true
+        isStreaming: true,
+        isPartial: false
     };
 
     return [streamingMessage, ...history];

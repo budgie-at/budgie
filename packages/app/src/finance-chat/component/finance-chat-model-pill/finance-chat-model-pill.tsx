@@ -3,7 +3,7 @@ import { FinanceChatPhaseEnum, financeChatPhaseAtom } from '@budgie/finance-chat
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
@@ -17,6 +17,8 @@ import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
 import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
+
+const PILL_HIT_SLOP = { top: 2, bottom: 10, left: 10, right: 10 };
 
 export const FinanceChatModelPill = () => {
     const { t } = useLingui();
@@ -41,7 +43,7 @@ export const FinanceChatModelPill = () => {
     if (!isSwitchable) {
         return (
             <Text
-                className="text-secondary-foreground mt-[2px] shrink text-[13px] font-medium"
+                className="text-secondary-foreground shrink text-[13px] font-medium"
                 numberOfLines={1}
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             >
@@ -51,28 +53,27 @@ export const FinanceChatModelPill = () => {
     }
 
     return (
-        <View className="max-w-full pt-[2px] pb-[10px]">
-            <HapticPressable
-                accessibilityLabel={t`Chat model: ${modelName}`}
-                accessibilityRole="button"
-                accessibilityState={accessibilityState}
-                className={cn(
-                    'min-h-[32px] max-w-full flex-row items-center gap-x-[4px] rounded-full bg-surface-disc px-[10px]',
-                    isAnswering && 'opacity-40'
-                )}
-                disabled={isAnswering}
-                onPress={handlePress}
-                testID={FinanceChatSelector.ModelPill}
+        <HapticPressable
+            accessibilityLabel={t`Chat model: ${modelName}`}
+            accessibilityRole="button"
+            accessibilityState={accessibilityState}
+            className={cn(
+                'min-h-[32px] max-w-full flex-row items-center gap-x-[4px] rounded-full bg-surface-disc px-[10px]',
+                isAnswering && 'opacity-40'
+            )}
+            disabled={isAnswering}
+            hitSlop={PILL_HIT_SLOP}
+            onPress={handlePress}
+            testID={FinanceChatSelector.ModelPill}
+        >
+            <Text
+                className="text-primary shrink text-[13px] font-medium"
+                numberOfLines={1}
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             >
-                <Text
-                    className="text-primary shrink text-[13px] font-medium"
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                >
-                    {modelName}
-                </Text>
-                <Icon icon={UserIconNameEnum.ChevronDown} className="text-primary" size={14} />
-            </HapticPressable>
-        </View>
+                {modelName}
+            </Text>
+            <Icon icon={UserIconNameEnum.ChevronDown} className="text-primary" size={14} />
+        </HapticPressable>
     );
 };
