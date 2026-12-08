@@ -1446,7 +1446,7 @@ msgstr "1 міс., 3 міс., Усе"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "1W, 1M, 3M and 1Y each show the price change for that period."
-msgstr "1 тиж., 1 міс., 3 міс. і 1 р. показують зміну ціни за цей період."
+msgstr "1 тиж., 1 міс., 3 міс. і 1 р. показують зміну ціни за період."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
@@ -5076,8 +5076,8 @@ msgid "Budgie Map CSV Columns screen with the Budgie, SmartBudget and FinEye imp
 msgstr "Екран Budgie «Зіставлення стовпців CSV» із шаблонами імпорту Budgie, SmartBudget і FinEye над селекторами стовпців для полів «На рахунок», «Категорія», «Дата», «Сума», «Валюта на» та «Зовнішній ID»"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
-msgstr "Екран ринку Budgie для Budgie Example Holdings із ціною 120 ₴, графіком цін за рік, що проходить через спліт 2 до 1 без падіння, перемикачем періоду 1 тиж., 1 міс., 3 міс., 1 р. і карткою «Ваша позиція» під ним"
+msgid "Budgie market screen for Budgie Example Holdings: a price of $120, up $34 or 39.53% over the past year, a one-year price chart, the 1W, 1M, 3M and 1Y range control and a Your position card with a return of $400, or 20%"
+msgstr "Екран ринку Budgie для Budgie Example Holdings: ціна 120 ₴, що за останній рік зросла на 34 ₴, або 39,53%, графік цін за рік, перемикач періоду 1 тиж., 1 міс., 3 міс., 1 р. і картка «Ваша позиція» з прибутковістю 400 ₴, або 20%"
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Budgie matches each PrivatBank category name to a Budgie category, so analytics work the same as with other bank-synced data. A name Budgie does not recognise stays uncategorized and waits in the Categorize inbox."
@@ -11305,6 +11305,10 @@ msgstr "У фоновому режимі, з інтервалами, які об
 msgid "In the Categorize inbox, + Tags appears right after you categorize a single group, with the tags you usually give that merchant already selected, so the category and the <0>tags</0> are done in one pass."
 msgstr "На екрані категоризації кнопка + Теги з’являється одразу після того, як ви категоризуєте одну групу, і теги, які ви зазвичай даєте цьому продавцю, уже вибрані. Тож категорію й <0>теги</0> задано за один прохід."
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "in the chart on a split day"
+msgstr "у день спліту"
+
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "In the Privat24 app, select the card or account you want to import, open its statement, and choose a date range covering your full history. Export it as Excel — PDF and CSV aren't accepted — and if Privat24 emails the file instead of downloading it, save the attachment from your inbox. In Budgie, start a new account, choose PrivatBank, and pick the saved file. Budgie checks it, reads the rows, and writes them to your selected account."
 msgstr "У застосунку Privat24 оберіть картку чи рахунок, які хочете імпортувати, відкрийте виписку й виберіть діапазон дат, що охоплює всю історію. Експортуйте її в Excel — PDF і CSV не приймаються — а якщо Privat24 надсилає файл на пошту замість завантаження, збережіть вкладення зі скриньки. У Budgie створіть новий рахунок, оберіть PrivatBank і виберіть збережений файл. Budgie перевірить його, зчитає рядки та запише їх на обраний вами рахунок."
@@ -11711,10 +11715,6 @@ msgstr "Це в налаштуваннях під блокуванням зас�
 msgid "Its category beside each one"
 msgstr "Категорія поруч із кожним"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Its own price, your currency"
-msgstr "Своя ціна, ваша валюта"
-
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "Its share of the period"
@@ -12045,6 +12045,10 @@ msgstr "Прив'яжіть його до того, що воно скасову
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "Link refund enables on selection"
 msgstr "«Пов’язати повернення» стає активною після вибору"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Listed price, your currency"
+msgstr "Біржова ціна, ваша валюта"
 
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Live"
@@ -14313,10 +14317,6 @@ msgstr "На iPhone довгий імпорт історії триває у ф�
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "on tags per transaction"
 msgstr "тегів на транзакцію"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "on the split day"
-msgstr "у день спліту"
 
 #: src/generic/component/comparison-section/comparison-table-body.tsx
 msgid "On your device and in your own iCloud"

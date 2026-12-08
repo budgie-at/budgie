@@ -5075,8 +5075,8 @@ msgid "Budgie Map CSV Columns screen with the Budgie, SmartBudget and FinEye imp
 msgstr "Budgie Map CSV Columns screen with the Budgie, SmartBudget and FinEye import presets above the To Account, Category, Date, Amount, To Currency and External ID column selectors"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
-msgstr "Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
+msgid "Budgie market screen for Budgie Example Holdings: a price of $120, up $34 or 39.53% over the past year, a one-year price chart, the 1W, 1M, 3M and 1Y range control and a Your position card with a return of $400, or 20%"
+msgstr "Budgie market screen for Budgie Example Holdings: a price of $120, up $34 or 39.53% over the past year, a one-year price chart, the 1W, 1M, 3M and 1Y range control and a Your position card with a return of $400, or 20%"
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Budgie matches each PrivatBank category name to a Budgie category, so analytics work the same as with other bank-synced data. A name Budgie does not recognise stays uncategorized and waits in the Categorize inbox."
@@ -11304,6 +11304,10 @@ msgstr "In the background, at intervals your phone's operating system chooses, a
 msgid "In the Categorize inbox, + Tags appears right after you categorize a single group, with the tags you usually give that merchant already selected, so the category and the <0>tags</0> are done in one pass."
 msgstr "In the Categorize inbox, + Tags appears right after you categorize a single group, with the tags you usually give that merchant already selected, so the category and the <0>tags</0> are done in one pass."
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "in the chart on a split day"
+msgstr "in the chart on a split day"
+
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "In the Privat24 app, select the card or account you want to import, open its statement, and choose a date range covering your full history. Export it as Excel — PDF and CSV aren't accepted — and if Privat24 emails the file instead of downloading it, save the attachment from your inbox. In Budgie, start a new account, choose PrivatBank, and pick the saved file. Budgie checks it, reads the rows, and writes them to your selected account."
 msgstr "In the Privat24 app, select the card or account you want to import, open its statement, and choose a date range covering your full history. Export it as Excel — PDF and CSV aren't accepted — and if Privat24 emails the file instead of downloading it, save the attachment from your inbox. In Budgie, start a new account, choose PrivatBank, and pick the saved file. Budgie checks it, reads the rows, and writes them to your selected account."
@@ -11710,10 +11714,6 @@ msgstr "It sits under App Lock in Settings, off until you enable it."
 msgid "Its category beside each one"
 msgstr "Its category beside each one"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Its own price, your currency"
-msgstr "Its own price, your currency"
-
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "Its share of the period"
@@ -12044,6 +12044,10 @@ msgstr "Link it to what it reverses"
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "Link refund enables on selection"
 msgstr "Link refund enables on selection"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Listed price, your currency"
+msgstr "Listed price, your currency"
 
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Live"
@@ -14312,10 +14316,6 @@ msgstr "On iPhone, a long history import keeps running in the background with a 
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "on tags per transaction"
 msgstr "on tags per transaction"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "on the split day"
-msgstr "on the split day"
 
 #: src/generic/component/comparison-section/comparison-table-body.tsx
 msgid "On your device and in your own iCloud"

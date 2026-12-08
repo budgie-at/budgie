@@ -24,7 +24,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
     const featureName = i18n._(FEATURE_METADATA.name);
     const heroShotAlt = t(
         i18n
-    )`Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below`;
+    )`Budgie market screen for Budgie Example Holdings: a price of $120, up $34 or 39.53% over the past year, a one-year price chart, the 1W, 1M, 3M and 1Y range control and a Your position card with a return of $400, or 20%`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -53,7 +53,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 >
                     <Trans>Price requests carry only a ticker and a date range.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>on the split day</Trans>} value={<Trans>No drop</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>in the chart on a split day</Trans>} value={<Trans>No drop</Trans>}>
                     <Trans>Past prices are reloaded already adjusted for the split.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
@@ -65,7 +65,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={WifiOff} title={<Trans>Charts open offline</Trans>}>
                     <Trans>Once loaded, each chart is stored on your phone and opens without a connection</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Its own price, your currency</Trans>}>
+                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Listed price, your currency</Trans>}>
                     <Trans>A German stock keeps its euro price, while its value and return show in your base currency</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>

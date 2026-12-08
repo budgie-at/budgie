@@ -5076,8 +5076,8 @@ msgid "Budgie Map CSV Columns screen with the Budgie, SmartBudget and FinEye imp
 msgstr "Budgie-Bildschirm „CSV-Spalten zuordnen“ mit den Import-Vorlagen Budgie, SmartBudget und FinEye über den Spaltenauswahlfeldern für Zielkonto, Kategorie, Datum, Betrag, Zielwährung und Externe ID"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
-msgstr "Budgie-Marktbildschirm für Budgie Example Holdings mit einem Kurs von 120 €, einem Kursdiagramm über ein Jahr, das ohne Einbruch durch einen 2:1‑Split läuft, der Zeitraumauswahl 1 W, 1 M, 3 M und 1 J und darunter einer Karte Deine Position"
+msgid "Budgie market screen for Budgie Example Holdings: a price of $120, up $34 or 39.53% over the past year, a one-year price chart, the 1W, 1M, 3M and 1Y range control and a Your position card with a return of $400, or 20%"
+msgstr "Budgie-Marktbildschirm für Budgie Example Holdings: ein Kurs von 120 €, im letzten Jahr um 34 € oder 39,53 % gestiegen, ein Kursdiagramm über ein Jahr, die Zeitraumauswahl 1 W, 1 M, 3 M und 1 J und eine Karte Deine Position mit einer Rendite von 400 € oder 20 %"
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Budgie matches each PrivatBank category name to a Budgie category, so analytics work the same as with other bank-synced data. A name Budgie does not recognise stays uncategorized and waits in the Categorize inbox."
@@ -11305,6 +11305,10 @@ msgstr "Im Hintergrund, in Abständen, die das Betriebssystem deines Handys wäh
 msgid "In the Categorize inbox, + Tags appears right after you categorize a single group, with the tags you usually give that merchant already selected, so the category and the <0>tags</0> are done in one pass."
 msgstr "Auf dem Kategorisieren-Bildschirm erscheint + Tags direkt, nachdem Sie eine einzelne Gruppe kategorisiert haben, mit den Tags, die Sie diesem Händler sonst geben, schon ausgewählt. So sind Kategorie und <0>Tags</0> in einem Durchgang erledigt."
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "in the chart on a split day"
+msgstr "kein Einbruch am Splittag"
+
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "In the Privat24 app, select the card or account you want to import, open its statement, and choose a date range covering your full history. Export it as Excel — PDF and CSV aren't accepted — and if Privat24 emails the file instead of downloading it, save the attachment from your inbox. In Budgie, start a new account, choose PrivatBank, and pick the saved file. Budgie checks it, reads the rows, and writes them to your selected account."
 msgstr "Wähle in der Privat24-App die Karte oder das Konto, das du importieren möchtest, öffne den Kontoauszug und wähle einen Zeitraum, der deinen gesamten Verlauf abdeckt. Exportiere ihn als Excel – PDF und CSV werden nicht akzeptiert – und wenn Privat24 die Datei per E-Mail schickt, statt sie herunterzuladen, speichere den Anhang aus deinem Posteingang. Lege in Budgie ein neues Konto an, wähle PrivatBank und such die gespeicherte Datei aus. Budgie prüft sie, liest die Zeilen und schreibt sie auf das gewählte Konto."
@@ -11711,10 +11715,6 @@ msgstr "Du findest es in den Einstellungen unter App-Sperre, ausgeschaltet, bis 
 msgid "Its category beside each one"
 msgstr "Die Kategorie neben jedem Eintrag"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Its own price, your currency"
-msgstr "Eigener Kurs, deine Währung"
-
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "Its share of the period"
@@ -12045,6 +12045,10 @@ msgstr "Verknüpfe sie mit dem, was sie zurücknimmt"
 #: src/app/[lang]/features/refund-matching/page.tsx
 msgid "Link refund enables on selection"
 msgstr "„Erstattung verknüpfen“ wird bei Auswahl aktiv"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Listed price, your currency"
+msgstr "Originalkurs, deine Währung"
 
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Live"
@@ -13344,7 +13348,7 @@ msgstr "Keine KI-Cloud, kein Tracking"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "no amounts or trades sent"
-msgstr "ohne Betrag oder Umsatz"
+msgstr "ohne Beträge oder Käufe"
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "No amounts when locked"
@@ -14313,10 +14317,6 @@ msgstr "Auf dem iPhone läuft ein langer Verlaufsimport im Hintergrund weiter, m
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "on tags per transaction"
 msgstr "bei Tags pro Transaktion"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "on the split day"
-msgstr "kein Einbruch am Splittag"
 
 #: src/generic/component/comparison-section/comparison-table-body.tsx
 msgid "On your device and in your own iCloud"
