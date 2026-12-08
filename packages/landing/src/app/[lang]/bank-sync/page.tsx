@@ -173,7 +173,7 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                         tagline={
                             <Trans>Open a holding to see its price over a week, a month, 3 months or a year, next to your position.</Trans>
                         }
-                        title={<Trans>Holding Price Charts</Trans>}
+                        title={<Trans>Price History</Trans>}
                     />
                 </PillarHubFeatureGrid>
             </PillarHubSection>

@@ -10,7 +10,7 @@ export const FEATURE_METADATA = {
     slug: 'holding-price-history',
     tier: FeatureTierEnum.NICHE,
     pillar: PillarEnum.BANK,
-    name: msg`Holding Price Charts`,
+    name: msg`Price History`,
     tagline: msg`A daily price chart for each stock, ETF or crypto, from a week to a year.`,
     metaTitle: msg`Stock, ETF and Crypto Price Charts — Budgie`,
     metaDescription: msg`A daily price chart for each holding over a week, a month, 3 months or a year, with your position, cost and return below it. Prices are stored on your phone.`,

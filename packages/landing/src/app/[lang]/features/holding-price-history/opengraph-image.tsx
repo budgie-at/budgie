@@ -8,7 +8,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 export default createFeatureOgRoute('holding-price-history', i18n => ({
-    title: t(i18n)`Holding Price Charts`,
+    title: t(i18n)`Price History`,
     tagline: t(i18n)`The price history behind every holding.`,
     tags: [t(i18n)`price`, t(i18n)`history`, t(i18n)`position`]
 }));

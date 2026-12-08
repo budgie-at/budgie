@@ -65,7 +65,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                         <Trans>Value: $2,400</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Avg cost: $100 ($2,000 paid)</Trans>
+                        <Trans>Avg cost: $100</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.With>
             </FeatureVersus>
@@ -94,8 +94,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 <FeatureDetails.Item title={<Trans>Corrections and imported statements</Trans>}>
                     <p>
                         <Trans>
-                            Budgie never changes an adjustment you added yourself. If a statement you import later records the split, Budgie
-                            removes its own adjustment, so the new shares are never counted twice.
+                            If a statement you import later records the split, Budgie removes its own adjustment, so the new shares are
+                            never counted twice.
                         </Trans>
                     </p>
                     <p>
@@ -108,8 +108,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 <FeatureDetails.Item title={<Trans>The same result on every device</Trans>}>
                     <p>
                         <Trans>
-                            Each split is applied once per account. With iCloud sync, every device ends up with the same share count, and a
-                            device that is still waiting for price data waits until it arrives.
+                            With iCloud sync, every device reaches the same share count, and a device without price data yet holds off until
+                            prices load.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -117,21 +117,21 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
 
             <FeatureFaq locale={lang}>
                 <FeatureFaq.Item
-                    question={<Trans>Why has my split not shown up yet?</Trans>}
-                    answer={
-                        <Trans>
-                            Budgie first loads the daily prices for your holding back to your earliest trade, in the background. Until they
-                            are in, your share count stays as you entered it. Your trades are never sent anywhere to do this.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
-                    question={<Trans>Does it handle several splits over time?</Trans>}
+                    question={<Trans>Does it handle several splits over time, including reverse splits?</Trans>}
                     answer={
                         <Trans>
                             Yes. Each split gets its own row on its own day, starting from the share count after the one before. Reverse
                             splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to
                             match.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Why has my split not shown up yet?</Trans>}
+                    answer={
+                        <Trans>
+                            Budgie first loads the daily prices for your holding back to your earliest trade, in the background. Until they
+                            are in, your share count stays as you entered it. Your trades are never sent anywhere to do this.
                         </Trans>
                     }
                 />

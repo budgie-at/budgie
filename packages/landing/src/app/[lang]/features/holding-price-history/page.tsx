@@ -1,7 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { ArrowSwapHorizontal, CalendarDays, ChartBarTrendUp } from 'reicon-react';
+import { ArrowSwapHorizontal, CalendarDays, Clock } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -40,11 +40,11 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureSpecTiles.Tile title={<Trans>of daily prices: 1W · 1M · 3M · 1Y</Trans>} value={<Trans>1 year</Trans>}>
                     <Trans>Tap a range and the change over it appears under the price.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>stored on your phone</Trans>} value={<Trans>Offline</Trans>}>
-                    <Trans>Once loaded, charts open without a connection.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>no holdings sent</Trans>} value={<Trans>Private</Trans>}>
+                    <Trans>Price requests carry only a ticker and a date range.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Split-safe</Trans>}>
-                    <Trans>A 2-for-1 split does not halve the line.</Trans>
+                    <Trans>Earlier prices are reloaded to match the new share count.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
@@ -52,8 +52,8 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={CalendarDays} title={<Trans>Read the price on any day</Trans>}>
                     <Trans>Slide your finger along the chart and it shows that day&apos;s date and price</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ChartBarTrendUp} title={<Trans>Your return, whatever the range</Trans>}>
-                    <Trans>Changing the range moves the chart, not your return, so you always see what you have made or lost</Trans>
+                <FeatureBenefits.Benefit icon={Clock} title={<Trans>See how fresh each price is</Trans>}>
+                    <Trans>When a price is more than a day old, a clock beside it shows how old it is and its date</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Its price in its currency, totals in yours</Trans>}>
                     <Trans>
@@ -72,7 +72,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
-                <FeatureDetails.Item title={<Trans>The change up to that day</Trans>}>
+                <FeatureDetails.Item title={<Trans>While you hold a day</Trans>}>
                     <p>
                         <Trans>
                             While you hold a day on the chart, the change under the price runs from the first day of the range to that day,
@@ -108,16 +108,6 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                         <Trans>
                             The longest range on the chart is one year, and Budgie keeps a year of daily prices for each holding. For stocks
                             and ETFs it also loads prices back to your earliest trade, so older splits are still counted.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
-                    question={<Trans>What currency is the price shown in?</Trans>}
-                    answer={
-                        <Trans>
-                            A stock or ETF shows its price in the currency it trades in, such as US dollars for a US stock. The position
-                            card below converts your holding into your base currency, so its value and return match the rest of your
-                            accounts.
                         </Trans>
                     }
                 />
