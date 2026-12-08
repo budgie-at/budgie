@@ -58,7 +58,8 @@ export const buildMarketChartGeometry = (
             .join(' ');
     const isCrossingZero = low < 0 && high > 0;
     const zeroY = isCrossingZero ? toY(0) : null;
-    const areaFloorY = zeroY ?? plotHeight;
+    const areaFloorY = low < 0 ? Math.max(toY(0), 0) : plotHeight;
+    const zeroHigh = Math.max(high, 0);
     const firstX = xs.at(0) ?? 0;
     const lastX = xs.at(-1) ?? 0;
 
@@ -67,11 +68,10 @@ export const buildMarketChartGeometry = (
         ys,
         linePath: prices.some(point => point.isEstimated === true) ? buildSegmentsPath(false) : linePath,
         estimatedLinePath: buildSegmentsPath(true),
-        areaPath:
-            high <= 0 && low < 0 ? '' : [linePath, toCommand('L', lastX, areaFloorY), toCommand('L', firstX, areaFloorY), 'Z'].join(' '),
+        areaPath: [linePath, toCommand('L', lastX, areaFloorY), toCommand('L', firstX, areaFloorY), 'Z'].join(' '),
         baselineY: toY(values.at(0) ?? min),
         zeroY,
-        zeroStop: isCrossingZero ? high / (high - low) : null,
+        zeroStop: low < 0 ? zeroHigh / (zeroHigh - low) : null,
         firstX,
         lastX,
         isFlat

@@ -10004,6 +10004,10 @@ msgstr "Схожі транзакції"
 msgid "since {day}"
 msgstr "з {day}"
 
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
+msgid "Since {day}"
+msgstr "З {day}"
+
 #: src/i18n/hook/use-format-date-range.hook.ts
 msgid "Since {fromLabel}"
 msgstr "З {fromLabel}"

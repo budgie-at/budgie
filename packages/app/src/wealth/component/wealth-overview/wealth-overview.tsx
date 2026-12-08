@@ -45,7 +45,13 @@ export const WealthOverview = () => {
     const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;
     const isRangeSelectable = historyStatus === WealthHistoryStatusEnum.AVAILABLE || historyStatus === WealthHistoryStatusEnum.UNAVAILABLE;
     const rangeProps = !isLoading && isRangeSelectable ? SHOWN_RANGE_PROPS : HIDDEN_RANGE_PROPS;
-    const { periodLabel, sinceLabel } = useWealthPeriodLabels(shownRange, basePoint?.day ?? null, shownStartDay);
+    const split =
+        !isLoading && historyStatus === WealthHistoryStatusEnum.NONE ? null : (
+            <LoadingContent isLoading={isLoading} loadingIndicator={null} containerClassName="mt-[28px]">
+                <WealthSplit point={shownPoint} latestDay={latestPoint.day} />
+            </LoadingContent>
+        );
+    const periodLabel = useWealthPeriodLabels(shownRange, basePoint?.day ?? null, shownStartDay);
 
     const handleRangeChange = (nextRange: WealthRangeEnum) => {
         setScrubIndex(null);
@@ -62,7 +68,6 @@ export const WealthOverview = () => {
                         scrubbedPoint={scrubbedPoint}
                         basePoint={basePoint}
                         periodLabel={periodLabel}
-                        sinceLabel={sinceLabel}
                     />
                 </View>
 
@@ -74,6 +79,7 @@ export const WealthOverview = () => {
                         historyStatus={historyStatus}
                         onScrub={setScrubIndex}
                     />
+                    <WealthEstimateNote points={chartPoints} />
                 </View>
             </LoadingContent>
 
@@ -83,9 +89,7 @@ export const WealthOverview = () => {
                 </View>
             </View>
 
-            <LoadingContent isLoading={isLoading} loadingIndicator={null} containerClassName="mt-[28px]">
-                <WealthSplit point={shownPoint} latestDay={latestPoint.day} footer={<WealthEstimateNote points={chartPoints} />} />
-            </LoadingContent>
+            {split}
         </View>
     );
 };

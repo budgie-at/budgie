@@ -58,16 +58,18 @@ export const WealthHeroFigure = ({ point, scrubbedDay }: Props) => {
     );
 
     return (
-        <View accessible accessibilityLabel={accessibilityLabel} testID={WealthSelector.Value} className="gap-y-xxs">
-            <Text
-                maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.7}
-                className="text-[15px] font-medium text-secondary-foreground"
-            >
-                {caption}
-            </Text>
+        <View accessible accessibilityLabel={accessibilityLabel} testID={WealthSelector.Value} className="gap-y-sm">
+            <View className="min-h-[28px] justify-center">
+                <Text
+                    maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                    className="text-[15px] font-medium text-secondary-foreground"
+                >
+                    {caption}
+                </Text>
+            </View>
             {figure}
         </View>
     );

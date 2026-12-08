@@ -16,18 +16,16 @@ import { defaultInstrumentAtom } from '../../../settings/constants/settings-atom
 import { WealthSelector } from '../../selector/wealth.selector';
 
 import type { NetWorthPointInterface } from '@budgie/market';
-import type { ReactNode } from 'react';
 
 interface Props {
     readonly point: Pick<NetWorthPointInterface, 'day' | 'assets' | 'liabilities' | 'isEstimated'> | null;
     readonly latestDay: string;
-    readonly footer: ReactNode;
 }
 
 const VALUE_CLASSNAME = 'text-primary font-semibold';
 const MUTED_VALUE_CLASSNAME = 'text-secondary-foreground font-semibold';
 
-export const WealthSplit = ({ point, latestDay, footer }: Props) => {
+export const WealthSplit = ({ point, latestDay }: Props) => {
     const { t } = useLingui();
     const { symbol } = useAtomValue(defaultInstrumentAtom);
     const formatAmount = useDisplayFormatDigits();
@@ -46,7 +44,7 @@ export const WealthSplit = ({ point, latestDay, footer }: Props) => {
     return (
         <View>
             <GroupedListSectionTitle title={title} numberOfLines={1} maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER} />
-            <GroupedListSection footer={footer}>
+            <GroupedListSection>
                 <CurrencyMarketPositionRow
                     label={t`Assets`}
                     value={assetsLabel}

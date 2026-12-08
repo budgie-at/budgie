@@ -5,6 +5,8 @@ import Svg, { Defs } from 'react-native-svg';
 
 import { isNumber, isString } from '@rnw-community/shared';
 
+import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
+import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { MARKET_CHART_HEIGHTS } from '../../constant/market-chart-heights.constant';
 import { MarketChartValueKindEnum } from '../../enum/market-chart-value-kind.enum';
@@ -50,12 +52,14 @@ const CHART_LAYOUTS = {
     [MarketChartValueKindEnum.PRICE]: {
         chart: { minHeight: PRICE_HEIGHT },
         plot: { height: PRICE_HEIGHT - TIMELINE_HEIGHT },
-        minHalfSpanShare: 0
+        minHalfSpanShare: 0,
+        timelineMaxFontSizeMultiplier: FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER
     },
     [MarketChartValueKindEnum.NET_WORTH]: {
         chart: { minHeight: NET_WORTH_HEIGHT },
         plot: { height: NET_WORTH_HEIGHT - TIMELINE_HEIGHT },
-        minHalfSpanShare: 0.01
+        minHalfSpanShare: 0.01,
+        timelineMaxFontSizeMultiplier: ROW_MAX_FONT_SIZE_MULTIPLIER
     }
 } as const;
 const LINE_WIDTH = 2;
@@ -134,7 +138,11 @@ export const CurrencyMarketChart = ({
                 </View>
             </GestureDetector>
 
-            <CurrencyMarketChartTimeline startLabel={startLabel} endLabel={endLabel} />
+            <CurrencyMarketChartTimeline
+                startLabel={startLabel}
+                endLabel={endLabel}
+                maxFontSizeMultiplier={layout.timelineMaxFontSizeMultiplier}
+            />
         </View>
     );
 };

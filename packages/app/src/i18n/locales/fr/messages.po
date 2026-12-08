@@ -10008,6 +10008,10 @@ msgstr "Transactions similaires"
 msgid "since {day}"
 msgstr "depuis le {day}"
 
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
+msgid "Since {day}"
+msgstr "Depuis le {day}"
+
 #: src/i18n/hook/use-format-date-range.hook.ts
 msgid "Since {fromLabel}"
 msgstr "Depuis le {fromLabel}"
