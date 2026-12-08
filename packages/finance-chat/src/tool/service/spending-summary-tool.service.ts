@@ -56,8 +56,19 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             ) => Effect.Effect<readonly SpendingGroupInterface[], DbError, Db>
         >;
 
-        const filterMerchants = (groups: readonly SpendingGroupInterface[], searchText: string) =>
-            groups.filter(group => isDefined(group.title) && matchesFinanceName(group.title, searchText));
+        const loadFilteredMerchants = (
+            kind: SpendingKindEnum,
+            filters: TransactionFilterInterface,
+            context: FinanceToolContextInterface,
+            searchText: string | null | undefined
+        ): Effect.Effect<readonly SpendingGroupInterface[], DbError, Db> =>
+            isNotEmptyString(searchText)
+                ? loadGroups[FinanceGroupByEnum.MERCHANT](kind, filters, context).pipe(
+                      Effect.map(merchants =>
+                          merchants.filter(group => isDefined(group.title) && matchesFinanceName(group.title, searchText))
+                      )
+                  )
+                : Effect.succeed([]);
 
         return makeFinanceToolDefinition(
             FinanceChatToolEnum.SPENDING_SUMMARY,
@@ -85,11 +96,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 }
 
                 const merchantText = isMerchantGrouping ? filterText : outcome.unmatchedName;
-                const merchantMatches = isNotEmptyString(merchantText)
-                    ? yield* loadGroups[FinanceGroupByEnum.MERCHANT](kind, outcome.filters, context).pipe(
-                          Effect.map(merchants => filterMerchants(merchants, merchantText))
-                      )
-                    : [];
+                const merchantMatches = yield* loadFilteredMerchants(kind, outcome.filters, context, merchantText);
                 const isMerchantFilter = isNotEmptyString(merchantText) && (isMerchantGrouping || isNotEmptyArray(merchantMatches));
 
                 if (!isMerchantFilter && isDefined(outcome.unmatchedName)) {
@@ -103,12 +110,11 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                     ],
                     { concurrency: 'unbounded' }
                 );
-                const fallbackMerchants =
-                    !isMerchantFilter && isEmptyArray(primaryGroups) && isNotEmptyString(filterText)
-                        ? yield* loadGroups[FinanceGroupByEnum.MERCHANT](kind, periodFilters, context).pipe(
-                              Effect.map(merchants => filterMerchants(merchants, filterText))
-                          )
-                        : [];
+                const shouldFallbackToMerchant =
+                    !isMerchantFilter && isNotEmptyArray(outcome.filters.categoryIds) && isEmptyArray(primaryGroups);
+                const fallbackMerchants = shouldFallbackToMerchant
+                    ? yield* loadFilteredMerchants(kind, periodFilters, context, filterText)
+                    : [];
                 const isFallbackMerchant = isNotEmptyArray(fallbackMerchants);
                 const useMerchantGroups = isMerchantFilter || isFallbackMerchant;
                 const groups = isFallbackMerchant ? fallbackMerchants : primaryGroups;

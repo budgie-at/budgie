@@ -9,6 +9,7 @@ import {
     FinanceChatRoleEnum,
     FinanceToolArgumentsError,
     isPendingFinanceToolCallStream,
+    isRawFinanceToolCallOutput,
     QWEN_1_7B_FINANCE_CHAT_PROFILE,
     runFinanceToolCalls,
     stripFinanceChatThinking
@@ -220,7 +221,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
 
                 const answer = stripFinanceChatThinking(result.content).trim();
 
-                if (!isNotEmptyString(answer) || isPendingFinanceToolCallStream(answer)) {
+                if (!isNotEmptyString(answer) || isRawFinanceToolCallOutput(answer)) {
                     return yield* FinanceToolArgumentsError.make();
                 }
 

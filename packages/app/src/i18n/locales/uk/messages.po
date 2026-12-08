@@ -12021,8 +12021,8 @@ msgid "Working out the time left…"
 msgstr "Обчислюємо, скільки залишилося…"
 
 #: src/finance-chat/component/finance-chat-apple-model-card/finance-chat-apple-model-card.tsx
-msgid "Works in English and Apple-supported languages; other languages use Budgie Lite"
-msgstr "Працює англійською та мовами, які підтримує Apple; інші мови використовують Budgie Lite"
+msgid "Works in English and Apple-supported languages; other languages need Budgie Lite downloaded"
+msgstr "Працює англійською та мовами, які підтримує Apple; для інших мов потрібно завантажити Budgie Lite"
 
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx

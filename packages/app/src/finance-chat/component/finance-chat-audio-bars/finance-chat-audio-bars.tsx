@@ -13,6 +13,7 @@ const BAR_MIN_SCALE = 0.25;
 const BAR_MAX_SCALE = 1;
 const BAR_SCALE_RANGE = BAR_MAX_SCALE - BAR_MIN_SCALE;
 const TRACK_DURATION = 90;
+const REDUCED_MOTION_LEVEL = 0.5;
 
 const FIRST_BAR_MULTIPLIER = 0.55;
 const SECOND_BAR_MULTIPLIER = 1;
@@ -21,12 +22,12 @@ const FOURTH_BAR_MULTIPLIER = 0.45;
 
 export const FinanceChatAudioBars = ({ audioLevel }: Props) => {
     const reducedMotion = useReducedMotion();
-    const level = useSharedValue(0);
-    const clampedLevel = Math.max(0, Math.min(1, audioLevel));
+    const level = useSharedValue(reducedMotion ? REDUCED_MOTION_LEVEL : 0);
+    const targetLevel = reducedMotion ? REDUCED_MOTION_LEVEL : Math.max(0, Math.min(1, audioLevel));
 
     useEffect(() => {
-        level.set(reducedMotion ? clampedLevel : withTiming(clampedLevel, { duration: TRACK_DURATION, easing: EASE_OUT }));
-    }, [clampedLevel, level, reducedMotion]);
+        level.set(reducedMotion ? REDUCED_MOTION_LEVEL : withTiming(targetLevel, { duration: TRACK_DURATION, easing: EASE_OUT }));
+    }, [level, reducedMotion, targetLevel]);
 
     const firstBarStyle = useAnimatedStyle(() => ({
         transform: [{ scaleY: BAR_MIN_SCALE + Math.min(1, level.get() * FIRST_BAR_MULTIPLIER) * BAR_SCALE_RANGE }]

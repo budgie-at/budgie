@@ -1,10 +1,14 @@
 import {
+    AccountDebtTypeEnum,
+    AccountNatureEnum,
     AccountRepository,
+    AccountTypeEnum,
     CategoryIconSourceEnum,
     CategoryRepository,
     DEFAULT_SETTINGS,
     DEFAULT_TRANSACTION_FILTER,
     InstrumentRepository,
+    InstrumentTypeEnum,
     LanguageEnum,
     PERSONAL_SYNC_ZONE,
     SettingsRepository,
@@ -27,7 +31,12 @@ import { matchesFinanceName } from '../src/tool/utils/matches-finance-name.util'
 
 import { TestDbLayer } from './test-context';
 
-import type { CategoryEntityInterface, SettingsEntityInterface, TagEntityInterface } from '@budgie/contracts';
+import type {
+    AccountWithInstrumentEntityInterface,
+    CategoryEntityInterface,
+    SettingsEntityInterface,
+    TagEntityInterface
+} from '@budgie/contracts';
 
 const BASE_ENTITY = {
     createdAt: new Date(0),
@@ -60,6 +69,49 @@ const makeTag = (id: number, title: string): TagEntityInterface => ({
     titleEn: null,
     titleTags: null,
     tagsGeneratedAt: null
+});
+
+const makeAccount = (id: number, title: string): AccountWithInstrumentEntityInterface => ({
+    ...BASE_ENTITY,
+    id,
+    title,
+    titleSearch: title.toLowerCase(),
+    parentId: null,
+    type: AccountTypeEnum.BANK,
+    nature: AccountNatureEnum.ASSET,
+    debtType: AccountDebtTypeEnum.LENT,
+    instrumentId: 1,
+    externalId: null,
+    contactId: null,
+    deadline: null,
+    icon: UserIconNameEnum.Wallet,
+    isActive: true,
+    isExternal: false,
+    includeInNetWorth: true,
+    order: 0,
+    targetBalance: 0,
+    targetBaseInstrumentId: null,
+    targetBaseExchangeRate: null,
+    targetBaseAmount: null,
+    interestRate: null,
+    installmentCount: null,
+    externalSource: null,
+    integrationId: null,
+    iban: null,
+    instrument: {
+        id: 1,
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+        deletedAt: null,
+        type: InstrumentTypeEnum.FIAT,
+        code: 'UAH',
+        name: 'Ukrainian Hryvnia',
+        symbol: '₴',
+        priceProvider: null,
+        providerInstrumentId: null,
+        quoteInstrumentId: null,
+        marketCapRank: null
+    }
 });
 
 const UKRAINIAN_SETTINGS: SettingsEntityInterface = {
@@ -114,28 +166,38 @@ const resolveWithMocks = (
 };
 
 describe('FinanceNameResolverService', () => {
-    it.effect('uses stem-prefix SQL fallback to find inflected Ukrainian categories', () =>
+    const expectStemCategoryMatch = (query: string, category: CategoryEntityInterface, expectedTerms: readonly string[]) =>
         Effect.gen(function* () {
             const queriedTerms: string[] = [];
-            const category = makeCategory(10, 'Дружина');
 
-            const outcome = yield* resolveWithMocks('дружину', {
-                findCategories: query => {
-                    queriedTerms.push(query);
+            const outcome = yield* resolveWithMocks(query, {
+                findCategories: term => {
+                    queriedTerms.push(term);
 
-                    return Effect.succeed(category.title.toLowerCase().includes(query.toLowerCase()) ? [category] : []);
+                    return Effect.succeed(category.title.toLowerCase().includes(term.toLowerCase()) ? [category] : []);
                 },
                 findTags: () => Effect.succeed([])
             });
 
-            expect(queriedTerms).toEqual(['дружину', 'дружи']);
+            expect(queriedTerms).toEqual(expectedTerms);
             expect(outcome).toMatchObject({
                 isResolved: true,
-                name: 'Дружина',
+                name: category.title,
                 unmatchedName: null,
-                filters: { categoryIds: [10] }
+                filters: { categoryIds: [category.id] }
             });
-        })
+        });
+
+    it.effect('uses stem-prefix SQL fallback to find inflected Ukrainian categories', () =>
+        expectStemCategoryMatch('дружину', makeCategory(10, 'Дружина'), ['дружину', 'дружи'])
+    );
+
+    it.effect('uses per-word stem retrieval and deduplicates candidates for multi-word inflected Ukrainian names', () =>
+        expectStemCategoryMatch('продуктів харчування', makeCategory(11, 'Продукти харчування'), [
+            'продуктів харчування',
+            'продукт',
+            'харчуван'
+        ])
     );
 
     it.effect('prefers an exact tag match over a loose category match', () =>
@@ -158,10 +220,14 @@ describe('FinanceNameResolverService', () => {
 });
 
 describe('SpendingSummaryTool merchant fallback', () => {
-    it.effect('falls back to unrestricted merchant rows when a resolved category has no transactions', () => {
-        const emptyCategory = makeCategory(7, 'Дружина');
-        const byCategoryFilters: (readonly number[] | null)[] = [];
-        const layer = Layer.effect(SpendingSummaryTool, SpendingSummaryTool.make).pipe(
+    const makeToolLayer = (config: {
+        readonly categories?: CategoryEntityInterface[];
+        readonly tags?: TagEntityInterface[];
+        readonly accounts?: AccountWithInstrumentEntityInterface[];
+        readonly byCategory?: FinanceSpendingQuery['Service']['byCategory'];
+        readonly byMerchant?: FinanceSpendingQuery['Service']['byMerchant'];
+    }) =>
+        Layer.effect(SpendingSummaryTool, SpendingSummaryTool.make).pipe(
             Layer.provide(Layer.effect(FinanceToolContextService, FinanceToolContextService.make)),
             Layer.provide(Layer.effect(FinanceNameResolverService, FinanceNameResolverService.make)),
             Layer.provide(
@@ -172,21 +238,12 @@ describe('SpendingSummaryTool merchant fallback', () => {
                     }),
                     Layer.mock(SettingsRepository)({ getSettings: () => Effect.succeed(UKRAINIAN_SETTINGS) }),
                     Layer.mock(InstrumentRepository)({ findById: () => Effect.undefined }),
-                    Layer.mock(CategoryRepository)({ findBySearchQuery: () => Effect.succeed([emptyCategory]) }),
-                    Layer.mock(TagRepository)({ findBySearchQuery: () => Effect.succeed([]) }),
-                    Layer.mock(AccountRepository)({ findBySearchQuery: () => Effect.succeed([]) }),
+                    Layer.mock(CategoryRepository)({ findBySearchQuery: () => Effect.succeed(config.categories ?? []) }),
+                    Layer.mock(TagRepository)({ findBySearchQuery: () => Effect.succeed(config.tags ?? []) }),
+                    Layer.mock(AccountRepository)({ findBySearchQuery: () => Effect.succeed(config.accounts ?? []) }),
                     Layer.mock(FinanceSpendingQuery)({
-                        byCategory: (_kind, filters) => {
-                            byCategoryFilters.push(filters.categoryIds);
-
-                            return Effect.succeed([]);
-                        },
-                        byMerchant: (_kind, filters) =>
-                            Effect.succeed(
-                                isEmptyArray(filters.categoryIds ?? [])
-                                    ? [{ id: null, title: 'Переказ дружині', amount: 250_000_000, transactionCount: 2 }]
-                                    : []
-                            ),
+                        byCategory: config.byCategory ?? (() => Effect.succeed([])),
+                        byMerchant: config.byMerchant ?? (() => Effect.succeed([])),
                         byAccount: () => Effect.succeed([]),
                         byTag: () => Effect.succeed([]),
                         totals: () => Effect.succeed({ expense: 0, income: 0 }),
@@ -196,6 +253,23 @@ describe('SpendingSummaryTool merchant fallback', () => {
             ),
             Layer.provideMerge(TestDbLayer)
         );
+
+    it.effect('falls back to unrestricted merchant rows when a resolved category has no transactions', () => {
+        const byCategoryFilters: (readonly number[] | null)[] = [];
+        const layer = makeToolLayer({
+            categories: [makeCategory(7, 'Дружина')],
+            byCategory: (_kind, filters) => {
+                byCategoryFilters.push(filters.categoryIds);
+
+                return Effect.succeed([]);
+            },
+            byMerchant: (_kind, filters) =>
+                Effect.succeed(
+                    isEmptyArray(filters.categoryIds ?? [])
+                        ? [{ id: null, title: 'Переказ дружині', amount: 250_000_000, transactionCount: 2 }]
+                        : []
+                )
+        });
 
         return Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
@@ -217,4 +291,24 @@ describe('SpendingSummaryTool merchant fallback', () => {
             expect(result.resolvedNames).toEqual(['дружину']);
         }).pipe(Effect.provide(layer));
     });
+
+    it.effect('does not leak unrestricted merchants when a resolved account or tag has no transactions', () =>
+        Effect.gen(function* () {
+            const merchantRow = () => Effect.succeed([{ id: null, title: 'Travel card', amount: 500_000_000, transactionCount: 3 }]);
+            const accountResult = yield* Effect.flatMap(SpendingSummaryTool, tool =>
+                tool.run({ period: 'THIS_MONTH', filter: 'Travel card' })
+            ).pipe(Effect.provide(makeToolLayer({ accounts: [makeAccount(4, 'Travel card')], byMerchant: merchantRow })));
+            const tagResult = yield* Effect.flatMap(SpendingSummaryTool, tool =>
+                tool.run({ period: 'THIS_MONTH', filter: 'Travel card' })
+            ).pipe(Effect.provide(makeToolLayer({ tags: [makeTag(9, 'Travel card')], byMerchant: merchantRow })));
+
+            expect(accountResult.note).toBe(FINANCE_TOOL_NOTE.NO_DATA);
+            expect(accountResult.rows).toEqual([]);
+            expect(accountResult.resolvedNames).toEqual(['Travel card']);
+
+            expect(tagResult.note).toBe(FINANCE_TOOL_NOTE.NO_DATA);
+            expect(tagResult.rows).toEqual([]);
+            expect(tagResult.resolvedNames).toEqual(['Travel card']);
+        })
+    );
 });

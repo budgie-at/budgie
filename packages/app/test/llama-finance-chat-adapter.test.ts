@@ -249,6 +249,16 @@ describe('LlamaFinanceChatAdapter', () => {
         })
     );
 
+    it.effect('allows final answers starting with bracketed prose while rejecting raw tool-call payloads', () =>
+        Effect.gen(function* () {
+            const events = yield* runRespond([{ partials: ['[Main] has €170.00.'], result: { content: '[Main] has €170.00.' } }]).collect;
+            const arrayPayload = yield* Effect.flip(runRespond([answerStep('[{"name":"UNKNOWN_TOOL","arguments":{}}]')]).collect);
+
+            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_DONE, text: '[Main] has €170.00.' });
+            expect(arrayPayload).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
+        })
+    );
+
     it.effect('fails with unparsable tool arguments on empty content, unknown tool JSON, or raw JSON after budget is exhausted', () =>
         Effect.gen(function* () {
             const empty = yield* Effect.flip(runRespond([answerStep('')]).collect);

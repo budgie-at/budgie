@@ -19,7 +19,9 @@ import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
 import { isPendingFinanceToolCallStream } from '../utils/is-pending-finance-tool-call-stream.util';
+import { isRawFinanceToolCallOutput } from '../utils/is-raw-finance-tool-call-output.util';
 import { normalizeFinanceToolArguments } from '../utils/normalize-finance-tool-arguments.util';
+import { stripFinanceChatTagBlock } from '../utils/strip-finance-chat-tag-block.util';
 import { stripFinanceChatThinking } from '../utils/strip-finance-chat-thinking.util';
 
 import { FinanceChatModel } from './finance-chat-model.service';
@@ -52,9 +54,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const availableToolNames = definitions.map(definition => definition.name).join(', ');
         const sanitizedMaxLength = 60;
         const controlTokenPattern = /<\/?(?:tool_call|tool_response|think)>|<\|[^|>]*\|>|<\/?(?:start|end)_of_turn>/giu;
-        const closedToolCallPattern = /<tool_call>[\s\S]*?<\/tool_call>/giu;
-        const unclosedToolCallPattern = /<tool_call>[\s\S]*$/iu;
-        const rawJsonToolCallPattern = /^(?:```(?:json)?\s*)?\{[\s\S]*"name"/iu;
+        const openToolCallTag = '<tool_call>';
+        const closeToolCallTag = '</tool_call>';
         const whitespacePattern = /\s+/gu;
         const toolMarkupPattern = new RegExp(
             String.raw`\s*\[(?:${definitions.map(definition => definition.name).join('|')})(?:[\s{(_:][^\]]*)?(?:\]|$)`,
@@ -217,9 +218,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             Arr.some(current, existing => isSameSource(existing, source)) ? current : Arr.append(current, source);
 
         const stripToolMarkup = (text: string): string =>
-            stripFinanceChatThinking(text)
-                .replaceAll(closedToolCallPattern, '')
-                .replace(unclosedToolCallPattern, '')
+            stripFinanceChatTagBlock(stripFinanceChatThinking(text), openToolCallTag, closeToolCallTag)
                 .replaceAll(toolMarkupPattern, '')
                 .replaceAll(modelControlTokenPattern, '')
                 .replaceAll(markdownListMarkerPattern, '')
@@ -299,7 +298,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         ): Stream.Stream<FinanceChatEvent> => {
             const trimmed = text.trim();
 
-            if (!isNotEmptyString(trimmed) || rawJsonToolCallPattern.test(trimmed)) {
+            if (!isNotEmptyString(trimmed) || isRawFinanceToolCallOutput(trimmed)) {
                 return Stream.succeed(fallbackEvent);
             }
 

@@ -25,6 +25,7 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
             const minStemWordLength = 5;
             const minStemPrefixLength = 4;
             const stemSuffixTrim = 2;
+            const wordSeparatorPattern = /[^\p{L}\p{N}]+/gu;
 
             const applyMatch = {
                 [FinanceNameSourceEnum.CATEGORY]: (filters, id) => ({ ...filters, categoryIds: [id] }),
@@ -53,7 +54,23 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                     ? searchText.slice(0, Math.max(minStemPrefixLength, searchText.length - stemSuffixTrim))
                     : null;
 
-            const searchWithStem = Effect.fnUntraced(function* <Item>(
+            const buildStemTerms = (searchText: string): readonly string[] => {
+                const words = searchText.split(wordSeparatorPattern).filter(isNotEmptyString);
+
+                if (words.length <= 1) {
+                    const stem = buildStemPrefix(searchText);
+
+                    return isNotEmptyString(stem) ? [stem] : [];
+                }
+
+                const needle = searchText.toLowerCase();
+
+                return Array.from(new Set(words.map(buildStemPrefix).filter(isNotEmptyString))).filter(
+                    term => term.toLowerCase() !== needle
+                );
+            };
+
+            const searchWithStem = Effect.fnUntraced(function* <Item extends { readonly id: number }>(
                 runQuery: (term: string) => Effect.Effect<readonly Item[], DbError, Db>,
                 searchText: string,
                 matches: (item: Item) => boolean
@@ -64,13 +81,24 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                     return direct;
                 }
 
-                const stem = buildStemPrefix(searchText);
+                const terms = buildStemTerms(searchText);
 
-                if (!isNotEmptyString(stem)) {
+                if (isEmptyArray(terms)) {
                     return [];
                 }
 
-                return (yield* runQuery(stem)).filter(matches);
+                const batches = yield* Effect.forEach(terms, runQuery, { concurrency: 'unbounded' });
+                const uniqueById = new Map<number, Item>();
+
+                for (const batch of batches) {
+                    for (const item of batch) {
+                        if (!uniqueById.has(item.id)) {
+                            uniqueById.set(item.id, item);
+                        }
+                    }
+                }
+
+                return Array.from(uniqueById.values()).filter(matches);
             });
 
             const findMatches = Effect.fnUntraced(function* (searchText: string, language: LanguageEnum) {

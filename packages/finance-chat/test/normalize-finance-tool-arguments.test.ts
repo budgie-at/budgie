@@ -91,7 +91,7 @@ describe('normalizeFinanceToolArguments', () => {
         });
         expect(
             normalizeFinanceToolArguments(FinanceChatToolEnum.SPENDING_SUMMARY, {
-                period: 'all-time',
+                period: 'current-year',
                 groupBy: 'categories',
                 kind: 'spending'
             })
@@ -99,6 +99,20 @@ describe('normalizeFinanceToolArguments', () => {
             period: FinancePeriodEnum.THIS_YEAR,
             groupBy: FinanceGroupByEnum.CATEGORY,
             kind: SpendingKindEnum.EXPENSE
+        });
+        expect(
+            normalizeFinanceToolArguments(FinanceChatToolEnum.SPENDING_SUMMARY, {
+                period: 'all-time'
+            })
+        ).toEqual({
+            period: 'ALL_TIME'
+        });
+        expect(
+            normalizeFinanceToolArguments(FinanceChatToolEnum.SPENDING_SUMMARY, {
+                period: 'all'
+            })
+        ).toEqual({
+            period: 'ALL'
         });
         expect(
             normalizeFinanceToolArguments(FinanceChatToolEnum.FIND_TRANSACTIONS, {

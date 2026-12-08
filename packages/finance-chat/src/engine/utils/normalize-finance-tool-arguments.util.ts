@@ -31,8 +31,6 @@ const PERIOD_SYNONYMS: Readonly<Record<string, FinancePeriodEnum>> = {
     PREV_QUARTER: FinancePeriodEnum.LAST_QUARTER,
     YEAR: FinancePeriodEnum.THIS_YEAR,
     CURRENT_YEAR: FinancePeriodEnum.THIS_YEAR,
-    ALL_TIME: FinancePeriodEnum.THIS_YEAR,
-    ALL: FinancePeriodEnum.THIS_YEAR,
     PREVIOUS_YEAR: FinancePeriodEnum.LAST_YEAR,
     PREV_YEAR: FinancePeriodEnum.LAST_YEAR
 };

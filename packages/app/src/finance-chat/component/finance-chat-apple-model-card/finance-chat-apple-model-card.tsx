@@ -36,10 +36,13 @@ export const FinanceChatAppleModelCard = () => {
             onPress={handleSelect}
         >
             <FinanceChatModelTradeOff text={t`Fastest and the most fluent answers`} />
-            <FinanceChatModelTradeOff text={t`Nothing extra to download for answers`} />
             {isOtherLanguageFallback ? (
-                <FinanceChatModelTradeOff text={t`Works in English and Apple-supported languages; other languages use Budgie Lite`} />
-            ) : null}
+                <FinanceChatModelTradeOff
+                    text={t`Works in English and Apple-supported languages; other languages need Budgie Lite downloaded`}
+                />
+            ) : (
+                <FinanceChatModelTradeOff text={t`Nothing extra to download for answers`} />
+            )}
         </FinanceChatModelCardFrame>
     );
 };
