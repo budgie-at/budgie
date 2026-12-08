@@ -34,35 +34,25 @@ test('44 enable banking', { tags: ['sync'], platforms: ['ios'] }, async ({ budgi
 
     await budgie.start({ fixture: '44-enable-banking.db' });
 
-    await b.phase('setup guide and key step', async () => {
+    await b.phase('the guide opens the file picker and an invalid key falls back to the key step', async () => {
         await b.openLink(ctx, 'budgie://create-account');
         await b.scrollTo(ctx, 'CreateAccount.MoreBanks');
         await b.tapId(ctx, 'CreateAccount.MoreBanks');
         await b.expectId(ctx, 'EnableBankingBankRow.E2E Synthetic Bank', 15_000);
         await b.tapId(ctx, 'EnableBankingBankRow.E2E Synthetic Bank');
         await b.expectText(ctx, 'Set up once, about 5 minutes', 10_000);
-        await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
-        await b.expectId(ctx, 'EnableBankingKeyStep.Terms', 10_000);
-        await b.expectId(ctx, 'EnableBankingKeyStep.ChooseKeyFile');
-    });
-
-    await b.phase('invalid key file is rejected', async () => {
-        await pickInvalidKey('EnableBankingKeyStep.ChooseKeyFile');
+        await pickInvalidKey('CreateEnableBankingAccount.ContinueButton');
+        await expect(id('EnableBankingKeyStep.Error')).toHaveText(NOT_A_KEY);
         await expect(id('EnableBankingKeyStep.ChooseKeyFile')).toHaveText(/^Choose key file/);
         await expect(id('CreateEnableBankingAccount.ContinueButton')).toBeDisabled();
     });
 
-    await b.phase('connect a synthetic bank through the real flow', async () => {
+    await b.phase('a valid key goes straight to the bank and history is chosen inline', async () => {
         await pickFile('EnableBankingKeyStep.ChooseKeyFile', THROWAWAY_KEY);
-        await expect(id('EnableBankingKeyStep.ChooseKeyFile')).toHaveText(/^Key file loaded/);
-        await expect(id('CreateEnableBankingAccount.ContinueButton')).toBeEnabled();
-        await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
         await b.expectText(ctx, 'Choose accounts', 30_000);
         const account = screen.getByRole('checkbox', { name: /^E2E Synthetic Bank E2E Current, EUR/ }).first();
         await expect(account).toBeVisible();
-        await expect(id('CreateEnableBankingAccount.ContinueButton')).toBeEnabled();
-        await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
-        await b.expectId(ctx, 'SyncHistoryDepthOption.FULL', 10_000);
+        await expect(id('CreateEnableBankingAccount.StartSyncButton')).toBeEnabled();
         await b.tapId(ctx, 'CreateEnableBankingAccount.StartSyncButton');
         await b.expectId(ctx, 'HomePage.TotalBalance', 30_000);
         await b.scrollTo(ctx, `AccountCard.${SYNTHETIC_ACCOUNT}`);
@@ -81,20 +71,13 @@ test('44 enable banking', { tags: ['sync'], platforms: ['ios'] }, async ({ budgi
         ).toBeVisible();
     });
 
-    await b.phase('connect Wise from its own row: both balances and the conversion as one transfer', async () => {
+    await b.phase('connect Wise from its own row: the saved key opens the authorization at once', async () => {
         await b.openLink(ctx, 'budgie://create-account');
         await b.scrollTo(ctx, 'CreateAccount.WISE');
         await b.tapId(ctx, 'CreateAccount.WISE');
-        await b.expectText(ctx, 'Set up once, about 5 minutes', 10_000);
-        await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
-        await pickFile('EnableBankingKeyStep.ChooseKeyFile', THROWAWAY_KEY);
-        await expect(id('EnableBankingKeyStep.ChooseKeyFile')).toHaveText(/^Key file loaded/);
-        await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
         await b.expectText(ctx, 'Choose accounts', 30_000);
         await expect(screen.getByRole('checkbox', { name: /^Wise EUR, EUR/ }).first()).toBeVisible();
         await expect(screen.getByRole('checkbox', { name: /^Wise USD, USD/ }).first()).toBeVisible();
-        await b.tapId(ctx, 'CreateEnableBankingAccount.ContinueButton');
-        await b.expectId(ctx, 'SyncHistoryDepthOption.FULL', 10_000);
         await b.tapId(ctx, 'CreateEnableBankingAccount.StartSyncButton');
         await b.expectId(ctx, 'HomePage.TotalBalance', 30_000);
         await b.scrollTo(ctx, WISE_INSTITUTION_ROW, 'up');

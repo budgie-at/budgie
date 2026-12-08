@@ -2642,6 +2642,10 @@ msgid "Budgie can't reset your PIN"
 msgstr "Budgie ne peut pas réinitialiser ton code PIN"
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
+msgid "Budgie could not read the application ID from the file name. Enter it below."
+msgstr "Budgie n’a pas pu lire l’ID de l’application dans le nom du fichier. Saisissez-le ci-dessous."
+
+#: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the response from your bank. Start again."
 msgstr "Budgie n'a pas pu lire la réponse de votre banque. Recommencez."
 
@@ -3835,10 +3839,6 @@ msgstr "Impossible de joindre le serveur. Vérifiez votre connexion ; la synchro
 msgid "Could not read CSV file"
 msgstr "Impossible de lire le fichier CSV"
 
-#: src/sync/hook/use-enable-banking-key-state.hook.ts
-msgid "Could not read the key"
-msgstr "Impossible de lire la clé"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Could not read the selected file."
 msgstr "Impossible de lire le fichier sélectionné."
@@ -3961,8 +3961,6 @@ msgstr "Impossible de configurer la synchronisation"
 msgid "Could not start syncing"
 msgstr "Impossible de lancer la synchronisation"
 
-#: src/sync/component/account-connect-bank-row/account-connect-bank-row.tsx
-#: src/sync/component/enable-banking-reauthorize-row/enable-banking-reauthorize-row.tsx
 #: src/sync/hook/use-enable-banking-bank-loading.hook.ts
 msgid "Could not start the authorization"
 msgstr "Impossible de démarrer l'autorisation"
@@ -4080,10 +4078,6 @@ msgstr "Impossible de mettre à jour la transaction."
 #: src/sync/utils/toast-binance-key-permissions-error.util.ts
 msgid "Could not verify the API key permissions"
 msgstr "Impossible de vérifier les autorisations de la clé API"
-
-#: src/sync/hook/use-enable-banking-bank-loading.hook.ts
-msgid "Could not verify the application"
-msgstr "Impossible de vérifier l'application"
 
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 msgid "Couldn't check iCloud backups"

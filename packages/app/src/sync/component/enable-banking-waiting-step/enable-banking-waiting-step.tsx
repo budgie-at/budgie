@@ -1,8 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
-
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { CreateEnableBankingAccountSelector } from '../create-enable-banking-account/create-enable-banking-account.selector';
@@ -10,7 +8,7 @@ import { CreateEnableBankingAccountSelector } from '../create-enable-banking-acc
 interface Props {
     readonly isBusy: boolean;
     readonly onChooseAnotherBank: () => void;
-    readonly onRetry: (() => void) | null;
+    readonly onRetry: () => void;
 }
 
 const CONTINUOUS_CORNERS = { borderCurve: 'continuous' } as const;
@@ -27,14 +25,12 @@ export const EnableBankingWaitingStep = ({ isBusy, onChooseAnotherBank, onRetry 
                 </Text>
             </View>
             <View className="gap-y-lg">
-                {isDefined(onRetry) ? (
-                    <PillButton
-                        label={t`Try again`}
-                        onPress={onRetry}
-                        isDisabled={isBusy}
-                        testID={CreateEnableBankingAccountSelector.RetryButton}
-                    />
-                ) : null}
+                <PillButton
+                    label={t`Try again`}
+                    onPress={onRetry}
+                    isDisabled={isBusy}
+                    testID={CreateEnableBankingAccountSelector.RetryButton}
+                />
                 <HapticPressable
                     onPress={onChooseAnotherBank}
                     disabled={isBusy}

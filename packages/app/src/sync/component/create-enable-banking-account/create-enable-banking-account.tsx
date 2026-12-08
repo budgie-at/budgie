@@ -5,13 +5,15 @@ import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useState } from 'react';
 import Toast from 'react-native-toast-message';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { appAtomRegistry } from '../../../@generic/constant/app-atom-registry.constant';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { enableBankingCallbackUrlAtom } from '../../constant/enable-banking-callback-url-atom.constant';
+import { EnableBankingSetupErrorReasonEnum } from '../../enum/enable-banking-setup-error-reason.enum';
 import { EnableBankingSetupStepEnum } from '../../enum/enable-banking-setup-step.enum';
+import { EnableBankingSetupError } from '../../error/enable-banking-setup.error';
 import { useEnableBankingBankLoading } from '../../hook/use-enable-banking-bank-loading.hook';
 import { useEnableBankingCallback } from '../../hook/use-enable-banking-callback.hook';
 import { useEnableBankingKeyState } from '../../hook/use-enable-banking-key-state.hook';
@@ -35,39 +37,26 @@ import type { ReactNode } from 'react';
 
 interface Props {
     readonly connectAccountId: number | null;
-    readonly savedApplicationId: string | null;
     readonly preselectedBankName: string | null;
     readonly preselectedCountry: string | null;
 }
 
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
-export const CreateEnableBankingAccount = ({
-    connectAccountId,
-    savedApplicationId: connectApplicationId,
-    preselectedBankName,
-    preselectedCountry
-}: Props) => {
+export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankName, preselectedCountry }: Props) => {
     const { t } = useLingui();
-    const hasConnectKey = isDefined(connectApplicationId);
-    const [step, setStep] = useState(() => {
-        if (isDefined(appAtomRegistry.get(enableBankingCallbackUrlAtom))) {
-            return EnableBankingSetupStepEnum.WAITING;
-        }
-
-        return hasConnectKey ? EnableBankingSetupStepEnum.BANK : EnableBankingSetupStepEnum.GUIDE;
-    });
+    const [step, setStep] = useState(() =>
+        isDefined(appAtomRegistry.get(enableBankingCallbackUrlAtom)) ? EnableBankingSetupStepEnum.WAITING : EnableBankingSetupStepEnum.GUIDE
+    );
     const [banks, setBanks] = useState<readonly EnableBankingBankInterface[]>([]);
-    const [activeBank, setActiveBank] = useState<EnableBankingBankInterface | null>(null);
+    const [bankNameFilter, setBankNameFilter] = useState(preselectedBankName);
     const [authorization, setAuthorization] = useState<EnableBankingAuthorizationInterface | null>(null);
     const [historyDepth, setHistoryDepth] = useState(SyncHistoryDepthEnum.FULL);
     const isPreselected = (bank: EnableBankingBankInterface) =>
         bank.name.toLocaleLowerCase() === preselectedBankName?.toLocaleLowerCase() && bank.country === (preselectedCountry ?? bank.country);
-    const candidateBanks = isDefined(preselectedBankName) ? banks.filter(isPreselected) : banks;
+    const candidateBanks = isDefined(bankNameFilter) ? banks.filter(isPreselected) : banks;
     const { isLoading: isBusy, run } = useSingleFlight();
-    const { applicationId, parsedApplicationId, isKeyPicked, isContinueDisabled, handleApplicationIdChange, handlePickKey, savePickedKey } =
-        useEnableBankingKeyState(run, connectApplicationId);
-
-    const { loadBanks, beginAuthorization } = useEnableBankingBankLoading(connectAccountId, savePickedKey);
+    const keyState = useEnableBankingKeyState();
+    const { loadBanks, beginAuthorization, restartAuthorization } = useEnableBankingBankLoading(connectAccountId);
 
     const {
         accountSelection,
@@ -81,17 +70,79 @@ export const CreateEnableBankingAccount = ({
             : Effect.void
     );
 
-    const isLoading = isBusy || isSettingUp;
+    const showKeyStep = (error: unknown) =>
+        Effect.sync(() => {
+            keyState.reportKeyError(error);
+            setStep(EnableBankingSetupStepEnum.KEY);
+        });
+
+    const listBanksWithKey = (keyApplicationId: string, pem: string | null) =>
+        keyState.saveKey(keyApplicationId, pem).pipe(
+            Effect.andThen(loadBanks(keyApplicationId)),
+            Effect.tap(listedBanks => Effect.sync(() => void setBanks(listedBanks))),
+            Effect.tapError(showKeyStep)
+        );
+
+    const startAuthorization = (authorizationApplicationId: string, bank: EnableBankingBankInterface) =>
+        Effect.gen(function* () {
+            setBankNameFilter(null);
+            setStep(EnableBankingSetupStepEnum.WAITING);
+            yield* beginAuthorization(authorizationApplicationId, bank);
+        }).pipe(Effect.tapError(() => Effect.sync(() => void setStep(EnableBankingSetupStepEnum.BANK))));
+
+    const connectWithKey = Effect.fnUntraced(function* (keyApplicationId: string, pem: string | null) {
+        const listedBanks = yield* listBanksWithKey(keyApplicationId, pem);
+        const regionCode = getDeviceRegionCode();
+        const preselectedBanks = listedBanks.filter(bank => isPreselected(bank) && bank.isSupported);
+        const preselectedBank = preselectedBanks.find(bank => bank.country === regionCode) ?? preselectedBanks.at(0);
+
+        if (isDefined(preselectedBank)) {
+            yield* startAuthorization(keyApplicationId, preselectedBank);
+        } else {
+            setStep(EnableBankingSetupStepEnum.BANK);
+        }
+    });
+
+    const withSavedKey = <E, R>(onFound: (savedApplicationId: string) => Effect.Effect<void, E, R>) =>
+        Effect.flatMap(keyState.findSavedKey, savedApplicationId =>
+            isDefined(savedApplicationId) ? onFound(savedApplicationId) : Effect.sync(() => void setStep(EnableBankingSetupStepEnum.GUIDE))
+        );
+
+    const showBanks = Effect.gen(function* () {
+        setBankNameFilter(null);
+        setStep(EnableBankingSetupStepEnum.BANK);
+        if (isEmptyArray(banks)) {
+            yield* withSavedKey(savedApplicationId => listBanksWithKey(savedApplicationId, null));
+        }
+    });
+
+    const resumeWithSavedKey = useEffectEvent(() => {
+        if (step !== EnableBankingSetupStepEnum.WAITING) {
+            void run(
+                withSavedKey(savedApplicationId =>
+                    Effect.gen(function* () {
+                        setStep(isDefined(preselectedBankName) ? EnableBankingSetupStepEnum.WAITING : EnableBankingSetupStepEnum.BANK);
+                        yield* connectWithKey(savedApplicationId, null);
+                    })
+                )
+            );
+        }
+    });
+
+    useEffect(() => {
+        resumeWithSavedKey();
+    }, []);
 
     useEnableBankingCallback(
         { run, isLoading: isBusy },
         result => {
             const selectablePreviews = result.previews.filter(preview => !preview.isParked);
 
-            if (isDefined(result.connectChoices)) {
-                setAuthorization(result);
-                setStep(EnableBankingSetupStepEnum.ACCOUNTS);
-            } else if (isDefined(result.integrationId) && selectablePreviews.every(preview => preview.hasSync)) {
+            if (
+                !isDefined(result.connectChoices) &&
+                isDefined(result.integrationId) &&
+                selectablePreviews.every(preview => preview.hasSync)
+            ) {
                 Toast.show({ type: 'success', text1: t`Bank authorized again`, text2: t`Syncing resumes automatically.` });
                 router.dismissTo({ pathname: '/bank-integration/[id]', params: { id: String(result.integrationId) } });
             } else {
@@ -100,114 +151,69 @@ export const CreateEnableBankingAccount = ({
                 setStep(EnableBankingSetupStepEnum.ACCOUNTS);
             }
         },
-        () => {
-            setStep(isNotEmptyArray(banks) ? EnableBankingSetupStepEnum.BANK : EnableBankingSetupStepEnum.KEY);
-        }
+        () => Effect.ignore(showBanks)
     );
 
-    const startAuthorization = (applicationId: string, bank: EnableBankingBankInterface) =>
-        Effect.gen(function* () {
-            setActiveBank(bank);
-            setStep(EnableBankingSetupStepEnum.WAITING);
-            yield* beginAuthorization(applicationId, bank);
-        }).pipe(Effect.tapError(() => Effect.sync(() => void setStep(EnableBankingSetupStepEnum.BANK))));
-
-    const handleContinue = () => {
-        if (!isDefined(parsedApplicationId)) {
-            return;
-        }
-
+    const handlePickKey = () =>
         void run(
             Effect.gen(function* () {
-                const listedBanks = yield* loadBanks(parsedApplicationId).pipe(
-                    Effect.tapError(() =>
-                        Effect.sync(() => {
-                            setStep(EnableBankingSetupStepEnum.KEY);
-                        })
-                    )
-                );
-                const regionCode = getDeviceRegionCode();
-                const preselectedBanks = listedBanks.filter(bank => isPreselected(bank) && bank.isSupported);
-                const preselectedBank = preselectedBanks.find(bank => bank.country === regionCode) ?? preselectedBanks.at(0);
-                setBanks(listedBanks);
-
-                if (isDefined(preselectedBank)) {
-                    yield* startAuthorization(parsedApplicationId, preselectedBank);
-                } else {
-                    setStep(EnableBankingSetupStepEnum.BANK);
+                const picked = yield* keyState.pickKey.pipe(Effect.tapError(showKeyStep));
+                if (!isDefined(picked)) {
+                    return;
                 }
+
+                const keyApplicationId = picked.applicationId ?? keyState.parsedApplicationId;
+                if (!isDefined(keyApplicationId)) {
+                    yield* showKeyStep(EnableBankingSetupError.make({ reason: EnableBankingSetupErrorReasonEnum.APPLICATION_ID_MISSING }));
+
+                    return;
+                }
+
+                yield* connectWithKey(keyApplicationId, picked.pem);
             })
         );
-    };
 
-    const loadSavedKeyBanks = useEffectEvent(handleContinue);
-
-    useEffect(() => {
-        if (hasConnectKey) {
-            loadSavedKeyBanks();
+    const handleContinue = () => {
+        if (isDefined(keyState.parsedApplicationId)) {
+            void run(connectWithKey(keyState.parsedApplicationId, keyState.pickedPem));
         }
-    }, [hasConnectKey]);
+    };
 
     const handleSelectBank = (bank: EnableBankingBankInterface) => {
-        if (!isDefined(parsedApplicationId)) {
-            return;
+        if (isDefined(keyState.parsedApplicationId)) {
+            void run(startAuthorization(keyState.parsedApplicationId, bank));
         }
-
-        void run(startAuthorization(parsedApplicationId, bank));
     };
 
-    const handleRetryAuthorization = isDefined(activeBank) ? () => void handleSelectBank(activeBank) : null;
+    const handleRetryAuthorization = () => void run(restartAuthorization);
 
     const handleChooseAnotherBank = () => {
-        if (isBusy) {
-            return;
+        if (!isBusy) {
+            void run(
+                Effect.flatMap(EnableBankingConnectionService, connection => connection.discardPending).pipe(Effect.andThen(showBanks))
+            );
         }
-
-        setStep(isNotEmptyArray(banks) ? EnableBankingSetupStepEnum.BANK : EnableBankingSetupStepEnum.KEY);
-        void run(Effect.flatMap(EnableBankingConnectionService, connection => connection.discardPending));
     };
 
     const handleStepAwareGoBack = () => {
-        if (isBusy) {
-            return;
+        if (step === EnableBankingSetupStepEnum.WAITING) {
+            handleChooseAnotherBank();
+        } else if (step === EnableBankingSetupStepEnum.KEY && !isBusy) {
+            setStep(EnableBankingSetupStepEnum.GUIDE);
+        } else if (step !== EnableBankingSetupStepEnum.KEY && !isBusy) {
+            handleGoBack();
         }
-
-        switch (step) {
-            case EnableBankingSetupStepEnum.BANK:
-                if (hasConnectKey) {
-                    handleGoBack();
-                } else {
-                    setStep(EnableBankingSetupStepEnum.KEY);
-                }
-                break;
-            case EnableBankingSetupStepEnum.HISTORY:
-                setStep(EnableBankingSetupStepEnum.ACCOUNTS);
-                break;
-            case EnableBankingSetupStepEnum.WAITING:
-                handleChooseAnotherBank();
-                break;
-            case EnableBankingSetupStepEnum.KEY:
-                setStep(EnableBankingSetupStepEnum.GUIDE);
-                break;
-            case EnableBankingSetupStepEnum.GUIDE:
-            case EnableBankingSetupStepEnum.ACCOUNTS:
-            default:
-                handleGoBack();
-        }
-    };
-
-    const handleShowHistory = () => {
-        setStep(EnableBankingSetupStepEnum.HISTORY);
-    };
-
-    const handleHaveKey = () => {
-        setStep(EnableBankingSetupStepEnum.KEY);
     };
 
     let title = isDefined(preselectedBankName) ? t`Connect ${preselectedBankName}` : t`Connect EU banks`;
     let stepContent = <EnableBankingSetupGuide />;
     let footerButton: ReactNode = (
-        <PillButton label={t`I have my key file`} onPress={handleHaveKey} testID={CreateEnableBankingAccountSelector.ContinueButton} />
+        <PillButton
+            label={t`I have my key file`}
+            onPress={handlePickKey}
+            isLoading={isBusy}
+            testID={CreateEnableBankingAccountSelector.ContinueButton}
+        />
     );
 
     switch (step) {
@@ -215,9 +221,10 @@ export const CreateEnableBankingAccount = ({
             title = t`Add your key`;
             stepContent = (
                 <EnableBankingKeyStep
-                    applicationId={applicationId}
-                    isKeyPicked={isKeyPicked}
-                    onApplicationIdChange={handleApplicationIdChange}
+                    applicationId={keyState.applicationId}
+                    isKeyPicked={keyState.isKeyPicked}
+                    error={keyState.keyError}
+                    onApplicationIdChange={keyState.handleApplicationIdChange}
                     onPickKey={handlePickKey}
                 />
             );
@@ -225,8 +232,8 @@ export const CreateEnableBankingAccount = ({
                 <PillButton
                     label={t`Continue`}
                     onPress={handleContinue}
-                    isDisabled={isContinueDisabled}
-                    isLoading={isLoading}
+                    isDisabled={keyState.isContinueDisabled}
+                    isLoading={isBusy}
                     testID={CreateEnableBankingAccountSelector.ContinueButton}
                 />
             );
@@ -244,20 +251,15 @@ export const CreateEnableBankingAccount = ({
             break;
         case EnableBankingSetupStepEnum.ACCOUNTS:
             title = t`Choose accounts`;
-            stepContent = <EnableBankingAccountsStep accountSelection={accountSelection} authorization={authorization} />;
-            footerButton = isEmptyArray(accountSelection.accountPreviews) ? null : (
-                <PillButton
-                    label={t`Continue`}
-                    onPress={handleShowHistory}
-                    isDisabled={isStartSyncDisabled}
-                    testID={CreateEnableBankingAccountSelector.ContinueButton}
-                />
+            stepContent = (
+                <>
+                    <EnableBankingAccountsStep accountSelection={accountSelection} authorization={authorization} />
+                    {isEmptyArray(accountSelection.accountPreviews) ? null : (
+                        <SyncHistoryStep title={t`History depth`} selectedDepth={historyDepth} onSelect={setHistoryDepth} />
+                    )}
+                </>
             );
-            break;
-        case EnableBankingSetupStepEnum.HISTORY:
-            title = t`History depth`;
-            stepContent = <SyncHistoryStep selectedDepth={historyDepth} onSelect={setHistoryDepth} />;
-            footerButton = (
+            footerButton = isEmptyArray(accountSelection.accountPreviews) ? null : (
                 <PillButton
                     label={t`Start sync`}
                     onPress={handleSetupSync}
@@ -282,7 +284,7 @@ export const CreateEnableBankingAccount = ({
             <EnableBankingBankStep
                 banks={candidateBanks}
                 isLoading={isBusy}
-                preselectedBankName={preselectedBankName}
+                preselectedBankName={bankNameFilter}
                 onSelectBank={handleSelectBank}
                 onGoBack={handleStepAwareGoBack}
             />

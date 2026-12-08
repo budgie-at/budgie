@@ -2,10 +2,14 @@ import { BankIntegrationRepository } from '@budgie/contracts';
 import { EnableBankingCallbackError, EnableBankingCallbackFailureEnum, EnableBankingSyncService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import { vi } from 'vitest';
 
+import { isDefined } from '@rnw-community/shared';
+
+import { EnableBankingSetupErrorReasonEnum } from '../src/sync/enum/enable-banking-setup-error-reason.enum';
 import { EnableBankingConnectionService } from '../src/sync/service/enable-banking-connection.service';
 import { EnableBankingSecureStore } from '../src/sync/service/enable-banking-secure-store.service';
 
@@ -21,6 +25,7 @@ const harness = vi.hoisted(() => {
         openUrlCalls: string[];
         dismissCalls: number;
         failWebBrowser: boolean;
+        failOpenUrl: boolean;
         pending: EnableBankingPendingAuthorizationInterface | null;
         isStateMismatch: boolean;
         resolveBrowser: ((result: { readonly type: string }) => void) | null;
@@ -31,6 +36,7 @@ const harness = vi.hoisted(() => {
         openUrlCalls: [],
         dismissCalls: 0,
         failWebBrowser: false,
+        failOpenUrl: false,
         pending: null,
         isStateMismatch: false,
         resolveBrowser: null
@@ -49,7 +55,7 @@ vi.mock('react-native', () => ({
         openURL: (url: string) => {
             harness.openUrlCalls.push(url);
 
-            return Promise.resolve();
+            return harness.failOpenUrl ? Promise.reject(new Error('No browser')) : Promise.resolve();
         }
     }
 }));
@@ -107,11 +113,14 @@ const makeConnectionLayer = () =>
                             harness.pending = pending;
                         }),
                     readPending: () => Effect.sync(() => harness.pending),
+                    readLastApplicationId: Effect.succeed('app-validated'),
+                    readKey: applicationId => Effect.succeed(applicationId === 'app-validated' ? 'pem' : null),
                     removePending: Effect.sync(() => {
                         harness.pending = null;
                     })
                 }),
                 Layer.mock(EnableBankingSyncService)({
+                    listApplicationIds: Effect.succeed([]),
                     startAuthorization: () => Effect.succeed({ url: harness.authUrl, pending: PENDING }),
                     resolveCallbackCode: () =>
                         harness.isStateMismatch
@@ -138,6 +147,7 @@ const resetHarness = (overrides: Partial<typeof harness> = {}) => {
     harness.openUrlCalls = [];
     harness.dismissCalls = 0;
     harness.failWebBrowser = false;
+    harness.failOpenUrl = false;
     harness.pending = null;
     harness.isStateMismatch = false;
     harness.resolveBrowser = null;
@@ -150,7 +160,7 @@ describe('EnableBankingConnectionService', () => {
             resetHarness();
             const connection = yield* EnableBankingConnectionService;
 
-            yield* connection.begin('app-1', BANK, null);
+            yield* connection.begin('app-1', BANK, null).pipe(Effect.asVoid);
 
             expect(harness.openBrowserCalls).toEqual([harness.authUrl]);
             expect(harness.openUrlCalls).toEqual([]);
@@ -162,10 +172,31 @@ describe('EnableBankingConnectionService', () => {
             resetHarness({ failWebBrowser: true });
             const connection = yield* EnableBankingConnectionService;
 
-            yield* connection.begin('app-1', BANK, null);
+            yield* connection.begin('app-1', BANK, null).pipe(Effect.asVoid);
             yield* Effect.yieldNow;
 
             expect(harness.openUrlCalls).toEqual([harness.authUrl]);
+        }).pipe(Effect.provide(makeConnectionLayer()))
+    );
+
+    it.effect('reports the failure when neither browser opens', () =>
+        Effect.gen(function* () {
+            resetHarness({ failWebBrowser: true, failOpenUrl: true });
+            const connection = yield* EnableBankingConnectionService;
+
+            const browserSession = yield* connection.begin('app-1', BANK, null);
+            const error = yield* Effect.flip(isDefined(browserSession) ? Fiber.join(browserSession) : Effect.void);
+
+            expect(error.reason).toBe(EnableBankingSetupErrorReasonEnum.BROWSER_UNAVAILABLE);
+        }).pipe(Effect.provide(makeConnectionLayer()))
+    );
+
+    it.effect('finds a validated key that has no connected bank yet', () =>
+        Effect.gen(function* () {
+            resetHarness();
+            const connection = yield* EnableBankingConnectionService;
+
+            expect(yield* connection.findSavedApplicationId()).toBe('app-validated');
         }).pipe(Effect.provide(makeConnectionLayer()))
     );
 
@@ -174,7 +205,7 @@ describe('EnableBankingConnectionService', () => {
             resetHarness();
             const connection = yield* EnableBankingConnectionService;
 
-            yield* connection.begin('app-1', BANK, null);
+            yield* connection.begin('app-1', BANK, null).pipe(Effect.asVoid);
             const dismissCallsBeforeClose = harness.dismissCalls;
             yield* connection.closeBrowser;
 
@@ -187,7 +218,7 @@ describe('EnableBankingConnectionService', () => {
             resetHarness({ isStateMismatch: true });
             const connection = yield* EnableBankingConnectionService;
 
-            yield* connection.begin('app-1', BANK, null);
+            yield* connection.begin('app-1', BANK, null).pipe(Effect.asVoid);
             yield* Effect.flip(connection.finish('budgie://enable-banking/callback?code=old-code&state=old-state'));
 
             expect(harness.pending).toEqual(PENDING);

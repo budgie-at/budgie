@@ -2643,6 +2643,10 @@ msgid "Budgie can't reset your PIN"
 msgstr "Budgie can't reset your PIN"
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
+msgid "Budgie could not read the application ID from the file name. Enter it below."
+msgstr "Budgie could not read the application ID from the file name. Enter it below."
+
+#: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the response from your bank. Start again."
 msgstr "Budgie could not read the response from your bank. Start again."
 
@@ -3836,10 +3840,6 @@ msgstr "Could not reach the server. Check your connection; sync will retry autom
 msgid "Could not read CSV file"
 msgstr "Could not read CSV file"
 
-#: src/sync/hook/use-enable-banking-key-state.hook.ts
-msgid "Could not read the key"
-msgstr "Could not read the key"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Could not read the selected file."
 msgstr "Could not read the selected file."
@@ -3962,8 +3962,6 @@ msgstr "Could not set up sync"
 msgid "Could not start syncing"
 msgstr "Could not start syncing"
 
-#: src/sync/component/account-connect-bank-row/account-connect-bank-row.tsx
-#: src/sync/component/enable-banking-reauthorize-row/enable-banking-reauthorize-row.tsx
 #: src/sync/hook/use-enable-banking-bank-loading.hook.ts
 msgid "Could not start the authorization"
 msgstr "Could not start the authorization"
@@ -4081,10 +4079,6 @@ msgstr "Could not update transaction."
 #: src/sync/utils/toast-binance-key-permissions-error.util.ts
 msgid "Could not verify the API key permissions"
 msgstr "Could not verify the API key permissions"
-
-#: src/sync/hook/use-enable-banking-bank-loading.hook.ts
-msgid "Could not verify the application"
-msgstr "Could not verify the application"
 
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 msgid "Couldn't check iCloud backups"
