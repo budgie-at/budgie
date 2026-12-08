@@ -1331,6 +1331,7 @@ msgid "1 transaction"
 msgstr "1 transaction"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
+#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "1 year"
 msgstr "1 year"
 
@@ -1363,8 +1364,8 @@ msgid "1. Transactions arrive by themselves"
 msgstr "1. Transactions arrive by themselves"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is $120."
-msgstr "10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is $120."
+msgid "10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is now $120."
+msgstr "10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is now $120."
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "10. Changes to This Privacy Policy"
@@ -1989,10 +1990,6 @@ msgstr "A group in the categorize inbox can be attached to a debt in one step. P
 msgid "A guide for Ukrainians living in the EU: keep your Monobank card, your EU bank account and cash in both currencies in one budget, with one net worth in the currency you choose."
 msgstr "A guide for Ukrainians living in the EU: keep your Monobank card, your EU bank account and cash in both currencies in one budget, with one net worth in the currency you choose."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "A holding's price at a glance"
-msgstr "A holding's price at a glance"
-
 #: src/app/[lang]/features/pin-app-lock/page.tsx
 msgid "A jailbroken or rooted device with active malware can capture the PIN as you type it, and a 4-digit PIN has only 10,000 combinations. Don't unlock Budgie on a compromised device."
 msgstr "A jailbroken or rooted device with active malware can capture the PIN as you type it, and a 4-digit PIN has only 10,000 combinations. Don't unlock Budgie on a compromised device."
@@ -2328,6 +2325,10 @@ msgstr "A typical month in numbers"
 #: src/app/[lang]/features/runway/page.tsx
 msgid "A typical month: spending, income, net"
 msgstr "A typical month: spending, income, net"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "A US stock keeps its dollar price, while your position's value and return follow your main currency"
+msgstr "A US stock keeps its dollar price, while your position's value and return follow your main currency"
 
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "A vendor account is often required"
@@ -3583,6 +3584,14 @@ msgstr "Available on the App Store for iPhone and iPad, with no Android release 
 msgid "Average cost and cost basis"
 msgstr "Average cost and cost basis"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Avg cost: $100 ($2,000 paid)"
+msgstr "Avg cost: $100 ($2,000 paid)"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Avg cost: $200 ($2,000 paid)"
+msgstr "Avg cost: $200 ($2,000 paid)"
+
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Back on Connect Monobank, paste the token into the field at the bottom; the button next to the field pastes it from your clipboard in one tap. The field hides the token as you type. Then tap Fetch Accounts."
 msgstr "Back on Connect Monobank, paste the token into the field at the bottom; the button next to the field pastes it from your clipboard in one tap. The field hides the token as you type. Then tap Fetch Accounts."
@@ -3642,14 +3651,6 @@ msgstr "Backups saved where you choose"
 msgid "balance"
 msgstr "balance"
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Balance 10 shares"
-msgstr "Balance 10 shares"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Balance 20 shares"
-msgstr "Balance 20 shares"
-
 #: src/app/[lang]/features/balance-adjustment/metadata.ts
 #: src/app/[lang]/features/balance-adjustment/opengraph-image.tsx
 msgid "Balance Adjustment"
@@ -3666,6 +3667,14 @@ msgstr "Balance growth on a deposit with a rate is recorded as interest"
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Balance in the coin itself"
 msgstr "Balance in the coin itself"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Balance: 10 shares"
+msgstr "Balance: 10 shares"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Balance: 20 shares"
+msgstr "Balance: 20 shares"
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "Balances and net worth"
@@ -5270,10 +5279,6 @@ msgstr "Budgie recognizes merchants you have categorized before, spots the spend
 msgid "Budgie recognizes the same payment arriving from your bank and merges it with the expense you entered, so it is counted once. The merge keeps both originals and can be reverted like any other consolidation."
 msgstr "Budgie recognizes the same payment arriving from your bank and merges it with the expense you entered, so it is counted once. The merge keeps both originals and can be reverted like any other consolidation."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie records the split as one Balance Adjustment: it changes your share count, not your money, so it shows $0.00 and what you paid stays the same"
-msgstr "Budgie records the split as one Balance Adjustment: it changes your share count, not your money, so it shows $0.00 and what you paid stays the same"
-
 #: src/app/[lang]/page.tsx
 msgid "Budgie recurring payments calendar showing upcoming subscriptions on a monthly grid"
 msgstr "Budgie recurring payments calendar showing upcoming subscriptions on a monthly grid"
@@ -6583,6 +6588,10 @@ msgstr "Changelog"
 msgid "Changes to Core Features"
 msgstr "Changes to Core Features"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Changing the range moves the chart, not your return, so you always see what you have made or lost"
+msgstr "Changing the range moves the chart, not your return, so you always see what you have made or lost"
+
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Charges are detected from what you already recorded. You can still add or fix one yourself."
 msgstr "Charges are detected from what you already recorded. You can still add or fix one yourself."
@@ -7269,14 +7278,6 @@ msgstr "Corrections and imported statements"
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Corrections stay visible"
 msgstr "Corrections stay visible"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Cost basis $2,000 (avg $100)"
-msgstr "Cost basis $2,000 (avg $100)"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Cost basis $2,000 (avg $200)"
-msgstr "Cost basis $2,000 (avg $200)"
 
 #: src/app/[lang]/features/bank-fee-tracking/page.tsx
 msgid "Counted as spending"
@@ -8569,14 +8570,6 @@ msgstr "Each group is updated in bulk, which keeps large imports practical even 
 msgid "Each holding lists what it earned, its annual yield and how many payouts it made."
 msgstr "Each holding lists what it earned, its annual yield and how many payouts it made."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Each holding's price shows in the currency it trades in, and your position's value and return in your main currency"
-msgstr "Each holding's price shows in the currency it trades in, and your position's value and return in your main currency"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Each holding's price, your currency"
-msgstr "Each holding's price, your currency"
-
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Each marked day opens the list of charges due, with a total."
 msgstr "Each marked day opens the list of charges due, with a total."
@@ -9768,6 +9761,10 @@ msgstr "Flag, name and code per row"
 msgid "Flat, reusable tags"
 msgstr "Flat, reusable tags"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Follow each holding's price day by day, right next to your own return."
+msgstr "Follow each holding's price day by day, right next to your own return."
+
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes price can stay one series"
 msgstr "Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes price can stay one series"
@@ -10197,10 +10194,6 @@ msgstr "Go to New Account and tap Monobank under Account Sync. If you are still 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Go to Settings"
 msgstr "Go to Settings"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Going back to a past day"
-msgstr "Going back to a past day"
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Going over is a number, not a feeling"
@@ -11005,8 +10998,8 @@ msgid "If the title contains this and the MCC is that, set the category, add the
 msgstr "If the title contains this and the MCC is that, set the category, add the tag, or make it a transfer."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "If you already corrected the share count, Budgie counts your correction and adds only what is still missing"
-msgstr "If you already corrected the share count, Budgie counts your correction and adds only what is still missing"
+msgid "If you already fixed the share count yourself, Budgie adds only what is still missing"
+msgstr "If you already fixed the share count yourself, Budgie adds only what is still missing"
 
 #: src/app/[lang]/blog/erste-george-pdf-statement-import/page.tsx
 msgid "If you already keep an account in Budgie with the same IBAN, the bookings go into that account instead of a new one. The PDF is read on your phone: the statement is not uploaded anywhere, and the bookings stay in the database on your device, backed up to your own iCloud on iOS."
@@ -11722,6 +11715,10 @@ msgstr "It sits under App Lock in Settings, off until you enable it."
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Its category beside each one"
 msgstr "Its category beside each one"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Its price in its currency, totals in yours"
+msgstr "Its price in its currency, totals in yours"
 
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
@@ -14489,6 +14486,10 @@ msgstr "Once you type a title, a suggested category appears."
 msgid "One"
 msgstr "One"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "One $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched"
+msgstr "One $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched"
+
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "One account per wallet and asset, each with its own balance, history, and place in net worth"
 msgstr "One account per wallet and asset, each with its own balance, history, and place in net worth"
@@ -16022,6 +16023,10 @@ msgstr "price"
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "price currencies"
 msgstr "price currencies"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Price history at a glance"
+msgstr "Price history at a glance"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Price, and its last move"
@@ -17577,10 +17582,6 @@ msgstr "See earnings per period or as a running total, with a legend by kind"
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "See how backup works"
 msgstr "See how backup works"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "See how each holding has moved and its price on any day, alongside your own return."
-msgstr "See how each holding has moved and its price on any day, alongside your own return."
 
 #: src/app/[lang]/features/runway/metadata.ts
 msgid "See how many months your cash and bank balance lasts at your current pace, when it runs out, and what drives your spending. Worked out on your phone."
@@ -19610,6 +19611,10 @@ msgid "The change under the price is how far the price moved over the range you 
 msgstr "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card below compares what your holding is worth now with what you paid for it."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "The change up to that day"
+msgstr "The change up to that day"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on Home."
 msgstr "The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on Home."
 
@@ -20310,10 +20315,6 @@ msgstr "The repository includes the full mobile app, the on-device AI layer, the
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "The results obtained from the Service will be accurate or reliable"
 msgstr "The results obtained from the Service will be accurate or reliable"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "The return below the chart always compares your holding's value with what you paid for it"
-msgstr "The return below the chart always compares your holding's value with what you paid for it"
 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "The row lands and the balance updates before a network app finishes its request."
@@ -21690,10 +21691,6 @@ msgstr "Untick a row to leave it for later, or give just that row a different ca
 msgid "Until then the pill stays hidden and the tab tells you how many it has."
 msgstr "Until then the pill stays hidden and the tab tells you how many it has."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Up to 1 year"
-msgstr "Up to 1 year"
-
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "Up to 6"
 msgstr "Up to 6"
@@ -21763,12 +21760,12 @@ msgid "ux"
 msgstr "ux"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Value $1,200"
-msgstr "Value $1,200"
+msgid "Value: $1,200"
+msgstr "Value: $1,200"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Value $2,400"
-msgstr "Value $2,400"
+msgid "Value: $2,400"
+msgstr "Value: $2,400"
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Values and returns are converted to your base currency. If a stock is priced in another currency, its market page shows the price in that currency with the converted amount beside it."
@@ -22770,10 +22767,6 @@ msgstr "When you hand over your financial data to an app, you’re trusting it w
 msgid "When you move money from your euro account to your Monobank card, record it as a transfer, not as an expense. Budgie suggests the current exchange rate, and you can type the amount that actually arrived. The transfer keeps both amounts and the rate, so both balances stay correct and the move does not inflate your spending."
 msgstr "When you move money from your euro account to your Monobank card, record it as a transfer, not as an expense. Budgie suggests the current exchange rate, and you can type the amount that actually arrived. The transfer keeps both amounts and the rate, so both balances stay correct and the move does not inflate your spending."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "When you slide along the chart, the price at the top switches to that day, and the change shows the move from the first day of the range to it, with both dates beside it."
-msgstr "When you slide along the chart, the price at the top switches to that day, and the change shows the move from the first day of the range to it, with both dates beside it."
-
 #: src/app/[lang]/features/runway/page.tsx
 msgid "When you spend more than you earn, Runway divides your balance by the gap and names the month it runs out."
 msgstr "When you spend more than you earn, Runway divides your balance by the gap and names the month it runs out."
@@ -23022,6 +23015,10 @@ msgstr "While you are burning, a meter counts the months left on a one-year scal
 #: src/app/[lang]/features/runway/page.tsx
 msgid "While you are burning, the meter counts months left across one year."
 msgstr "While you are burning, the meter counts months left across one year."
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "While you hold a day on the chart, the change under the price runs from the first day of the range to that day, not to today, with both dates beside it."
+msgstr "While you hold a day on the chart, the change under the price runs from the first day of the range to that day, not to today, with both dates beside it."
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "Who has access to it"

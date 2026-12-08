@@ -1332,6 +1332,7 @@ msgid "1 transaction"
 msgstr "1 transacción"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
+#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "1 year"
 msgstr "1 año"
 
@@ -1364,8 +1365,8 @@ msgid "1. Transactions arrive by themselves"
 msgstr "1. Las transacciones llegan solas"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is $120."
-msgstr "10 acciones compradas a 200 € cada una, 2000 € en total. Tras un split 2 por 1, el precio es de 120 €."
+msgid "10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is now $120."
+msgstr "10 acciones compradas a 200 € cada una, 2000 € en total. Tras un split 2 por 1, el precio es ahora de 120 €."
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "10. Changes to This Privacy Policy"
@@ -1738,7 +1739,7 @@ msgstr "Una etiqueta de \"reglas coincidentes\" en una transacción muestra qué
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
-msgstr "Una ganancia del 20 %, no una pérdida del 40 %"
+msgstr "+⁠20 % de ganancia, no −⁠40 %"
 
 #: src/app/[lang]/features/pin-app-lock/metadata.ts
 #: src/app/[lang]/privacy/page.tsx
@@ -1989,10 +1990,6 @@ msgstr "Un grupo de la bandeja de clasificación se puede asociar a una deuda en
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/metadata.ts
 msgid "A guide for Ukrainians living in the EU: keep your Monobank card, your EU bank account and cash in both currencies in one budget, with one net worth in the currency you choose."
 msgstr "Una guía para ucranianos que viven en la UE: tu tarjeta Monobank, tu cuenta en un banco europeo y el efectivo en ambas divisas en un solo presupuesto, con un patrimonio neto en la divisa que elijas."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "A holding's price at a glance"
-msgstr "Cada precio de un vistazo"
 
 #: src/app/[lang]/features/pin-app-lock/page.tsx
 msgid "A jailbroken or rooted device with active malware can capture the PIN as you type it, and a 4-digit PIN has only 10,000 combinations. Don't unlock Budgie on a compromised device."
@@ -2329,6 +2326,10 @@ msgstr "Un mes típico en cifras"
 #: src/app/[lang]/features/runway/page.tsx
 msgid "A typical month: spending, income, net"
 msgstr "Un mes típico: gastos, ingresos, neto"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "A US stock keeps its dollar price, while your position's value and return follow your main currency"
+msgstr "Una acción de EE. UU. sigue en dólares; el valor y la rentabilidad de tu posición, en tu moneda principal"
 
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "A vendor account is often required"
@@ -3584,6 +3585,14 @@ msgstr "Disponible en la App Store para iPhone y iPad, aún sin versión de Andr
 msgid "Average cost and cost basis"
 msgstr "Coste medio y base de coste"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Avg cost: $100 ($2,000 paid)"
+msgstr "Coste medio: 100 € (pagado 2000 €)"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Avg cost: $200 ($2,000 paid)"
+msgstr "Coste medio: 200 € (pagado 2000 €)"
+
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Back on Connect Monobank, paste the token into the field at the bottom; the button next to the field pastes it from your clipboard in one tap. The field hides the token as you type. Then tap Fetch Accounts."
 msgstr "De vuelta en «Conectar Monobank», pega el token en el campo de abajo; el botón de al lado lo pega desde el portapapeles con un toque. El campo oculta el token mientras escribes. Luego toca «Obtener cuentas»."
@@ -3643,14 +3652,6 @@ msgstr "Copias guardadas donde tú elijas"
 msgid "balance"
 msgstr "saldo"
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Balance 10 shares"
-msgstr "Saldo 10 acciones"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Balance 20 shares"
-msgstr "Saldo 20 acciones"
-
 #: src/app/[lang]/features/balance-adjustment/metadata.ts
 #: src/app/[lang]/features/balance-adjustment/opengraph-image.tsx
 msgid "Balance Adjustment"
@@ -3667,6 +3668,14 @@ msgstr "El crecimiento del saldo de un depósito con tasa se registra como inter
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Balance in the coin itself"
 msgstr "Saldo en la propia moneda"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Balance: 10 shares"
+msgstr "Saldo: 10 acciones"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Balance: 20 shares"
+msgstr "Saldo: 20 acciones"
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "Balances and net worth"
@@ -5271,10 +5280,6 @@ msgstr "Budgie reconoce comercios que ya has categorizado antes, detecta los gas
 msgid "Budgie recognizes the same payment arriving from your bank and merges it with the expense you entered, so it is counted once. The merge keeps both originals and can be reverted like any other consolidation."
 msgstr "Budgie reconoce el mismo pago que llega desde tu banco y lo fusiona con el gasto que introdujiste, para que cuente una sola vez. La fusión conserva ambos originales y se puede revertir como cualquier otra consolidación."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie records the split as one Balance Adjustment: it changes your share count, not your money, so it shows $0.00 and what you paid stays the same"
-msgstr "Budgie registra el split como un único Ajuste de saldo: cambia tu número de acciones, no tu dinero, por eso muestra 0,00 € y lo que pagaste no cambia"
-
 #: src/app/[lang]/page.tsx
 msgid "Budgie recurring payments calendar showing upcoming subscriptions on a monthly grid"
 msgstr "Calendario de pagos recurrentes de Budgie con las próximas suscripciones en una cuadrícula mensual"
@@ -6584,6 +6589,10 @@ msgstr "Registro de cambios"
 msgid "Changes to Core Features"
 msgstr "Cambios en las funciones principales"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Changing the range moves the chart, not your return, so you always see what you have made or lost"
+msgstr "Cambiar el rango mueve el gráfico, no tu rentabilidad: siempre ves lo que has ganado o perdido"
+
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Charges are detected from what you already recorded. You can still add or fix one yourself."
 msgstr "Los cargos se detectan a partir de lo que ya registraste. Aun así, puedes añadir o corregir uno tú mismo."
@@ -7270,14 +7279,6 @@ msgstr "Correcciones y extractos importados"
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Corrections stay visible"
 msgstr "Las correcciones siguen visibles"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Cost basis $2,000 (avg $100)"
-msgstr "Base de coste 2000 € (prom. 100 €)"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Cost basis $2,000 (avg $200)"
-msgstr "Base de coste 2000 € (prom. 200 €)"
 
 #: src/app/[lang]/features/bank-fee-tracking/page.tsx
 msgid "Counted as spending"
@@ -8570,14 +8571,6 @@ msgstr "Cada grupo se actualiza de forma masiva, lo que mantiene viables las imp
 msgid "Each holding lists what it earned, its annual yield and how many payouts it made."
 msgstr "Cada posición muestra lo que ha generado, su rentabilidad anual y cuántos pagos hizo."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Each holding's price shows in the currency it trades in, and your position's value and return in your main currency"
-msgstr "El precio de cada activo aparece en la moneda en la que cotiza, y el valor y la rentabilidad de tu posición, en tu moneda principal"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Each holding's price, your currency"
-msgstr "El precio de cada activo, tu moneda"
-
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Each marked day opens the list of charges due, with a total."
 msgstr "Cada día marcado abre la lista de cargos pendientes, con un total."
@@ -9769,6 +9762,10 @@ msgstr "Bandera, nombre y código en cada fila"
 msgid "Flat, reusable tags"
 msgstr "Etiquetas simples y reutilizables"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Follow each holding's price day by day, right next to your own return."
+msgstr "Sigue el precio de cada activo día a día, junto a tu rentabilidad."
+
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes price can stay one series"
 msgstr "Sigue a un beneficiario a pesar de cambios de IBAN y de título, unos días de desvío en la fecha y cambios de precio, de modo que un recibo que cambia de precio puede seguir siendo una sola serie"
@@ -10198,10 +10195,6 @@ msgstr "Ve a «Nueva cuenta» y toca «Monobank» en «Sincronización de cuenta
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Go to Settings"
 msgstr "Ve a Configuración"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Going back to a past day"
-msgstr "Volver a un día pasado"
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Going over is a number, not a feeling"
@@ -10647,7 +10640,7 @@ msgstr "¿Cómo funciona el orden por popularidad?"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "How far back does price history go?"
-msgstr "¿Hasta cuándo llega el historial de precios?"
+msgstr "¿Hasta qué fecha se remonta el historial de precios?"
 
 #: src/app/[lang]/features/binance-sync/page.tsx
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
@@ -11006,8 +10999,8 @@ msgid "If the title contains this and the MCC is that, set the category, add the
 msgstr "Si el título contiene esto y el MCC es aquello, asigna la categoría, añade la etiqueta o conviértela en transferencia."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "If you already corrected the share count, Budgie counts your correction and adds only what is still missing"
-msgstr "Si ya corregiste el número de acciones, Budgie tiene en cuenta tu corrección y añade solo lo que falta"
+msgid "If you already fixed the share count yourself, Budgie adds only what is still missing"
+msgstr "Si ya corregiste el número de acciones, Budgie añade solo lo que falta"
 
 #: src/app/[lang]/blog/erste-george-pdf-statement-import/page.tsx
 msgid "If you already keep an account in Budgie with the same IBAN, the bookings go into that account instead of a new one. The PDF is read on your phone: the statement is not uploaded anywhere, and the bookings stay in the database on your device, backed up to your own iCloud on iOS."
@@ -11723,6 +11716,10 @@ msgstr "Está bajo Bloqueo de la app en Ajustes, desactivado hasta que lo active
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Its category beside each one"
 msgstr "Su categoría junto a cada una"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Its price in its currency, totals in yours"
+msgstr "Precio en su moneda, total en la tuya"
 
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
@@ -14490,6 +14487,10 @@ msgstr "En cuanto escribes un título, aparece una categoría sugerida."
 msgid "One"
 msgstr "Una"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "One $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched"
+msgstr "Un Ajuste de saldo de 0,00 € registra el split o el contrasplit. Tus compras y ventas no cambian"
+
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "One account per wallet and asset, each with its own balance, history, and place in net worth"
 msgstr "Una cuenta por monedero y activo, cada una con su saldo, su historial y su lugar en el patrimonio"
@@ -16023,6 +16024,10 @@ msgstr "precio"
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "price currencies"
 msgstr "monedas de precio"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Price history at a glance"
+msgstr "Historial de un vistazo"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Price, and its last move"
@@ -17579,10 +17584,6 @@ msgstr "Consulta las ganancias por periodo o como total acumulado, con una leyen
 msgid "See how backup works"
 msgstr "Mira cómo funciona la copia de seguridad"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "See how each holding has moved and its price on any day, alongside your own return."
-msgstr "Mira en el gráfico cómo se ha movido cada activo y su precio de cada día, junto a tu rentabilidad."
-
 #: src/app/[lang]/features/runway/metadata.ts
 msgid "See how many months your cash and bank balance lasts at your current pace, when it runs out, and what drives your spending. Worked out on your phone."
 msgstr "Vea cuántos meses dura su saldo en efectivo y en el banco a su ritmo actual, cuándo se agota y qué impulsa su gasto. Calculado en su teléfono."
@@ -18789,7 +18790,7 @@ msgstr "Almacenado localmente en tu dispositivo"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "stored on your phone"
-msgstr "guardados en tu teléfono"
+msgstr "en tu teléfono"
 
 #: src/app/[lang]/features/erste-bank-pdf-import/page.tsx
 msgid "Straight from George"
@@ -19611,6 +19612,10 @@ msgid "The change under the price is how far the price moved over the range you 
 msgstr "El cambio bajo el precio es cuánto se movió el precio en el rango que elegiste, desde su primer día hasta hoy. La rentabilidad de la tarjeta de posición de abajo compara lo que vale ahora tu activo con lo que pagaste por él."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "The change up to that day"
+msgstr "El cambio hasta ese día"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on Home."
 msgstr "El gráfico muestra el precio de un solo activo. Los totales de Inversiones y Cripto, cada uno con su rentabilidad, están en Inicio."
 
@@ -20311,10 +20316,6 @@ msgstr "El repositorio incluye la aplicación móvil completa, la capa de IA en 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "The results obtained from the Service will be accurate or reliable"
 msgstr "Que los resultados obtenidos del Servicio serán exactos o fiables"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "The return below the chart always compares your holding's value with what you paid for it"
-msgstr "La rentabilidad bajo el gráfico siempre compara el valor de tu activo con lo que pagaste por él"
 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "The row lands and the balance updates before a network app finishes its request."
@@ -21691,10 +21692,6 @@ msgstr "Desmarca una fila para dejarla para después, o dale solo a ella otra ca
 msgid "Until then the pill stays hidden and the tab tells you how many it has."
 msgstr "Hasta entonces la píldora permanece oculta y la pestaña te dice cuántas tiene."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Up to 1 year"
-msgstr "Hasta 1 año"
-
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "Up to 6"
 msgstr "Hasta 6"
@@ -21764,12 +21761,12 @@ msgid "ux"
 msgstr "ux"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Value $1,200"
-msgstr "Valor 1200 €"
+msgid "Value: $1,200"
+msgstr "Valor: 1200 €"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Value $2,400"
-msgstr "Valor 2400 €"
+msgid "Value: $2,400"
+msgstr "Valor: 2400 €"
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Values and returns are converted to your base currency. If a stock is priced in another currency, its market page shows the price in that currency with the converted amount beside it."
@@ -22771,10 +22768,6 @@ msgstr "Cuando entregas tus datos financieros a una aplicación, le estás confi
 msgid "When you move money from your euro account to your Monobank card, record it as a transfer, not as an expense. Budgie suggests the current exchange rate, and you can type the amount that actually arrived. The transfer keeps both amounts and the rate, so both balances stay correct and the move does not inflate your spending."
 msgstr "Cuando pases dinero de tu cuenta en euros a tu tarjeta Monobank, regístralo como transferencia, no como gasto. Budgie sugiere el tipo de cambio actual y puedes escribir el importe que realmente llegó. La transferencia guarda ambos importes y el tipo, así que los dos saldos cuadran y tus gastos no se inflan."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "When you slide along the chart, the price at the top switches to that day, and the change shows the move from the first day of the range to it, with both dates beside it."
-msgstr "Al deslizar el dedo por el gráfico, el precio de arriba pasa a ese día, y el cambio muestra el movimiento desde el primer día del rango hasta él, con ambas fechas al lado."
-
 #: src/app/[lang]/features/runway/page.tsx
 msgid "When you spend more than you earn, Runway divides your balance by the gap and names the month it runs out."
 msgstr "Cuando gasta más de lo que gana, la autonomía divide su saldo entre la diferencia e indica el mes en que se agota."
@@ -23023,6 +23016,10 @@ msgstr "Mientras está en descenso, un indicador muestra los meses restantes en 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "While you are burning, the meter counts months left across one year."
 msgstr "Mientras gastas, el medidor cuenta los meses que quedan a lo largo de un año."
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "While you hold a day on the chart, the change under the price runs from the first day of the range to that day, not to today, with both dates beside it."
+msgstr "Mientras mantienes el dedo en un día del gráfico, el cambio bajo el precio va desde el primer día del rango hasta ese día, no hasta hoy, con ambas fechas al lado."
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "Who has access to it"

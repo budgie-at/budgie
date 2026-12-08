@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
-import { CalendarTick, List, TickCircle } from 'reicon-react';
+import { CalendarTick, PenLine, ReceiptText } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -45,46 +45,41 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
 
             <FeatureVersus
                 heading={<Trans>A 20% gain, not a 40% loss</Trans>}
-                lede={<Trans>10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is $120.</Trans>}
+                lede={<Trans>10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is now $120.</Trans>}
             >
                 <FeatureVersus.Without title={<Trans>Split missed: −&#x2060;$800&nbsp;(−40%)</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>Balance 10 shares</Trans>
+                        <Trans>Balance: 10 shares</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Value $1,200</Trans>
+                        <Trans>Value: $1,200</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Cost basis $2,000 (avg $200)</Trans>
+                        <Trans>Avg cost: $200 ($2,000 paid)</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.Without>
                 <FeatureVersus.With title={<Trans>With Budgie: +&#x2060;$400&nbsp;(+20%)</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>Balance 20 shares</Trans>
+                        <Trans>Balance: 20 shares</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Value $2,400</Trans>
+                        <Trans>Value: $2,400</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Cost basis $2,000 (avg $100)</Trans>
+                        <Trans>Avg cost: $100 ($2,000 paid)</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.With>
             </FeatureVersus>
 
             <FeatureBenefits>
-                <FeatureBenefits.Benefit icon={List} title={<Trans>One row on the split day</Trans>}>
-                    <Trans>
-                        Budgie records the split as one Balance Adjustment: it changes your share count, not your money, so it shows $0.00
-                        and what you paid stays the same
-                    </Trans>
+                <FeatureBenefits.Benefit icon={ReceiptText} title={<Trans>One row on the split day</Trans>}>
+                    <Trans>One $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>Older splits are fixed too</Trans>}>
                     <Trans>Budgie looks for splits back to your earliest trade, so even a split from years ago is counted</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={TickCircle} title={<Trans>Keeps your manual fixes</Trans>}>
-                    <Trans>
-                        If you already corrected the share count, Budgie counts your correction and adds only what is still missing
-                    </Trans>
+                <FeatureBenefits.Benefit icon={PenLine} title={<Trans>Keeps your manual fixes</Trans>}>
+                    <Trans>If you already fixed the share count yourself, Budgie adds only what is still missing</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
 
