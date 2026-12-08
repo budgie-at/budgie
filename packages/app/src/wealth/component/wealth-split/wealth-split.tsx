@@ -40,7 +40,7 @@ export const WealthSplit = ({ point, latestDay, footer }: Props) => {
 
     return (
         <View>
-            <GroupedListSectionTitle title={title} maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER} />
+            <GroupedListSectionTitle title={title} numberOfLines={1} maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER} />
             <GroupedListSection footer={footer}>
                 <CurrencyMarketPositionRow
                     label={t`Assets`}

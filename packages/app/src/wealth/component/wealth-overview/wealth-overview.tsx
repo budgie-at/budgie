@@ -5,6 +5,8 @@ import { View } from 'react-native';
 import { isDefined } from '@rnw-community/shared';
 
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
+import { DEFAULT_DECIMAL_PLACES } from '../../../i18n/constant/default-decimal-places.constant';
+import { roundHalfExpand } from '../../../market-data/utils/round-half-expand.util';
 import { WealthHistoryStatusEnum } from '../../enum/wealth-history-status.enum';
 import { WealthRangeEnum } from '../../enum/wealth-range.enum';
 import { useWealthPeriodLabels } from '../../hook/use-wealth-period-labels.hook';
@@ -32,7 +34,11 @@ export const WealthOverview = () => {
     const { points, latestPoint, shownRange, shownStartDay, historyStatus, isLoading } = useNetWorthSeriesQuery(range);
 
     const rangePoints = sampleChartPoints(points);
-    const chartPoints = rangePoints.map(point => ({ price: point.value, priceDate: point.day, isEstimated: point.isSpanEstimated }));
+    const chartPoints = rangePoints.map(point => ({
+        price: roundHalfExpand(point.value, DEFAULT_DECIMAL_PLACES),
+        priceDate: point.day,
+        isEstimated: point.isSpanEstimated
+    }));
     const scrubbedPoint = isDefined(scrubIndex) ? (rangePoints.at(scrubIndex) ?? null) : null;
     const selectedPoint = scrubbedPoint ?? latestPoint;
     const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;

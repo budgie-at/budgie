@@ -1,4 +1,4 @@
-import { useCSSVariable } from 'uniwind';
+import { useCSSVariable, useUniwind } from 'uniwind';
 
 import { isNumber, isPositiveNumber } from '@rnw-community/shared';
 
@@ -24,6 +24,8 @@ const TONE_STYLES = {
         dotClassName: 'bg-secondary-foreground'
     }
 } as const;
+const LIGHT_FUTURE_OPACITY = 0.7;
+const DARK_FUTURE_OPACITY = 0.35;
 
 export const useMarketChartTone = (prices: readonly MarketChartPointInterface[], selectedIndex: number | null, isNeutral: boolean) => {
     const values = prices.map(price => price.price);
@@ -31,11 +33,14 @@ export const useMarketChartTone = (prices: readonly MarketChartPointInterface[],
     const rangeTone = isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(values);
     const activeTone = TONE_STYLES[isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(activeValues)];
     const futureTone = TONE_STYLES[isPositiveNumber(selectedIndex) ? MarketChartToneEnum.NEUTRAL : rangeTone];
+    const { theme } = useUniwind();
+    const dimmedOpacity = theme === 'dark' ? DARK_FUTURE_OPACITY : LIGHT_FUTURE_OPACITY;
 
     return {
         activeTone,
         futureTone,
         isRangeNeutral: rangeTone === MarketChartToneEnum.NEUTRAL,
+        futureOpacity: selectedIndex === 0 ? 1 : dimmedOpacity,
         activeColor: useCSSVariable(activeTone.colorVariable),
         futureColor: useCSSVariable(futureTone.colorVariable)
     };

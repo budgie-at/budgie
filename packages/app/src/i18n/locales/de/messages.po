@@ -1568,6 +1568,10 @@ msgstr "Transaktion hinzufügen"
 msgid "Add a value to continue"
 msgstr "Wert eingeben, um fortzufahren"
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Add account"
+msgstr "Konto hinzufügen"
+
 #: src/account/component/accounts-empty-state/accounts-empty-state.tsx
 msgid "Add Account"
 msgstr "Konto hinzufügen"

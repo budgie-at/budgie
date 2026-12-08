@@ -1,6 +1,9 @@
+import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
+import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { Button } from '../../../@generic/component/button/button';
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
 import { MARKET_CHART_HEIGHTS } from '../../../market-data/constant/market-chart-heights.constant';
@@ -32,6 +35,21 @@ export const WealthChartStatus = ({ historyStatus }: Props) => {
         }
     }[historyStatus];
 
+    const handleAddAccount = () => void router.push('/create-account');
+
+    const addAccountButton =
+        historyStatus === WealthHistoryStatusEnum.NONE ? (
+            <Button
+                className="mt-lg"
+                variant="secondary"
+                size="sm"
+                leftIcon={UserIconNameEnum.Plus}
+                content={t`Add account`}
+                onPress={handleAddAccount}
+                testID={WealthSelector.AddAccount}
+            />
+        ) : null;
+
     return (
         <View
             className="w-full items-center justify-center gap-y-xs overflow-hidden px-7xl"
@@ -52,6 +70,7 @@ export const WealthChartStatus = ({ historyStatus }: Props) => {
             >
                 {copy.subtitle}
             </Text>
+            {addAccountButton}
         </View>
     );
 };

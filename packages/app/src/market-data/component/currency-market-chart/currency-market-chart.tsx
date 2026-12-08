@@ -43,7 +43,6 @@ const FILL_URL = `url(#${FILL_ID})`;
 const FUTURE_FILL_URL = `url(#${FUTURE_FILL_ID})`;
 const PAST_CLIP_URL = `url(#${PAST_CLIP_ID})`;
 const FUTURE_CLIP_URL = `url(#${FUTURE_CLIP_ID})`;
-const FUTURE_OPACITY = 0.35;
 const BASELINE_DASH = '2 4';
 const TIMELINE_HEIGHT = 20;
 const PRICE_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.PRICE];
@@ -80,23 +79,23 @@ export const CurrencyMarketChart = ({
     const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height, layout.minHalfSpanShare);
     const isNeutral = valueKind === MarketChartValueKindEnum.NET_WORTH ? isAmountProtected : geometry.isFlat;
-    const { activeTone, futureTone, isRangeNeutral, activeColor, futureColor } = useMarketChartTone(prices, selectedIndex, isNeutral);
-    const isFlat = valueKind === MarketChartValueKindEnum.NET_WORTH ? isRangeNeutral : geometry.isFlat;
+    const tone = useMarketChartTone(prices, selectedIndex, isNeutral);
+    const isFlat = valueKind === MarketChartValueKindEnum.NET_WORTH ? tone.isRangeNeutral : geometry.isFlat;
     const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
 
     const series = {
         linePath: geometry.linePath,
         estimatedLinePath: geometry.estimatedLinePath,
         areaPath: geometry.areaPath,
-        fill: isString(activeColor) && !isFlat ? FILL_URL : null,
-        strokeClassName: activeTone.strokeClassName,
+        fill: isString(tone.activeColor) && !isFlat ? FILL_URL : null,
+        strokeClassName: tone.activeTone.strokeClassName,
         strokeWidth: isFlat ? FLAT_LINE_WIDTH : LINE_WIDTH
     };
     const futureSeries = {
         ...series,
-        fill: isString(futureColor) && !isFlat ? FUTURE_FILL_URL : null,
-        strokeClassName: futureTone.strokeClassName,
-        opacity: selectedIndex === 0 ? 1 : FUTURE_OPACITY
+        fill: isString(tone.futureColor) && !isFlat ? FUTURE_FILL_URL : null,
+        strokeClassName: tone.futureTone.strokeClassName,
+        opacity: tone.futureOpacity
     };
 
     const handleLayout = (event: LayoutChangeEvent) => void setWidth(event.nativeEvent.layout.width);
@@ -107,8 +106,8 @@ export const CurrencyMarketChart = ({
                 <View className="w-full" style={layout.plot} onLayout={handleLayout}>
                     <Svg width={width} height={layout.plot.height}>
                         <Defs>
-                            <CurrencyMarketChartFill id={FILL_ID} color={activeColor} />
-                            <CurrencyMarketChartFill id={FUTURE_FILL_ID} color={futureColor} />
+                            <CurrencyMarketChartFill id={FILL_ID} color={tone.activeColor} />
+                            <CurrencyMarketChartFill id={FUTURE_FILL_ID} color={tone.futureColor} />
                             <CurrencyMarketChartScrubClip
                                 pastClipID={PAST_CLIP_ID}
                                 futureClipID={FUTURE_CLIP_ID}
@@ -141,7 +140,7 @@ export const CurrencyMarketChart = ({
                         activeIndex={activeIndex}
                         xs={geometry.xs}
                         ys={geometry.ys}
-                        dotClassName={activeTone.dotClassName}
+                        dotClassName={tone.activeTone.dotClassName}
                     />
                 </View>
             </GestureDetector>

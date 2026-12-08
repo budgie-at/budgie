@@ -43,7 +43,7 @@ export const useNetWorthHeroChange = (
     return {
         changeLabel: isBaseDay ? '' : amountLabel,
         changeClassName: getMarketMoveClassName(isAmountProtected ? 0 : share),
-        changeSuffix: isBaseDay ? '' : ` ${periodLabel}${estimatedSuffix}`,
+        changeSuffix: isBaseDay ? '' : `${periodLabel}${estimatedSuffix}`,
         accessibilityLabel
     };
 };

@@ -1,4 +1,4 @@
-import { Text, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
@@ -19,6 +19,7 @@ interface Props {
 
 const LINE_HEIGHT = 20;
 const ACCESSIBILITY_FONT_SCALE = 1.35;
+const TEXT_CLASSNAME = 'text-secondary-foreground text-[15px] leading-[20px] font-semibold tabular-nums';
 
 export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, periodLabel, sinceLabel }: Props) => {
     const { fontScale } = useWindowDimensions();
@@ -31,27 +32,45 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, period
         shownPeriodLabel
     );
 
-    const lineCount = fontScale >= ACCESSIBILITY_FONT_SCALE ? 2 : 1;
+    const isStacked = fontScale >= ACCESSIBILITY_FONT_SCALE;
+    const lineCount = isStacked ? 2 : 1;
     const reservedHeight = { minHeight: lineCount * LINE_HEIGHT * Math.min(Math.max(fontScale, 1), INTRO_MAX_FONT_SIZE_MULTIPLIER) };
     const isHidden = !isDefined(basePoint) || !isNotEmptyString(changeSuffix);
     const visibilityClassName = isHidden ? 'opacity-0' : '';
     const importantForAccessibility = isHidden ? 'no-hide-descendants' : 'auto';
+    const lineProps = {
+        numberOfLines: 1,
+        adjustsFontSizeToFit: true,
+        minimumFontScale: 0.65,
+        maxFontSizeMultiplier: INTRO_MAX_FONT_SIZE_MULTIPLIER
+    } as const;
+
+    const content = isStacked ? (
+        <>
+            <Text {...lineProps} className={cn(TEXT_CLASSNAME, changeClassName)}>
+                {changeLabel}
+            </Text>
+            <Text {...lineProps} className={TEXT_CLASSNAME}>
+                {changeSuffix}
+            </Text>
+        </>
+    ) : (
+        <Text {...lineProps} className={TEXT_CLASSNAME}>
+            <Text className={changeClassName}>{changeLabel}</Text> {changeSuffix}
+        </Text>
+    );
 
     return (
-        <Text
-            className={cn('text-secondary-foreground text-[15px] leading-[20px] font-semibold tabular-nums', visibilityClassName)}
+        <View
+            className={visibilityClassName}
             style={reservedHeight}
-            numberOfLines={lineCount}
-            adjustsFontSizeToFit
-            minimumFontScale={0.65}
-            maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
+            accessible
             accessibilityLabel={accessibilityLabel}
             accessibilityElementsHidden={isHidden}
             importantForAccessibility={importantForAccessibility}
             testID={WealthSelector.Change}
         >
-            <Text className={changeClassName}>{changeLabel}</Text>
-            {changeSuffix}
-        </Text>
+            {content}
+        </View>
     );
 };

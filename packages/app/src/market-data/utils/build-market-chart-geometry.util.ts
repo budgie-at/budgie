@@ -38,6 +38,8 @@ export const buildMarketChartGeometry = (
     const ys = values.map(toY);
     const linePath = xs.map((x, index) => toCommand(index === 0 ? 'M' : 'L', x, ys[index] ?? 0)).join(' ');
     const isEstimatedSegment = (index: number) => prices.at(index)?.isEstimated === true || prices.at(index - 1)?.isEstimated === true;
+    const isSteepSegment = (index: number) =>
+        index > 0 && Math.abs((ys[index] ?? 0) - (ys[index - 1] ?? 0)) > Math.abs((xs[index] ?? 0) - (xs[index - 1] ?? 0));
     const buildSegmentsPath = (isEstimated: boolean) =>
         xs
             .flatMap((x, index) => {
@@ -45,8 +47,9 @@ export const buildMarketChartGeometry = (
                     return [];
                 }
 
+                const isDashRestart = isEstimated && (isSteepSegment(index) || isSteepSegment(index - 1));
                 const move =
-                    index === 1 || isEstimatedSegment(index - 1) !== isEstimated
+                    index === 1 || isEstimatedSegment(index - 1) !== isEstimated || isDashRestart
                         ? [toCommand('M', xs[index - 1] ?? 0, ys[index - 1] ?? 0)]
                         : [];
 
