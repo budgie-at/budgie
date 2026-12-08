@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Svg, { Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Defs } from 'react-native-svg';
 
 import { isNumber, isString } from '@rnw-community/shared';
 
@@ -15,6 +15,7 @@ import { useMarketChartTone } from '../../hook/use-market-chart-tone.hook';
 import { buildMarketChartGeometry } from '../../utils/build-market-chart-geometry.util';
 import { CurrencyMarketChartCursor } from '../currency-market-chart-cursor/currency-market-chart-cursor';
 import { CurrencyMarketChartDateChip } from '../currency-market-chart-date-chip/currency-market-chart-date-chip';
+import { CurrencyMarketChartFill } from '../currency-market-chart-fill/currency-market-chart-fill';
 import { CurrencyMarketChartScrubClip } from '../currency-market-chart-scrub-clip/currency-market-chart-scrub-clip';
 import { CurrencyMarketChartSeries } from '../currency-market-chart-series/currency-market-chart-series';
 import { CurrencyMarketChartTimeline } from '../currency-market-chart-timeline/currency-market-chart-timeline';
@@ -35,12 +36,13 @@ interface Props {
 
 const SCREEN_PADDING_X = 32;
 const FILL_ID = 'currency-market-chart-fill';
+const FUTURE_FILL_ID = 'currency-market-chart-future-fill';
 const PAST_CLIP_ID = 'currency-market-chart-past';
 const FUTURE_CLIP_ID = 'currency-market-chart-future';
 const FILL_URL = `url(#${FILL_ID})`;
+const FUTURE_FILL_URL = `url(#${FUTURE_FILL_ID})`;
 const PAST_CLIP_URL = `url(#${PAST_CLIP_ID})`;
 const FUTURE_CLIP_URL = `url(#${FUTURE_CLIP_ID})`;
-const FILL_TOP_OPACITY = 0.1;
 const FUTURE_OPACITY = 0.35;
 const BASELINE_DASH = '2 4';
 const TIMELINE_HEIGHT = 20;
@@ -64,23 +66,28 @@ export const CurrencyMarketChart = ({
 }: Props) => {
     const { width: windowWidth } = useWindowDimensions();
     const isAmountProtected = useIsAmountProtected();
-    const values = prices.map(price => price.price);
     const [width, setWidth] = useState(windowWidth - SCREEN_PADDING_X);
-    const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, values.length, onScrub);
+    const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, prices.length, onScrub);
     const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
     const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height);
     const isNeutral = geometry.isFlat || (valueKind === MarketChartValueKindEnum.NET_WORTH && isAmountProtected);
-    const { activeTone, rangeStrokeClassName, lineColor } = useMarketChartTone(values, selectedIndex, isNeutral);
+    const { activeTone, rangeTone, activeColor, rangeColor } = useMarketChartTone(prices, selectedIndex, isNeutral);
     const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
 
     const series = {
         linePath: geometry.linePath,
         estimatedLinePath: geometry.estimatedLinePath,
         areaPath: geometry.areaPath,
-        fill: isString(lineColor) && !geometry.isFlat ? FILL_URL : null,
+        fill: isString(activeColor) && !geometry.isFlat ? FILL_URL : null,
         strokeClassName: activeTone.strokeClassName,
         strokeWidth: geometry.isFlat ? FLAT_LINE_WIDTH : LINE_WIDTH
+    };
+    const futureSeries = {
+        ...series,
+        fill: isString(rangeColor) && !geometry.isFlat ? FUTURE_FILL_URL : null,
+        strokeClassName: rangeTone.strokeClassName,
+        opacity: selectedIndex === 0 ? 1 : FUTURE_OPACITY
     };
 
     const handleLayout = (event: LayoutChangeEvent) => void setWidth(event.nativeEvent.layout.width);
@@ -91,12 +98,8 @@ export const CurrencyMarketChart = ({
                 <View className="w-full" style={layout.plot} onLayout={handleLayout}>
                     <Svg width={width} height={layout.plot.height}>
                         <Defs>
-                            {isString(lineColor) ? (
-                                <LinearGradient id={FILL_ID} x1="0" y1="0" x2="0" y2="1">
-                                    <Stop offset="0" stopColor={lineColor} stopOpacity={FILL_TOP_OPACITY} />
-                                    <Stop offset="1" stopColor={lineColor} stopOpacity={0} />
-                                </LinearGradient>
-                            ) : null}
+                            <CurrencyMarketChartFill id={FILL_ID} color={activeColor} />
+                            <CurrencyMarketChartFill id={FUTURE_FILL_ID} color={rangeColor} />
                             <CurrencyMarketChartScrubClip
                                 pastClipID={PAST_CLIP_ID}
                                 futureClipID={FUTURE_CLIP_ID}
@@ -118,12 +121,7 @@ export const CurrencyMarketChart = ({
                             />
                         )}
                         <CurrencyMarketChartSeries {...series} clipPath={PAST_CLIP_URL} opacity={1} />
-                        <CurrencyMarketChartSeries
-                            {...series}
-                            strokeClassName={rangeStrokeClassName}
-                            clipPath={FUTURE_CLIP_URL}
-                            opacity={FUTURE_OPACITY}
-                        />
+                        <CurrencyMarketChartSeries {...futureSeries} clipPath={FUTURE_CLIP_URL} />
                     </Svg>
 
                     {valueKind === MarketChartValueKindEnum.NET_WORTH ? null : (

@@ -18,7 +18,7 @@ import type { NetWorthPointInterface } from '@budgie/market';
 import type { ReactNode } from 'react';
 
 interface Props {
-    readonly point: Pick<NetWorthPointInterface, 'day' | 'assets' | 'liabilities' | 'isEstimated'>;
+    readonly point: Pick<NetWorthPointInterface, 'day' | 'assets' | 'liabilities'>;
     readonly latestDay: string;
     readonly footer: ReactNode;
 }
@@ -33,13 +33,12 @@ export const WealthSplit = ({ point, latestDay, footer }: Props) => {
 
     const isPastDay = isNotEmptyString(point.day) && point.day !== latestDay;
     const dayLabel = isPastDay ? formatMonthAndDayAndOptionalYear(parseISO(point.day)).replaceAll(' ', '\u00A0') : t`Today`;
-    const title = point.isEstimated ? `${dayLabel} · ${t`Estimated`}` : dayLabel;
     const assetsLabel = formatAmount(point.assets, symbol);
     const liabilitiesLabel = formatAmount(Math.abs(point.liabilities), symbol);
 
     return (
         <View>
-            <GroupedListSectionTitle title={title} maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER} />
+            <GroupedListSectionTitle title={dayLabel} maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER} />
             <GroupedListSection footer={footer}>
                 <CurrencyMarketPositionRow
                     label={t`Assets`}

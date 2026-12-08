@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { isDefined } from '@rnw-community/shared';
 
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
+import { WealthHistoryStatusEnum } from '../../enum/wealth-history-status.enum';
 import { WealthRangeEnum } from '../../enum/wealth-range.enum';
 import { useNetWorthSeriesQuery } from '../../query/use-net-worth-series.query';
 import { WealthChart } from '../wealth-chart/wealth-chart';
@@ -30,14 +31,14 @@ export const WealthOverview = () => {
     const [range, setRange] = useState(WealthRangeEnum.YEAR);
     const [scrubIndex, setScrubIndex] = useState<number | null>(null);
 
-    const { points, latestPoint, shownRange, shownStartDay, hasHistory, isLoading } = useNetWorthSeriesQuery(range);
+    const { points, latestPoint, shownRange, shownStartDay, historyStatus, isLoading } = useNetWorthSeriesQuery(range);
 
     const rangePoints = sampleChartPoints(points);
     const chartPoints = rangePoints.map(point => ({ price: point.value, priceDate: point.day, isEstimated: point.isSpanEstimated }));
     const scrubbedPoint = isDefined(scrubIndex) ? (rangePoints.at(scrubIndex) ?? null) : null;
     const selectedPoint = scrubbedPoint ?? latestPoint;
     const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;
-    const rangeProps = isLoading || !hasHistory ? HIDDEN_RANGE_PROPS : SHOWN_RANGE_PROPS;
+    const rangeProps = isLoading || historyStatus !== WealthHistoryStatusEnum.AVAILABLE ? HIDDEN_RANGE_PROPS : SHOWN_RANGE_PROPS;
     const rangeLabels: Record<WealthRangeEnum, string> = {
         [WealthRangeEnum.MONTH]: t`Past month`,
         [WealthRangeEnum.THREE_MONTHS]: t`Past 3 months`,
@@ -70,6 +71,7 @@ export const WealthOverview = () => {
                         points={chartPoints}
                         selectedIndex={scrubIndex}
                         rangeLabel={rangeLabels[shownRange]}
+                        historyStatus={historyStatus}
                         onScrub={setScrubIndex}
                     />
                 </View>

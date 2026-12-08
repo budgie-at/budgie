@@ -10,11 +10,20 @@ import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { ACCOUNT_CONVERTED_BALANCE_TABLES } from '../../account/constant/account-balance-tables.constant';
 import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
+import { WealthHistoryStatusEnum } from '../enum/wealth-history-status.enum';
 import { useWealthRangeStartDay } from '../hook/use-wealth-range-start-day.hook';
 
 import type { WealthRangeEnum } from '../enum/wealth-range.enum';
 
 const EMPTY_POINT = { day: '', value: 0, assets: 0, liabilities: 0, isEstimated: false };
+
+const getHistoryStatus = (firstDay: string | undefined, latestDay: string, fromDay: string | null) => {
+    if (!isDefined(firstDay)) {
+        return WealthHistoryStatusEnum.NONE;
+    }
+
+    return firstDay < latestDay || fromDay === latestDay ? WealthHistoryStatusEnum.AVAILABLE : WealthHistoryStatusEnum.STARTS_TODAY;
+};
 
 const netWorthSeriesAtom = databaseQueryFamily(
     [...ACCOUNT_CONVERTED_BALANCE_TABLES, DebtEventEntityTable, InstrumentMarketEventEntityTable],
@@ -30,14 +39,13 @@ export const useNetWorthSeriesQuery = (range: WealthRangeEnum) => {
 
     const series = AsyncResult.getOrElse(result, () => ({ points: [], range, fromDay: rangeStartDay }));
     const latestPoint = series.points.at(-1) ?? EMPTY_POINT;
-    const firstDay = series.points.at(0)?.day;
 
     return {
         points: series.points,
         latestPoint,
         shownRange: series.range,
         shownStartDay: series.fromDay,
-        hasHistory: isDefined(firstDay) && (firstDay < latestPoint.day || series.fromDay === latestPoint.day),
+        historyStatus: getHistoryStatus(series.points.at(0)?.day, latestPoint.day, series.fromDay),
         isLoading: AsyncResult.isInitial(result)
     };
 };

@@ -5,21 +5,23 @@ import { WealthSelector } from '../../selector/wealth.selector';
 import { WealthChartStatus } from '../wealth-chart-status/wealth-chart-status';
 
 import type { MarketChartPointInterface } from '../../../market-data/interface/market-chart-point.interface';
+import type { WealthHistoryStatusEnum } from '../../enum/wealth-history-status.enum';
 
 interface Props {
     readonly points: readonly MarketChartPointInterface[];
     readonly selectedIndex: number | null;
     readonly rangeLabel: string;
+    readonly historyStatus: WealthHistoryStatusEnum;
     readonly onScrub: (index: number | null) => void;
 }
 
 const MIN_CHART_POINTS = 2;
 
-export const WealthChart = ({ points, selectedIndex, rangeLabel, onScrub }: Props) => {
+export const WealthChart = ({ points, selectedIndex, rangeLabel, historyStatus, onScrub }: Props) => {
     const { startLabel, endLabel } = useMarketChartTimeline(points.at(0), points.at(-1));
 
     if (points.length < MIN_CHART_POINTS) {
-        return <WealthChartStatus pointCount={points.length} />;
+        return <WealthChartStatus historyStatus={historyStatus} />;
     }
 
     return (

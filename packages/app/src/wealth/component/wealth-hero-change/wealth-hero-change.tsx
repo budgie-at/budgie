@@ -28,10 +28,9 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, rangeL
     const { fontScale } = useWindowDimensions();
     const { formatMonthAndDayAndOptionalYear } = useFormatDate();
 
-    const firstDay = basePoint?.day ?? null;
-    const fromLabel = isDefined(firstDay) ? formatMonthAndDayAndOptionalYear(parseISO(firstDay)) : '';
-    const isPartialRange = isDefined(firstDay) && (!isDefined(rangeStartDay) || firstDay > rangeStartDay);
-    const periodLabel = (isPartialRange ? t`Since ${fromLabel}` : rangeLabel).replaceAll(' ', '\u00A0');
+    const day = isDefined(basePoint) ? formatMonthAndDayAndOptionalYear(parseISO(basePoint.day)) : '';
+    const isPartialRange = isDefined(basePoint) && (!isDefined(rangeStartDay) || basePoint.day > rangeStartDay);
+    const periodLabel = (isDefined(scrubbedPoint) || isPartialRange ? t`since ${day}` : rangeLabel).replaceAll(' ', '\u00A0');
     const { changeLabel, changeClassName, changeSuffix } = useNetWorthHeroChange(latestPoint, scrubbedPoint, basePoint, periodLabel);
 
     const lineCount = fontScale >= ACCESSIBILITY_FONT_SCALE ? 2 : 1;

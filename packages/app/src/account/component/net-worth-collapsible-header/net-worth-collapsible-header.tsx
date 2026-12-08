@@ -44,36 +44,33 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
     const accessibilityLabel = isAmountProtected ? t`Net worth` : t`Net worth, ${valueLabel}`;
 
     const runwayPill = isRunwayPillEnabled ? (
-        <LoadingContent isLoading={isLoading} loadingIndicator={null}>
+        <LoadingContent isLoading={isLoading} loadingIndicator={null} className="flex-row">
             <RunwayPill />
         </LoadingContent>
     ) : null;
 
     const expandedContent = (
-        <View className="flex-1 flex-row items-end justify-between gap-x-md pt-sm pr-[12px] pb-lg pl-[16px]" pointerEvents="box-none">
-            <NetWorthWealthButton
-                accessibilityLabel={accessibilityLabel}
-                testID={HomePageSelector.NetWorthButton}
-                className="shrink gap-y-sm"
-            >
-                <NetWorthLabel />
-
-                <LoadingContent isLoading={isLoading} {...loadingIndicatorProps}>
-                    <View
-                        collapsable={false}
-                        className="flex-row items-center gap-x-xs"
-                        testID={HomePageSelector.NetWorthValue(formattedNetWorthValue)}
-                    >
-                        <HeroFigure amount={netWorth} currencySymbol={defaultInstrument.symbol} variant="primary" />
-                        <Icon icon={UserIconNameEnum.ChevronRight} size={17} className="text-secondary-foreground" />
+        <View className="flex-1 justify-end gap-y-sm pt-sm pr-[12px] pb-lg pl-[16px]" pointerEvents="box-none">
+            <View pointerEvents="box-none">
+                <NetWorthWealthButton accessibilityLabel={accessibilityLabel} testID={HomePageSelector.NetWorthButton} className="gap-y-sm">
+                    <View className="min-h-[28px] flex-row items-center gap-x-xs pr-[48px]">
+                        <NetWorthLabel />
+                        <Icon icon={UserIconNameEnum.ChevronRight} size={14} className="text-secondary-foreground" />
                     </View>
-                </LoadingContent>
-            </NetWorthWealthButton>
 
-            <View className="self-stretch items-end justify-between gap-y-sm" pointerEvents="box-none">
-                <SecurityLockButton />
-                {runwayPill}
+                    <LoadingContent isLoading={isLoading} {...loadingIndicatorProps}>
+                        <View collapsable={false} testID={HomePageSelector.NetWorthValue(formattedNetWorthValue)}>
+                            <HeroFigure amount={netWorth} currencySymbol={defaultInstrument.symbol} variant="primary" />
+                        </View>
+                    </LoadingContent>
+                </NetWorthWealthButton>
+
+                <View className="absolute top-0 right-0" pointerEvents="box-none">
+                    <SecurityLockButton />
+                </View>
             </View>
+
+            {runwayPill}
         </View>
     );
 

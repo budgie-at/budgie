@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
 import { Text, View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
@@ -31,15 +31,18 @@ export const WealthHeroFigure = ({ point, scrubbedDay }: Props) => {
     const valueLabel = toTrueMinus(formatAmount(point.value, symbol));
     const valueAccessibilityLabel = point.isEstimated ? t`Net worth, ${valueLabel}, estimated` : t`Net worth, ${valueLabel}`;
     const accessibilityLabel = isAmountProtected ? t`Net worth` : valueAccessibilityLabel;
-    const caption = isDefined(scrubbedDay)
-        ? `${t`Net worth`} · ${formatMonthAndDayAndOptionalYear(parseISO(scrubbedDay)).replaceAll(' ', '\u00A0')}`
-        : t`Net worth`;
+    const scrubbedDayLabel = isDefined(scrubbedDay)
+        ? formatMonthAndDayAndOptionalYear(parseISO(scrubbedDay)).replaceAll(' ', '\u00A0')
+        : '';
+    const caption = [t`Net worth`, scrubbedDayLabel, point.isEstimated ? t`Estimated` : ''].filter(isNotEmptyString).join(' · ');
 
     return (
         <View accessible accessibilityLabel={accessibilityLabel} testID={WealthSelector.Value} className="gap-y-xxs">
             <Text
                 maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
                 className="text-[15px] font-medium text-secondary-foreground"
             >
                 {caption}
