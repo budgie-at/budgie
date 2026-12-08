@@ -551,9 +551,8 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     },
     'stock-split-adjustment-1': {
         run: async ctx => {
-            await open(ctx, 'budgie://currency/800', 'CurrencyMarket.Header.BGTX', 30_000);
-            await expect(ctx.screen.getByText('20 BGTX', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
-            await b.expectId(ctx, 'CurrencyMarket.Sparkline.BGTX', 10_000);
+            await open(ctx, 'budgie://account/81/details', 'AccountDetails.Balance', 30_000);
+            await b.expectId(ctx, 'TransactionCard.Badge.Adjustment', 120_000);
             await b.sleep(1_500);
         }
     },

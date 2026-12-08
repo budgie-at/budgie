@@ -450,6 +450,9 @@
     line-height: 1.02;
     letter-spacing: -0.035em;
     text-wrap: balance;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    hyphenate-limit-chars: 10;
 }
 
 .feature-hero-lede {

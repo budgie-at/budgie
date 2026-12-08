@@ -1,7 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { ChartLine, Convert, Wallet } from 'reicon-react';
+import { ArrowSwapHorizontal, ChartLine, Wallet } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -32,18 +32,20 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>Daily price charts for stocks, ETFs and crypto</Trans>}
                 tagline={
-                    <Trans>See how each holding moved over a week, a month, three months or a year, with your return right below.</Trans>
+                    <Trans>
+                        Use the chart to see how each holding has moved and check its price on any day, with your return right below.
+                    </Trans>
                 }
             >
                 <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="holding-price-history-1" slug="holding-price-history" />
             </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>A holding&apos;s price at a glance</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>of daily prices: 1W · 1M · 3M · 1Y</Trans>} value={<Trans>1 year</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>of daily prices: 1W · 1M · 3M · 1Y</Trans>} value={<Trans>Up to 1 year</Trans>}>
                     <Trans>Tap a range and the change over it appears under the price.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>stored on your phone</Trans>} value={<Trans>Offline</Trans>}>
-                    <Trans>The chart reads the daily prices saved on your phone, so it opens without a connection.</Trans>
+                    <Trans>Once loaded, charts open without a connection.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>no false crash on a split day</Trans>} value={<Trans>Split-safe</Trans>}>
                     <Trans>When a stock splits, Budgie reloads the earlier prices to match.</Trans>
@@ -54,10 +56,10 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={ChartLine} title={<Trans>Read the price on any day</Trans>}>
                     <Trans>Slide your finger along the chart and it shows that day&apos;s date and price</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>Your return stays tied to what you paid</Trans>}>
-                    <Trans>Whatever range you pick, the return below the chart compares your holding&apos;s value with what you paid</Trans>
+                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>Your return, whatever the range</Trans>}>
+                    <Trans>The return below the chart always compares your holding&apos;s value with what you paid for it</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Convert} title={<Trans>Its price, your currency</Trans>}>
+                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Each holding&apos;s price, your currency</Trans>}>
                     <Trans>
                         A stock&apos;s price shows in the currency it trades in, and your position&apos;s value and return in your main
                         currency
