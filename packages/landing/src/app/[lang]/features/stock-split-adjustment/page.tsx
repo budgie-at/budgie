@@ -11,7 +11,6 @@ import { FeatureFaq } from '../../../../feature/component/feature-faq/feature-fa
 import { FeaturePageHero } from '../../../../feature/component/feature-page-hero/feature-page-hero';
 import { FeaturePageShell } from '../../../../feature/component/feature-page-shell/feature-page-shell';
 import { FeatureSpecTiles } from '../../../../feature/component/feature-spec-tiles/feature-spec-tiles';
-import { FeatureHeroFocusEnum } from '../../../../feature/enum/feature-hero-focus.enum';
 import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
@@ -26,7 +25,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
     const featureName = i18n._(FEATURE_METADATA.name);
     const heroShotAlt = t(
         i18n
-    )`Budgie Home screen with cash, savings and bank accounts and an Investments section showing 25 shares of Budgie Example Holdings worth $3,000 with a 25% return`;
+    )`Budgie market screen for Budgie Example Holdings after a 2-for-1 split, with a price chart and a Your position card showing 20 shares, an average cost of $100 per share and a 20% return`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -40,13 +39,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     </Trans>
                 }
             >
-                <FeaturePageHero.Shot
-                    alt={heroShotAlt}
-                    focus={FeatureHeroFocusEnum.BOTTOM}
-                    locale={lang}
-                    scene="stock-etf-tracking-1"
-                    slug="stock-etf-tracking"
-                />
+                <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="stock-split-adjustment-1" slug="stock-split-adjustment" />
             </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>Example: 10 shares bought at $200, then a 2-for-1 split</Trans>}>

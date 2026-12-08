@@ -280,6 +280,8 @@ async function installmentPlan(ctx: Ctx): Promise<void> {
     });
 }
 
+const BGTX_MARKET_LINK = 'budgie://currency/800';
+
 const BROKERAGE_NAME: Readonly<Record<string, string>> = {
     en: 'Budgie Brokerage',
     fr: 'Courtage Budgie',
@@ -547,6 +549,26 @@ export const SCENES: Readonly<Record<string, Scene>> = {
             await open(ctx, 'budgie://analytics', 'AnalyticsPage.Tab.Tags');
             await b.tapId(ctx, 'AnalyticsPage.Tab.Tags');
             await expect(rx(/^TagStatisticsCard\..+$/)(ctx).first()).toBeVisible({ timeout: 10_000 });
+        }
+    },
+    'stock-split-adjustment-1': {
+        run: async ctx => {
+            await open(ctx, BGTX_MARKET_LINK, 'CurrencyMarket.Header.BGTX', 30_000);
+            await scrollDown(ctx, b.byId(ctx.screen, 'CurrencyMarket.Holdings.Balance.BGTX'));
+            await expect(ctx.screen.getByText('20 BGTX', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+            await scrollDown(ctx, b.byId(ctx.screen, 'CurrencyMarket.Holdings.CostBasis.BGTX'), true);
+            await b.expectId(ctx, 'CurrencyMarket.Holdings.UnrealizedProfit.BGTX', 10_000);
+        }
+    },
+    'holding-price-history-1': {
+        run: async ctx => {
+            await open(ctx, BGTX_MARKET_LINK, 'CurrencyMarket.Header.BGTX', 30_000);
+            await expect(ctx.screen.getByText('20 BGTX', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+            const threeMonths = b.byId(ctx.screen, 'CurrencyMarket.Range.THREE_MONTHS');
+            await expect(threeMonths).toBeEnabled({ timeout: 120_000 });
+            await threeMonths.tap();
+            await b.sleep(1_500);
+            await b.expectId(ctx, 'CurrencyMarket.Sparkline.BGTX', 10_000);
         }
     },
     'stock-etf-tracking-1': {

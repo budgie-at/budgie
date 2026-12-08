@@ -251,6 +251,12 @@ export const MEDIA_MANIFEST: readonly MediaManifestEntryInterface[] = [
         themes: [MediaThemeEnum.DARK, MediaThemeEnum.LIGHT]
     },
     {
+        slug: 'holding-price-history',
+        scene: 'holding-price-history-1',
+        locales: ['de', 'en', 'es', 'fr', 'uk'],
+        themes: [MediaThemeEnum.DARK, MediaThemeEnum.LIGHT]
+    },
+    {
         slug: 'home-hero',
         scene: 'home-hero-1',
         locales: ['de', 'en', 'es', 'fr', 'uk'],
@@ -455,6 +461,12 @@ export const MEDIA_MANIFEST: readonly MediaManifestEntryInterface[] = [
     {
         slug: 'stock-etf-tracking',
         scene: 'stock-etf-tracking-1',
+        locales: ['de', 'en', 'es', 'fr', 'uk'],
+        themes: [MediaThemeEnum.DARK, MediaThemeEnum.LIGHT]
+    },
+    {
+        slug: 'stock-split-adjustment',
+        scene: 'stock-split-adjustment-1',
         locales: ['de', 'en', 'es', 'fr', 'uk'],
         themes: [MediaThemeEnum.DARK, MediaThemeEnum.LIGHT]
     },

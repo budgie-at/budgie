@@ -371,6 +371,14 @@
             "test": "stock-etf-tracking-1"
         },
         {
+            "name": "stock-split-adjustment-1",
+            "test": "stock-split-adjustment-1"
+        },
+        {
+            "name": "holding-price-history-1",
+            "test": "holding-price-history-1"
+        },
+        {
             "name": "passive-income-tracking-1",
             "test": "passive-income-tracking-1"
         }

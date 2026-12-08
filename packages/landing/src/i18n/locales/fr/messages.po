@@ -4528,7 +4528,6 @@ msgid "Budgie Bitcoin market screen with a holdings card listing the quantity, a
 msgstr "Écran du marché Bitcoin de Budgie avec une carte de détention indiquant la quantité, le coût moyen, le prix de revient et le gain latent"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
-#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Budgie Bitcoin market screen with the price, a sparkline, and a holdings card listing average cost, cost basis and unrealized profit"
 msgstr "Écran de marché Bitcoin de Budgie avec le cours, une sparkline et une carte de position indiquant le coût moyen, le prix de revient et le gain latent"
 
@@ -4863,7 +4862,6 @@ msgid "Budgie Home screen with an installment plan under You owe showing the nex
 msgstr "Écran d’accueil de Budgie avec un plan de paiement sous Vous devez et la prochaine échéance"
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Budgie Home screen with cash, savings and bank accounts and an Investments section showing 25 shares of Budgie Example Holdings worth $3,000 with a 25% return"
 msgstr "Écran d’accueil de Budgie avec des comptes espèces, épargne et banque et une section Investissements montrant 25 parts de Budgie Example Holdings d’une valeur de 3 000 $ avec un rendement de 25 %"
 
@@ -5072,6 +5070,14 @@ msgstr "Écran Associer les colonnes CSV de Budgie avec des préréglages d'impo
 #: src/app/[lang]/features/csv-import/page.tsx
 msgid "Budgie Map CSV Columns screen with the Budgie, SmartBudget and FinEye import presets above the To Account, Category, Date, Amount, To Currency and External ID column selectors"
 msgstr "Écran « Associer les colonnes CSV » de Budgie avec les préréglages d'import Budgie, SmartBudget et FinEye au-dessus des sélecteurs de colonne Compte destinataire, Catégorie, Date, Montant, Devise destinataire et ID externe"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Budgie market screen for Budgie Example Holdings after a 2-for-1 split, with a price chart and a Your position card showing 20 shares, an average cost of $100 per share and a 20% return"
+msgstr "Écran de marché de Budgie pour Budgie Example Holdings après un split de 2 pour 1, avec un graphique des prix et une carte Votre position affichant 20 actions, un coût moyen de 100 € par action et un rendement de 20 %"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a three-month price chart, the 1W, 1M, 3M and 1Y range control and a Your position card"
+msgstr "Écran de marché de Budgie pour Budgie Example Holdings avec un prix de 120 €, un graphique des prix sur trois mois, le sélecteur de période 1S, 1M, 3M et 1A et une carte Votre position"
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Budgie matches each PrivatBank category name to a Budgie category, so analytics work the same as with other bank-synced data. A name Budgie does not recognise stays uncategorized and waits in the Categorize inbox."

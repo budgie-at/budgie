@@ -4528,7 +4528,6 @@ msgid "Budgie Bitcoin market screen with a holdings card listing the quantity, a
 msgstr "Екран ринку Bitcoin у Budgie з карткою активів: кількість, середня вартість, вартість придбання та нереалізований прибуток"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
-#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Budgie Bitcoin market screen with the price, a sparkline, and a holdings card listing average cost, cost basis and unrealized profit"
 msgstr "Ринковий екран біткоїна в Budgie з ціною, спарклайном і карткою активу, де вказано середню ціну, собівартість і нереалізований прибуток"
 
@@ -4863,7 +4862,6 @@ msgid "Budgie Home screen with an installment plan under You owe showing the nex
 msgstr "Головний екран Budgie з планом оплати частинами в розділі «Ви винні» та наступним платежем"
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Budgie Home screen with cash, savings and bank accounts and an Investments section showing 25 shares of Budgie Example Holdings worth $3,000 with a 25% return"
 msgstr "Головний екран Budgie з рахунками готівки, заощаджень і банку та розділом «Інвестиції» з 25 акціями Budgie Example Holdings вартістю 3000 $ і дохідністю 25 %"
 
@@ -5072,6 +5070,14 @@ msgstr "Екран зіставлення стовпців CSV у Budgie з пр
 #: src/app/[lang]/features/csv-import/page.tsx
 msgid "Budgie Map CSV Columns screen with the Budgie, SmartBudget and FinEye import presets above the To Account, Category, Date, Amount, To Currency and External ID column selectors"
 msgstr "Екран Budgie «Зіставлення стовпців CSV» із шаблонами імпорту Budgie, SmartBudget і FinEye над селекторами стовпців для полів «На рахунок», «Категорія», «Дата», «Сума», «Валюта на» та «Зовнішній ID»"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Budgie market screen for Budgie Example Holdings after a 2-for-1 split, with a price chart and a Your position card showing 20 shares, an average cost of $100 per share and a 20% return"
+msgstr "Екран ринку Budgie для Budgie Example Holdings після спліту 2 до 1, з графіком цін і карткою «Ваша позиція», що показує 20 акцій, середню вартість ₴100 за акцію та прибутковість 20%"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a three-month price chart, the 1W, 1M, 3M and 1Y range control and a Your position card"
+msgstr "Екран ринку Budgie для Budgie Example Holdings із ціною ₴120, графіком цін за три місяці, перемикачем періоду 1 тиж., 1 міс., 3 міс., 1 р. і карткою «Ваша позиція»"
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Budgie matches each PrivatBank category name to a Budgie category, so analytics work the same as with other bank-synced data. A name Budgie does not recognise stays uncategorized and waits in the Categorize inbox."

@@ -25,7 +25,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
     const featureName = i18n._(FEATURE_METADATA.name);
     const heroShotAlt = t(
         i18n
-    )`Budgie Bitcoin market screen with the price, a sparkline, and a holdings card listing average cost, cost basis and unrealized profit`;
+    )`Budgie market screen for Budgie Example Holdings with a $120 price, a three-month price chart, the 1W, 1M, 3M and 1Y range control and a Your position card`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -39,12 +39,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                     </Trans>
                 }
             >
-                <FeaturePageHero.Shot
-                    alt={heroShotAlt}
-                    locale={lang}
-                    scene="crypto-investment-tracking-3"
-                    slug="crypto-investment-tracking"
-                />
+                <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="holding-price-history-1" slug="holding-price-history" />
             </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>A holding&apos;s price at a glance</Trans>}>
