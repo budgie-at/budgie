@@ -2,6 +2,7 @@ import { Trans } from '@lingui/react/macro';
 import { Text } from 'react-native';
 
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
+import { cn } from '../../../@generic/utils/cn.util';
 import { MARKET_CHART_PADDING_X } from '../../../market-data/constant/market-chart-padding-x.constant';
 import { MIN_CHART_POINTS } from '../../constant/min-chart-points.constant';
 
@@ -13,14 +14,23 @@ interface Props {
 
 const NOTE_STYLE = { paddingHorizontal: MARKET_CHART_PADDING_X };
 
-export const WealthEstimateNote = ({ points }: Props) =>
-    points.length >= MIN_CHART_POINTS && points.some(point => point.isEstimated === true) ? (
+export const WealthEstimateNote = ({ points }: Props) => {
+    const isShown = points.length >= MIN_CHART_POINTS && points.some(point => point.isEstimated === true);
+    const visibilityClassName = isShown ? '' : 'opacity-0';
+    const importantForAccessibility = isShown ? 'auto' : 'no-hide-descendants';
+
+    return (
         <Text
-            className="text-secondary-foreground pt-xs text-[12px] leading-[16px]"
+            className={cn('text-secondary-foreground pt-xs text-[12px] leading-[16px]', visibilityClassName)}
             style={NOTE_STYLE}
-            numberOfLines={3}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
             maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}
+            accessibilityElementsHidden={!isShown}
+            importantForAccessibility={importantForAccessibility}
         >
             <Trans>Dashed line: estimated values</Trans>
         </Text>
-    ) : null;
+    );
+};
