@@ -41,8 +41,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
             >
                 <FeaturePageHero.Shot
                     alt={heroShotAlt}
-                    cropEnd={0.745}
-                    desktopCropEnd={0.77}
+                    cropEnd={0.723}
+                    desktopCropEnd={0.698}
                     locale={lang}
                     scene="stock-split-adjustment-1"
                     slug="stock-split-adjustment"
@@ -83,7 +83,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
 
             <FeatureBenefits>
                 <FeatureBenefits.Benefit icon={ReceiptText} title={<Trans>One row on the split day</Trans>}>
-                    <Trans>A $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched</Trans>
+                    <Trans>A $0.00 Balance Adjustment records any split. Your past buys and sells stay untouched</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>Older splits count too</Trans>}>
                     <Trans>Budgie looks for splits back to your earliest trade, so even a split from years ago is applied</Trans>

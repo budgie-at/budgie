@@ -1444,10 +1444,6 @@ msgstr "14. Kontaktinformationen"
 msgid "1M, 3M, All"
 msgstr "1M, 3M, Alle"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "1W, 1M, 3M and 1Y each show the price change for that period."
-msgstr "1 W, 1 M, 3 M und 1 J zeigen jeweils die Kursänderung in diesem Zeitraum."
-
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
 msgstr "2 Transaktionen"
@@ -1742,8 +1738,8 @@ msgid "A \"matching rules\" pill on a transaction shows which rules apply to it"
 msgstr "Eine „passende Regeln“-Kennzeichnung an einer Transaktion zeigt, welche Regeln für sie gelten"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched"
-msgstr "Eine Saldoanpassung über 0,00 € erfasst den Split. Deine Käufe und Verkäufe bleiben unberührt"
+msgid "A $0.00 Balance Adjustment records any split. Your past buys and sells stay untouched"
+msgstr "Eine Saldoanpassung über 0,00 € erfasst den Split. Käufe und Verkäufe bleiben unberührt"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
@@ -1901,7 +1897,7 @@ msgstr "Ein tägliches Kursdiagramm für jede Position über eine Woche, einen M
 
 #: src/app/[lang]/features/holding-price-history/metadata.ts
 msgid "A daily price chart for each stock, ETF or crypto, from a week to a year."
-msgstr "Ein Tageskursdiagramm für jede Aktie, jeden ETF und jede Kryptowährung, von 1 Woche bis 1 Jahr."
+msgstr "Ein Tageskursdiagramm für Aktien, ETFs und Krypto, von 1 Woche bis 1 Jahr."
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "A dated Adjustment row is added"
@@ -7627,13 +7623,13 @@ msgstr "Kyrillisch ins Englische. Auf dem Gerät."
 msgid "Cyrillic, Greek, and Arabic category and tag names become readable and searchable — on your phone."
 msgstr "Kyrillische, griechische und arabische Kategorie- und Tag-Namen werden lesbar und durchsuchbar — auf deinem Telefon."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Daily price charts for stocks, ETFs and crypto"
-msgstr "Tageskurse für Aktien, ETFs und Krypto"
-
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Daily prices backfilled only for the crypto accounts you actually hold"
 msgstr "Tageskurse werden nur für die Kryptokonten nachgeladen, die du tatsächlich hältst"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Daily prices for stocks, ETFs and crypto"
+msgstr "Tageskurse für Aktien, ETFs und Krypto"
 
 #: src/app/[lang]/features/dark-mode/opengraph-image.tsx
 msgid "dark mode"
@@ -10024,6 +10020,10 @@ msgstr "Aus jedem Kontoauszug liest Budgie die IBAN und den Schlusssaldo des Kon
 msgid "From one token to your home screen"
 msgstr "Von einem Token zu Ihrem Startbildschirm"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "From one week to one year."
+msgstr "Von einer Woche bis zu einem Jahr."
+
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "From paper to a checked expense"
 msgstr "Vom Papier zur geprüften Ausgabe"
@@ -10107,6 +10107,10 @@ msgstr "Unscharfer Händlerabgleich hält eine Serie zusammen, selbst wenn eine 
 #: src/app/[lang]/features/multi-currency/opengraph-image.tsx
 msgid "fx"
 msgstr "Wechselkurs"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Gapless"
+msgstr "Splitfest"
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "General Data Protection Regulation (GDPR) - European Union"
@@ -13680,7 +13684,7 @@ msgstr "Nein. Ein Token deckt alle deine Monobank-Karten und Sparziele ab. Bei d
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "No. Past prices reload for the split, so the line stays continuous and shows no drop on the split day."
-msgstr "Nein. Frühere Kurse laden splitbereinigt neu, die Linie bleibt durchgehend und zeigt am Tag des Splits keinen Einbruch."
+msgstr "Nein. Frühere Kurse werden splitbereinigt neu geladen, die Linie bleibt durchgehend und zeigt am Tag des Splits keinen Einbruch."
 
 #: src/app/[lang]/blog/privat24-statement-excel-import/page.tsx
 msgid "No. PrivatBank import works from a statement file. To add new operations, export a fresh statement and long-press the account card in Budgie."
@@ -15514,7 +15518,7 @@ msgstr "Frühere Banküberweisungen an Inzhur werden den passenden Zeilen im Exp
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Past prices reload for the split, so the line stays continuous."
-msgstr "Frühere Kurse laden splitbereinigt neu, die Linie bleibt durchgehend."
+msgstr "Frühere Kurse werden splitbereinigt neu geladen, die Linie bleibt durchgehend."
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Past reports can shift without notice"
@@ -16257,7 +16261,11 @@ msgid "private"
 msgstr "privat"
 
 #: src/app/[lang]/features/family-sharing/page.tsx
+msgid "Private"
+msgstr "Privat"
+
 #: src/app/[lang]/features/holding-price-history/page.tsx
+msgctxt "price-history-tile"
 msgid "Private"
 msgstr "Privat"
 
@@ -18445,10 +18453,6 @@ msgstr "Transaktionen aufteilen"
 #: src/app/[lang]/features/split-transactions/metadata.ts
 msgid "Split Transactions — Budgie"
 msgstr "Transaktionen aufteilen — Budgie"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Split-safe"
-msgstr "Splitfest"
 
 #: src/app/[lang]/features/stock-split-adjustment/opengraph-image.tsx
 msgid "splits"

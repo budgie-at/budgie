@@ -470,6 +470,7 @@
     display: flex;
     justify-content: center;
     --hero-crop-height: calc(1.5rem + var(--hero-crop-end) * 14.5rem * 2.1722);
+    --hero-crop-fade: calc(var(--hero-crop-end) * 0rem + 1.5rem);
     height: var(--hero-crop-height, 17.5rem);
     margin: 0;
     overflow: hidden;
@@ -481,7 +482,7 @@
     content: '';
     position: absolute;
     inset: auto 0 0;
-    height: 3.5rem;
+    height: var(--hero-crop-fade, 3.5rem);
     background: linear-gradient(transparent, var(--pillar-tint));
     pointer-events: none;
 }
@@ -531,6 +532,7 @@
     .feature-hero-media {
         order: 2;
         --hero-crop-height: calc(3rem + var(--hero-desktop-crop-end) * 19.5rem * 2.1722);
+        --hero-crop-fade: calc(var(--hero-desktop-crop-end) * 0rem + 1.5rem);
         height: var(--hero-crop-height, 38rem);
     }
 

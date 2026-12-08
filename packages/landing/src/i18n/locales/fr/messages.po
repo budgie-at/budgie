@@ -1444,10 +1444,6 @@ msgstr "14. Coordonnées"
 msgid "1M, 3M, All"
 msgstr "1M, 3M, Tout"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "1W, 1M, 3M and 1Y each show the price change for that period."
-msgstr "1S, 1M, 3M et 1A affichent chacun la variation du prix sur cette période."
-
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
 msgstr "2 transactions"
@@ -1742,8 +1738,8 @@ msgid "A \"matching rules\" pill on a transaction shows which rules apply to it"
 msgstr "Une pastille « règles correspondantes » sur une transaction indique quelles règles s'y appliquent"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched"
-msgstr "Ajustement de solde de 0,00 €, même pour un regroupement. Vos achats et ventes restent intacts"
+msgid "A $0.00 Balance Adjustment records any split. Your past buys and sells stay untouched"
+msgstr "Un ajustement de solde de 0,00 € enregistre la division. Vos achats et ventes restent intacts"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
@@ -7627,13 +7623,13 @@ msgstr "Du cyrillique à l’anglais. Sur l’appareil."
 msgid "Cyrillic, Greek, and Arabic category and tag names become readable and searchable — on your phone."
 msgstr "Les noms de catégories et de tags en cyrillique, en grec et en arabe deviennent lisibles et consultables, sur votre téléphone."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Daily price charts for stocks, ETFs and crypto"
-msgstr "Prix quotidiens des actions, ETF et cryptos"
-
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Daily prices backfilled only for the crypto accounts you actually hold"
 msgstr "Les cours quotidiens ne sont complétés que pour les comptes crypto que vous détenez réellement"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Daily prices for stocks, ETFs and crypto"
+msgstr "Prix quotidiens des actions, ETF et cryptos"
 
 #: src/app/[lang]/features/dark-mode/opengraph-image.tsx
 msgid "dark mode"
@@ -10024,6 +10020,10 @@ msgstr "Dans chaque relevé, Budgie lit l'IBAN et le solde de clôture du compte
 msgid "From one token to your home screen"
 msgstr "D’un jeton à votre écran d’accueil"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "From one week to one year."
+msgstr "D'une semaine à un an."
+
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "From paper to a checked expense"
 msgstr "Du papier à une dépense vérifiée"
@@ -10107,6 +10107,10 @@ msgstr "La correspondance floue des marchands garde une série regroupée même 
 #: src/app/[lang]/features/multi-currency/opengraph-image.tsx
 msgid "fx"
 msgstr "fx"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Gapless"
+msgstr "Continu"
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "General Data Protection Regulation (GDPR) - European Union"
@@ -13340,7 +13344,7 @@ msgstr "Aucun cloud d’IA, aucun suivi"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "no amounts or trades sent"
-msgstr "sans montants ni opérations"
+msgstr "ni montants ni opérations"
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "No amounts when locked"
@@ -14435,7 +14439,7 @@ msgstr "L’intégration est refaite autour du choix de votre clé : un code PIN
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Once loaded, each chart is stored on your phone and opens without a connection"
-msgstr "Une fois chargé, chaque graphique est enregistré sur votre téléphone et s'ouvre sans connexion"
+msgstr "Une fois chargé, chaque graphique reste sur votre téléphone et s'ouvre hors ligne"
 
 #: src/app/[lang]/blog/monobank-expense-tracking/page.tsx
 msgid "Once Monobank is connected to Budgie, most of the bookkeeping does itself: purchases arrive on their own and land in categories, transfers between your own cards stop looking like spending, and your monthly budget fills in as you pay. Here is what happens at each step, and where you still have the last word."
@@ -16017,7 +16021,7 @@ msgstr "prix"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price change vs your return"
-msgstr "Variation du prix vs votre rendement"
+msgstr "Variation du prix face à votre rendement"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "price currencies"
@@ -16257,7 +16261,11 @@ msgid "private"
 msgstr "privé"
 
 #: src/app/[lang]/features/family-sharing/page.tsx
+msgid "Private"
+msgstr "Privé"
+
 #: src/app/[lang]/features/holding-price-history/page.tsx
+msgctxt "price-history-tile"
 msgid "Private"
 msgstr "Privé"
 
@@ -18445,10 +18453,6 @@ msgstr "Transactions divisées"
 #: src/app/[lang]/features/split-transactions/metadata.ts
 msgid "Split Transactions — Budgie"
 msgstr "Transactions divisées — Budgie"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Split-safe"
-msgstr "Sans saut"
 
 #: src/app/[lang]/features/stock-split-adjustment/opengraph-image.tsx
 msgid "splits"

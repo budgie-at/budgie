@@ -30,13 +30,13 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
-                heading={<Trans>Daily price charts for stocks, ETFs and crypto</Trans>}
+                heading={<Trans>Daily prices for stocks, ETFs and crypto</Trans>}
                 tagline={<Trans>Follow each holding&apos;s price day by day, right next to your own return.</Trans>}
             >
                 <FeaturePageHero.Shot
                     alt={heroShotAlt}
-                    cropEnd={0.515}
-                    desktopCropEnd={0.775}
+                    cropEnd={0.511}
+                    desktopCropEnd={0.772}
                     locale={lang}
                     scene="holding-price-history-1"
                     slug="holding-price-history"
@@ -45,12 +45,15 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
 
             <FeatureSpecTiles heading={<Trans>Price history at a glance</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>of daily prices</Trans>} value={<Trans>1 year</Trans>}>
-                    <Trans>1W, 1M, 3M and 1Y each show the price change for that period.</Trans>
+                    <Trans>From one week to one year.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>no amounts or trades sent</Trans>} value={<Trans>Private</Trans>}>
+                <FeatureSpecTiles.Tile
+                    title={<Trans>no amounts or trades sent</Trans>}
+                    value={<Trans context="price-history-tile">Private</Trans>}
+                >
                     <Trans>Price requests carry only a ticker and a date range.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Split-safe</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Gapless</Trans>}>
                     <Trans>Past prices reload for the split, so the line stays continuous.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>

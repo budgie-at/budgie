@@ -1444,10 +1444,6 @@ msgstr "14. Контактна інформація"
 msgid "1M, 3M, All"
 msgstr "1 міс., 3 міс., Усе"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "1W, 1M, 3M and 1Y each show the price change for that period."
-msgstr "1 тиж., 1 міс., 3 міс. і 1 р. показують зміну ціни за відповідний період."
-
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
 msgstr "2 транзакції"
@@ -1742,7 +1738,7 @@ msgid "A \"matching rules\" pill on a transaction shows which rules apply to it"
 msgstr "Пігулка «застосовані правила» на транзакції показує, які правила до неї застосовуються"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched"
+msgid "A $0.00 Balance Adjustment records any split. Your past buys and sells stay untouched"
 msgstr "«Коригування балансу» на 0 ₴ для прямого чи зворотного спліту. Минулі угоди не змінюються"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
@@ -7627,13 +7623,13 @@ msgstr "Кирилиця на англійську. На пристрої."
 msgid "Cyrillic, Greek, and Arabic category and tag names become readable and searchable — on your phone."
 msgstr "Назви категорій і тегів кирилицею, грецькою та арабською стають читабельними й доступними для пошуку — на вашому телефоні."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Daily price charts for stocks, ETFs and crypto"
-msgstr "Щоденні графіки цін акцій, ETF і крипти"
-
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Daily prices backfilled only for the crypto accounts you actually hold"
 msgstr "Щоденні ціни довантажуються лише для криптовалютних рахунків, які ви справді маєте"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Daily prices for stocks, ETFs and crypto"
+msgstr "Щоденні ціни акцій, ETF і крипти"
 
 #: src/app/[lang]/features/dark-mode/opengraph-image.tsx
 msgid "dark mode"
@@ -10024,6 +10020,10 @@ msgstr "З кожної виписки Budgie зчитує IBAN рахунку �
 msgid "From one token to your home screen"
 msgstr "Від одного токена до головного екрана"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "From one week to one year."
+msgstr "Від тижня до року."
+
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "From paper to a checked expense"
 msgstr "Від паперу до перевіреної витрати"
@@ -10107,6 +10107,10 @@ msgstr "Нечітке зіставлення продавців утримує 
 #: src/app/[lang]/features/multi-currency/opengraph-image.tsx
 msgid "fx"
 msgstr "fx"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Gapless"
+msgstr "Не падає"
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "General Data Protection Regulation (GDPR) - European Union"
@@ -13340,7 +13344,7 @@ msgstr "Без хмари ШІ, без відстеження"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "no amounts or trades sent"
-msgstr "без сум і угод"
+msgstr "угоди не надсилаються"
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "No amounts when locked"
@@ -16257,9 +16261,13 @@ msgid "private"
 msgstr "приватні"
 
 #: src/app/[lang]/features/family-sharing/page.tsx
-#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Private"
 msgstr "Приватні"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgctxt "price-history-tile"
+msgid "Private"
+msgstr "Без сум"
 
 #: src/app/[lang]/ai-features/metadata.ts
 msgid "private AI budget app"
@@ -18445,10 +18453,6 @@ msgstr "Розбиття транзакцій"
 #: src/app/[lang]/features/split-transactions/metadata.ts
 msgid "Split Transactions — Budgie"
 msgstr "Розбиття транзакцій — Budgie"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Split-safe"
-msgstr "Не падає"
 
 #: src/app/[lang]/features/stock-split-adjustment/opengraph-image.tsx
 msgid "splits"
