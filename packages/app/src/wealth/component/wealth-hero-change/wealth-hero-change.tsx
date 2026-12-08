@@ -2,9 +2,9 @@ import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
 import { Text, useWindowDimensions } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
-import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
+import { INTRO_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/intro-max-font-size-multiplier.constant';
 import { cn } from '../../../@generic/utils/cn.util';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { useNetWorthHeroChange } from '../../hook/use-net-worth-hero-change.hook';
@@ -31,12 +31,12 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, rangeL
     const firstDay = basePoint?.day ?? null;
     const fromLabel = isDefined(firstDay) ? formatMonthAndDayAndOptionalYear(parseISO(firstDay)) : '';
     const isPartialRange = isDefined(firstDay) && (!isDefined(rangeStartDay) || firstDay > rangeStartDay);
-    const periodLabel = isPartialRange ? t`Since ${fromLabel}` : rangeLabel;
+    const periodLabel = (isPartialRange ? t`Since ${fromLabel}` : rangeLabel).replaceAll(' ', '\u00A0');
     const { changeLabel, changeClassName, changeSuffix } = useNetWorthHeroChange(latestPoint, scrubbedPoint, basePoint, periodLabel);
 
     const lineCount = fontScale >= ACCESSIBILITY_FONT_SCALE ? 2 : 1;
-    const reservedHeight = { minHeight: lineCount * LINE_HEIGHT * Math.min(Math.max(fontScale, 1), TITLE_MAX_FONT_SIZE_MULTIPLIER) };
-    const isHidden = !isDefined(basePoint);
+    const reservedHeight = { minHeight: lineCount * LINE_HEIGHT * Math.min(Math.max(fontScale, 1), INTRO_MAX_FONT_SIZE_MULTIPLIER) };
+    const isHidden = !isDefined(basePoint) || !isNotEmptyString(changeSuffix);
     const visibilityClassName = isHidden ? 'opacity-0' : '';
     const importantForAccessibility = isHidden ? 'no-hide-descendants' : 'auto';
 
@@ -47,7 +47,7 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, rangeL
             numberOfLines={lineCount}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
-            maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
+            maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
             accessibilityElementsHidden={isHidden}
             importantForAccessibility={importantForAccessibility}
             testID={WealthSelector.Change}

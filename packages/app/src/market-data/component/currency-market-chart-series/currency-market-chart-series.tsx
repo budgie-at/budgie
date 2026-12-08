@@ -15,7 +15,7 @@ interface Props {
     readonly opacity: number;
 }
 
-const ESTIMATED_DASH = '3 4';
+const ESTIMATED_DASH = '6 4';
 
 export const CurrencyMarketChartSeries = (props: Props) => {
     const { clipPath, linePath, estimatedLinePath, areaPath, fill, strokeClassName, strokeWidth, opacity } = props;

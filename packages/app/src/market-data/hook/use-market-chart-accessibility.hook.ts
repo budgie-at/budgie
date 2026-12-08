@@ -8,14 +8,14 @@ import { MarketChartValueKindEnum } from '../enum/market-chart-value-kind.enum';
 
 import { useMarketChartValueFormatter } from './use-market-chart-value-formatter.hook';
 
-import type { InstrumentDailyMarketPriceEntityInterface } from '@budgie/contracts';
+import type { MarketChartPointInterface } from '../interface/market-chart-point.interface';
 import type { AccessibilityActionEvent } from 'react-native';
 
 const ACCESSIBILITY_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
 
 // eslint-disable-next-line @typescript-eslint/max-params -- Single-consumer hook keeps its positional arguments per rule 33
 export const useMarketChartAccessibility = (
-    prices: readonly Pick<InstrumentDailyMarketPriceEntityInterface, 'price' | 'priceDate'>[],
+    prices: readonly MarketChartPointInterface[],
     rangeLabel: string,
     selectedIndex: number | null,
     onSelect: (index: number) => void,
@@ -50,7 +50,9 @@ export const useMarketChartAccessibility = (
         accessible: true,
         accessibilityRole: 'adjustable',
         accessibilityLabel,
-        accessibilityValue: { text: t`${dateLabel}, ${priceLabel}` },
+        accessibilityValue: {
+            text: prices.at(currentIndex)?.isEstimated === true ? t`${dateLabel}, ${priceLabel}, estimated` : t`${dateLabel}, ${priceLabel}`
+        },
         accessibilityActions: ACCESSIBILITY_ACTIONS,
         onAccessibilityAction: handleAccessibilityAction
     } as const;

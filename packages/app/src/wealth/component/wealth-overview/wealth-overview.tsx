@@ -55,7 +55,7 @@ export const WealthOverview = () => {
         <View>
             <LoadingContent isLoading={isLoading}>
                 <View className="gap-y-xs px-3xl">
-                    <WealthHeroFigure point={selectedPoint} />
+                    <WealthHeroFigure point={selectedPoint} scrubbedDay={scrubbedPoint?.day ?? null} />
                     <WealthHeroChange
                         latestPoint={latestPoint}
                         scrubbedPoint={scrubbedPoint}
@@ -81,7 +81,7 @@ export const WealthOverview = () => {
                 </View>
             </View>
 
-            <LoadingContent isLoading={isLoading} loadingIndicator={null} containerClassName="mt-3xl">
+            <LoadingContent isLoading={isLoading} loadingIndicator={null} containerClassName="mt-[28px]">
                 <WealthSplit point={selectedPoint} latestDay={latestPoint.day} footer={<WealthEstimateNote points={chartPoints} />} />
             </LoadingContent>
         </View>

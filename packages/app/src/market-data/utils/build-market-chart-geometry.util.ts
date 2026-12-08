@@ -3,6 +3,7 @@ import { isPositiveNumber } from '@rnw-community/shared';
 import { MARKET_CHART_PADDING_X } from '../constant/market-chart-padding-x.constant';
 
 import type { MarketChartGeometryInterface } from '../interface/market-chart-geometry.interface';
+import type { MarketChartPointInterface } from '../interface/market-chart-point.interface';
 
 const PADDING_Y = 24;
 const MIDDLE = 0.5;
@@ -13,11 +14,11 @@ const FLAT_SPAN_PADDING = 1.1;
 const toCommand = (command: string, x: number, y: number): string => `${command}${x},${y}`;
 
 export const buildMarketChartGeometry = (
-    values: readonly number[],
+    prices: readonly MarketChartPointInterface[],
     width: number,
-    plotHeight: number,
-    estimated: readonly boolean[]
+    plotHeight: number
 ): MarketChartGeometryInterface => {
+    const values = prices.map(point => point.price);
     const low = Math.min(...values);
     const high = Math.max(...values);
     const mean = values.reduce((total, value) => total + value, 0) / Math.max(values.length, 1);
@@ -33,7 +34,7 @@ export const buildMarketChartGeometry = (
     const xs = values.map((_, index) => MARKET_CHART_PADDING_X + (index / lastIndex) * drawableWidth);
     const ys = values.map(toY);
     const linePath = xs.map((x, index) => toCommand(index === 0 ? 'M' : 'L', x, ys[index] ?? 0)).join(' ');
-    const isEstimatedSegment = (index: number) => estimated.at(index) === true || estimated.at(index - 1) === true;
+    const isEstimatedSegment = (index: number) => prices.at(index)?.isEstimated === true || prices.at(index - 1)?.isEstimated === true;
     const buildSegmentsPath = (isEstimated: boolean) =>
         xs
             .flatMap((x, index) => {
@@ -55,7 +56,7 @@ export const buildMarketChartGeometry = (
     return {
         xs,
         ys,
-        linePath: estimated.includes(true) ? buildSegmentsPath(false) : linePath,
+        linePath: prices.some(point => point.isEstimated === true) ? buildSegmentsPath(false) : linePath,
         estimatedLinePath: buildSegmentsPath(true),
         areaPath: [linePath, toCommand('L', lastX, plotHeight), toCommand('L', firstX, plotHeight), 'Z'].join(' '),
         baselineY: toY(values.at(0) ?? min),

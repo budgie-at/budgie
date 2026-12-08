@@ -32,7 +32,7 @@ export const WealthSplit = ({ point, latestDay, footer }: Props) => {
     const { formatMonthAndDayAndOptionalYear } = useFormatDate();
 
     const isPastDay = isNotEmptyString(point.day) && point.day !== latestDay;
-    const dayLabel = isPastDay ? formatMonthAndDayAndOptionalYear(parseISO(point.day)) : t`Today`;
+    const dayLabel = isPastDay ? formatMonthAndDayAndOptionalYear(parseISO(point.day)).replaceAll(' ', '\u00A0') : t`Today`;
     const title = point.isEstimated ? `${dayLabel} · ${t`Estimated`}` : dayLabel;
     const assetsLabel = formatAmount(point.assets, symbol);
     const liabilitiesLabel = formatAmount(Math.abs(point.liabilities), symbol);

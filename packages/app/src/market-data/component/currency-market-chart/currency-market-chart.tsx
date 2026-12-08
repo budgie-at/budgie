@@ -2,19 +2,17 @@ import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, LinearGradient, Stop } from 'react-native-svg';
-import { useCSSVariable } from 'uniwind';
 
 import { isNumber, isString } from '@rnw-community/shared';
 
 import { StyledLine } from '../../../@generic/component/styled-line/styled-line';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { MARKET_CHART_HEIGHTS } from '../../constant/market-chart-heights.constant';
-import { MarketChartToneEnum } from '../../enum/market-chart-tone.enum';
 import { MarketChartValueKindEnum } from '../../enum/market-chart-value-kind.enum';
 import { useMarketChartAccessibility } from '../../hook/use-market-chart-accessibility.hook';
 import { useMarketChartScrub } from '../../hook/use-market-chart-scrub.hook';
+import { useMarketChartTone } from '../../hook/use-market-chart-tone.hook';
 import { buildMarketChartGeometry } from '../../utils/build-market-chart-geometry.util';
-import { getMarketChartTone } from '../../utils/get-market-chart-tone.util';
 import { CurrencyMarketChartCursor } from '../currency-market-chart-cursor/currency-market-chart-cursor';
 import { CurrencyMarketChartDateChip } from '../currency-market-chart-date-chip/currency-market-chart-date-chip';
 import { CurrencyMarketChartScrubClip } from '../currency-market-chart-scrub-clip/currency-market-chart-scrub-clip';
@@ -54,24 +52,6 @@ const CHART_LAYOUTS = {
 } as const;
 const LINE_WIDTH = 2;
 const FLAT_LINE_WIDTH = 1.5;
-const TONE_STYLES = {
-    [MarketChartToneEnum.POSITIVE]: {
-        colorVariable: '--color-positive-strong',
-        strokeClassName: 'accent-positive-strong',
-        dotClassName: 'bg-positive-strong'
-    },
-    [MarketChartToneEnum.NEGATIVE]: {
-        colorVariable: '--color-destructive-strong',
-        strokeClassName: 'accent-destructive-strong',
-        dotClassName: 'bg-destructive-strong'
-    },
-    [MarketChartToneEnum.NEUTRAL]: {
-        colorVariable: '--color-secondary-foreground',
-        strokeClassName: 'accent-secondary-foreground',
-        dotClassName: 'bg-primary'
-    }
-} as const;
-
 export const CurrencyMarketChart = ({
     prices,
     selectedIndex,
@@ -89,15 +69,9 @@ export const CurrencyMarketChart = ({
     const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, values.length, onScrub);
     const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
     const layout = CHART_LAYOUTS[valueKind];
-    const geometry = buildMarketChartGeometry(
-        values,
-        width,
-        layout.plot.height,
-        prices.map(price => price.isEstimated === true)
-    );
+    const geometry = buildMarketChartGeometry(prices, width, layout.plot.height);
     const isNeutral = geometry.isFlat || (valueKind === MarketChartValueKindEnum.NET_WORTH && isAmountProtected);
-    const tone = TONE_STYLES[isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(values)];
-    const lineColor = useCSSVariable(tone.colorVariable);
+    const { activeTone, rangeStrokeClassName, lineColor } = useMarketChartTone(values, selectedIndex, isNeutral);
     const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
 
     const series = {
@@ -105,7 +79,7 @@ export const CurrencyMarketChart = ({
         estimatedLinePath: geometry.estimatedLinePath,
         areaPath: geometry.areaPath,
         fill: isString(lineColor) && !geometry.isFlat ? FILL_URL : null,
-        strokeClassName: tone.strokeClassName,
+        strokeClassName: activeTone.strokeClassName,
         strokeWidth: geometry.isFlat ? FLAT_LINE_WIDTH : LINE_WIDTH
     };
 
@@ -144,16 +118,23 @@ export const CurrencyMarketChart = ({
                             />
                         )}
                         <CurrencyMarketChartSeries {...series} clipPath={PAST_CLIP_URL} opacity={1} />
-                        <CurrencyMarketChartSeries {...series} clipPath={FUTURE_CLIP_URL} opacity={FUTURE_OPACITY} />
+                        <CurrencyMarketChartSeries
+                            {...series}
+                            strokeClassName={rangeStrokeClassName}
+                            clipPath={FUTURE_CLIP_URL}
+                            opacity={FUTURE_OPACITY}
+                        />
                     </Svg>
 
-                    <CurrencyMarketChartDateChip activeIndex={activeIndex} xs={geometry.xs} chartWidth={width} priceDate={scrubDate} />
+                    {valueKind === MarketChartValueKindEnum.NET_WORTH ? null : (
+                        <CurrencyMarketChartDateChip activeIndex={activeIndex} xs={geometry.xs} chartWidth={width} priceDate={scrubDate} />
+                    )}
 
                     <CurrencyMarketChartCursor
                         activeIndex={activeIndex}
                         xs={geometry.xs}
                         ys={geometry.ys}
-                        dotClassName={tone.dotClassName}
+                        dotClassName={activeTone.dotClassName}
                     />
                 </View>
             </GestureDetector>
