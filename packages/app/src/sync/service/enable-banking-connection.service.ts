@@ -7,10 +7,12 @@ import {
 } from '@budgie/sync';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
+import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
+import * as WebBrowser from 'expo-web-browser';
 import { Linking, Platform } from 'react-native';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
@@ -24,7 +26,7 @@ import { parseEnableBankingPem } from '../utils/parse-enable-banking-pem.util';
 
 import { EnableBankingSecureStore } from './enable-banking-secure-store.service';
 
-import type { EnableBankingBankInterface } from '@budgie/sync';
+import type { EnableBankingBankInterface, EnableBankingPendingAuthorizationInterface } from '@budgie/sync';
 
 export class EnableBankingConnectionService extends Context.Service<EnableBankingConnectionService>()(
     '@budgie/app/EnableBankingConnectionService',
@@ -33,9 +35,44 @@ export class EnableBankingConnectionService extends Context.Service<EnableBankin
             const secureStore = yield* EnableBankingSecureStore;
             const enableBankingSyncService = yield* EnableBankingSyncService;
             const bankIntegrationRepository = yield* BankIntegrationRepository;
+            const browserSession = yield* FiberHandle.make();
             const decodeToken = Schema.decodeUnknownEffect(Schema.fromJsonString(EnableBankingTokenSchema));
 
             const fail = (reason: EnableBankingSetupErrorReasonEnum) => EnableBankingSetupError.make({ reason });
+            const openExternalUrl = (target: string) =>
+                Effect.tryPromise({
+                    try: () => Linking.openURL(target),
+                    catch: () => fail(EnableBankingSetupErrorReasonEnum.BROWSER_UNAVAILABLE)
+                }).pipe(Effect.asVoid);
+            const closeBrowser = Effect.gen(function* () {
+                yield* FiberHandle.clear(browserSession);
+                if (Platform.OS === 'ios') {
+                    yield* Effect.ignore(Effect.tryPromise({ try: () => WebBrowser.dismissBrowser(), catch: emptyFn }));
+                }
+            });
+            const openAuthorizationUrl = Effect.fnUntraced(function* (target: string) {
+                yield* closeBrowser;
+                if (Platform.OS !== 'ios' || !target.startsWith('https://')) {
+                    yield* openExternalUrl(target);
+
+                    return null;
+                }
+
+                return yield* FiberHandle.run(
+                    browserSession,
+                    Effect.tryPromise({
+                        try: () => WebBrowser.openBrowserAsync(target, { dismissButtonStyle: 'cancel' }),
+                        catch: () => fail(EnableBankingSetupErrorReasonEnum.BROWSER_UNAVAILABLE)
+                    }).pipe(
+                        Effect.filterOrFail(
+                            result => result.type !== WebBrowser.WebBrowserResultType.LOCKED,
+                            () => fail(EnableBankingSetupErrorReasonEnum.BROWSER_UNAVAILABLE)
+                        ),
+                        Effect.asVoid,
+                        Effect.catch(() => openExternalUrl(target))
+                    )
+                );
+            });
 
             const begin = Effect.fn('EnableBankingConnectionService.begin')(function* (
                 applicationId: string,
@@ -54,17 +91,33 @@ export class EnableBankingConnectionService extends Context.Service<EnableBankin
                     maximumConsentValiditySeconds: bank.maximumConsentValiditySeconds
                 });
                 yield* secureStore.savePending(pending);
-                yield* Effect.tryPromise({
-                    try: () => Linking.openURL(url),
-                    catch: () => fail(EnableBankingSetupErrorReasonEnum.BROWSER_UNAVAILABLE)
-                });
+
+                return yield* openAuthorizationUrl(url);
+            });
+            const beginForBankName = Effect.fnUntraced(function* (
+                target: Pick<
+                    EnableBankingPendingAuthorizationInterface,
+                    'applicationId' | 'aspspName' | 'aspspCountry' | 'integrationId' | 'connectAccountId'
+                >
+            ) {
+                const banks = yield* enableBankingSyncService.listBanks(target.applicationId, target.aspspCountry);
+                const bank = banks.find(candidate => candidate.name === target.aspspName);
+                if (!isDefined(bank)) {
+                    return yield* fail(EnableBankingSetupErrorReasonEnum.BANK_UNAVAILABLE);
+                }
+
+                return yield* begin(target.applicationId, bank, target.integrationId, target.connectAccountId);
             });
 
             return {
                 begin,
-                discardPending: secureStore.removePending,
+                closeBrowser,
+                discardPending: closeBrowser.pipe(Effect.andThen(secureStore.removePending)),
                 findSavedApplicationId: Effect.fn('EnableBankingConnectionService.findSavedApplicationId')(function* () {
-                    for (const applicationId of yield* enableBankingSyncService.listApplicationIds) {
+                    const lastApplicationId = yield* secureStore.readLastApplicationId;
+                    for (const applicationId of [lastApplicationId, ...(yield* enableBankingSyncService.listApplicationIds)].filter(
+                        isDefined
+                    )) {
                         const storedKey = yield* secureStore.readKey(applicationId);
                         if (isDefined(storedKey)) {
                             return applicationId;
@@ -125,18 +178,24 @@ export class EnableBankingConnectionService extends Context.Service<EnableBankin
                             return yield* fail(EnableBankingSetupErrorReasonEnum.REDIRECT_URL_MISSING);
                         }
                     }).pipe(Effect.onError(() => restorePrevious));
-                }),
-                discardUnusedKey: Effect.fn('EnableBankingConnectionService.discardUnusedKey')(function* (applicationId: string) {
-                    const pending = yield* secureStore.readPending();
+                    const previousApplicationId = yield* secureStore.readLastApplicationId;
                     if (
-                        pending?.applicationId === applicationId ||
-                        (yield* enableBankingSyncService.listApplicationIds).includes(applicationId)
+                        isDefined(previousApplicationId) &&
+                        previousApplicationId !== applicationId &&
+                        !(yield* enableBankingSyncService.listApplicationIds).includes(previousApplicationId)
                     ) {
-                        return;
+                        yield* secureStore.removeKey(previousApplicationId);
+                        yield* enableBankingSyncService.forgetCredentials(previousApplicationId);
+                    }
+                    yield* secureStore.saveLastApplicationId(applicationId);
+                }),
+                restartPending: Effect.fn('EnableBankingConnectionService.restartPending')(function* () {
+                    const pending = yield* secureStore.readPending();
+                    if (!isDefined(pending)) {
+                        return yield* EnableBankingCallbackError.make({ failure: EnableBankingCallbackFailureEnum.EXPIRED });
                     }
 
-                    yield* secureStore.removeKey(applicationId);
-                    yield* enableBankingSyncService.forgetCredentials(applicationId);
+                    return yield* beginForBankName(pending);
                 }),
                 reauthorize: Effect.fn('EnableBankingConnectionService.reauthorize')(function* (integrationId: number) {
                     const integration = yield* bankIntegrationRepository.findById(integrationId);
@@ -144,14 +203,9 @@ export class EnableBankingConnectionService extends Context.Service<EnableBankin
                         return yield* Effect.die(new Error('Bank integration not found'));
                     }
 
-                    const credentials = yield* decodeToken(integration.token).pipe(Effect.orDie);
-                    const banks = yield* enableBankingSyncService.listBanks(credentials.applicationId, credentials.aspspCountry);
-                    const bank = banks.find(candidate => candidate.name === credentials.aspspName);
-                    if (!isDefined(bank)) {
-                        return yield* Effect.die(new Error('Bank is no longer offered'));
-                    }
+                    const { applicationId, aspspName, aspspCountry } = yield* decodeToken(integration.token).pipe(Effect.orDie);
 
-                    yield* begin(credentials.applicationId, bank, integrationId);
+                    return yield* beginForBankName({ applicationId, aspspName, aspspCountry, integrationId, connectAccountId: null });
                 }),
                 finish: Effect.fn('EnableBankingConnectionService.finish')(function* (callbackUrl: string) {
                     const pending = yield* secureStore.readPending();

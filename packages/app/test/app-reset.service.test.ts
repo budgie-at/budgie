@@ -10,6 +10,7 @@ import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.se
 import { AiStorageReplacementService } from '../src/ai/service/ai-storage-replacement.service';
 import { AuthService } from '../src/auth/service/auth.service';
 import { SiriCatalogService } from '../src/siri/service/siri-catalog.service';
+import { EnableBankingSecureStore } from '../src/sync/service/enable-banking-secure-store.service';
 import { PatternCacheService } from '../src/transaction/service/pattern-cache/pattern-cache.service';
 
 import { resetStorage, storage } from './fixture/expo-file-system-fake';
@@ -45,6 +46,11 @@ vi.mock('../src/siri/service/siri-catalog.service', async () => {
 
     return { SiriCatalogService: Context.Service<object>('test/ResetSiri') };
 });
+vi.mock('../src/sync/service/enable-banking-secure-store.service', async () => {
+    const Context = await import('effect/Context');
+
+    return { EnableBankingSecureStore: Context.Service<object>('test/ResetEnableBanking') };
+});
 vi.mock('../src/@generic/utils/reload-app.util', () => import('./fixture/reload-app-fake'));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
 
@@ -62,7 +68,8 @@ const resetLayer = Layer.effect(AppResetService, AppResetService.make).pipe(
                 })
         }),
         Layer.mock(PatternCacheService)({ invalidate: () => undefined }),
-        Layer.mock(SiriCatalogService)({ clear: () => Effect.void })
+        Layer.mock(SiriCatalogService)({ clear: () => Effect.void }),
+        Layer.mock(EnableBankingSecureStore)({ forgetLastKey: () => Effect.void })
     ])
 );
 

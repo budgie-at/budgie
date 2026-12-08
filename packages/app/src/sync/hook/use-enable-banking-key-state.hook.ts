@@ -1,41 +1,19 @@
-import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
 
-import { isDefined } from '@rnw-community/shared';
+import { getErrorMessage, isDefined } from '@rnw-community/shared';
 
-import { appRuntime } from '../../@generic/runtime/app.runtime';
-import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
 import { EnableBankingConnectionService } from '../service/enable-banking-connection.service';
 import { parseEnableBankingApplicationId } from '../utils/parse-enable-banking-application-id.util';
 
 import { useExplainEnableBankingError } from './use-explain-enable-banking-error.hook';
 
-import type { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
-
-export const useEnableBankingKeyState = (run: ReturnType<typeof useSingleFlight>['run'], initialApplicationId: string | null) => {
-    const { t } = useLingui();
+export const useEnableBankingKeyState = () => {
     const explainError = useExplainEnableBankingError();
-    const [applicationId, setApplicationId] = useState(initialApplicationId ?? '');
+    const [applicationId, setApplicationId] = useState('');
     const [pickedPem, setPickedPem] = useState<string | null>(null);
-    const [isKeySaved, setIsKeySaved] = useState(isDefined(initialApplicationId));
-    const [savedApplicationId, setSavedApplicationId] = useState<string | null>(null);
-
-    const discardSavedKey = (applicationIdToDiscard: string | null) => {
-        if (isDefined(applicationIdToDiscard)) {
-            appRuntime.runFork(
-                Effect.flatMap(EnableBankingConnectionService, connection => connection.discardUnusedKey(applicationIdToDiscard)).pipe(
-                    Effect.ignore
-                )
-            );
-        }
-    };
-
-    const handleUnmount = useEffectEvent(() => {
-        discardSavedKey(savedApplicationId);
-    });
-
-    useEffect(() => () => void handleUnmount(), []);
+    const [isKeySaved, setIsKeySaved] = useState(false);
+    const [keyError, setKeyError] = useState<string | null>(null);
 
     const parsedApplicationId = parseEnableBankingApplicationId(applicationId);
     const isKeyPicked = isDefined(pickedPem) || isKeySaved;
@@ -43,36 +21,47 @@ export const useEnableBankingKeyState = (run: ReturnType<typeof useSingleFlight>
     return {
         applicationId,
         parsedApplicationId,
+        pickedPem,
         isKeyPicked,
+        keyError,
         isContinueDisabled: !isDefined(parsedApplicationId) || !isKeyPicked,
         handleApplicationIdChange: (value: string) => {
-            if (value !== savedApplicationId) {
-                discardSavedKey(savedApplicationId);
-                setSavedApplicationId(null);
-            }
             setApplicationId(value);
             setIsKeySaved(false);
+            setKeyError(null);
         },
-        handlePickKey: () =>
-            run(
-                Effect.gen(function* () {
-                    const picked = yield* Effect.flatMap(EnableBankingConnectionService, connection => connection.pickKeyFile());
-
+        findSavedKey: Effect.flatMap(EnableBankingConnectionService, connection => connection.findSavedApplicationId()).pipe(
+            Effect.tap(savedApplicationId =>
+                Effect.sync(() => {
+                    if (isDefined(savedApplicationId)) {
+                        setApplicationId(savedApplicationId);
+                        setIsKeySaved(true);
+                    }
+                })
+            )
+        ),
+        reportKeyError: (error: unknown) => {
+            setKeyError(getErrorMessage(explainError(error)));
+        },
+        pickKey: Effect.flatMap(EnableBankingConnectionService, connection => connection.pickKeyFile()).pipe(
+            Effect.tap(picked =>
+                Effect.sync(() => {
                     if (isDefined(picked)) {
+                        setKeyError(null);
                         setPickedPem(picked.pem);
                         setIsKeySaved(false);
                         if (isDefined(picked.applicationId)) {
                             setApplicationId(picked.applicationId);
                         }
                     }
-                }).pipe(Effect.mapError(explainError), toastOnFailure(t`Could not read the key`))
-            ),
-        savePickedKey: Effect.fnUntraced(function* (parsedApplicationId: string) {
-            if (isDefined(pickedPem)) {
-                yield* Effect.flatMap(EnableBankingConnectionService, connection => connection.saveKey(parsedApplicationId, pickedPem));
+                })
+            )
+        ),
+        saveKey: Effect.fnUntraced(function* (keyApplicationId: string, pem: string | null) {
+            if (isDefined(pem)) {
+                yield* Effect.flatMap(EnableBankingConnectionService, connection => connection.saveKey(keyApplicationId, pem));
                 setPickedPem(null);
                 setIsKeySaved(true);
-                setSavedApplicationId(parsedApplicationId);
             }
         })
     };

@@ -17,12 +17,13 @@ import { EnableBankingConnectionService } from '../service/enable-banking-connec
 import { useExplainEnableBankingError } from './use-explain-enable-banking-error.hook';
 
 import type { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import type { AppServices } from '../../@generic/runtime/app.runtime';
 import type { EnableBankingAuthorizationInterface } from '../interface/enable-banking-authorization.interface';
 
 export const useEnableBankingCallback = (
     { run, isLoading }: ReturnType<typeof useSingleFlight>,
     onAuthorized: (result: EnableBankingAuthorizationInterface) => void,
-    onFailed: () => void
+    onFailed: () => Effect.Effect<void, never, AppServices>
 ) => {
     const { t } = useLingui();
     const explainError = useExplainEnableBankingError();
@@ -44,16 +45,11 @@ export const useEnableBankingCallback = (
                     })
                 ),
                 Effect.tapError(error =>
-                    Effect.sync(() => {
-                        const isForeignCallback =
-                            Schema.is(EnableBankingCallbackError)(error) &&
-                            (error.failure === EnableBankingCallbackFailureEnum.STATE_MISMATCH ||
-                                error.failure === EnableBankingCallbackFailureEnum.MALFORMED);
-
-                        if (!isForeignCallback) {
-                            onFailed();
-                        }
-                    })
+                    Schema.is(EnableBankingCallbackError)(error) &&
+                    (error.failure === EnableBankingCallbackFailureEnum.STATE_MISMATCH ||
+                        error.failure === EnableBankingCallbackFailureEnum.MALFORMED)
+                        ? Effect.void
+                        : onFailed()
                 ),
                 Effect.mapError(explainError),
                 toastOnFailure(t`Could not connect the bank`)

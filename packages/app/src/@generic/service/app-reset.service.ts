@@ -10,6 +10,7 @@ import { AiModelResidencyService } from '../../ai/service/ai-model-residency.ser
 import { AiStorageReplacementService } from '../../ai/service/ai-storage-replacement.service';
 import { AuthService } from '../../auth/service/auth.service';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
+import { EnableBankingSecureStore } from '../../sync/service/enable-banking-secure-store.service';
 import { PatternCacheService } from '../../transaction/service/pattern-cache/pattern-cache.service';
 import { DATABASE_DIRECTORY } from '../drizzle/constant/database-directory.constant';
 import { DB_NAME } from '../drizzle/constant/db-name.constant';
@@ -27,6 +28,7 @@ export class AppResetService extends Context.Service<AppResetService>()('@budgie
         const patternCacheService = yield* PatternCacheService;
         const databaseLifecycleService = yield* DatabaseLifecycleService;
         const siriCatalogService = yield* SiriCatalogService;
+        const enableBankingSecureStore = yield* EnableBankingSecureStore;
         const databasePath = new File(DATABASE_DIRECTORY, DB_NAME).uri;
 
         const deleteFileIfExists = (file: File): void => {
@@ -91,7 +93,8 @@ export class AppResetService extends Context.Service<AppResetService>()('@budgie
                         Effect.sync(() => {
                             patternCacheService.invalidate();
                         }),
-                        siriCatalogService.clear()
+                        siriCatalogService.clear(),
+                        enableBankingSecureStore.forgetLastKey().pipe(Effect.orDie)
                     ])
                 );
                 yield* reloadApp;
@@ -106,7 +109,8 @@ export class AppResetService extends Context.Service<AppResetService>()('@budgie
             AuthService.layer,
             PatternCacheService.layer,
             DatabaseLifecycleService.layer,
-            SiriCatalogService.layer
+            SiriCatalogService.layer,
+            EnableBankingSecureStore.layer
         ])
     );
 }

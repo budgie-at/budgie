@@ -9,6 +9,7 @@ import {
     expectId,
     expectNoId,
     expectSettledId,
+    isIos,
     openLink,
     retry,
     scrollTo,
@@ -266,7 +267,7 @@ export async function createExpense(
 export async function openAndDismissFeeSheet(ctx: Ctx, formTitle: string): Promise<void> {
     const { screen } = ctx;
     await expectId(ctx, 'SplitEntryRow.Amount.0');
-    await expectId(ctx, 'TransactionFeeModal.SaveButton');
+    await expectSettledId(ctx, 'TransactionFeeModal.SaveButton');
     await tapSheetScrim(ctx);
     await expectNoId(ctx, 'SplitEntryRow.Amount.0');
     await expect(byText(screen, formTitle)).toBeVisible();
@@ -279,7 +280,7 @@ export async function openAndDismissFeeSheet(ctx: Ctx, formTitle: string): Promi
  */
 export async function tapSheetScrim(ctx: Ctx): Promise<void> {
     const scrim = byId(ctx.screen, 'MorphScrim');
-    await scrim.tap({ position: await relativePoint(scrim, 0.1, 0.07) });
+    await scrim.tap({ position: await relativePoint(scrim, 0.1, isIos(ctx) ? 0.08 : 0.07) });
 }
 
 /** The transfer form's account fields: tap `selectorId` (`TransferForm.FromAccount` / `.ToAccount`), search and pick `name`. */

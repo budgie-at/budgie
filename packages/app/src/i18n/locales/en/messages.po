@@ -2087,6 +2087,10 @@ msgstr "Apply merchant categories"
 msgid "Apply to existing transactions?"
 msgstr "Apply to existing transactions?"
 
+#: src/sync/component/enable-banking-waiting-step/enable-banking-waiting-step.tsx
+msgid "Approve the connection at your bank. Budgie continues on its own when you come back."
+msgstr "Approve the connection at your bank. Budgie continues on its own when you come back."
+
 #: src/account/component/account-actions-menu/account-actions-menu.tsx
 #: src/account/component/debt-account-paid-off/debt-account-paid-off.tsx
 #: src/account/component/inactive-account-card/inactive-account-card.tsx
@@ -2638,9 +2642,9 @@ msgstr "Budgie brings in the last month of history, then asks Monobank for new t
 msgid "Budgie can't reset your PIN"
 msgstr "Budgie can't reset your PIN"
 
-#: src/sync/component/enable-banking-waiting-step/enable-banking-waiting-step.tsx
-msgid "Budgie continues when you return. If you stay in the browser, use the Return to Budgie link on the page."
-msgstr "Budgie continues when you return. If you stay in the browser, use the Return to Budgie link on the page."
+#: src/sync/hook/use-explain-enable-banking-error.hook.ts
+msgid "Budgie could not read the application ID from the file name. Enter it above."
+msgstr "Budgie could not read the application ID from the file name. Enter it above."
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the response from your bank. Start again."
@@ -3836,10 +3840,6 @@ msgstr "Could not reach the server. Check your connection; sync will retry autom
 msgid "Could not read CSV file"
 msgstr "Could not read CSV file"
 
-#: src/sync/hook/use-enable-banking-key-state.hook.ts
-msgid "Could not read the key"
-msgstr "Could not read the key"
-
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Could not read the selected file."
 msgstr "Could not read the selected file."
@@ -3962,8 +3962,6 @@ msgstr "Could not set up sync"
 msgid "Could not start syncing"
 msgstr "Could not start syncing"
 
-#: src/sync/component/account-connect-bank-row/account-connect-bank-row.tsx
-#: src/sync/component/enable-banking-reauthorize-row/enable-banking-reauthorize-row.tsx
 #: src/sync/hook/use-enable-banking-bank-loading.hook.ts
 msgid "Could not start the authorization"
 msgstr "Could not start the authorization"
@@ -4081,10 +4079,6 @@ msgstr "Could not update transaction."
 #: src/sync/utils/toast-binance-key-permissions-error.util.ts
 msgid "Could not verify the API key permissions"
 msgstr "Could not verify the API key permissions"
-
-#: src/sync/hook/use-enable-banking-bank-loading.hook.ts
-msgid "Could not verify the application"
-msgstr "Could not verify the application"
 
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 msgid "Couldn't check iCloud backups"
@@ -5002,6 +4996,10 @@ msgstr "Enable Banking"
 #: src/sync/component/enable-banking-bank-step/enable-banking-bank-step.tsx
 msgid "Enable Banking cannot connect {preselectedBankName} in any country right now."
 msgstr "Enable Banking cannot connect {preselectedBankName} in any country right now."
+
+#: src/sync/hook/use-explain-enable-banking-error.hook.ts
+msgid "Enable Banking no longer offers this bank. Choose another bank."
+msgstr "Enable Banking no longer offers this bank. Choose another bank."
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Enable Banking rejected the redirect URL. Correct the redirect URL registered in your application so it matches the setup steps exactly."
@@ -9172,6 +9170,10 @@ msgstr "Repayment"
 msgid "Repeats"
 msgstr "Repeats"
 
+#: src/sync/component/enable-banking-change-key-row/enable-banking-change-key-row.tsx
+msgid "Replace the Enable Banking key saved on this phone"
+msgstr "Replace the Enable Banking key saved on this phone"
+
 #: src/import/components/import-database/import-database.tsx
 msgid "Replaces all Budgie data"
 msgstr "Replaces all Budgie data"
@@ -11340,6 +11342,7 @@ msgstr "Try adjusting your filters to see more results"
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
+#: src/sync/component/enable-banking-waiting-step/enable-banking-waiting-step.tsx
 #: src/transaction/components/transaction-picker-failure/transaction-picker-failure.tsx
 msgid "Try again"
 msgstr "Try again"
@@ -11704,6 +11707,10 @@ msgstr "Use 1 to {TAG_TITLE_MAX_LENGTH} characters"
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "Use a PIN instead"
 msgstr "Use a PIN instead"
+
+#: src/sync/component/enable-banking-change-key-row/enable-banking-change-key-row.tsx
+msgid "Use another key"
+msgstr "Use another key"
 
 #: src/auth/hook/use-biometric-enable-label.hook.ts
 msgid "Use biometrics"

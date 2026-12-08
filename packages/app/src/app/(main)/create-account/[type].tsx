@@ -17,10 +17,9 @@ import { CreatePrivatbankAccount } from '../../../sync/component/create-privatba
 type AccountRouteType = AccountTypeEnum | Exclude<ExternalSourceEnum, ExternalSourceEnum.BROKERAGE_FUNDING>;
 
 export default function CreateAccountType() {
-    const { type, connectAccountId, savedApplicationId } = useLocalSearchParams<{
+    const { type, connectAccountId } = useLocalSearchParams<{
         type: AccountRouteType;
         connectAccountId?: string;
-        savedApplicationId?: string;
     }>();
     const connectAccountIdNumber = isNotEmptyString(connectAccountId) ? Number(connectAccountId) : null;
 
@@ -48,20 +47,12 @@ export default function CreateAccountType() {
             return (
                 <CreateEnableBankingAccount
                     connectAccountId={connectAccountIdNumber}
-                    savedApplicationId={savedApplicationId ?? null}
                     preselectedBankName={null}
                     preselectedCountry={null}
                 />
             );
         case ExternalSourceEnum.WISE:
-            return (
-                <CreateEnableBankingAccount
-                    connectAccountId={null}
-                    savedApplicationId={null}
-                    preselectedBankName={WISE_ASPSP_NAME}
-                    preselectedCountry={null}
-                />
-            );
+            return <CreateEnableBankingAccount connectAccountId={null} preselectedBankName={WISE_ASPSP_NAME} preselectedCountry={null} />;
         case AccountTypeEnum.SAVINGS:
         case AccountTypeEnum.BANK_SYNC:
         case AccountTypeEnum.CRYPTO_SYNC:
