@@ -5,6 +5,7 @@ import { startOfISOWeek } from 'date-fns/startOfISOWeek';
 
 import { isDefined } from '@rnw-community/shared';
 
+import type { SampledChartPointType } from '../interface/sampled-chart-point.type';
 import type { WealthSeriesPointInterface } from '../interface/wealth-series-point.interface';
 
 const DAY_FORMAT = 'yyyy-MM-dd';
@@ -13,15 +14,15 @@ const toIsoWeekStart = (day: string) => format(startOfISOWeek(parseISO(day)), DA
 
 export const sampleChartPoints = <Point extends Pick<WealthSeriesPointInterface, 'day' | 'isEstimated'>>(
     points: readonly Point[]
-): readonly Point[] => {
+): readonly SampledChartPointType<Point>[] => {
     const firstDay = points.at(0)?.day;
     const lastDay = points.at(-1)?.day;
 
     if (!isDefined(firstDay) || !isDefined(lastDay) || lastDay <= format(addYears(parseISO(firstDay), 1), DAY_FORMAT)) {
-        return points;
+        return points.map(point => ({ ...point, isSpanEstimated: point.isEstimated }));
     }
 
-    const sampled: Point[] = [];
+    const sampled: SampledChartPointType<Point>[] = [];
     let isSpanEstimated = false;
 
     for (const [index, point] of points.entries()) {
@@ -30,7 +31,7 @@ export const sampleChartPoints = <Point extends Pick<WealthSeriesPointInterface,
         isSpanEstimated ||= point.isEstimated;
 
         if (index === 0 || !isDefined(next) || toIsoWeekStart(next.day) !== toIsoWeekStart(point.day)) {
-            sampled.push({ ...point, isEstimated: isSpanEstimated });
+            sampled.push({ ...point, isSpanEstimated });
             isSpanEstimated = false;
         }
     }

@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
+import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { useProtectedAmountLabel } from '../../../@generic/hook/use-protected-amount-label.hook';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { useFormatGainPercent } from '../../../i18n/hook/use-format-gain-percent.hook';
@@ -28,11 +29,12 @@ export const WealthHero = ({ point, baseValue, rangeLabel, latestDay }: Props) =
     const { symbol } = useAtomValue(defaultInstrumentAtom);
     const formatAmount = useProtectedAmountLabel();
     const formatPercent = useFormatGainPercent();
+    const isAmountProtected = useIsAmountProtected();
 
     const change = point.value - baseValue;
     const hasBase = baseValue !== 0;
     const share = hasBase ? change / Math.abs(baseValue) : 0;
-    const changeClassName = getMarketMoveClassName(hasBase ? share : Math.sign(change));
+    const changeClassName = isAmountProtected ? 'text-secondary-foreground' : getMarketMoveClassName(hasBase ? share : Math.sign(change));
     const periodLabel = point.day === latestDay ? rangeLabel : formatMonthAndDayAndOptionalYear(parseISO(point.day));
     const suffixLabel = point.isEstimated ? `${periodLabel} · ${t`Estimated`}` : periodLabel;
     const percentLabel = hasBase ? ` (${getMarketChangeSign(share)}${formatPercent(share)})` : '';

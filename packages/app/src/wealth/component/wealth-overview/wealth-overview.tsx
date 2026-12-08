@@ -32,7 +32,7 @@ export const WealthOverview = () => {
 
     const lastPoint = points.at(-1) ?? EMPTY_POINT;
     const rangePoints = sampleChartPoints(points);
-    const chartPoints = rangePoints.map(point => ({ price: point.value, priceDate: point.day, isEstimated: point.isEstimated }));
+    const chartPoints = rangePoints.map(point => ({ price: point.value, priceDate: point.day, isEstimated: point.isSpanEstimated }));
     const selectedPoint = (isDefined(scrubIndex) ? rangePoints.at(scrubIndex) : null) ?? lastPoint;
     const { startLabel, endLabel } = useMarketChartTimeline(chartPoints.at(0), chartPoints.at(-1));
     const rangeLabels: Record<WealthRangeEnum, string> = {
