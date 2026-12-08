@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
-import { ArrowSwapHorizontal, Refresh, Scale } from 'reicon-react';
+import { ArrowSwapHorizontal, CalendarTick, Wallet } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -10,7 +10,7 @@ import { FeatureDetails } from '../../../../feature/component/feature-details/fe
 import { FeatureFaq } from '../../../../feature/component/feature-faq/feature-faq';
 import { FeaturePageHero } from '../../../../feature/component/feature-page-hero/feature-page-hero';
 import { FeaturePageShell } from '../../../../feature/component/feature-page-shell/feature-page-shell';
-import { FeatureSpecTiles } from '../../../../feature/component/feature-spec-tiles/feature-spec-tiles';
+import { FeatureVersus } from '../../../../feature/component/feature-versus/feature-versus';
 import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
@@ -25,7 +25,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
     const featureName = i18n._(FEATURE_METADATA.name);
     const heroShotAlt = t(
         i18n
-    )`Budgie market screen for Budgie Example Holdings after a 2-for-1 split, with a price chart and a Your position card showing 20 shares, an average cost of $100 per share and a 20% return`;
+    )`Budgie account screen for Budgie Example Holdings with a balance of 20 BGTX, a Balance Adjustment entry adding 10 BGTX on the split day and the original buy of 10 BGTX below it`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -34,35 +34,54 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 heading={<Trans>When a stock splits, your numbers stay right</Trans>}
                 tagline={
                     <Trans>
-                        Budgie adjusts your share count on its own, so your average cost and return stay correct. There is nothing to enter
-                        and no broker to connect.
+                        Budgie adjusts your share count on its own, so your average cost and return stay correct, with no broker to connect.
                     </Trans>
                 }
             >
                 <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="stock-split-adjustment-1" slug="stock-split-adjustment" />
             </FeaturePageHero>
 
-            <FeatureSpecTiles heading={<Trans>Example: 10 shares bought at $200, then a 2-for-1 split</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>shares you hold</Trans>} value={<Trans>10 → 20</Trans>}>
-                    <Trans>The split doubles your shares. Budgie adds the extra 10 for you.</Trans>
-                </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>average cost per share</Trans>} value={<Trans>$200 → $100</Trans>}>
-                    <Trans>You still paid $2,000 in total. The same money is now spread over twice the shares.</Trans>
-                </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>return at a price of $120</Trans>} value={<Trans>+$400 (+20%)</Trans>}>
-                    <Trans>Without the adjustment the same position would show a false loss of $800, or 40%.</Trans>
-                </FeatureSpecTiles.Tile>
-            </FeatureSpecTiles>
+            <FeatureVersus
+                heading={<Trans>10 shares bought at $200, a 2-for-1 split, price now $120</Trans>}
+                lede={
+                    <strong className="font-semibold text-foreground">
+                        <Trans>Without the adjustment, a 20% gain shows up as a 40% loss.</Trans>
+                    </strong>
+                }
+            >
+                <FeatureVersus.Without title={<Trans>Without the adjustment</Trans>}>
+                    <FeatureVersus.Item>
+                        <Trans>Return −$800 (−40%)</Trans>
+                    </FeatureVersus.Item>
+                    <FeatureVersus.Item>
+                        <Trans>10 shares</Trans>
+                    </FeatureVersus.Item>
+                    <FeatureVersus.Item>
+                        <Trans>Average cost $200</Trans>
+                    </FeatureVersus.Item>
+                </FeatureVersus.Without>
+                <FeatureVersus.With title={<Trans>With Budgie</Trans>}>
+                    <FeatureVersus.Item>
+                        <Trans>Return +$400 (+20%)</Trans>
+                    </FeatureVersus.Item>
+                    <FeatureVersus.Item>
+                        <Trans>20 shares</Trans>
+                    </FeatureVersus.Item>
+                    <FeatureVersus.Item>
+                        <Trans>Average cost $100</Trans>
+                    </FeatureVersus.Item>
+                </FeatureVersus.With>
+            </FeatureVersus>
 
             <FeatureBenefits>
-                <FeatureBenefits.Benefit icon={Refresh} title={<Trans>Applied on its own</Trans>}>
-                    <Trans>Budgie adds one adjustment to your position. There is no prompt, no button and no form to fill in</Trans>
+                <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>One entry on the split day</Trans>}>
+                    <Trans>The extra shares arrive as a single Balance Adjustment in the account, dated the day of the split</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Scale} title={<Trans>What you paid does not change</Trans>}>
+                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>What you paid does not change</Trans>}>
                     <Trans>The adjustment adds or removes shares, never money, so your cost and return are still on what you paid</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Forward and reverse splits</Trans>}>
-                    <Trans>A forward split adds shares and a reverse split cuts them</Trans>
+                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Reverse splits too</Trans>}>
+                    <Trans>In a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
 
@@ -128,27 +147,6 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     }
                 />
                 <FeatureFaq.Item
-                    question={<Trans>Does a split change what I paid?</Trans>}
-                    answer={
-                        <Trans>
-                            No. A split changes how many shares you hold, not how much you paid. Your total cost stays the same and your
-                            average cost per share changes to match.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
-                    question={<Trans>What about reverse splits?</Trans>}
-                    answer={<Trans>They work the other way. Budgie reduces your shares and raises your average cost per share.</Trans>}
-                />
-                <FeatureFaq.Item
-                    question={<Trans>What if I already corrected the share count myself?</Trans>}
-                    answer={
-                        <Trans>
-                            Budgie counts your correction and adds only the difference. It never changes an adjustment you added yourself.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
                     question={<Trans>Why has my split not shown up yet?</Trans>}
                     answer={
                         <Trans>
@@ -158,11 +156,11 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     }
                 />
                 <FeatureFaq.Item
-                    question={<Trans>Does it need an account or a broker connection?</Trans>}
+                    question={<Trans>Will the split look like a crash on the price chart?</Trans>}
                     answer={
                         <Trans>
-                            No. The adjustment is worked out on your phone from your own trades and the price data your holdings already
-                            use.
+                            No. Budgie reloads the earlier prices so they match the new share count, and the chart shows no drop on the
+                            split day.
                         </Trans>
                     }
                 />

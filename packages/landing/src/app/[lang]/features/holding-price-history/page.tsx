@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
-import { ChartLine, History, Refresh } from 'reicon-react';
+import { ChartLine, Coins, History } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -25,17 +25,17 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
     const featureName = i18n._(FEATURE_METADATA.name);
     const heroShotAlt = t(
         i18n
-    )`Budgie market screen for Budgie Example Holdings with a $120 price, a three-month price chart, the 1W, 1M, 3M and 1Y range control and a Your position card`;
+    )`Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart, the 1W, 1M, 3M and 1Y range control and a Your position card below`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
-                heading={<Trans>The price history behind every holding</Trans>}
+                heading={<Trans>A price chart for every stock, ETF and coin you hold</Trans>}
                 tagline={
                     <Trans>
-                        Open a stock, ETF or crypto holding to see its price chart next to your position, cost and return. Switch between a
-                        week, a month, three months and a year.
+                        Open a holding to see its price over a week, a month, three months or a year. Your position, cost and return sit
+                        below the chart.
                     </Trans>
                 }
             >
@@ -43,28 +43,26 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
             </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>A holding&apos;s price at a glance</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>chart ranges</Trans>} value={<Trans>1W to 1Y</Trans>}>
-                    <Trans>Switch between a week, a month, three months and a year. The change over the range sits under the price.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>BGTX over the past year</Trans>} value={<Trans>+22.24%</Trans>}>
+                    <Trans>The change for the range you pick sits under the price.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>read the price on any day</Trans>} value={<Trans>Slide to see</Trans>}>
-                    <Trans>Slide your finger along the chart and the price shows for that date.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>of daily prices</Trans>} value={<Trans>1 year</Trans>}>
+                    <Trans>One price per day, up to the past year.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>prices kept on your phone</Trans>} value={<Trans>No connection needed</Trans>}>
-                    <Trans>
-                        The chart reads the daily prices already stored on your phone, so it opens without waiting for the network.
-                    </Trans>
+                <FeatureSpecTiles.Tile title={<Trans>prices kept on your phone</Trans>} value={<Trans>Offline</Trans>}>
+                    <Trans>The chart opens from the daily prices stored on your phone. New prices arrive when you are back online.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
             <FeatureBenefits>
-                <FeatureBenefits.Benefit icon={ChartLine} title={<Trans>Price and position together</Trans>}>
-                    <Trans>Under the chart you see your balance, its value, what you paid and your return</Trans>
+                <FeatureBenefits.Benefit icon={ChartLine} title={<Trans>Read the price on any day</Trans>}>
+                    <Trans>Slide your finger along the chart and it shows that day&apos;s date and price</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={History} title={<Trans>A split is not a crash</Trans>}>
                     <Trans>When a stock splits, Budgie reloads the earlier prices so the chart does not show the split as a drop</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Refresh} title={<Trans>History loads on its own</Trans>}>
-                    <Trans>A new holding shows how many days of history have loaded, and the chart fills in as they arrive</Trans>
+                <FeatureBenefits.Benefit icon={Coins} title={<Trans>Stocks, ETFs and crypto alike</Trans>}>
+                    <Trans>Every holding gets the same chart, whether it is a share, a fund or a coin</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
 
@@ -72,8 +70,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureDetails.Item title={<Trans>Where to find the chart</Trans>}>
                     <p>
                         <Trans>
-                            On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the
-                            top, and your position is below them. See{' '}
+                            On Home, tap an asset under Investments or Crypto to open its market page. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
                                 stock and ETF tracking
                             </Link>{' '}
@@ -88,19 +85,17 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
-                <FeatureDetails.Item title={<Trans>How far back it goes</Trans>}>
+                <FeatureDetails.Item title={<Trans>When a price is out of date</Trans>}>
                     <p>
                         <Trans>
-                            The chart covers up to the past year, with one price per day. If the latest price is more than a day old, Budgie
-                            says so and values your position at the last known price.
+                            If the latest price is more than a day old, Budgie says so and values your position at the last known price.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
-                <FeatureDetails.Item title={<Trans>After a stock split</Trans>}>
+                <FeatureDetails.Item title={<Trans>Your shares after a split</Trans>}>
                     <p>
                         <Trans>
-                            The chart shows prices that match your current share count. Budgie also adjusts the shares themselves, so your
-                            value and return stay right. See{' '}
+                            Budgie also adjusts the share count itself, so your value and return stay right. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-split-adjustment`}>
                                 automatic stock splits
                             </Link>
@@ -111,10 +106,6 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
             </FeatureDetails>
 
             <FeatureFaq locale={lang}>
-                <FeatureFaq.Item
-                    question={<Trans>Which time ranges can I see?</Trans>}
-                    answer={<Trans>A week, a month, three months and a year. You switch between them under the chart.</Trans>}
-                />
                 <FeatureFaq.Item
                     question={<Trans>Can I see my whole portfolio on one chart?</Trans>}
                     answer={
@@ -130,15 +121,6 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                         <Trans>
                             Budgie looks up listings and daily prices from a market data provider. It stores the prices on your phone and
                             uses them to value your positions.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
-                    question={<Trans>Does the chart work offline?</Trans>}
-                    answer={
-                        <Trans>
-                            Yes, for the prices already stored on your phone. New prices arrive the next time Budgie can reach the market
-                            data provider.
                         </Trans>
                     }
                 />
