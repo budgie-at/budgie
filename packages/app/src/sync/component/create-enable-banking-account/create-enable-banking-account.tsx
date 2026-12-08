@@ -22,6 +22,7 @@ import { EnableBankingConnectionService } from '../../service/enable-banking-con
 import { getDeviceRegionCode } from '../../utils/get-device-region-code.util';
 import { EnableBankingAccountsStep } from '../enable-banking-accounts-step/enable-banking-accounts-step';
 import { EnableBankingBankStep } from '../enable-banking-bank-step/enable-banking-bank-step';
+import { EnableBankingChangeKeyRow } from '../enable-banking-change-key-row/enable-banking-change-key-row';
 import { EnableBankingConnectAccountStep } from '../enable-banking-connect-account-step/enable-banking-connect-account-step';
 import { EnableBankingKeyStep } from '../enable-banking-key-step/enable-banking-key-step';
 import { EnableBankingSetupGuide } from '../enable-banking-setup-guide/enable-banking-setup-guide';
@@ -31,6 +32,7 @@ import { SyncSetupPage } from '../sync-setup-page/sync-setup-page';
 
 import { CreateEnableBankingAccountSelector } from './create-enable-banking-account.selector';
 
+import type { AppServices } from '../../../@generic/runtime/app.runtime';
 import type { EnableBankingAuthorizationInterface } from '../../interface/enable-banking-authorization.interface';
 import type { EnableBankingBankInterface } from '@budgie/sync';
 import type { ReactNode } from 'react';
@@ -94,9 +96,8 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
 
     const connectWithKey = Effect.fnUntraced(function* (keyApplicationId: string, pem: string | null) {
         const listedBanks = yield* listBanksWithKey(keyApplicationId, pem);
-        const regionCode = getDeviceRegionCode();
         const preselectedBanks = listedBanks.filter(bank => isPreselected(bank) && bank.isSupported);
-        const preselectedBank = preselectedBanks.find(bank => bank.country === regionCode) ?? preselectedBanks.at(0);
+        const preselectedBank = preselectedBanks.find(bank => bank.country === getDeviceRegionCode()) ?? preselectedBanks.at(0);
 
         if (isDefined(preselectedBank)) {
             yield* startAuthorization(keyApplicationId, preselectedBank);
@@ -175,18 +176,16 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
             })
         );
 
-    const handleContinue = () => {
+    const runWithParsedKey = <E,>(action: (keyApplicationId: string) => Effect.Effect<void, E, AppServices>) => {
         if (isDefined(keyState.parsedApplicationId)) {
-            void run(connectWithKey(keyState.parsedApplicationId, keyState.pickedPem));
+            void run(action(keyState.parsedApplicationId));
         }
     };
 
-    const handleSelectBank = (bank: EnableBankingBankInterface) => {
-        if (isDefined(keyState.parsedApplicationId)) {
-            void run(startAuthorization(keyState.parsedApplicationId, bank));
-        }
-    };
-
+    const handleContinue = () => void runWithParsedKey(keyApplicationId => connectWithKey(keyApplicationId, keyState.pickedPem));
+    const handleSelectBank = (bank: EnableBankingBankInterface) =>
+        void runWithParsedKey(keyApplicationId => startAuthorization(keyApplicationId, bank));
+    const handleChangeKey = () => void setStep(EnableBankingSetupStepEnum.KEY);
     const handleRetryAuthorization = () => void run(restartAuthorization.pipe(Effect.catch(() => showBanks)));
 
     const handleChooseAnotherBank = () =>
@@ -287,7 +286,9 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
                 preselectedBankName={bankNameFilter}
                 onSelectBank={handleSelectBank}
                 onGoBack={handleStepAwareGoBack}
-            />
+            >
+                <EnableBankingChangeKeyRow onPress={handleChangeKey} />
+            </EnableBankingBankStep>
         );
     }
 

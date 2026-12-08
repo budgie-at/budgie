@@ -36,6 +36,14 @@ export class EnableBankingSecureStore extends Context.Service<EnableBankingSecur
             saveLastApplicationId: (applicationId: string) => write(lastApplicationIdName, applicationId),
             savePending: (pending: EnableBankingPendingAuthorizationInterface) => write(pendingName, JSON.stringify(pending)),
             removePending: remove(pendingName),
+            forgetLastKey: Effect.fn('EnableBankingSecureStore.forgetLastKey')(function* () {
+                const lastApplicationId = yield* read(lastApplicationIdName);
+                if (isDefined(lastApplicationId)) {
+                    yield* remove(keyName(lastApplicationId));
+                }
+                yield* remove(lastApplicationIdName);
+                yield* remove(pendingName);
+            }),
             readPending: Effect.fn('EnableBankingSecureStore.readPending')(function* () {
                 const stored = yield* read(pendingName);
 
