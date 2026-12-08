@@ -2642,8 +2642,8 @@ msgid "Budgie can't reset your PIN"
 msgstr "Budgie не може скинути ваш PIN‑код"
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
-msgid "Budgie could not read the application ID from the file name. Enter it below."
-msgstr "Budgie не вдалося прочитати ID застосунку з назви файлу. Введіть його нижче."
+msgid "Budgie could not read the application ID from the file name. Enter it above."
+msgstr "Budgie не вдалося прочитати ID застосунку з назви файлу. Введіть його вище."
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the response from your bank. Start again."
@@ -4995,6 +4995,10 @@ msgstr "Enable Banking"
 #: src/sync/component/enable-banking-bank-step/enable-banking-bank-step.tsx
 msgid "Enable Banking cannot connect {preselectedBankName} in any country right now."
 msgstr "Enable Banking наразі не може підключити {preselectedBankName} в жодній країні."
+
+#: src/sync/hook/use-explain-enable-banking-error.hook.ts
+msgid "Enable Banking no longer offers this bank. Choose another bank."
+msgstr "Enable Banking більше не пропонує цей банк. Виберіть інший банк."
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Enable Banking rejected the redirect URL. Correct the redirect URL registered in your application so it matches the setup steps exactly."

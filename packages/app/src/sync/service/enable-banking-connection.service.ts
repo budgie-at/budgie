@@ -103,7 +103,7 @@ export class EnableBankingConnectionService extends Context.Service<EnableBankin
                 const banks = yield* enableBankingSyncService.listBanks(target.applicationId, target.aspspCountry);
                 const bank = banks.find(candidate => candidate.name === target.aspspName);
                 if (!isDefined(bank)) {
-                    return yield* Effect.die(new Error('Bank is no longer offered'));
+                    return yield* fail(EnableBankingSetupErrorReasonEnum.BANK_UNAVAILABLE);
                 }
 
                 return yield* begin(target.applicationId, bank, target.integrationId, target.connectAccountId);

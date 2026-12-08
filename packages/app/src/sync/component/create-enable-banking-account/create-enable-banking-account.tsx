@@ -96,7 +96,7 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
 
     const connectWithKey = Effect.fnUntraced(function* (keyApplicationId: string, pem: string | null) {
         const listedBanks = yield* listBanksWithKey(keyApplicationId, pem);
-        const preselectedBanks = listedBanks.filter(bank => isPreselected(bank) && bank.isSupported);
+        const preselectedBanks = listedBanks.filter(bank => isDefined(bankNameFilter) && isPreselected(bank) && bank.isSupported);
         const preselectedBank = preselectedBanks.find(bank => bank.country === getDeviceRegionCode()) ?? preselectedBanks.at(0);
 
         if (isDefined(preselectedBank)) {
@@ -165,7 +165,7 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
                     return;
                 }
 
-                const keyApplicationId = picked.applicationId ?? keyState.parsedApplicationId;
+                const keyApplicationId = picked.applicationId;
                 if (!isDefined(keyApplicationId)) {
                     yield* showKeyStep(EnableBankingSetupError.make({ reason: EnableBankingSetupErrorReasonEnum.APPLICATION_ID_MISSING }));
 

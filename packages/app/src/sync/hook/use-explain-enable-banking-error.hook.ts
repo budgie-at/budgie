@@ -32,7 +32,8 @@ const SETUP_ERROR_LABEL: Record<EnableBankingSetupErrorReasonEnum, MessageDescri
     [EnableBankingSetupErrorReasonEnum.STORAGE_FAILED]: msg`Could not save the key in this phone's secure storage. Nothing was connected.`,
     [EnableBankingSetupErrorReasonEnum.INACTIVE_APPLICATION]: msg`This application is not active yet. Open it in Enable Banking, tap Activate by linking accounts and log in to your bank, then choose the key again.`,
     [EnableBankingSetupErrorReasonEnum.REDIRECT_URL_MISSING]: msg`The application does not list the redirect URL shown in the setup steps. Add it exactly as shown.`,
-    [EnableBankingSetupErrorReasonEnum.APPLICATION_ID_MISSING]: msg`Budgie could not read the application ID from the file name. Enter it below.`
+    [EnableBankingSetupErrorReasonEnum.APPLICATION_ID_MISSING]: msg`Budgie could not read the application ID from the file name. Enter it above.`,
+    [EnableBankingSetupErrorReasonEnum.BANK_UNAVAILABLE]: msg`Enable Banking no longer offers this bank. Choose another bank.`
 };
 
 const REDIRECT_URL_LABEL = msg`Enable Banking rejected the redirect URL. Correct the redirect URL registered in your application so it matches the setup steps exactly.`;
