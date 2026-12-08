@@ -7,7 +7,6 @@ import { isDefined } from '@rnw-community/shared';
 
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { WealthRangeEnum } from '../../enum/wealth-range.enum';
-import { useWealthRangeStartDay } from '../../hook/use-wealth-range-start-day.hook';
 import { useNetWorthSeriesQuery } from '../../query/use-net-worth-series.query';
 import { WealthChart } from '../wealth-chart/wealth-chart';
 import { WealthEstimateNote } from '../wealth-estimate-note/wealth-estimate-note';
@@ -17,7 +16,13 @@ import { WealthRangeControl } from '../wealth-range-control/wealth-range-control
 import { WealthSplit } from '../wealth-split/wealth-split';
 
 const MIN_CHART_POINTS = 2;
-const EMPTY_POINT = { day: '', value: 0, assets: 0, liabilities: 0, isEstimated: false };
+const SHOWN_RANGE_PROPS = { pointerEvents: 'auto', accessibilityElementsHidden: false, importantForAccessibility: 'auto' } as const;
+const HIDDEN_RANGE_PROPS = {
+    pointerEvents: 'none',
+    accessibilityElementsHidden: true,
+    importantForAccessibility: 'no-hide-descendants',
+    className: 'opacity-0'
+} as const;
 
 export const WealthOverview = () => {
     const { t } = useLingui();
@@ -25,16 +30,14 @@ export const WealthOverview = () => {
     const [range, setRange] = useState(WealthRangeEnum.YEAR);
     const [scrubIndex, setScrubIndex] = useState<number | null>(null);
 
-    const rangeStartDay = useWealthRangeStartDay(range);
-    const { points, range: shownRange, fromDay: shownStartDay, isLoading } = useNetWorthSeriesQuery(range, rangeStartDay);
+    const { points, latestPoint, shownRange, shownStartDay, hasHistory, isLoading } = useNetWorthSeriesQuery(range);
 
-    const latestPoint = points.at(-1) ?? EMPTY_POINT;
     const rangePoints = sampleChartPoints(points);
     const chartPoints = rangePoints.map(point => ({ price: point.value, priceDate: point.day, isEstimated: point.isSpanEstimated }));
     const scrubbedPoint = isDefined(scrubIndex) ? (rangePoints.at(scrubIndex) ?? null) : null;
     const selectedPoint = scrubbedPoint ?? latestPoint;
-    const hasChart = rangePoints.length >= MIN_CHART_POINTS;
-    const basePoint = hasChart ? (rangePoints.at(0) ?? null) : null;
+    const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;
+    const rangeProps = isLoading || !hasHistory ? HIDDEN_RANGE_PROPS : SHOWN_RANGE_PROPS;
     const rangeLabels: Record<WealthRangeEnum, string> = {
         [WealthRangeEnum.MONTH]: t`Past month`,
         [WealthRangeEnum.THREE_MONTHS]: t`Past 3 months`,
@@ -73,7 +76,9 @@ export const WealthOverview = () => {
             </LoadingContent>
 
             <View className="mt-xl">
-                <WealthRangeControl value={range} disabled={!hasChart} onChange={handleRangeChange} />
+                <View {...rangeProps}>
+                    <WealthRangeControl value={range} onChange={handleRangeChange} />
+                </View>
             </View>
 
             <LoadingContent isLoading={isLoading} loadingIndicator={null} containerClassName="mt-3xl">

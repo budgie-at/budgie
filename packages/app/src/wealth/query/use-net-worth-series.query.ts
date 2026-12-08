@@ -4,12 +4,17 @@ import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { ACCOUNT_CONVERTED_BALANCE_TABLES } from '../../account/constant/account-balance-tables.constant';
 import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
+import { useWealthRangeStartDay } from '../hook/use-wealth-range-start-day.hook';
 
 import type { WealthRangeEnum } from '../enum/wealth-range.enum';
+
+const EMPTY_POINT = { day: '', value: 0, assets: 0, liabilities: 0, isEstimated: false };
 
 const netWorthSeriesAtom = databaseQueryFamily(
     [...ACCOUNT_CONVERTED_BALANCE_TABLES, DebtEventEntityTable, InstrumentMarketEventEntityTable],
@@ -18,12 +23,21 @@ const netWorthSeriesAtom = databaseQueryFamily(
         Effect.map(wealthSeriesService.loadNetWorth(baseInstrumentId, fromDay), points => ({ points, range, fromDay }))
 );
 
-export const useNetWorthSeriesQuery = (range: WealthRangeEnum, fromDay: string | null) => {
+export const useNetWorthSeriesQuery = (range: WealthRangeEnum) => {
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
-    const result = useLiveAtomValue(netWorthSeriesAtom([defaultInstrumentId, range, fromDay]));
+    const rangeStartDay = useWealthRangeStartDay(range);
+    const result = useLiveAtomValue(netWorthSeriesAtom([defaultInstrumentId, range, rangeStartDay]));
+
+    const series = AsyncResult.getOrElse(result, () => ({ points: [], range, fromDay: rangeStartDay }));
+    const latestPoint = series.points.at(-1) ?? EMPTY_POINT;
+    const firstDay = series.points.at(0)?.day;
 
     return {
-        ...AsyncResult.getOrElse(result, () => ({ points: [], range, fromDay })),
+        points: series.points,
+        latestPoint,
+        shownRange: series.range,
+        shownStartDay: series.fromDay,
+        hasHistory: isDefined(firstDay) && (firstDay < latestPoint.day || series.fromDay === latestPoint.day),
         isLoading: AsyncResult.isInitial(result)
     };
 };
