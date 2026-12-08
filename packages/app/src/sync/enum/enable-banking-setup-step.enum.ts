@@ -1,4 +1,5 @@
 export enum EnableBankingSetupStepEnum {
+    LOADING = 'LOADING',
     GUIDE = 'GUIDE',
     KEY = 'KEY',
     BANK = 'BANK',

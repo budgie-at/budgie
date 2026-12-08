@@ -183,7 +183,7 @@ export class EnableBankingConnectionService extends Context.Service<EnableBankin
                 restartPending: Effect.fn('EnableBankingConnectionService.restartPending')(function* () {
                     const pending = yield* secureStore.readPending();
                     if (!isDefined(pending)) {
-                        return yield* Effect.die(new Error('No pending authorization'));
+                        return yield* EnableBankingCallbackError.make({ failure: EnableBankingCallbackFailureEnum.EXPIRED });
                     }
 
                     return yield* beginForBankName(pending);

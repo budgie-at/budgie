@@ -45,7 +45,9 @@ interface Props {
 export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankName, preselectedCountry }: Props) => {
     const { t } = useLingui();
     const [step, setStep] = useState(() =>
-        isDefined(appAtomRegistry.get(enableBankingCallbackUrlAtom)) ? EnableBankingSetupStepEnum.WAITING : EnableBankingSetupStepEnum.GUIDE
+        isDefined(appAtomRegistry.get(enableBankingCallbackUrlAtom))
+            ? EnableBankingSetupStepEnum.WAITING
+            : EnableBankingSetupStepEnum.LOADING
     );
     const [banks, setBanks] = useState<readonly EnableBankingBankInterface[]>([]);
     const [bankNameFilter, setBankNameFilter] = useState(preselectedBankName);
@@ -185,15 +187,10 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
         }
     };
 
-    const handleRetryAuthorization = () => void run(restartAuthorization);
+    const handleRetryAuthorization = () => void run(restartAuthorization.pipe(Effect.catch(() => showBanks)));
 
-    const handleChooseAnotherBank = () => {
-        if (!isBusy) {
-            void run(
-                Effect.flatMap(EnableBankingConnectionService, connection => connection.discardPending).pipe(Effect.andThen(showBanks))
-            );
-        }
-    };
+    const handleChooseAnotherBank = () =>
+        void run(Effect.flatMap(EnableBankingConnectionService, connection => connection.discardPending).pipe(Effect.andThen(showBanks)));
 
     const handleStepAwareGoBack = () => {
         if (step === EnableBankingSetupStepEnum.WAITING) {
@@ -206,17 +203,21 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
     };
 
     let title = isDefined(preselectedBankName) ? t`Connect ${preselectedBankName}` : t`Connect EU banks`;
-    let stepContent = <EnableBankingSetupGuide />;
-    let footerButton: ReactNode = (
-        <PillButton
-            label={t`I have my key file`}
-            onPress={handlePickKey}
-            isLoading={isBusy}
-            testID={CreateEnableBankingAccountSelector.ContinueButton}
-        />
-    );
+    let stepContent: ReactNode = null;
+    let footerButton: ReactNode = null;
 
     switch (step) {
+        case EnableBankingSetupStepEnum.GUIDE:
+            stepContent = <EnableBankingSetupGuide />;
+            footerButton = (
+                <PillButton
+                    label={t`I have my key file`}
+                    onPress={handlePickKey}
+                    isLoading={isBusy}
+                    testID={CreateEnableBankingAccountSelector.ContinueButton}
+                />
+            );
+            break;
         case EnableBankingSetupStepEnum.KEY:
             title = t`Add your key`;
             stepContent = (
@@ -247,7 +248,6 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
                     onRetry={handleRetryAuthorization}
                 />
             );
-            footerButton = null;
             break;
         case EnableBankingSetupStepEnum.ACCOUNTS:
             title = t`Choose accounts`;
@@ -270,7 +270,7 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
             );
             break;
         case EnableBankingSetupStepEnum.BANK:
-        case EnableBankingSetupStepEnum.GUIDE:
+        case EnableBankingSetupStepEnum.LOADING:
         default:
             break;
     }
