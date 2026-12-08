@@ -62,7 +62,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     <Trans>The adjustment adds or removes shares, never money, so your cost and return are still on what you paid</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Forward and reverse splits</Trans>}>
-                    <Trans>A reverse split cuts your shares instead. A leftover under one share is cleared</Trans>
+                    <Trans>A reverse split cuts your shares instead</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
 
@@ -85,7 +85,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     <p>
                         <Trans>
                             If you changed the share count yourself, Budgie counts your correction and adds only what is still missing. It
-                            never overwrites what you entered.
+                            never changes an adjustment you added yourself.
                         </Trans>
                     </p>
                     <p>
@@ -138,17 +138,14 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 />
                 <FeatureFaq.Item
                     question={<Trans>What about reverse splits?</Trans>}
-                    answer={
-                        <Trans>
-                            They work the other way. Budgie reduces your shares and raises your average cost per share. If a fraction of a
-                            share is left over, it is cleared.
-                        </Trans>
-                    }
+                    answer={<Trans>They work the other way. Budgie reduces your shares and raises your average cost per share.</Trans>}
                 />
                 <FeatureFaq.Item
                     question={<Trans>What if I already corrected the share count myself?</Trans>}
                     answer={
-                        <Trans>Budgie counts your correction and adds only the difference. It does not change an entry you made.</Trans>
+                        <Trans>
+                            Budgie counts your correction and adds only the difference. It never changes an adjustment you added yourself.
+                        </Trans>
                     }
                 />
                 <FeatureFaq.Item

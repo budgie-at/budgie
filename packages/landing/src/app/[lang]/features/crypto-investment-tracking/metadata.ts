@@ -24,13 +24,13 @@ export const FEATURE_METADATA = {
         'coin price sparkline'
     ],
     relatedFeatureSlugs: [
+        'holding-price-history',
         'binance-sync',
         'stock-etf-tracking',
         'passive-income-tracking',
         'net-worth-tracker',
         'account-management',
-        'multi-currency',
-        'holding-price-history'
+        'multi-currency'
     ],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'historical-exchange-rates-budget-analytics'],
     publishedAt: '2025-11-17',

@@ -2183,8 +2183,8 @@ msgid "A refunded purchase closes its plan at what you already paid"
 msgstr "Una compra reembolsada cierra su plan en lo que ya ha pagado"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A reverse split cuts your shares instead. A leftover under one share is cleared"
-msgstr "Un contrasplit reduce tus acciones en su lugar. Un resto de menos de una acción se elimina"
+msgid "A reverse split cuts your shares instead"
+msgstr "Un contrasplit reduce tus acciones en su lugar"
 
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "A review sheet lists every row before saving — the Save button reads “Select all categories” or “Enter all amounts” until nothing is missing"
@@ -4662,8 +4662,8 @@ msgid "Budgie convert to transfer screen with the amount prefilled and the accou
 msgstr "Pantalla Convertir a transferencia de Budgie con el importe precargado y el selector de cuentas abierto sobre los campos de origen y destino"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie counts your correction and adds only the difference. It does not change an entry you made."
-msgstr "Budgie cuenta tu corrección y añade solo la diferencia. No cambia ningún apunte que hayas hecho."
+msgid "Budgie counts your correction and adds only the difference. It never changes an adjustment you added yourself."
+msgstr "Budgie cuenta tu corrección y añade solo la diferencia. Nunca cambia un ajuste que hayas añadido tú."
 
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Budgie data management settings showing Import Database and Export Database rows"
@@ -11019,8 +11019,8 @@ msgid "If you bank with Erste Bank, import the PDF statement straight from your 
 msgstr "Si tu banco es Erste Bank, importa el extracto en PDF directamente desde el móvil con la <0>importación de PDF de Erste Bank</0>: ves una vista previa de cada transacción antes de guardar nada. Para otros bancos, exporta un extracto en CSV y asigna sus columnas una sola vez con la <1>importación de CSV</1>, incluida la divisa de cada fila."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "If you changed the share count yourself, Budgie counts your correction and adds only what is still missing. It never overwrites what you entered."
-msgstr "Si cambiaste tú mismo el número de acciones, Budgie cuenta tu corrección y añade solo lo que aún falta. Nunca sobrescribe lo que introdujiste."
+msgid "If you changed the share count yourself, Budgie counts your correction and adds only what is still missing. It never changes an adjustment you added yourself."
+msgstr "Si cambiaste tú mismo el número de acciones, Budgie cuenta tu corrección y añade solo lo que aún falta. Nunca cambia un ajuste que hayas añadido tú."
 
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "If you currently use cloud-based financial apps, here are concrete steps to reduce your exposure."
@@ -14269,8 +14269,8 @@ msgid "On Home, Investments shows one row per asset, merged across every broker 
 msgstr "En Inicio, Inversiones muestra una fila por activo, unificada entre todos los brókers que lo tienen. El encabezado de la sección muestra el rendimiento total. Toca un activo para abrir su página de mercado, con el precio y tu posición."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "On Home, tap an asset under Investments to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> for how to add a position."
-msgstr "En Inicio, toca un activo en Inversiones para abrir su página de mercado. Arriba están el precio y su gráfico, y debajo tu posición. Consulta <0>el seguimiento de acciones y ETF</0> para saber cómo añadir una posición."
+msgid "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> for how to add a position."
+msgstr "En Inicio, toca un activo en Inversiones o Cripto para abrir su página de mercado. Arriba están el precio y su gráfico, y debajo tu posición. Consulta <0>el seguimiento de acciones y ETF</0> para saber cómo añadir una posición."
 
 #: src/beta/component/beta-release-card/beta-release-card.tsx
 msgid "On iOS 18 and later, restart your iPhone once after installing if the app fails to open."
@@ -19624,8 +19624,8 @@ msgid "The chart shows prices that match your current share count. Budgie also a
 msgstr "El gráfico muestra precios acordes con tu número de acciones actual. Budgie también ajusta las propias acciones, así tu valor y tu rentabilidad siguen siendo correctos. Consulta <0>los splits de acciones automáticos</0>."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "The chart shows the price of one asset. Your total for Investments, with its return, is on Home."
-msgstr "El gráfico muestra el precio de un solo activo. El total de Inversiones, con su rentabilidad, está en Inicio."
+msgid "The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on Home."
+msgstr "El gráfico muestra el precio de un solo activo. Los totales de Inversiones y Cripto, cada uno con su rentabilidad, están en Inicio."
 
 #: src/app/[lang]/features/primary-tag/page.tsx
 msgid "The choice lives on the transaction itself, so editing anything else about it never resets which tag is shown."
@@ -20712,8 +20712,8 @@ msgid "They store your credentials on their servers"
 msgstr "Ellos almacenan tus credenciales en sus servidores"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "They work the other way. Budgie reduces your shares and raises your average cost per share. If a fraction of a share is left over, it is cleared."
-msgstr "Funcionan al revés. Budgie reduce tus acciones y sube tu coste medio por acción. Si sobra una fracción de acción, se elimina."
+msgid "They work the other way. Budgie reduces your shares and raises your average cost per share."
+msgstr "Funcionan al revés. Budgie reduce tus acciones y sube tu coste medio por acción."
 
 #: src/app/[lang]/features/biometric-authentication/page.tsx
 msgid "They're complementary. Biometrics are convenient and prevent shoulder-surfing; the PIN is what actually protects your data. Both raise the bar."

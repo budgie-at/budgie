@@ -1453,7 +1453,7 @@ msgstr "1 міс., 3 міс., Усе"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "1W to 1Y"
-msgstr "1Т – 1Р"
+msgstr "1 тиж. – 1 р."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
@@ -2183,8 +2183,8 @@ msgid "A refunded purchase closes its plan at what you already paid"
 msgstr "Повернена покупка закриває свій план на сумі, яку ви вже сплатили"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A reverse split cuts your shares instead. A leftover under one share is cleared"
-msgstr "Зворотний спліт натомість зменшує кількість ваших акцій. Залишок менше однієї акції прибирається"
+msgid "A reverse split cuts your shares instead"
+msgstr "Зворотний спліт натомість зменшує кількість ваших акцій"
 
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "A review sheet lists every row before saving — the Save button reads “Select all categories” or “Enter all amounts” until nothing is missing"
@@ -4662,8 +4662,8 @@ msgid "Budgie convert to transfer screen with the amount prefilled and the accou
 msgstr "Екран Budgie «Перетворити на переказ» із заздалегідь заповненою сумою та відкритим вибором рахунків над полями «звідки» і «куди»"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie counts your correction and adds only the difference. It does not change an entry you made."
-msgstr "Budgie враховує ваше виправлення й додає лише різницю. Записи, які ви зробили, він не змінює."
+msgid "Budgie counts your correction and adds only the difference. It never changes an adjustment you added yourself."
+msgstr "Budgie враховує ваше виправлення й додає лише різницю. Коригування, яке ви додали самі, він ніколи не змінює."
 
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Budgie data management settings showing Import Database and Export Database rows"
@@ -11019,8 +11019,8 @@ msgid "If you bank with Erste Bank, import the PDF statement straight from your 
 msgstr "Якщо ваш банк — Erste Bank, імпортуйте PDF-виписку просто з телефона через <0>імпорт PDF з Erste Bank</0>: до збереження ви побачите кожну транзакцію в попередньому перегляді. Для інших банків вивантажте виписку в CSV і один раз зіставте її стовпці в <1>імпорті CSV</1>, зокрема валюту кожного рядка."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "If you changed the share count yourself, Budgie counts your correction and adds only what is still missing. It never overwrites what you entered."
-msgstr "Якщо ви самі змінили кількість акцій, Budgie враховує ваше виправлення й додає лише те, чого ще бракує. Він ніколи не перезаписує те, що ви ввели."
+msgid "If you changed the share count yourself, Budgie counts your correction and adds only what is still missing. It never changes an adjustment you added yourself."
+msgstr "Якщо ви самі змінили кількість акцій, Budgie враховує ваше виправлення й додає лише те, чого ще бракує. Коригування, яке ви додали самі, він ніколи не змінює."
 
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "If you currently use cloud-based financial apps, here are concrete steps to reduce your exposure."
@@ -14269,8 +14269,8 @@ msgid "On Home, Investments shows one row per asset, merged across every broker 
 msgstr "На головному екрані «Інвестиції» показують по одному рядку на актив, об’єднаному за всіма брокерами, які його тримають. Заголовок розділу показує загальну дохідність. Натисніть актив, щоб відкрити його ринкову сторінку з ціною та вашою позицією."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "On Home, tap an asset under Investments to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> for how to add a position."
-msgstr "На головному екрані натисніть актив у розділі «Інвестиції», щоб відкрити його ринкову сторінку. Угорі — ціна та її графік, нижче — ваша позиція. Як додати позицію, дивіться в розділі <0>облік акцій та ETF</0>."
+msgid "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> for how to add a position."
+msgstr "На головному екрані натисніть актив у розділі «Інвестиції» або «Криптовалюта», щоб відкрити його ринкову сторінку. Угорі — ціна та її графік, нижче — ваша позиція. Як додати позицію, дивіться в розділі <0>облік акцій та ETF</0>."
 
 #: src/beta/component/beta-release-card/beta-release-card.tsx
 msgid "On iOS 18 and later, restart your iPhone once after installing if the app fails to open."
@@ -19624,8 +19624,8 @@ msgid "The chart shows prices that match your current share count. Budgie also a
 msgstr "Графік показує ціни, що відповідають вашій поточній кількості акцій. Budgie також коригує й саму кількість акцій, тож вартість і дохідність залишаються правильними. Дивіться <0>автоматичні спліти акцій</0>."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "The chart shows the price of one asset. Your total for Investments, with its return, is on Home."
-msgstr "Графік показує ціну одного активу. Загальна сума «Інвестицій» разом із дохідністю — на головному екрані."
+msgid "The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on Home."
+msgstr "Графік показує ціну одного активу. Загальні суми «Інвестицій» і «Криптовалюти», кожна з дохідністю, — на головному екрані."
 
 #: src/app/[lang]/features/primary-tag/page.tsx
 msgid "The choice lives on the transaction itself, so editing anything else about it never resets which tag is shown."
@@ -20712,8 +20712,8 @@ msgid "They store your credentials on their servers"
 msgstr "Вони зберігають ваші облікові дані на своїх серверах"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "They work the other way. Budgie reduces your shares and raises your average cost per share. If a fraction of a share is left over, it is cleared."
-msgstr "Вони працюють навпаки. Budgie зменшує кількість акцій і збільшує середню вартість однієї акції. Якщо лишається частка акції, її прибирають."
+msgid "They work the other way. Budgie reduces your shares and raises your average cost per share."
+msgstr "Вони працюють навпаки. Budgie зменшує кількість акцій і збільшує середню вартість однієї акції."
 
 #: src/app/[lang]/features/biometric-authentication/page.tsx
 msgid "They're complementary. Biometrics are convenient and prevent shoulder-surfing; the PIN is what actually protects your data. Both raise the bar."
@@ -22722,7 +22722,7 @@ msgstr "Коли показаний баланс не відповідає ре�
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "When the numbers are unclear, Budgie adds less rather than guess, so a wrong adjustment cannot inflate your position."
-msgstr "Коли цифри незрозумілі, Budgie додає менше, ніж вгадує, тож хибне коригування не може завищити вашу позицію."
+msgstr "Коли цифри незрозумілі, Budgie радше додасть менше, ніж вгадуватиме, тож хибне коригування не може завищити вашу позицію."
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "When vulnerabilities are discovered in open-source software, the path from discovery to fix is typically faster and more transparent than in closed-source alternatives. Security researchers can:"

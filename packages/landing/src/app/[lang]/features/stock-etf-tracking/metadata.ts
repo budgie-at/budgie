@@ -24,13 +24,13 @@ export const FEATURE_METADATA = {
         'stocks in net worth'
     ],
     relatedFeatureSlugs: [
+        'stock-split-adjustment',
+        'holding-price-history',
         'crypto-investment-tracking',
         'net-worth-tracker',
         'passive-income-tracking',
         'multi-currency',
-        'inzhur-fund-tracking',
-        'stock-split-adjustment',
-        'holding-price-history'
+        'inzhur-fund-tracking'
     ],
     relatedArticleSlugs: [],
     publishedAt: '2026-12-01',

@@ -72,8 +72,8 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureDetails.Item title={<Trans>Where to find the chart</Trans>}>
                     <p>
                         <Trans>
-                            On Home, tap an asset under Investments to open its market page. The price and its chart sit at the top, and
-                            your position is below them. See{' '}
+                            On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the
+                            top, and your position is below them. See{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
                                 stock and ETF tracking
                             </Link>{' '}
@@ -110,7 +110,12 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 />
                 <FeatureFaq.Item
                     question={<Trans>Can I see my whole portfolio on one chart?</Trans>}
-                    answer={<Trans>The chart shows the price of one asset. Your total for Investments, with its return, is on Home.</Trans>}
+                    answer={
+                        <Trans>
+                            The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on
+                            Home.
+                        </Trans>
+                    }
                 />
                 <FeatureFaq.Item
                     question={<Trans>Where do the prices come from?</Trans>}
