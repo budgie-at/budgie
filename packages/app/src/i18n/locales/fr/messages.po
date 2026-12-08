@@ -1138,7 +1138,7 @@ msgstr "{totalCount, plural, one {Dans le budget {onBudgetCount} sur # période}
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "{totalSize} GB one-time download over Wi‑Fi. You can turn this on later in Settings."
-msgstr "Téléchargement unique de {totalSize} Go en Wi‑Fi. Vous pourrez l’activer plus tard dans Réglages."
+msgstr "Téléchargement unique de {totalSize} Go en Wi‑Fi. Tu pourras l’activer plus tard dans les Réglages."
 
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -7868,8 +7868,8 @@ msgid "One-time {size} GB download"
 msgstr "Téléchargement unique de {size} Go"
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "One-time {size} GB download. Best on Wi‑Fi."
-msgstr "Téléchargement unique de {size} Go. De préférence en Wi‑Fi."
+msgid "One-time {size} GB download for Budgie Lite. Best on Wi‑Fi."
+msgstr "Téléchargement unique de {size} Go pour Budgie Lite. Idéalement en Wi‑Fi."
 
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "One-time import from a Privat24 statement — this is not a live sync, and each export covers a single card or account"

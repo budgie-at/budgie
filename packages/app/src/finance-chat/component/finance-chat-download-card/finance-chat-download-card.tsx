@@ -29,7 +29,7 @@ export const FinanceChatDownloadCard = () => {
     return (
         <View className="gap-y-[10px] px-5xl pt-[8px]" testID={FinanceChatSelector.DownloadCard}>
             {isDownloading ? (
-                <View className="gap-y-[8px]" accessibilityLiveRegion="polite">
+                <View className="gap-y-[8px]">
                     <View className="flex-row items-center justify-between gap-x-[8px]">
                         <Text
                             className="text-primary shrink text-[13px] font-medium"

@@ -8,5 +8,6 @@ export interface FinanceChatReadinessInputInterface {
     readonly model: AiLanguageModelEnum;
     readonly chatStatus: AiSubsystemStatusEnum;
     readonly downloadStatus: AiModelDownloadStatusEnum;
+    readonly isChatModelDownloaded: boolean;
     readonly appleAvailability: AppleIntelligenceAvailabilityInterface;
 }

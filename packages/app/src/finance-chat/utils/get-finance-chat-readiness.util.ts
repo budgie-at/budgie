@@ -39,5 +39,9 @@ export const getFinanceChatReadiness = (input: FinanceChatReadinessInputInterfac
         return FinanceChatReadinessEnum.MODEL_ERROR;
     }
 
+    if (input.isChatModelDownloaded || input.chatStatus === AiSubsystemStatusEnum.INITIALIZING) {
+        return FinanceChatReadinessEnum.MODEL_LOADING;
+    }
+
     return FINANCE_CHAT_READINESS_BY_DOWNLOAD_STATUS[input.downloadStatus];
 };

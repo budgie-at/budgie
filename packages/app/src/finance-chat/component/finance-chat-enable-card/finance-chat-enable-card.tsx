@@ -10,19 +10,31 @@ import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { AI_MODEL_FILES } from '../../../ai/constant/ai-model-files.constant';
+import { aiModelDownloadSnapshotAtom } from '../../../ai/constant/ai-snapshot-atoms.constant';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
+import { recommendedAiLanguageModelAtom } from '../../../ai/constant/recommended-ai-language-model-atom.constant';
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
-import { enableAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
-import { financeChatEnableChoiceAtom } from '../../constant/finance-chat-enable-choice-atom.constant';
+import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
+import { useSetting } from '../../../settings/hook/use-setting.hook';
+import { enableAiFeatureMutation, updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatEnableCard = () => {
     const { t } = useLingui();
     const [isEnabling, setIsEnabling] = useState(false);
-    const { model, isLiteDownloaded } = useAtomValue(financeChatEnableChoiceAtom);
+    const storedModel = useSetting('aiLanguageModel');
+    const recommendedModel = useAtomValue(recommendedAiLanguageModelAtom);
+    const isStoredModelUsable = useAtomValue(appleIntelligenceAvailabilityAtom, availability =>
+        isAiLanguageModelUsable(storedModel, availability)
+    );
+    const isLiteDownloaded = useAtomValue(aiModelDownloadSnapshotAtom, snapshot => snapshot.models[AiSubsystemNameEnum.CHAT].isComplete);
+    const model = isStoredModelUsable ? storedModel : recommendedModel;
     const formatGigabytes = useFormatGigabytes();
     const size = formatGigabytes(AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes);
-    const liteNote = isLiteDownloaded ? t`Uses Budgie Lite, already on this phone.` : t`One-time ${size} GB download. Best on Wi‑Fi.`;
+    const liteNote = isLiteDownloaded
+        ? t`Uses Budgie Lite, already on this phone.`
+        : t`One-time ${size} GB download for Budgie Lite. Best on Wi‑Fi.`;
     const modelNote =
         model === AiLanguageModelEnum.APPLE_FOUNDATION ? t`Uses Apple Intelligence on this iPhone. Nothing to download.` : liteNote;
 
@@ -30,7 +42,8 @@ export const FinanceChatEnableCard = () => {
         setIsEnabling(true);
         appRuntime.runFork(
             logAndContinue(
-                enableAiFeatureMutation('isAiChatEnabled', model).pipe(
+                updateSettingsMutation({ aiLanguageModel: model }).pipe(
+                    Effect.andThen(enableAiFeatureMutation('isAiChatEnabled', model)),
                     toastOnFailure(t`Could not update AI feature`),
                     Effect.ensuring(Effect.sync(() => void setIsEnabling(false)))
                 )

@@ -3,11 +3,11 @@ import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
-import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { AI_LANGUAGE_MODEL_NAME } from '../../../ai/constant/ai-language-model-text.constant';
 import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
+import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatSwitchModelButton } from '../finance-chat-switch-model-button/finance-chat-switch-model-button';
 
@@ -24,7 +24,7 @@ export const FinanceChatModelErrorCard = () => {
 
     return (
         <View className="items-start gap-y-[12px] px-5xl py-[12px]" testID={FinanceChatSelector.ModelErrorCard}>
-            <Text className="text-primary text-[15px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            <Text className="text-primary text-[15px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
                 {message}
             </Text>
             <FinanceChatSwitchModelButton

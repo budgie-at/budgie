@@ -26,7 +26,8 @@ interface Props {
 export const FinanceChatModelCardFrame = ({ model, title, isSelected, isDisabled, disabledReason, onPress, children }: Props) => {
     const accessibilityState = { checked: isSelected, disabled: isDisabled };
     const borderClassName = isSelected ? 'border-positive-action/50' : 'border-transparent';
-    const gapClassName = isDisabled ? 'gap-y-[4px] opacity-50' : 'gap-y-[8px]';
+    const gapClassName = isDisabled ? 'gap-y-[4px]' : 'gap-y-[8px]';
+    const titleClassName = isDisabled ? 'opacity-50' : '';
 
     return (
         <HapticPressable
@@ -38,7 +39,10 @@ export const FinanceChatModelCardFrame = ({ model, title, isSelected, isDisabled
             testID={FinanceChatSelector.ModelOption(model)}
         >
             <View className="flex-row items-center justify-between">
-                <Text className="text-primary text-[17px] font-semibold" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                <Text
+                    className={cn('text-primary text-[17px] font-semibold', titleClassName)}
+                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                >
                     {title}
                 </Text>
                 {isSelected ? <Icon icon={UserIconNameEnum.CircleCheck} className="text-positive-action" size={22} /> : null}

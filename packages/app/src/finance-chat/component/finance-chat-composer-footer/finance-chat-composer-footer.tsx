@@ -1,3 +1,4 @@
+import { FINANCE_CHAT_DOWNLOAD_READINESS } from '../../constant/finance-chat-download-readiness.constant';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
 import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
 import { FinanceChatComposer } from '../finance-chat-composer/finance-chat-composer';
@@ -11,14 +12,12 @@ interface Props {
     readonly toolbarProps: InputToolbarProps<FinanceGiftedMessageInterface>;
 }
 
-const DOWNLOAD_READINESS = new Set([FinanceChatReadinessEnum.MODEL_NOT_DOWNLOADED, FinanceChatReadinessEnum.MODEL_DOWNLOADING]);
-
 export const FinanceChatComposerFooter = ({ toolbarProps }: Props) => {
     const readiness = useFinanceChatReadiness();
 
     return (
         <>
-            {DOWNLOAD_READINESS.has(readiness) ? <FinanceChatDownloadCard /> : null}
+            {FINANCE_CHAT_DOWNLOAD_READINESS.has(readiness) ? <FinanceChatDownloadCard /> : null}
             {readiness === FinanceChatReadinessEnum.MODEL_LOADING ? <FinanceChatModelLoadingStatus /> : null}
             <FinanceChatComposer toolbarProps={toolbarProps} />
         </>

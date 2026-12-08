@@ -27,8 +27,8 @@ export const FinanceChatSourcesLine = ({ sources }: Props) => {
             >
                 <Trans>Based on</Trans>
             </Text>
-            {sources.map((source, index) => (
-                <FinanceChatSourceLine key={`${index}-${source.tool}`} source={source} />
+            {sources.map(source => (
+                <FinanceChatSourceLine key={[source.tool, source.resolvedPeriod, ...source.resolvedNames].join('|')} source={source} />
             ))}
         </View>
     );

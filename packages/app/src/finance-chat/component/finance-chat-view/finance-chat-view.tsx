@@ -6,7 +6,7 @@ import { Keyboard, Platform, View } from 'react-native';
 import { GiftedChat, disableMaintenanceNotice } from 'react-native-gifted-chat';
 import { useUniwind } from 'uniwind';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
@@ -34,12 +34,14 @@ import type {
     QuickRepliesProps,
     SystemMessageProps
 } from 'react-native-gifted-chat';
+import type { ScrollEvent } from 'react-native-reanimated';
 
 disableMaintenanceNotice();
 
 const LIST_CONTENT_STYLE = { flexGrow: 1, paddingBottom: 26 } as const;
 const INVERTED_EMPTY_STYLE =
     Platform.OS === 'android' ? ({ transform: [{ scale: -1 }] } as const) : ({ transform: [{ scaleY: -1 }] } as const);
+const STREAMING_FOLLOW_SLACK = 24;
 const LIST_PROPS = {
     testID: FinanceChatSelector.List,
     keyboardDismissMode: 'interactive',
@@ -81,6 +83,7 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
     const [, hapticImpact] = useVibration();
     const messagesContainerRef = useRef<FlatList<FinanceGiftedMessageInterface>>(null);
     const latestMessageId = useAtomValue(financeChatMessagesAtom).at(-1)?.id;
+    const scrollOffsetRef = useRef(0);
     const keyboardAvoidingViewProps = { keyboardVerticalOffset: contentTopOffset };
 
     useEffect(() => {
@@ -88,6 +91,18 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
             messagesContainerRef.current?.scrollToOffset({ offset: 0, animated: !isReducedMotion });
         }
     }, [latestMessageId, isReducedMotion]);
+
+    const handleScroll = (event: ScrollEvent) => {
+        scrollOffsetRef.current = event.contentOffset.y;
+    };
+
+    const handleContentSizeChange = () => {
+        if (isPositiveNumber(scrollOffsetRef.current) && scrollOffsetRef.current <= STREAMING_FOLLOW_SLACK) {
+            messagesContainerRef.current?.scrollToOffset({ offset: 0, animated: false });
+        }
+    };
+
+    const listProps = { ...LIST_PROPS, onScroll: handleScroll, onContentSizeChange: handleContentSizeChange };
 
     const handleSend = ([message]: FinanceGiftedMessageInterface[]) => {
         if (isDefined(message)) {
@@ -108,7 +123,7 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
             isDayAnimationEnabled={false}
             isCustomViewBottom
             keyboardAvoidingViewProps={keyboardAvoidingViewProps}
-            listProps={LIST_PROPS}
+            listProps={listProps}
             onQuickReply={handleQuickReply}
             onSend={handleSend}
             renderAvatar={null}

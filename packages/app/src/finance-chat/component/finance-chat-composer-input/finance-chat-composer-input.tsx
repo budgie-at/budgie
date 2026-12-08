@@ -3,8 +3,8 @@ import { Composer } from 'react-native-gifted-chat';
 import { useResolveClassNames } from 'uniwind';
 
 import { cn } from '../../../@generic/utils/cn.util';
+import { FINANCE_CHAT_DOWNLOAD_READINESS } from '../../constant/finance-chat-download-readiness.constant';
 import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
-import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
 import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
@@ -19,8 +19,8 @@ const INPUT_CLASSNAME = 'text-primary max-h-[120px] min-h-[40px] rounded-[20px] 
 
 export const FinanceChatComposerInput = ({ composerProps, onTyping }: Props) => {
     const { t } = useLingui();
-    const isReady = useFinanceChatReadiness() === FinanceChatReadinessEnum.READY;
-    const inputStyle = useResolveClassNames(cn(INPUT_CLASSNAME, !isReady && 'opacity-40'));
+    const isEditable = !FINANCE_CHAT_DOWNLOAD_READINESS.has(useFinanceChatReadiness());
+    const inputStyle = useResolveClassNames(cn(INPUT_CLASSNAME, !isEditable && 'opacity-40'));
     const { color: placeholderTextColor } = useResolveClassNames('text-secondary-foreground');
 
     const handleChangeText = (text: string) => {
@@ -39,9 +39,9 @@ export const FinanceChatComposerInput = ({ composerProps, onTyping }: Props) => 
         importantForAutofill: 'no' as const,
         placeholderTextColor,
         style: inputStyle,
-        editable: isReady,
-        accessibilityState: { disabled: !isReady },
-        testID: isReady ? FinanceChatSelector.Composer.Input : FinanceChatSelector.Composer.InputDisabled
+        editable: isEditable,
+        accessibilityState: { disabled: !isEditable },
+        testID: isEditable ? FinanceChatSelector.Composer.Input : FinanceChatSelector.Composer.InputDisabled
     };
 
     return <Composer {...composerProps} textInputProps={textInputProps} />;

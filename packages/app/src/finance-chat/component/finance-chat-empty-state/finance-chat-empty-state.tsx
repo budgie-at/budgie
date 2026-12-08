@@ -26,7 +26,9 @@ export const FinanceChatEmptyState = () => {
         <ScrollView
             className="flex-1"
             contentContainerClassName="grow items-center justify-center gap-y-[14px] px-5xl py-[16px]"
+            keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
             testID={FinanceChatSelector.EmptyState}
         >
             {isKeyboardVisible ? null : <Icon icon={UserIconNameEnum.MessageCircle} className="text-primary" size={40} />}

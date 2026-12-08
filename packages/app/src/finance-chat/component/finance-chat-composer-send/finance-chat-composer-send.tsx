@@ -31,23 +31,20 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
     const isVoiceAvailable = useIsFinanceChatVoiceAvailable();
     const isReady = useFinanceChatReadiness() === FinanceChatReadinessEnum.READY;
     const isEmpty = !isNotEmptyString(sendProps.text?.trim());
+    const isSendDisabled = isEmpty || !isReady;
     const sendButtonProps = {
         hitSlop: FINANCE_CHAT_CIRCLE_BUTTON_HIT_SLOP,
         accessibilityLabel: t`Send`,
-        accessibilityState: { disabled: isEmpty },
-        enabled: !isEmpty,
+        accessibilityState: { disabled: isSendDisabled },
+        enabled: !isSendDisabled,
         testID: FinanceChatSelector.Composer.Send
     };
-
-    if (!isReady) {
-        return null;
-    }
 
     if (isAnswering) {
         return <FinanceChatStopButton />;
     }
 
-    if (isEmpty && isVoiceAvailable) {
+    if (isReady && isEmpty && isVoiceAvailable) {
         return (
             <FinanceChatCircleButton label={t`Dictate`} onPress={onStartDictation} testID={FinanceChatSelector.Composer.Mic}>
                 <Icon icon={UserIconNameEnum.Mic} className="text-primary" size={20} />
@@ -57,7 +54,7 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
 
     return (
         <Send {...sendProps} isSendButtonAlwaysVisible sendButtonProps={sendButtonProps}>
-            <View className={cn('h-[40px] w-[40px] items-center justify-center rounded-full bg-primary', isEmpty && 'opacity-40')}>
+            <View className={cn('h-[40px] w-[40px] items-center justify-center rounded-full bg-primary', isSendDisabled && 'opacity-40')}>
                 <Icon icon={UserIconNameEnum.ArrowUp} className="text-primary-reverse" size={20} />
             </View>
         </Send>

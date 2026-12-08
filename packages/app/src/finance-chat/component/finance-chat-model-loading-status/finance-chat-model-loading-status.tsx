@@ -6,7 +6,7 @@ import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatModelLoadingStatus = () => (
     <View
-        className="flex-row items-center gap-x-[10px] px-5xl pt-[8px]"
+        className="min-h-[36px] flex-row items-center gap-x-[10px] px-5xl pt-[8px]"
         accessibilityLiveRegion="polite"
         testID={FinanceChatSelector.ModelLoadingStatus}
     >

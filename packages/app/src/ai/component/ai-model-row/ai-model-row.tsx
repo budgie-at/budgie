@@ -29,6 +29,7 @@ export const AiModelRow = () => {
         : t(AI_LANGUAGE_MODEL_LANGUAGE_UNSUPPORTED_REASON);
     const modelName = t(AI_LANGUAGE_MODEL_NAME[model]);
     const subtitle = isUsable ? modelName : [modelName, unavailableSubtitle].join(' · ');
+    const isSwitchable = isAppleIntelligenceOffered(availability) || !isUsable;
 
     const handlePress = () => {
         router.push('/finance-chat-model');
@@ -39,7 +40,7 @@ export const AiModelRow = () => {
             title={t`AI model`}
             subtitle={subtitle}
             left={<GroupedListIcon icon={UserIconNameEnum.Cpu} />}
-            {...(isAppleIntelligenceOffered(availability) && { onPress: handlePress })}
+            {...(isSwitchable && { onPress: handlePress })}
             testID={AiSelector.SettingsModelRow}
         />
     );

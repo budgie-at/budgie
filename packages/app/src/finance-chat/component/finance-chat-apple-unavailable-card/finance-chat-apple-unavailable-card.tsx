@@ -5,7 +5,6 @@ import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import {
     AI_LANGUAGE_MODEL_LANGUAGE_UNSUPPORTED_REASON,
@@ -14,6 +13,7 @@ import {
 import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
+import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatAppleUnavailableCard = () => {
@@ -28,11 +28,11 @@ export const FinanceChatAppleUnavailableCard = () => {
 
     return (
         <View className="gap-y-[12px] px-5xl py-[12px]" testID={FinanceChatSelector.AppleUnavailableCard}>
-            <Text className="text-primary text-[15px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            <Text className="text-primary text-[15px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
                 <Trans>Apple Intelligence isn’t available right now. Budgie Lite works on any phone.</Trans>
             </Text>
             {isDefined(reasonLabel) ? (
-                <Text className="text-secondary-foreground text-[13px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                <Text className="text-secondary-foreground text-[13px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
                     {reasonLabel}
                 </Text>
             ) : null}

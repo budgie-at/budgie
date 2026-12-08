@@ -3010,7 +3010,7 @@ msgstr "Максимум графіка {scaleAmount}"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Chat about your spending, budgets and balances."
-msgstr "Спілкуйтеся про витрати, бюджети та баланси."
+msgstr "Ставте запитання про витрати, бюджети й баланси."
 
 #: src/finance-chat/component/finance-chat-model-pill/finance-chat-model-pill.tsx
 msgid "Chat model: {modelName}"
@@ -7868,8 +7868,8 @@ msgid "One-time {size} GB download"
 msgstr "Одноразове завантаження {size} ГБ"
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "One-time {size} GB download. Best on Wi‑Fi."
-msgstr "Одноразове завантаження {size} ГБ. Краще через Wi‑Fi."
+msgid "One-time {size} GB download for Budgie Lite. Best on Wi‑Fi."
+msgstr "Одноразове завантаження Budgie Lite, {size} ГБ. Краще через Wi‑Fi."
 
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "One-time import from a Privat24 statement — this is not a live sync, and each export covers a single card or account"
@@ -12018,7 +12018,7 @@ msgstr "Записую ваше запитання"
 
 #: src/finance-chat/component/finance-chat-listening-field/finance-chat-listening-field.tsx
 msgid "Writing down your question…"
-msgstr "Записую ваше питання…"
+msgstr "Записую ваше запитання…"
 
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Wrong or missing account"

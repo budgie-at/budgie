@@ -23,7 +23,13 @@ const READY_QWEN: FinanceChatReadinessInputInterface = {
     model: AiLanguageModelEnum.QWEN_1_7B,
     chatStatus: AiSubsystemStatusEnum.READY,
     downloadStatus: AiModelDownloadStatusEnum.READY,
+    isChatModelDownloaded: true,
     appleAvailability: UNAVAILABLE
+};
+const QWEN_MISSING: FinanceChatReadinessInputInterface = {
+    ...READY_QWEN,
+    chatStatus: AiSubsystemStatusEnum.IDLE,
+    isChatModelDownloaded: false
 };
 
 describe('getFinanceChatReadiness', () => {
@@ -38,27 +44,32 @@ describe('getFinanceChatReadiness', () => {
         ['Qwen failed to start', { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.ERROR }, FinanceChatReadinessEnum.MODEL_ERROR],
         [
             'Qwen is not downloaded',
-            { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.IDLE, downloadStatus: AiModelDownloadStatusEnum.NOT_STARTED },
+            { ...QWEN_MISSING, downloadStatus: AiModelDownloadStatusEnum.NOT_STARTED },
             FinanceChatReadinessEnum.MODEL_NOT_DOWNLOADED
         ],
         [
             'the download needs space',
-            { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.IDLE, downloadStatus: AiModelDownloadStatusEnum.NEEDS_SPACE },
+            { ...QWEN_MISSING, downloadStatus: AiModelDownloadStatusEnum.NEEDS_SPACE },
             FinanceChatReadinessEnum.MODEL_NOT_DOWNLOADED
         ],
         [
             'Qwen is downloading',
-            { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.IDLE, downloadStatus: AiModelDownloadStatusEnum.DOWNLOADING },
+            { ...QWEN_MISSING, downloadStatus: AiModelDownloadStatusEnum.DOWNLOADING },
             FinanceChatReadinessEnum.MODEL_DOWNLOADING
         ],
         [
             'the download waits for Wi-Fi',
-            { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.IDLE, downloadStatus: AiModelDownloadStatusEnum.WAITING_FOR_WIFI },
+            { ...QWEN_MISSING, downloadStatus: AiModelDownloadStatusEnum.WAITING_FOR_WIFI },
             FinanceChatReadinessEnum.MODEL_DOWNLOADING
         ],
         [
             'the download is done and the model is starting',
             { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.INITIALIZING },
+            FinanceChatReadinessEnum.MODEL_LOADING
+        ],
+        [
+            'Budgie Lite is on disk while another model still downloads',
+            { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.IDLE, downloadStatus: AiModelDownloadStatusEnum.DOWNLOADING },
             FinanceChatReadinessEnum.MODEL_LOADING
         ],
         [

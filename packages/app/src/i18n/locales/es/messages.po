@@ -7868,8 +7868,8 @@ msgid "One-time {size} GB download"
 msgstr "Descarga única de {size} GB"
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "One-time {size} GB download. Best on Wi‑Fi."
-msgstr "Descarga única de {size} GB. Mejor con wifi."
+msgid "One-time {size} GB download for Budgie Lite. Best on Wi‑Fi."
+msgstr "Descarga única de {size} GB para Budgie Lite. Mejor con wifi."
 
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "One-time import from a Privat24 statement — this is not a live sync, and each export covers a single card or account"

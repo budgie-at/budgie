@@ -11,6 +11,7 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-si
 import { cn } from '../../../@generic/utils/cn.util';
 import { AI_LANGUAGE_MODEL_NAME } from '../../../ai/constant/ai-language-model-text.constant';
 import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
+import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { isAppleIntelligenceOffered } from '../../../ai/utils/is-apple-intelligence-offered.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
@@ -22,7 +23,10 @@ export const FinanceChatModelPill = () => {
     const model = useSetting('aiLanguageModel');
     const isChatDisabled = useFinanceChatReadiness() === FinanceChatReadinessEnum.CHAT_DISABLED;
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
-    const isAppleOffered = useAtomValue(appleIntelligenceAvailabilityAtom, isAppleIntelligenceOffered);
+    const isSwitchable = useAtomValue(
+        appleIntelligenceAvailabilityAtom,
+        availability => isAppleIntelligenceOffered(availability) || !isAiLanguageModelUsable(model, availability)
+    );
     const modelName = t(AI_LANGUAGE_MODEL_NAME[model]);
     const accessibilityState = { disabled: isAnswering };
 
@@ -34,13 +38,12 @@ export const FinanceChatModelPill = () => {
         return null;
     }
 
-    if (!isAppleOffered) {
+    if (!isSwitchable) {
         return (
             <Text
                 className="text-secondary-foreground shrink text-[13px] font-medium"
                 numberOfLines={1}
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                testID={FinanceChatSelector.ModelPill}
             >
                 {modelName}
             </Text>

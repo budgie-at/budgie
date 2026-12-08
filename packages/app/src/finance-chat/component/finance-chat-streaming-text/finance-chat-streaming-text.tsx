@@ -34,11 +34,7 @@ export const FinanceChatStreamingText = ({ textProps }: Props) => {
     }
 
     return (
-        <View
-            className="flex-row items-center gap-x-[8px]"
-            accessibilityLiveRegion="polite"
-            {...(isDefined(liveTool) && { testID: FinanceChatSelector.ToolProgress })}
-        >
+        <View className="flex-row items-center gap-x-[8px]" {...(isDefined(liveTool) && { testID: FinanceChatSelector.ToolProgress })}>
             <ActivityIndicator size="small" colorClassName="accent-secondary-foreground" />
             <Text
                 className="text-secondary-foreground flex-1 text-[15px] leading-[24px]"

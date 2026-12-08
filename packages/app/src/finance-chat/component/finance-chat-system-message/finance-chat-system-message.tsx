@@ -22,7 +22,7 @@ export const FinanceChatSystemMessage = ({ systemMessageProps }: Props) => {
         <View testID={currentMessage.testID}>
             <SystemMessage {...systemMessageProps} currentMessage={textlessMessage} containerStyle={containerStyle}>
                 <Text
-                    className="mx-[10px] my-[5px] text-secondary-foreground text-[13px] font-normal"
+                    className="mx-[10px] my-[5px] text-secondary-foreground text-center text-[13px] leading-[18px] font-normal"
                     maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
                 >
                     {currentMessage.text}
