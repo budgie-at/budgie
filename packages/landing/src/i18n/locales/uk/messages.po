@@ -1743,7 +1743,7 @@ msgstr "«Коригування балансу» на 0 ₴ фіксує бу�
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
-msgstr "Плюс 20%, а не мінус 40%"
+msgstr "Плюс 20%, а не мінус 40%"
 
 #: src/app/[lang]/features/pin-app-lock/metadata.ts
 #: src/app/[lang]/privacy/page.tsx
