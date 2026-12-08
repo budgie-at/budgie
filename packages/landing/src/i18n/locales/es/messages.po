@@ -1988,7 +1988,7 @@ msgid "A fund page shows your certificates, the price of each one and your retur
 msgstr "La página de un fondo muestra tus certificados, el precio de cada uno y tu rentabilidad sobre lo que pagaste"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "A German stock keeps its euro price, while your position's value and return follow your base currency, such as US dollars"
+msgid "A German stock keeps its euro price, while your position's value and return show in your base currency"
 msgstr "Una acción de EE. UU. sigue en dólares; el valor y la rentabilidad de tu posición, en tu moneda base"
 
 #: src/app/[lang]/changelog/page.tsx
@@ -4586,8 +4586,8 @@ msgid "Budgie Changelog: What’s New in the App"
 msgstr "Registro de cambios de Budgie: novedades de la app"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie checks your holding for splits after you add, edit or delete a buy or a sell, and after a sync brings in changes from another device. It applies each split once, dated the day of the split."
-msgstr "Budgie busca splits en tu activo cuando añades, editas o borras una compra o una venta, y cuando una sincronización trae cambios de otro dispositivo. Aplica cada split una sola vez, con la fecha del día del split."
+msgid "Budgie checks your holding for splits when daily prices update, after you add, edit or delete a buy or a sell, and after a sync brings in changes from another device. It applies each split once, dated the day of the split."
+msgstr "Budgie busca splits en tu activo cuando se actualizan los precios diarios, cuando añades, editas o borras una compra o una venta, y cuando una sincronización trae cambios de otro dispositivo. Aplica cada split una sola vez, con la fecha del día del split."
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "Budgie clears the amounts and Siri tells you to unlock Budgie to see them. Nothing is read out until the lock is off."
@@ -5052,8 +5052,8 @@ msgid "Budgie logo"
 msgstr "Logo de Budgie"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie looks for splits back to your earliest trade, so even a split from years ago is counted"
-msgstr "Budgie busca splits hasta tu primera operación, así que cuenta incluso uno de hace años"
+msgid "Budgie looks for splits back to your earliest trade, so even a split from years ago is applied"
+msgstr "Budgie busca splits hasta tu primera operación, así que se aplica incluso uno de hace años"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your holdings and trades are never uploaded: the provider only gets the search text you type and price requests for the tickers you hold."
@@ -6600,6 +6600,10 @@ msgstr "Cargos de ese día"
 #: src/app/[lang]/features/spending-analytics/opengraph-image.tsx
 msgid "charts"
 msgstr "gráficos"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Charts open offline"
+msgstr "Gráficos sin conexión"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Charts read from your own database, so they keep working with no connection"
@@ -8644,8 +8648,8 @@ msgid "Each type brings its own form"
 msgstr "Cada tipo trae su propio formulario"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Earlier prices are reloaded to match the new share count."
-msgstr "Los precios anteriores se vuelven a cargar según el nuevo número de acciones."
+msgid "Earlier prices are reloaded on the post-split basis, so the line stays continuous."
+msgstr "Los precios anteriores se recargan ajustados al split, así que la línea sigue continua."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "Earn more than you spend and Runway shows what you add each month and how many months of spending you have."
@@ -13334,6 +13338,10 @@ msgstr "Sin cuenta. Sin servidor de Budgie. Sin telemetría. Seis funciones que 
 msgid "No AI cloud, no tracking"
 msgstr "Sin nube de IA, sin rastreo"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "no amounts or trades sent"
+msgstr "sin importes ni operaciones"
+
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "No amounts when locked"
 msgstr "Sin importes con el bloqueo activado"
@@ -13401,10 +13409,6 @@ msgstr "Sin gastos divididos falsos"
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "No hidden backdoors that obscurity might otherwise conceal"
 msgstr "Sin puertas traseras ocultas que la oscuridad podría encubrir"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "no holdings sent"
-msgstr "sin enviar tus activos"
 
 #: src/app/[lang]/offline-first/metadata.ts
 msgid "no internet budget app"
@@ -13615,8 +13619,8 @@ msgid "No. Budgie recognizes operations it has already imported and skips them, 
 msgstr "No. Budgie reconoce las operaciones que ya importó y las omite, así que los periodos solapados no son un problema."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "No. Budgie reloads the earlier prices so they match the new share count, and the chart shows no drop on the split day."
-msgstr "No. Budgie vuelve a cargar los precios anteriores para que coincidan con el nuevo número de acciones, y el gráfico no muestra ninguna caída el día del split."
+msgid "No. Budgie reloads the earlier prices on the post-split basis, so the line stays continuous and shows no drop on the split day."
+msgstr "No. Budgie vuelve a cargar los precios anteriores ajustados al split, así que la línea sigue continua y no muestra ninguna caída el día del split."
 
 #: src/app/[lang]/security/page.tsx
 msgid "No. Budgie runs no server of its own, so there is no Budgie backend to breach. On iOS the encrypted backup and sync records sit in your own iCloud, protected by Apple's account security and, with Advanced Data Protection on, end-to-end encrypted."
@@ -14223,8 +14227,8 @@ msgid "Older exports often contain the account currency and amount, but no excha
 msgstr "Las exportaciones antiguas suelen incluir la moneda y el importe de la cuenta, pero no una instantánea del tipo de cambio. Budgie lo trata como datos de valoración incompletos, no como datos de transacción dañados. El apunte sigue siendo utilizable; simplemente necesita un valor base antes de influir en los gráficos multidivisa."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Older splits are fixed too"
-msgstr "También corrige splits antiguos"
+msgid "Older splits count too"
+msgstr "También cuentan los splits antiguos"
 
 #: src/app/[lang]/features/mcc-auto-category/page.tsx
 msgid "On"
@@ -14428,6 +14432,10 @@ msgstr "La importación inicial ahora ofrece bancos de la UE junto a Monobank y 
 #: src/app/[lang]/changelog/page.tsx
 msgid "Onboarding is rebuilt around choosing your key: a PIN or the phone lock only, or restoring a backup. Forgot PIN and add PIN later are sheets, and Settings shows your database file and when it was last backed up."
 msgstr "La incorporación se rehízo en torno a elegir tu llave: un PIN, solo el bloqueo del teléfono o restaurar una copia de seguridad. «Olvidé el PIN» y «Añadir PIN más tarde» son hojas, y los ajustes muestran tu archivo de base de datos y cuándo se hizo la última copia."
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Once loaded, each chart is stored on your phone and opens without a connection"
+msgstr "Una vez cargado, cada gráfico se guarda en tu teléfono y se abre sin conexión"
 
 #: src/app/[lang]/blog/monobank-expense-tracking/page.tsx
 msgid "Once Monobank is connected to Budgie, most of the bookkeeping does itself: purchases arrive on their own and land in categories, transfers between your own cards stop looking like spending, and your monthly budget fills in as you pay. Here is what happens at each step, and where you still have the last word."
@@ -15990,6 +15998,10 @@ msgstr "Mantén pulsado el gasto en la lista para abrir el <0>menú de pulsació
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "press and hold to open it"
 msgstr "mantén pulsado para abrirlo"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Pressing on a day"
+msgstr "Dedo sobre un día"
 
 #: src/app/[lang]/features/erste-bank-pdf-import/page.tsx
 msgid "Preview before anything is saved"
@@ -17581,10 +17593,6 @@ msgstr "Consulta las ganancias por periodo o como total acumulado, con una leyen
 msgid "See how backup works"
 msgstr "Mira cómo funciona la copia de seguridad"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "See how fresh each price is"
-msgstr "Mira lo reciente que es cada precio"
-
 #: src/app/[lang]/features/runway/metadata.ts
 msgid "See how many months your cash and bank balance lasts at your current pace, when it runs out, and what drives your spending. Worked out on your phone."
 msgstr "Vea cuántos meses dura su saldo en efectivo y en el banco a su ritmo actual, cuándo se agota y qué impulsa su gasto. Calculado en su teléfono."
@@ -18758,7 +18766,7 @@ msgstr "Las bolsas cierran los fines de semana y festivos, así que el último p
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Stock or ETF split?<0/>Your numbers add up"
-msgstr "¿Split de acción o ETF?<0/>Tus cifras cuadran"
+msgstr "¿Tu acción hizo split?<0/>Tus cifras cuadran"
 
 #: src/app/[lang]/features/holding-price-history/metadata.ts
 msgid "Stock, ETF and Crypto Price Charts — Budgie"
@@ -19964,7 +19972,7 @@ msgstr "El movimiento Local-First: por qué los desarrolladores crean aplicacion
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "The longest range on the chart is one year, and Budgie keeps a year of daily prices for each holding. For stocks and ETFs it also loads prices back to your earliest trade, so older splits are still counted."
-msgstr "El rango más largo del gráfico es un año, y Budgie guarda un año de precios diarios por activo. Para acciones y ETF también carga precios hasta tu primera operación, así que los splits más antiguos también cuentan."
+msgstr "El rango más largo del gráfico es un año, y Budgie guarda un año de precios diarios por activo. Para acciones y ETF también carga precios hasta tu primera operación, así que los splits más antiguos también se aplican."
 
 #: src/app/[lang]/features/primary-tag/page.tsx
 msgid "The main tag, shown as a chip"
@@ -21976,8 +21984,8 @@ msgid "Website: https://budgie.at"
 msgstr "Sitio web: https://budgie.at"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Weekends and old prices"
-msgstr "Fines de semana y precios antiguos"
+msgid "Weekends and stale prices"
+msgstr "Fines de semana y precios desactualizados"
 
 #: src/app/[lang]/features/budget-planning/metadata.ts
 msgid "Weekly to yearly budgets with category limits, rollover, safe to spend, sinking funds and on-device alerts."
@@ -22597,10 +22605,6 @@ msgstr "Cuando un amigo te devuelve parte del dinero, llega a tu cuenta como un 
 msgid "When a merchant sends money back, Budgie pairs the refund with the expense it reverses. Your income stays honest and your spending shows what you really paid."
 msgstr "Cuando un comercio devuelve dinero, Budgie empareja el reembolso con el gasto que revierte. Tus ingresos se mantienen reales y tus gastos muestran lo que realmente pagaste."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "When a price is more than a day old, a clock beside it shows how old it is and its date"
-msgstr "Si un precio tiene más de un día, un reloj a su lado muestra su antigüedad y su fecha"
-
 #: src/app/[lang]/features/sync-data-repairs/page.tsx
 msgid "When a PrivatBank or Erste import brings in the same transaction twice, or splits or mismatches one of your own transfers, Budgie finds it and fixes it — duplicates are removed, mismatched transfers are put right, and missing transfer fees are restored."
 msgstr "Cuando una importación de PrivatBank o Erste trae la misma transacción dos veces, o divide o desajusta una de tus propias transferencias, Budgie lo encuentra y lo corrige: se eliminan los duplicados, se arreglan las transferencias que no cuadran y se restauran las comisiones de transferencia que faltaban."
@@ -22999,10 +23003,6 @@ msgid "While you are burning, the meter counts months left across one year."
 msgstr "Mientras gastas, el medidor cuenta los meses que quedan a lo largo de un año."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "While you hold a day"
-msgstr "Mientras mantienes un día"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "While you hold a day on the chart, the change under the price runs from the first day of the range to that day, not to today, with both dates beside it."
 msgstr "Mientras mantienes el dedo en un día del gráfico, el cambio bajo el precio va desde el primer día del rango hasta ese día, no hasta hoy, con ambas fechas al lado."
 
@@ -23158,7 +23158,7 @@ msgid "Why does Budgie ask me to review captures?"
 msgstr "¿Por qué Budgie me pide revisar las capturas?"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Why does my holding say no price history yet?"
+msgid "Why does my holding show no price history yet?"
 msgstr "¿Por qué mi activo dice que aún no hay historial de precios?"
 
 #: src/app/[lang]/features/runway/page.tsx

@@ -74,8 +74,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 <FeatureBenefits.Benefit icon={ReceiptText} title={<Trans>One row on the split day</Trans>}>
                     <Trans>A $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>Older splits are fixed too</Trans>}>
-                    <Trans>Budgie looks for splits back to your earliest trade, so even a split from years ago is counted</Trans>
+                <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>Older splits count too</Trans>}>
+                    <Trans>Budgie looks for splits back to your earliest trade, so even a split from years ago is applied</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={PenLine} title={<Trans>Keeps your manual fixes</Trans>}>
                     <Trans>If you already fixed the share count yourself, Budgie adds only what is still missing</Trans>
@@ -86,8 +86,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 <FeatureDetails.Item title={<Trans>When Budgie checks for splits</Trans>}>
                     <p>
                         <Trans>
-                            Budgie checks your holding for splits after you add, edit or delete a buy or a sell, and after a sync brings in
-                            changes from another device. It applies each split once, dated the day of the split.
+                            Budgie checks your holding for splits when daily prices update, after you add, edit or delete a buy or a sell,
+                            and after a sync brings in changes from another device. It applies each split once, dated the day of the split.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -139,8 +139,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     question={<Trans>Will the split look like a crash on the price chart?</Trans>}
                     answer={
                         <Trans>
-                            No. Budgie reloads the earlier prices so they match the new share count, and the chart shows no drop on the
-                            split day.
+                            No. Budgie reloads the earlier prices on the post-split basis, so the line stays continuous and shows no drop on
+                            the split day.
                         </Trans>
                     }
                 />

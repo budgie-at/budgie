@@ -1743,7 +1743,7 @@ msgstr "«Коригування балансу» на 0 ₴ для прямо�
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
-msgstr "Плюс 20%, а не мінус 40%"
+msgstr "Плюс 20 %, а не мінус 40 %"
 
 #: src/app/[lang]/features/pin-app-lock/metadata.ts
 #: src/app/[lang]/privacy/page.tsx
@@ -1988,7 +1988,7 @@ msgid "A fund page shows your certificates, the price of each one and your retur
 msgstr "Сторінка фонду показує ваші сертифікати, ціну кожного з них і прибутковість щодо сплаченого"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "A German stock keeps its euro price, while your position's value and return follow your base currency, such as US dollars"
+msgid "A German stock keeps its euro price, while your position's value and return show in your base currency"
 msgstr "Акція США лишається в доларах, а вартість і прибутковість вашої позиції — у базовій валюті"
 
 #: src/app/[lang]/changelog/page.tsx
@@ -4586,8 +4586,8 @@ msgid "Budgie Changelog: What’s New in the App"
 msgstr "Журнал змін Budgie: що нового в застосунку"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie checks your holding for splits after you add, edit or delete a buy or a sell, and after a sync brings in changes from another device. It applies each split once, dated the day of the split."
-msgstr "Budgie перевіряє актив на спліти, коли ви додаєте, редагуєте чи видаляєте купівлю або продаж, а також коли синхронізація приносить зміни з іншого пристрою. Кожен спліт застосовується один раз, датою дня спліту."
+msgid "Budgie checks your holding for splits when daily prices update, after you add, edit or delete a buy or a sell, and after a sync brings in changes from another device. It applies each split once, dated the day of the split."
+msgstr "Budgie перевіряє актив на спліти, коли оновлюються щоденні ціни, коли ви додаєте, редагуєте чи видаляєте купівлю або продаж, а також коли синхронізація приносить зміни з іншого пристрою. Кожен спліт застосовується один раз, датою дня спліту."
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "Budgie clears the amounts and Siri tells you to unlock Budgie to see them. Nothing is read out until the lock is off."
@@ -5052,8 +5052,8 @@ msgid "Budgie logo"
 msgstr "Логотип Budgie"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie looks for splits back to your earliest trade, so even a split from years ago is counted"
-msgstr "Budgie шукає спліти аж до вашої першої угоди, тож враховує навіть спліт багаторічної давності"
+msgid "Budgie looks for splits back to your earliest trade, so even a split from years ago is applied"
+msgstr "Budgie шукає спліти аж до вашої першої угоди, тож застосовує навіть спліт багаторічної давності"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your holdings and trades are never uploaded: the provider only gets the search text you type and price requests for the tickers you hold."
@@ -6600,6 +6600,10 @@ msgstr "Списання за цей день"
 #: src/app/[lang]/features/spending-analytics/opengraph-image.tsx
 msgid "charts"
 msgstr "графіки"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Charts open offline"
+msgstr "Графіки без інтернету"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Charts read from your own database, so they keep working with no connection"
@@ -8644,8 +8648,8 @@ msgid "Each type brings its own form"
 msgstr "Кожен тип має власну форму"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Earlier prices are reloaded to match the new share count."
-msgstr "Попередні ціни перезавантажуються відповідно до нової кількості акцій."
+msgid "Earlier prices are reloaded on the post-split basis, so the line stays continuous."
+msgstr "Попередні ціни перезавантажуються з урахуванням спліту, тож лінія лишається безперервною."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "Earn more than you spend and Runway shows what you add each month and how many months of spending you have."
@@ -13334,6 +13338,10 @@ msgstr "Без облікового запису. Без сервера Budgie. 
 msgid "No AI cloud, no tracking"
 msgstr "Без хмари ШІ, без відстеження"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "no amounts or trades sent"
+msgstr "без сум і угод"
+
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "No amounts when locked"
 msgstr "Жодних сум, коли заблоковано"
@@ -13401,10 +13409,6 @@ msgstr "Без фальшивих розділених витрат"
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "No hidden backdoors that obscurity might otherwise conceal"
 msgstr "Відсутність прихованих бекдорів, які може приховувати закритість коду"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "no holdings sent"
-msgstr "активи не надсилаються"
 
 #: src/app/[lang]/offline-first/metadata.ts
 msgid "no internet budget app"
@@ -13615,8 +13619,8 @@ msgid "No. Budgie recognizes operations it has already imported and skips them, 
 msgstr "Ні. Budgie розпізнає операції, які вже імпортував, і пропускає їх, тож періоди можуть перекриватися."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "No. Budgie reloads the earlier prices so they match the new share count, and the chart shows no drop on the split day."
-msgstr "Ні. Budgie перезавантажує попередні ціни, щоб вони відповідали новій кількості акцій, і графік не показує падіння в день спліту."
+msgid "No. Budgie reloads the earlier prices on the post-split basis, so the line stays continuous and shows no drop on the split day."
+msgstr "Ні. Budgie перезавантажує попередні ціни з урахуванням спліту, тож лінія лишається безперервною й не показує падіння в день спліту."
 
 #: src/app/[lang]/security/page.tsx
 msgid "No. Budgie runs no server of its own, so there is no Budgie backend to breach. On iOS the encrypted backup and sync records sit in your own iCloud, protected by Apple's account security and, with Advanced Data Protection on, end-to-end encrypted."
@@ -14223,7 +14227,7 @@ msgid "Older exports often contain the account currency and amount, but no excha
 msgstr "Старіші експорти часто містять валюту й суму рахунку, але не містять знімка курсу валют. Budgie сприймає це як неповні дані оцінки, а не як пошкоджені дані транзакції. Запис залишається придатним до використання; йому лише потрібна базова вартість, перш ніж він вплине на мультивалютні діаграми."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Older splits are fixed too"
+msgid "Older splits count too"
 msgstr "Давні спліти теж враховано"
 
 #: src/app/[lang]/features/mcc-auto-category/page.tsx
@@ -14428,6 +14432,10 @@ msgstr "Імпорт під час початкового налаштуванн
 #: src/app/[lang]/changelog/page.tsx
 msgid "Onboarding is rebuilt around choosing your key: a PIN or the phone lock only, or restoring a backup. Forgot PIN and add PIN later are sheets, and Settings shows your database file and when it was last backed up."
 msgstr "Початкове налаштування перебудовано навколо вибору ключа: PIN-код, лише блокування телефона або відновлення з резервної копії. «Забули PIN» і «Додати PIN пізніше» — це окремі вікна, а Налаштування показують файл вашої бази даних і коли робилася остання копія."
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Once loaded, each chart is stored on your phone and opens without a connection"
+msgstr "Після завантаження кожен графік зберігається на телефоні й відкривається без з’єднання"
 
 #: src/app/[lang]/blog/monobank-expense-tracking/page.tsx
 msgid "Once Monobank is connected to Budgie, most of the bookkeeping does itself: purchases arrive on their own and land in categories, transfers between your own cards stop looking like spending, and your monthly budget fills in as you pay. Here is what happens at each step, and where you still have the last word."
@@ -15991,6 +15999,10 @@ msgstr "Затисніть витрату в списку, щоб відкрит
 msgid "press and hold to open it"
 msgstr "натисніть і утримуйте, щоб відкрити"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Pressing on a day"
+msgstr "Палець на дні графіка"
+
 #: src/app/[lang]/features/erste-bank-pdf-import/page.tsx
 msgid "Preview before anything is saved"
 msgstr "Перегляд, перш ніж щось збережеться"
@@ -16023,7 +16035,7 @@ msgstr "Історія цін коротко"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price requests carry only a ticker and a date range."
-msgstr "Запит ціни містить лише тікер і проміжок дат."
+msgstr "Запит ціни містить лише тікер і діапазон дат."
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Price, and its last move"
@@ -17580,10 +17592,6 @@ msgstr "Дивіться заробіток за період або нарос�
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "See how backup works"
 msgstr "Як працює резервна копія"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "See how fresh each price is"
-msgstr "Видно, наскільки свіжа ціна"
 
 #: src/app/[lang]/features/runway/metadata.ts
 msgid "See how many months your cash and bank balance lasts at your current pace, when it runs out, and what drives your spending. Worked out on your phone."
@@ -21976,7 +21984,7 @@ msgid "Website: https://budgie.at"
 msgstr "Вебсайт: https://budgie.at"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Weekends and old prices"
+msgid "Weekends and stale prices"
 msgstr "Вихідні та застарілі ціни"
 
 #: src/app/[lang]/features/budget-planning/metadata.ts
@@ -22597,10 +22605,6 @@ msgstr "Коли друг повертає частину грошей, вони
 msgid "When a merchant sends money back, Budgie pairs the refund with the expense it reverses. Your income stays honest and your spending shows what you really paid."
 msgstr "Коли продавець повертає гроші, Budgie поєднує повернення з витратою, яку воно скасовує. Ваш дохід лишається чесним, а витрати показують, скільки ви справді заплатили."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "When a price is more than a day old, a clock beside it shows how old it is and its date"
-msgstr "Якщо ціні більше дня, годинник поруч показує її вік і дату"
-
 #: src/app/[lang]/features/sync-data-repairs/page.tsx
 msgid "When a PrivatBank or Erste import brings in the same transaction twice, or splits or mismatches one of your own transfers, Budgie finds it and fixes it — duplicates are removed, mismatched transfers are put right, and missing transfer fees are restored."
 msgstr "Коли імпорт із PrivatBank чи Erste заводить одну транзакцію двічі або розділяє чи некоректно зіставляє ваші власні перекази, Budgie знаходить це й виправляє: дублікати видаляються, некоректні перекази виправляються, а втрачені комісії за перекази відновлюються."
@@ -22999,10 +23003,6 @@ msgid "While you are burning, the meter counts months left across one year."
 msgstr "Поки ви витрачаєте, лічильник показує місяці, що залишилися, у межах одного року."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "While you hold a day"
-msgstr "Поки ви тримаєте день"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "While you hold a day on the chart, the change under the price runs from the first day of the range to that day, not to today, with both dates beside it."
 msgstr "Поки ви утримуєте палець на дні графіка, зміна під ціною рахується від першого дня періоду до цього дня, а не до сьогодні, з обома датами поруч."
 
@@ -23158,7 +23158,7 @@ msgid "Why does Budgie ask me to review captures?"
 msgstr "Чому Budgie просить перевіряти захоплення?"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Why does my holding say no price history yet?"
+msgid "Why does my holding show no price history yet?"
 msgstr "Чому для мого активу ще немає історії цін?"
 
 #: src/app/[lang]/features/runway/page.tsx

@@ -1,7 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { ArrowSwapHorizontal, CalendarDays, Clock } from 'reicon-react';
+import { ArrowSwapHorizontal, CalendarDays, WifiOff } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -40,11 +40,11 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureSpecTiles.Tile title={<Trans>of daily prices: 1W · 1M · 3M · 1Y</Trans>} value={<Trans>1 year</Trans>}>
                     <Trans>Tap a range and the change over it appears under the price.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>no holdings sent</Trans>} value={<Trans>Private</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>no amounts or trades sent</Trans>} value={<Trans>Private</Trans>}>
                     <Trans>Price requests carry only a ticker and a date range.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Split-safe</Trans>}>
-                    <Trans>Earlier prices are reloaded to match the new share count.</Trans>
+                    <Trans>Earlier prices are reloaded on the post-split basis, so the line stays continuous.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
@@ -52,13 +52,12 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={CalendarDays} title={<Trans>Read the price on any day</Trans>}>
                     <Trans>Slide your finger along the chart and it shows that day&apos;s date and price</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Clock} title={<Trans>See how fresh each price is</Trans>}>
-                    <Trans>When a price is more than a day old, a clock beside it shows how old it is and its date</Trans>
+                <FeatureBenefits.Benefit icon={WifiOff} title={<Trans>Charts open offline</Trans>}>
+                    <Trans>Once loaded, each chart is stored on your phone and opens without a connection</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Its price in its currency, totals in yours</Trans>}>
                     <Trans>
-                        A German stock keeps its euro price, while your position&apos;s value and return follow your base currency, such as
-                        US dollars
+                        A German stock keeps its euro price, while your position&apos;s value and return show in your base currency
                     </Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
@@ -72,7 +71,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
-                <FeatureDetails.Item title={<Trans>While you hold a day</Trans>}>
+                <FeatureDetails.Item title={<Trans>Pressing on a day</Trans>}>
                     <p>
                         <Trans>
                             While you hold a day on the chart, the change under the price runs from the first day of the range to that day,
@@ -80,7 +79,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
-                <FeatureDetails.Item title={<Trans>Weekends and old prices</Trans>}>
+                <FeatureDetails.Item title={<Trans>Weekends and stale prices</Trans>}>
                     <p>
                         <Trans>
                             Stock markets close at weekends and on holidays, so the latest price can be a few days old. When it is more than
@@ -112,7 +111,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                     }
                 />
                 <FeatureFaq.Item
-                    question={<Trans>Why does my holding say no price history yet?</Trans>}
+                    question={<Trans>Why does my holding show no price history yet?</Trans>}
                     answer={
                         <Trans>
                             A new holding loads its history in the background, and the chart shows how many days have loaded. It says there
