@@ -13,7 +13,7 @@ import type { AccessibilityActionEvent } from 'react-native';
 
 const ACCESSIBILITY_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
 
-// eslint-disable-next-line @typescript-eslint/max-params -- Existing public API intentionally keeps positional arguments
+// eslint-disable-next-line @typescript-eslint/max-params -- Single-consumer hook keeps its positional arguments per rule 33
 export const useMarketChartAccessibility = (
     prices: readonly Pick<InstrumentDailyMarketPriceEntityInterface, 'price' | 'priceDate'>[],
     rangeLabel: string,

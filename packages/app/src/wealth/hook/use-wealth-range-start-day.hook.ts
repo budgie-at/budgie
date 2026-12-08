@@ -1,4 +1,6 @@
+import { formatUtcDay } from '@budgie/market';
 import { formatISO } from 'date-fns/formatISO';
+import { parseISO } from 'date-fns/parseISO';
 import { startOfYear } from 'date-fns/startOfYear';
 import { subMonths } from 'date-fns/subMonths';
 import { subYears } from 'date-fns/subYears';
@@ -17,8 +19,8 @@ const RANGE_STARTS: Record<WealthRangeEnum, ((today: Date) => Date) | null> = {
 };
 
 export const useWealthRangeStartDay = (range: WealthRangeEnum): string | null => {
-    const today = useToday();
+    const utcToday = parseISO(formatUtcDay(useToday()));
     const rangeStart = RANGE_STARTS[range];
 
-    return isDefined(rangeStart) ? formatISO(rangeStart(today), { representation: 'date' }) : null;
+    return isDefined(rangeStart) ? formatISO(rangeStart(utcToday), { representation: 'date' }) : null;
 };

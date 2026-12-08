@@ -214,7 +214,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
 
         const loadFrom = Effect.fn('WealthSeriesService.loadFrom')(function* (
             baseInstrumentId: number,
-            pickStartDay: (earliestChangeDay: string) => string
+            pickStartDay: (earliestChangeDay: string, todayDay: string) => string
         ) {
             const now = yield* DateTime.nowAsDate;
             const todayDay = formatUtcDay(now);
@@ -242,7 +242,8 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 })
             );
             const startDay = pickStartDay(
-                [...ledgerChanges, ...debtChanges].reduce((earliest, change) => (change.day < earliest ? change.day : earliest), todayDay)
+                [...ledgerChanges, ...debtChanges].reduce((earliest, change) => (change.day < earliest ? change.day : earliest), todayDay),
+                todayDay
             );
             const debtChangesByAccount = groupByAccount(debtChanges);
             const ledgerChangesByAccount = groupByAccount(ledgerChanges);
@@ -414,9 +415,11 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
             load: (baseInstrumentId: number, fromDay: string | null) =>
                 loadFrom(baseInstrumentId, earliestChangeDay => fromDay ?? earliestChangeDay),
             loadNetWorth: Effect.fn('WealthSeriesService.loadNetWorth')(function* (baseInstrumentId: number, fromDay: string | null) {
-                const series = yield* loadFrom(baseInstrumentId, earliestChangeDay =>
-                    isDefined(fromDay) && fromDay > earliestChangeDay ? fromDay : earliestChangeDay
-                );
+                const series = yield* loadFrom(baseInstrumentId, (earliestChangeDay, todayDay) => {
+                    const requestedDay = isDefined(fromDay) && fromDay > earliestChangeDay ? fromDay : earliestChangeDay;
+
+                    return requestedDay > todayDay ? todayDay : requestedDay;
+                });
 
                 return [
                     ...series
