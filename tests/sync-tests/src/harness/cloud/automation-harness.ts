@@ -112,6 +112,7 @@ export const reapplyAutomation = (database: DB, transactionSyncIds: readonly str
                 touched: {},
                 touchedRows: { transactions: transactionSyncIds },
                 deleted: {},
+                accountIds: [],
                 heldBack: 0,
                 skipped: 0,
                 rejected: [],

@@ -1,4 +1,4 @@
-import type { DailyUnitsInterface } from '../../valuation/interface/daily-units.interface';
+import type { RecognisedSplitInterface } from './recognised-split.interface';
 
 export interface RecognisedSplitAdjustmentInterface {
     readonly entryId: number;
@@ -6,5 +6,5 @@ export interface RecognisedSplitAdjustmentInterface {
     readonly splitDay: string;
     readonly ratio: number;
     readonly units: number;
-    readonly postSplitBasisEntries: readonly DailyUnitsInterface[];
+    readonly splits: readonly RecognisedSplitInterface[];
 }

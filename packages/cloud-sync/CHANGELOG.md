@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.198.0](https://github.com/budgie-at/budgie/compare/v6.197.0...v6.198.0) (2026-12-08)
+
+### Features
+
+* **ledger:** apply stock splits to holdings automatically ([#2342](https://github.com/budgie-at/budgie/issues/2342)) ([fa68525](https://github.com/budgie-at/budgie/commit/fa685254b8bd1faabb804dc2ade5f0905d299f8c)), closes [#2336](https://github.com/budgie-at/budgie/issues/2336)
+
+
 # [6.197.0](https://github.com/budgie-at/budgie/compare/v6.196.1...v6.197.0) (2026-12-07)
 
 **Note:** Version bump only for package @budgie/cloud-sync

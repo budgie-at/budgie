@@ -1,7 +1,9 @@
-import { Db } from '@budgie/contracts';
+import { Db, TransactionRepository } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { ImpactFeedbackStyle } from 'expo-haptics';
+
+import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { BROKERAGE_FUNDING_TITLE } from '../../brokerage/constant/brokerage-funding-title.constant';
@@ -28,10 +30,21 @@ export const useDeleteTransaction = () => {
                 Effect.sync(() => void hapticImpact(ImpactFeedbackStyle.Heavy)).pipe(
                     Effect.andThen(
                         Db.transaction(
-                            transactionService.deleteById(transactionId).pipe(
-                                Effect.andThen(BrokerageService),
-                                Effect.flatMap(brokerageService => brokerageService.reconcileFunding(t(BROKERAGE_FUNDING_TITLE)))
-                            )
+                            Effect.gen(function* () {
+                                const transaction = isConsolidated
+                                    ? null
+                                    : yield* Effect.flatMap(TransactionRepository, transactionRepository =>
+                                          transactionRepository.getByIdWithEntries(transactionId)
+                                      );
+                                const brokerageService = yield* BrokerageService;
+                                const accountIds = transaction?.entries.map(entry => entry.accountId);
+
+                                yield* transactionService.deleteById(transactionId);
+                                yield* brokerageService.reconcileFunding(
+                                    t(BROKERAGE_FUNDING_TITLE),
+                                    isNotEmptyArray(accountIds) ? accountIds : void 0
+                                );
+                            })
                         )
                     )
                 )

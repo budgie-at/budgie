@@ -13,4 +13,4 @@ export type TransactionCreateEntityInterface = PartialByKeysType<
     | 'yieldKind'
     | 'yieldSourceAccountId'
 > &
-    Partial<Pick<TransactionEntityInterface, 'syncId'>>;
+    Partial<Pick<TransactionEntityInterface, 'syncId' | 'syncZone'>>;

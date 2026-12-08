@@ -101,17 +101,14 @@ export const seedUnits = Effect.fnUntraced(function* (input: {
         type: input.units > 0 ? TransactionTypeEnum.INCOME : TransactionTypeEnum.EXPENSE
     });
 
-    if (input.isAdjustment === true) {
-        yield* database
-            .update(TransactionEntityTable)
-            .set({ type: TransactionTypeEnum.ADJUSTMENT })
-            .where(eq(TransactionEntityTable.id, transaction.id));
-    }
+    yield* database
+        .update(TransactionEntityTable)
+        .set({ createdAt: yield* DateTime.nowAsDate, ...(input.isAdjustment === true && { type: TransactionTypeEnum.ADJUSTMENT }) })
+        .where(eq(TransactionEntityTable.id, transaction.id));
 
     const [entry] = yield* database
         .update(TransactionEntryEntityTable)
         .set({
-            createdAt: yield* DateTime.nowAsDate,
             baseInstrumentId: input.baseInstrumentId,
             baseAmount: isDefined(input.baseAmount) ? convertToMicroUnits(input.baseAmount) : null,
             baseExchangeRate: isDefined(input.baseAmount) ? input.baseAmount / Math.abs(input.units) : null

@@ -1,12 +1,36 @@
 import { HistoricalMarketDataDrainerService } from '@app/market-data/service/historical-market-data-drainer.service';
-import { InstrumentMarketDataJobStatusEnum, InstrumentRepository, SettingsRepository } from '@budgie/contracts';
+import {
+    AccountTypeEnum,
+    InstrumentDailyMarketPriceEntityTable,
+    InstrumentEntityTable,
+    InstrumentMarketDataJobStatusEnum,
+    InstrumentMarketEventEntityTable,
+    InstrumentMarketEventTypeEnum,
+    InstrumentPriceProviderEnum,
+    InstrumentRepository,
+    InstrumentTypeEnum,
+    SettingsRepository,
+    TransactionEntryEntityTable,
+    TransactionTypeEnum,
+    convertToMicroUnits
+} from '@budgie/contracts';
 import { InstrumentMarketDataJobRepository } from '@budgie/market';
 import { afterEach, beforeEach, describe, expect, it, vi } from '@effect/vitest';
+import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { getDefined } from '@rnw-community/shared';
 
-import { advanceScheduledDrain, pauseUserWork, TestClockLayer, Workload } from '../../harness';
+import {
+    advanceScheduledDrain,
+    pauseUserWork,
+    queryRows,
+    refreshAllBalances,
+    TestClockLayer,
+    TestSeedService,
+    testDb,
+    Workload
+} from '../../harness';
 
 import type { InstrumentMarketDataJobEntityInterface } from '@budgie/contracts';
 
@@ -123,6 +147,76 @@ describe('market-data/historical-market-data-loader', () => {
             yield* advanceScheduledDrain(drainDelayMs);
 
             expect((yield* settingsRepository.getSettings()).cryptoStrictValuationVersion).toBe(1);
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('applies a stored split to a holding when the queue is already empty', () =>
+        Effect.gen(function* () {
+            const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
+            const [dollar] = yield* queryRows<{ readonly id: number }>(testDb, "SELECT id FROM instruments WHERE code = 'USD'");
+            const [stock] = yield* testDb
+                .insert(InstrumentEntityTable)
+                .values({
+                    code: 'YAHOO:DRN',
+                    name: 'DRN',
+                    symbol: 'DRN',
+                    type: InstrumentTypeEnum.EQUITY,
+                    priceProvider: InstrumentPriceProviderEnum.YAHOO,
+                    providerInstrumentId: 'DRN',
+                    quoteInstrumentId: dollar.id
+                })
+                .returning();
+            const account = yield* new TestSeedService(testDb).account({
+                title: 'DRN',
+                instrumentId: stock.id,
+                type: AccountTypeEnum.STOCKS
+            });
+            const trade = yield* new TestSeedService(testDb).manualExpense({
+                accountId: account.id,
+                amount: convertToMicroUnits(10),
+                operatedAt: new Date('2026-01-15T12:00:00.000Z'),
+                title: 'Trade',
+                type: TransactionTypeEnum.INCOME
+            });
+
+            yield* testDb.$client.unsafe('UPDATE settings SET default_instrument_id = ?', [dollar.id]);
+            yield* testDb.$client.unsafe(
+                "INSERT INTO instrument_market_data_jobs (instrument_id, quote_instrument_id, from_date, to_date, status) VALUES (?, ?, '2026-01-14', date('now'), 'COMPLETED')",
+                [stock.id, dollar.id]
+            );
+            yield* testDb.$client.unsafe("UPDATE accounts SET sync_id = '5b7f2c4e-1d3a-4e8b-9c6f-0a2d4e6f8b1c' WHERE id = ?", [account.id]);
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ baseInstrumentId: dollar.id, baseExchangeRate: 100, baseAmount: convertToMicroUnits(1000) })
+                .where(eq(TransactionEntryEntityTable.transactionId, trade.id));
+            yield* testDb.insert(InstrumentDailyMarketPriceEntityTable).values(
+                ['2026-01-14', '2026-01-15', '2026-01-16'].map(priceDate => ({
+                    instrumentId: stock.id,
+                    quoteInstrumentId: dollar.id,
+                    priceDate,
+                    price: 25,
+                    adjustedPrice: 25,
+                    source: 'test'
+                }))
+            );
+            yield* testDb.insert(InstrumentMarketEventEntityTable).values({
+                instrumentId: stock.id,
+                type: InstrumentMarketEventTypeEnum.SPLIT,
+                eventDate: '2026-02-02',
+                value: 4,
+                source: 'test'
+            });
+            yield* refreshAllBalances(testDb);
+            yield* historicalMarketDataDrainerService.scheduleDrain();
+            yield* advanceScheduledDrain(drainDelayMs);
+
+            expect(
+                yield* queryRows(
+                    testDb,
+                    `SELECT e.amount FROM transactions t JOIN transaction_entries e ON e.transaction_id = t.id
+                    WHERE t.type = 'ADJUSTMENT' AND e.account_id = ${account.id} AND e.deleted_at IS NULL`
+                )
+            ).toEqual([{ amount: convertToMicroUnits(30) }]);
         }).pipe(Effect.provide(TestClockLayer))
     );
 });
