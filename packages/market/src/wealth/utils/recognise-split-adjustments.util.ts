@@ -12,26 +12,40 @@ import type { SplitMovementInterface } from '../interface/split-movement.interfa
 import type { SplitType } from '../type/split.type';
 
 const UNIT_TOLERANCE = 0.01;
-const UNIT_EPSILON = 0.000_001;
+const CASH_IN_LIEU_UNITS = 1;
 
 const matchesExpectedUnits = (units: number, expectedUnits: number) =>
     Math.sign(units) === Math.sign(expectedUnits) &&
-    Math.abs(units - expectedUnits) <= UNIT_TOLERANCE * Math.abs(expectedUnits) + UNIT_EPSILON;
+    Math.abs(units - expectedUnits) < Math.min(CASH_IN_LIEU_UNITS, Math.abs(expectedUnits) / 2) + UNIT_TOLERANCE * Math.abs(expectedUnits);
 
 export const recogniseSplitAdjustments = (
     splits: readonly SplitType[],
-    movements: readonly SplitMovementInterface[]
+    movements: readonly SplitMovementInterface[],
+    ownAdjustments: readonly SplitMovementInterface[] = []
 ): RecognisedSplitAdjustmentInterface[] => {
     const sorted = [...splits].sort((left, right) => left.eventDate.localeCompare(right.eventDate));
     const recognised: RecognisedSplitAdjustmentInterface[] = [];
     const isRecognised = (movement: SplitMovementInterface) => recognised.some(existing => existing.entryId === movement.entryId);
     const isHeld = (movement: SplitMovementInterface, split: SplitType) =>
         isRecognised(movement) || isPreSplitMovement(movement, split, sorted);
+    const heldCandidates = (group: readonly SplitType[]) => {
+        const correctedDays = new Set([
+            ...recognised.flatMap(adjustment => adjustment.splits.map(split => split.eventDate)),
+            ...group.map(split => split.eventDate)
+        ]);
+
+        return [
+            ...movements,
+            ...ownAdjustments
+                .filter(adjustment => !correctedDays.has(adjustment.day))
+                .map(adjustment => ({ ...adjustment, isAdjustment: false, createdDay: adjustment.day, unitPrice: null }))
+        ];
+    };
     const splitCorrections = (group: readonly SplitType[]) =>
         group.map((split, index) =>
             convertFromMicroUnits(
                 sumNumbers(
-                    movements
+                    heldCandidates(group)
                         .filter(movement => isHeld(movement, split))
                         .map(
                             movement =>

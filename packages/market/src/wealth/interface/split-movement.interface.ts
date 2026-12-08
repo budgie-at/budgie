@@ -6,4 +6,5 @@ export interface SplitMovementInterface {
     readonly isAdjustment: boolean;
     readonly unitPrice: number | null;
     readonly adjustedPrice: number | null;
+    readonly isPriceSettled: boolean;
 }

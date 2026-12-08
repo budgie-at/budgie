@@ -12,7 +12,8 @@ const movement = (entryId: number, day: string, units: number, isAdjustment: boo
     units,
     isAdjustment,
     unitPrice: null,
-    adjustedPrice: null
+    adjustedPrice: null,
+    isPriceSettled: true
 });
 
 const TWO_SPLITS = [
@@ -105,18 +106,80 @@ describe('split adjustment recognition', () => {
     it('expects each missing split from the units held on its own basis, including earlier expected corrections', () => {
         const movements = [movement(1, '2026-01-05', 1, false), movement(2, '2026-02-10', 2, false)];
 
-        expect(expectSplitAdjustments(TWO_SPLITS, movements)).toStrictEqual([
-            { day: '2026-02-02', units: 3 },
-            { day: '2026-03-02', units: 54 }
+        expect(expectSplitAdjustments(TWO_SPLITS, movements, [])).toStrictEqual([
+            { day: '2026-02-02', units: 3, isSettled: true },
+            { day: '2026-03-02', units: 54, isSettled: true }
         ]);
     });
 
     it('expects nothing for splits a recorded correction already covers', () => {
         const movements = [movement(1, '2026-01-05', 1, false), movement(2, '2026-02-10', 2, false), movement(3, '2026-03-10', 57, true)];
 
-        expect(expectSplitAdjustments(TWO_SPLITS, movements)).toStrictEqual([
-            { day: '2026-02-02', units: 0 },
-            { day: '2026-03-02', units: 0 }
+        expect(expectSplitAdjustments(TWO_SPLITS, movements, [])).toStrictEqual([
+            { day: '2026-02-02', units: 0, isSettled: true },
+            { day: '2026-03-02', units: 0, isSettled: true }
+        ]);
+    });
+
+    it('counts its own correction for an earlier split as held, so a hand correction for a later split is recognised', () => {
+        const movements = [movement(1, '2026-01-05', 10, false), movement(2, '2026-03-10', 360, true)];
+
+        expect(expectSplitAdjustments(TWO_SPLITS, movements, [movement(3, '2026-02-02', 30, true)])).toStrictEqual([
+            { day: '2026-02-02', units: 30, isSettled: true },
+            { day: '2026-03-02', units: 0, isSettled: true }
+        ]);
+    });
+
+    it('stops counting its own correction for a split once a hand correction records that split too', () => {
+        const movements = [movement(1, '2026-01-05', 10, false), movement(2, '2026-03-01', 30, true), movement(3, '2026-03-10', 360, true)];
+
+        expect(expectSplitAdjustments(TWO_SPLITS, movements, [movement(4, '2026-02-02', 30, true)])).toStrictEqual([
+            { day: '2026-02-02', units: 0, isSettled: true },
+            { day: '2026-03-02', units: 0, isSettled: true }
+        ]);
+    });
+
+    it('treats a buy recorded before the split but priced in post-split units as bought after the split', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 4 }];
+        const priced = (unitPrice: number) => ({ ...movement(2, '2026-01-06', 30, false), unitPrice, adjustedPrice: 2.5 });
+
+        expect(expectSplitAdjustments(splits, [movement(1, '2026-01-05', 10, false), priced(2.5)], [])).toStrictEqual([
+            { day: '2026-02-02', units: 30, isSettled: true }
+        ]);
+        expect(expectSplitAdjustments(splits, [movement(1, '2026-01-05', 10, false), priced(10)], [])).toStrictEqual([
+            { day: '2026-02-02', units: 120, isSettled: true }
+        ]);
+    });
+
+    it('recognises a hand correction that settled a fractional share in cash on a forward split', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 1.5 }];
+        const movements = [movement(1, '2026-01-05', 7, false), movement(2, '2026-02-03', 3, true)];
+
+        expect(expectSplitAdjustments(splits, movements, [])).toStrictEqual([{ day: '2026-02-02', units: 0, isSettled: true }]);
+    });
+
+    it('recognises a hand correction that settled a fractional share in cash on a reverse split', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 0.1 }];
+        const movements = [movement(1, '2026-01-05', 15, false), movement(2, '2026-02-03', -14, true)];
+
+        expect(expectSplitAdjustments(splits, movements, [])).toStrictEqual([{ day: '2026-02-02', units: 0, isSettled: true }]);
+    });
+
+    it('expects nothing for a split when the units held before it net to zero or below', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 4 }];
+        const movements = [movement(1, '2026-01-05', 5, false), movement(2, '2026-01-06', -10, false)];
+
+        expect(expectSplitAdjustments(splits, movements, [])).toStrictEqual([{ day: '2026-02-02', units: 0, isSettled: true }]);
+    });
+
+    it('marks a split unsettled while a trade before it lacks the price that decides its basis', () => {
+        const movements = [movement(1, '2026-01-05', 10, false), { ...movement(2, '2026-02-10', 2, false), isPriceSettled: false }];
+        const unsettled = { ...movement(3, '2026-01-06', 2, false), createdDay: '2026-03-10', isPriceSettled: false };
+
+        expect(expectSplitAdjustments(TWO_SPLITS, movements, []).map(adjustment => adjustment.isSettled)).toStrictEqual([true, false]);
+        expect(expectSplitAdjustments(TWO_SPLITS, [...movements, unsettled], []).map(adjustment => adjustment.isSettled)).toStrictEqual([
+            false,
+            false
         ]);
     });
 });

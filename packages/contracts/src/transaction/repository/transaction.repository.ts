@@ -532,13 +532,16 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                     })
                 ),
 
-            restoreByIds: (transactionIds: readonly number[]) =>
-                Db.query(db =>
-                    db
-                        .update(TransactionEntityTable)
-                        .set({ deletedAt: null })
-                        .where(inArray(TransactionEntityTable.id, [...transactionIds]))
-                ),
+            restoreByIds: Effect.fn('TransactionRepository.restoreByIds')(function* (transactionIds: readonly number[]) {
+                if (isNotEmptyArray(transactionIds)) {
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntityTable)
+                            .set({ deletedAt: null })
+                            .where(inArray(TransactionEntityTable.id, [...transactionIds]))
+                    );
+                }
+            }),
 
             archiveByIds: Effect.fn('TransactionRepository.archiveByIds')(function* (transactionIds: number[]) {
                 if (isNotEmptyArray(transactionIds)) {

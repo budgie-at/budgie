@@ -1,16 +1,19 @@
+import { makeTestDatabase } from '@budgie-at/test-kit';
 import {
     AccountBalanceRepository,
     AccountTypeEnum,
     ExternalSourceEnum,
+    HOUSEHOLD_SYNC_ZONE,
     InstrumentMarketEventTypeEnum,
     InstrumentPriceProviderEnum,
     InstrumentRepository,
     InstrumentTypeEnum,
+    SyncZoneRoleEnum,
     TransactionEntryEntityTable,
     TransactionEntryPositionRepository,
     convertToMicroUnits
 } from '@budgie/contracts';
-import { BalanceAdjustmentService, SplitAdjustmentService } from '@budgie/ledger';
+import { BalanceAdjustmentService, SplitAdjustmentService, TransactionService } from '@budgie/ledger';
 import { InstrumentDailyMarketPriceRepository, InstrumentMarketEventRepository, calculateInstrumentPosition } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
@@ -21,20 +24,30 @@ import {
     Db,
     DEVICE_B,
     FakeCloudTransport,
+    MEMBER_DEVICE,
     TestSeedService,
     expectBalancesConverged,
+    expectLedgers,
+    expectNoRejections,
     makeTestDbLayer,
     pullDevice,
+    pullHousehold,
     pushDevice,
+    queryRows,
+    reconcileDevice,
     refreshAllBalances,
     resetTestDb,
     settleDevices,
-    testDb
+    shareAccount,
+    startHousehold,
+    testDb,
+    uploadDevice
 } from '../../harness';
 
 import type { DB } from '@budgie/contracts';
 
 const SPLIT_DAY = '2026-02-02';
+const LATER_SPLIT_DAY = '2026-03-02';
 const SYMBOL = 'SPLT';
 const at = (day: string) => new Date(`${day}T12:00:00.000Z`);
 const priceDays = Array.from({ length: 90 }, (_day, index) => new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10));
@@ -42,6 +55,7 @@ const priceDays = Array.from({ length: 90 }, (_day, index) => new Date(Date.UTC(
 const splitLayer = Layer.mergeAll(
     SplitAdjustmentService.layer,
     BalanceAdjustmentService.layer,
+    TransactionService.layer,
     InstrumentRepository.layer,
     InstrumentDailyMarketPriceRepository.layer,
     InstrumentMarketEventRepository.layer,
@@ -57,6 +71,7 @@ const onSplitDevice = <A, E>(
         | Db
         | SplitAdjustmentService
         | BalanceAdjustmentService
+        | TransactionService
         | InstrumentRepository
         | InstrumentDailyMarketPriceRepository
         | InstrumentMarketEventRepository
@@ -67,7 +82,7 @@ const onSplitDevice = <A, E>(
 
 const readId = (database: DB, query: string) => database.$client.unsafe<{ readonly id: number }>(query).pipe(Effect.map(([row]) => row.id));
 
-const prepareDevice = (database: DB) =>
+const prepareDevice = (database: DB, isPriced = true) =>
     Effect.gen(function* () {
         const dollarId = yield* readId(database, "SELECT id FROM instruments WHERE code = 'USD'");
         const stockId = yield* readId(database, `SELECT id FROM instruments WHERE code = 'YAHOO:${SYMBOL}'`);
@@ -77,7 +92,7 @@ const prepareDevice = (database: DB) =>
             database,
             Effect.flatMap(InstrumentDailyMarketPriceRepository, repository =>
                 repository.bulkUpsert(
-                    priceDays.map(priceDate => ({
+                    (isPriced ? priceDays : []).map(priceDate => ({
                         instrumentId: stockId,
                         quoteInstrumentId: dollarId,
                         priceDate,
@@ -145,7 +160,7 @@ const buy = (database: DB, accountId: number, units: number, day: string, cost: 
         yield* refreshAllBalances(database);
     });
 
-const storeSplit = (database: DB) =>
+const storeSplit = (database: DB, eventDate = SPLIT_DAY, value = 4) =>
     Effect.gen(function* () {
         const stockId = yield* readId(database, `SELECT id FROM instruments WHERE code = 'YAHOO:${SYMBOL}'`);
 
@@ -153,7 +168,7 @@ const storeSplit = (database: DB) =>
             database,
             Effect.flatMap(InstrumentMarketEventRepository, repository =>
                 repository.insertMissing([
-                    { instrumentId: stockId, type: InstrumentMarketEventTypeEnum.SPLIT, eventDate: SPLIT_DAY, value: 4, source: 'test' }
+                    { instrumentId: stockId, type: InstrumentMarketEventTypeEnum.SPLIT, eventDate, value, source: 'test' }
                 ])
             )
         );
@@ -165,11 +180,11 @@ const reconcile = (database: DB) =>
         Effect.flatMap(SplitAdjustmentService, service => service.reconcile(null))
     );
 
-const correctByHand = (database: DB, accountId: number, day: string, externalSource: ExternalSourceEnum | null) =>
+const correctByHand = (database: DB, accountId: number, day: string, externalSource: ExternalSourceEnum | null, units = 30) =>
     onSplitDevice(
         database,
         Effect.flatMap(BalanceAdjustmentService, service =>
-            service.createFromSource(accountId, convertToMicroUnits(30), at(day), { title: 'Split', externalSource })
+            service.createFromSource(accountId, convertToMicroUnits(units), at(day), { title: 'Split', externalSource })
         )
     ).pipe(Effect.andThen(refreshAllBalances(database)));
 
@@ -218,20 +233,54 @@ const expectNoSplitAdjustment = (accountId: number) =>
         expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
     });
 
-const bootstrapSplitDevices = Effect.gen(function* () {
-    const deviceB = yield* Db;
-    const cloud = new FakeCloudTransport();
+const expectArchivedByStatement = (accountId: number) =>
+    Effect.gen(function* () {
+        yield* correctByHand(testDb, accountId, SPLIT_DAY, ExternalSourceEnum.CSV);
+        yield* reconcile(testDb);
 
-    yield* resetTestDb(deviceB);
+        expect((yield* readSplitAdjustments(testDb)).map(adjustment => adjustment.isDeleted)).toStrictEqual([1]);
+        expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
+    });
 
-    const accountId = yield* seedSplitHolding;
+const bootstrapSplitDevices = (isPricedOnB = true) =>
+    Effect.gen(function* () {
+        const deviceB = yield* Db;
+        const cloud = new FakeCloudTransport();
 
-    yield* pushDevice(testDb, cloud);
-    yield* pullDevice(deviceB, cloud, DEVICE_B);
-    yield* prepareDevice(deviceB);
+        yield* resetTestDb(deviceB);
 
-    return { deviceB, cloud, accountId };
-});
+        const accountId = yield* seedSplitHolding;
+
+        yield* pushDevice(testDb, cloud);
+        yield* pullDevice(deviceB, cloud, DEVICE_B);
+        yield* prepareDevice(deviceB, isPricedOnB);
+
+        return { deviceB, cloud, accountId };
+    });
+
+const expectOneLiveAdjustment = (deviceB: DB, amount: number) =>
+    Effect.gen(function* () {
+        const adjustments = yield* readSplitAdjustments(testDb);
+
+        expect(adjustments.map(adjustment => [adjustment.amount, adjustment.isDeleted])).toStrictEqual([[convertToMicroUnits(amount), 0]]);
+        expect(yield* readSplitAdjustments(deviceB)).toEqual(adjustments);
+        yield* expectBalancesConverged(deviceB);
+    });
+
+const correctLaterSplitAfterOwnAdjustment = (externalSource: ExternalSourceEnum | null) =>
+    Effect.gen(function* () {
+        const accountId = yield* seedSplitHolding;
+
+        yield* reconcile(testDb);
+        yield* storeSplit(testDb, LATER_SPLIT_DAY, 10);
+        yield* correctByHand(testDb, accountId, '2026-03-09', externalSource, 360);
+        yield* reconcile(testDb);
+
+        expect((yield* readSplitAdjustments(testDb)).map(adjustment => [adjustment.amount, adjustment.isDeleted])).toStrictEqual([
+            [convertToMicroUnits(30), 0]
+        ]);
+        expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(400));
+    });
 
 describe('market-data/split-adjustment', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('split adjustments', it => {
@@ -254,18 +303,43 @@ describe('market-data/split-adjustment', () => {
             })
         );
 
-        it.effect('changes nothing when it runs again', () =>
+        it.effect('writes nothing when it runs again', () =>
             Effect.gen(function* () {
+                const statements: string[] = [];
+
                 yield* seedSplitHolding;
                 yield* reconcile(testDb);
+                yield* reconcile(yield* makeTestDatabase(testDb.$client, statement => statements.push(statement)));
 
-                const before = yield* testDb.$client.unsafe('SELECT * FROM transactions ORDER BY id');
-                const outboxBefore = yield* testDb.$client.unsafe('SELECT * FROM sync_outbox ORDER BY rowid');
+                expect(statements.filter(statement => /^\s*(insert|update|delete)\b/iu.test(statement))).toStrictEqual([]);
+            })
+        );
+
+        it.effect('recognises a hand correction for a later split made on top of its own adjustment for an earlier one', () =>
+            correctLaterSplitAfterOwnAdjustment(null)
+        );
+
+        it.effect('recognises an imported correction for a later split made on top of its own adjustment for an earlier one', () =>
+            correctLaterSplitAfterOwnAdjustment(ExternalSourceEnum.CSV)
+        );
+
+        it.effect('keeps managing its adjustment after the user edits it, and archives it once a statement records the split', () =>
+            Effect.gen(function* () {
+                const accountId = yield* seedSplitHolding;
 
                 yield* reconcile(testDb);
+                yield* testDb.$client.unsafe(
+                    `UPDATE transaction_entries SET sync_id = 'edited-split-entry', amount = ? WHERE transaction_id IN
+                    (SELECT id FROM transactions WHERE type = 'ADJUSTMENT' AND title = '')`,
+                    [convertToMicroUnits(20)]
+                );
+                yield* refreshAllBalances(testDb);
+                yield* reconcile(testDb);
 
-                expect(yield* testDb.$client.unsafe('SELECT * FROM transactions ORDER BY id')).toStrictEqual(before);
-                expect(yield* testDb.$client.unsafe('SELECT * FROM sync_outbox ORDER BY rowid')).toStrictEqual(outboxBefore);
+                expect((yield* readSplitAdjustments(testDb)).map(adjustment => adjustment.amount)).toStrictEqual([convertToMicroUnits(30)]);
+                expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
+
+                yield* expectArchivedByStatement(accountId);
             })
         );
 
@@ -309,17 +383,13 @@ describe('market-data/split-adjustment', () => {
                 const accountId = yield* seedSplitHolding;
 
                 yield* reconcile(testDb);
-                yield* correctByHand(testDb, accountId, SPLIT_DAY, ExternalSourceEnum.CSV);
-                yield* reconcile(testDb);
-
-                expect((yield* readSplitAdjustments(testDb)).map(adjustment => adjustment.isDeleted)).toStrictEqual([1]);
-                expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
+                yield* expectArchivedByStatement(accountId);
             })
         );
 
         it.effect('converges two devices that applied the same split offline on one adjustment', () =>
             Effect.gen(function* () {
-                const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices;
+                const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices();
 
                 yield* storeSplit(deviceB);
                 yield* reconcile(testDb);
@@ -337,7 +407,7 @@ describe('market-data/split-adjustment', () => {
 
         it.effect('keeps the synced adjustment on a device that has not stored the split yet', () =>
             Effect.gen(function* () {
-                const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices;
+                const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices();
 
                 yield* reconcile(testDb);
                 yield* settleDevices(testDb, deviceB, cloud);
@@ -353,6 +423,90 @@ describe('market-data/split-adjustment', () => {
                 ]);
                 expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
                 yield* expectBalancesConverged(deviceB);
+            })
+        );
+
+        it.effect('leaves the adjustment alone on a device missing the price that dates a backdated buy, so the pair converges', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices(false);
+
+                yield* reconcile(testDb);
+                yield* buy(testDb, accountId, 2, '2026-01-20', 200, true);
+                yield* reconcile(testDb);
+                yield* storeSplit(deviceB);
+                yield* settleDevices(testDb, deviceB, cloud);
+                yield* reconcile(deviceB);
+                yield* settleDevices(testDb, deviceB, cloud);
+
+                yield* expectOneLiveAdjustment(deviceB, 36);
+                expect((yield* readLiveUnits(testDb, accountId)).units).toBe(48);
+            })
+        );
+
+        it.effect('restores its archived adjustment under the same sync id on both devices once the hand correction is deleted', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices();
+
+                yield* storeSplit(deviceB);
+                yield* reconcile(testDb);
+                yield* settleDevices(testDb, deviceB, cloud);
+
+                const [applied] = yield* readSplitAdjustments(testDb);
+
+                yield* correctByHand(testDb, accountId, '2026-02-09', null);
+                yield* reconcile(testDb);
+                yield* settleDevices(testDb, deviceB, cloud);
+
+                expect((yield* readSplitAdjustments(deviceB)).map(adjustment => adjustment.isDeleted)).toStrictEqual([1]);
+
+                const correctionId = yield* readId(testDb, "SELECT id FROM transactions WHERE title = 'Split'");
+
+                yield* onSplitDevice(
+                    testDb,
+                    Effect.flatMap(TransactionService, service => service.deleteById(correctionId))
+                );
+                yield* reconcile(testDb);
+                yield* settleDevices(testDb, deviceB, cloud);
+
+                yield* expectOneLiveAdjustment(deviceB, 30);
+                expect((yield* readSplitAdjustments(testDb)).map(adjustment => adjustment.syncId)).toStrictEqual([applied.syncId]);
+                expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
+            })
+        );
+    });
+
+    it.layer(makeTestDbLayer(null), { excludeTestServices: true })('household', it => {
+        it.effect('writes the split adjustment of a household-shared holding in the household zone on both devices', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const accountId = yield* seedSplitHolding;
+
+                yield* uploadDevice(testDb, clouds);
+                yield* shareAccount(testDb, accountId);
+                yield* uploadDevice(testDb, clouds);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, MEMBER_DEVICE));
+                yield* prepareDevice(deviceB);
+                yield* storeSplit(deviceB);
+                yield* reconcile(testDb);
+                yield* reconcile(deviceB);
+
+                const liveZones = (database: DB) =>
+                    queryRows(
+                        database,
+                        `SELECT t.sync_zone AS syncZone, e.sync_zone AS entrySyncZone FROM transactions t
+                        JOIN transaction_entries e ON e.transaction_id = t.id WHERE t.type = 'ADJUSTMENT' AND t.title = '' AND t.deleted_at IS NULL`
+                    );
+                const householdAdjustment = [{ syncZone: HOUSEHOLD_SYNC_ZONE, entrySyncZone: HOUSEHOLD_SYNC_ZONE }];
+
+                expect(yield* liveZones(testDb)).toEqual(householdAdjustment);
+                expect(yield* liveZones(deviceB)).toEqual(householdAdjustment);
+
+                yield* uploadDevice(testDb, clouds);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, MEMBER_DEVICE));
+                yield* reconcileDevice(deviceB);
+
+                expect(yield* liveZones(deviceB)).toEqual(householdAdjustment);
+                yield* expectLedgers(testDb, deviceB);
             })
         );
     });

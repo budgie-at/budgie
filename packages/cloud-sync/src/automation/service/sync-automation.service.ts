@@ -49,14 +49,30 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
             return isDefined(scope) ? (yield* transferConsolidationService.consolidate(scope)).consolidated : 0;
         });
 
+        const reconcileSplits = Effect.fnUntraced(function* (touchedSyncIds: readonly string[], hasDeletedTransactions: boolean) {
+            if (hasDeletedTransactions) {
+                return yield* splitAdjustmentService.reconcile(null);
+            }
+
+            const touched = yield* transactionRepository.findWithEntriesBySyncIds(touchedSyncIds);
+
+            return yield* splitAdjustmentService.reconcile(
+                touched.flatMap(transaction => transaction.entries.map(entry => entry.accountId))
+            );
+        });
+
         return {
             afterApply: Effect.fn('SyncAutomationService.afterApply')(function* (result: SyncApplyResultInterface) {
                 const touchedSyncIds = result.touchedRows[TRANSACTIONS_TABLE] ?? [];
 
                 yield* settleVoid(marketPricedRevaluationService.revalueTransactions(touchedSyncIds));
-                yield* settleVoid(splitAdjustmentService.reconcile(null));
 
                 const hasDeletedTransactions = isNotEmptyArray(result.deleted[SyncRecordTypeEnum.TRANSACTION] ?? []);
+
+                if (hasDeletedTransactions || isNotEmptyArray(touchedSyncIds)) {
+                    yield* settleVoid(reconcileSplits(touchedSyncIds, hasDeletedTransactions));
+                }
+
                 const hasSeriesChange = isNotEmptyArray(result.touchedRows[RECURRING_SERIES_TABLE] ?? []) || isNotEmptyArray(result.merged);
                 const consolidated = yield* settle(consolidate(touchedSyncIds), 0);
                 const survivorIds = (yield* transactionRepository.findLiveIdsBySyncIds(touchedSyncIds)).map(({ id }) => id);

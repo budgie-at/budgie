@@ -320,6 +320,9 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             sell: Effect.fn('BrokerageService.sell')(
                 function* (accountId: number, trade: SecurityTradeFormValues, fundingTitle: string) {
                     const security = yield* findSecurityAccount(accountId);
+
+                    yield* splitAdjustmentService.reconcile([accountId]);
+
                     const holding = yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(accountId, trade.operatedAt);
 
                     if (convertToMicroUnits(trade.quantity) > holding) {
@@ -372,6 +375,9 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                     const input = yield* buildTradeInput(security, cash, trade, isSell);
                     const tags = yield* transactionTagsRepository.findByTransactionId(transactionId);
                     const operatedFrom = min([transaction.operatedAt, trade.operatedAt]);
+
+                    yield* splitAdjustmentService.reconcile([security.id]);
+
                     const securityBefore = yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(security.id, operatedFrom);
 
                     yield* transactionService.updateById(transactionId, {
@@ -380,14 +386,13 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                         comment: transaction.comment,
                         tagIds: tags.map(tag => tag.tagId)
                     });
+                    yield* splitAdjustmentService.reconcile([security.id]);
 
                     const securityAfter = yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(security.id, operatedFrom);
 
                     if (securityAfter < Math.min(securityBefore, 0)) {
                         return yield* InsufficientSecurityHoldingError.make();
                     }
-
-                    yield* splitAdjustmentService.reconcile([security.id]);
 
                     if (
                         isBrokerageCashAccount(cash) &&

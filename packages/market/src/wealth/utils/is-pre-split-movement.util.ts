@@ -7,7 +7,7 @@ import type { SplitType } from '../type/split.type';
 
 const PRICE_TOLERANCE = 0.2;
 
-const findPriceBasisDay = (movement: SplitMovementInterface, splits: readonly SplitType[]) => {
+const findPriceBasis = (movement: SplitMovementInterface, splits: readonly SplitType[], basisDay: string | null) => {
     if (!isDefined(movement.unitPrice) || !isDefined(movement.adjustedPrice)) {
         return null;
     }
@@ -15,18 +15,21 @@ const findPriceBasisDay = (movement: SplitMovementInterface, splits: readonly Sp
     const { unitPrice, adjustedPrice } = movement;
     const candidates = [
         ...splits
-            .filter(split => split.eventDate > movement.day && split.eventDate <= movement.createdDay)
+            .filter(split => split.eventDate > movement.day && (!isDefined(basisDay) || split.eventDate <= basisDay))
             .map(split => ({
                 basisDay: split.eventDate,
                 price: adjustedPrice * productOfSplits(splits.filter(later => later.eventDate >= split.eventDate))
             })),
-        { basisDay: null, price: adjustedPrice * productOfSplits(splits.filter(later => later.eventDate > movement.createdDay)) }
+        {
+            basisDay: null,
+            price: adjustedPrice * productOfSplits(splits.filter(later => isDefined(basisDay) && later.eventDate > basisDay))
+        }
     ];
     const closest = candidates.reduce((best, candidate) =>
         Math.abs(unitPrice - candidate.price) < Math.abs(unitPrice - best.price) ? candidate : best
     );
 
-    return Math.abs(unitPrice - closest.price) <= PRICE_TOLERANCE * closest.price ? closest.basisDay : null;
+    return Math.abs(unitPrice - closest.price) <= PRICE_TOLERANCE * closest.price ? closest : null;
 };
 
 export const isPreSplitMovement = (movement: SplitMovementInterface, split: SplitType, splits: readonly SplitType[]) => {
@@ -34,11 +37,9 @@ export const isPreSplitMovement = (movement: SplitMovementInterface, split: Spli
         return false;
     }
 
-    if (movement.createdDay < split.eventDate) {
-        return true;
-    }
+    const isRecordedBeforeSplit = movement.createdDay < split.eventDate;
+    const basis = findPriceBasis(movement, splits, isRecordedBeforeSplit ? null : movement.createdDay);
+    const isPreSplitBasis = isDefined(basis?.basisDay) && basis.basisDay <= split.eventDate;
 
-    const basisDay = findPriceBasisDay(movement, splits);
-
-    return isDefined(basisDay) && basisDay <= split.eventDate;
+    return isRecordedBeforeSplit ? !isDefined(basis) || isPreSplitBasis : isPreSplitBasis;
 };

@@ -7,6 +7,7 @@ import {
     convertFromMicroUnits,
     getDebtLedgerBalance
 } from '@budgie/contracts';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -95,29 +96,30 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
 
         const toSplitMovements = (
             entries: readonly LedgerUnitEntryInterface[],
-            prices: ReadonlyMap<string, Pick<PricePointInterface, 'price'>>,
+            prices: ReadonlyMap<string, PricePointInterface>,
             rateOnDay: (instrumentId: number) => PriceLookupType
         ) =>
             Effect.forEach(
                 entries,
                 Effect.fnUntraced(function* (entry) {
                     const units = convertFromMicroUnits(entry.amount);
-                    const createdDay = formatUtcDay(entry.createdAt);
-                    const costRate =
-                        isDefined(entry.baseInstrumentId) && isDefined(entry.baseAmount) && units !== 0
-                            ? yield* rateOnDay(entry.baseInstrumentId)(entry.day)
-                            : null;
+                    const point = prices.get(entry.day);
+                    const hasCost =
+                        isDefined(entry.baseInstrumentId) && isDefined(entry.baseAmount) && entry.baseAmount !== 0 && units !== 0;
+                    const costRate = hasCost && isDefined(point) ? yield* rateOnDay(entry.baseInstrumentId)(entry.day) : null;
+                    const adjustedPrice = point?.price ?? null;
 
                     return {
                         accountId: entry.accountId,
                         syncId: entry.syncId,
                         entryId: entry.entryId,
                         day: entry.day,
-                        createdDay,
+                        createdDay: formatUtcDay(entry.createdAt),
                         units,
                         isAdjustment: entry.transactionType === TransactionTypeEnum.ADJUSTMENT,
                         unitPrice: isDefined(costRate) ? Math.abs((convertFromMicroUnits(entry.baseAmount ?? 0) * costRate) / units) : null,
-                        adjustedPrice: createdDay > entry.day ? (prices.get(entry.day)?.price ?? null) : null
+                        adjustedPrice,
+                        isPriceSettled: !hasCost || (isDefined(costRate) && isDefined(adjustedPrice) && point?.isEstimated === false)
                     } satisfies AccountSplitMovementInterface;
                 })
             );
@@ -210,13 +212,21 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 }
 
                 const entries = yield* accountBalanceRepository.getLedgerUnitEntries(holders.map(account => account.id));
-                const now = yield* DateTime.nowAsDate;
-                const todayDay = formatUtcDay(now);
-                const seriesLoader = yield* dailyValuationService.makeSeriesLoader(
-                    baseInstrumentId,
-                    entries.at(0)?.day ?? todayDay,
-                    todayDay
+                const pricedEntries = entries.filter(
+                    entry =>
+                        isDefined(entry.baseAmount) &&
+                        entry.baseAmount !== 0 &&
+                        splits.some(
+                            split =>
+                                split.eventDate > entry.day &&
+                                holders.some(account => account.id === entry.accountId && account.instrumentId === split.instrumentId)
+                        )
                 );
+                const priceDays = [...new Set(pricedEntries.map(entry => entry.day))].sort();
+                const firstPriceDay = priceDays.at(0);
+                const seriesLoader = isDefined(firstPriceDay)
+                    ? yield* dailyValuationService.makeSeriesLoader(baseInstrumentId, firstPriceDay, priceDays.at(-1) ?? firstPriceDay)
+                    : null;
 
                 return yield* Effect.forEach(
                     [...new Set(holders.map(account => account.instrumentId))],
@@ -231,9 +241,22 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                         const instrumentEntries = entries.filter(entry =>
                             instrumentHolders.some(account => account.id === entry.accountId)
                         );
-                        const series = yield* seriesLoader.load(instrument);
-                        const prices = yield* resolvePrices(series, instrumentEntries.at(0)?.day ?? todayDay, todayDay);
-                        const movements = yield* toSplitMovements(instrumentEntries, prices, seriesLoader.rateOnDay);
+                        const instrumentPriceDays = priceDays.filter(day =>
+                            pricedEntries.some(
+                                entry => entry.day === day && instrumentHolders.some(account => account.id === entry.accountId)
+                            )
+                        );
+                        const points =
+                            isDefined(seriesLoader) && isNotEmptyArray(instrumentPriceDays)
+                                ? yield* Effect.flatMap(seriesLoader.load(instrument), series =>
+                                      dailyValuationService.resolveDays(series, instrumentPriceDays)
+                                  )
+                                : [];
+                        const movements = yield* toSplitMovements(
+                            instrumentEntries,
+                            new Map(Arr.zip(instrumentPriceDays, points)),
+                            seriesLoader?.rateOnDay ?? (() => () => Effect.succeed(null))
+                        );
 
                         return instrumentHolders.map((account): AccountSplitHoldingInterface => ({
                             accountId: account.id,

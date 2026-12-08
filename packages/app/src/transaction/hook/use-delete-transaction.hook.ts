@@ -1,4 +1,4 @@
-import { Db } from '@budgie/contracts';
+import { Db, TransactionRepository } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { ImpactFeedbackStyle } from 'expo-haptics';
@@ -28,10 +28,18 @@ export const useDeleteTransaction = () => {
                 Effect.sync(() => void hapticImpact(ImpactFeedbackStyle.Heavy)).pipe(
                     Effect.andThen(
                         Db.transaction(
-                            transactionService.deleteById(transactionId).pipe(
-                                Effect.andThen(BrokerageService),
-                                Effect.flatMap(brokerageService => brokerageService.reconcileFunding(t(BROKERAGE_FUNDING_TITLE)))
-                            )
+                            Effect.gen(function* () {
+                                const transaction = yield* Effect.flatMap(TransactionRepository, transactionRepository =>
+                                    transactionRepository.getByIdWithEntries(transactionId)
+                                );
+                                const brokerageService = yield* BrokerageService;
+
+                                yield* transactionService.deleteById(transactionId);
+                                yield* brokerageService.reconcileFunding(
+                                    t(BROKERAGE_FUNDING_TITLE),
+                                    transaction?.entries.map(entry => entry.accountId)
+                                );
+                            })
                         )
                     )
                 )

@@ -21,4 +21,4 @@ export type TransactionEntryCreateEntityInterface = PartialByKeysType<
     | 'providerBalance'
     | 'originalTransactionId'
 > &
-    Partial<Pick<TransactionEntryEntityInterface, 'syncId'>>;
+    Partial<Pick<TransactionEntryEntityInterface, 'syncId' | 'syncZone'>>;
