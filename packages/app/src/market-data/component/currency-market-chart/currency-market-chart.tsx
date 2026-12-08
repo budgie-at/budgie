@@ -93,7 +93,7 @@ export const CurrencyMarketChart = ({
     };
     const futureSeries = {
         ...series,
-        fill: isString(tone.futureColor) && !isFlat ? FUTURE_FILL_URL : null,
+        fill: isString(tone.futureColor) && !isFlat && selectedIndex === 0 ? FUTURE_FILL_URL : null,
         strokeClassName: tone.futureTone.strokeClassName,
         opacity: tone.futureOpacity
     };

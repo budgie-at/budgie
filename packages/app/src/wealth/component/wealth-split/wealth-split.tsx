@@ -25,6 +25,7 @@ interface Props {
 }
 
 const VALUE_CLASSNAME = 'text-primary font-semibold';
+const MUTED_VALUE_CLASSNAME = 'text-secondary-foreground font-semibold';
 
 export const WealthSplit = ({ point, latestDay, footer }: Props) => {
     const { t } = useLingui();
@@ -39,6 +40,7 @@ export const WealthSplit = ({ point, latestDay, footer }: Props) => {
     const estimatedStatus = isEstimated ? t`estimated` : null;
     const accessibilityStatus = isDefined(point) ? estimatedStatus : t`Unavailable`;
     const assetsLabel = isDefined(point) ? formatAmount(point.assets, symbol) : MISSING_VALUE_LABEL;
+    const valueClassName = isDefined(point) && isNotEmptyString(point.day) ? VALUE_CLASSNAME : MUTED_VALUE_CLASSNAME;
     const liabilitiesLabel = isDefined(point) ? formatAmount(Math.abs(point.liabilities), symbol) : MISSING_VALUE_LABEL;
 
     return (
@@ -48,14 +50,14 @@ export const WealthSplit = ({ point, latestDay, footer }: Props) => {
                 <CurrencyMarketPositionRow
                     label={t`Assets`}
                     value={assetsLabel}
-                    valueClassName={VALUE_CLASSNAME}
+                    valueClassName={valueClassName}
                     accessibilityStatus={accessibilityStatus}
                     testID={WealthSelector.Assets}
                 />
                 <CurrencyMarketPositionRow
                     label={t`Liabilities`}
                     value={liabilitiesLabel}
-                    valueClassName={VALUE_CLASSNAME}
+                    valueClassName={valueClassName}
                     accessibilityStatus={accessibilityStatus}
                     testID={WealthSelector.Liabilities}
                 />

@@ -4,6 +4,7 @@ import { isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
+import { MISSING_VALUE_LABEL } from '../../../@generic/constant/missing-value-label.constant';
 import { PROTECTED_AMOUNT_CLASSNAME } from '../../../@generic/constant/protected-amount-class-name.constant';
 import { PROTECTED_HERO_PLACEHOLDER } from '../../../@generic/constant/protected-hero-placeholder.constant';
 import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
@@ -32,12 +33,17 @@ export const CurrencyMarketPositionRow = ({
 }: Props) => {
     const isAmountProtected = useIsAmountProtected();
 
-    const amountClassName = isAmountProtected ? PROTECTED_AMOUNT_CLASSNAME : valueClassName;
+    const isValueMissing = value === MISSING_VALUE_LABEL;
+    const isValueMasked = isAmountProtected && !isValueMissing;
+    const amountClassName = isValueMasked ? PROTECTED_AMOUNT_CLASSNAME : valueClassName;
+    const placeholderText = isValueMissing ? MISSING_VALUE_LABEL : PROTECTED_HERO_PLACEHOLDER;
     const pressableProps =
-        isNotEmptyString(accessibilityStatus) || isAmountProtected
+        isNotEmptyString(accessibilityStatus) || isValueMasked
             ? {
                   accessible: true,
-                  accessibilityLabel: [label, isAmountProtected ? '' : value, accessibilityStatus].filter(isNotEmptyString).join(', ')
+                  accessibilityLabel: [label, isValueMasked || isValueMissing ? '' : value, accessibilityStatus]
+                      .filter(isNotEmptyString)
+                      .join(', ')
               }
             : {};
 
@@ -53,7 +59,7 @@ export const CurrencyMarketPositionRow = ({
                         </Text>
                         <ProtectedText
                             className={cn('ml-auto text-right text-[17px] tabular-nums', amountClassName)}
-                            placeholderText={PROTECTED_HERO_PLACEHOLDER}
+                            placeholderText={placeholderText}
                             maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
                         >
                             {value}

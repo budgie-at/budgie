@@ -2,6 +2,7 @@ import { DebtEventEntityTable, InstrumentMarketEventEntityTable } from '@budgie/
 import { WealthSeriesService } from '@budgie/market';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as Effect from 'effect/Effect';
+import * as Option from 'effect/Option';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
 import { isDefined } from '@rnw-community/shared';
@@ -45,9 +46,10 @@ export const useNetWorthSeriesQuery = (range: WealthRangeEnum) => {
         latestPoint,
         shownRange: series.range,
         shownStartDay: series.fromDay,
-        historyStatus: AsyncResult.isFailure(result)
-            ? WealthHistoryStatusEnum.UNAVAILABLE
-            : getHistoryStatus(series.points.at(0)?.day, latestPoint.day, series.fromDay),
+        historyStatus:
+            AsyncResult.isFailure(result) && Option.isNone(result.previousSuccess)
+                ? WealthHistoryStatusEnum.UNAVAILABLE
+                : getHistoryStatus(series.points.at(0)?.day, latestPoint.day, series.fromDay),
         isLoading: AsyncResult.isInitial(result)
     };
 };

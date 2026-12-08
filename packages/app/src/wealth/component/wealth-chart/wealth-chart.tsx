@@ -1,6 +1,7 @@
 import { CurrencyMarketChart } from '../../../market-data/component/currency-market-chart/currency-market-chart';
 import { MarketChartValueKindEnum } from '../../../market-data/enum/market-chart-value-kind.enum';
 import { useMarketChartTimeline } from '../../../market-data/hook/use-market-chart-timeline.hook';
+import { MIN_CHART_POINTS } from '../../constant/min-chart-points.constant';
 import { WealthSelector } from '../../selector/wealth.selector';
 import { WealthChartStatus } from '../wealth-chart-status/wealth-chart-status';
 
@@ -14,8 +15,6 @@ interface Props {
     readonly historyStatus: WealthHistoryStatusEnum;
     readonly onScrub: (index: number | null) => void;
 }
-
-const MIN_CHART_POINTS = 2;
 
 export const WealthChart = ({ points, selectedIndex, rangeLabel, historyStatus, onScrub }: Props) => {
     const { startLabel, endLabel } = useMarketChartTimeline(points.at(0), points.at(-1));

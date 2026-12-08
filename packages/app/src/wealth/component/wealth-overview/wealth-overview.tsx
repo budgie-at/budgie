@@ -7,6 +7,7 @@ import { isDefined } from '@rnw-community/shared';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { DEFAULT_DECIMAL_PLACES } from '../../../i18n/constant/default-decimal-places.constant';
 import { roundHalfExpand } from '../../../market-data/utils/round-half-expand.util';
+import { MIN_CHART_POINTS } from '../../constant/min-chart-points.constant';
 import { WealthHistoryStatusEnum } from '../../enum/wealth-history-status.enum';
 import { WealthRangeEnum } from '../../enum/wealth-range.enum';
 import { useWealthPeriodLabels } from '../../hook/use-wealth-period-labels.hook';
@@ -18,7 +19,6 @@ import { WealthHeroFigure } from '../wealth-hero-figure/wealth-hero-figure';
 import { WealthRangeControl } from '../wealth-range-control/wealth-range-control';
 import { WealthSplit } from '../wealth-split/wealth-split';
 
-const MIN_CHART_POINTS = 2;
 const SHOWN_RANGE_PROPS = { pointerEvents: 'auto', accessibilityElementsHidden: false, importantForAccessibility: 'auto' } as const;
 const HIDDEN_RANGE_PROPS = {
     pointerEvents: 'none',

@@ -59,7 +59,7 @@ export const WealthChartStatus = ({ historyStatus }: Props) => {
 
     const title = isNotEmptyString(copy.title) ? (
         <Text
-            className="text-secondary-foreground text-center text-[15px] font-semibold"
+            className="text-primary text-center text-[15px] font-semibold"
             numberOfLines={2}
             maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
         >

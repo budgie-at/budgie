@@ -35,7 +35,12 @@ export const WealthHeroFigure = ({ point, scrubbedDay }: Props) => {
     const scrubbedDayLabel = isDefined(scrubbedDay)
         ? formatMonthAndDayAndOptionalYear(parseISO(scrubbedDay)).replaceAll(' ', '\u00A0')
         : '';
-    const accessibilityLabel = [t`Net worth`, scrubbedDayLabel, isAmountProtected ? '' : valueLabel, isEstimated ? t`estimated` : '']
+    const accessibilityLabel = [
+        t`Net worth`,
+        scrubbedDayLabel,
+        isAmountProtected && isDefined(point) ? '' : valueLabel,
+        isEstimated ? t`estimated` : ''
+    ]
         .filter(isNotEmptyString)
         .join(', ');
     const caption = [t`Net worth`, scrubbedDayLabel, isEstimated ? t`Estimated` : ''].filter(isNotEmptyString).join(' · ');
@@ -43,7 +48,11 @@ export const WealthHeroFigure = ({ point, scrubbedDay }: Props) => {
     const figure = isDefined(point) ? (
         <HeroFigure amount={point.value} currencySymbol={symbol} variant="primary" />
     ) : (
-        <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} className="text-8xl font-bold text-secondary-foreground">
+        <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+            className="text-8xl font-semibold text-secondary-foreground"
+        >
             {MISSING_VALUE_LABEL}
         </Text>
     );
