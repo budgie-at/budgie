@@ -29,9 +29,10 @@ export const FEATURE_METADATA = {
         'passive-income-tracking',
         'net-worth-tracker',
         'account-management',
-        'multi-currency'
+        'multi-currency',
+        'holding-price-history'
     ],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'historical-exchange-rates-budget-analytics'],
     publishedAt: '2025-11-17',
-    updatedAt: '2026-12-01'
+    updatedAt: '2026-12-08'
 } satisfies FeatureRegistryEntryInterface;

@@ -28,9 +28,11 @@ export const FEATURE_METADATA = {
         'net-worth-tracker',
         'passive-income-tracking',
         'multi-currency',
-        'inzhur-fund-tracking'
+        'inzhur-fund-tracking',
+        'stock-split-adjustment',
+        'holding-price-history'
     ],
     relatedArticleSlugs: [],
     publishedAt: '2026-12-01',
-    updatedAt: '2026-12-01'
+    updatedAt: '2026-12-08'
 } satisfies FeatureRegistryEntryInterface;

@@ -161,6 +161,20 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                         }
                         title={<Trans>Automatic Refund Matching</Trans>}
                     />
+                    <PillarHubFeatureGrid.Item
+                        href={`/${lang}/features/stock-split-adjustment`}
+                        index={14}
+                        tagline={<Trans>When a stock or ETF splits, your share count, average cost and return are fixed for you.</Trans>}
+                        title={<Trans>Automatic Stock Splits</Trans>}
+                    />
+                    <PillarHubFeatureGrid.Item
+                        href={`/${lang}/features/holding-price-history`}
+                        index={15}
+                        tagline={
+                            <Trans>Open a holding to see its price over a week, a month, 3 months or a year, next to your position.</Trans>
+                        }
+                        title={<Trans>Holding Price Charts</Trans>}
+                    />
                 </PillarHubFeatureGrid>
             </PillarHubSection>
 
