@@ -1364,8 +1364,8 @@ msgid "1. Transactions arrive by themselves"
 msgstr "1. Transactions arrive by themselves"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is now $120."
-msgstr "10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is now $120."
+msgid "10 shares bought at $200 each, $2,000 in total. Then the stock had a 2-for-1 split, and the price today is $120."
+msgstr "10 shares bought at $200 each, $2,000 in total. Then the stock had a 2-for-1 split, and the price today is $120."
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "10. Changes to This Privacy Policy"
@@ -5055,8 +5055,8 @@ msgid "Budgie looks for splits back to your earliest trade, so even a split from
 msgstr "Budgie looks for splits back to your earliest trade, so even a split from years ago is applied"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your holdings and trades are never uploaded: the provider only gets the search text you type and price requests for the tickers you hold."
-msgstr "Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your holdings and trades are never uploaded: the provider only gets the search text you type and price requests for the tickers you hold."
+msgid "Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your amounts and trades are never uploaded: the provider only gets the search text you type and price requests for the tickers you hold."
+msgstr "Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your amounts and trades are never uploaded: the provider only gets the search text you type and price requests for the tickers you hold."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Budgie looks up listings and daily prices from a market data provider. It stores the prices on your phone and uses them to value your positions."
@@ -6571,6 +6571,10 @@ msgstr "Change the name, tap the tile for a different icon. Renaming unlinks not
 msgid "Change the token once and every account on that connection follows"
 msgstr "Change the token once and every account on that connection follows"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Change up to a selected day"
+msgstr "Change up to a selected day"
+
 #: src/app/[lang]/changelog/opengraph-image.tsx
 msgid "changelog"
 msgstr "changelog"
@@ -7266,10 +7270,6 @@ msgstr "Correct an account balance without pretending it was income or an expens
 #: src/app/[lang]/features/ai-auto-categorization/page.tsx
 msgid "Correction loop — every accepted or edited suggestion counts immediately, so the next similar transaction lands closer without any re-training"
 msgstr "Correction loop — every accepted or edited suggestion counts immediately, so the next similar transaction lands closer without any re-training"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Corrections and imported statements"
-msgstr "Corrections and imported statements"
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Corrections stay visible"
@@ -8645,10 +8645,6 @@ msgstr "Each transaction comes in with the merchant name and the amount, plus th
 #: src/app/[lang]/features/account-management/page.tsx
 msgid "Each type brings its own form"
 msgstr "Each type brings its own form"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Earlier prices are reloaded on the post-split basis, so the line stays continuous."
-msgstr "Earlier prices are reloaded on the post-split basis, so the line stays continuous."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "Earn more than you spend and Runway shows what you add each month and how many months of spending you have."
@@ -11231,6 +11227,10 @@ msgstr "Import your Inzhur operations export into Budgie. Buys, sells, dividends
 msgid "Imported commissions become bank-fee entries, so fees stay in analytics after transfer consolidation"
 msgstr "Imported commissions become bank-fee entries, so fees stay in analytics after transfer consolidation"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Imported statements and older trades"
+msgstr "Imported statements and older trades"
+
 #: src/app/[lang]/changelog/page.tsx
 msgid "Imports and transfers"
 msgstr "Imports and transfers"
@@ -11705,10 +11705,6 @@ msgstr "It sits under App Lock in Settings, off until you enable it."
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Its category beside each one"
 msgstr "Its category beside each one"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Its price in its currency, totals in yours"
-msgstr "Its price in its currency, totals in yours"
 
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
@@ -13617,10 +13613,6 @@ msgstr "No. Budgie recognizes bookings it has already imported and skips them, s
 msgid "No. Budgie recognizes operations it has already imported and skips them, so overlapping periods are safe."
 msgstr "No. Budgie recognizes operations it has already imported and skips them, so overlapping periods are safe."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "No. Budgie reloads the earlier prices on the post-split basis, so the line stays continuous and shows no drop on the split day."
-msgstr "No. Budgie reloads the earlier prices on the post-split basis, so the line stays continuous and shows no drop on the split day."
-
 #: src/app/[lang]/security/page.tsx
 msgid "No. Budgie runs no server of its own, so there is no Budgie backend to breach. On iOS the encrypted backup and sync records sit in your own iCloud, protected by Apple's account security and, with Advanced Data Protection on, end-to-end encrypted."
 msgstr "No. Budgie runs no server of its own, so there is no Budgie backend to breach. On iOS the encrypted backup and sync records sit in your own iCloud, protected by Apple's account security and, with Advanced Data Protection on, end-to-end encrypted."
@@ -13680,6 +13672,10 @@ msgstr "No. Monobank’s personal access is for reading your cards, balances and
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "No. One token covers all your Monobank cards and jars. You choose which of them to bring into Budgie during setup, and each one keeps its own sync switch."
 msgstr "No. One token covers all your Monobank cards and jars. You choose which of them to bring into Budgie during setup, and each one keeps its own sync switch."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "No. Past prices reload for the split, so the line stays continuous and shows no drop on the split day."
+msgstr "No. Past prices reload for the split, so the line stays continuous and shows no drop on the split day."
 
 #: src/app/[lang]/blog/privat24-statement-excel-import/page.tsx
 msgid "No. PrivatBank import works from a statement file. To add new operations, export a fresh statement and long-press the account card in Budgie."
@@ -15511,6 +15507,10 @@ msgstr "Passive Income Tracking — Budgie"
 msgid "Past bank payments to Inzhur are linked to the matching rows in the export"
 msgstr "Past bank payments to Inzhur are linked to the matching rows in the export"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Past prices reload for the split, so the line stays continuous."
+msgstr "Past prices reload for the split, so the line stays continuous."
+
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Past reports can shift without notice"
 msgstr "Past reports can shift without notice"
@@ -15998,10 +15998,6 @@ msgstr "Press and hold the expense in the list to open the <0>long-press menu</0
 msgid "press and hold to open it"
 msgstr "press and hold to open it"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Pressing on a day"
-msgstr "Pressing on a day"
-
 #: src/app/[lang]/features/erste-bank-pdf-import/page.tsx
 msgid "Preview before anything is saved"
 msgstr "Preview before anything is saved"
@@ -16031,6 +16027,10 @@ msgstr "Price History"
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price history at a glance"
 msgstr "Price history at a glance"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Price in its currency, totals in yours"
+msgstr "Price in its currency, totals in yours"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price requests carry only a ticker and a date range."
@@ -19222,8 +19222,8 @@ msgid "Tap a pill to add the tag instead of typing it. Editing a transaction or 
 msgstr "Tap a pill to add the tag instead of typing it. Editing a transaction or dictating one also uses the on-device model, if you turned it on."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Tap a range and the change over it appears under the price."
-msgstr "Tap a range and the change over it appears under the price."
+msgid "Tap a range to see the price change for that period."
+msgstr "Tap a range to see the price change for that period."
 
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Tap a row to categorize it"

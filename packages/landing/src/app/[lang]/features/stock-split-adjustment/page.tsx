@@ -44,7 +44,11 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
 
             <FeatureVersus
                 heading={<Trans>A 20% gain, not a 40% loss</Trans>}
-                lede={<Trans>10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is now $120.</Trans>}
+                lede={
+                    <Trans>
+                        10 shares bought at $200 each, $2,000 in total. Then the stock had a 2-for-1 split, and the price today is $120.
+                    </Trans>
+                }
             >
                 <FeatureVersus.Without title={<Trans>Not adjusted: −&#x2060;$800&nbsp;(−40%)</Trans>}>
                     <FeatureVersus.Item>
@@ -91,7 +95,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
-                <FeatureDetails.Item title={<Trans>Corrections and imported statements</Trans>}>
+                <FeatureDetails.Item title={<Trans>Imported statements and older trades</Trans>}>
                     <p>
                         <Trans>
                             If a statement you import later records the split, Budgie removes its own adjustment, so the new shares are
@@ -139,8 +143,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     question={<Trans>Will the split look like a crash on the price chart?</Trans>}
                     answer={
                         <Trans>
-                            No. Budgie reloads the earlier prices on the post-split basis, so the line stays continuous and shows no drop on
-                            the split day.
+                            No. Past prices reload for the split, so the line stays continuous and shows no drop on the split day.
                         </Trans>
                     }
                 />

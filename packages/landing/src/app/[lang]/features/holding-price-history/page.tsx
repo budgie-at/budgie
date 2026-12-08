@@ -38,13 +38,13 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
 
             <FeatureSpecTiles heading={<Trans>Price history at a glance</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>of daily prices: 1W · 1M · 3M · 1Y</Trans>} value={<Trans>1 year</Trans>}>
-                    <Trans>Tap a range and the change over it appears under the price.</Trans>
+                    <Trans>Tap a range to see the price change for that period.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>no amounts or trades sent</Trans>} value={<Trans>Private</Trans>}>
                     <Trans>Price requests carry only a ticker and a date range.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Split-safe</Trans>}>
-                    <Trans>Earlier prices are reloaded on the post-split basis, so the line stays continuous.</Trans>
+                    <Trans>Past prices reload for the split, so the line stays continuous.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
@@ -55,7 +55,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={WifiOff} title={<Trans>Charts open offline</Trans>}>
                     <Trans>Once loaded, each chart is stored on your phone and opens without a connection</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Its price in its currency, totals in yours</Trans>}>
+                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Price in its currency, totals in yours</Trans>}>
                     <Trans>
                         A German stock keeps its euro price, while your position&apos;s value and return show in your base currency
                     </Trans>
@@ -71,7 +71,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
-                <FeatureDetails.Item title={<Trans>Pressing on a day</Trans>}>
+                <FeatureDetails.Item title={<Trans>Change up to a selected day</Trans>}>
                     <p>
                         <Trans>
                             While you hold a day on the chart, the change under the price runs from the first day of the range to that day,
@@ -92,21 +92,21 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
 
             <FeatureFaq locale={lang}>
                 <FeatureFaq.Item
-                    question={<Trans>Where do the prices come from?</Trans>}
-                    answer={
-                        <Trans>
-                            Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your
-                            holdings and trades are never uploaded: the provider only gets the search text you type and price requests for
-                            the tickers you hold.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
                     question={<Trans>How far back does price history go?</Trans>}
                     answer={
                         <Trans>
                             The longest range on the chart is one year, and Budgie keeps a year of daily prices for each holding. For stocks
                             and ETFs it also loads prices back to your earliest trade, so older splits are still counted.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Where do the prices come from?</Trans>}
+                    answer={
+                        <Trans>
+                            Budgie looks up listings and daily prices from a market data provider and stores them on your phone. Your
+                            amounts and trades are never uploaded: the provider only gets the search text you type and price requests for
+                            the tickers you hold.
                         </Trans>
                     }
                 />
