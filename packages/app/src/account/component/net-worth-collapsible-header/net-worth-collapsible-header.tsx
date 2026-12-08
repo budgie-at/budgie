@@ -1,13 +1,12 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { CollapsibleHeaderBackdrop } from '@rnw-community/react-native-screen-chrome';
 
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
-import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
@@ -21,6 +20,7 @@ import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-di
 import { RunwayPill } from '../../../runway/component/runway-pill/runway-pill';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
+import { NetWorthWealthButton } from '../net-worth-wealth-button/net-worth-wealth-button';
 
 interface Props {
     readonly netWorth: number;
@@ -37,30 +37,25 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
     const isRunwayPillEnabled = useSetting('isRunwayPillEnabled');
     const formatDigits = useDisplayFormatDigits();
 
-    const formattedNetWorth = toTrueMinus(formatDigits(netWorth, defaultInstrument.symbol));
+    const valueLabel = toTrueMinus(formatDigits(netWorth, defaultInstrument.symbol));
     const formattedNetWorthValue = formatDigits(netWorth);
     const loadingIndicatorProps = isFocused ? {} : { loadingIndicator: null };
-    const accessibilityLabel = isAmountProtected ? t`Total Balance` : t`Total Balance ${formattedNetWorth}`;
-
-    const handleNetWorthPress = () => void router.push('/wealth');
+    const accessibilityLabel = isAmountProtected ? t`Net worth` : t`Net worth, ${valueLabel}`;
 
     const expandedContent = (
         <View className="flex-1 justify-end gap-y-sm pt-sm pr-[12px] pb-lg pl-[16px]" pointerEvents="box-none">
             <View className="flex-row items-start justify-between gap-x-md" pointerEvents="box-none">
-                <HapticPressable
-                    accessibilityRole="button"
+                <NetWorthWealthButton
                     accessibilityLabel={accessibilityLabel}
-                    accessibilityHint={t`Shows net worth history`}
                     testID={HomePageSelector.NetWorthButton}
                     className="shrink gap-y-sm"
-                    onPress={handleNetWorthPress}
                 >
                     <View className="min-h-[28px] flex-row items-center gap-x-xs">
                         <Text
                             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                             className="text-[15px] font-medium text-secondary-foreground"
                         >
-                            <Trans>Total Balance</Trans>
+                            <Trans>Net worth</Trans>
                         </Text>
                         <Icon icon={UserIconNameEnum.ChevronRight} size={14} className="text-secondary-foreground" />
                     </View>
@@ -70,7 +65,7 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
                             <HeroFigure amount={netWorth} currencySymbol={defaultInstrument.symbol} variant="primary" />
                         </View>
                     </LoadingContent>
-                </HapticPressable>
+                </NetWorthWealthButton>
 
                 <SecurityLockButton />
             </View>
@@ -84,14 +79,21 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
     );
 
     const collapsedContent = (
-        <View className="self-stretch flex-row items-center justify-between gap-x-md pr-[12px] pl-[16px]" pointerEvents="box-none">
-            <Text
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                numberOfLines={1}
-                className="shrink text-[15px] font-medium text-secondary-foreground"
-            >
-                <Trans>Total Balance</Trans>
-            </Text>
+        <NetWorthWealthButton
+            accessibilityLabel={accessibilityLabel}
+            testID={HomePageSelector.NetWorthCollapsedButton}
+            className="self-stretch flex-row items-center justify-between gap-x-md pr-[12px] pl-[16px]"
+        >
+            <View className="shrink flex-row items-center gap-x-xs">
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                    numberOfLines={1}
+                    className="shrink text-[15px] font-medium text-secondary-foreground"
+                >
+                    <Trans>Net worth</Trans>
+                </Text>
+                <Icon icon={UserIconNameEnum.ChevronRight} size={14} className="text-secondary-foreground" />
+            </View>
             {isRunwayPillEnabled ? <RunwayPill /> : null}
             <ProtectedText
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -99,9 +101,9 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
                 className="text-[17px] font-semibold tracking-tight tabular-nums text-primary"
                 testID={HomePageSelector.NetWorthValueCollapsed(formattedNetWorthValue)}
             >
-                {formattedNetWorth}
+                {valueLabel}
             </ProtectedText>
-        </View>
+        </NetWorthWealthButton>
     );
 
     return (

@@ -7,9 +7,10 @@ import { WealthSelector } from '../../selector/wealth.selector';
 interface Props {
     readonly value: WealthRangeEnum;
     readonly onChange: (range: WealthRangeEnum) => void;
+    readonly disabled: boolean;
 }
 
-export const WealthRangeControl = ({ value, onChange }: Props) => {
+export const WealthRangeControl = ({ value, onChange, disabled }: Props) => {
     const { t } = useLingui();
 
     const segments = [
@@ -20,5 +21,5 @@ export const WealthRangeControl = ({ value, onChange }: Props) => {
         { value: WealthRangeEnum.ALL, testID: WealthSelector.Range(WealthRangeEnum.ALL), label: t`All` }
     ];
 
-    return <SegmentedControl segments={segments} value={value} onChange={onChange} />;
+    return <SegmentedControl segments={segments} value={value} disabled={disabled} onChange={onChange} />;
 };

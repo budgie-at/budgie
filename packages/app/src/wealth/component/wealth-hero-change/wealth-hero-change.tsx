@@ -1,13 +1,12 @@
 import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
-import { Text } from 'react-native';
+import { Text, useWindowDimensions } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
 import { cn } from '../../../@generic/utils/cn.util';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
-import { useMarketPriceHeroSuffix } from '../../../market-data/hook/use-market-price-hero-suffix.hook';
 import { useNetWorthHeroChange } from '../../hook/use-net-worth-hero-change.hook';
 import { WealthSelector } from '../../selector/wealth.selector';
 
@@ -21,19 +20,21 @@ interface Props {
     readonly rangeStartDay: string | null;
 }
 
+const LINE_HEIGHT = 20;
+
 export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, rangeLabel, rangeStartDay }: Props) => {
     const { t } = useLingui();
+    const { fontScale } = useWindowDimensions();
     const { formatMonthAndDayAndOptionalYear } = useFormatDate();
 
-    const point = scrubbedPoint ?? latestPoint;
     const firstDay = basePoint?.day ?? null;
     const fromLabel = isDefined(firstDay) ? formatMonthAndDayAndOptionalYear(parseISO(firstDay)) : '';
     const isPartialRange = isDefined(firstDay) && (!isDefined(rangeStartDay) || firstDay > rangeStartDay);
     const periodLabel = isPartialRange ? t`Since ${fromLabel}` : rangeLabel;
-    const { suffixLabel } = useMarketPriceHeroSuffix(latestPoint.day, scrubbedPoint?.day, periodLabel, firstDay);
-    const { changeLabel, changeClassName } = useNetWorthHeroChange(point.value, basePoint?.value ?? point.value);
+    const { changeLabel, changeClassName, changeSuffix } = useNetWorthHeroChange(latestPoint, scrubbedPoint, basePoint, periodLabel);
 
-    const changeSuffix = point.isEstimated ? `${suffixLabel} · ${t`Estimated`}` : suffixLabel;
+    const lineCount = fontScale > 1 ? 2 : 1;
+    const reservedHeight = { minHeight: lineCount * LINE_HEIGHT * Math.min(Math.max(fontScale, 1), TITLE_MAX_FONT_SIZE_MULTIPLIER) };
     const isHidden = !isDefined(basePoint);
     const visibilityClassName = isHidden ? 'opacity-0' : '';
     const importantForAccessibility = isHidden ? 'no-hide-descendants' : 'auto';
@@ -41,9 +42,10 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, rangeL
     return (
         <Text
             className={cn('text-secondary-foreground text-[15px] leading-[20px] font-semibold tabular-nums', visibilityClassName)}
-            numberOfLines={1}
+            style={reservedHeight}
+            numberOfLines={lineCount}
             adjustsFontSizeToFit
-            minimumFontScale={0.6}
+            minimumFontScale={0.8}
             maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
             accessibilityElementsHidden={isHidden}
             importantForAccessibility={importantForAccessibility}

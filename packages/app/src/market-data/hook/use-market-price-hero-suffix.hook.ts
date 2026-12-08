@@ -16,7 +16,7 @@ export const useMarketPriceHeroSuffix = (
     const stalePriceDate = isDefined(latestDate) && isMarketPriceStale(latestDate) ? latestDate : null;
 
     const formatWindow = (startDate: string, endDate: string, formatDate: (date: Date) => string) =>
-        `${formatDate(parseISO(startDate))} – ${formatDate(parseISO(endDate))}`;
+        startDate === endDate ? formatDate(parseISO(endDate)) : `${formatDate(parseISO(startDate))} – ${formatDate(parseISO(endDate))}`;
 
     if (isDefined(scrubbedDate)) {
         return {

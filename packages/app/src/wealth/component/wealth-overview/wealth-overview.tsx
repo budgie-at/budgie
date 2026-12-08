@@ -10,6 +10,7 @@ import { WealthRangeEnum } from '../../enum/wealth-range.enum';
 import { useWealthRangeStartDay } from '../../hook/use-wealth-range-start-day.hook';
 import { useNetWorthSeriesQuery } from '../../query/use-net-worth-series.query';
 import { WealthChart } from '../wealth-chart/wealth-chart';
+import { WealthEstimateNote } from '../wealth-estimate-note/wealth-estimate-note';
 import { WealthHeroChange } from '../wealth-hero-change/wealth-hero-change';
 import { WealthHeroFigure } from '../wealth-hero-figure/wealth-hero-figure';
 import { WealthRangeControl } from '../wealth-range-control/wealth-range-control';
@@ -32,7 +33,8 @@ export const WealthOverview = () => {
     const chartPoints = rangePoints.map(point => ({ price: point.value, priceDate: point.day, isEstimated: point.isSpanEstimated }));
     const scrubbedPoint = isDefined(scrubIndex) ? (rangePoints.at(scrubIndex) ?? null) : null;
     const selectedPoint = scrubbedPoint ?? latestPoint;
-    const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;
+    const hasChart = rangePoints.length >= MIN_CHART_POINTS;
+    const basePoint = hasChart ? (rangePoints.at(0) ?? null) : null;
     const rangeLabels: Record<WealthRangeEnum, string> = {
         [WealthRangeEnum.MONTH]: t`Past month`,
         [WealthRangeEnum.THREE_MONTHS]: t`Past 3 months`,
@@ -66,11 +68,11 @@ export const WealthOverview = () => {
             </LoadingContent>
 
             <View className="mt-xl">
-                <WealthRangeControl value={range} onChange={handleRangeChange} />
+                <WealthRangeControl value={range} disabled={!hasChart} onChange={handleRangeChange} />
             </View>
 
-            <LoadingContent isLoading={isLoading} loadingIndicator={null} containerClassName="mt-8xl">
-                <WealthSplit point={selectedPoint} />
+            <LoadingContent isLoading={isLoading} loadingIndicator={null} containerClassName="mt-3xl">
+                <WealthSplit point={selectedPoint} latestDay={latestPoint.day} footer={<WealthEstimateNote points={chartPoints} />} />
             </LoadingContent>
         </View>
     );
