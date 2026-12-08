@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
+
+### Features
+
+* add on-device finance chat ([#2299](https://github.com/budgie-at/budgie/issues/2299)) ([393d7e4](https://github.com/budgie-at/budgie/commit/393d7e4074689b967137ef486319bed672bc1aff)), closes [#2302](https://github.com/budgie-at/budgie/issues/2302)
+
+
 # [6.198.0](https://github.com/budgie-at/budgie/compare/v6.197.0...v6.198.0) (2026-12-08)
 
 **Note:** Version bump only for package @budgie/categorization
