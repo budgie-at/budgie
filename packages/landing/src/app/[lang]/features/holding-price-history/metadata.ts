@@ -11,9 +11,9 @@ export const FEATURE_METADATA = {
     tier: FeatureTierEnum.NICHE,
     pillar: PillarEnum.BANK,
     name: msg`Holding Price Charts`,
-    tagline: msg`Open any stock, ETF or crypto holding to see its price over a week, a month, three months or a year.`,
+    tagline: msg`A daily price chart for each stock, ETF or crypto holding, over a week, a month, three months or a year.`,
     metaTitle: msg`Stock, ETF and Crypto Price Charts — Budgie`,
-    metaDescription: msg`Open any holding to see its price over a week, a month, 3 months or a year, next to your position, cost and return. Prices are stored on your phone.`,
+    metaDescription: msg`A daily price chart for each holding over a week, a month, 3 months or a year, with your position, cost and return below it. Prices are stored on your phone.`,
     seoKeywords: [
         'stock price chart app',
         'portfolio price history',

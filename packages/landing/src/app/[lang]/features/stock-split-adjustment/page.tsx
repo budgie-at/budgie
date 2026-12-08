@@ -25,16 +25,17 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
     const featureName = i18n._(FEATURE_METADATA.name);
     const heroShotAlt = t(
         i18n
-    )`Budgie account screen for Budgie Example Holdings with a balance of 20 BGTX, a Balance Adjustment entry adding 10 BGTX on the split day and the original buy of 10 BGTX below it`;
+    )`Budgie account screen for Budgie Example Holdings with a $2,400 balance, a Balance Adjustment entry adding 10 BGTX on the split day and the original buy of 10 BGTX below it`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
-                heading={<Trans>When a stock splits, your numbers stay right</Trans>}
+                heading={<Trans>When a stock splits, your numbers stay correct</Trans>}
                 tagline={
                     <Trans>
-                        Budgie adjusts your share count on its own, so your average cost and return stay correct, with no broker to connect.
+                        Budgie adjusts your share count on its own, so your average cost and return come out right, with no broker to
+                        connect.
                     </Trans>
                 }
             >
@@ -42,43 +43,33 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
             </FeaturePageHero>
 
             <FeatureVersus
-                heading={<Trans>10 shares bought at $200, a 2-for-1 split, price now $120</Trans>}
-                lede={
-                    <strong className="font-semibold text-foreground">
-                        <Trans>Without the adjustment, a 20% gain shows up as a 40% loss.</Trans>
-                    </strong>
-                }
+                heading={<Trans>A 20% gain, not a 40% loss</Trans>}
+                lede={<Trans>10 shares bought at $200, a 2-for-1 split, price now $120.</Trans>}
             >
-                <FeatureVersus.Without title={<Trans>Without the adjustment</Trans>}>
+                <FeatureVersus.Without title={<Trans>If the split is missed: −$800 (−40%)</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>Return −$800 (−40%)</Trans>
+                        <Trans>10 shares · average cost $200</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>10 shares</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Average cost $200</Trans>
+                        <Trans>Position value $1,200</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.Without>
-                <FeatureVersus.With title={<Trans>With Budgie</Trans>}>
+                <FeatureVersus.With title={<Trans>With Budgie: +$400 (+20%)</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>Return +$400 (+20%)</Trans>
+                        <Trans>20 shares · average cost $100</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>20 shares</Trans>
-                    </FeatureVersus.Item>
-                    <FeatureVersus.Item>
-                        <Trans>Average cost $100</Trans>
+                        <Trans>Position value $2,400</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.With>
             </FeatureVersus>
 
             <FeatureBenefits>
                 <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>One entry on the split day</Trans>}>
-                    <Trans>The extra shares arrive as a single Balance Adjustment in the account, dated the day of the split</Trans>
+                    <Trans>The change in shares arrives as a single Balance Adjustment in the account, dated the day of the split</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={Wallet} title={<Trans>What you paid does not change</Trans>}>
-                    <Trans>The adjustment adds or removes shares, never money, so your cost and return are still on what you paid</Trans>
+                    <Trans>The adjustment adds or removes shares, never money, so your cost and return still match what you paid</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Reverse splits too</Trans>}>
                     <Trans>In a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match</Trans>
@@ -89,8 +80,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 <FeatureDetails.Item title={<Trans>When Budgie applies a split</Trans>}>
                     <p>
                         <Trans>
-                            Budgie learns about a split from the price data it already loads for your holdings. It waits until that data
-                            covers your trades, then applies the split once. It never writes a guess.
+                            Budgie learns about a split from the price data it already loads for your holdings. Once that data reaches back
+                            to your earliest trade, it applies the split once. Until then, it changes nothing.
                         </Trans>
                     </p>
                     <p>
@@ -109,8 +100,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     </p>
                     <p>
                         <Trans>
-                            When the numbers are unclear, Budgie adds less rather than guess, so a wrong adjustment cannot inflate your
-                            position.
+                            If it cannot tell whether a trade came before or after the split, Budgie counts it the way that adds fewer
+                            shares, so an adjustment never gives you shares you do not have.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
