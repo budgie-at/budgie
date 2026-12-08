@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.199.2](https://github.com/budgie-at/budgie/compare/v6.199.1...v6.199.2) (2026-12-08)
+
+### Bug Fixes
+
+* harden local finance chat tool calling, unlock Apple Intelligence, and polish chat UI ([#2363](https://github.com/budgie-at/budgie/issues/2363)) ([4c5c169](https://github.com/budgie-at/budgie/commit/4c5c16978718514611be176340541ffde879e676))
+
+
 # [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
 
 ### Features
