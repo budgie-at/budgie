@@ -64,23 +64,21 @@ export const recogniseSplitAdjustments = (
         const candidates = movements.filter(
             movement => movement.isAdjustment && movement.day >= split.eventDate && !isRecognised(movement)
         );
-        const match = groups
-            .map(group =>
-                candidates
-                    .map(adjustment => {
-                        const corrections = splitCorrections(group, adjustment.createdAt);
+        const matchKnownAt = (knownAtOf: (adjustment: SplitMovementInterface) => number) =>
+            groups
+                .map(group =>
+                    candidates
+                        .map(adjustment => {
+                            const corrections = splitCorrections(group, knownAtOf(adjustment));
 
-                        return { adjustment, group, corrections, distance: Math.abs(adjustment.units - sumNumbers(corrections)) };
-                    })
-                    .filter(
-                        candidate =>
-                            sumNumbers(candidate.corrections) !== 0 &&
-                            matchesExpectedUnits(candidate.adjustment.units, sumNumbers(candidate.corrections))
-                    )
-                    .sort((left, right) => left.distance - right.distance)
-                    .at(0)
-            )
-            .find(isDefined);
+                            return { adjustment, group, corrections, distance: Math.abs(adjustment.units - sumNumbers(corrections)) };
+                        })
+                        .filter(candidate => matchesExpectedUnits(candidate.adjustment.units, sumNumbers(candidate.corrections)))
+                        .sort((left, right) => left.distance - right.distance)
+                        .at(0)
+                )
+                .find(isDefined);
+        const match = matchKnownAt(adjustment => adjustment.createdAt) ?? matchKnownAt(() => Number.POSITIVE_INFINITY);
 
         if (isDefined(match)) {
             recognised.push({

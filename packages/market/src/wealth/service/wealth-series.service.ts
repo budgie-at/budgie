@@ -97,7 +97,8 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
         const toSplitMovements = (
             entries: readonly LedgerUnitEntryInterface[],
             prices: ReadonlyMap<string, PricePointInterface>,
-            rateOnDay: (instrumentId: number) => PriceLookupType
+            rateOnDay: (instrumentId: number) => PriceLookupType,
+            hasDatedRate: (instrumentId: number) => PriceSeriesInterface['hasDatedRate']
         ) =>
             Effect.forEach(
                 entries,
@@ -107,6 +108,8 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                     const hasCost =
                         isDefined(entry.baseInstrumentId) && isDefined(entry.baseAmount) && entry.baseAmount !== 0 && units !== 0;
                     const costRate = hasCost && isDefined(point) ? yield* rateOnDay(entry.baseInstrumentId)(entry.day) : null;
+                    const isCostRateDated =
+                        hasCost && isDefined(costRate) && (yield* hasDatedRate(entry.baseInstrumentId)(entry.day, null));
                     const adjustedPrice = point?.price ?? null;
 
                     return {
@@ -120,7 +123,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                         isAdjustment: entry.transactionType === TransactionTypeEnum.ADJUSTMENT,
                         unitPrice: isDefined(costRate) ? Math.abs((convertFromMicroUnits(entry.baseAmount ?? 0) * costRate) / units) : null,
                         adjustedPrice,
-                        isPriceSettled: !hasCost || (isDefined(costRate) && isDefined(adjustedPrice) && point?.isEstimated === false)
+                        isPriceSettled: !hasCost || (isCostRateDated && isDefined(adjustedPrice) && point?.isEstimated === false)
                     } satisfies AccountSplitMovementInterface;
                 })
             );
@@ -250,13 +253,20 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                         const points =
                             isDefined(seriesLoader) && isNotEmptyArray(instrumentPriceDays)
                                 ? yield* Effect.flatMap(seriesLoader.load(instrument), series =>
-                                      dailyValuationService.resolveDays(series, instrumentPriceDays)
+                                      Effect.flatMap(dailyValuationService.resolveDays(series, instrumentPriceDays), resolved =>
+                                          Effect.forEach(Arr.zip(instrumentPriceDays, resolved), ([day, point]) =>
+                                              Effect.map(series.hasDatedRate(day, point.sourceDay), isDated =>
+                                                  isDated ? point : { ...point, isEstimated: true }
+                                              )
+                                          )
+                                      )
                                   )
                                 : [];
                         const movements = yield* toSplitMovements(
                             instrumentEntries,
                             new Map(Arr.zip(instrumentPriceDays, points)),
-                            seriesLoader?.rateOnDay ?? (() => () => Effect.succeed(null))
+                            seriesLoader?.rateOnDay ?? (() => () => Effect.succeed(null)),
+                            seriesLoader?.hasDatedRate ?? (() => () => Effect.succeed(false))
                         );
 
                         return instrumentHolders.map((account): AccountSplitHoldingInterface => ({
@@ -320,7 +330,8 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                             ? yield* toSplitMovements(
                                   unitEntries.filter(entry => holderIds.includes(entry.accountId)),
                                   prices,
-                                  seriesLoader.rateOnDay
+                                  seriesLoader.rateOnDay,
+                                  seriesLoader.hasDatedRate
                               )
                             : [];
                         const adjustmentsByAccount = new Map(

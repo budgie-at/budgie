@@ -37,6 +37,10 @@ export const isPreSplitMovement = (movement: SplitMovementInterface, split: Spli
         return false;
     }
 
+    if (movement.isAdjustment) {
+        return true;
+    }
+
     const isRecordedBeforeSplit = movement.createdDay < split.eventDate;
     const basis = findPriceBasis(movement, splits, isRecordedBeforeSplit ? null : movement.createdDay);
     const isPreSplitBasis = isDefined(basis?.basisDay) && basis.basisDay <= split.eventDate;
@@ -45,5 +49,5 @@ export const isPreSplitMovement = (movement: SplitMovementInterface, split: Spli
         return isPreSplitBasis;
     }
 
-    return isRecordedBeforeSplit || movement.units < 0;
+    return isRecordedBeforeSplit || movement.units * (split.value - 1) < 0;
 };

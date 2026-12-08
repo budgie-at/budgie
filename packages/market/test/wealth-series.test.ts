@@ -1,4 +1,4 @@
-import { AccountTypeEnum } from '@budgie/contracts';
+import { AccountTypeEnum, Db, HistoricalExchangeRateEntityTable } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -221,6 +221,45 @@ describe('wealth valuation series', () => {
             expect((yield* pointOn(points, '2026-02-04')).units).toBe(0);
             expect(points.filter(point => point.day >= '2026-02-04').every(point => point.value === 750)).toBe(true);
             expect(points.filter(point => point.day >= '2026-02-04').some(point => point.isEstimated)).toBe(false);
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('recognises the split adjustment the app grew for a backdated buy entered after it was first written', () =>
+        Effect.gen(function* () {
+            const { holding, load } = yield* seedSplitStock('GROWN', 25);
+
+            yield* setToday('2026-01-05');
+            yield* holding(10, '2026-01-05', 1000);
+            yield* setToday(SPLIT_DAY);
+            yield* holding(36, SPLIT_DAY, 0, true);
+            yield* setToday('2026-03-01');
+            yield* holding(2, '2026-01-20', 200);
+            yield* setToday(TODAY);
+            const series = yield* load;
+
+            expect(series.splitAdjustments.map(adjustment => adjustment.units)).toStrictEqual([36]);
+            expect(new Set(heldValues(series.points, '2026-01-20'))).toStrictEqual(new Set([1200]));
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('leaves a trade unsettled while its cost has no exchange rate dated on or before its day', () =>
+        Effect.gen(function* () {
+            const euro = yield* requireInstrumentByCode('EUR');
+            const dollar = yield* requireInstrumentByCode('USD');
+            const stock = yield* seedStock('EUROQ', 'EUR');
+            const account = yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
+
+            yield* setToday(TODAY);
+            yield* seedPrices(stock.id, euro.id, daysBetween('2026-01-01', TODAY), 25);
+            yield* seedSplit(stock.id, SPLIT_DAY, 4);
+            yield* Db.query(db => db.delete(HistoricalExchangeRateEntityTable));
+            yield* Effect.flatMap(HistoricalExchangeRateRepository, rates =>
+                rates.bulkUpsert([{ sourceInstrumentId: dollar.id, targetInstrumentId: euro.id, rateDate: TODAY, rate: 0.9 }])
+            );
+            yield* seedUnits({ accountId: account.id, units: 10, day: '2026-01-05', baseInstrumentId: dollar.id, baseAmount: 1000 });
+            const holdings = yield* Effect.flatMap(WealthSeriesService, service => service.loadSplitHoldings(euro.id, [account]));
+
+            expect(holdings.flatMap(holding => holding.movements.map(movement => movement.isPriceSettled))).toStrictEqual([false]);
         }).pipe(Effect.provide(SeriesLayer))
     );
 });

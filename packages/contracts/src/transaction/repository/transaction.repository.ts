@@ -525,11 +525,16 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             }),
 
             findWithEntriesBySyncIds: (syncIds: readonly string[]) =>
-                Db.query(db =>
-                    db.query.TransactionEntityTable.findMany({
-                        where: { syncId: { in: [...syncIds] } },
-                        with: { [TransactionAssociationEnum.ENTRIES]: true }
-                    })
+                Effect.map(
+                    Effect.forEach(Arr.chunksOf(syncIds, 500), chunk =>
+                        Db.query(db =>
+                            db.query.TransactionEntityTable.findMany({
+                                where: { syncId: { in: chunk } },
+                                with: { [TransactionAssociationEnum.ENTRIES]: true }
+                            })
+                        )
+                    ),
+                    Arr.flatten
                 ),
 
             restoreByIds: Effect.fn('TransactionRepository.restoreByIds')(function* (transactionIds: readonly number[]) {

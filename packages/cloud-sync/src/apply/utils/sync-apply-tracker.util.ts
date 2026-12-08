@@ -66,6 +66,7 @@ export class SyncApplyTracker {
             touched: SyncApplyTracker.toRecord(this.touchedByType),
             touchedRows: SyncApplyTracker.toRecord(this.touchedByTable),
             deleted: SyncApplyTracker.toRecord(this.deletedByType),
+            accountIds: this.accountIds,
             heldBack,
             skipped: this.skippedCount,
             rejected: this.rejectedRecords,

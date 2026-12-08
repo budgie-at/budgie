@@ -236,4 +236,62 @@ describe('split adjustment recognition', () => {
         expect(expectSplitAdjustments(splits, movements, [])).toStrictEqual(expected);
         expect(expectSplitAdjustments(splits, movements, own)).toStrictEqual(expected);
     });
+
+    it('counts a backdated trade of unknown basis on the side that never adds units on a reverse split', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 0.1 }];
+        const backdated = (units: number) => ({
+            ...movement(2, '2026-01-20', units, false),
+            createdDay: '2026-03-01',
+            createdAt: Date.parse('2026-03-01')
+        });
+        const unitsFor = (units: number) =>
+            expectSplitAdjustments(splits, [movement(1, '2026-01-05', 100, false), backdated(units)], []).map(
+                adjustment => adjustment.units
+            );
+
+        expect(unitsFor(5)).toStrictEqual([-94.5]);
+        expect(unitsFor(-5)).toStrictEqual([-90]);
+    });
+
+    it('counts an adjustment dated before a split at face value, even when the split it records is unknown here', () => {
+        const laterSplit = [{ eventDate: '2026-03-02', value: 10 }];
+        const otherDeviceCorrection = {
+            ...movement(2, '2026-02-02', 30, true),
+            createdDay: '2026-03-10',
+            createdAt: Date.parse('2026-03-10')
+        };
+
+        expect(expectSplitAdjustments(laterSplit, [movement(1, '2026-01-05', 10, false), otherDeviceCorrection], [])).toStrictEqual([
+            { day: '2026-03-02', units: 360, isSettled: true }
+        ]);
+    });
+
+    it('holds back an earlier split while an unsettled trade before a later one leaves a correction after it unrecognised', () => {
+        const unsettled = {
+            ...movement(2, '2026-02-10', 5, false),
+            createdDay: '2026-04-01',
+            createdAt: Date.parse('2026-04-01'),
+            isPriceSettled: false
+        };
+        const combined = { ...movement(3, '2026-03-09', 435, true), createdAt: Date.parse('2026-04-02') };
+
+        expect(
+            expectSplitAdjustments(TWO_SPLITS, [movement(1, '2026-01-05', 10, false), unsettled, combined], []).map(
+                adjustment => adjustment.isSettled
+            )
+        ).toStrictEqual([false, false]);
+        expect(
+            expectSplitAdjustments(TWO_SPLITS, [movement(1, '2026-01-05', 10, false), unsettled], []).map(
+                adjustment => adjustment.isSettled
+            )
+        ).toStrictEqual([true, false]);
+    });
+
+    it('never writes a correction against the direction of the split when a backdated sale shrinks a recognised one', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 4 }];
+        const sale = { ...movement(3, '2026-01-20', -5, false), createdDay: '2026-03-01', createdAt: Date.parse('2026-03-01') };
+        const movements = [movement(1, '2026-01-05', 10, false), movement(2, '2026-02-09', 30, true), sale];
+
+        expect(expectSplitAdjustments(splits, movements, [])).toStrictEqual([{ day: '2026-02-02', units: 0, isSettled: true }]);
+    });
 });
