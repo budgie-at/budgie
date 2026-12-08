@@ -20,7 +20,7 @@ import { formatUtcDay } from '../../@generic/utils/format-utc-day.util';
 import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
 import { InstrumentMarketEventRepository } from '../../market-data/repository/instrument-market-event.repository';
 import { DailyValuationService } from '../../valuation/service/daily-valuation.service';
-import { recogniseSplitAdjustments } from '../utils/recognise-split-adjustments.util';
+import { allocateSplitCorrections } from '../utils/allocate-split-corrections.util';
 
 import type { DailyUnitsInterface } from '../../valuation/interface/daily-units.interface';
 import type { PricePointInterface } from '../../valuation/interface/price-point.interface';
@@ -118,7 +118,6 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                         entryId: entry.entryId,
                         day: entry.day,
                         createdDay: formatUtcDay(entry.createdAt),
-                        createdAt: entry.createdAt.getTime(),
                         units,
                         isAdjustment: entry.transactionType === TransactionTypeEnum.ADJUSTMENT,
                         unitPrice: isDefined(costRate) ? Math.abs((convertFromMicroUnits(entry.baseAmount ?? 0) * costRate) / units) : null,
@@ -337,7 +336,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                         const adjustmentsByAccount = new Map(
                             [...groupByAccount(splitMovements)].map(([accountId, movements]) => [
                                 accountId,
-                                recogniseSplitAdjustments(instrumentSplits, movements)
+                                allocateSplitCorrections(instrumentSplits, movements).recognised
                             ])
                         );
 

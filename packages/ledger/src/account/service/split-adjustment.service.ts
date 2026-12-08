@@ -20,6 +20,7 @@ import { AccountBalanceIncrementalService } from './account-balance-incremental.
 
 import type { SplitAdjustmentPlanInterface } from '../interface/split-adjustment-plan.interface';
 import type { TransactionWithEntriesEntityInterface } from '@budgie/contracts';
+import type { AccountSplitMovementInterface } from '@budgie/market';
 
 export class SplitAdjustmentService extends Context.Service<SplitAdjustmentService>()('@budgie/ledger/SplitAdjustmentService', {
     make: Effect.gen(function* () {
@@ -30,6 +31,22 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
         const transactionEntryRepository = yield* TransactionEntryRepository;
         const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
         const splitAdjustmentNamespace = 'f8d6ef00-89d4-42c5-8305-f1903d13509b';
+
+        const createEntry = (plan: SplitAdjustmentPlanInterface, transactionId: number, baseInstrumentId: number) =>
+            transactionEntryRepository.create({
+                syncId: plan.entrySyncId,
+                syncZone: plan.syncZone,
+                accountId: plan.accountId,
+                transactionId,
+                categoryId: null,
+                mccCategoryId: null,
+                amount: Math.abs(plan.amount),
+                type: isPositiveNumber(plan.amount) ? TransactionEntryTypeEnum.DEBIT : TransactionEntryTypeEnum.CREDIT,
+                exchangeRate: 1,
+                baseInstrumentId,
+                baseExchangeRate: 0,
+                baseAmount: 0
+            });
 
         const write = Effect.fnUntraced(function* (
             plan: SplitAdjustmentPlanInterface,
@@ -60,20 +77,7 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
                     updatedBy: null
                 });
 
-                yield* transactionEntryRepository.create({
-                    syncId: plan.entrySyncId,
-                    syncZone: plan.syncZone,
-                    accountId: plan.accountId,
-                    transactionId: transaction.id,
-                    categoryId: null,
-                    mccCategoryId: null,
-                    amount,
-                    type,
-                    exchangeRate: 1,
-                    baseInstrumentId,
-                    baseExchangeRate: 0,
-                    baseAmount: 0
-                });
+                yield* createEntry(plan, transaction.id, baseInstrumentId);
 
                 return true;
             }
@@ -88,16 +92,12 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
                 return isLive;
             }
 
-            const entry =
-                stored.entries.find(storedEntry => storedEntry.syncId === plan.entrySyncId) ??
-                stored.entries.find(storedEntry => storedEntry.accountId === plan.accountId && !isDefined(storedEntry.deletedAt));
-
-            if (!isDefined(entry)) {
-                return false;
-            }
-
+            const entry = stored.entries.find(storedEntry => storedEntry.syncId === plan.entrySyncId);
+            const extraIds = stored.entries
+                .filter(storedEntry => storedEntry.syncId !== plan.entrySyncId && !isDefined(storedEntry.deletedAt))
+                .map(storedEntry => storedEntry.id);
             const isDirectionCurrent = stored.toAccountId === accounts.toAccountId;
-            const isEntryCurrent = entry.amount === amount && entry.type === type;
+            const isEntryCurrent = isDefined(entry) && !isDefined(entry.deletedAt) && entry.amount === amount && entry.type === type;
 
             if (!isLive) {
                 yield* transactionRepository.restoreByIds([stored.id]);
@@ -107,11 +107,17 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
                 yield* transactionRepository.updateById(stored.id, accounts);
             }
 
-            if (!isEntryCurrent) {
+            if (!isDefined(entry)) {
+                yield* createEntry(plan, stored.id, baseInstrumentId);
+            } else if (!isEntryCurrent) {
                 yield* transactionEntryRepository.updateById(entry.id, { amount, type });
             }
 
-            return !isLive || !isDirectionCurrent || !isEntryCurrent;
+            if (isNotEmptyArray(extraIds)) {
+                yield* transactionEntryRepository.archiveByIds(extraIds);
+            }
+
+            return !isLive || !isDirectionCurrent || !isEntryCurrent || isNotEmptyArray(extraIds);
         });
 
         return {
@@ -122,41 +128,42 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
                     return;
                 }
 
-                const accounts = (yield* accountRepository.getAllActiveAccounts).filter(
-                    account => isDefined(account.syncId) && (!isDefined(accountIds) || accountIds.includes(account.id))
-                );
-                const holdings = yield* wealthSeriesService.loadSplitHoldings(baseInstrument.id, accounts);
-                const plans = holdings.flatMap(holding =>
-                    accounts
-                        .filter(account => account.id === holding.accountId)
-                        .flatMap(account => {
-                            const deriveSplitSyncId = (day: string) => deriveSyncId(splitAdjustmentNamespace, `${account.syncId}:${day}`);
-                            const ownSyncIds = new Set(holding.splits.map(split => deriveSplitSyncId(split.eventDate)));
-                            const isOwn = (syncId: string | null) => ownSyncIds.has(syncId ?? '');
-
-                            return expectSplitAdjustments(
-                                holding.splits,
-                                holding.movements.filter(movement => !isOwn(movement.syncId)),
-                                holding.movements.filter(movement => isOwn(movement.syncId))
-                            )
-                                .filter(expected => expected.isSettled)
-                                .map((expected): SplitAdjustmentPlanInterface => ({
-                                    accountId: account.id,
-                                    syncZone: account.syncZone,
-                                    syncId: deriveSplitSyncId(expected.day),
-                                    entrySyncId: deriveSplitSyncId(`${expected.day}:entry`),
-                                    day: expected.day,
-                                    amount: convertToMicroUnits(expected.units)
-                                }));
-                        })
-                );
-
-                if (!isNotEmptyArray(plans)) {
-                    return;
-                }
-
                 yield* Db.transaction(
                     Effect.gen(function* () {
+                        const accounts = (yield* accountRepository.getAllActiveAccounts).filter(
+                            account => isDefined(account.syncId) && (!isDefined(accountIds) || accountIds.includes(account.id))
+                        );
+                        const holdings = yield* wealthSeriesService.loadSplitHoldings(baseInstrument.id, accounts);
+                        const plans = holdings.flatMap(holding =>
+                            accounts
+                                .filter(account => account.id === holding.accountId)
+                                .flatMap(account => {
+                                    const deriveSplitSyncId = (day: string) =>
+                                        deriveSyncId(splitAdjustmentNamespace, `${account.syncId}:${day}`);
+                                    const isOwn = (movement: AccountSplitMovementInterface) =>
+                                        movement.isAdjustment && movement.syncId === deriveSplitSyncId(movement.day);
+
+                                    return expectSplitAdjustments(
+                                        holding.splits,
+                                        holding.movements.filter(movement => !isOwn(movement)),
+                                        holding.movements.filter(isOwn)
+                                    )
+                                        .filter(expected => expected.isSettled)
+                                        .map((expected): SplitAdjustmentPlanInterface => ({
+                                            accountId: account.id,
+                                            syncZone: account.syncZone,
+                                            syncId: deriveSplitSyncId(expected.day),
+                                            entrySyncId: deriveSplitSyncId(`${expected.day}:entry`),
+                                            day: expected.day,
+                                            amount: convertToMicroUnits(expected.units)
+                                        }));
+                                })
+                        );
+
+                        if (!isNotEmptyArray(plans)) {
+                            return;
+                        }
+
                         const stored = yield* transactionRepository.findWithEntriesBySyncIds(plans.map(plan => plan.syncId));
                         const changedPlans = yield* Effect.filter(plans, plan =>
                             write(

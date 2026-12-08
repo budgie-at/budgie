@@ -335,6 +335,10 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                     yield* transferCreationService.createSyncedTransfers([input]);
                     yield* reconcileCash(cash.id, fundingTitle);
                     yield* splitAdjustmentService.reconcile([accountId]);
+
+                    if ((yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(accountId, trade.operatedAt)) < 0) {
+                        return yield* InsufficientSecurityHoldingError.make();
+                    }
                 },
                 effect => Db.transaction(effect)
             ),

@@ -35,6 +35,14 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                         .where(and(isNull(TransactionEntryEntityTable.originalTransactionId), ...conditions))
                 );
 
+            const archiveEntries = (...conditions: SQL[]) =>
+                Db.query(db =>
+                    db
+                        .update(TransactionEntryEntityTable)
+                        .set({ deletedAt: new Date() })
+                        .where(and(...conditions))
+                );
+
             return {
                 moveToConsolidatedTransaction: Effect.fn('TransactionEntryRepository.moveToConsolidatedTransaction')(function* (
                     sourceTransactionIds: number[],
@@ -260,17 +268,11 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 deleteLedgerByTransactionId: (transactionId: number) =>
                     deleteLiveEntries(eq(TransactionEntryEntityTable.transactionId, transactionId)),
                 truncate: Db.query(db => db.delete(TransactionEntryEntityTable)),
+                archiveByIds: (ids: readonly number[]) => archiveEntries(inArray(TransactionEntryEntityTable.id, [...ids])),
                 archiveByAccountIds: (accountIds: number[]) =>
-                    Db.query(db =>
-                        db
-                            .update(TransactionEntryEntityTable)
-                            .set({ deletedAt: new Date() })
-                            .where(
-                                and(
-                                    inArray(TransactionEntryEntityTable.accountId, accountIds),
-                                    isNull(TransactionEntryEntityTable.deletedAt)
-                                )
-                            )
+                    archiveEntries(
+                        inArray(TransactionEntryEntityTable.accountId, accountIds),
+                        isNull(TransactionEntryEntityTable.deletedAt)
                     ),
                 restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>
                     Db.query(db =>

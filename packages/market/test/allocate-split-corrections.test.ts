@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@effect/vitest';
 
+import { allocateSplitCorrections } from '../src/wealth/utils/allocate-split-corrections.util';
 import { expectSplitAdjustments } from '../src/wealth/utils/expect-split-adjustments.util';
-import { recogniseSplitAdjustments } from '../src/wealth/utils/recognise-split-adjustments.util';
 
 import type { SplitMovementInterface } from '../src/wealth/interface/split-movement.interface';
 
@@ -9,7 +9,6 @@ const movement = (entryId: number, day: string, units: number, isAdjustment: boo
     entryId,
     day,
     createdDay: day,
-    createdAt: Date.parse(day),
     units,
     isAdjustment,
     unitPrice: null,
@@ -22,13 +21,17 @@ const TWO_SPLITS = [
     { eventDate: '2026-03-02', value: 10 }
 ];
 
-describe('split adjustment recognition', () => {
-    it('never takes a small or opposite-sign adjustment for a split of a fractional holding', () => {
+describe('split correction allocation', () => {
+    it('counts a small same-sign adjustment in the window of a split at face value, and never an opposite-sign one', () => {
         const splits = [{ eventDate: '2026-02-02', value: 2 }];
         const holding = movement(1, '2026-01-05', 0.5, false);
+        const unitsFor = (units: number) =>
+            allocateSplitCorrections(splits, [holding, movement(2, '2026-02-03', units, true)]).recognised.map(
+                adjustment => adjustment.units
+            );
 
-        expect(recogniseSplitAdjustments(splits, [holding, movement(2, '2026-02-03', 0.05, true)])).toStrictEqual([]);
-        expect(recogniseSplitAdjustments(splits, [holding, movement(2, '2026-02-03', -0.1, true)])).toStrictEqual([]);
+        expect(unitsFor(0.05)).toStrictEqual([0.05]);
+        expect(unitsFor(-0.1)).toStrictEqual([]);
     });
 
     it('treats a fractional holding sold down to zero as empty, so a dust adjustment is never a split correction', () => {
@@ -40,10 +43,10 @@ describe('split adjustment recognition', () => {
             movement(4, '2026-02-03', 0.000_001, true)
         ];
 
-        expect(recogniseSplitAdjustments(splits, movements)).toStrictEqual([]);
+        expect(allocateSplitCorrections(splits, movements).recognised).toStrictEqual([]);
     });
 
-    it('takes the adjustment closest to the expected correction when two are within tolerance', () => {
+    it('shares the expected correction among same-sign adjustments in the window of a split in date order', () => {
         const splits = [{ eventDate: '2026-02-02', value: 2 }];
         const movements = [
             movement(1, '2026-01-05', 10, false),
@@ -51,32 +54,40 @@ describe('split adjustment recognition', () => {
             movement(3, '2026-02-04', 10, true)
         ];
 
-        expect(recogniseSplitAdjustments(splits, movements).map(adjustment => adjustment.entryId)).toStrictEqual([3]);
+        expect(
+            allocateSplitCorrections(splits, movements).recognised.map(adjustment => [adjustment.entryId, adjustment.units])
+        ).toStrictEqual([
+            [2, 9.95],
+            [3, 0.05]
+        ]);
     });
 
-    it('counts a correction already recognised for an earlier split in the units held at a later one', () => {
+    it('lets a correction after a later split cover an earlier split once the later split is fully corrected', () => {
         const splits = [
             { eventDate: '2026-02-02', value: 4 },
             { eventDate: '2026-03-02', value: 10 }
         ];
         const movements = [movement(1, '2026-01-05', 1, false), movement(2, '2026-03-10', 3, true), movement(3, '2026-03-11', 36, true)];
 
-        expect(recogniseSplitAdjustments(splits, movements)).toStrictEqual([
+        expect(allocateSplitCorrections(splits, movements).recognised).toStrictEqual([
             {
                 entryId: 2,
                 day: '2026-03-10',
-                splitDay: '2026-02-02',
-                ratio: 4,
+                splitDay: '2026-03-02',
+                ratio: 10,
                 units: 3,
-                splits: [{ eventDate: '2026-02-02', value: 4, units: 3, postSplitBasisEntries: [] }]
+                splits: [{ eventDate: '2026-03-02', value: 10, units: 3, postSplitBasisEntries: [] }]
             },
             {
                 entryId: 3,
                 day: '2026-03-11',
                 splitDay: '2026-03-02',
-                ratio: 10,
+                ratio: 40,
                 units: 36,
-                splits: [{ eventDate: '2026-03-02', value: 10, units: 36, postSplitBasisEntries: [] }]
+                splits: [
+                    { eventDate: '2026-02-02', value: 4, units: 3, postSplitBasisEntries: [] },
+                    { eventDate: '2026-03-02', value: 10, units: 33, postSplitBasisEntries: [] }
+                ]
             }
         ]);
     });
@@ -84,15 +95,15 @@ describe('split adjustment recognition', () => {
     it('expects a combined correction to scale a trade between two pending splits by the later split only', () => {
         const movements = [movement(1, '2026-01-05', 1, false), movement(2, '2026-02-10', 2, false), movement(3, '2026-03-10', 57, true)];
 
-        expect(recogniseSplitAdjustments(TWO_SPLITS, movements).map(adjustment => [adjustment.entryId, adjustment.ratio])).toStrictEqual([
-            [3, 40]
-        ]);
+        expect(
+            allocateSplitCorrections(TWO_SPLITS, movements).recognised.map(adjustment => [adjustment.entryId, adjustment.ratio])
+        ).toStrictEqual([[3, 40]]);
     });
 
     it('recognises a correction for a trade entered after both splits at the price between them', () => {
         const intermediate = { ...movement(1, '2026-01-05', 4, false), createdDay: '2026-03-10', unitPrice: 25, adjustedPrice: 2.5 };
 
-        expect(recogniseSplitAdjustments(TWO_SPLITS, [intermediate, movement(2, '2026-03-10', 36, true)])).toStrictEqual([
+        expect(allocateSplitCorrections(TWO_SPLITS, [intermediate, movement(2, '2026-03-10', 36, true)]).recognised).toStrictEqual([
             {
                 entryId: 2,
                 day: '2026-03-10',
@@ -189,7 +200,6 @@ describe('split adjustment recognition', () => {
         const sale = (unitPrice: number) => ({
             ...movement(2, '2026-01-06', -5, false),
             createdDay: '2026-03-01',
-            createdAt: Date.parse('2026-03-01'),
             unitPrice,
             adjustedPrice: 50
         });
@@ -207,10 +217,7 @@ describe('split adjustment recognition', () => {
             { eventDate: '2026-03-02', value: 0.5 }
         ];
         const movements = [movement(1, '2026-01-05', 10, false), movement(2, '2026-03-10', -5, true)];
-        const own = [
-            { ...movement(3, '2026-02-02', 10, true), createdAt: Date.parse('2026-03-11') },
-            { ...movement(4, '2026-03-02', -5, true), createdAt: Date.parse('2026-03-11') }
-        ];
+        const own = [movement(3, '2026-02-02', 10, true), movement(4, '2026-03-02', -5, true)];
         const expected = [
             { day: '2026-02-02', units: 10, isSettled: true },
             { day: '2026-03-02', units: -5, isSettled: true }
@@ -225,12 +232,11 @@ describe('split adjustment recognition', () => {
         const backdated = {
             ...movement(3, '2026-01-06', 5, false),
             createdDay: '2026-03-01',
-            createdAt: Date.parse('2026-03-01'),
             unitPrice: 100,
             adjustedPrice: 50
         };
         const movements = [movement(1, '2026-01-05', 10, false), movement(2, '2026-02-03', 10, true), backdated];
-        const own = [{ ...movement(4, '2026-02-02', 5, true), createdAt: Date.parse('2026-03-02') }];
+        const own = [movement(4, '2026-02-02', 5, true)];
         const expected = [{ day: '2026-02-02', units: 5, isSettled: true }];
 
         expect(expectSplitAdjustments(splits, movements, [])).toStrictEqual(expected);
@@ -241,8 +247,7 @@ describe('split adjustment recognition', () => {
         const splits = [{ eventDate: '2026-02-02', value: 0.1 }];
         const backdated = (units: number) => ({
             ...movement(2, '2026-01-20', units, false),
-            createdDay: '2026-03-01',
-            createdAt: Date.parse('2026-03-01')
+            createdDay: '2026-03-01'
         });
         const unitsFor = (units: number) =>
             expectSplitAdjustments(splits, [movement(1, '2026-01-05', 100, false), backdated(units)], []).map(
@@ -257,8 +262,7 @@ describe('split adjustment recognition', () => {
         const laterSplit = [{ eventDate: '2026-03-02', value: 10 }];
         const otherDeviceCorrection = {
             ...movement(2, '2026-02-02', 30, true),
-            createdDay: '2026-03-10',
-            createdAt: Date.parse('2026-03-10')
+            createdDay: '2026-03-10'
         };
 
         expect(expectSplitAdjustments(laterSplit, [movement(1, '2026-01-05', 10, false), otherDeviceCorrection], [])).toStrictEqual([
@@ -270,10 +274,9 @@ describe('split adjustment recognition', () => {
         const unsettled = {
             ...movement(2, '2026-02-10', 5, false),
             createdDay: '2026-04-01',
-            createdAt: Date.parse('2026-04-01'),
             isPriceSettled: false
         };
-        const combined = { ...movement(3, '2026-03-09', 435, true), createdAt: Date.parse('2026-04-02') };
+        const combined = movement(3, '2026-03-09', 435, true);
 
         expect(
             expectSplitAdjustments(TWO_SPLITS, [movement(1, '2026-01-05', 10, false), unsettled, combined], []).map(
@@ -289,9 +292,42 @@ describe('split adjustment recognition', () => {
 
     it('never writes a correction against the direction of the split when a backdated sale shrinks a recognised one', () => {
         const splits = [{ eventDate: '2026-02-02', value: 4 }];
-        const sale = { ...movement(3, '2026-01-20', -5, false), createdDay: '2026-03-01', createdAt: Date.parse('2026-03-01') };
+        const sale = { ...movement(3, '2026-01-20', -5, false), createdDay: '2026-03-01' };
         const movements = [movement(1, '2026-01-05', 10, false), movement(2, '2026-02-09', 30, true), sale];
 
         expect(expectSplitAdjustments(splits, movements, [])).toStrictEqual([{ day: '2026-02-02', units: 0, isSettled: true }]);
+    });
+
+    it('counts its top-up for a split a hand correction recorded short, so the next hand correction is recognised', () => {
+        const backdated = {
+            ...movement(3, '2026-01-20', 2, false),
+            createdDay: '2026-02-20',
+            unitPrice: 100,
+            adjustedPrice: 2.5
+        };
+        const movements = [
+            movement(1, '2026-01-05', 10, false),
+            movement(2, '2026-02-09', 30, true),
+            backdated,
+            movement(5, '2026-03-09', 432, true)
+        ];
+        const own = [movement(4, '2026-02-02', 6, true)];
+        const supersededOwn = [movement(4, '2026-02-02', 36, true)];
+        const expected = [
+            { day: '2026-02-02', units: 6, isSettled: true },
+            { day: '2026-03-02', units: 0, isSettled: true }
+        ];
+
+        expect(expectSplitAdjustments(TWO_SPLITS, movements, own)).toStrictEqual(expected);
+        expect(expectSplitAdjustments(TWO_SPLITS, movements, supersededOwn)).toStrictEqual(expected);
+    });
+
+    it('counts its own adjustment for a split stored only on another device as held for a later split', () => {
+        const laterSplit = [{ eventDate: '2026-03-02', value: 10 }];
+        const own = [movement(2, '2026-02-02', 30, true)];
+
+        expect(expectSplitAdjustments(laterSplit, [movement(1, '2026-01-05', 10, false)], own)).toStrictEqual([
+            { day: '2026-03-02', units: 360, isSettled: true }
+        ]);
     });
 });

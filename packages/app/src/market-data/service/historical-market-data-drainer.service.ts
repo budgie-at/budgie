@@ -52,16 +52,9 @@ export class HistoricalMarketDataDrainerService extends Context.Service<Historic
                     drainKey,
                     Effect.sleep(drainDelayMs).pipe(
                         Effect.andThen(waitForIdle),
-                        Effect.andThen(drainNextJob()),
-                        Effect.flatMap(hasDrainedJob =>
-                            hasDrainedJob
-                                ? drainNextJob().pipe(Effect.repeat({ while: shouldContinue => shouldContinue }), Effect.as(true))
-                                : Effect.succeed(false)
-                        ),
-                        Effect.tap(workload.run(marketPricedRevaluationService.runCryptoStrictValuationStep())),
-                        Effect.flatMap(hasDrainedJob =>
-                            hasDrainedJob ? workload.run(splitAdjustmentService.reconcile(null)) : Effect.void
-                        ),
+                        Effect.andThen(drainNextJob().pipe(Effect.repeat({ while: shouldContinue => shouldContinue }))),
+                        Effect.andThen(workload.run(marketPricedRevaluationService.runCryptoStrictValuationStep())),
+                        Effect.andThen(workload.run(splitAdjustmentService.reconcile(null))),
                         Effect.catch(Effect.logError)
                     )
                 );

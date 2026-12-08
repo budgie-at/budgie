@@ -145,47 +145,48 @@ const createTradedBrokerage = Effect.gen(function* () {
     return { ...brokerage, securityId, buyId, sellId };
 });
 
-const buyBeforeSplit = Effect.gen(function* () {
-    const dollar = yield* requireInstrument('USD');
+const buyBeforeSplit = (soldAfterSplit: number) =>
+    Effect.gen(function* () {
+        const dollar = yield* requireInstrument('USD');
 
-    yield* testDb.$client.unsafe('UPDATE settings SET default_instrument_id = ?', [dollar.id]);
+        yield* testDb.$client.unsafe('UPDATE settings SET default_instrument_id = ?', [dollar.id]);
 
-    const brokerage = yield* createBrokerage;
-    const securityId = yield* brokerage.brokerageService.buy(
-        brokerage.cash.integrationId ?? 0,
-        LISTING,
-        buyTen(100, new Date('2026-01-05T12:00:00.000Z')),
-        FUNDING_TITLE
-    );
-    const security = yield* (yield* AccountRepository).findById(securityId);
-    const instrumentId = security?.instrumentId ?? 0;
-
-    yield* Effect.gen(function* () {
-        yield* (yield* InstrumentDailyMarketPriceRepository).bulkUpsert(
-            Array.from({ length: 90 }, (_day, index) => ({
-                instrumentId,
-                quoteInstrumentId: dollar.id,
-                priceDate: new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
-                price: 25,
-                adjustedPrice: 25,
-                marketCap: null,
-                volume: null,
-                source: 'test'
-            }))
+        const brokerage = yield* createBrokerage;
+        const securityId = yield* brokerage.brokerageService.buy(
+            brokerage.cash.integrationId ?? 0,
+            LISTING,
+            buyTen(100, new Date('2026-01-05T12:00:00.000Z')),
+            FUNDING_TITLE
         );
-        yield* (yield* InstrumentMarketEventRepository).insertMissing([
-            { instrumentId, type: InstrumentMarketEventTypeEnum.SPLIT, eventDate: '2026-02-02', value: 4, source: 'test' }
-        ]);
-    }).pipe(Effect.provide([InstrumentDailyMarketPriceRepository.layer, InstrumentMarketEventRepository.layer]));
+        const security = yield* (yield* AccountRepository).findById(securityId);
+        const instrumentId = security?.instrumentId ?? 0;
 
-    yield* brokerage.brokerageService.sell(
-        securityId,
-        { quantity: 40, price: 25, fee: 0, operatedAt: new Date('2026-02-10T12:00:00.000Z') },
-        FUNDING_TITLE
-    );
+        yield* Effect.gen(function* () {
+            yield* (yield* InstrumentDailyMarketPriceRepository).bulkUpsert(
+                Array.from({ length: 90 }, (_day, index) => ({
+                    instrumentId,
+                    quoteInstrumentId: dollar.id,
+                    priceDate: new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
+                    price: 25,
+                    adjustedPrice: 25,
+                    marketCap: null,
+                    volume: null,
+                    source: 'test'
+                }))
+            );
+            yield* (yield* InstrumentMarketEventRepository).insertMissing([
+                { instrumentId, type: InstrumentMarketEventTypeEnum.SPLIT, eventDate: '2026-02-02', value: 4, source: 'test' }
+            ]);
+        }).pipe(Effect.provide([InstrumentDailyMarketPriceRepository.layer, InstrumentMarketEventRepository.layer]));
 
-    return { ...brokerage, securityId };
-});
+        yield* brokerage.brokerageService.sell(
+            securityId,
+            { quantity: soldAfterSplit, price: 25, fee: 0, operatedAt: new Date('2026-02-10T12:00:00.000Z') },
+            FUNDING_TITLE
+        );
+
+        return { ...brokerage, securityId };
+    });
 
 const editSellBeforeLaterBuy = (trade: SecurityTradeFormValues) =>
     Effect.gen(function* () {
@@ -831,15 +832,28 @@ describe('market-data/brokerage-trades', () => {
 
     it.effect('sells the post-split units right after a split is stored, before anything applied it', () =>
         Effect.gen(function* () {
-            const { securityId } = yield* buyBeforeSplit;
+            const { securityId } = yield* buyBeforeSplit(40);
 
             expect(yield* fetchAccountBalance(securityId)).toBe(0);
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('rejects a backdated sell before a split that leaves the holding after the split negative once reconciled', () =>
+        Effect.gen(function* () {
+            const { brokerageService, securityId } = yield* buyBeforeSplit(25);
+
+            expect(
+                yield* brokerageService
+                    .sell(securityId, { quantity: 5, price: 100, fee: 0, operatedAt: new Date('2026-01-20T12:00:00.000Z') }, FUNDING_TITLE)
+                    .pipe(Effect.flip)
+            ).toMatchObject({ _tag: 'InsufficientSecurityHoldingError' });
+            expect(yield* fetchAccountBalance(securityId)).toBe(15_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('rejects an edit that leaves the holding negative once the split is reconciled', () =>
         Effect.gen(function* () {
-            const { brokerageService, securityId } = yield* buyBeforeSplit;
+            const { brokerageService, securityId } = yield* buyBeforeSplit(40);
             const [buyId] = yield* findTradeIds(securityId);
 
             expect(
