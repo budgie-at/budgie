@@ -1973,6 +1973,10 @@ msgstr "A fixed term, tracked like an account"
 msgid "A form that fits the account"
 msgstr "A form that fits the account"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "A forward split adds shares and a reverse split cuts them"
+msgstr "A forward split adds shares and a reverse split cuts them"
+
 #: src/app/[lang]/features/inzhur-fund-tracking/page.tsx
 msgid "A full ledger from one export"
 msgstr "A full ledger from one export"
@@ -2180,10 +2184,6 @@ msgstr "A refund that fits a purchase pairs with it as it syncs or imports, so s
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "A refunded purchase closes its plan at what you already paid"
 msgstr "A refunded purchase closes its plan at what you already paid"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A reverse split cuts your shares instead"
-msgstr "A reverse split cuts your shares instead"
 
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "A review sheet lists every row before saving — the Save button reads “Select all categories” or “Enter all amounts” until nothing is missing"
@@ -14268,8 +14268,8 @@ msgid "On Home, Investments shows one row per asset, merged across every broker 
 msgstr "On Home, Investments shows one row per asset, merged across every broker that holds it. The section header shows the total return. Tap an asset to open its market page, with the price and your position."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> for how to add a position."
-msgstr "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> for how to add a position."
+msgid "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> or <1>crypto tracking</1> for how to add a holding."
+msgstr "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> or <1>crypto tracking</1> for how to add a holding."
 
 #: src/beta/component/beta-release-card/beta-release-card.tsx
 msgid "On iOS 18 and later, restart your iPhone once after installing if the app fails to open."

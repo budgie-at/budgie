@@ -77,7 +77,14 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
                                 stock and ETF tracking
                             </Link>{' '}
-                            for how to add a position.
+                            or{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/crypto-investment-tracking`}
+                            >
+                                crypto tracking
+                            </Link>{' '}
+                            for how to add a holding.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>

@@ -1974,6 +1974,10 @@ msgstr "Строковий вклад, який обліковується як 
 msgid "A form that fits the account"
 msgstr "Форма, що підходить рахунку"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "A forward split adds shares and a reverse split cuts them"
+msgstr "Прямий спліт додає акції, а зворотний — зменшує їх кількість"
+
 #: src/app/[lang]/features/inzhur-fund-tracking/page.tsx
 msgid "A full ledger from one export"
 msgstr "Повна історія з одного експорту"
@@ -2181,10 +2185,6 @@ msgstr "Повернення, що відповідає покупці, поєд
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "A refunded purchase closes its plan at what you already paid"
 msgstr "Повернена покупка закриває свій план на сумі, яку ви вже сплатили"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A reverse split cuts your shares instead"
-msgstr "Зворотний спліт натомість зменшує кількість ваших акцій"
 
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "A review sheet lists every row before saving — the Save button reads “Select all categories” or “Enter all amounts” until nothing is missing"
@@ -14269,8 +14269,8 @@ msgid "On Home, Investments shows one row per asset, merged across every broker 
 msgstr "На головному екрані «Інвестиції» показують по одному рядку на актив, об’єднаному за всіма брокерами, які його тримають. Заголовок розділу показує загальну дохідність. Натисніть актив, щоб відкрити його ринкову сторінку з ціною та вашою позицією."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> for how to add a position."
-msgstr "На головному екрані натисніть актив у розділі «Інвестиції» або «Криптовалюта», щоб відкрити його ринкову сторінку. Угорі — ціна та її графік, нижче — ваша позиція. Як додати позицію, дивіться в розділі <0>облік акцій та ETF</0>."
+msgid "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> or <1>crypto tracking</1> for how to add a holding."
+msgstr "На головному екрані натисніть актив у розділі «Інвестиції» або «Криптовалюта», щоб відкрити його ринкову сторінку. Угорі — ціна та її графік, нижче — ваша позиція. Як додати актив, дивіться в розділах <0>облік акцій та ETF</0> або <1>облік криптовалюти</1>."
 
 #: src/beta/component/beta-release-card/beta-release-card.tsx
 msgid "On iOS 18 and later, restart your iPhone once after installing if the app fails to open."

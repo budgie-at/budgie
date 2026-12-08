@@ -62,7 +62,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     <Trans>The adjustment adds or removes shares, never money, so your cost and return are still on what you paid</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Forward and reverse splits</Trans>}>
-                    <Trans>A reverse split cuts your shares instead</Trans>
+                    <Trans>A forward split adds shares and a reverse split cuts them</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
 

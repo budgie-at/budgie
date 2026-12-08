@@ -1974,6 +1974,10 @@ msgstr "Un plazo fijo, gestionado como una cuenta"
 msgid "A form that fits the account"
 msgstr "Un formulario adaptado a la cuenta"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "A forward split adds shares and a reverse split cuts them"
+msgstr "Un split suma acciones y un contrasplit las reduce"
+
 #: src/app/[lang]/features/inzhur-fund-tracking/page.tsx
 msgid "A full ledger from one export"
 msgstr "Un registro completo a partir de una sola exportación"
@@ -2181,10 +2185,6 @@ msgstr "Un reembolso que encaja con una compra se vincula a ella al sincronizar 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "A refunded purchase closes its plan at what you already paid"
 msgstr "Una compra reembolsada cierra su plan en lo que ya ha pagado"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A reverse split cuts your shares instead"
-msgstr "Un contrasplit reduce tus acciones en su lugar"
 
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "A review sheet lists every row before saving — the Save button reads “Select all categories” or “Enter all amounts” until nothing is missing"
@@ -14269,8 +14269,8 @@ msgid "On Home, Investments shows one row per asset, merged across every broker 
 msgstr "En Inicio, Inversiones muestra una fila por activo, unificada entre todos los brókers que lo tienen. El encabezado de la sección muestra el rendimiento total. Toca un activo para abrir su página de mercado, con el precio y tu posición."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> for how to add a position."
-msgstr "En Inicio, toca un activo en Inversiones o Cripto para abrir su página de mercado. Arriba están el precio y su gráfico, y debajo tu posición. Consulta <0>el seguimiento de acciones y ETF</0> para saber cómo añadir una posición."
+msgid "On Home, tap an asset under Investments or Crypto to open its market page. The price and its chart sit at the top, and your position is below them. See <0>stock and ETF tracking</0> or <1>crypto tracking</1> for how to add a holding."
+msgstr "En Inicio, toca un activo en Inversiones o Cripto para abrir su página de mercado. Arriba están el precio y su gráfico, y debajo tu posición. Consulta <0>el seguimiento de acciones y ETF</0> o <1>el seguimiento de cripto</1> para saber cómo añadir un activo."
 
 #: src/beta/component/beta-release-card/beta-release-card.tsx
 msgid "On iOS 18 and later, restart your iPhone once after installing if the app fails to open."
