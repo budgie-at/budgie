@@ -1,7 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { ArrowSwapHorizontal, ChartLine, Wallet } from 'reicon-react';
+import { ArrowSwapHorizontal, ChartLine, TrendUp } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -31,11 +31,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>Daily price charts for stocks, ETFs and crypto</Trans>}
-                tagline={
-                    <Trans>
-                        Use the chart to see how each holding has moved and check its price on any day, with your return right below.
-                    </Trans>
-                }
+                tagline={<Trans>See how each holding has moved and its price on any day, alongside your own return.</Trans>}
             >
                 <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="holding-price-history-1" slug="holding-price-history" />
             </FeaturePageHero>
@@ -56,12 +52,12 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={ChartLine} title={<Trans>Read the price on any day</Trans>}>
                     <Trans>Slide your finger along the chart and it shows that day&apos;s date and price</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>Your return, whatever the range</Trans>}>
+                <FeatureBenefits.Benefit icon={TrendUp} title={<Trans>Your return, whatever the range</Trans>}>
                     <Trans>The return below the chart always compares your holding&apos;s value with what you paid for it</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Each holding&apos;s price, your currency</Trans>}>
                     <Trans>
-                        A stock&apos;s price shows in the currency it trades in, and your position&apos;s value and return in your main
+                        Each holding&apos;s price shows in the currency it trades in, and your position&apos;s value and return in your main
                         currency
                     </Trans>
                 </FeatureBenefits.Benefit>
