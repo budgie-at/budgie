@@ -239,6 +239,27 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                                 )
                             )
                     ).pipe(Effect.map(rows => rows.map(row => row.instrumentId))),
+                findUncompletedRefetches: (instrumentIds: readonly number[]) =>
+                    Db.query(db =>
+                        db
+                            .select({
+                                instrumentId: InstrumentMarketDataJobEntityTable.instrumentId,
+                                toDate: InstrumentMarketDataJobEntityTable.toDate
+                            })
+                            .from(InstrumentMarketDataJobEntityTable)
+                            .where(
+                                and(
+                                    inArray(InstrumentMarketDataJobEntityTable.instrumentId, [...instrumentIds]),
+                                    eq(InstrumentMarketDataJobEntityTable.isRefetch, true),
+                                    inArray(InstrumentMarketDataJobEntityTable.status, [
+                                        InstrumentMarketDataJobStatusEnum.PENDING,
+                                        InstrumentMarketDataJobStatusEnum.RUNNING,
+                                        InstrumentMarketDataJobStatusEnum.FAILED
+                                    ]),
+                                    isNull(InstrumentMarketDataJobEntityTable.deletedAt)
+                                )
+                            )
+                    ),
                 findLatestByInstrumentAndQuote: (instrumentId: number, quoteInstrumentId: number) =>
                     Db.query(db =>
                         db.query.InstrumentMarketDataJobEntityTable.findFirst({

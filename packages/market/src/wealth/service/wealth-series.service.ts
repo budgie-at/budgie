@@ -18,6 +18,7 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import { findLastIndexOnOrBefore } from '../../@generic/utils/find-last-index-on-or-before.util';
 import { formatUtcDay } from '../../@generic/utils/format-utc-day.util';
 import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
+import { InstrumentMarketDataJobRepository } from '../../market-data/repository/instrument-market-data-job.repository';
 import { InstrumentMarketEventRepository } from '../../market-data/repository/instrument-market-event.repository';
 import { DailyValuationService } from '../../valuation/service/daily-valuation.service';
 import { allocateSplitCorrections } from '../utils/allocate-split-corrections.util';
@@ -40,6 +41,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
         const accountBalanceRepository = yield* AccountBalanceRepository;
         const instrumentRepository = yield* InstrumentRepository;
         const instrumentMarketEventRepository = yield* InstrumentMarketEventRepository;
+        const instrumentMarketDataJobRepository = yield* InstrumentMarketDataJobRepository;
         const dailyValuationService = yield* DailyValuationService;
 
         const groupByAccount = <Row extends { readonly accountId: number }>(rows: readonly Row[]) => {
@@ -177,28 +179,31 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
 
         const isDebt = (account: Pick<AccountEntityInterface, 'type'>) => account.type === AccountTypeEnum.DEBT;
 
-        const toCurrentBasis = (adjustments: readonly RecognisedSplitAdjustmentInterface[], day: string, units: number) =>
-            adjustments.reduce((basisUnits, adjustment) => {
-                if (day >= adjustment.day) {
-                    return basisUnits;
-                }
+        const toCurrentBasis = (adjustments: readonly RecognisedSplitAdjustmentInterface[], day: string, units: number) => {
+            const shares = adjustments.flatMap(adjustment => adjustment.splits.map(split => ({ split, day: adjustment.day })));
+            const splits = [...new Map(shares.map(share => [share.split.eventDate, share.split])).values()].sort((left, right) =>
+                left.eventDate.localeCompare(right.eventDate)
+            );
 
-                if (day >= adjustment.splitDay) {
-                    return basisUnits + adjustment.units;
-                }
-
-                return adjustment.splits.reduce((splitUnits, split) => {
-                    if (day >= split.eventDate) {
-                        return splitUnits + split.units;
-                    }
-
-                    const postSplitBasisUnits = sumNumbers(
-                        split.postSplitBasisEntries.filter(entry => entry.day <= day).map(entry => entry.units)
+            return splits.reduce((basisUnits, split) => {
+                if (day >= split.eventDate) {
+                    return (
+                        basisUnits +
+                        sumNumbers(
+                            shares
+                                .filter(share => share.split.eventDate === split.eventDate && day < share.day)
+                                .map(share => share.split.units)
+                        )
                     );
+                }
 
-                    return (splitUnits - postSplitBasisUnits) * split.value + postSplitBasisUnits;
-                }, basisUnits);
+                const postSplitBasisUnits = sumNumbers(
+                    split.postSplitBasisEntries.filter(entry => entry.day <= day).map(entry => entry.units)
+                );
+
+                return (basisUnits - postSplitBasisUnits) * split.value + postSplitBasisUnits;
             }, units);
+        };
 
         return {
             loadSplitHoldings: Effect.fn('WealthSeriesService.loadSplitHoldings')(function* (
@@ -215,6 +220,9 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 }
 
                 const entries = yield* accountBalanceRepository.getLedgerUnitEntries(holders.map(account => account.id));
+                const refetches = yield* instrumentMarketDataJobRepository.findUncompletedRefetches([
+                    ...new Set(holders.map(account => account.instrumentId))
+                ]);
                 const pricedEntries = entries.filter(
                     entry =>
                         isDefined(entry.baseAmount) &&
@@ -268,10 +276,15 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                             seriesLoader?.hasDatedRate ?? (() => () => Effect.succeed(false))
                         );
 
+                        const isRefetchPending = (day: string) =>
+                            refetches.some(refetch => refetch.instrumentId === instrumentId && day <= refetch.toDate);
+
                         return instrumentHolders.map((account): AccountSplitHoldingInterface => ({
                             accountId: account.id,
                             splits: splits.filter(split => split.instrumentId === instrumentId),
-                            movements: movements.filter(movement => movement.accountId === account.id)
+                            movements: movements
+                                .filter(movement => movement.accountId === account.id)
+                                .map(movement => (isRefetchPending(movement.day) ? { ...movement, isPriceSettled: false } : movement))
                         }));
                     })
                 ).pipe(Effect.map(groups => groups.flat()));
@@ -388,6 +401,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
             AccountBalanceRepository.layer,
             InstrumentRepository.layer,
             InstrumentMarketEventRepository.layer,
+            InstrumentMarketDataJobRepository.layer,
             DailyValuationService.layer
         ])
     );

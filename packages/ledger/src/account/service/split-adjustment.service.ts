@@ -97,7 +97,8 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
                 .filter(storedEntry => storedEntry.syncId !== plan.entrySyncId && !isDefined(storedEntry.deletedAt))
                 .map(storedEntry => storedEntry.id);
             const isDirectionCurrent = stored.toAccountId === accounts.toAccountId;
-            const isEntryCurrent = isDefined(entry) && !isDefined(entry.deletedAt) && entry.amount === amount && entry.type === type;
+            const isEntryLive = isDefined(entry) && !isDefined(entry.deletedAt);
+            const isEntryCurrent = isDefined(entry) && entry.amount === amount && entry.type === type;
 
             if (!isLive) {
                 yield* transactionRepository.restoreByIds([stored.id]);
@@ -109,7 +110,11 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
 
             if (!isDefined(entry)) {
                 yield* createEntry(plan, stored.id, baseInstrumentId);
-            } else if (!isEntryCurrent) {
+            } else if (!isEntryLive) {
+                yield* transactionEntryRepository.restoreByIds([entry.id]);
+            }
+
+            if (isDefined(entry) && !isEntryCurrent) {
                 yield* transactionEntryRepository.updateById(entry.id, { amount, type });
             }
 
@@ -117,7 +122,7 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
                 yield* transactionEntryRepository.archiveByIds(extraIds);
             }
 
-            return !isLive || !isDirectionCurrent || !isEntryCurrent || isNotEmptyArray(extraIds);
+            return !isLive || !isDirectionCurrent || !isEntryLive || !isEntryCurrent || isNotEmptyArray(extraIds);
         });
 
         return {

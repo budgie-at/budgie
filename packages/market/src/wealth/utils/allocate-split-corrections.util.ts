@@ -4,16 +4,59 @@ import { isDefined } from '@rnw-community/shared';
 
 import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
 
-import { isPreSplitMovement } from './is-pre-split-movement.util';
-import { productOfSplits } from './product-of-splits.util';
-
 import type { RecognisedSplitAdjustmentInterface } from '../interface/recognised-split-adjustment.interface';
 import type { SplitAllocationInterface } from '../interface/split-allocation.interface';
 import type { SplitMovementInterface } from '../interface/split-movement.interface';
 import type { SplitType } from '../type/split.type';
 
+const PRICE_TOLERANCE = 0.2;
 const UNIT_TOLERANCE = 0.01;
 const CASH_IN_LIEU_UNITS = 1;
+
+const productOfSplits = (splits: readonly SplitType[]) => splits.reduce((product, split) => product * split.value, 1);
+
+const findPriceBasis = (movement: SplitMovementInterface, splits: readonly SplitType[], basisDay: string | null) => {
+    if (!isDefined(movement.unitPrice) || !isDefined(movement.adjustedPrice)) {
+        return null;
+    }
+
+    const { unitPrice, adjustedPrice } = movement;
+    const candidates = [
+        ...splits
+            .filter(split => split.eventDate > movement.day && (!isDefined(basisDay) || split.eventDate <= basisDay))
+            .map(split => ({
+                basisDay: split.eventDate,
+                price: adjustedPrice * productOfSplits(splits.filter(later => later.eventDate >= split.eventDate))
+            })),
+        {
+            basisDay: null,
+            price: adjustedPrice * productOfSplits(splits.filter(later => isDefined(basisDay) && later.eventDate > basisDay))
+        }
+    ];
+    const matches = candidates.filter(candidate => Math.abs(unitPrice - candidate.price) <= PRICE_TOLERANCE * candidate.price);
+
+    return matches.length === 1 ? (matches[0] ?? null) : null;
+};
+
+const isPreSplitMovement = (movement: SplitMovementInterface, split: SplitType, splits: readonly SplitType[]) => {
+    if (movement.day >= split.eventDate) {
+        return false;
+    }
+
+    if (movement.isAdjustment) {
+        return true;
+    }
+
+    const isRecordedBeforeSplit = movement.createdDay < split.eventDate;
+    const basis = findPriceBasis(movement, splits, isRecordedBeforeSplit ? null : movement.createdDay);
+    const isPreSplitBasis = isDefined(basis?.basisDay) && basis.basisDay <= split.eventDate;
+
+    if (isDefined(basis)) {
+        return isPreSplitBasis;
+    }
+
+    return isRecordedBeforeSplit || movement.units * (split.value - 1) < 0;
+};
 
 const isCashInLieu = (shortfall: number, expected: number) =>
     Math.abs(shortfall) < Math.min(convertToMicroUnits(CASH_IN_LIEU_UNITS), Math.abs(expected) / 2) + UNIT_TOLERANCE * Math.abs(expected);
@@ -28,7 +71,6 @@ export const allocateSplitCorrections = (
     const allocations = new Map<SplitMovementInterface, number[]>();
 
     for (const [index, split] of sorted.entries()) {
-        const direction = Math.sign(split.value - 1);
         const nextDay = sorted.at(index + 1)?.eventDate;
         const heldUnits = convertFromMicroUnits(
             sumNumbers([
@@ -47,13 +89,14 @@ export const allocateSplitCorrections = (
                 movement.isAdjustment &&
                 movement.day >= split.eventDate &&
                 (!isDefined(nextDay) || movement.day < nextDay) &&
-                Math.sign(movement.units) === direction
+                movement.units !== 0
         );
 
         shortfalls.push(expected);
 
         for (const adjustment of recorded) {
             const taken = sorted.map(() => 0);
+            const direction = Math.sign(adjustment.units);
             let remaining = convertToMicroUnits(adjustment.units);
 
             for (let target = index; target >= 0; target -= 1) {

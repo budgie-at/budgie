@@ -139,6 +139,35 @@ describe('wealth valuation series', () => {
         }).pipe(Effect.provide(SeriesLayer))
     );
 
+    it.effect('scales the units held before a split once when two adjustments correct it', () =>
+        Effect.gen(function* () {
+            const { holding, load } = yield* seedSplitStock('PAIR', 25);
+
+            yield* holding(10, '2026-01-05', 1000);
+            yield* holding(20, '2026-02-09', 0, true);
+            yield* holding(10, '2026-02-12', 0, true);
+            const series = yield* load;
+
+            expect(series.splitAdjustments.map(adjustment => adjustment.units)).toStrictEqual([20, 10]);
+            expect(heldValues(series.points).every(value => value === 1000)).toBe(true);
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('scales the units held before two splits once each when two adjustments share the later split', () =>
+        Effect.gen(function* () {
+            const { stock, holding, load } = yield* seedSplitStock('SHARE', 2.5);
+
+            yield* seedSplit(stock.id, SECOND_SPLIT_DAY, 10);
+            yield* holding(1, '2026-01-05', 100);
+            yield* holding(3, '2026-03-10', 0, true);
+            yield* holding(36, '2026-03-11', 0, true);
+            const series = yield* load;
+
+            expect(series.splitAdjustments.map(adjustment => adjustment.ratio)).toStrictEqual([10, 40]);
+            expect(heldValues(series.points).every(value => value === 100)).toBe(true);
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
     it.effect('scales a backdated buy between two grouped splits by the later split only', () =>
         Effect.gen(function* () {
             const { stock, holding, load } = yield* seedSplitStock('GROUP', 2.5);

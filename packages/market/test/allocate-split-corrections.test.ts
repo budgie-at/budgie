@@ -34,6 +34,32 @@ describe('split correction allocation', () => {
         expect(unitsFor(-0.1)).toStrictEqual([]);
     });
 
+    it('treats a backdated buy as of unknown basis when its price is within tolerance of both bases of a small split', () => {
+        const backdated = { ...movement(1, '2026-03-05', 100, false), createdDay: '2026-03-12', unitPrice: 97.7, adjustedPrice: 95.24 };
+
+        expect(expectSplitAdjustments([{ eventDate: '2026-03-10', value: 1.05 }], [backdated], [])).toStrictEqual([
+            { day: '2026-03-10', units: 0, isSettled: true }
+        ]);
+    });
+
+    it('lets a late correction of either sign cover an earlier split of its own sign across a forward and a reverse split', () => {
+        const splits = [
+            { eventDate: '2026-02-02', value: 4 },
+            { eventDate: '2026-03-02', value: 0.5 }
+        ];
+        const holding = movement(1, '2026-01-05', 10, false);
+        const expectedFor = (...units: readonly number[]) =>
+            expectSplitAdjustments(
+                splits,
+                [holding, ...units.map((correction, index) => movement(index + 2, '2026-03-10', correction, true))],
+                []
+            ).map(expected => expected.units);
+
+        expect(expectedFor(30, -20)).toStrictEqual([0, 0]);
+        expect(expectedFor(10)).toStrictEqual([20, -20]);
+        expect(expectedFor(0)).toStrictEqual([30, -20]);
+    });
+
     it('treats a fractional holding sold down to zero as empty, so a dust adjustment is never a split correction', () => {
         const splits = [{ eventDate: '2026-02-02', value: 2 }];
         const movements = [

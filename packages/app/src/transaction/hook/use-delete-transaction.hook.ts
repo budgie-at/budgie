@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { ImpactFeedbackStyle } from 'expo-haptics';
 
+import { isNotEmptyArray } from '@rnw-community/shared';
+
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { BROKERAGE_FUNDING_TITLE } from '../../brokerage/constant/brokerage-funding-title.constant';
 import { BrokerageService } from '../../brokerage/service/brokerage.service';
@@ -33,11 +35,12 @@ export const useDeleteTransaction = () => {
                                     transactionRepository.getByIdWithEntries(transactionId)
                                 );
                                 const brokerageService = yield* BrokerageService;
+                                const accountIds = transaction?.entries.map(entry => entry.accountId);
 
                                 yield* transactionService.deleteById(transactionId);
                                 yield* brokerageService.reconcileFunding(
                                     t(BROKERAGE_FUNDING_TITLE),
-                                    transaction?.entries.map(entry => entry.accountId)
+                                    isNotEmptyArray(accountIds) ? accountIds : void 0
                                 );
                             })
                         )

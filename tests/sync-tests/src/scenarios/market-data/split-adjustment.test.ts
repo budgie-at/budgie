@@ -16,6 +16,8 @@ import {
     TransactionEntryPositionRepository,
     HistoricalExchangeRateEntityTable,
     InstrumentDailyMarketPriceEntityTable,
+    InstrumentMarketDataJobEntityTable,
+    InstrumentMarketDataJobStatusEnum,
     convertFromMicroUnits,
     convertToMicroUnits
 } from '@budgie/contracts';
@@ -386,6 +388,13 @@ const editBuyAfterHandCorrection = (value: number, handUnits: number, editedUnit
         expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(editedUnits * value));
     });
 
+const expectLiveAdjustment = (database: DB, units: number) =>
+    Effect.gen(function* () {
+        expect((yield* readSplitAdjustments(database)).map(adjustment => [adjustment.amount, adjustment.isDeleted])).toStrictEqual([
+            [convertToMicroUnits(units), 0]
+        ]);
+    });
+
 const correctLaterSplitAfterOwnAdjustment = (externalSource: ExternalSourceEnum | null) =>
     Effect.gen(function* () {
         const accountId = yield* seedSplitHolding;
@@ -395,9 +404,7 @@ const correctLaterSplitAfterOwnAdjustment = (externalSource: ExternalSourceEnum 
         yield* correctByHand(testDb, accountId, '2026-03-09', externalSource, 360);
         yield* reconcile(testDb);
 
-        expect((yield* readSplitAdjustments(testDb)).map(adjustment => [adjustment.amount, adjustment.isDeleted])).toStrictEqual([
-            [convertToMicroUnits(30), 0]
-        ]);
+        yield* expectLiveAdjustment(testDb, 30);
         expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(400));
     });
 
@@ -437,6 +444,27 @@ describe('market-data/split-adjustment', () => {
                 expect(statements.findIndex(statement => statement.includes('"instrument_market_events"'))).toBeGreaterThan(
                     statements.indexOf('BEGIN')
                 );
+            })
+        );
+
+        it.effect('restores its archived entry while the adjustment stays live, and then writes nothing', () =>
+            Effect.gen(function* () {
+                const accountId = yield* seedSplitHolding;
+
+                yield* reconcile(testDb);
+                yield* testDb.$client.unsafe(
+                    "UPDATE transaction_entries SET deleted_at = 1 WHERE transaction_id IN (SELECT id FROM transactions WHERE type = 'ADJUSTMENT')"
+                );
+                yield* refreshAllBalances(testDb);
+                yield* reconcile(testDb);
+
+                yield* expectLiveAdjustment(testDb, 30);
+                expect(yield* readLiveUnits(testDb, accountId)).toStrictEqual({
+                    balance: convertToMicroUnits(40),
+                    units: 40,
+                    costBasis: 1000
+                });
+                expect(yield* reconcileWrites(testDb)).toStrictEqual([]);
             })
         );
 
@@ -657,6 +685,34 @@ describe('market-data/split-adjustment', () => {
 
         it.effect('converges two devices that stored different splits, and neither writes again', () =>
             convergeDevicesWithLaterSplitOnA(10, LATER_SPLIT_DAY, 10, 360)
+        );
+
+        it.effect(
+            'holds a split back while its price refetch is pending, so stale closes never archive the adjustment of another device',
+            () =>
+                Effect.gen(function* () {
+                    const { deviceB, cloud } = yield* bootstrapSplitDevices();
+                    const stockId = yield* readId(deviceB, `SELECT id FROM instruments WHERE code = 'YAHOO:${SYMBOL}'`);
+
+                    yield* reconcile(testDb);
+                    yield* settleDevices(testDb, deviceB, cloud);
+                    yield* storeSplit(deviceB);
+                    yield* deviceB
+                        .update(InstrumentDailyMarketPriceEntityTable)
+                        .set({ price: 100 })
+                        .where(lt(InstrumentDailyMarketPriceEntityTable.priceDate, SPLIT_DAY));
+                    yield* deviceB.insert(InstrumentMarketDataJobEntityTable).values({
+                        instrumentId: stockId,
+                        quoteInstrumentId: yield* readId(deviceB, "SELECT id FROM instruments WHERE code = 'USD'"),
+                        fromDate: '2026-01-01',
+                        toDate: '2026-03-31',
+                        status: InstrumentMarketDataJobStatusEnum.PENDING,
+                        isRefetch: true
+                    });
+
+                    expect(yield* reconcileWrites(deviceB)).toStrictEqual([]);
+                    yield* expectLiveAdjustment(deviceB, 30);
+                })
         );
 
         it.effect('keeps both of its adjustments on a device that stored only the earlier split, so neither device writes again', () =>

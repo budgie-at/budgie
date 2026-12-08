@@ -35,11 +35,11 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                         .where(and(isNull(TransactionEntryEntityTable.originalTransactionId), ...conditions))
                 );
 
-            const archiveEntries = (...conditions: SQL[]) =>
+            const setEntriesArchived = (isArchived: boolean, ...conditions: SQL[]) =>
                 Db.query(db =>
                     db
                         .update(TransactionEntryEntityTable)
-                        .set({ deletedAt: new Date() })
+                        .set({ deletedAt: isArchived ? new Date() : null })
                         .where(and(...conditions))
                 );
 
@@ -268,23 +268,19 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 deleteLedgerByTransactionId: (transactionId: number) =>
                     deleteLiveEntries(eq(TransactionEntryEntityTable.transactionId, transactionId)),
                 truncate: Db.query(db => db.delete(TransactionEntryEntityTable)),
-                archiveByIds: (ids: readonly number[]) => archiveEntries(inArray(TransactionEntryEntityTable.id, [...ids])),
+                archiveByIds: (ids: readonly number[]) => setEntriesArchived(true, inArray(TransactionEntryEntityTable.id, [...ids])),
+                restoreByIds: (ids: readonly number[]) => setEntriesArchived(false, inArray(TransactionEntryEntityTable.id, [...ids])),
                 archiveByAccountIds: (accountIds: number[]) =>
-                    archiveEntries(
+                    setEntriesArchived(
+                        true,
                         inArray(TransactionEntryEntityTable.accountId, accountIds),
                         isNull(TransactionEntryEntityTable.deletedAt)
                     ),
                 restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>
-                    Db.query(db =>
-                        db
-                            .update(TransactionEntryEntityTable)
-                            .set({ deletedAt: null })
-                            .where(
-                                and(
-                                    inArray(TransactionEntryEntityTable.accountId, accountIds),
-                                    gte(TransactionEntryEntityTable.deletedAt, archivedAt)
-                                )
-                            )
+                    setEntriesArchived(
+                        false,
+                        inArray(TransactionEntryEntityTable.accountId, accountIds),
+                        gte(TransactionEntryEntityTable.deletedAt, archivedAt)
                     ),
                 deleteByAccountId: (accountId: number) =>
                     Db.query(db => db.delete(TransactionEntryEntityTable).where(eq(TransactionEntryEntityTable.accountId, accountId)))
