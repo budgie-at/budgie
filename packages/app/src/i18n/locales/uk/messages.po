@@ -10258,8 +10258,8 @@ msgid "Still thinking…"
 msgstr "Ще думаю…"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Still thinking… Budgie Lite is slower"
-msgstr "Ще думаю… Budgie Lite працює повільніше"
+msgid "Still thinking… Budgie Lite can take a minute."
+msgstr "Ще думаю… Budgie Lite може знадобитися хвилина."
 
 #: src/recurring/components/recurring-calendar-content/recurring-calendar-content.tsx
 #: src/recurring/components/recurring-calendar-entry-content/recurring-calendar-entry-content.tsx

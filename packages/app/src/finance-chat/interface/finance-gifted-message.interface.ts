@@ -6,5 +6,4 @@ export interface FinanceGiftedMessageInterface extends IMessage {
     readonly sources: readonly FinanceChatSourceInterface[];
     readonly isAmountText: boolean;
     readonly isStreaming: boolean;
-    readonly isStatus: boolean;
 }

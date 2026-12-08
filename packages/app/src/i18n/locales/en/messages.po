@@ -10259,8 +10259,8 @@ msgid "Still thinking…"
 msgstr "Still thinking…"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Still thinking… Budgie Lite is slower"
-msgstr "Still thinking… Budgie Lite is slower"
+msgid "Still thinking… Budgie Lite can take a minute."
+msgstr "Still thinking… Budgie Lite can take a minute."
 
 #: src/recurring/components/recurring-calendar-content/recurring-calendar-content.tsx
 #: src/recurring/components/recurring-calendar-entry-content/recurring-calendar-entry-content.tsx

@@ -44,7 +44,7 @@ export const FINANCE_CHAT_THINKING_MESSAGE: MessageDescriptor = msg`Thinking…`
 
 export const FINANCE_CHAT_STILL_THINKING_MESSAGE: MessageDescriptor = msg`Still thinking…`;
 
-export const FINANCE_CHAT_STILL_THINKING_LITE_MESSAGE: MessageDescriptor = msg`Still thinking… Budgie Lite is slower`;
+export const FINANCE_CHAT_STILL_THINKING_LITE_MESSAGE: MessageDescriptor = msg`Still thinking… Budgie Lite can take a minute.`;
 
 export const FINANCE_CHAT_RETRY_LABEL: MessageDescriptor = msg`Try again`;
 

@@ -104,8 +104,7 @@ const mapMessage = (
         user: ASSISTANT_CHAT_ACTOR,
         sources: [],
         isAmountText: false,
-        isStreaming: false,
-        isStatus: false
+        isStreaming: false
     };
 
     switch (financeMessage.kind) {
@@ -126,7 +125,6 @@ const mapMessage = (
                 ...base,
                 text: translate(FINANCE_CHAT_FALLBACK_MESSAGE),
                 testID: FinanceChatSelector.FallbackRow,
-                isStatus: true,
                 ...toQuickReplies(getSuggestionReplies(messages, context))
             };
         }
@@ -141,7 +139,6 @@ const mapMessage = (
                 ...base,
                 text: translate(FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE),
                 testID: FinanceChatSelector.UnsupportedLanguageRow,
-                isStatus: true,
                 ...toQuickReplies(canReply ? [reply] : [])
             };
         }
@@ -154,7 +151,6 @@ const mapMessage = (
                         : FINANCE_CHAT_FAILURE_MESSAGE[financeMessage.failure]
                 ),
                 testID: FinanceChatSelector.ErrorRow,
-                isStatus: true,
                 ...toQuickReplies(getErrorReplies(financeMessage.failure, messages, context))
             };
         }
@@ -188,8 +184,7 @@ export const mapFinanceChatMessagesToGifted = (
         testID: FinanceChatSelector.StreamingRow,
         sources: [],
         isAmountText: true,
-        isStreaming: true,
-        isStatus: false
+        isStreaming: true
     };
 
     return [streamingMessage, ...history];

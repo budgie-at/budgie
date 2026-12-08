@@ -2,7 +2,6 @@ import { AiLanguageModelEnum, UserIconNameEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
-import { useResolveClassNames } from 'uniwind';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -37,10 +36,7 @@ export const OnboardingAiModelRow = ({ model, isSelected, onSelect }: Props) => 
     const unavailableSubtitle = isDefined(reason) ? t(AI_LANGUAGE_MODEL_UNAVAILABLE_REASON[reason]) : appleSubtitle;
     const appleRowSubtitle = isAvailable ? appleSubtitle : unavailableSubtitle;
     const subtitle = isApple ? appleRowSubtitle : t`Works on any phone`;
-    const selectionClassName = isSelected ? 'rounded-3xl border border-positive-action/50' : 'rounded-3xl border border-transparent';
-    const selectionStyle = useResolveClassNames(selectionClassName);
     const pressableProps = {
-        style: selectionStyle,
         accessibilityRole: 'radio',
         accessibilityState: { checked: isSelected, disabled: isDisabled },
         disabled: isDisabled

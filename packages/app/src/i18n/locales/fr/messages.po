@@ -10258,8 +10258,8 @@ msgid "Still thinking…"
 msgstr "Réflexion en cours…"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Still thinking… Budgie Lite is slower"
-msgstr "Réflexion en cours… Budgie Lite est plus lent"
+msgid "Still thinking… Budgie Lite can take a minute."
+msgstr "Je réfléchis encore… Budgie Lite peut prendre une minute."
 
 #: src/recurring/components/recurring-calendar-content/recurring-calendar-content.tsx
 #: src/recurring/components/recurring-calendar-entry-content/recurring-calendar-entry-content.tsx
