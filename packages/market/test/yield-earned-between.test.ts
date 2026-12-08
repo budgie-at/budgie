@@ -4,8 +4,8 @@ import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { formatLocalDay } from '../src/@generic/utils/format-local-day.util';
 import { YieldService } from '../src/yield/service/yield.service';
-import { formatYieldDay } from '../src/yield/utils/format-yield-day.util';
 
 import { requireInstrumentByCode, TestLayer, testDb, testSeedService } from './test-context';
 
@@ -48,7 +48,7 @@ it.effect('matches the all-history local-day total with a bounded database query
         const scope = { positionAccountId: null, instrumentId: null };
         const allFacts = yield* repository.findFacts(scope, euro.id);
         const boundedFacts = yield* repository.findFacts(scope, euro.id, { from: new Date(2026, 2, 29), to: new Date(2026, 2, 30) });
-        const expected = allFacts.filter(fact => formatYieldDay(fact.operatedAt) === '2026-03-29');
+        const expected = allFacts.filter(fact => formatLocalDay(fact.operatedAt) === '2026-03-29');
 
         expect(boundedFacts).toEqual(expected);
         expect(boundedFacts).toHaveLength(2);

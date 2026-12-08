@@ -208,6 +208,14 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                             live => and(buildMarketPricedCondition(live), eq(live.instrumentId, instrumentId))
                         )
                     ).pipe(Effect.map(([row]) => row.rateDate)),
+                findOldestEntryDate: (instrumentIds: readonly number[]) =>
+                    Db.query(db =>
+                        selectLiveEntries(
+                            db,
+                            live => ({ rateDate: sql<string | null>`MIN(${live.rateDate})` }),
+                            live => inArray(live.instrumentId, [...instrumentIds])
+                        )
+                    ).pipe(Effect.map(([row]) => row.rateDate)),
                 findMarketPricedAccountIds: (accountIds: readonly number[]) =>
                     Db.query(db =>
                         db

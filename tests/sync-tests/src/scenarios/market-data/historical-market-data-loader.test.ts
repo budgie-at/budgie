@@ -20,6 +20,7 @@ const buildMarketDataJob = (): InstrumentMarketDataJobEntityInterface => ({
     fromDate: '2026-06-07',
     id: 42,
     instrumentId: 36,
+    isRefetch: false,
     lastError: null,
     lockedAt: new Date('2026-06-22T05:17:02.000Z'),
     priority: 10,

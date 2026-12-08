@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.197.0](https://github.com/budgie-at/budgie/compare/v6.196.1...v6.197.0) (2026-12-07)
+
+**Note:** Version bump only for package @budgie/ai
+
+
+
+
+
 ## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
 
 **Note:** Version bump only for package @budgie/ai

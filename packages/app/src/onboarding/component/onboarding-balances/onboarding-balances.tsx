@@ -4,14 +4,15 @@ import * as Effect from 'effect/Effect';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
-import { useKeyboardState } from 'react-native-keyboard-controller';
+import { KeyboardController, useKeyboardState } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { groupBy } from '../../../@generic/utils/group-by.util';
 import { MANUAL_BALANCE_ACCOUNT_TYPES } from '../../../account/constant/manual-balance-account-types.constant';
 import { useSearchAccountsSortedQuery } from '../../../account/query/use-search-accounts-sorted.query';
 import { ONBOARDING_ACCOUNT_OPTIONS } from '../../constant/onboarding-account-options.constant';
@@ -20,7 +21,7 @@ import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hoo
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
 import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingBalanceRow } from '../onboarding-balance-row/onboarding-balance-row';
-import { OnboardingBankBalanceRow } from '../onboarding-bank-balance-row/onboarding-bank-balance-row';
+import { OnboardingBankGroup } from '../onboarding-bank-group/onboarding-bank-group';
 import { OnboardingImportRow } from '../onboarding-import-row/onboarding-import-row';
 import { OnboardingKeyboardCommitButton } from '../onboarding-keyboard-commit-button/onboarding-keyboard-commit-button';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
@@ -41,22 +42,25 @@ export const OnboardingBalances = () => {
     const inputsRef = useRef(new Map<number, TextInput>());
 
     const { goToStep } = useOnboardingNavigation();
-    const { accounts, isLoading } = useSearchAccountsSortedQuery();
+    const { accounts, isLoading } = useSearchAccountsSortedQuery('', { onlyActive: true });
     const { state, detail, lock } = useOnboardingFileState();
     const isKeyboardVisible = useKeyboardState(keyboardState => keyboardState.isVisible);
 
-    const bankCaptionBySource: Partial<Record<ExternalSourceEnum, string>> = {
-        [ExternalSourceEnum.MONOBANK]: t`Synced from Monobank`,
-        [ExternalSourceEnum.ENABLE_BANKING]: t`Synced from your bank`,
-        [ExternalSourceEnum.PRIVATBANK]: t`From your bank statement`,
-        [ExternalSourceEnum.ERSTE]: t`From your bank statement`
-    };
-    const bankAccounts = accounts.flatMap(account => {
-        const caption = isDefined(account.externalSource) ? bankCaptionBySource[account.externalSource] : null;
-
-        return isDefined(caption) ? [{ account, caption }] : [];
-    });
-    const bankAccountIds = new Set(bankAccounts.map(bankAccount => bankAccount.account.id));
+    const bankSources = [
+        { source: ExternalSourceEnum.MONOBANK, caption: t`Balances update automatically.` },
+        { source: ExternalSourceEnum.ENABLE_BANKING, caption: t`Balances update automatically.` },
+        { source: ExternalSourceEnum.PRIVATBANK, caption: t`From your bank statement. Import a newer one to update.` },
+        { source: ExternalSourceEnum.ERSTE, caption: t`From your bank statement. Import a newer one to update.` }
+    ];
+    const bankGroups = bankSources.flatMap(({ source, caption }) =>
+        [
+            ...groupBy(
+                accounts.filter(account => account.externalSource === source),
+                account => account.integrationId
+            )
+        ].map(([integrationId, groupAccounts]) => ({ source, caption, integrationId, accounts: groupAccounts }))
+    );
+    const bankAccountIds = new Set(bankGroups.flatMap(group => group.accounts.map(account => account.id)));
     const accountTypeOrder = ONBOARDING_ACCOUNT_OPTIONS.map(option => option.type);
     const manualAccounts = accounts
         .filter(account => MANUAL_BALANCE_ACCOUNT_TYPES.has(account.type) && !bankAccountIds.has(account.id))
@@ -100,7 +104,7 @@ export const OnboardingBalances = () => {
     const handleStatementPress = () => {
         Alert.alert(t`Which bank is the statement from?`, t`Budgie reads these statements on this phone.`, [
             {
-                text: t`Privatbank (XLSX)`,
+                text: t`PrivatBank (XLSX)`,
                 onPress: () => void router.push({ pathname: '/create-account/[type]', params: { type: ExternalSourceEnum.PRIVATBANK } })
             },
             {
@@ -114,17 +118,11 @@ export const OnboardingBalances = () => {
     const hasAccounts = isNotEmptyArray(accounts);
     const hasManualAccounts = isNotEmptyArray(manualAccounts);
 
-    const hasBankAccounts = isNotEmptyArray(bankAccounts);
+    const hasBankAccounts = isNotEmptyArray(bankGroups);
     const hasEnteredBalances = isNotEmptyArray(enteredBalances);
     const hasListedAccounts = hasManualAccounts || hasBankAccounts;
 
-    const countBankAccountsFrom = (sources: readonly ExternalSourceEnum[]) =>
-        bankAccounts.filter(({ account }) => isDefined(account.externalSource) && sources.includes(account.externalSource)).length;
-
-    const isMonobankConnected = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.MONOBANK]));
-    const isEuBankConnected = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.ENABLE_BANKING]));
-    const isStatementImported = isPositiveNumber(countBankAccountsFrom([ExternalSourceEnum.PRIVATBANK, ExternalSourceEnum.ERSTE]));
-    const hasImportSources = !isMonobankConnected || !isEuBankConnected || !isStatementImported;
+    const isMonobankConnected = bankGroups.some(group => group.source === ExternalSourceEnum.MONOBANK);
 
     const continueLabel = hasAccounts ? t`Continue` : t`Continue without accounts`;
     const handleContinuePress = hasEnteredBalances ? handleSavePress : handleLaterPress;
@@ -135,18 +133,20 @@ export const OnboardingBalances = () => {
             inputsRef.current.get(nextAccount.id)?.focus();
         }
     };
-    const keyboardLabel = isDefined(nextAccount) ? t`Next` : continueLabel;
-    const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleContinuePress;
+    const handleDonePress = () => void KeyboardController.dismiss();
+    const keyboardLabel = isDefined(nextAccount) ? t`Next` : t`Done`;
+    const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleDonePress;
     const title = hasAccounts ? t`Starting balances` : t`No accounts yet`;
-    const description = hasAccounts ? t`Optional. Change them any time.` : t`Import accounts now, or add them later in Budgie.`;
-    const importTitle = hasListedAccounts ? t`Or import from` : t`Import`;
+    const bankDescription = hasManualAccounts ? t`Optional. Bank balances are already filled in.` : t`Bank balances are already filled in.`;
+    const accountsDescription = hasBankAccounts ? bankDescription : t`Optional. Change them any time.`;
+    const description = hasAccounts ? accountsDescription : t`Import accounts now, or add them later in Budgie.`;
+    const importTitle = hasListedAccounts ? t`Add accounts` : t`Import`;
 
     const footer = isKeyboardVisible ? (
         <View className="flex-row justify-end">
             <OnboardingKeyboardCommitButton
                 testID={OnboardingBalancesSelector.KeyboardSaveButton}
                 label={keyboardLabel}
-                isLoading={isSaving}
                 onPress={handleKeyboardPress}
             />
         </View>
@@ -173,8 +173,8 @@ export const OnboardingBalances = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro title={title} description={description} />
 
-                {hasListedAccounts ? (
-                    <GroupedListSection title={t`Accounts`}>
+                {hasManualAccounts ? (
+                    <GroupedListSection title={t`Manual accounts`}>
                         {manualAccounts.map(account => (
                             <OnboardingBalanceRow
                                 key={account.id}
@@ -186,49 +186,44 @@ export const OnboardingBalances = () => {
                                 registerInput={handleRegisterInput}
                             />
                         ))}
-                        {bankAccounts.map(({ account, caption }) => (
-                            <OnboardingBankBalanceRow
-                                key={account.id}
-                                testID={OnboardingBalancesSelector.BankAccount(account.id)}
-                                account={account}
-                                instrumentSymbol={account.instrument.symbol}
-                                caption={caption}
-                            />
-                        ))}
                     </GroupedListSection>
                 ) : null}
 
-                {hasImportSources ? (
-                    <GroupedListSection title={importTitle}>
-                        {isMonobankConnected ? null : (
-                            <OnboardingImportRow
-                                testID={OnboardingBalancesSelector.MonobankOption}
-                                icon={UserIconNameEnum.Link}
-                                title={t`Monobank`}
-                                subtitle={t`Token stays on this phone, sent only to Monobank.`}
-                                onPress={handleMonobankPress}
-                            />
-                        )}
-                        {isEuBankConnected ? null : (
-                            <OnboardingImportRow
-                                testID={OnboardingBalancesSelector.EuBanksOption}
-                                icon={UserIconNameEnum.Landmark}
-                                title={t`EU banks`}
-                                subtitle={t`Trade Republic, N26 and other EU banks, read-only.`}
-                                onPress={handleEuBanksPress}
-                            />
-                        )}
-                        {isStatementImported ? null : (
-                            <OnboardingImportRow
-                                testID={OnboardingBalancesSelector.StatementOption}
-                                icon={UserIconNameEnum.FileText}
-                                title={t`Bank statement`}
-                                subtitle={t`Erste (PDF) or Privatbank (XLSX), read on this phone.`}
-                                onPress={handleStatementPress}
-                            />
-                        )}
-                    </GroupedListSection>
-                ) : null}
+                {bankGroups.map(group => (
+                    <OnboardingBankGroup
+                        key={`${group.source}.${group.integrationId ?? 0}`}
+                        source={group.source}
+                        integrationId={group.integrationId}
+                        caption={group.caption}
+                        accounts={group.accounts}
+                    />
+                ))}
+
+                <GroupedListSection title={importTitle}>
+                    {isMonobankConnected ? null : (
+                        <OnboardingImportRow
+                            testID={OnboardingBalancesSelector.MonobankOption}
+                            icon={UserIconNameEnum.Link}
+                            title={t`Monobank`}
+                            subtitle={t`Token stays on this phone, sent only to Monobank.`}
+                            onPress={handleMonobankPress}
+                        />
+                    )}
+                    <OnboardingImportRow
+                        testID={OnboardingBalancesSelector.EuBanksOption}
+                        icon={UserIconNameEnum.Landmark}
+                        title={t`EU banks`}
+                        subtitle={t`Trade Republic, N26 and other EU banks, read-only.`}
+                        onPress={handleEuBanksPress}
+                    />
+                    <OnboardingImportRow
+                        testID={OnboardingBalancesSelector.StatementOption}
+                        icon={UserIconNameEnum.FileText}
+                        title={t`Bank statement`}
+                        subtitle={t`Erste (PDF) or PrivatBank (XLSX), read on this phone.`}
+                        onPress={handleStatementPress}
+                    />
+                </GroupedListSection>
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

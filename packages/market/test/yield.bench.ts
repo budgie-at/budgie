@@ -15,9 +15,9 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { DailyValuationService } from '../src/valuation/service/daily-valuation.service';
 import { YieldRangeEnum } from '../src/yield/enum/yield-range.enum';
 import { YieldHoldingService } from '../src/yield/service/yield-holding.service';
-import { YieldPriceService } from '../src/yield/service/yield-price.service';
 import { YieldService } from '../src/yield/service/yield.service';
 
 import { testDb, testSeedService } from './test-context';
@@ -34,7 +34,7 @@ const NO_SCOPE = { positionAccountId: null, instrumentId: null };
 const BENCH_TIMEOUT_MS = 600_000;
 const BASE_INSTRUMENT_ID = 1;
 
-const BenchLayer = Layer.mergeAll(YieldService.layer, YieldRepository.layer, YieldPriceService.layer).pipe(
+const BenchLayer = Layer.mergeAll(YieldService.layer, YieldRepository.layer, DailyValuationService.layer).pipe(
     Layer.provideMerge(makeTestPlatformLayer(testDb))
 );
 
@@ -157,14 +157,14 @@ describe('yield bench', () => {
                     findPositions: () => Effect.succeed(positions),
                     findPositionMovements: () => Effect.succeed(movements)
                 };
-                const priceService = yield* YieldPriceService;
+                const priceService = yield* DailyValuationService;
                 const holdingService = yield* YieldHoldingService.make.pipe(
                     Effect.provideService(YieldRepository, preloaded),
-                    Effect.provideService(YieldPriceService, priceService)
+                    Effect.provideService(DailyValuationService, priceService)
                 );
                 const service = yield* YieldService.make.pipe(
                     Effect.provideService(YieldRepository, preloaded),
-                    Effect.provideService(YieldPriceService, priceService),
+                    Effect.provideService(DailyValuationService, priceService),
                     Effect.provideService(YieldHoldingService, holdingService)
                 );
                 const median = yield* measureMedian(service.summarize(KEY));

@@ -1,3 +1,5 @@
+import { CurrencyEnum } from '@budgie/contracts';
+
 import type { E2eFakeRoutesType } from './interface/e2e-fake-routes.type';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -55,6 +57,9 @@ const E2E_SECURITY_DAILY_RISE = 0.4;
 const E2E_SECURITY_SWING = 4;
 const E2E_SECURITY_SWING_FREQUENCY = 0.7;
 const E2E_SECURITY_HISTORY_DAYS = 60;
+const E2E_SECURITY_SPLIT_DAYS_AGO = 30;
+const E2E_SECURITY_DIVIDEND_DAYS_AGO = 15;
+const E2E_SECURITY_DIVIDEND = 0.5;
 const e2eSecurityClose = (days: number) =>
     Math.round(
         (E2E_SECURITY_LATEST_CLOSE - days * E2E_SECURITY_DAILY_RISE - E2E_SECURITY_SWING * Math.sin(days * E2E_SECURITY_SWING_FREQUENCY)) *
@@ -64,6 +69,8 @@ const e2eSecurityClose = (days: number) =>
 const yahooChart = (currency: string, isPriced: boolean) => () => {
     const todayNoonSeconds = Math.floor(Date.now() / MILLISECONDS_PER_DAY) * SECONDS_PER_DAY + SECONDS_PER_DAY / 2;
     const daysAgo = Array.from({ length: E2E_SECURITY_HISTORY_DAYS }, (_day, index) => E2E_SECURITY_HISTORY_DAYS - 1 - index);
+    const splitDate = todayNoonSeconds - E2E_SECURITY_SPLIT_DAYS_AGO * SECONDS_PER_DAY;
+    const dividendDate = todayNoonSeconds - E2E_SECURITY_DIVIDEND_DAYS_AGO * SECONDS_PER_DAY;
 
     return {
         chart: {
@@ -73,6 +80,10 @@ const yahooChart = (currency: string, isPriced: boolean) => () => {
                     timestamp: daysAgo.map(days => todayNoonSeconds - days * SECONDS_PER_DAY),
                     indicators: {
                         quote: [{ close: daysAgo.map(days => (isPriced ? e2eSecurityClose(days) : null)) }]
+                    },
+                    events: {
+                        splits: { [splitDate]: { date: splitDate, numerator: 2, denominator: 1, splitRatio: '2:1' } },
+                        dividends: { [dividendDate]: { date: dividendDate, amount: E2E_SECURITY_DIVIDEND } }
                     }
                 }
             ]
@@ -103,5 +114,12 @@ const YAHOO_ROUTES: E2eFakeRoutesType = [
 export const MARKET_ROUTES_BY_HOST: ReadonlyArray<readonly [string, E2eFakeRoutesType]> = [
     ['query1.finance.yahoo.com', YAHOO_ROUTES],
     ['api.coingecko.com', [['GET', /^\/api\/v3\/coins\/[^/]+\/market_chart\/range$/u, coinGeckoMarketChart]]],
-    ['data-api.binance.vision', [['GET', /^\/api\/v3\/klines$/u, binanceKlines]]]
+    ['data-api.binance.vision', [['GET', /^\/api\/v3\/klines$/u, binanceKlines]]],
+    [
+        'api.frankfurter.dev',
+        [
+            ['GET', /^\/v2\/currencies$/u, () => Object.values(CurrencyEnum).map(isoCode => ({ iso_code: isoCode }))],
+            ['GET', /^\/v2\/rates$/u, () => []]
+        ]
+    ]
 ];

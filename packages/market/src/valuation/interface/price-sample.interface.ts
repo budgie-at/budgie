@@ -1,4 +1,4 @@
-export interface YieldPriceSampleInterface {
+export interface PriceSampleInterface {
     readonly day: string;
     readonly price: number;
 }

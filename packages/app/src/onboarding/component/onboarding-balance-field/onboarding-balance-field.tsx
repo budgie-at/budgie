@@ -33,9 +33,9 @@ export const OnboardingBalanceField = ({ account, instrumentSymbol, value, input
         onFocusAccount(account.id);
     };
     const handleBlur = () => void setIsFocused(false);
-    const focusClassName = isFocused ? 'border-primary' : 'border-transparent';
+    const focusClassName = isFocused ? 'border-positive-action' : 'border-transparent';
     const widthClassName = fontScale > MAX_FONT_SIZE_MULTIPLIER ? 'self-stretch' : 'w-[132px] shrink-0';
-    const symbolClassName = value === 0 && !isFocused ? 'text-secondary-foreground' : 'text-primary';
+    const symbolClassName = value === 0 ? 'text-secondary-foreground' : 'text-primary';
 
     return (
         <View

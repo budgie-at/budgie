@@ -16,6 +16,7 @@ export {
     HistoricalExchangeRateEntityTable,
     InstrumentDailyMarketPriceEntityTable,
     InstrumentMarketDataJobEntityTable,
+    InstrumentMarketEventEntityTable,
     InstrumentEntityTable,
     SettingsEntityTable,
     MccGroupEntityTable,

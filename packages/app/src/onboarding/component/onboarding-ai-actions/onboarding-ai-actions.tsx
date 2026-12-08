@@ -20,7 +20,7 @@ export const OnboardingAiActions = ({ caption, hasEnoughSpace, isSaving, onTurnO
         <View className="gap-y-md">
             <Text
                 maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
-                className="text-secondary-foreground text-center text-[13px] leading-[18px]"
+                className="text-secondary-foreground text-[13px] leading-[18px]"
             >
                 {caption}
             </Text>

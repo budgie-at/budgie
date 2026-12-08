@@ -89,7 +89,7 @@ export const OnboardingAi = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     title={t`Want help sorting your expenses?`}
-                    description={t`Runs on this phone. Nothing it reads is sent anywhere.`}
+                    description={t`Language and voice models run only on this phone, so your data never leaves it.`}
                 />
 
                 <GroupedListSection>

@@ -19,10 +19,10 @@ import { isDefined } from '@rnw-community/shared';
 import { formatUtcDay } from '../src/@generic/utils/format-utc-day.util';
 import { ExchangeRateRepository } from '../src/exchange-rate/repository/exchange-rate.repository';
 import { InstrumentDailyMarketPriceRepository } from '../src/market-data/repository/instrument-daily-market-price.repository';
+import { DailyValuationService } from '../src/valuation/service/daily-valuation.service';
 import { EntryBaseValuationService } from '../src/valuation/service/entry-base-valuation.service';
 import { YieldRangeEnum } from '../src/yield/enum/yield-range.enum';
 import { YieldHoldingService } from '../src/yield/service/yield-holding.service';
-import { YieldPriceService } from '../src/yield/service/yield-price.service';
 import { YieldService } from '../src/yield/service/yield.service';
 
 import { testDb } from './test-context';
@@ -68,6 +68,7 @@ export interface YieldWorldInterface {
     >[];
     readonly latestRates?: readonly ExchangeRateEntityInterface[];
     readonly instruments?: readonly InstrumentEntityInterface[];
+    readonly usdtBridgedPrice?: number;
 }
 
 export const dailyPrices = (
@@ -85,6 +86,7 @@ export const dailyPrices = (
         quoteInstrumentId,
         priceDate,
         price,
+        adjustedPrice: null,
         marketCap: null,
         volume: null,
         source: 'test'
@@ -119,7 +121,7 @@ export const fiat = (id: number, code: string): InstrumentEntityInterface => ({
 const FIAT_INSTRUMENTS = [fiat(UAH_ID, 'UAH'), fiat(USD_ID, 'USD')];
 
 export const makeYieldPriceLayer = (world: YieldWorldInterface) =>
-    Layer.effect(YieldPriceService, YieldPriceService.make).pipe(
+    Layer.effect(DailyValuationService, DailyValuationService.make).pipe(
         Layer.provide([
             Layer.mock(InstrumentDailyMarketPriceRepository)({
                 findInDateRange: (instrumentId, quoteInstrumentId, fromDate, toDate) =>
@@ -151,17 +153,33 @@ export const makeYieldPriceLayer = (world: YieldWorldInterface) =>
                     )
             }),
             Layer.mock(EntryBaseValuationService)({
-                resolveHistoricalBaseExchangeRateForDay: (sourceInstrumentId, targetInstrumentId, rateDate) => {
-                    const pairRates = (world.historicalRates ?? []).filter(
-                        rate => rate.sourceInstrumentId === sourceInstrumentId && rate.targetInstrumentId === targetInstrumentId
-                    );
-                    const onOrBefore = pairRates.filter(rate => rate.rateDate <= rateDate).at(-1);
-                    const latest = (world.latestRates ?? []).find(
-                        rate => rate.baseInstrumentId === sourceInstrumentId && rate.quoteInstrumentId === targetInstrumentId
-                    );
+                makeRangeRates: () =>
+                    Effect.succeed({
+                        rate: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) => {
+                            const pairRates = (world.historicalRates ?? []).filter(
+                                rate => rate.sourceInstrumentId === sourceInstrumentId && rate.targetInstrumentId === targetInstrumentId
+                            );
+                            const onOrBefore = pairRates.filter(rate => rate.rateDate <= rateDate).at(-1);
+                            const latest = (world.latestRates ?? []).find(
+                                rate => rate.baseInstrumentId === sourceInstrumentId && rate.quoteInstrumentId === targetInstrumentId
+                            );
 
-                    return Effect.succeed(onOrBefore?.rate ?? pairRates.at(0)?.rate ?? latest?.rate ?? null);
-                }
+                            return Effect.succeed(onOrBefore?.rate ?? pairRates.at(0)?.rate ?? latest?.rate ?? null);
+                        },
+                        datedRate: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) =>
+                            Effect.succeed(
+                                (world.historicalRates ?? [])
+                                    .filter(
+                                        rate =>
+                                            rate.sourceInstrumentId === sourceInstrumentId &&
+                                            rate.targetInstrumentId === targetInstrumentId &&
+                                            rate.rateDate <= rateDate
+                                    )
+                                    .at(-1)?.rate ?? null
+                            ),
+                        usdtBridgedRate: () => Effect.succeed(world.usdtBridgedPrice ?? null),
+                        rateDayOnOrBefore: () => Effect.succeed(null)
+                    })
             }),
             Layer.mock(ExchangeRateRepository)({
                 findByBaseAndQuoteIds: (baseInstrumentId, quoteInstrumentId) =>

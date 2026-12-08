@@ -1,9 +1,9 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "8104673b-ed10-4b9a-af14-22efcd04aeb1",
+  "id": "b7614abf-034c-4a8a-b3ac-5fe68d648c74",
   "prevIds": [
-    "6c1c1141-355d-494d-a77c-819d5d334244"
+    "929fbef1-9a48-4a94-b53e-04e10b5b6c35"
   ],
   "ddl": [
     {
@@ -84,6 +84,10 @@
     },
     {
       "name": "instrument_market_data_jobs",
+      "entityType": "tables"
+    },
+    {
+      "name": "instrument_market_events",
       "entityType": "tables"
     },
     {
@@ -2246,6 +2250,16 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
+      "name": "adjusted_price",
+      "entityType": "columns",
+      "table": "instrument_daily_market_prices"
+    },
+    {
+      "type": "real",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
       "name": "market_cap",
       "entityType": "columns",
       "table": "instrument_daily_market_prices"
@@ -2529,6 +2543,106 @@
       "name": "last_error",
       "entityType": "columns",
       "table": "instrument_market_data_jobs"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "name": "is_refetch",
+      "entityType": "columns",
+      "table": "instrument_market_data_jobs"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": true,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "instrument_market_events"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(unixepoch())",
+      "generated": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "table": "instrument_market_events"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(unixepoch())",
+      "generated": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "table": "instrument_market_events"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "deleted_at",
+      "entityType": "columns",
+      "table": "instrument_market_events"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "instrument_id",
+      "entityType": "columns",
+      "table": "instrument_market_events"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "type",
+      "entityType": "columns",
+      "table": "instrument_market_events"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "event_date",
+      "entityType": "columns",
+      "table": "instrument_market_events"
+    },
+    {
+      "type": "real",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "value",
+      "entityType": "columns",
+      "table": "instrument_market_events"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "source",
+      "entityType": "columns",
+      "table": "instrument_market_events"
     },
     {
       "type": "integer",
@@ -3627,36 +3741,6 @@
       "default": "false",
       "generated": null,
       "name": "is_ai_translations_enabled",
-      "entityType": "columns",
-      "table": "settings"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "false",
-      "generated": null,
-      "name": "is_ai_chat_enabled",
-      "entityType": "columns",
-      "table": "settings"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "'QWEN_1_7B'",
-      "generated": null,
-      "name": "ai_language_model",
-      "entityType": "columns",
-      "table": "settings"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "false",
-      "generated": null,
-      "name": "is_finance_chat_model_notice_dismissed",
       "entityType": "columns",
       "table": "settings"
     },
@@ -5683,6 +5767,21 @@
     },
     {
       "columns": [
+        "instrument_id"
+      ],
+      "tableTo": "instruments",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_instrument_market_events_instrument_id_instruments_id_fk",
+      "entityType": "fks",
+      "table": "instrument_market_events"
+    },
+    {
+      "columns": [
         "mcc_group_id"
       ],
       "tableTo": "mcc_groups",
@@ -6403,6 +6502,15 @@
       "nameExplicit": false,
       "name": "instrument_market_data_jobs_pk",
       "table": "instrument_market_data_jobs",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "instrument_market_events_pk",
+      "table": "instrument_market_events",
       "entityType": "pks"
     },
     {
@@ -8137,6 +8245,17 @@
       "name": "instrument_market_data_jobs_instrument_id_quote_instrument_id_from_date_to_date_unique",
       "entityType": "uniques",
       "table": "instrument_market_data_jobs"
+    },
+    {
+      "columns": [
+        "instrument_id",
+        "type",
+        "event_date"
+      ],
+      "nameExplicit": false,
+      "name": "instrument_market_events_instrument_id_type_event_date_unique",
+      "entityType": "uniques",
+      "table": "instrument_market_events"
     },
     {
       "columns": [
