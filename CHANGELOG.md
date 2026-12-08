@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.199.1](https://github.com/budgie-at/budgie/compare/v6.199.0...v6.199.1) (2026-12-08)
+
+### Bug Fixes
+
+* **app:** open Enable Banking authorization in Safari's in-app browser ([#2355](https://github.com/budgie-at/budgie/issues/2355)) ([b83ad82](https://github.com/budgie-at/budgie/commit/b83ad82d716e30b2e527a8d7583a0e665ca2bb4b)), closes [#2360](https://github.com/budgie-at/budgie/issues/2360)
+
+
 # [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
 
 ### Features
