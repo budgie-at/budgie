@@ -2,7 +2,7 @@ import { UserIconNameEnum } from '@budgie/contracts';
 import { FinanceChatPhaseEnum, financeChatPhaseAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
-import { View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Send } from 'react-native-gifted-chat';
 
 import { isNotEmptyString } from '@rnw-community/shared';
@@ -33,11 +33,11 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const isVoiceAvailable = useIsFinanceChatVoiceAvailable();
     const readiness = useFinanceChatReadiness();
+    const model = useSetting('aiLanguageModel');
     const isReady = readiness === FinanceChatReadinessEnum.READY;
     const isModelLoading = readiness === FinanceChatReadinessEnum.MODEL_LOADING;
-    const modelName = t(AI_LANGUAGE_MODEL_NAME[useSetting('aiLanguageModel')]);
-    const isEmpty = !isNotEmptyString(sendProps.text?.trim());
-    const isSendDisabled = isEmpty || !isReady;
+    const modelName = t(AI_LANGUAGE_MODEL_NAME[model]);
+    const isSendDisabled = !isReady || !isNotEmptyString(sendProps.text?.trim());
     const sendButtonProps = {
         hitSlop: FINANCE_CHAT_CIRCLE_BUTTON_HIT_SLOP,
         accessibilityLabel: isModelLoading ? t`Getting ${modelName} ready…` : t`Send`,
@@ -50,7 +50,7 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
         return <FinanceChatStopButton />;
     }
 
-    if (isReady && isEmpty && isVoiceAvailable) {
+    if (isReady && isSendDisabled && isVoiceAvailable) {
         return (
             <FinanceChatCircleButton label={t`Dictate`} onPress={onStartDictation} testID={FinanceChatSelector.Composer.Mic}>
                 <Icon icon={UserIconNameEnum.Mic} className="text-primary" size={20} />
@@ -60,7 +60,12 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
 
     return (
         <Send {...sendProps} isSendButtonAlwaysVisible sendButtonProps={sendButtonProps}>
-            <LoadingContent isLoading={isModelLoading}>
+            <LoadingContent
+                isLoading={isModelLoading}
+                loadingIndicator={
+                    <ActivityIndicator size="small" colorClassName="accent-secondary-foreground" style={StyleSheet.absoluteFill} />
+                }
+            >
                 <View
                     className={cn('h-[40px] w-[40px] items-center justify-center rounded-full bg-primary', isSendDisabled && 'opacity-40')}
                 >

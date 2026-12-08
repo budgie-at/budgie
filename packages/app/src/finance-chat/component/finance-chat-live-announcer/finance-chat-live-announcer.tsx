@@ -7,6 +7,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { FINANCE_CHAT_TOOL_PROGRESS } from '../../constant/finance-chat-text.constant';
+import { useFinanceChatReadyAnnouncement } from '../../hook/use-finance-chat-ready-announcement.hook';
 import { announceForAccessibilityPolitely } from '../../utils/announce-for-accessibility-politely.util';
 import { getFinanceChatAnnouncement } from '../../utils/get-finance-chat-announcement.util';
 
@@ -20,6 +21,8 @@ export const FinanceChatLiveAnnouncer = () => {
     const isNewMessage = isDefined(lastMessage) && lastMessage.id !== initialMessageId;
     const isProtectedAnswer = isAmountProtected && lastMessage?.kind === FinanceChatMessageKindEnum.ASSISTANT;
     const answerText = isNewMessage && !isProtectedAnswer ? getFinanceChatAnnouncement(lastMessage, t) : null;
+
+    useFinanceChatReadyAnnouncement();
 
     useEffect(() => {
         if (isDefined(toolLabel)) {

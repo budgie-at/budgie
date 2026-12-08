@@ -770,6 +770,10 @@ msgstr "{minutesLeft, plural, one {Environ # minute restante} other {Environ # m
 msgid "{missingRequiredCount, plural, one {Choose a column for # required field.} other {Choose columns for # required fields.}}"
 msgstr "{missingRequiredCount, plural, one {Choisissez une colonne pour # champ obligatoire.} other {Choisissez des colonnes pour # champs obligatoires.}}"
 
+#: src/finance-chat/hook/use-finance-chat-ready-announcement.hook.ts
+msgid "{modelName} is ready."
+msgstr "{modelName} est prêt."
+
 #: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
 msgid "{month}, out {expenseAmount}, in {incomeAmount}"
 msgstr "{month}, dépenses {expenseAmount}, revenus {incomeAmount}"

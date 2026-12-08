@@ -21,9 +21,9 @@ export const FinanceChatHeader = () => {
     return (
         <ScreenChromeHeader inFlow style={style}>
             <GoBackButton onPress={handleBack} />
-            <View className="min-w-0 flex-1 items-center gap-y-[2px] px-md py-[4px]">
+            <View className="min-w-0 flex-1 items-center px-md">
                 <Text
-                    className="text-primary text-[17px] font-semibold"
+                    className="text-primary text-[17px] leading-[20px] font-semibold"
                     accessibilityRole="header"
                     numberOfLines={1}
                     maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}

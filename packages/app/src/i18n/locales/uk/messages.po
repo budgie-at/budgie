@@ -770,6 +770,10 @@ msgstr "{minutesLeft, plural, one {Залишилася приблизно # х�
 msgid "{missingRequiredCount, plural, one {Choose a column for # required field.} other {Choose columns for # required fields.}}"
 msgstr "{missingRequiredCount, plural, one {Виберіть стовпець для # обов’язкового поля.} few {Виберіть стовпці для # обов’язкових полів.} many {Виберіть стовпці для # обов’язкових полів.} other {Виберіть стовпці для # обов’язкового поля.}}"
 
+#: src/finance-chat/hook/use-finance-chat-ready-announcement.hook.ts
+msgid "{modelName} is ready."
+msgstr "{modelName} — готово."
+
 #: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
 msgid "{month}, out {expenseAmount}, in {incomeAmount}"
 msgstr "{month}, витрати {expenseAmount}, доходи {incomeAmount}"
