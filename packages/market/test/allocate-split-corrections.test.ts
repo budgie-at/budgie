@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@effect/vitest';
 
+import { sumNumbers } from '../src/@generic/utils/sum-numbers.util';
 import { allocateSplitCorrections } from '../src/wealth/utils/allocate-split-corrections.util';
 import { expectSplitAdjustments as expectCoveredSplitAdjustments } from '../src/wealth/utils/expect-split-adjustments.util';
 
@@ -255,6 +256,28 @@ describe('split correction allocation', () => {
         expect(settledFor(100, '2026-02-28')).toStrictEqual([false]);
         expect(settledFor(null, '2026-02-28')).toStrictEqual([false]);
         expect(settledFor(100, '2026-03-31')).toStrictEqual([true]);
+    });
+
+    it('keeps a position closed across two splits when a backdated buy on the basis between them offsets an oversold earlier basis', () => {
+        const splits = [
+            { eventDate: '2026-02-02', value: 2 },
+            { eventDate: '2026-03-02', value: 2 }
+        ];
+        const priced = (entryId: number, day: string, units: number, unitPrice: number) => ({
+            ...movement(entryId, day, units, false),
+            unitPrice,
+            adjustedPrice: 25
+        });
+        const movements = [
+            priced(1, '2026-01-05', 1, 100),
+            { ...priced(2, '2026-01-10', 2, 50), createdDay: '2026-02-15' },
+            priced(3, '2026-01-20', -2, 100)
+        ];
+
+        const units = expectSplitAdjustments(splits, movements, []).map(expected => expected.units);
+
+        expect(units).toStrictEqual([-1, 0]);
+        expect(sumNumbers([...movements.map(entry => entry.units), ...units])).toBe(0);
     });
 
     it('treats a fractional holding sold down to zero as empty, so a dust adjustment is never a split correction', () => {

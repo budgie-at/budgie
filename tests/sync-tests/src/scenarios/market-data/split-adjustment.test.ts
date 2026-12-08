@@ -37,6 +37,7 @@ import {
     expectBalancesConverged,
     expectLedgers,
     expectNoRejections,
+    expectSettled,
     makeTestDbLayer,
     pullDevice,
     pullHousehold,
@@ -397,7 +398,7 @@ const expectDevicesConverged = (
 ) =>
     Effect.gen(function* () {
         yield* reconcile(deviceB);
-        yield* settleDevices(testDb, deviceB, cloud);
+        yield* expectSettled(deviceB, yield* settleDevices(testDb, deviceB, cloud), 2);
 
         const adjustments = yield* readSplitAdjustments(testDb);
 
@@ -934,6 +935,22 @@ describe('market-data/split-adjustment', () => {
                 yield* reconcile(testDb);
                 yield* settleDevices(testDb, deviceB, cloud);
                 yield* expectDevicesConverged({ deviceB, cloud, accountId }, [30, 40], 160);
+            })
+        );
+
+        it.effect('closes a position whose late buy on the basis between two splits offsets an oversold earlier basis', () =>
+            Effect.gen(function* () {
+                const accountId = yield* seedHolding(testDb);
+
+                yield* trade(testDb, accountId, 1, '2026-01-05', 100);
+                yield* trade(testDb, accountId, 2, '2026-01-10', 100, true);
+                yield* trade(testDb, accountId, -2, '2026-01-20', 200);
+                yield* storeSplit(testDb, SPLIT_DAY, 2);
+                yield* storeSplit(testDb, LATER_SPLIT_DAY, 2);
+                yield* reconcile(testDb);
+
+                expect((yield* readLiveUnits(testDb, accountId)).units).toBe(0);
+                expect(yield* reconcileWrites(testDb)).toStrictEqual([]);
             })
         );
 
