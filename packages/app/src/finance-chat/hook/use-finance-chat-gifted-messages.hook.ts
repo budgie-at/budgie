@@ -3,9 +3,9 @@ import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 
 import { appleIntelligenceAvailabilityAtom } from '../../ai/constant/apple-intelligence-availability-atom.constant';
-import { isAiLanguageModelUsable } from '../../ai/utils/is-ai-language-model-usable.util';
 import { useSetting } from '../../settings/hook/use-setting.hook';
 import { FinanceChatReadinessEnum } from '../enum/finance-chat-readiness.enum';
+import { isFinanceChatModelUsable } from '../utils/is-finance-chat-model-usable.util';
 import { mapFinanceChatMessagesToGifted } from '../utils/map-finance-chat-messages-to-gifted.util';
 
 import { useFinanceChatReadiness } from './use-finance-chat-readiness.hook';
@@ -28,7 +28,7 @@ export const useFinanceChatGiftedMessages = (): FinanceGiftedMessageInterface[] 
     return mapFinanceChatMessagesToGifted(messages, {
         translate: t,
         model,
-        isModelUsable: candidate => isAiLanguageModelUsable(candidate, appleAvailability),
+        isModelUsable: candidate => isFinanceChatModelUsable(candidate, appleAvailability),
         isReady,
         isAnswering
     });

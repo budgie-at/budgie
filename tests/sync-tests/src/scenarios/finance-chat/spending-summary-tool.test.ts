@@ -2,15 +2,7 @@ import { SpendingSummaryTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import {
-    FINANCE_NOW,
-    financeToolTestLayer,
-    freezeDateClock,
-    expectEmptyAndRejectedToolCase,
-    seed,
-    seedFinanceSnapshotFixture,
-    toFieldRecord
-} from '../../harness';
+import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seed, seedFinanceSnapshotFixture, toFieldRecord } from '../../harness';
 
 const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
 
@@ -33,7 +25,7 @@ describe('SPENDING_SUMMARY tool', () => {
             expect(result).toMatchObject({ resolvedPeriod: '2026-06-01..2026-06-30', resolvedNames: [], note: null });
             expect(unmatched).toMatchObject({ rows: [], resolvedNames: [], resolvedPeriod: '2026-06-01..2026-06-30' });
             expect(toFieldRecord(unmatched.summary)).toEqual({ filter: 'no match for "biggest expenses"' });
-            expect(unmatched.note).toContain('matched nothing');
+            expect(unmatched.note).toBe('FILTER_NOT_FOUND');
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -78,7 +70,7 @@ describe('SPENDING_SUMMARY tool', () => {
                 expect.arrayContaining([{ candidate: 'Food (category)' }, { candidate: 'Food delivery (category)' }])
             );
             expect(ambiguous.resolvedPeriod).toBe('2026-06-01..2026-06-30');
-            expect(ambiguous.note).toContain('Several items match');
+            expect(ambiguous.note).toBe('AMBIGUOUS_FILTER_ASK_USER');
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -97,16 +89,20 @@ describe('SPENDING_SUMMARY tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
-    it.effect('says so when the period has no transactions and rejects unknown arguments', () =>
+    it.effect('says so when the period has no transactions and ignores unknown arguments', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
-            const empty = yield* expectEmptyAndRejectedToolCase(
-                tool.run,
-                { period: 'LAST_YEAR' },
-                { period: 'THIS_MONTH', currency: 'USD' }
-            );
 
+            yield* seedFinanceSnapshotFixture();
+
+            const empty = yield* tool.run({ period: 'LAST_YEAR' });
+            const expected = yield* tool.run({ period: 'THIS_MONTH' });
+            const withExcessProperty = yield* tool.run({ period: 'THIS_MONTH', currency: 'USD' });
+
+            expect(empty.rows).toEqual([]);
+            expect(empty.note).toBe('NO_MATCHING_TRANSACTIONS');
             expect(toFieldRecord(empty.summary)['total']).toBe('€0.00');
+            expect(withExcessProperty).toEqual(expected);
         }).pipe(Effect.provide(toolLayer))
     );
 });

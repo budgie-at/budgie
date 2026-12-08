@@ -650,4 +650,23 @@ describe('FinanceChatConversationService', () => {
             expect(messages()).toHaveLength(2);
         }).pipe(Effect.provide(testLayer(neverEnding, [], sessionClosed)));
     });
+
+    it.effect('forwards the user settings language to FinanceChatService.ask', () => {
+        const inputs: FinanceChatAskInterface[] = [];
+        const ask = (input: FinanceChatAskInterface) => {
+            inputs.push(input);
+
+            return Stream.fromIterable([DONE]);
+        };
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('Скільки я витратив?');
+            yield* settle;
+
+            expect(inputs).toHaveLength(1);
+            expect(inputs[0]?.language).toBe(DEFAULT_SETTINGS.language);
+        }).pipe(Effect.provide(testLayer(ask)));
+    });
 });

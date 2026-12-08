@@ -28,7 +28,7 @@ describe('COMPARE_PERIODS tool', () => {
                 { category: 'Transport', current: '€40.00', previous: '€0.00', change: '€40.00' }
             ]);
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15');
-            expect(result.note).toContain('cut at the same day');
+            expect(result.note).toBe('PREVIOUS_PERIOD_TRUNCATED_TO_MATCH_CURRENT');
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -78,7 +78,7 @@ describe('COMPARE_PERIODS tool', () => {
 
             expect(toFieldRecord(result.summary)).toEqual({ filter: 'no match for "nonexistent"' });
             expect(result.rows).toEqual([]);
-            expect(result.note).toContain('matched nothing');
+            expect(result.note).toBe('FILTER_NOT_FOUND');
         }).pipe(Effect.provide(toolLayer))
     );
 

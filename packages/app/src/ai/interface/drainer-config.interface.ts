@@ -1,5 +1,6 @@
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
 
+import type { DrainerModelLeaseEnum } from '../enum/drainer-model-lease.enum';
 import type { DrainerSnapshotInterface } from './drainer-snapshot.interface';
 import type { Db } from '@budgie/contracts';
 import type * as Effect from 'effect/Effect';
@@ -7,7 +8,7 @@ import type * as Atom from 'effect/reactivity/Atom';
 
 export interface DrainerConfigInterface<E> {
     readonly subsystem: AiSubsystemNameEnum;
-    readonly isModelLeaseRequired?: Effect.Effect<boolean, never, Db>;
+    readonly modelLeaseMode?: Effect.Effect<DrainerModelLeaseEnum, never, Db>;
     readonly relaxedIntervalMs: number;
     readonly relaxedBatchSize: number;
     readonly boostBatchSize: number;

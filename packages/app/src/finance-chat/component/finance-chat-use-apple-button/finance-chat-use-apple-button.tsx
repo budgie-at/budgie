@@ -4,10 +4,10 @@ import { useLingui } from '@lingui/react/macro';
 
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
-import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
+import { isFinanceChatModelUsable } from '../../utils/is-finance-chat-model-usable.util';
 
 export const FinanceChatUseAppleButton = () => {
     const { t } = useLingui();
@@ -17,7 +17,7 @@ export const FinanceChatUseAppleButton = () => {
         appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION })));
     };
 
-    if (!isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, availability)) {
+    if (!isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, availability)) {
         return null;
     }
 

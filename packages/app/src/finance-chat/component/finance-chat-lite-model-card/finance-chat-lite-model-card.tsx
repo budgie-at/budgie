@@ -9,9 +9,9 @@ import { AI_MODEL_FILES } from '../../../ai/constant/ai-model-files.constant';
 import { aiModelDownloadSnapshotAtom } from '../../../ai/constant/ai-snapshot-atoms.constant';
 import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
-import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
+import { isFinanceChatModelUsable } from '../../utils/is-finance-chat-model-usable.util';
 import { FinanceChatModelCardFrame } from '../finance-chat-model-card-frame/finance-chat-model-card-frame';
 import { FinanceChatModelTradeOff } from '../finance-chat-model-trade-off/finance-chat-model-trade-off';
 
@@ -21,7 +21,7 @@ export const FinanceChatLiteModelCard = () => {
     const { models } = useAtomValue(aiModelDownloadSnapshotAtom);
     const formatGigabytes = useFormatGigabytes();
     const isAppleUsable = useAtomValue(appleIntelligenceAvailabilityAtom, availability =>
-        isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, availability)
+        isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, availability)
     );
     const isDownloaded = models[AiSubsystemNameEnum.CHAT].isComplete;
     const size = formatGigabytes(AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes);

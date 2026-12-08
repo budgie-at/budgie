@@ -1,13 +1,36 @@
 import { Db, DbError } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Stream from 'effect/Stream';
 
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 
-import { makeScriptedModel, makeSource, makeToolCallingRespond, runAsk, runAskFailure, VALID_CALL } from './harness/finance-chat-harness';
+import {
+    answerDone,
+    makeScriptedModel,
+    makeSource,
+    makeToolCallingRespond,
+    runAsk,
+    runAskFailure,
+    textSnapshot,
+    VALID_CALL
+} from './harness/finance-chat-harness';
 import { makeResult, makeSpendingTool, RECURRING_TOOL } from './harness/finance-tool-fixture';
 import { TestDbLayer } from './test-context';
+
+const runValidCallAnswer = (answer: string) =>
+    runAsk(makeScriptedModel(makeToolCallingRespond([VALID_CALL], answer, [])), [makeSpendingTool(() => Effect.succeed(makeResult()))]);
+
+const expectFallbackAfterValidCall = (answer: string) =>
+    Effect.map(runValidCallAnswer(answer), events => {
+        expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_FALLBACK });
+    });
+
+const expectAnswerDoneAfterValidCall = (answer: string, expectedText: string) =>
+    Effect.map(runValidCallAnswer(answer), events => {
+        expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: expectedText });
+    });
 
 layer(TestDbLayer)('FinanceChatService events', it => {
     it.effect('emits typed tool starts, the snapshot and the answer with the sources of every tool that ran', () =>
@@ -106,19 +129,10 @@ layer(TestDbLayer)('FinanceChatService events', it => {
     );
 
     it.effect('strips leaked tool-call markup in any separator or case, unclosed, control tokens and markdown from the answer', () =>
-        Effect.gen(function* () {
-            const scripted = makeScriptedModel(
-                makeToolCallingRespond(
-                    [VALID_CALL],
-                    '- **You spent** __207 €__ [SPENDING_SUMMARY{filter:<ctrl46>Food<ctrl46>}] [SPENDING_SUMMARY_period:THIS_MONTH,_all:eating out] [spending_summary: food] [SPENDING_SUMMARY',
-                    []
-                )
-            );
-
-            const events = yield* runAsk(scripted, [makeSpendingTool(() => Effect.succeed(makeResult()))]);
-
-            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent 207 €' });
-        })
+        expectAnswerDoneAfterValidCall(
+            '- **You spent** __207 €__ [SPENDING_SUMMARY{filter:<ctrl46>Food<ctrl46>}] [SPENDING_SUMMARY_period:THIS_MONTH,_all:eating out] [spending_summary: food] [SPENDING_SUMMARY',
+            'You spent 207 €'
+        )
     );
 
     it.effect('keeps the minus of a negative amount at a line start while stripping bullets', () =>
@@ -147,15 +161,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
-    it.effect('falls back when the answer is only a source footer', () =>
-        Effect.gen(function* () {
-            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], ' [SPENDING_SUMMARY]', []));
-
-            const events = yield* runAsk(scripted, [makeSpendingTool(() => Effect.succeed(makeResult()))]);
-
-            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_FALLBACK });
-        })
-    );
+    it.effect('falls back when the answer is only a source footer', () => expectFallbackAfterValidCall(' [SPENDING_SUMMARY]'));
 
     it.effect('returns the tool output text to the model', () =>
         Effect.gen(function* () {
@@ -191,5 +197,46 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
             expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ resolvedNames: ['same-db'] }] });
         })
+    );
+
+    it.effect('suppresses streaming snapshots that look like pending tool calls or JSON payloads', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(() =>
+                Stream.fromIterable([
+                    textSnapshot('<think>checking'),
+                    textSnapshot('<tool_call>{"name": "NET_WORTH_AND_RUNWAY"}'),
+                    textSnapshot('{"name": "NET_WORTH_AND_RUNWAY"}'),
+                    textSnapshot('```json\n{"name": "SPENDING_SUMMARY"}'),
+                    textSnapshot('You can ask about spending.'),
+                    answerDone('<think>hidden</think><tool_call>{"name":"NET_WORTH_AND_RUNWAY"}</tool_call>You can ask about spending.')
+                ])
+            );
+
+            const events = yield* runAsk(scripted, [RECURRING_TOOL]);
+
+            expect(events).toEqual([
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You can ask about spending.' },
+                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'You can ask about spending.', sources: [] }
+            ]);
+        })
+    );
+
+    it.effect('falls back instead of leaking a raw JSON tool-call payload in ANSWER_DONE', () =>
+        expectFallbackAfterValidCall('{"name": "NET_WORTH_AND_RUNWAY"}')
+    );
+
+    it.effect('falls back on JSON array and property-order tool-call payloads in ANSWER_DONE', () =>
+        Effect.gen(function* () {
+            yield* expectFallbackAfterValidCall('[{"name":"NET_WORTH_AND_RUNWAY","arguments":{}}]');
+            yield* expectFallbackAfterValidCall('Let me check {"arguments":{},"name":"ACCOUNT_BALANCES"}');
+        })
+    );
+
+    it.effect('preserves bracketed prose like account names in ANSWER_DONE', () =>
+        expectAnswerDoneAfterValidCall('[Main] has €170.00.', '[Main] has €170.00.')
     );
 });

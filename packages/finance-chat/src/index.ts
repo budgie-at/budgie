@@ -27,6 +27,7 @@ export { FinanceToolArgumentsError } from './engine/error/finance-tool-arguments
 export { FINANCE_CHAT_CHARACTERS_PER_TOKEN, FINANCE_CHAT_MAX_TOOL_CALLS } from './engine/constant/finance-chat-limit.constant';
 export { APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, QWEN_1_7B_FINANCE_CHAT_PROFILE } from './engine/constant/finance-chat-profile.constant';
 
+export type { ExtractedFinanceToolCallInterface } from './engine/interface/extracted-finance-tool-call.interface';
 export type { FinanceChatModelError } from './engine/interface/finance-chat-model-error.type';
 export type { FinanceToolError } from './engine/interface/finance-tool-error.type';
 export type { FinanceChatModelEvent } from './engine/interface/finance-chat-model-event.type';
@@ -44,7 +45,12 @@ export { FinanceChatService } from './engine/service/finance-chat.service';
 export { FinanceToolset } from './engine/service/finance-toolset.service';
 
 export { estimateFinanceChatTokens } from './engine/utils/estimate-finance-chat-tokens.util';
+export { extractFinanceToolCalls } from './engine/utils/extract-finance-tool-calls.util';
+export { isPendingFinanceToolCallStream } from './engine/utils/is-pending-finance-tool-call-stream.util';
+export { isRawFinanceToolCallOutput } from './engine/utils/is-raw-finance-tool-call-output.util';
+export { normalizeFinanceToolArguments } from './engine/utils/normalize-finance-tool-arguments.util';
 export { runFinanceToolCalls } from './engine/utils/run-finance-tool-calls.util';
+export { stripFinanceChatThinking } from './engine/utils/strip-finance-chat-thinking.util';
 
 export { FinanceBalanceQuery } from './query/service/finance-balance-query.service';
 export { FinanceBudgetStatusQuery } from './query/service/finance-budget-status-query.service';

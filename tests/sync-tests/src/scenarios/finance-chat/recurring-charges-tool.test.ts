@@ -32,7 +32,7 @@ describe('RECURRING_CHARGES tool', () => {
 
             expect(toFieldRecord(result.summary)).toEqual({ monthly_total: '$0.00', count: '0' });
             expect(result.rows).toEqual([]);
-            expect(result.note).toContain('no active recurring expenses');
+            expect(result.note).toBe('NO_ACTIVE_RECURRING_EXPENSES');
         }).pipe(Effect.provide(toolLayer))
     );
 });

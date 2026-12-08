@@ -28,18 +28,18 @@ export const FINANCE_TOOL_ARGUMENT = {
 } as const;
 
 export const FINANCE_TOOL_NOTE = {
-    UNMATCHED_FILTER: 'The filter matched nothing.',
-    AMBIGUOUS_NAME: 'Several items match that name. Ask the user which one they mean.',
-    NO_DATA: 'Nothing was found for this request.',
-    PREVIOUS_PERIOD_TRUNCATED: 'The current period is not over yet, so the previous period was cut at the same day of the period.',
-    MORE_MATCHES: 'More transactions match. Narrow the period or the word.',
-    NO_BUDGET: 'The user has no budget yet. It can be set up in the app.',
-    UNMATCHED_BUDGET: 'No budget has that name, so this is the main budget.',
-    NO_RECURRING: 'There are no active recurring expenses.',
-    NO_ACCOUNTS: 'There are no accounts.',
-    RUNWAY_NEEDS_HISTORY: 'There is not enough history to estimate the runway.',
-    RUNWAY_NOT_FINITE: 'Income covers spending, so the money does not run out.',
-    AVERAGED_BILLS: 'Some bills are averages of past payments.'
+    UNMATCHED_FILTER: 'FILTER_NOT_FOUND',
+    AMBIGUOUS_NAME: 'AMBIGUOUS_FILTER_ASK_USER',
+    NO_DATA: 'NO_MATCHING_TRANSACTIONS',
+    PREVIOUS_PERIOD_TRUNCATED: 'PREVIOUS_PERIOD_TRUNCATED_TO_MATCH_CURRENT',
+    MORE_MATCHES: 'MORE_TRANSACTIONS_AVAILABLE',
+    NO_BUDGET: 'NO_BUDGET_CONFIGURED',
+    UNMATCHED_BUDGET: 'BUDGET_NAME_NOT_FOUND_SHOWING_MAIN',
+    NO_RECURRING: 'NO_ACTIVE_RECURRING_EXPENSES',
+    NO_ACCOUNTS: 'NO_ACCOUNTS_FOUND',
+    RUNWAY_NEEDS_HISTORY: 'INSUFFICIENT_HISTORY_FOR_RUNWAY',
+    RUNWAY_NOT_FINITE: 'INCOME_COVERS_SPENDING_INFINITE_RUNWAY',
+    AVERAGED_BILLS: 'AVERAGED_FROM_PAST_PAYMENTS'
 } as const;
 
 export const FINANCE_TOOL_UNTITLED = {

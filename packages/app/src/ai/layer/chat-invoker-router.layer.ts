@@ -13,17 +13,18 @@ export const makeChatInvokerRouter = Effect.gen(function* () {
     const appleChatService = yield* AppleChatService;
     const chatService = yield* ChatService;
 
-    const invokers = {
-        [AiLanguageModelEnum.APPLE_FOUNDATION]: appleChatService,
-        [AiLanguageModelEnum.QWEN_1_7B]: {
-            isReady: Effect.sync(() => chatService.isReady),
-            generate: (systemPrompt: string, userMessage: string, options?: GenerateOptionsInterface) =>
-                chatService.generate(systemPrompt, userMessage, options)
-        }
-    } satisfies Record<AiLanguageModelEnum, ChatInvokerInterface>;
+    const qwenInvoker: ChatInvokerInterface = {
+        isReady: Effect.sync(() => chatService.isReady),
+        generate: (systemPrompt: string, userMessage: string, options?: GenerateOptionsInterface) =>
+            chatService.generate(systemPrompt, userMessage, options)
+    };
     const selectedInvoker = Effect.suspend(() => settingsRepository.getSettings()).pipe(
-        Effect.map(settings => invokers[settings.aiLanguageModel]),
-        Effect.orDie
+        Effect.orDie,
+        Effect.flatMap(settings =>
+            settings.aiLanguageModel === AiLanguageModelEnum.APPLE_FOUNDATION
+                ? Effect.map(appleChatService.isReady, isAppleReady => (isAppleReady ? appleChatService : qwenInvoker))
+                : Effect.succeed(qwenInvoker)
+        )
     );
 
     return {

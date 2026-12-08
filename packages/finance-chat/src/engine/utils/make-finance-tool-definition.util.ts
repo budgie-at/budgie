@@ -15,5 +15,5 @@ export const makeFinanceToolDefinition = <ArgumentsSchema extends Schema.Constra
     name,
     description,
     parameters,
-    run: input => Schema.decodeUnknownEffect(parameters, { onExcessProperty: 'error' })(input).pipe(Effect.flatMap(run))
+    run: input => Schema.decodeUnknownEffect(parameters, { onExcessProperty: 'ignore' })(input).pipe(Effect.flatMap(run))
 });

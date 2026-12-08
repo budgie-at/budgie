@@ -6,6 +6,7 @@ import { AiSubsystemStatusEnum } from '../src/ai/enum/ai-subsystem-status.enum';
 import { isAiLanguageModelUsable } from '../src/ai/utils/is-ai-language-model-usable.util';
 import { FinanceChatReadinessEnum } from '../src/finance-chat/enum/finance-chat-readiness.enum';
 import { getFinanceChatReadiness } from '../src/finance-chat/utils/get-finance-chat-readiness.util';
+import { isFinanceChatModelUsable } from '../src/finance-chat/utils/is-finance-chat-model-usable.util';
 
 import type { AppleIntelligenceAvailabilityInterface } from '../src/ai/interface/apple-intelligence-availability.interface';
 import type { FinanceChatReadinessInputInterface } from '../src/finance-chat/interface/finance-chat-readiness-input.interface';
@@ -83,9 +84,9 @@ describe('getFinanceChatReadiness', () => {
             FinanceChatReadinessEnum.APPLE_UNAVAILABLE
         ],
         [
-            'Apple does not support the language',
+            'Apple does not support the app language but is still available for chat',
             { ...READY_QWEN, model: AiLanguageModelEnum.APPLE_FOUNDATION, appleAvailability: LANGUAGE_UNSUPPORTED },
-            FinanceChatReadinessEnum.APPLE_UNAVAILABLE
+            FinanceChatReadinessEnum.READY
         ]
     ])('returns the footer state when %s', (_name, input, expected) => {
         expect(getFinanceChatReadiness(input)).toBe(expected);
@@ -98,5 +99,14 @@ describe('isAiLanguageModelUsable', () => {
         expect(isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBe(true);
         expect(isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, UNAVAILABLE)).toBe(false);
         expect(isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, LANGUAGE_UNSUPPORTED)).toBe(false);
+    });
+});
+
+describe('isFinanceChatModelUsable', () => {
+    it('treats Qwen as always usable and Apple as usable whenever Apple Intelligence is available', () => {
+        expect(isFinanceChatModelUsable(AiLanguageModelEnum.QWEN_1_7B, UNAVAILABLE)).toBe(true);
+        expect(isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBe(true);
+        expect(isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, LANGUAGE_UNSUPPORTED)).toBe(true);
+        expect(isFinanceChatModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, UNAVAILABLE)).toBe(false);
     });
 });

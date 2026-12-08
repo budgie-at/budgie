@@ -15,6 +15,7 @@ import { isEmptyArray } from '@rnw-community/shared';
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
 import { Workload } from '../../@generic/service/workload.service';
 import { waitForIdle } from '../../@generic/utils/wait-for-idle.util';
+import { DrainerModelLeaseEnum } from '../enum/drainer-model-lease.enum';
 import { DrainerStateEnum } from '../enum/drainer-state.enum';
 import { DrainerConfigInterface } from '../interface/drainer-config.interface';
 import { getAiErrorMessage } from '../utils/get-ai-error-message.util';
@@ -83,13 +84,24 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     const withModel = (use: Effect.Effect<void, E, Db>): Effect.Effect<boolean, E, Db> =>
         Effect.acquireUseRelease(
             Effect.gen(function* () {
-                const isLeased = yield* config.isModelLeaseRequired ?? Effect.succeed(true);
-                const isReady = isLeased ? yield* modelResidency.acquire(config.subsystem) : true;
+                const leaseMode = yield* config.modelLeaseMode ?? Effect.succeed(DrainerModelLeaseEnum.ENABLED);
 
-                return { isLeased, isReady };
+                if (leaseMode === DrainerModelLeaseEnum.NONE) {
+                    return { isReady: true, shouldRelease: false };
+                }
+
+                if (leaseMode === DrainerModelLeaseEnum.DOWNLOADED) {
+                    const isReady = yield* modelResidency.acquireDownloaded(config.subsystem);
+
+                    return { isReady, shouldRelease: isReady };
+                }
+
+                const isReady = yield* modelResidency.acquire(config.subsystem);
+
+                return { isReady, shouldRelease: true };
             }),
             ({ isReady }) => (isReady ? Effect.as(use, true) : Effect.succeed(false)),
-            ({ isLeased }) => (isLeased ? modelResidency.release(config.subsystem) : Effect.void)
+            ({ shouldRelease }) => (shouldRelease ? modelResidency.release(config.subsystem) : Effect.void)
         );
 
     const runRow = Effect.fnUntraced(function* (row: Effect.Effect<void, E, Db>, retry: Effect.Effect<void, never, Db>) {

@@ -14,6 +14,7 @@ import { vi } from 'vitest';
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { Workload } from '../src/@generic/service/workload.service';
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
+import { DrainerModelLeaseEnum } from '../src/ai/enum/drainer-model-lease.enum';
 import { DrainerStateEnum } from '../src/ai/enum/drainer-state.enum';
 import { makeDrainer } from '../src/ai/service/drainer.service';
 
@@ -32,7 +33,7 @@ class ResidencyTestService extends Context.Service<ResidencyTestService, Context
     'test/ResidencyTestService'
 ) {}
 
-const residency = { isModelReady: true, acquisitions: 0, releases: 0 };
+const residency = { isModelReady: true, isDownloadedReady: true, acquisitions: 0, downloadedAcquisitions: 0, releases: 0 };
 
 const residencyLayer = Layer.mock(ResidencyTestService)({
     drainLock: Semaphore.makeUnsafe(1),
@@ -41,6 +42,12 @@ const residencyLayer = Layer.mock(ResidencyTestService)({
             residency.acquisitions += 1;
 
             return residency.isModelReady;
+        }),
+    acquireDownloaded: () =>
+        Effect.sync(() => {
+            residency.downloadedAcquisitions += 1;
+
+            return residency.isDownloadedReady;
         }),
     release: () =>
         Effect.sync(() => {
@@ -56,14 +63,14 @@ interface HarnessOptions {
     readonly rows?: (call: number, limit: number) => Row[];
     readonly pending?: number;
     readonly relaxedIntervalMs?: number;
-    readonly isModelLeaseRequired?: Effect.Effect<boolean>;
+    readonly modelLeaseMode?: Effect.Effect<DrainerModelLeaseEnum>;
 }
 
 const makeHarness = Effect.fnUntraced(function* ({
     rows = () => [],
     pending = 0,
     relaxedIntervalMs = 1000,
-    isModelLeaseRequired
+    modelLeaseMode
 }: HarnessOptions = {}) {
     const service = yield* ResidencyTestService;
     const workload = yield* Workload;
@@ -73,7 +80,7 @@ const makeHarness = Effect.fnUntraced(function* ({
     const drainer = yield* makeDrainer<never>(
         {
             subsystem: AiSubsystemNameEnum.EMBEDDING,
-            ...(isModelLeaseRequired && { isModelLeaseRequired }),
+            ...(modelLeaseMode && { modelLeaseMode }),
             relaxedIntervalMs,
             relaxedBatchSize: 5,
             boostBatchSize: 3,
@@ -156,7 +163,9 @@ const provide = <A, E>(effect: Effect.Effect<A, E, ResidencyTestService | Worklo
             Effect.sync(() => {
                 appState.currentState = 'active';
                 residency.isModelReady = true;
+                residency.isDownloadedReady = true;
                 residency.acquisitions = 0;
+                residency.downloadedAcquisitions = 0;
                 residency.releases = 0;
             })
         )
@@ -198,26 +207,48 @@ describe('DrainerService state transitions', () => {
 });
 
 describe('DrainerService relaxed polling', () => {
-    it.effect('leases the model around a batch only while the model lease is required', () =>
+    it.effect('leases the model around a batch according to the configured lease mode', () =>
         Effect.gen(function* () {
             residency.acquisitions = 0;
+            residency.downloadedAcquisitions = 0;
             residency.releases = 0;
             const processed: number[] = [];
             const row = Effect.sync(() => void processed.push(1));
             const leased = yield* makeHarness({ pending: 1, rows: call => (call === 1 ? [row] : []) });
             yield* leased.drainer.start();
             yield* advance(1000);
-            expect([processed.length, residency.acquisitions, residency.releases]).toEqual([1, 1, 1]);
+            expect([processed.length, residency.acquisitions, residency.downloadedAcquisitions, residency.releases]).toEqual([1, 1, 0, 1]);
             yield* leased.drainer.stop();
 
             const unleased = yield* makeHarness({
                 pending: 1,
                 rows: call => (call === 1 ? [row] : []),
-                isModelLeaseRequired: Effect.succeed(false)
+                modelLeaseMode: Effect.succeed(DrainerModelLeaseEnum.NONE)
             });
             yield* unleased.drainer.start();
             yield* advance(1000);
-            expect([processed.length, residency.acquisitions, residency.releases]).toEqual([2, 1, 1]);
+            expect([processed.length, residency.acquisitions, residency.downloadedAcquisitions, residency.releases]).toEqual([2, 1, 0, 1]);
+            yield* unleased.drainer.stop();
+
+            const downloaded = yield* makeHarness({
+                pending: 1,
+                rows: call => (call === 1 ? [row] : []),
+                modelLeaseMode: Effect.succeed(DrainerModelLeaseEnum.DOWNLOADED)
+            });
+            yield* downloaded.drainer.start();
+            yield* advance(1000);
+            expect([processed.length, residency.acquisitions, residency.downloadedAcquisitions, residency.releases]).toEqual([3, 1, 1, 2]);
+            yield* downloaded.drainer.stop();
+
+            residency.isDownloadedReady = false;
+            const missingDownloaded = yield* makeHarness({
+                pending: 1,
+                rows: call => (call === 1 ? [row] : []),
+                modelLeaseMode: Effect.succeed(DrainerModelLeaseEnum.DOWNLOADED)
+            });
+            yield* missingDownloaded.drainer.start();
+            yield* advance(1000);
+            expect([processed.length, residency.acquisitions, residency.downloadedAcquisitions, residency.releases]).toEqual([3, 1, 2, 2]);
         }).pipe(provide)
     );
 

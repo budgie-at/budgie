@@ -4,7 +4,7 @@ import * as Layer from 'effect/Layer';
 import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 
-import { isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
 import { isAiEnabled } from '../../@generic/utils/is-ai-enabled.util';
@@ -73,6 +73,20 @@ export class AiModelResidencyService extends Context.Service<AiModelResidencySer
             }
         });
 
+        const release = Effect.fn('AiModelResidencyService.release')(function* (subsystem: AiSubsystemNameEnum) {
+            const remaining = Math.max(0, getLeaseCount(subsystem) - 1);
+            leases.set(subsystem, remaining);
+            if (isPositiveNumber(remaining)) {
+                return;
+            }
+            clearIdleTimer(subsystem);
+            const idleReleaseFiber = yield* Effect.forkIn(
+                Effect.delay(Effect.uninterruptible(lock.withPermit(unloadWhileUnleased(subsystem))), MODEL_IDLE_RELEASE_DELAY_MS),
+                layerScope
+            );
+            idleTimers.set(subsystem, idleReleaseFiber);
+        });
+
         yield* Effect.forkScoped(
             Stream.runForEach(aiModelDownloadService.completions, subsystem => lock.withPermit(loadDownloadedWhileLeased(subsystem)))
         );
@@ -94,19 +108,27 @@ export class AiModelResidencyService extends Context.Service<AiModelResidencySer
 
                 return getStatus(subsystem) === AiSubsystemStatusEnum.READY;
             }),
-            release: Effect.fn('AiModelResidencyService.release')(function* (subsystem: AiSubsystemNameEnum) {
-                const remaining = Math.max(0, getLeaseCount(subsystem) - 1);
-                leases.set(subsystem, remaining);
-                if (isPositiveNumber(remaining)) {
-                    return;
+            acquireDownloaded: Effect.fn('AiModelResidencyService.acquireDownloaded')(function* (subsystem: AiSubsystemNameEnum) {
+                if (
+                    !isAiEnabled() ||
+                    isSuspended ||
+                    !isDefined(aiModelDownloadService.modelPath(subsystem)) ||
+                    getStatus(subsystem) === AiSubsystemStatusEnum.ERROR
+                ) {
+                    return false;
                 }
                 clearIdleTimer(subsystem);
-                const idleReleaseFiber = yield* Effect.forkIn(
-                    Effect.delay(Effect.uninterruptible(lock.withPermit(unloadWhileUnleased(subsystem))), MODEL_IDLE_RELEASE_DELAY_MS),
-                    layerScope
-                );
-                idleTimers.set(subsystem, idleReleaseFiber);
+                leases.set(subsystem, getLeaseCount(subsystem) + 1);
+                yield* lock.withPermit(loadDownloadedWhileLeased(subsystem));
+
+                if (getStatus(subsystem) === AiSubsystemStatusEnum.READY) {
+                    return true;
+                }
+                yield* release(subsystem);
+
+                return false;
             }),
+            release,
             releaseNow: Effect.fn('AiModelResidencyService.releaseNow')(function* (subsystem: AiSubsystemNameEnum) {
                 leases.set(subsystem, Math.max(0, getLeaseCount(subsystem) - 1));
                 clearIdleTimer(subsystem);
