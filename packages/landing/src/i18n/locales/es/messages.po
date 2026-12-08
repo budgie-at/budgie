@@ -60,7 +60,7 @@ msgstr "← Volver al blog"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "+$400 (+20%)"
-msgstr "+400 $ (+20 %)"
+msgstr "+400 € (+20 %)"
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "<0/> left · <1/> done"
@@ -1325,7 +1325,7 @@ msgstr "1720,89 €"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "$200 → $100"
-msgstr "200 $ → 100 $"
+msgstr "200 € → 100 €"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "$5,611.59"
@@ -9191,7 +9191,7 @@ msgstr "Exacto"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Example: 10 shares bought at $200, then a 2-for-1 split"
-msgstr "Ejemplo: 10 acciones compradas a 200 $, y luego un split de 2 por 1"
+msgstr "Ejemplo: 10 acciones compradas a 200 €, y luego un split de 2 por 1"
 
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Excalidraw"
@@ -17052,7 +17052,7 @@ msgstr "rendimiento"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "return at a price of $120"
-msgstr "rentabilidad con un precio de 120 $"
+msgstr "rentabilidad con un precio de 120 €"
 
 #: src/app/[lang]/features/inzhur-fund-tracking/page.tsx
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
@@ -23500,7 +23500,7 @@ msgstr "Sin acceso al código fuente, estas afirmaciones son texto de marketing,
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Without the adjustment the same position would show a false loss of $800, or 40%."
-msgstr "Sin el ajuste, la misma posición mostraría una pérdida falsa de 800 $, es decir, del 40 %."
+msgstr "Sin el ajuste, la misma posición mostraría una pérdida falsa de 800 €, es decir, del 40 %."
 
 #: src/app/[lang]/features/ai-category-translation/page.tsx
 msgid "Works across many scripts"
@@ -24304,7 +24304,7 @@ msgstr "Inicias sesión con el Apple ID que ya usas"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "You still paid $2,000 in total. The same money is now spread over twice the shares."
-msgstr "Sigues habiendo pagado 2000 $ en total. El mismo dinero se reparte ahora entre el doble de acciones."
+msgstr "Sigues habiendo pagado 2000 € en total. El mismo dinero se reparte ahora entre el doble de acciones."
 
 #: src/app/[lang]/features/pin-app-lock/page.tsx
 msgid "You switch it on in Settings"

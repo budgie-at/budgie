@@ -60,7 +60,7 @@ msgstr "← Zurück zum Blog"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "+$400 (+20%)"
-msgstr "+400 $ (+20 %)"
+msgstr "+400 € (+20 %)"
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "<0/> left · <1/> done"
@@ -1325,7 +1325,7 @@ msgstr "1.720,89 €"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "$200 → $100"
-msgstr "200 $ → 100 $"
+msgstr "200 € → 100 €"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "$5,611.59"
@@ -5073,7 +5073,7 @@ msgstr "Budgie-Bildschirm „CSV-Spalten zuordnen“ mit den Import-Vorlagen Bud
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Budgie market screen for Budgie Example Holdings after a 2-for-1 split, with a price chart and a Your position card showing 20 shares, an average cost of $100 per share and a 20% return"
-msgstr "Budgie-Marktbildschirm für Budgie Example Holdings nach einem 2-für-1-Split, mit Kurschart und einer Karte Deine Position mit 20 Anteilen, durchschnittlichen Kosten von 100 € pro Anteil und 20 % Rendite"
+msgstr "Budgie-Marktbildschirm für Budgie Example Holdings nach einem 2-für-1-Split, mit Kurschart und einer Karte Deine Position mit 20 Aktien, durchschnittlichen Kosten von 100 € pro Aktie und 20 % Rendite"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a three-month price chart, the 1W, 1M, 3M and 1Y range control and a Your position card"
@@ -9191,7 +9191,7 @@ msgstr "Exakt"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Example: 10 shares bought at $200, then a 2-for-1 split"
-msgstr "Beispiel: 10 Aktien zu 200 $ gekauft, dann ein 2-für-1-Split"
+msgstr "Beispiel: 10 Aktien zu 200 € gekauft, dann ein 2-für-1-Split"
 
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Excalidraw"
@@ -17052,7 +17052,7 @@ msgstr "Rendite"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "return at a price of $120"
-msgstr "Rendite bei einem Kurs von 120 $"
+msgstr "Rendite bei einem Kurs von 120 €"
 
 #: src/app/[lang]/features/inzhur-fund-tracking/page.tsx
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
@@ -23500,7 +23500,7 @@ msgstr "Ohne Zugang zum Quellcode sind diese Behauptungen Marketingtexte, keine 
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Without the adjustment the same position would show a false loss of $800, or 40%."
-msgstr "Ohne die Anpassung würde dieselbe Position einen falschen Verlust von 800 $ bzw. 40 % zeigen."
+msgstr "Ohne die Anpassung würde dieselbe Position einen falschen Verlust von 800 € bzw. 40 % zeigen."
 
 #: src/app/[lang]/features/ai-category-translation/page.tsx
 msgid "Works across many scripts"
@@ -24304,7 +24304,7 @@ msgstr "Du meldest dich mit der Apple-ID an, die du ohnehin nutzt"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "You still paid $2,000 in total. The same money is now spread over twice the shares."
-msgstr "Du hast insgesamt weiterhin 2.000 $ bezahlt. Dasselbe Geld verteilt sich jetzt auf doppelt so viele Aktien."
+msgstr "Du hast insgesamt weiterhin 2.000 € bezahlt. Dasselbe Geld verteilt sich jetzt auf doppelt so viele Aktien."
 
 #: src/app/[lang]/features/pin-app-lock/page.tsx
 msgid "You switch it on in Settings"
