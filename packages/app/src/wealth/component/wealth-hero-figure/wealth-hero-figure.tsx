@@ -7,6 +7,8 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
+import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { MISSING_VALUE_LABEL } from '../../../@generic/constant/missing-value-label.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { toTrueMinus } from '../../../@generic/utils/to-true-minus.util';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
@@ -17,7 +19,7 @@ import { WealthSelector } from '../../selector/wealth.selector';
 import type { NetWorthPointInterface } from '@budgie/market';
 
 interface Props {
-    readonly point: Pick<NetWorthPointInterface, 'value' | 'isEstimated'>;
+    readonly point: Pick<NetWorthPointInterface, 'value' | 'isEstimated'> | null;
     readonly scrubbedDay: string | null;
 }
 
@@ -28,14 +30,23 @@ export const WealthHeroFigure = ({ point, scrubbedDay }: Props) => {
     const isAmountProtected = useIsAmountProtected();
     const { formatMonthAndDayAndOptionalYear } = useFormatDate();
 
-    const valueLabel = toTrueMinus(formatAmount(point.value, symbol));
+    const isEstimated = point?.isEstimated ?? false;
+    const valueLabel = isDefined(point) ? toTrueMinus(formatAmount(point.value, symbol)) : t`Unavailable`;
     const scrubbedDayLabel = isDefined(scrubbedDay)
         ? formatMonthAndDayAndOptionalYear(parseISO(scrubbedDay)).replaceAll(' ', '\u00A0')
         : '';
-    const accessibilityLabel = [t`Net worth`, scrubbedDayLabel, isAmountProtected ? '' : valueLabel, point.isEstimated ? t`estimated` : '']
+    const accessibilityLabel = [t`Net worth`, scrubbedDayLabel, isAmountProtected ? '' : valueLabel, isEstimated ? t`estimated` : '']
         .filter(isNotEmptyString)
         .join(', ');
-    const caption = [t`Net worth`, scrubbedDayLabel, point.isEstimated ? t`Estimated` : ''].filter(isNotEmptyString).join(' · ');
+    const caption = [t`Net worth`, scrubbedDayLabel, isEstimated ? t`Estimated` : ''].filter(isNotEmptyString).join(' · ');
+
+    const figure = isDefined(point) ? (
+        <HeroFigure amount={point.value} currencySymbol={symbol} variant="primary" />
+    ) : (
+        <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} className="text-8xl font-bold text-secondary-foreground">
+            {MISSING_VALUE_LABEL}
+        </Text>
+    );
 
     return (
         <View accessible accessibilityLabel={accessibilityLabel} testID={WealthSelector.Value} className="gap-y-xxs">
@@ -48,7 +59,7 @@ export const WealthHeroFigure = ({ point, scrubbedDay }: Props) => {
             >
                 {caption}
             </Text>
-            <HeroFigure amount={point.value} currencySymbol={symbol} variant="primary" />
+            {figure}
         </View>
     );
 };

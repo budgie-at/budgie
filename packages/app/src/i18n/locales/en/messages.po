@@ -11481,6 +11481,8 @@ msgstr "Unassigned {remainingLabel}"
 #: src/market-data/component/currency-market-cost-basis-row/currency-market-cost-basis-row.tsx
 #: src/market-data/component/currency-market-return-row/currency-market-return-row.tsx
 #: src/market-data/component/currency-market-return-rows/currency-market-return-rows.tsx
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
+#: src/wealth/component/wealth-split/wealth-split.tsx
 msgid "Unavailable"
 msgstr "Unavailable"
 

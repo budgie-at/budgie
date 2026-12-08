@@ -41,6 +41,7 @@ export const WealthOverview = () => {
     }));
     const scrubbedPoint = isDefined(scrubIndex) ? (rangePoints.at(scrubIndex) ?? null) : null;
     const selectedPoint = scrubbedPoint ?? latestPoint;
+    const shownPoint = historyStatus === WealthHistoryStatusEnum.UNAVAILABLE ? null : selectedPoint;
     const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;
     const rangeProps = isLoading || historyStatus !== WealthHistoryStatusEnum.AVAILABLE ? HIDDEN_RANGE_PROPS : SHOWN_RANGE_PROPS;
     const { periodLabel, sinceLabel } = useWealthPeriodLabels(shownRange, basePoint?.day ?? null, shownStartDay);
@@ -54,7 +55,7 @@ export const WealthOverview = () => {
         <View>
             <LoadingContent isLoading={isLoading}>
                 <View className="gap-y-xs px-3xl">
-                    <WealthHeroFigure point={selectedPoint} scrubbedDay={scrubbedPoint?.day ?? null} />
+                    <WealthHeroFigure point={shownPoint} scrubbedDay={scrubbedPoint?.day ?? null} />
                     <WealthHeroChange
                         latestPoint={latestPoint}
                         scrubbedPoint={scrubbedPoint}
@@ -82,7 +83,7 @@ export const WealthOverview = () => {
             </View>
 
             <LoadingContent isLoading={isLoading} loadingIndicator={null} containerClassName="mt-[28px]">
-                <WealthSplit point={selectedPoint} latestDay={latestPoint.day} footer={<WealthEstimateNote points={chartPoints} />} />
+                <WealthSplit point={shownPoint} latestDay={latestPoint.day} footer={<WealthEstimateNote points={chartPoints} />} />
             </LoadingContent>
         </View>
     );

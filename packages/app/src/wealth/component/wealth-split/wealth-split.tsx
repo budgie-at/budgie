@@ -3,11 +3,12 @@ import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
 import { View } from 'react-native';
 
-import { isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListSectionTitle } from '../../../@generic/component/grouped-list-section-title/grouped-list-section-title';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
+import { MISSING_VALUE_LABEL } from '../../../@generic/constant/missing-value-label.constant';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { CurrencyMarketPositionRow } from '../../../market-data/component/currency-market-position-row/currency-market-position-row';
@@ -18,7 +19,7 @@ import type { NetWorthPointInterface } from '@budgie/market';
 import type { ReactNode } from 'react';
 
 interface Props {
-    readonly point: Pick<NetWorthPointInterface, 'day' | 'assets' | 'liabilities' | 'isEstimated'>;
+    readonly point: Pick<NetWorthPointInterface, 'day' | 'assets' | 'liabilities' | 'isEstimated'> | null;
     readonly latestDay: string;
     readonly footer: ReactNode;
 }
@@ -31,12 +32,14 @@ export const WealthSplit = ({ point, latestDay, footer }: Props) => {
     const formatAmount = useDisplayFormatDigits();
     const { formatMonthAndDayAndOptionalYear } = useFormatDate();
 
-    const isPastDay = isNotEmptyString(point.day) && point.day !== latestDay;
+    const isEstimated = point?.isEstimated ?? false;
+    const isPastDay = isDefined(point) && isNotEmptyString(point.day) && point.day !== latestDay;
     const dayLabel = isPastDay ? formatMonthAndDayAndOptionalYear(parseISO(point.day)).replaceAll(' ', '\u00A0') : t`Today`;
-    const title = point.isEstimated ? `${dayLabel} · ${t`Estimated`}` : dayLabel;
-    const accessibilityStatus = point.isEstimated ? t`estimated` : null;
-    const assetsLabel = formatAmount(point.assets, symbol);
-    const liabilitiesLabel = formatAmount(Math.abs(point.liabilities), symbol);
+    const title = isEstimated ? `${dayLabel} · ${t`Estimated`}` : dayLabel;
+    const estimatedStatus = isEstimated ? t`estimated` : null;
+    const accessibilityStatus = isDefined(point) ? estimatedStatus : t`Unavailable`;
+    const assetsLabel = isDefined(point) ? formatAmount(point.assets, symbol) : MISSING_VALUE_LABEL;
+    const liabilitiesLabel = isDefined(point) ? formatAmount(Math.abs(point.liabilities), symbol) : MISSING_VALUE_LABEL;
 
     return (
         <View>
