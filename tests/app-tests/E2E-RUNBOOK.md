@@ -30,7 +30,8 @@ export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8   # CocoaPods needs it (trap 2)
 cd packages/app && APP_VARIANT=e2e npx expo prebuild -p ios --clean
 xcodebuild -workspace ios/budgieE2E.xcworkspace -scheme budgieE2E -configuration Release \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ~/budgie-e2e-derived \
-  CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES ONLY_ACTIVE_ARCH=YES ARCHS=arm64 EXCLUDED_ARCHS=x86_64 build
+  CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES PROVISIONING_PROFILE_SPECIFIER= \
+  ONLY_ACTIVE_ARCH=YES ARCHS=arm64 EXCLUDED_ARCHS=x86_64 build
 ```
 
 The app is `~/budgie-e2e-derived/Build/Products/Release-iphonesimulator/budgieE2E.app`.

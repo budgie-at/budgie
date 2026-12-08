@@ -1,26 +1,20 @@
-import { BudgetRepository } from '@budgie/budget';
 import {
-    AccountBalanceRepository,
     AccountRepository,
     AccountTypeEnum,
     CategoryRepository,
     DEFAULT_TRANSACTION_FILTER,
-    InstrumentRepository,
     InstrumentTypeEnum,
     LanguageEnum,
     SettingsRepository,
-    StatisticsRepository,
+    SpendingKindEnum,
     convertFromMicroUnits,
     logAndContinue
 } from '@budgie/contracts';
-import { RecurringService } from '@budgie/recurring';
 import { setupI18n } from '@lingui/core';
 import { msg, plural } from '@lingui/core/macro';
 import { addDays } from 'date-fns/addDays';
 import { endOfMonth } from 'date-fns/endOfMonth';
 import { format } from 'date-fns/format';
-import { isSameMonth } from 'date-fns/isSameMonth';
-import { startOfDay } from 'date-fns/startOfDay';
 import { startOfMonth } from 'date-fns/startOfMonth';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
@@ -35,7 +29,10 @@ import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '
 
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { BUDGET_PACE_STATUS_LABEL } from '../../budget/constant/budget-pace-status-label.constant';
-import { BudgetProjectionService } from '../../budget/service/budget-projection.service';
+import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
+import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
+import { RecurringQueryService } from '../../finance-query/service/recurring-query.service';
+import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
 import { i18nLoadLanguageMessages } from '../../i18n/utils/i18n.util';
@@ -46,20 +43,18 @@ import { SiriMetadataKeyEnum } from '../enum/siri-metadata-key.enum';
 
 import type { SiriAnswerContextInterface } from '../interface/siri-answer-context.interface';
 import type { BudgetProjectionScopeInterface } from '@budgie/budget';
-import type { AccountEntityInterface, TransactionFilterInterface } from '@budgie/contracts';
+import type { AccountEntityInterface, SpendingGroupInterface, TransactionFilterInterface } from '@budgie/contracts';
 import type { AppIntentEntity } from 'expo-app-intents';
 
 export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@budgie/app/SiriCatalogService', {
     make: Effect.gen(function* () {
         const settingsRepository = yield* SettingsRepository;
         const accountRepository = yield* AccountRepository;
-        const accountBalanceRepository = yield* AccountBalanceRepository;
-        const statisticsRepository = yield* StatisticsRepository;
         const categoryRepository = yield* CategoryRepository;
-        const instrumentRepository = yield* InstrumentRepository;
-        const budgetRepository = yield* BudgetRepository;
-        const budgetProjectionService = yield* BudgetProjectionService;
-        const recurringService = yield* RecurringService;
+        const spendingQueryService = yield* SpendingQueryService;
+        const balanceQueryService = yield* BalanceQueryService;
+        const budgetStatusQueryService = yield* BudgetStatusQueryService;
+        const recurringQueryService = yield* RecurringQueryService;
         const upcomingDays = 7;
         const summaryId = 'summary';
         const answerKinds = [SiriCatalogKindEnum.ACCOUNT_ANSWER, SiriCatalogKindEnum.CATEGORY_ANSWER, SiriCatalogKindEnum.SUMMARY];
@@ -81,8 +76,8 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             context: SiriAnswerContextInterface
         ): Partial<Record<SiriMetadataKeyEnum, string>> => ({ ...context.metadata, ...(!context.isLocked && answers) });
 
-        const sumByCategory = (rows: Effect.Success<ReturnType<typeof statisticsRepository.getExpenseByCategoryQuery>>) =>
-            new Map(rows.flatMap(row => (isDefined(row.category) ? [[row.category.id, row.amount] as const] : [])));
+        const sumByCategory = (groups: readonly SpendingGroupInterface[]) =>
+            new Map(groups.flatMap(group => (isDefined(group.id) ? [[group.id, group.amount] as const] : [])));
 
         const buildBudgetAnswer = (
             label: string,
@@ -104,40 +99,8 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             return context.i18n._(msg`${label}: ${formattedSpent} of ${formattedLimit} spent, ${formattedLeft} left.`);
         };
 
-        const loadBudget = Effect.fn('SiriCatalogService.loadBudget')(function* (context: SiriAnswerContextInterface) {
-            const budget = yield* budgetRepository.findMain;
-
-            if (!isDefined(budget) || !isPositiveNumber(budget.instrumentId)) {
-                return null;
-            }
-
-            const [instrument, projection] = yield* Effect.all(
-                [instrumentRepository.findById(budget.instrumentId), budgetProjectionService.project(budget, context.now)],
-                { concurrency: 'unbounded' }
-            );
-
-            return { symbol: instrument?.symbol ?? DEFAULT_INSTRUMENT.symbol, projection };
-        });
-
         const loadUpcomingAnswer = Effect.fn('SiriCatalogService.loadUpcomingAnswer')(function* (context: SiriAnswerContextInterface) {
-            const today = startOfDay(context.now);
-            const until = addDays(today, upcomingDays);
-            const calendars = yield* Effect.forEach(isSameMonth(today, until) ? [today] : [today, until], month =>
-                Effect.map(recurringService.calendar(month.getFullYear(), month.getMonth(), context.now), calendar => ({
-                    month,
-                    calendar
-                }))
-            );
-            const charges = calendars
-                .flatMap(({ month, calendar }) =>
-                    [...calendar.forecastedEntriesByDay.values()].flat().map(entry => ({
-                        date: new Date(month.getFullYear(), month.getMonth(), entry.dayOfMonth),
-                        title: entry.title,
-                        amount: entry.latestAmount
-                    }))
-                )
-                .filter(charge => charge.date >= today && charge.date < until)
-                .sort((first, second) => first.date.getTime() - second.date.getTime());
+            const charges = yield* recurringQueryService.upcoming(context.now, upcomingDays);
 
             if (!isNotEmptyArray(charges)) {
                 return context.i18n._(msg`No recurring charges are due in the next 7 days.`);
@@ -209,16 +172,17 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         const publishAccountAnswers = Effect.fn('SiriCatalogService.publishAccountAnswers')(function* (
             context: SiriAnswerContextInterface
         ) {
-            const rows = yield* accountBalanceRepository.getHomeAccountRows(context.instrument.id);
+            const accounts = yield* balanceQueryService.accounts(context.instrument.id);
 
             yield* publishCatalog(
                 SiriCatalogKindEnum.ACCOUNT_ANSWER,
-                rows
-                    .filter(({ account }) => account.isActive)
-                    .map(({ account, balance, instrument }) => {
+                accounts
+                    .filter(({ isActive }) => isActive)
+                    .map(account => {
                         const accountTitle = account.title;
-                        const formattedBalance = formatAmount(balance, instrument.symbol, context);
-                        const hasBalanceAnswer = account.type !== AccountTypeEnum.DEBT && instrument.type !== InstrumentTypeEnum.CRYPTO;
+                        const formattedBalance = formatAmount(account.balance, account.instrument.symbol, context);
+                        const hasBalanceAnswer =
+                            account.type !== AccountTypeEnum.DEBT && account.instrument.type !== InstrumentTypeEnum.CRYPTO;
 
                         return {
                             ...toTitleRecord(account),
@@ -241,7 +205,8 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             const monthStart = startOfMonth(context.now);
             const lastMonthStart = startOfMonth(addDays(monthStart, -1));
             const expenseByCategory = (date: TransactionFilterInterface['date']) =>
-                statisticsRepository.getExpenseByCategoryQuery(
+                spendingQueryService.byCategory(
+                    SpendingKindEnum.EXPENSE,
                     { ...DEFAULT_TRANSACTION_FILTER, date },
                     context.instrument.id,
                     context.language
@@ -285,13 +250,13 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         });
 
         const publishSummary = Effect.fn('SiriCatalogService.publishSummary')(function* (context: SiriAnswerContextInterface) {
-            const [accounts, netWorthRows] = yield* Effect.all(
-                [accountRepository.getAllActiveAccounts, accountBalanceRepository.getNetWorth(context.instrument.id)],
+            const [accounts, netWorth] = yield* Effect.all(
+                [accountRepository.getAllActiveAccounts, balanceQueryService.netWorth(context.instrument.id)],
                 { concurrency: 'unbounded' }
             );
-            const budget = (yield* logAndContinue(loadBudget(context))) ?? null;
+            const budget = (yield* logAndContinue(budgetStatusQueryService.main(context.now))) ?? null;
             const upcomingAnswer = (yield* logAndContinue(loadUpcomingAnswer(context))) ?? null;
-            const formattedNetWorth = formatAmount(netWorthRows.at(0)?.netWorth ?? 0, context.instrument.symbol, context);
+            const formattedNetWorth = formatAmount(netWorth, context.instrument.symbol, context);
 
             yield* publishCatalog(SiriCatalogKindEnum.SUMMARY, [
                 {
@@ -388,13 +353,11 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         Layer.provide([
             SettingsRepository.layer,
             AccountRepository.layer,
-            AccountBalanceRepository.layer,
-            StatisticsRepository.layer,
             CategoryRepository.layer,
-            InstrumentRepository.layer,
-            BudgetRepository.layer,
-            BudgetProjectionService.layer,
-            RecurringService.layer
+            SpendingQueryService.layer,
+            BalanceQueryService.layer,
+            BudgetStatusQueryService.layer,
+            RecurringQueryService.layer
         ])
     );
 }

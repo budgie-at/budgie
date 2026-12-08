@@ -63,11 +63,14 @@ export const GroupedListRow = (props: Props) => {
     const isAccessibilityTextSize = useIsAccessibilityTextSize();
     const layout = isAccessibilityTextSize ? ACCESSIBILITY_TEXT_LAYOUT : DEFAULT_TEXT_LAYOUT;
     const Container = isPressable ? HapticPressable : View;
+    const disabledClassName = pressableProps?.accessibilityState?.disabled === true ? 'opacity-50' : '';
 
     const chevron = isPressable ? <Icon icon={UserIconNameEnum.ChevronRight} size={16} className="text-secondary-foreground" /> : null;
     const accessory = right ?? chevron;
-    const leftNode = isDefined(left) ? <View className={layout.leftClassName}>{left}</View> : null;
-    const accessoryNode = isDefined(accessory) ? <View className={layout.accessoryClassName}>{accessory}</View> : null;
+    const leftNode = isDefined(left) ? <View className={cn(layout.leftClassName, disabledClassName)}>{left}</View> : null;
+    const accessoryNode = isDefined(accessory) ? (
+        <View className={cn(layout.accessoryClassName, disabledClassName)}>{accessory}</View>
+    ) : null;
     const separatorClassName = isDefined(left) ? 'left-[64px]' : 'left-[16px]';
     const subtitleNode = isNotEmptyString(subtitle) ? (
         <Text
@@ -96,7 +99,7 @@ export const GroupedListRow = (props: Props) => {
                 <View className={cn('gap-y-xxs', layout.textClassName)}>
                     {isString(title) ? (
                         <Text
-                            className={cn('text-primary', GROUPED_LIST_TITLE_CLASS_NAME)}
+                            className={cn('text-primary', GROUPED_LIST_TITLE_CLASS_NAME, disabledClassName)}
                             numberOfLines={layout.titleLines}
                             maxFontSizeMultiplier={2}
                             testID={titleTestID}
@@ -104,7 +107,7 @@ export const GroupedListRow = (props: Props) => {
                             {title}
                         </Text>
                     ) : (
-                        title
+                        <View className={disabledClassName}>{title}</View>
                     )}
                     {subtitleNode}
                 </View>

@@ -1,0 +1,8 @@
+export enum FinanceChatMessageKindEnum {
+    USER = 'USER',
+    ASSISTANT = 'ASSISTANT',
+    FALLBACK = 'FALLBACK',
+    UNSUPPORTED_LANGUAGE = 'UNSUPPORTED_LANGUAGE',
+    ERROR = 'ERROR',
+    MODEL_SWITCH = 'MODEL_SWITCH'
+}

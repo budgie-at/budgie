@@ -1,4 +1,5 @@
-import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, UserIconNameEnum, logAndContinue } from '@budgie/contracts';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { useState } from 'react';
@@ -8,49 +9,66 @@ import { GroupedListRow } from '../../../@generic/component/grouped-list-row/gro
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
+import { recommendedAiLanguageModelAtom } from '../../../ai/constant/recommended-ai-language-model-atom.constant';
 import { useAiDownloadPreflight } from '../../../ai/hook/use-ai-download-preflight.hook';
+import { getAiLanguageModelOrder } from '../../../ai/utils/get-ai-language-model-order.util';
+import { getEnabledAiSubsystems } from '../../../ai/utils/get-enabled-ai-subsystems.util';
+import { isAppleIntelligenceOffered } from '../../../ai/utils/is-apple-intelligence-offered.util';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hook';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
+import { getOnboardingAiSettings } from '../../utils/get-onboarding-ai-settings.util';
 import { OnboardingAiActions } from '../onboarding-ai-actions/onboarding-ai-actions';
+import { OnboardingAiModelRow } from '../onboarding-ai-model-row/onboarding-ai-model-row';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
 import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
+// eslint-disable-next-line max-statements -- Form orchestration component with multiple hooks and handlers
 export const OnboardingAi = () => {
     const { t } = useLingui();
 
     const [isSaving, setIsSaving] = useState(false);
+    const [pickedModel, setPickedModel] = useState<AiLanguageModelEnum | null>(null);
+    const recommendedModel = useAtomValue(recommendedAiLanguageModelAtom);
+    const model = pickedModel ?? recommendedModel;
+    const appleAvailability = useAtomValue(appleIntelligenceAvailabilityAtom);
+    const isAppleOffered = isAppleIntelligenceOffered(appleAvailability);
 
     const { state, detail, lock } = useOnboardingFileState();
-    const { totalBytes, missingBytes, hasEnoughSpace } = useAiDownloadPreflight();
+    const { totalBytes, missingBytes, hasEnoughSpace } = useAiDownloadPreflight(getEnabledAiSubsystems(getOnboardingAiSettings(model)));
     const formatGigabytes = useFormatGigabytes();
     const { completion } = useOnboardingNavigation();
 
-    const finishWith = (isEnabled: boolean) => {
+    const finishWith = (settings: Parameters<typeof updateSettingsMutation>[0]) => {
         setIsSaving(true);
         appRuntime.runFork(
             logAndContinue(
-                updateSettingsMutation({
-                    isAiEnabled: isEnabled,
-                    isAiVoiceInputEnabled: isEnabled,
-                    isAiSuggestionsEnabled: isEnabled,
-                    isAiTranslationsEnabled: isEnabled,
-                    isAiWifiOnly: true
-                }).pipe(Effect.andThen(completion), Effect.ensuring(Effect.sync(() => void setIsSaving(false))))
+                updateSettingsMutation({ ...settings, isAiWifiOnly: true }).pipe(
+                    Effect.andThen(completion),
+                    Effect.ensuring(Effect.sync(() => void setIsSaving(false)))
+                )
             )
         );
     };
 
-    const handleTurnOnPress = () => void finishWith(true);
-    const handleNotNowPress = () => void finishWith(false);
+    const handleTurnOnPress = () => void finishWith(getOnboardingAiSettings(model));
+    const handleNotNowPress = () =>
+        void finishWith({
+            isAiEnabled: false,
+            isAiVoiceInputEnabled: false,
+            isAiSuggestionsEnabled: false,
+            isAiTranslationsEnabled: false,
+            isAiChatEnabled: false
+        });
 
     const totalSize = formatGigabytes(totalBytes);
     const missingSize = formatGigabytes(missingBytes);
     const downloadCaption = hasEnoughSpace
-        ? t`Downloads ${totalSize} GB of AI models over Wi‑Fi. You can turn this on later in Settings.`
-        : t`Needs ${missingSize} GB more free space first. You can turn this on later in Settings.`;
+        ? t`${totalSize} GB one-time download over Wi‑Fi. You can turn this on later in Settings.`
+        : t`Needs ${missingSize} GB more free space first. You can turn this on later in Settings.`;
 
     return (
         <OnboardingStepLayout
@@ -70,7 +88,6 @@ export const OnboardingAi = () => {
         >
             <OnboardingStepScroll>
                 <OnboardingStepIntro
-                    icon={UserIconNameEnum.Sparkles}
                     title={t`Want help sorting your expenses?`}
                     description={t`Language and voice models run only on this phone, so your data never leaves it.`}
                 />
@@ -81,7 +98,24 @@ export const OnboardingAi = () => {
                         title={t`Sorts transactions into categories and suggests tags`}
                     />
                     <GroupedListRow left={<GroupedListIcon icon={UserIconNameEnum.Mic} />} title={t`Turns a voice note into an expense`} />
+                    <GroupedListRow
+                        left={<GroupedListIcon icon={UserIconNameEnum.MessageCircle} />}
+                        title={t`Answers questions about your money (Ask Budgie)`}
+                    />
                 </GroupedListSection>
+
+                {isAppleOffered ? (
+                    <GroupedListSection title={t`Model`}>
+                        {getAiLanguageModelOrder(appleAvailability).map(rowModel => (
+                            <OnboardingAiModelRow
+                                key={rowModel}
+                                model={rowModel}
+                                isSelected={model === rowModel}
+                                onSelect={setPickedModel}
+                            />
+                        ))}
+                    </GroupedListSection>
+                ) : null}
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

@@ -1,0 +1,26 @@
+diff --git a/lib/GiftedChat/types.d.ts b/lib/GiftedChat/types.d.ts
+index 611910bfac9ec044fd75788537dcec37acd7da54..186c03e3fb943ed96842224b87b99a306eeb0831 100644
+--- a/lib/GiftedChat/types.d.ts
++++ b/lib/GiftedChat/types.d.ts
+@@ -18,7 +18,7 @@ import { SendProps } from '../Send';
+ import { SystemMessageProps } from '../SystemMessage';
+ import { TimeProps } from '../Time';
+ export interface GiftedChatProps<TMessage extends IMessage> extends Partial<Omit<MessagesContainerProps<TMessage>, 'messageReplyContainerStyle'>> {
+-    messagesContainerRef?: RefObject<AnimatedList<TMessage>>;
++    messagesContainerRef?: RefObject<AnimatedList<TMessage> | null>;
+     textInputRef?: RefObject<React.ComponentRef<typeof TextInput> | null>;
+     isUsernameVisible?: boolean;
+     messagesContainerStyle?: StyleProp<ViewStyle>;
+diff --git a/lib/MessagesContainer/types.d.ts b/lib/MessagesContainer/types.d.ts
+index 1c7a8b4ed559ec50c6b93bc3cc9e66c7421b6d5a..ef9286dc218b636e9cef5b076c59ec25660debd2 100644
+--- a/lib/MessagesContainer/types.d.ts
++++ b/lib/MessagesContainer/types.d.ts
+@@ -22,7 +22,7 @@ export type AnimatedListProps<TMessage extends IMessage = IMessage> = Partial<Om
+ export type AnimatedList<TMessage> = FlatList<TMessage>;
+ export interface MessagesContainerProps<TMessage extends IMessage = IMessage> extends Omit<TypingIndicatorProps, 'style'> {
+     /** Ref for the FlatList message container */
+-    forwardRef?: RefObject<AnimatedList<TMessage>>;
++    forwardRef?: RefObject<AnimatedList<TMessage> | null>;
+     /** Messages to display */
+     messages?: TMessage[];
+     /** Format to use for rendering dates; default is 'll' */

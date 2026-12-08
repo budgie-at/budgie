@@ -224,6 +224,11 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
 
         const NUMBER_WORD_PATTERN = new RegExp(String.raw`\b(${buildAlternation(ALL_NUMBER_WORDS)})\b`, 'iu');
 
+        const NUMBER_ONLY_DESCRIPTION_PATTERN = new RegExp(
+            String.raw`^(?:(?:\d+(?:[.,]\d+)?|${buildAlternation(ALL_NUMBER_WORDS)})(?:\s+|$))+$`,
+            'iu'
+        );
+
         const CURRENCY_TERM_PATTERN = new RegExp(String.raw`(^|\s+)(${buildAlternation(ALL_CURRENCY_TERMS)})(?=$|\s+|[.,!?])`, 'giu');
 
         const cleanVoiceDescription = (description: string): string =>
@@ -361,8 +366,21 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             }
 
             const response = yield* chat.generate(ITEM_EXTRACTION_PROMPT, text, VOICE_EXTRACTION_GENERATION_OPTIONS);
+            const items = parseExtractionResponse(response);
 
-            return parseExtractionResponse(response);
+            if (text.split(ITEM_SEPARATOR_PATTERN).length > 1) {
+                return items;
+            }
+
+            const distinctItems = items.filter(
+                (item, index) =>
+                    !NUMBER_ONLY_DESCRIPTION_PATTERN.test(item.description.trim()) ||
+                    !items.some((other, otherIndex) => otherIndex !== index && other.amount === item.amount)
+            );
+
+            return distinctItems.length === 1
+                ? distinctItems.map(item => ({ ...item, currency: item.currency ?? findCurrencyInSegment(text) }))
+                : items;
         });
 
         return { extractTransactions };

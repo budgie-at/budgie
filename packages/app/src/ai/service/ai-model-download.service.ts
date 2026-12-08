@@ -133,7 +133,8 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
         };
 
         const getRemainingBytes = (): number => {
-            const { downloadedBytes, totalBytes } = sumAiModelDownloadBytes(Object.values(getSnapshot().models));
+            const { models } = getSnapshot();
+            const { downloadedBytes, totalBytes } = sumAiModelDownloadBytes(enabledModels().map(name => models[name]));
 
             return Math.max(0, totalBytes - downloadedBytes);
         };
@@ -494,7 +495,12 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                 function* () {
                     yield* stopJob();
                     const { status } = getSnapshot();
-                    if (status === AiModelDownloadStatusEnum.DOWNLOADING || isWaiting(status)) {
+                    if (
+                        status === AiModelDownloadStatusEnum.DOWNLOADING ||
+                        status === AiModelDownloadStatusEnum.FAILED ||
+                        status === AiModelDownloadStatusEnum.NEEDS_SPACE ||
+                        isWaiting(status)
+                    ) {
                         patchSnapshot({ status: AiModelDownloadStatusEnum.NOT_STARTED, bytesPerSecond: 0 });
                     }
                 },
