@@ -2621,10 +2621,6 @@ msgstr "Additive interface — suggestions sit alongside the text field, never r
 msgid "Adjust it"
 msgstr "Adjust it"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Adjusted"
-msgstr "Adjusted"
-
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjustments are a first-class transaction type with their own read and edit screens"
 msgstr "Adjustments are a first-class transaction type with their own read and edit screens"
@@ -11714,6 +11710,10 @@ msgstr "It sits under App Lock in Settings, off until you enable it."
 msgid "Its category beside each one"
 msgstr "Its category beside each one"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Its own price, your currency"
+msgstr "Its own price, your currency"
+
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "Its share of the period"
@@ -13145,10 +13145,6 @@ msgstr "Native iOS + Android"
 msgid "Native iOS and Android app"
 msgstr "Native iOS and Android app"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Native price, totals in yours"
-msgstr "Native price, totals in yours"
-
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "Natural speech is split into multiple transactions, each with its own amount and category"
 msgstr "Natural speech is split into multiple transactions, each with its own amount and category"
@@ -13402,8 +13398,8 @@ msgid "No double-counting in analytics"
 msgstr "No double-counting in analytics"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "no drop on the split day"
-msgstr "no drop on the split day"
+msgid "No drop"
+msgstr "No drop"
 
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
@@ -14316,6 +14312,10 @@ msgstr "On iPhone, a long history import keeps running in the background with a 
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "on tags per transaction"
 msgstr "on tags per transaction"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "on the split day"
+msgstr "on the split day"
 
 #: src/generic/component/comparison-section/comparison-table-body.tsx
 msgid "On your device and in your own iCloud"
@@ -15520,8 +15520,8 @@ msgid "Past bank payments to Inzhur are linked to the matching rows in the expor
 msgstr "Past bank payments to Inzhur are linked to the matching rows in the export"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Past prices reload for the split, so the line stays continuous."
-msgstr "Past prices reload for the split, so the line stays continuous."
+msgid "Past prices are reloaded already adjusted for the split."
+msgstr "Past prices are reloaded already adjusted for the split."
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Past reports can shift without notice"
@@ -19612,8 +19612,8 @@ msgid "The category selector reorders by popularity over time, so the categories
 msgstr "The category selector reorders by popularity over time, so the categories you use most surface first. Bank-synced transactions can pre-fill via MCC mapping; you can override at any time."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card below compares what your holding is worth now with what you paid for it."
-msgstr "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card below compares what your holding is worth now with what you paid for it."
+msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card compares what your holding is worth now with what you paid for it."
+msgstr "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card compares what your holding is worth now with what you paid for it."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on Home."

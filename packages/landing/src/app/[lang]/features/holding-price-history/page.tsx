@@ -53,8 +53,8 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 >
                     <Trans>Price requests carry only a ticker and a date range.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Adjusted</Trans>}>
-                    <Trans>Past prices reload for the split, so the line stays continuous.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>on the split day</Trans>} value={<Trans>No drop</Trans>}>
+                    <Trans>Past prices are reloaded already adjusted for the split.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
@@ -65,7 +65,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={WifiOff} title={<Trans>Charts open offline</Trans>}>
                     <Trans>Once loaded, each chart is stored on your phone and opens without a connection</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Native price, totals in yours</Trans>}>
+                <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Its own price, your currency</Trans>}>
                     <Trans>A German stock keeps its euro price, while its value and return show in your base currency</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
@@ -75,7 +75,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                     <p>
                         <Trans>
                             The change under the price is how far the price moved over the range you picked, from its first day to today.
-                            The return on the position card below compares what your holding is worth now with what you paid for it.
+                            The return on the position card compares what your holding is worth now with what you paid for it.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>

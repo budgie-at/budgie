@@ -2622,10 +2622,6 @@ msgstr "Interfaz aditiva — las sugerencias aparecen junto al campo de texto, s
 msgid "Adjust it"
 msgstr "Ajústalo"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Adjusted"
-msgstr "Ajustado"
-
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjustments are a first-class transaction type with their own read and edit screens"
 msgstr "Los ajustes son un tipo de transacción de pleno derecho, con sus propias pantallas de detalle y edición"
@@ -11715,6 +11711,10 @@ msgstr "Está bajo Bloqueo de la app en Ajustes, desactivado hasta que lo active
 msgid "Its category beside each one"
 msgstr "Su categoría junto a cada una"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Its own price, your currency"
+msgstr "Su precio, tu moneda"
+
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "Its share of the period"
@@ -13146,10 +13146,6 @@ msgstr "iOS + Android nativo"
 msgid "Native iOS and Android app"
 msgstr "App nativa para iOS y Android"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Native price, totals in yours"
-msgstr "Precio local, total en tu moneda"
-
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "Natural speech is split into multiple transactions, each with its own amount and category"
 msgstr "El habla natural se divide en varias transacciones, cada una con su propio importe y categoría"
@@ -13348,7 +13344,7 @@ msgstr "Sin nube de IA, sin rastreo"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "no amounts or trades sent"
-msgstr "sin importes ni operaciones"
+msgstr "sin importes"
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "No amounts when locked"
@@ -13403,8 +13399,8 @@ msgid "No double-counting in analytics"
 msgstr "Sin doble contabilización en los análisis"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "no drop on the split day"
-msgstr "sin caída el día del split"
+msgid "No drop"
+msgstr "Sin caída"
 
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
@@ -14317,6 +14313,10 @@ msgstr "En iPhone, la importación de un historial largo sigue ejecutándose en 
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "on tags per transaction"
 msgstr "en etiquetas por transacción"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "on the split day"
+msgstr "el día del split"
 
 #: src/generic/component/comparison-section/comparison-table-body.tsx
 msgid "On your device and in your own iCloud"
@@ -15521,8 +15521,8 @@ msgid "Past bank payments to Inzhur are linked to the matching rows in the expor
 msgstr "Los pagos bancarios pasados a Inzhur se vinculan con las filas correspondientes de la exportación"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Past prices reload for the split, so the line stays continuous."
-msgstr "Los precios pasados se recargan ajustados al split."
+msgid "Past prices are reloaded already adjusted for the split."
+msgstr "Los precios pasados se recargan ya ajustados al split."
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Past reports can shift without notice"
@@ -16043,7 +16043,7 @@ msgstr "Historial de un vistazo"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price requests carry only a ticker and a date range."
-msgstr "Las consultas de precios solo llevan un ticker y un rango de fechas."
+msgstr "Ni operaciones: solo un ticker y un rango de fechas."
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Price, and its last move"
@@ -19613,8 +19613,8 @@ msgid "The category selector reorders by popularity over time, so the categories
 msgstr "El selector de categorías se reordena por popularidad con el tiempo, de modo que las que más usas aparecen primero. Las transacciones sincronizadas con el banco filtran el MCC para preseleccionar."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card below compares what your holding is worth now with what you paid for it."
-msgstr "El cambio bajo el precio es cuánto se movió el precio en el rango que elegiste, desde su primer día hasta hoy. La rentabilidad de la tarjeta de posición de abajo compara lo que vale ahora tu activo con lo que pagaste por él."
+msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card compares what your holding is worth now with what you paid for it."
+msgstr "El cambio bajo el precio es cuánto se movió el precio en el rango que elegiste, desde su primer día hasta hoy. La rentabilidad de la tarjeta de posición compara lo que vale ahora tu activo con lo que pagaste por él."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on Home."

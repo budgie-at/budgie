@@ -1993,7 +1993,7 @@ msgstr "Une page de fonds affiche vos certificats, le prix de chacun et votre re
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "A German stock keeps its euro price, while its value and return show in your base currency"
-msgstr "Une action américaine reste en dollars ; valeur et rendement s'affichent dans votre devise"
+msgstr "Une action américaine reste en dollars ; valeur et rendement s'affichent en devise de base"
 
 #: src/app/[lang]/changelog/page.tsx
 msgid "A group in the categorize inbox can be attached to a debt in one step. Payments that cannot take a debt are skipped. See <0>debt & loan tracking</0>."
@@ -2621,10 +2621,6 @@ msgstr "Interface additive — les suggestions se trouvent à côté du champ de
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjust it"
 msgstr "Ajustez-le"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Adjusted"
-msgstr "Continu"
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjustments are a first-class transaction type with their own read and edit screens"
@@ -4595,7 +4591,7 @@ msgstr "Journal des modifications Budgie : nouveautés de l’appli"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Budgie checks your holding for splits when daily prices update, after you add, edit or delete a buy or a sell, and after a sync brings in changes from another device. It applies each split once, dated the day of the split."
-msgstr "Budgie recherche les divisions sur votre position quand les prix quotidiens sont mis à jour, après chaque ajout, modification ou suppression d'un achat ou d'une vente, et après chaque synchronisation qui apporte des changements d'un autre appareil. Il applique chaque division une seule fois, à la date de la division."
+msgstr "Budgie recherche les divisions sur votre position quand les prix quotidiens sont mis à jour, quand vous ajoutez, modifiez ou supprimez un achat ou une vente, et quand une synchronisation apporte des changements d'un autre appareil. Il applique chaque division une seule fois, à la date de la division."
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "Budgie clears the amounts and Siri tells you to unlock Budgie to see them. Nothing is read out until the lock is off."
@@ -11715,6 +11711,10 @@ msgstr "Il se trouve sous Verrouillage de l'app dans les Réglages, désactivé 
 msgid "Its category beside each one"
 msgstr "Sa catégorie à côté de chacune"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Its own price, your currency"
+msgstr "Son prix, votre devise"
+
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "Its share of the period"
@@ -13146,10 +13146,6 @@ msgstr "iOS + Android natif"
 msgid "Native iOS and Android app"
 msgstr "App native iOS et Android"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Native price, totals in yours"
-msgstr "Prix coté, totaux dans la vôtre"
-
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "Natural speech is split into multiple transactions, each with its own amount and category"
 msgstr "La parole naturelle est découpée en plusieurs transactions, chacune avec son propre montant et sa propre catégorie"
@@ -13403,8 +13399,8 @@ msgid "No double-counting in analytics"
 msgstr "Aucun double comptage dans les analyses"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "no drop on the split day"
-msgstr "même après une division"
+msgid "No drop"
+msgstr "Continu"
 
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
@@ -14317,6 +14313,10 @@ msgstr "Sur iPhone, l'import d'un long historique continue en arrière-plan avec
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "on tags per transaction"
 msgstr "de tags par transaction"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "on the split day"
+msgstr "le jour de la division"
 
 #: src/generic/component/comparison-section/comparison-table-body.tsx
 msgid "On your device and in your own iCloud"
@@ -15521,8 +15521,8 @@ msgid "Past bank payments to Inzhur are linked to the matching rows in the expor
 msgstr "Les paiements bancaires passés vers Inzhur sont rattachés aux lignes correspondantes de l’export"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Past prices reload for the split, so the line stays continuous."
-msgstr "Les prix passés sont rechargés ajustés à la division."
+msgid "Past prices are reloaded already adjusted for the split."
+msgstr "Les prix passés sont rechargés, ajustés à la division."
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Past reports can shift without notice"
@@ -16043,7 +16043,7 @@ msgstr "Les prix d’un coup d’œil"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "Price requests carry only a ticker and a date range."
-msgstr "Les demandes de prix ne contiennent qu’un ticker et une période."
+msgstr "Seuls un ticker et une période sont envoyés."
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Price, and its last move"
@@ -19613,8 +19613,8 @@ msgid "The category selector reorders by popularity over time, so the categories
 msgstr "Le sélecteur de catégories se réorganise par popularité au fil du temps, de sorte que les catégories que vous utilisez le plus apparaissent en premier. Les transactions synchronisées peuvent être pré-remplies via le mapping MCC ; vous pouvez remplacer à tout moment."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card below compares what your holding is worth now with what you paid for it."
-msgstr "La variation sous le prix indique de combien le prix a bougé sur la période choisie, de son premier jour à aujourd'hui. Le rendement sur la carte de position en dessous compare ce que vaut votre position aujourd'hui avec ce que vous l'avez payée."
+msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card compares what your holding is worth now with what you paid for it."
+msgstr "La variation sous le prix indique de combien le prix a bougé sur la période choisie, de son premier jour à aujourd'hui. Le rendement sur la carte de position compare ce que vaut votre position aujourd'hui avec ce que vous l'avez payée."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on Home."

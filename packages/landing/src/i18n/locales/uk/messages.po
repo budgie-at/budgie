@@ -2622,10 +2622,6 @@ msgstr "Адитивний інтерфейс — підказки відобр�
 msgid "Adjust it"
 msgstr "Скоригуйте"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Adjusted"
-msgstr "Рівний"
-
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjustments are a first-class transaction type with their own read and edit screens"
 msgstr "Коригування — це повноцінний тип транзакції з власними екранами перегляду та редагування"
@@ -11715,6 +11711,10 @@ msgstr "Це в налаштуваннях під блокуванням зас�
 msgid "Its category beside each one"
 msgstr "Категорія поруч із кожним"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Its own price, your currency"
+msgstr "Своя ціна, ваша валюта"
+
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "Its share of the period"
@@ -13146,10 +13146,6 @@ msgstr "Нативний iOS + Android"
 msgid "Native iOS and Android app"
 msgstr "Рідний застосунок для iOS і Android"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Native price, totals in yours"
-msgstr "Ціна в її валюті, сума — у вашій"
-
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "Natural speech is split into multiple transactions, each with its own amount and category"
 msgstr "Природне мовлення розбивається на кілька транзакцій, кожна зі своєю сумою та категорією"
@@ -13348,7 +13344,7 @@ msgstr "Без хмари ШІ, без відстеження"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "no amounts or trades sent"
-msgstr "запити без сум і угод"
+msgstr "угоди не надсилаються"
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "No amounts when locked"
@@ -13403,8 +13399,8 @@ msgid "No double-counting in analytics"
 msgstr "Без подвійного обліку в аналітиці"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "no drop on the split day"
-msgstr "у день спліту"
+msgid "No drop"
+msgstr "Рівний"
 
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
@@ -14317,6 +14313,10 @@ msgstr "На iPhone довгий імпорт історії триває у ф�
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "on tags per transaction"
 msgstr "тегів на транзакцію"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "on the split day"
+msgstr "у день спліту"
 
 #: src/generic/component/comparison-section/comparison-table-body.tsx
 msgid "On your device and in your own iCloud"
@@ -15521,8 +15521,8 @@ msgid "Past bank payments to Inzhur are linked to the matching rows in the expor
 msgstr "Минулі банківські платежі на Inzhur зв’язуються з відповідними рядками експорту"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Past prices reload for the split, so the line stays continuous."
-msgstr "Минулі ціни оновлюються з урахуванням спліту."
+msgid "Past prices are reloaded already adjusted for the split."
+msgstr "Минулі ціни завантажуються вже з урахуванням спліту."
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Past reports can shift without notice"
@@ -16267,7 +16267,7 @@ msgstr "Приватні"
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgctxt "price-history-tile"
 msgid "Private"
-msgstr "Анонімні"
+msgstr "Без сум"
 
 #: src/app/[lang]/ai-features/metadata.ts
 msgid "private AI budget app"
@@ -19613,8 +19613,8 @@ msgid "The category selector reorders by popularity over time, so the categories
 msgstr "Селектор категорій перебудовується за популярністю з плином часу, тому категорії, якими ви користуєтеся найчастіше, відображаються першими. Синхронізовані з банком транзакції можуть автоматично заповнюватися через маппінг MCC; ви можете змінити в будь-який час."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card below compares what your holding is worth now with what you paid for it."
-msgstr "Зміна під ціною показує, наскільки ціна зрушила за вибраний період, від його першого дня до сьогодні. Прибутковість на картці позиції нижче порівнює, скільки ваш актив коштує зараз, із тим, скільки ви за нього заплатили."
+msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return on the position card compares what your holding is worth now with what you paid for it."
+msgstr "Зміна під ціною показує, наскільки ціна зрушила за вибраний період, від його першого дня до сьогодні. Прибутковість на картці позиції порівнює, скільки ваш актив коштує зараз, із тим, скільки ви за нього заплатили."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "The chart shows the price of one asset. Your totals for Investments and Crypto, each with its return, are on Home."
