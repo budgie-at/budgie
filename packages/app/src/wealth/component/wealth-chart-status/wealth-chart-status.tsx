@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { isNotEmptyString } from '@rnw-community/shared';
+
 import { Button } from '../../../@generic/component/button/button';
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
@@ -32,6 +34,10 @@ export const WealthChartStatus = ({ historyStatus }: Props) => {
         [WealthHistoryStatusEnum.AVAILABLE]: {
             title: t`This range starts today`,
             subtitle: t`Choose a longer range to see your history`
+        },
+        [WealthHistoryStatusEnum.UNAVAILABLE]: {
+            title: '',
+            subtitle: t`Couldn't load history`
         }
     }[historyStatus];
 
@@ -40,7 +46,7 @@ export const WealthChartStatus = ({ historyStatus }: Props) => {
     const addAccountButton =
         historyStatus === WealthHistoryStatusEnum.NONE ? (
             <Button
-                className="mt-lg"
+                className="mt-lg max-w-full rounded-full px-5xl"
                 variant="cta"
                 size="sm"
                 leftIcon={UserIconNameEnum.Plus}
@@ -51,19 +57,23 @@ export const WealthChartStatus = ({ historyStatus }: Props) => {
             />
         ) : null;
 
+    const title = isNotEmptyString(copy.title) ? (
+        <Text
+            className="text-secondary-foreground text-center text-[15px] font-semibold"
+            numberOfLines={2}
+            maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
+        >
+            {copy.title}
+        </Text>
+    ) : null;
+
     return (
         <View
             className="w-full items-center justify-center gap-y-xs overflow-hidden px-7xl"
             style={STATUS_STYLE}
             testID={WealthSelector.ChartEmpty}
         >
-            <Text
-                className="text-secondary-foreground text-center text-[15px] font-semibold"
-                numberOfLines={2}
-                maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
-            >
-                {copy.title}
-            </Text>
+            {title}
             <Text
                 className="text-secondary-foreground text-center text-[13px]"
                 numberOfLines={2}

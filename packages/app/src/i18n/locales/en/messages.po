@@ -4096,6 +4096,10 @@ msgstr "Couldn’t check Monobank for new accounts"
 msgid "Couldn't finish. Try again."
 msgstr "Couldn't finish. Try again."
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Couldn't load history"
+msgstr "Couldn't load history"
+
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Couldn't load iCloud backups"
 msgstr "Couldn't load iCloud backups"

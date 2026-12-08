@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
+import { PROTECTED_AMOUNT_CLASSNAME } from '../../@generic/constant/protected-amount-class-name.constant';
 import { PROTECTED_HERO_PLACEHOLDER } from '../../@generic/constant/protected-hero-placeholder.constant';
 import { useIsAmountProtected } from '../../@generic/hook/use-is-amount-protected.hook';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
@@ -42,7 +43,7 @@ export const useNetWorthHeroChange = (
 
     return {
         changeLabel: isBaseDay ? '' : amountLabel,
-        changeClassName: getMarketMoveClassName(isAmountProtected ? 0 : share),
+        changeClassName: isAmountProtected ? PROTECTED_AMOUNT_CLASSNAME : getMarketMoveClassName(share),
         changeSuffix: isBaseDay ? '' : `${periodLabel}${estimatedSuffix}`,
         accessibilityLabel
     };

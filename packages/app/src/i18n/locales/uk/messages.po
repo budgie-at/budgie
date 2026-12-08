@@ -4091,6 +4091,10 @@ msgstr "Не вдалося перевірити нові рахунки в Mono
 msgid "Couldn't finish. Try again."
 msgstr "Не вдалося завершити. Спробуйте ще раз."
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Couldn't load history"
+msgstr "Не вдалося завантажити історію"
+
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Couldn't load iCloud backups"
 msgstr "Не вдалося завантажити резервні копії iCloud"

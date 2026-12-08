@@ -4095,6 +4095,10 @@ msgstr "Impossible de vérifier les nouveaux comptes chez Monobank"
 msgid "Couldn't finish. Try again."
 msgstr "Opération inachevée. Réessayez."
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Couldn't load history"
+msgstr "Impossible de charger l'historique"
+
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Couldn't load iCloud backups"
 msgstr "Impossible de charger les sauvegardes iCloud"

@@ -45,7 +45,9 @@ export const useNetWorthSeriesQuery = (range: WealthRangeEnum) => {
         latestPoint,
         shownRange: series.range,
         shownStartDay: series.fromDay,
-        historyStatus: getHistoryStatus(series.points.at(0)?.day, latestPoint.day, series.fromDay),
+        historyStatus: AsyncResult.isFailure(result)
+            ? WealthHistoryStatusEnum.UNAVAILABLE
+            : getHistoryStatus(series.points.at(0)?.day, latestPoint.day, series.fromDay),
         isLoading: AsyncResult.isInitial(result)
     };
 };

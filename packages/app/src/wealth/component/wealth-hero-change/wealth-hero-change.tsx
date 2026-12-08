@@ -21,7 +21,8 @@ interface Props {
 const LINE_HEIGHT = 20;
 const FOOTNOTE_LINE_HEIGHT = 18;
 const ACCESSIBILITY_FONT_SCALE = 1.35;
-const TEXT_CLASSNAME = 'text-secondary-foreground text-[15px] leading-[20px] font-semibold tabular-nums';
+const TEXT_CLASSNAME = 'text-secondary-foreground text-[15px] leading-[20px] tabular-nums';
+const AMOUNT_CLASSNAME = 'font-semibold';
 const FOOTNOTE_CLASSNAME = 'text-secondary-foreground text-[13px] leading-[18px]';
 
 export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, periodLabel, sinceLabel }: Props) => {
@@ -50,7 +51,7 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, period
 
     const content = isStacked ? (
         <>
-            <Text {...lineProps} className={cn(TEXT_CLASSNAME, changeClassName)}>
+            <Text {...lineProps} className={cn(TEXT_CLASSNAME, AMOUNT_CLASSNAME, changeClassName)}>
                 {changeLabel}
             </Text>
             <Text {...lineProps} maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER} className={FOOTNOTE_CLASSNAME}>
@@ -59,7 +60,7 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, period
         </>
     ) : (
         <Text {...lineProps} className={TEXT_CLASSNAME}>
-            <Text className={changeClassName}>{changeLabel}</Text> {changeSuffix}
+            <Text className={cn(AMOUNT_CLASSNAME, changeClassName)}>{changeLabel}</Text> {changeSuffix}
         </Text>
     );
 

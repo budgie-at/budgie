@@ -4,6 +4,7 @@ import { isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
+import { PROTECTED_AMOUNT_CLASSNAME } from '../../../@generic/constant/protected-amount-class-name.constant';
 import { PROTECTED_HERO_PLACEHOLDER } from '../../../@generic/constant/protected-hero-placeholder.constant';
 import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
 import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
@@ -20,8 +21,6 @@ interface Props {
     readonly accessibilityStatus?: string | null;
 }
 
-const PROTECTED_CLASSNAME = 'text-secondary-foreground';
-
 export const CurrencyMarketPositionRow = ({
     label,
     value,
@@ -33,13 +32,14 @@ export const CurrencyMarketPositionRow = ({
 }: Props) => {
     const isAmountProtected = useIsAmountProtected();
 
-    const amountClassName = isAmountProtected ? PROTECTED_CLASSNAME : valueClassName;
-    const pressableProps = isNotEmptyString(accessibilityStatus)
-        ? {
-              accessible: true,
-              accessibilityLabel: [label, isAmountProtected ? '' : value, accessibilityStatus].filter(isNotEmptyString).join(', ')
-          }
-        : {};
+    const amountClassName = isAmountProtected ? PROTECTED_AMOUNT_CLASSNAME : valueClassName;
+    const pressableProps =
+        isNotEmptyString(accessibilityStatus) || isAmountProtected
+            ? {
+                  accessible: true,
+                  accessibilityLabel: [label, isAmountProtected ? '' : value, accessibilityStatus].filter(isNotEmptyString).join(', ')
+              }
+            : {};
 
     return (
         <GroupedListRow

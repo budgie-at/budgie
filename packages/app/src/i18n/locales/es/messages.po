@@ -4095,6 +4095,10 @@ msgstr "No se pudieron buscar cuentas nuevas en Monobank"
 msgid "Couldn't finish. Try again."
 msgstr "No se pudo completar. Inténtalo de nuevo."
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Couldn't load history"
+msgstr "No se pudo cargar el historial"
+
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Couldn't load iCloud backups"
 msgstr "No se pudieron cargar las copias de iCloud"
