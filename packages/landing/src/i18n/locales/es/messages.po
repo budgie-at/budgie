@@ -1364,10 +1364,6 @@ msgstr "1. Abre la conexión con Monobank en Budgie"
 msgid "1. Transactions arrive by themselves"
 msgstr "1. Las transacciones llegan solas"
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "10 shares bought at $200 each, $2,000 in total. Then the stock had a 2-for-1 split, and the price today is $120."
-msgstr "10 acciones compradas a 200 € cada una, 2000 € en total. Después hubo un split 2 por 1, y hoy el precio es de 120 €."
-
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "10. Changes to This Privacy Policy"
 msgstr "10. Cambios en esta Política de Privacidad"
@@ -2621,6 +2617,10 @@ msgstr "Interfaz aditiva — las sugerencias aparecen junto al campo de texto, s
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjust it"
 msgstr "Ajústalo"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Adjusted"
+msgstr "Ajustado"
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjustments are a first-class transaction type with their own read and edit screens"
@@ -9755,8 +9755,8 @@ msgid "Flat, reusable tags"
 msgstr "Etiquetas simples y reutilizables"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Follow each holding's price day by day, right next to your own return."
-msgstr "Sigue el precio de cada activo día a día, junto a tu rentabilidad."
+msgid "Follow each holding's price day by day, even offline."
+msgstr "Sigue el precio de cada activo día a día, incluso sin conexión."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes price can stay one series"
@@ -11304,10 +11304,6 @@ msgstr "En segundo plano, a intervalos que elige el sistema operativo de tu tel�
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "In the Categorize inbox, + Tags appears right after you categorize a single group, with the tags you usually give that merchant already selected, so the category and the <0>tags</0> are done in one pass."
 msgstr "En la bandeja de categorización, + Etiquetas aparece justo después de categorizar un solo grupo, con las etiquetas que sueles dar a ese comercio ya seleccionadas, así que la categoría y las <0>etiquetas</0> quedan listas de una vez."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "in the chart on a split day"
-msgstr "en la línea el día del split"
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "In the Privat24 app, select the card or account you want to import, open its statement, and choose a date range covering your full history. Export it as Excel — PDF and CSV aren't accepted — and if Privat24 emails the file instead of downloading it, save the attachment from your inbox. In Budgie, start a new account, choose PrivatBank, and pick the saved file. Budgie checks it, reads the rows, and writes them to your selected account."
@@ -13403,8 +13399,8 @@ msgid "No double-counting in analytics"
 msgstr "Sin doble contabilización en los análisis"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "No drop"
-msgstr "Sin caída"
+msgid "no drop on the split day"
+msgstr "sin caída el día del split"
 
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
@@ -20819,6 +20815,10 @@ msgstr "Este es el problema de la caja negra del software financiero moderno. In
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "This is the elephant in the room. YNAB is a cloud-first application, meaning:"
 msgstr "Este es el tema central. YNAB es una aplicación cloud-first, lo que significa:"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "This is the holding on the screen above: 10 shares bought at $200 each, $2,000 in total. Then the stock had a 2-for-1 split, and the price today is $120."
+msgstr "Es el activo de la pantalla de arriba: 10 acciones compradas a 200 € cada una, 2000 € en total. Después hubo un split 2 por 1, y hoy el precio es de 120 €."
 
 #: src/app/[lang]/features/custom-categories/page.tsx
 msgid "This list is yours alone"

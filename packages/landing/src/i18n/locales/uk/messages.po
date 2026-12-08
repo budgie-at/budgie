@@ -1364,10 +1364,6 @@ msgstr "1. Відкрийте підключення monobank у Budgie"
 msgid "1. Transactions arrive by themselves"
 msgstr "1. Транзакції надходять самі"
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "10 shares bought at $200 each, $2,000 in total. Then the stock had a 2-for-1 split, and the price today is $120."
-msgstr "10 акцій куплено по 200 ₴, разом 2 000 ₴. Потім був спліт 2 до 1, і сьогодні ціна 120 ₴."
-
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "10. Changes to This Privacy Policy"
 msgstr "10. Зміни до цієї Політики конфіденційності"
@@ -2621,6 +2617,10 @@ msgstr "Адитивний інтерфейс — підказки відобр�
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjust it"
 msgstr "Скоригуйте"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Adjusted"
+msgstr "Цілісний"
 
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Adjustments are a first-class transaction type with their own read and edit screens"
@@ -9755,8 +9755,8 @@ msgid "Flat, reusable tags"
 msgstr "Прості теги для повторного використання"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Follow each holding's price day by day, right next to your own return."
-msgstr "Стежте за ціною кожного активу день за днем, поруч із вашою прибутковістю."
+msgid "Follow each holding's price day by day, even offline."
+msgstr "Стежте за ціною кожного активу день за днем, навіть офлайн."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Follows a payee across IBAN and title changes, a few days of date jitter and price steps, so a bill that changes price can stay one series"
@@ -11304,10 +11304,6 @@ msgstr "У фоновому режимі, з інтервалами, які об
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "In the Categorize inbox, + Tags appears right after you categorize a single group, with the tags you usually give that merchant already selected, so the category and the <0>tags</0> are done in one pass."
 msgstr "На екрані категоризації кнопка + Теги з’являється одразу після того, як ви категоризуєте одну групу, і теги, які ви зазвичай даєте цьому продавцю, уже вибрані. Тож категорію й <0>теги</0> задано за один прохід."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "in the chart on a split day"
-msgstr "у день спліту"
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "In the Privat24 app, select the card or account you want to import, open its statement, and choose a date range covering your full history. Export it as Excel — PDF and CSV aren't accepted — and if Privat24 emails the file instead of downloading it, save the attachment from your inbox. In Budgie, start a new account, choose PrivatBank, and pick the saved file. Budgie checks it, reads the rows, and writes them to your selected account."
@@ -13403,8 +13399,8 @@ msgid "No double-counting in analytics"
 msgstr "Без подвійного обліку в аналітиці"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "No drop"
-msgstr "Рівний"
+msgid "no drop on the split day"
+msgstr "без спаду в день спліту"
 
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
@@ -20819,6 +20815,10 @@ msgstr "Це проблема «чорної скриньки» сучасног
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "This is the elephant in the room. YNAB is a cloud-first application, meaning:"
 msgstr "Це головне питання. YNAB — це хмарний додаток, що означає:"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "This is the holding on the screen above: 10 shares bought at $200 each, $2,000 in total. Then the stock had a 2-for-1 split, and the price today is $120."
+msgstr "Це актив з екрана вище: 10 акцій куплено по 200 ₴, разом 2 000 ₴. Потім був спліт 2 до 1, і сьогодні ціна 120 ₴."
 
 #: src/app/[lang]/features/custom-categories/page.tsx
 msgid "This list is yours alone"

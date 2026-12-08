@@ -31,7 +31,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>Daily prices for stocks, ETFs and crypto</Trans>}
-                tagline={<Trans>Follow each holding&apos;s price day by day, right next to your own return.</Trans>}
+                tagline={<Trans>Follow each holding&apos;s price day by day, even offline.</Trans>}
             >
                 <FeaturePageHero.Shot
                     alt={heroShotAlt}
@@ -53,7 +53,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 >
                     <Trans>Price requests carry only a ticker and a date range.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>in the chart on a split day</Trans>} value={<Trans>No drop</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Adjusted</Trans>}>
                     <Trans>Past prices are reloaded already adjusted for the split.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>

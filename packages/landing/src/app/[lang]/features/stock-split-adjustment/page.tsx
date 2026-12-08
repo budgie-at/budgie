@@ -53,7 +53,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 heading={<Trans>A 20% gain, not a 40% loss</Trans>}
                 lede={
                     <Trans>
-                        10 shares bought at $200 each, $2,000 in total. Then the stock had a 2-for-1 split, and the price today is $120.
+                        This is the holding on the screen above: 10 shares bought at $200 each, $2,000 in total. Then the stock had a
+                        2-for-1 split, and the price today is $120.
                     </Trans>
                 }
             >
