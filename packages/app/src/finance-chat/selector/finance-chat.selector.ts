@@ -38,6 +38,5 @@ export const FinanceChatSelector = {
     AppleUnavailableCard: 'FinanceChat.AppleUnavailableCard',
     ModelSheet: 'FinanceChat.ModelSheet',
     ModelSheetDone: 'FinanceChat.ModelSheetDone',
-    ModelLoadingStatus: 'FinanceChat.ModelLoadingStatus',
     ModelOption: (model: string) => `FinanceChat.ModelOption.${model}`
 } as const;

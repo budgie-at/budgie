@@ -85,7 +85,16 @@ describe('mapFinanceChatMessagesToGifted', () => {
             mapFinanceChatMessagesToGifted(messages, { ...context, isReady: false })[0]?.quickReplies?.values.map(reply => reply.value)
         ).toEqual([FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B]);
 
-        const lite = mapFinanceChatMessagesToGifted([{ ...timeout, model: AiLanguageModelEnum.QWEN_1_7B }], context);
+        expect(
+            mapFinanceChatMessagesToGifted(messages, { ...context, model: AiLanguageModelEnum.QWEN_1_7B })[0]?.quickReplies?.values.map(
+                reply => reply.value
+            )
+        ).toEqual([FinanceChatQuickReplyEnum.RETRY]);
+
+        const lite = mapFinanceChatMessagesToGifted([{ ...timeout, model: AiLanguageModelEnum.QWEN_1_7B }], {
+            ...context,
+            model: AiLanguageModelEnum.QWEN_1_7B
+        });
         const liteReplies = lite[0]?.quickReplies?.values.map(reply => reply.value) ?? [];
 
         expect(liteReplies.slice(0, 2)).toEqual([FinanceChatQuickReplyEnum.RETRY, FinanceChatQuickReplyEnum.SWITCH_TO_APPLE_FOUNDATION]);

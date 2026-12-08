@@ -8,7 +8,10 @@ import { Send } from 'react-native-gifted-chat';
 import { isNotEmptyString } from '@rnw-community/shared';
 
 import { Icon } from '../../../@generic/component/icon/icon';
+import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { cn } from '../../../@generic/utils/cn.util';
+import { AI_LANGUAGE_MODEL_NAME } from '../../../ai/constant/ai-language-model-text.constant';
+import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { FINANCE_CHAT_CIRCLE_BUTTON_HIT_SLOP } from '../../constant/finance-chat-circle-button-hit-slop.constant';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
 import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
@@ -29,13 +32,16 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
     const { t } = useLingui();
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const isVoiceAvailable = useIsFinanceChatVoiceAvailable();
-    const isReady = useFinanceChatReadiness() === FinanceChatReadinessEnum.READY;
+    const readiness = useFinanceChatReadiness();
+    const isReady = readiness === FinanceChatReadinessEnum.READY;
+    const isModelLoading = readiness === FinanceChatReadinessEnum.MODEL_LOADING;
+    const modelName = t(AI_LANGUAGE_MODEL_NAME[useSetting('aiLanguageModel')]);
     const isEmpty = !isNotEmptyString(sendProps.text?.trim());
     const isSendDisabled = isEmpty || !isReady;
     const sendButtonProps = {
         hitSlop: FINANCE_CHAT_CIRCLE_BUTTON_HIT_SLOP,
-        accessibilityLabel: t`Send`,
-        accessibilityState: { disabled: isSendDisabled },
+        accessibilityLabel: isModelLoading ? t`Getting ${modelName} ready…` : t`Send`,
+        accessibilityState: { disabled: isSendDisabled, busy: isModelLoading },
         enabled: !isSendDisabled,
         testID: FinanceChatSelector.Composer.Send
     };
@@ -54,9 +60,13 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
 
     return (
         <Send {...sendProps} isSendButtonAlwaysVisible sendButtonProps={sendButtonProps}>
-            <View className={cn('h-[40px] w-[40px] items-center justify-center rounded-full bg-primary', isSendDisabled && 'opacity-40')}>
-                <Icon icon={UserIconNameEnum.ArrowUp} className="text-primary-reverse" size={20} />
-            </View>
+            <LoadingContent isLoading={isModelLoading}>
+                <View
+                    className={cn('h-[40px] w-[40px] items-center justify-center rounded-full bg-primary', isSendDisabled && 'opacity-40')}
+                >
+                    <Icon icon={UserIconNameEnum.ArrowUp} className="text-primary-reverse" size={20} />
+                </View>
+            </LoadingContent>
         </Send>
     );
 };

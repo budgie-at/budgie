@@ -1,4 +1,4 @@
-import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, Db, logAndContinue } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
@@ -16,7 +16,7 @@ import { recommendedAiLanguageModelAtom } from '../../../ai/constant/recommended
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
 import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { enableAiFeatureMutation, updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
+import { updateAiFeatureMutation, updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
@@ -24,12 +24,14 @@ export const FinanceChatEnableCard = () => {
     const { t } = useLingui();
     const [isEnabling, setIsEnabling] = useState(false);
     const storedModel = useSetting('aiLanguageModel');
+    const isVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
+    const isTranslationsEnabled = useSetting('isAiTranslationsEnabled');
     const recommendedModel = useAtomValue(recommendedAiLanguageModelAtom);
     const isStoredModelUsable = useAtomValue(appleIntelligenceAvailabilityAtom, availability =>
         isAiLanguageModelUsable(storedModel, availability)
     );
     const isLiteDownloaded = useAtomValue(aiModelDownloadSnapshotAtom, snapshot => snapshot.models[AiSubsystemNameEnum.CHAT].isComplete);
-    const model = isStoredModelUsable ? storedModel : recommendedModel;
+    const model = (isVoiceInputEnabled || isTranslationsEnabled) && isStoredModelUsable ? storedModel : recommendedModel;
     const formatGigabytes = useFormatGigabytes();
     const size = formatGigabytes(AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes);
     const liteNote = isLiteDownloaded
@@ -39,11 +41,12 @@ export const FinanceChatEnableCard = () => {
         model === AiLanguageModelEnum.APPLE_FOUNDATION ? t`Uses Apple Intelligence on this iPhone. Nothing to download.` : liteNote;
 
     const handleEnable = () => {
+        const modelWrite = storedModel === model ? Effect.void : updateSettingsMutation({ aiLanguageModel: model });
+
         setIsEnabling(true);
         appRuntime.runFork(
             logAndContinue(
-                updateSettingsMutation({ aiLanguageModel: model }).pipe(
-                    Effect.andThen(enableAiFeatureMutation('isAiChatEnabled', model)),
+                Db.transaction(modelWrite.pipe(Effect.andThen(updateAiFeatureMutation('isAiChatEnabled', true)))).pipe(
                     toastOnFailure(t`Could not update AI feature`),
                     Effect.ensuring(Effect.sync(() => void setIsEnabling(false)))
                 )

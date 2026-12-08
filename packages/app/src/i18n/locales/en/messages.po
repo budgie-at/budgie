@@ -5777,9 +5777,9 @@ msgstr "Get started"
 msgid "Get token from Monobank"
 msgstr "Get token from Monobank"
 
-#: src/finance-chat/component/finance-chat-model-loading-status/finance-chat-model-loading-status.tsx
-msgid "Getting Budgie Lite ready…"
-msgstr "Getting Budgie Lite ready…"
+#: src/finance-chat/component/finance-chat-composer-send/finance-chat-composer-send.tsx
+msgid "Getting {modelName} ready…"
+msgstr "Getting {modelName} ready…"
 
 #: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Getting ready on this iPhone"

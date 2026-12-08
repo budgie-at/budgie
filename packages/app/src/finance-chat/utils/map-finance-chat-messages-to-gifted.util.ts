@@ -66,7 +66,7 @@ const getErrorReplies = (
     const otherModel =
         model === AiLanguageModelEnum.APPLE_FOUNDATION ? AiLanguageModelEnum.QWEN_1_7B : AiLanguageModelEnum.APPLE_FOUNDATION;
     const isLiteStopped = failure === FinanceChatFailureEnum.STOPPED && model === AiLanguageModelEnum.QWEN_1_7B;
-    const canSwitch = (MODEL_FAILURES.has(failure) || isLiteStopped) && isModelUsable(otherModel);
+    const canSwitch = (MODEL_FAILURES.has(failure) || isLiteStopped) && otherModel !== context.model && isModelUsable(otherModel);
 
     return [
         ...(NOT_RETRYABLE_FAILURES.has(failure) || !isReady
