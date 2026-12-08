@@ -46,6 +46,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             const messageCounter = yield* Ref.make(0);
             const sessionModel = yield* Ref.make<AiLanguageModelEnum | null>(null);
             const turnModel = yield* Ref.make<AiLanguageModelEnum>(DEFAULT_SETTINGS.aiLanguageModel);
+            const partialAnswer = yield* Ref.make('');
             const transitionLock = yield* Semaphore.make(1);
             const serialized = <A, E, R>(effect: Effect.Effect<A, E, R>) => transitionLock.withPermit(effect);
 
@@ -74,6 +75,11 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const appendFailure = Effect.fnUntraced(function* (failure: FinanceChatFailureEnum, question: string) {
                 const model = yield* Ref.get(turnModel);
+                const partialText = (yield* Ref.getAndSet(partialAnswer, '')).trim();
+
+                if (isNotEmptyString(partialText)) {
+                    yield* append(id => ({ kind: FinanceChatMessageKindEnum.ASSISTANT, id, text: partialText, sources: [] }));
+                }
 
                 yield* append(id => ({ kind: FinanceChatMessageKindEnum.ERROR, id, failure, question, model }));
             });
@@ -99,8 +105,10 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             const buildHistory = (messages: readonly FinanceChatMessage[]): FinanceChatTurnInterface[] =>
                 messages.flatMap((message, index) => {
                     const previous = messages[index - 1];
+                    const isKeptPartial = messages[index + 1]?.kind === FinanceChatMessageKindEnum.ERROR;
 
                     return message.kind === FinanceChatMessageKindEnum.ASSISTANT &&
+                        !isKeptPartial &&
                         isDefined(previous) &&
                         previous.kind === FinanceChatMessageKindEnum.USER
                         ? [{ question: previous.text, answer: message.text, sources: message.sources }]
@@ -108,13 +116,18 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 });
 
             const markModelSwitch = Effect.fnUntraced(function* (model: AiLanguageModelEnum) {
-                const firstModel = (yield* Ref.updateAndGet(sessionModel, current => current ?? model)) ?? model;
                 const messages = readMessages();
                 const questionIndex = messages.findLastIndex(message => message.kind === FinanceChatMessageKindEnum.USER);
                 const turnStart = questionIndex === -1 ? messages.length : questionIndex;
                 const before = messages.slice(0, turnStart);
                 const hasMarker = before.at(-1)?.kind === FinanceChatMessageKindEnum.MODEL_SWITCH;
                 const kept = hasMarker ? before.slice(0, -1) : before;
+
+                if (!kept.some(message => message.kind === FinanceChatMessageKindEnum.USER)) {
+                    yield* Ref.set(sessionModel, model);
+                }
+
+                const firstModel = (yield* Ref.get(sessionModel)) ?? model;
                 const lastMarker = kept.findLast(message => message.kind === FinanceChatMessageKindEnum.MODEL_SWITCH);
                 const announcedModel = lastMarker?.kind === FinanceChatMessageKindEnum.MODEL_SWITCH ? lastMarker.model : firstModel;
                 const isSwitched = announcedModel !== model;
@@ -134,6 +147,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 switch (event.type) {
                     case FinanceChatEventEnum.TEXT_SNAPSHOT: {
                         atomRegistry.set(financeChatLiveTextAtom, event.text);
+                        yield* Ref.set(partialAnswer, event.text);
 
                         if (isNotEmptyString(event.text)) {
                             atomRegistry.set(financeChatLiveToolAtom, null);
@@ -144,17 +158,20 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     case FinanceChatEventEnum.TOOL_STARTED: {
                         atomRegistry.set(financeChatLiveTextAtom, '');
                         atomRegistry.set(financeChatLiveToolAtom, event.tool);
+                        yield* Ref.set(partialAnswer, '');
 
                         return;
                     }
                     case FinanceChatEventEnum.ANSWER_DONE: {
                         clearLive();
+                        yield* Ref.set(partialAnswer, '');
                         yield* append(id => ({ kind: FinanceChatMessageKindEnum.ASSISTANT, id, text: event.text, sources: event.sources }));
 
                         return;
                     }
                     case FinanceChatEventEnum.ANSWER_FALLBACK: {
                         clearLive();
+                        yield* Ref.set(partialAnswer, '');
                         yield* append(id => ({ kind: FinanceChatMessageKindEnum.FALLBACK, id }));
 
                         break;
@@ -165,13 +182,11 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 }
             });
 
-            const answer = Effect.fnUntraced(function* (question: string) {
-                const settings = yield* settingsRepository.getSettings();
+            const answer = Effect.fnUntraced(function* (question: string, model: AiLanguageModelEnum) {
                 const context = yield* toolContext.load();
                 const history = buildHistory(readConversation().slice(0, -1));
 
-                yield* Ref.set(turnModel, settings.aiLanguageModel);
-                yield* markModelSwitch(settings.aiLanguageModel);
+                yield* markModelSwitch(model);
                 yield* financeChat
                     .ask({
                         history,
@@ -196,7 +211,9 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
             });
 
             const guardedAnswer = (question: string) =>
-                Effect.scoped(Effect.andThen(openSession(), answer(question))).pipe(
+                settingsRepository.getSettings().pipe(
+                    Effect.tap(settings => Ref.set(turnModel, settings.aiLanguageModel)),
+                    Effect.flatMap(settings => Effect.scoped(Effect.andThen(openSession(), answer(question, settings.aiLanguageModel)))),
                     Effect.catchTags({
                         UnsupportedLanguageError: () => appendUnsupportedLanguage(question),
                         ChatModelUnavailableError: () => appendFailure(FinanceChatFailureEnum.MODEL_UNAVAILABLE, question),
@@ -211,6 +228,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const startAnswer = Effect.fnUntraced(function* (question: string) {
                 clearLive();
+                yield* Ref.set(partialAnswer, '');
                 atomRegistry.set(financeChatPhaseAtom, FinanceChatPhaseEnum.ANSWERING);
                 yield* FiberHandle.run(answerHandle, guardedAnswer(question));
             });
@@ -222,25 +240,19 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     return;
                 }
 
-                const partialAnswer = atomRegistry.get(financeChatLiveTextAtom).trim();
-
                 yield* stopAnswer;
 
                 const last = readConversation().at(-1);
 
-                if (last?.kind !== FinanceChatMessageKindEnum.USER) {
-                    return;
+                if (last?.kind === FinanceChatMessageKindEnum.USER) {
+                    yield* appendFailure(failure, last.text);
                 }
-
-                if (isNotEmptyString(partialAnswer)) {
-                    yield* append(id => ({ kind: FinanceChatMessageKindEnum.ASSISTANT, id, text: partialAnswer, sources: [] }));
-                }
-
-                yield* appendFailure(failure, last.text);
             });
 
             const resetSession = stopAnswer.pipe(
                 Effect.andThen(Ref.set(sessionModel, null)),
+                Effect.andThen(Ref.set(turnModel, DEFAULT_SETTINGS.aiLanguageModel)),
+                Effect.andThen(Ref.set(partialAnswer, '')),
                 Effect.andThen(
                     Effect.sync(() => {
                         writeMessages([]);

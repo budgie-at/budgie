@@ -38,6 +38,7 @@ import { FinanceToolContextService } from '../src/tool/service/finance-tool-cont
 
 import { TestDbLayer } from './test-context';
 
+import type { FinanceChatAskInterface } from '../src/engine/interface/finance-chat-ask.interface';
 import type { FinanceChatEvent } from '../src/engine/interface/finance-chat-event.type';
 import type { SettingsEntityInterface } from '@budgie/contracts';
 
@@ -58,7 +59,9 @@ const registry = AtomRegistry.make();
 const settle = Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow, { discard: true });
 
 const testLayer = (
-    ask: () => Stream.Stream<FinanceChatEvent, ChatTimeoutError | UnsupportedLanguageError | ChatModelUnavailableError>,
+    ask: (
+        input: FinanceChatAskInterface
+    ) => Stream.Stream<FinanceChatEvent, ChatTimeoutError | UnsupportedLanguageError | ChatModelUnavailableError>,
     updates: unknown[] = [],
     sessionClosed: Latch.Latch = Latch.makeUnsafe(true)
 ) => {
@@ -507,6 +510,65 @@ describe('FinanceChatConversationService', () => {
             ]);
         }).pipe(Effect.provide(testLayer(answerTimeoutThenAnswer())))
     );
+
+    it.effect('keeps the partial answer before a typed failure and leaves it out of the next history', () => {
+        const histories: unknown[] = [];
+        const ask = (input: FinanceChatAskInterface) => {
+            histories.push(input.history);
+
+            return histories.length === 1
+                ? Stream.concat(Stream.fromIterable([SNAPSHOT]), Stream.fail(ChatTimeoutError.make()))
+                : Stream.fromIterable([DONE]);
+        };
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('Cut short');
+            yield* settle;
+
+            expect(messages()).toMatchObject([
+                { kind: FinanceChatMessageKindEnum.USER, text: 'Cut short' },
+                { kind: FinanceChatMessageKindEnum.ASSISTANT, text: 'You spent', sources: [] },
+                { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.TIMEOUT, question: 'Cut short' }
+            ]);
+
+            yield* service.ask('Next');
+            yield* settle;
+
+            expect(histories[1]).toEqual([]);
+        }).pipe(Effect.provide(testLayer(ask)));
+    });
+
+    it.effect('adds no model note when the only earlier attempt failed and is retried on another model', () => {
+        const attempts: unknown[] = [];
+        const ask = (input: FinanceChatAskInterface) =>
+            attempts.push(input) === 1
+                ? Stream.fail(ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY }))
+                : Stream.fromIterable([DONE]);
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+            const settings = yield* SettingsRepository;
+
+            yield* settings.update({ aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION });
+            yield* service.ask('Only one');
+            yield* settle;
+
+            expect(messages()).toMatchObject([
+                { kind: FinanceChatMessageKindEnum.USER },
+                { kind: FinanceChatMessageKindEnum.ERROR, model: AiLanguageModelEnum.APPLE_FOUNDATION }
+            ]);
+
+            yield* service.switchModelAndRetry(AiLanguageModelEnum.QWEN_1_7B);
+            yield* settle;
+
+            expect(messages().map(message => message.kind)).toEqual([
+                FinanceChatMessageKindEnum.USER,
+                FinanceChatMessageKindEnum.ASSISTANT
+            ]);
+        }).pipe(Effect.provide(testLayer(ask)));
+    });
 
     it.effect('does not bring a wiped question back when backgrounded while a reset is stopping the answer', () => {
         const sessionClosed = Latch.makeUnsafe(false);
