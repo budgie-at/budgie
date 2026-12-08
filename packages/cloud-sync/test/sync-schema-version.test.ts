@@ -1,50 +1,58 @@
-import { InstrumentPriceProviderEnum, InstrumentTypeEnum } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 
-import { isDefined } from '@rnw-community/shared';
+import { isArray, isDefined, isRecord } from '@rnw-community/shared';
 
-import { SYNC_INSTRUMENT_DEFINITION_SCHEMA } from '../src/mapping/constant/sync-instrument-definition-schema.constant';
-import { SYNC_RECORD_DEFINITIONS } from '../src/mapping/constant/sync-record-definitions.constant';
+import { SYNC_RECORD_DECODERS } from '../src/mapping/constant/sync-record-decoders.constant';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 
-import snapshot from './sync-schema.snapshot.json';
+import snapshots from './sync-schema.snapshot.json';
 
 import type { SyncTableDescriptorInterface } from '../src/mapping/interface/sync-table-descriptor.interface';
 
-const columnsOf = ({ columns }: SyncTableDescriptorInterface) =>
+const rowRulesOf = ({ columns }: SyncTableDescriptorInterface) =>
     Object.fromEntries(
-        columns.map(column => [
-            column.isRequired ? `${column.field} (required)` : column.field,
-            column.enumValues?.toSorted() ?? column.kind
+        columns.map(({ field, kind, isNullable, reference }) => [
+            field,
+            [kind, isNullable ? 'nullable' : null, reference?.tableName].filter(isDefined).join(' ')
         ])
     );
 
-const syncedSchema = {
-    version: SYNC_RECORD_SCHEMA_VERSION,
-    instrumentDefinition: {
-        fields: Object.keys(SYNC_INSTRUMENT_DEFINITION_SCHEMA.fields),
-        type: Object.values(InstrumentTypeEnum).toSorted(),
-        priceProvider: Object.values(InstrumentPriceProviderEnum).toSorted()
-    },
-    records: Object.fromEntries(
-        Object.values(SYNC_RECORD_DEFINITIONS).map(({ recordType, parent, children, legPrivateEntries }) => [
-            recordType,
-            Object.fromEntries([
-                [parent.tableName, columnsOf(parent)],
-                ...[...children, legPrivateEntries].filter(isDefined).map(({ field, descriptor }) => [field, columnsOf(descriptor)])
-            ])
-        ])
-    )
+const syncedSchema = Object.fromEntries(
+    [...SYNC_RECORD_DECODERS].map(([recordType, { schema, definition }]) => [
+        recordType,
+        {
+            wire: Schema.toJsonSchemaDocument(schema),
+            rows: Object.fromEntries(
+                [
+                    { field: definition.parent.tableName, descriptor: definition.parent },
+                    ...definition.children,
+                    definition.legPrivateEntries
+                ]
+                    .filter(isDefined)
+                    .map(({ field, descriptor }) => [field, rowRulesOf(descriptor)] as const)
+            )
+        }
+    ])
+);
+
+const sortArrays = (value: unknown): unknown => {
+    if (isArray(value)) {
+        return value.map(sortArrays).toSorted((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));
+    }
+
+    return isRecord(value) ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, sortArrays(entry)])) : value;
 };
 
 it.effect('the synced schema changes only together with SYNC_RECORD_SCHEMA_VERSION', () =>
     Effect.sync(() => {
-        const cause =
-            SYNC_RECORD_SCHEMA_VERSION === snapshot.version
-                ? 'The synced schema changed without a SYNC_RECORD_SCHEMA_VERSION bump: bump it, then'
-                : 'SYNC_RECORD_SCHEMA_VERSION changed:';
-
-        expect(syncedSchema, `${cause} update test/sync-schema.snapshot.json`).toEqual(snapshot);
+        expect(
+            { versions: Object.keys(snapshots), schema: sortArrays(syncedSchema) },
+            'Bump SYNC_RECORD_SCHEMA_VERSION and add a new entry under that number to test/sync-schema.snapshot.json. Never edit or remove an existing entry.'
+        ).toEqual({
+            versions: Array.from({ length: SYNC_RECORD_SCHEMA_VERSION }, (_, index) => `${index + 1}`),
+            schema: sortArrays(new Map<string, unknown>(Object.entries(snapshots)).get(`${SYNC_RECORD_SCHEMA_VERSION}`))
+        });
     })
 );

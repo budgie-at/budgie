@@ -1,362 +1,1400 @@
 {
-    "version": 1,
-    "instrumentDefinition": {
-        "fields": ["code", "type", "name", "symbol", "priceProvider", "providerInstrumentId", "quoteInstrumentCode"],
-        "type": ["COMMODITY", "CRYPTO", "EQUITY", "ETF", "FIAT", "FUND"],
-        "priceProvider": ["COINGECKO", "INZHUR", "YAHOO"]
-    },
-    "records": {
+    "1": {
         "Account": {
-            "accounts": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "icon": "TEXT",
-                "parentSyncId": "INTEGER",
-                "order": "INTEGER",
-                "title": "TEXT",
-                "type": ["BANK", "BANK_SYNC", "CASH", "CRYPTO", "CRYPTO_SYNC", "DEBT", "DEPOSIT", "SAVINGS", "STOCKS"],
-                "nature": ["ASSET", "LIABILITY"],
-                "debtType": ["BORROW", "INSTALLMENT", "LENT"],
-                "instrumentCode (required)": "INTEGER",
-                "externalId": "TEXT",
-                "deadline": "TIMESTAMP",
-                "targetBalance": "INTEGER",
-                "targetBaseInstrumentCode": "INTEGER",
-                "targetBaseExchangeRate": "REAL",
-                "targetBaseAmount": "INTEGER",
-                "interestRate": "REAL",
-                "installmentCount": "INTEGER",
-                "externalSource": [
-                    "APPLE_PAY_AUTOMATION",
-                    "BINANCE",
-                    "BROKERAGE_FUNDING",
-                    "COINBASE",
-                    "CSV",
-                    "ENABLE_BANKING",
-                    "ERSTE",
-                    "INZHUR",
-                    "MANUAL",
-                    "MONOBANK",
-                    "PRIVATBANK",
-                    "RECEIPT",
-                    "REVOLUT",
-                    "WISE"
-                ],
-                "integrationSyncId": "INTEGER",
-                "iban": "TEXT",
-                "includeInNetWorth": "BOOLEAN",
-                "isActive": "BOOLEAN",
-                "isExternal": "BOOLEAN"
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "icon": { "type": "string" },
+                        "parentSyncId": { "type": "string" },
+                        "order": { "type": "number" },
+                        "title": { "type": "string" },
+                        "type": {
+                            "type": "string",
+                            "enum": ["DEBT", "CASH", "BANK", "CRYPTO", "STOCKS", "SAVINGS", "DEPOSIT", "BANK_SYNC", "CRYPTO_SYNC"]
+                        },
+                        "nature": { "type": "string", "enum": ["ASSET", "LIABILITY"] },
+                        "debtType": { "type": "string", "enum": ["LENT", "BORROW", "INSTALLMENT"] },
+                        "instrumentCode": { "type": "string" },
+                        "instrumentCodeDefinition": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": { "type": "string", "minLength": 1 },
+                                    "type": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                        ]
+                                    },
+                                    "name": { "type": "string" },
+                                    "symbol": { "type": "string" },
+                                    "priceProvider": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                            { "type": "null" }
+                                        ]
+                                    },
+                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                    "quoteInstrumentCode": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }
+                                },
+                                "required": [
+                                    "code",
+                                    "type",
+                                    "name",
+                                    "symbol",
+                                    "priceProvider",
+                                    "providerInstrumentId",
+                                    "quoteInstrumentCode"
+                                ],
+                                "additionalProperties": true
+                            }
+                        },
+                        "externalId": { "type": "string" },
+                        "deadline": { "type": "number" },
+                        "targetBalance": { "type": "number" },
+                        "targetBaseInstrumentCode": { "type": "string" },
+                        "targetBaseInstrumentCodeDefinition": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": { "type": "string", "minLength": 1 },
+                                    "type": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                        ]
+                                    },
+                                    "name": { "type": "string" },
+                                    "symbol": { "type": "string" },
+                                    "priceProvider": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                            { "type": "null" }
+                                        ]
+                                    },
+                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                    "quoteInstrumentCode": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }
+                                },
+                                "required": [
+                                    "code",
+                                    "type",
+                                    "name",
+                                    "symbol",
+                                    "priceProvider",
+                                    "providerInstrumentId",
+                                    "quoteInstrumentCode"
+                                ],
+                                "additionalProperties": true
+                            }
+                        },
+                        "targetBaseExchangeRate": { "type": "number" },
+                        "targetBaseAmount": { "type": "number" },
+                        "interestRate": { "type": "number" },
+                        "installmentCount": { "type": "number" },
+                        "externalSource": {
+                            "type": "string",
+                            "enum": [
+                                "MANUAL",
+                                "MONOBANK",
+                                "PRIVATBANK",
+                                "ERSTE",
+                                "REVOLUT",
+                                "BINANCE",
+                                "ENABLE_BANKING",
+                                "COINBASE",
+                                "WISE",
+                                "APPLE_PAY_AUTOMATION",
+                                "CSV",
+                                "RECEIPT",
+                                "INZHUR",
+                                "BROKERAGE_FUNDING"
+                            ]
+                        },
+                        "integrationSyncId": { "type": "string" },
+                        "iban": { "type": "string" },
+                        "includeInNetWorth": { "type": "boolean" },
+                        "isActive": { "type": "boolean" },
+                        "isExternal": { "type": "boolean" },
+                        "externalIds": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": { "syncId": { "type": "string" }, "externalId": { "type": "string" } },
+                                    "required": ["syncId", "externalId"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "required": ["instrumentCode"],
+                    "additionalProperties": true
+                },
+                "definitions": {}
             },
-            "externalIds": { "syncId (required)": "TEXT", "externalId (required)": "TEXT" }
+            "rows": {
+                "accounts": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "icon": "TEXT",
+                    "parentSyncId": "INTEGER nullable accounts",
+                    "order": "INTEGER",
+                    "title": "TEXT",
+                    "type": "TEXT",
+                    "nature": "TEXT",
+                    "debtType": "TEXT",
+                    "instrumentCode": "INTEGER instruments",
+                    "externalId": "TEXT nullable",
+                    "deadline": "TIMESTAMP nullable",
+                    "targetBalance": "INTEGER",
+                    "targetBaseInstrumentCode": "INTEGER nullable instruments",
+                    "targetBaseExchangeRate": "REAL nullable",
+                    "targetBaseAmount": "INTEGER nullable",
+                    "interestRate": "REAL nullable",
+                    "installmentCount": "INTEGER nullable",
+                    "externalSource": "TEXT nullable",
+                    "integrationSyncId": "INTEGER nullable bank_integrations",
+                    "iban": "TEXT nullable",
+                    "includeInNetWorth": "BOOLEAN",
+                    "isActive": "BOOLEAN",
+                    "isExternal": "BOOLEAN"
+                },
+                "externalIds": { "syncId": "TEXT", "externalId": "TEXT" }
+            }
         },
         "BankIntegration": {
-            "bank_integrations": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "provider (required)": [
-                    "APPLE_PAY_AUTOMATION",
-                    "BINANCE",
-                    "BROKERAGE_FUNDING",
-                    "COINBASE",
-                    "CSV",
-                    "ENABLE_BANKING",
-                    "ERSTE",
-                    "INZHUR",
-                    "MANUAL",
-                    "MONOBANK",
-                    "PRIVATBANK",
-                    "RECEIPT",
-                    "REVOLUT",
-                    "WISE"
-                ],
-                "label": "TEXT",
-                "externalClientId": "TEXT",
-                "ownerInstallId": "TEXT"
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "provider": {
+                            "type": "string",
+                            "enum": [
+                                "MANUAL",
+                                "MONOBANK",
+                                "PRIVATBANK",
+                                "ERSTE",
+                                "REVOLUT",
+                                "BINANCE",
+                                "ENABLE_BANKING",
+                                "COINBASE",
+                                "WISE",
+                                "APPLE_PAY_AUTOMATION",
+                                "CSV",
+                                "RECEIPT",
+                                "INZHUR",
+                                "BROKERAGE_FUNDING"
+                            ]
+                        },
+                        "label": { "type": "string" },
+                        "externalClientId": { "type": "string" },
+                        "ownerInstallId": { "type": "string" }
+                    },
+                    "required": ["provider"],
+                    "additionalProperties": true
+                },
+                "definitions": {}
+            },
+            "rows": {
+                "bank_integrations": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "provider": "TEXT",
+                    "label": "TEXT nullable",
+                    "externalClientId": "TEXT nullable",
+                    "ownerInstallId": "TEXT nullable"
+                }
             }
         },
         "Budget": {
-            "budgets": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "name (required)": "TEXT",
-                "kind": ["EVENT", "MAIN"],
-                "period (required)": ["BIWEEKLY", "MONTHLY", "WEEKLY", "YEARLY"],
-                "periodStartDay (required)": "INTEGER",
-                "useLastDayOfMonth (required)": "BOOLEAN",
-                "periodAnchorDate": "TIMESTAMP",
-                "overallLimit (required)": "INTEGER",
-                "otherLimit (required)": "INTEGER",
-                "otherLimitUserEditedAt": "TIMESTAMP",
-                "limitSource": ["FIXED", "INCOME_EXPECTED", "INCOME_RECEIVED"],
-                "isAutoTuneEnabled": "BOOLEAN",
-                "otherRolloverMode": ["NONE", "SURPLUS", "SURPLUS_AND_DEFICIT"],
-                "tagSyncId": "INTEGER",
-                "startsAt": "TIMESTAMP",
-                "endsAt": "TIMESTAMP",
-                "instrumentCode (required)": "INTEGER"
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "name": { "type": "string" },
+                        "kind": { "type": "string", "enum": ["MAIN", "EVENT"] },
+                        "period": { "type": "string", "enum": ["WEEKLY", "BIWEEKLY", "MONTHLY", "YEARLY"] },
+                        "periodStartDay": { "type": "number" },
+                        "useLastDayOfMonth": { "type": "boolean" },
+                        "periodAnchorDate": { "type": "number" },
+                        "overallLimit": { "type": "number" },
+                        "otherLimit": { "type": "number" },
+                        "otherLimitUserEditedAt": { "type": "number" },
+                        "limitSource": { "type": "string", "enum": ["FIXED", "INCOME_RECEIVED", "INCOME_EXPECTED"] },
+                        "isAutoTuneEnabled": { "type": "boolean" },
+                        "otherRolloverMode": { "type": "string", "enum": ["NONE", "SURPLUS", "SURPLUS_AND_DEFICIT"] },
+                        "tagSyncId": { "type": "string" },
+                        "startsAt": { "type": "number" },
+                        "endsAt": { "type": "number" },
+                        "instrumentCode": { "type": "string" },
+                        "instrumentCodeDefinition": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": { "type": "string", "minLength": 1 },
+                                    "type": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                        ]
+                                    },
+                                    "name": { "type": "string" },
+                                    "symbol": { "type": "string" },
+                                    "priceProvider": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                            { "type": "null" }
+                                        ]
+                                    },
+                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                    "quoteInstrumentCode": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }
+                                },
+                                "required": [
+                                    "code",
+                                    "type",
+                                    "name",
+                                    "symbol",
+                                    "priceProvider",
+                                    "providerInstrumentId",
+                                    "quoteInstrumentCode"
+                                ],
+                                "additionalProperties": true
+                            }
+                        },
+                        "categoryLimits": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "createdAt": { "type": "number" },
+                                        "updatedAt": { "type": "number" },
+                                        "deletedAt": { "type": "number" },
+                                        "syncId": { "type": "string" },
+                                        "categorySyncId": { "type": "string" },
+                                        "limitAmount": { "type": "number" },
+                                        "rolloverMode": { "type": "string", "enum": ["NONE", "SURPLUS", "SURPLUS_AND_DEFICIT"] },
+                                        "userEditedAt": { "type": "number" }
+                                    },
+                                    "required": ["syncId", "categorySyncId", "limitAmount"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        },
+                        "sinkingFunds": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "createdAt": { "type": "number" },
+                                        "updatedAt": { "type": "number" },
+                                        "deletedAt": { "type": "number" },
+                                        "syncId": { "type": "string" },
+                                        "name": { "type": "string" },
+                                        "categorySyncId": { "type": "string" },
+                                        "targetAmount": { "type": "number" },
+                                        "dueAt": { "type": "number" },
+                                        "repeatEveryMonths": { "type": "number" },
+                                        "recurringSeriesSyncId": { "type": "string" },
+                                        "fundedAmount": { "type": "number" },
+                                        "lastFundedPeriodStart": { "type": "number" }
+                                    },
+                                    "required": ["syncId", "name", "categorySyncId", "targetAmount", "dueAt"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        },
+                        "limitChanges": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "createdAt": { "type": "number" },
+                                        "updatedAt": { "type": "number" },
+                                        "deletedAt": { "type": "number" },
+                                        "syncId": { "type": "string" },
+                                        "categorySyncId": { "type": "string" },
+                                        "previousAmount": { "type": "number" },
+                                        "newAmount": { "type": "number" },
+                                        "reason": { "type": "string", "enum": ["UNDER_SPENT", "OVER_SPENT"] },
+                                        "periodsObserved": { "type": "number" },
+                                        "periodStart": { "type": "number" }
+                                    },
+                                    "required": ["syncId", "previousAmount", "newAmount", "reason", "periodsObserved", "periodStart"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "required": ["name", "period", "periodStartDay", "useLastDayOfMonth", "overallLimit", "otherLimit", "instrumentCode"],
+                    "additionalProperties": true
+                },
+                "definitions": {}
             },
-            "categoryLimits": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "syncId (required)": "TEXT",
-                "categorySyncId (required)": "INTEGER",
-                "limitAmount (required)": "INTEGER",
-                "rolloverMode": ["NONE", "SURPLUS", "SURPLUS_AND_DEFICIT"],
-                "userEditedAt": "TIMESTAMP"
-            },
-            "sinkingFunds": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "syncId (required)": "TEXT",
-                "name (required)": "TEXT",
-                "categorySyncId (required)": "INTEGER",
-                "targetAmount (required)": "INTEGER",
-                "dueAt (required)": "TIMESTAMP",
-                "repeatEveryMonths": "INTEGER",
-                "recurringSeriesSyncId": "INTEGER",
-                "fundedAmount": "INTEGER",
-                "lastFundedPeriodStart": "TIMESTAMP"
-            },
-            "limitChanges": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "syncId (required)": "TEXT",
-                "categorySyncId": "INTEGER",
-                "previousAmount (required)": "INTEGER",
-                "newAmount (required)": "INTEGER",
-                "reason (required)": ["OVER_SPENT", "UNDER_SPENT"],
-                "periodsObserved (required)": "INTEGER",
-                "periodStart (required)": "TIMESTAMP"
+            "rows": {
+                "budgets": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "name": "TEXT",
+                    "kind": "TEXT",
+                    "period": "TEXT",
+                    "periodStartDay": "INTEGER",
+                    "useLastDayOfMonth": "BOOLEAN",
+                    "periodAnchorDate": "TIMESTAMP nullable",
+                    "overallLimit": "INTEGER",
+                    "otherLimit": "INTEGER",
+                    "otherLimitUserEditedAt": "TIMESTAMP nullable",
+                    "limitSource": "TEXT",
+                    "isAutoTuneEnabled": "BOOLEAN",
+                    "otherRolloverMode": "TEXT",
+                    "tagSyncId": "INTEGER nullable tags",
+                    "startsAt": "TIMESTAMP nullable",
+                    "endsAt": "TIMESTAMP nullable",
+                    "instrumentCode": "INTEGER instruments"
+                },
+                "categoryLimits": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "syncId": "TEXT",
+                    "categorySyncId": "INTEGER categories",
+                    "limitAmount": "INTEGER",
+                    "rolloverMode": "TEXT",
+                    "userEditedAt": "TIMESTAMP nullable"
+                },
+                "sinkingFunds": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "syncId": "TEXT",
+                    "name": "TEXT",
+                    "categorySyncId": "INTEGER categories",
+                    "targetAmount": "INTEGER",
+                    "dueAt": "TIMESTAMP",
+                    "repeatEveryMonths": "INTEGER nullable",
+                    "recurringSeriesSyncId": "INTEGER nullable recurring_series",
+                    "fundedAmount": "INTEGER",
+                    "lastFundedPeriodStart": "TIMESTAMP nullable"
+                },
+                "limitChanges": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "syncId": "TEXT",
+                    "categorySyncId": "INTEGER nullable categories",
+                    "previousAmount": "INTEGER",
+                    "newAmount": "INTEGER",
+                    "reason": "TEXT",
+                    "periodsObserved": "INTEGER",
+                    "periodStart": "TIMESTAMP"
+                }
             }
         },
         "Category": {
-            "categories": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "title": "TEXT",
-                "icon (required)": "TEXT",
-                "iconSource": ["AUTO", "USER"],
-                "parentSyncId": "INTEGER",
-                "isDefault": "BOOLEAN",
-                "isSystemCategory": "BOOLEAN"
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "title": { "type": "string" },
+                        "icon": { "type": "string" },
+                        "iconSource": { "type": "string", "enum": ["AUTO", "USER"] },
+                        "parentSyncId": { "type": "string" },
+                        "isDefault": { "type": "boolean" },
+                        "isSystemCategory": { "type": "boolean" }
+                    },
+                    "required": ["icon"],
+                    "additionalProperties": true
+                },
+                "definitions": {}
+            },
+            "rows": {
+                "categories": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "title": "TEXT",
+                    "icon": "TEXT",
+                    "iconSource": "TEXT",
+                    "parentSyncId": "INTEGER nullable categories",
+                    "isDefault": "BOOLEAN",
+                    "isSystemCategory": "BOOLEAN"
+                }
             }
         },
         "DebtEvent": {
-            "debt_events": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "debtAccountSyncId (required)": "INTEGER",
-                "transactionSyncId": "INTEGER",
-                "transactionEntrySyncId": "INTEGER",
-                "direction (required)": ["CLOSE", "OPEN"],
-                "source (required)": ["INCOME_ATTACHMENT", "MANUAL", "MIGRATION", "OPENING", "TRANSFER"],
-                "operatedAt": "TIMESTAMP",
-                "amount (required)": "INTEGER",
-                "baseAmount": "INTEGER",
-                "baseExchangeRate": "REAL",
-                "baseInstrumentCode": "INTEGER"
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "debtAccountSyncId": { "type": "string" },
+                        "transactionSyncId": { "type": "string" },
+                        "transactionEntrySyncId": { "type": "string" },
+                        "direction": { "type": "string", "enum": ["OPEN", "CLOSE"] },
+                        "source": { "type": "string", "enum": ["MANUAL", "TRANSFER", "OPENING", "INCOME_ATTACHMENT", "MIGRATION"] },
+                        "operatedAt": { "type": "number" },
+                        "amount": { "type": "number" },
+                        "baseAmount": { "type": "number" },
+                        "baseExchangeRate": { "type": "number" },
+                        "baseInstrumentCode": { "type": "string" },
+                        "baseInstrumentCodeDefinition": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": { "type": "string", "minLength": 1 },
+                                    "type": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                        ]
+                                    },
+                                    "name": { "type": "string" },
+                                    "symbol": { "type": "string" },
+                                    "priceProvider": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                            { "type": "null" }
+                                        ]
+                                    },
+                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                    "quoteInstrumentCode": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }
+                                },
+                                "required": [
+                                    "code",
+                                    "type",
+                                    "name",
+                                    "symbol",
+                                    "priceProvider",
+                                    "providerInstrumentId",
+                                    "quoteInstrumentCode"
+                                ],
+                                "additionalProperties": true
+                            }
+                        }
+                    },
+                    "required": ["debtAccountSyncId", "direction", "source", "amount"],
+                    "additionalProperties": true
+                },
+                "definitions": {}
+            },
+            "rows": {
+                "debt_events": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "debtAccountSyncId": "INTEGER accounts",
+                    "transactionSyncId": "INTEGER nullable transactions",
+                    "transactionEntrySyncId": "INTEGER nullable transaction_entries",
+                    "direction": "TEXT",
+                    "source": "TEXT",
+                    "operatedAt": "TIMESTAMP",
+                    "amount": "INTEGER",
+                    "baseAmount": "INTEGER nullable",
+                    "baseExchangeRate": "REAL nullable",
+                    "baseInstrumentCode": "INTEGER nullable instruments"
+                }
             }
         },
         "RecurringSeries": {
-            "recurring_series": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "merchantKey (required)": "TEXT",
-                "kind (required)": ["EXPENSE", "INCOME"],
-                "periodDays (required)": "INTEGER",
-                "amount (required)": "INTEGER",
-                "status (required)": ["ACTIVE", "ENDED"],
-                "userState (required)": ["CONFIRMED", "DISMISSED", "SUGGESTED"],
-                "title (required)": "TEXT",
-                "categorySyncId": "INTEGER",
-                "lastSeenAt (required)": "TIMESTAMP",
-                "source": ["DETECTED", "MANUAL"],
-                "accountSyncId": "INTEGER",
-                "cadenceUnit": ["MONTH", "WEEK", "YEAR"],
-                "cadenceInterval": "INTEGER",
-                "anchorDate": "TIMESTAMP",
-                "instrumentCode": "INTEGER",
-                "endsAt": "TIMESTAMP",
-                "reminderDaysBefore": "INTEGER",
-                "confidence": "INTEGER"
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "merchantKey": { "type": "string" },
+                        "kind": { "type": "string", "enum": ["EXPENSE", "INCOME"] },
+                        "periodDays": { "type": "number" },
+                        "amount": { "type": "number" },
+                        "status": { "type": "string", "enum": ["ACTIVE", "ENDED"] },
+                        "userState": { "type": "string", "enum": ["SUGGESTED", "CONFIRMED", "DISMISSED"] },
+                        "title": { "type": "string" },
+                        "categorySyncId": { "type": "string" },
+                        "lastSeenAt": { "type": "number" },
+                        "source": { "type": "string", "enum": ["DETECTED", "MANUAL"] },
+                        "accountSyncId": { "type": "string" },
+                        "cadenceUnit": { "type": "string", "enum": ["WEEK", "MONTH", "YEAR"] },
+                        "cadenceInterval": { "type": "number" },
+                        "anchorDate": { "type": "number" },
+                        "instrumentCode": { "type": "string" },
+                        "instrumentCodeDefinition": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": { "type": "string", "minLength": 1 },
+                                    "type": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                        ]
+                                    },
+                                    "name": { "type": "string" },
+                                    "symbol": { "type": "string" },
+                                    "priceProvider": {
+                                        "anyOf": [
+                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                            { "type": "null" }
+                                        ]
+                                    },
+                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                    "quoteInstrumentCode": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }
+                                },
+                                "required": [
+                                    "code",
+                                    "type",
+                                    "name",
+                                    "symbol",
+                                    "priceProvider",
+                                    "providerInstrumentId",
+                                    "quoteInstrumentCode"
+                                ],
+                                "additionalProperties": true
+                            }
+                        },
+                        "endsAt": { "type": "number" },
+                        "reminderDaysBefore": { "type": "number" },
+                        "confidence": { "type": "number" }
+                    },
+                    "required": ["merchantKey", "kind", "periodDays", "amount", "status", "userState", "title", "lastSeenAt"],
+                    "additionalProperties": true
+                },
+                "definitions": {}
+            },
+            "rows": {
+                "recurring_series": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "merchantKey": "TEXT",
+                    "kind": "TEXT",
+                    "periodDays": "INTEGER",
+                    "amount": "INTEGER",
+                    "status": "TEXT",
+                    "userState": "TEXT",
+                    "title": "TEXT",
+                    "categorySyncId": "INTEGER nullable categories",
+                    "lastSeenAt": "TIMESTAMP",
+                    "source": "TEXT",
+                    "accountSyncId": "INTEGER nullable accounts",
+                    "cadenceUnit": "TEXT",
+                    "cadenceInterval": "INTEGER",
+                    "anchorDate": "TIMESTAMP",
+                    "instrumentCode": "INTEGER nullable instruments",
+                    "endsAt": "TIMESTAMP nullable",
+                    "reminderDaysBefore": "INTEGER nullable",
+                    "confidence": "INTEGER"
+                }
             }
         },
         "Rule": {
-            "rules": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "enabled": "BOOLEAN",
-                "conditionMatchType": ["ALL", "ANY"]
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "enabled": { "type": "boolean" },
+                        "conditionMatchType": { "type": "string", "enum": ["ALL", "ANY"] },
+                        "conditions": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "createdAt": { "type": "number" },
+                                        "updatedAt": { "type": "number" },
+                                        "deletedAt": { "type": "number" },
+                                        "syncId": { "type": "string" },
+                                        "field": {
+                                            "type": "string",
+                                            "enum": [
+                                                "TITLE",
+                                                "COMMENT",
+                                                "AMOUNT",
+                                                "ACCOUNT_ID",
+                                                "MCC_CODE",
+                                                "TRANSACTION_TYPE",
+                                                "EXTERNAL_SOURCE"
+                                            ]
+                                        },
+                                        "operator": {
+                                            "type": "string",
+                                            "enum": [
+                                                "EQUALS",
+                                                "NOT_EQUALS",
+                                                "CONTAINS",
+                                                "NOT_CONTAINS",
+                                                "MATCHES_REGEX",
+                                                "GREATER_THAN",
+                                                "LESS_THAN",
+                                                "BETWEEN",
+                                                "IN"
+                                            ]
+                                        },
+                                        "value": { "type": "string" },
+                                        "secondaryValue": { "type": "string" }
+                                    },
+                                    "required": ["syncId", "field", "operator", "value"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        },
+                        "actions": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "createdAt": { "type": "number" },
+                                        "updatedAt": { "type": "number" },
+                                        "deletedAt": { "type": "number" },
+                                        "syncId": { "type": "string" },
+                                        "type": { "type": "string", "enum": ["SET_CATEGORY", "ADD_TAG", "CONVERT_TO_TRANSFER"] },
+                                        "categorySyncId": { "type": "string" },
+                                        "tagSyncId": { "type": "string" },
+                                        "accountSyncId": { "type": "string" }
+                                    },
+                                    "required": ["syncId", "type"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "additionalProperties": true
+                },
+                "definitions": {}
             },
-            "conditions": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "syncId (required)": "TEXT",
-                "field (required)": ["ACCOUNT_ID", "AMOUNT", "COMMENT", "EXTERNAL_SOURCE", "MCC_CODE", "TITLE", "TRANSACTION_TYPE"],
-                "operator (required)": [
-                    "BETWEEN",
-                    "CONTAINS",
-                    "EQUALS",
-                    "GREATER_THAN",
-                    "IN",
-                    "LESS_THAN",
-                    "MATCHES_REGEX",
-                    "NOT_CONTAINS",
-                    "NOT_EQUALS"
-                ],
-                "value (required)": "TEXT",
-                "secondaryValue": "TEXT"
-            },
-            "actions": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "syncId (required)": "TEXT",
-                "type (required)": ["ADD_TAG", "CONVERT_TO_TRANSFER", "SET_CATEGORY"],
-                "categorySyncId": "INTEGER",
-                "tagSyncId": "INTEGER",
-                "accountSyncId": "INTEGER"
+            "rows": {
+                "rules": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "enabled": "BOOLEAN",
+                    "conditionMatchType": "TEXT"
+                },
+                "conditions": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "syncId": "TEXT",
+                    "field": "TEXT",
+                    "operator": "TEXT",
+                    "value": "TEXT",
+                    "secondaryValue": "TEXT nullable"
+                },
+                "actions": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "syncId": "TEXT",
+                    "type": "TEXT",
+                    "categorySyncId": "INTEGER nullable categories",
+                    "tagSyncId": "INTEGER nullable tags",
+                    "accountSyncId": "INTEGER nullable accounts"
+                }
             }
         },
-        "Tag": { "tags": { "createdAt": "TIMESTAMP", "updatedAt": "TIMESTAMP", "deletedAt": "TIMESTAMP", "title (required)": "TEXT" } },
+        "Tag": {
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "title": { "type": "string" }
+                    },
+                    "required": ["title"],
+                    "additionalProperties": true
+                },
+                "definitions": {}
+            },
+            "rows": { "tags": { "createdAt": "TIMESTAMP", "updatedAt": "TIMESTAMP", "deletedAt": "TIMESTAMP nullable", "title": "TEXT" } }
+        },
         "Transaction": {
-            "transactions": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "type (required)": ["ADJUSTMENT", "DEBT", "EXPENSE", "INCOME", "TRANSFER"],
-                "title (required)": "TEXT",
-                "externalId": "TEXT",
-                "operatedAt": "TIMESTAMP",
-                "comment": "TEXT",
-                "toAccountSyncId": "INTEGER",
-                "fromAccountSyncId": "INTEGER",
-                "exchangeRate (required)": "REAL",
-                "externalSource": [
-                    "APPLE_PAY_AUTOMATION",
-                    "BINANCE",
-                    "BROKERAGE_FUNDING",
-                    "COINBASE",
-                    "CSV",
-                    "ENABLE_BANKING",
-                    "ERSTE",
-                    "INZHUR",
-                    "MANUAL",
-                    "MONOBANK",
-                    "PRIVATBANK",
-                    "RECEIPT",
-                    "REVOLUT",
-                    "WISE"
-                ],
-                "updatedBy": ["rule", "user"],
-                "importFingerprint": "TEXT",
-                "consolidationParentTransactionSyncId": "INTEGER",
-                "consolidationType": [
-                    "ATM_CASH_WITHDRAWAL",
-                    "CROSS_CURRENCY_EXCHANGE",
-                    "IBAN_BRIDGE_CHAIN_TRANSFER",
-                    "IBAN_BRIDGE_TRANSFER",
-                    "MANUAL_EXPENSE_DUPLICATE",
-                    "P2P_FIAT_TRANSFER",
-                    "REFUND",
-                    "SAME_BANK_HINTED_FEE_TRANSFER",
-                    "TRANSFER_PAIR"
-                ],
-                "refundAutoPairDisabled": "BOOLEAN",
-                "fundAccountSyncId": "INTEGER",
-                "yieldKind": ["DISTRIBUTION", "DIVIDEND", "EARN", "INTEREST", "NONE", "STAKING", "TAX"],
-                "yieldSourceAccountSyncId": "INTEGER"
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "type": { "type": "string", "enum": ["DEBT", "INCOME", "EXPENSE", "TRANSFER", "ADJUSTMENT"] },
+                        "title": { "type": "string" },
+                        "externalId": { "type": "string" },
+                        "operatedAt": { "type": "number" },
+                        "comment": { "type": "string" },
+                        "toAccountSyncId": { "type": "string" },
+                        "fromAccountSyncId": { "type": "string" },
+                        "exchangeRate": { "type": "number" },
+                        "externalSource": {
+                            "type": "string",
+                            "enum": [
+                                "MANUAL",
+                                "MONOBANK",
+                                "PRIVATBANK",
+                                "ERSTE",
+                                "REVOLUT",
+                                "BINANCE",
+                                "ENABLE_BANKING",
+                                "COINBASE",
+                                "WISE",
+                                "APPLE_PAY_AUTOMATION",
+                                "CSV",
+                                "RECEIPT",
+                                "INZHUR",
+                                "BROKERAGE_FUNDING"
+                            ]
+                        },
+                        "updatedBy": { "type": "string", "enum": ["user", "rule"] },
+                        "importFingerprint": { "type": "string" },
+                        "consolidationParentTransactionSyncId": { "type": "string" },
+                        "consolidationType": {
+                            "type": "string",
+                            "enum": [
+                                "TRANSFER_PAIR",
+                                "IBAN_BRIDGE_TRANSFER",
+                                "IBAN_BRIDGE_CHAIN_TRANSFER",
+                                "SAME_BANK_HINTED_FEE_TRANSFER",
+                                "P2P_FIAT_TRANSFER",
+                                "ATM_CASH_WITHDRAWAL",
+                                "CROSS_CURRENCY_EXCHANGE",
+                                "REFUND",
+                                "MANUAL_EXPENSE_DUPLICATE"
+                            ]
+                        },
+                        "refundAutoPairDisabled": { "type": "boolean" },
+                        "fundAccountSyncId": { "type": "string" },
+                        "yieldKind": {
+                            "type": "string",
+                            "enum": ["STAKING", "EARN", "DISTRIBUTION", "DIVIDEND", "INTEREST", "TAX", "NONE"]
+                        },
+                        "yieldSourceAccountSyncId": { "type": "string" },
+                        "entries": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "createdAt": { "type": "number" },
+                                        "updatedAt": { "type": "number" },
+                                        "deletedAt": { "type": "number" },
+                                        "syncId": { "type": "string" },
+                                        "type": { "type": "string", "enum": ["DEBIT", "CREDIT", "FEE"] },
+                                        "kind": { "type": "string", "enum": ["DEBT_SETTLEMENT", "PRIMARY"] },
+                                        "accountSyncId": { "type": "string" },
+                                        "categorySyncId": { "type": "string" },
+                                        "categorySource": {
+                                            "type": "string",
+                                            "enum": [
+                                                "USER",
+                                                "MCC_DEFAULT",
+                                                "RULE",
+                                                "AI",
+                                                "INBOX",
+                                                "FEE",
+                                                "DEBT_SETTLEMENT",
+                                                "MANUAL_EXPENSE_DUPLICATE"
+                                            ]
+                                        },
+                                        "mccCategoryCode": { "type": "string" },
+                                        "sequence": { "type": "number" },
+                                        "amount": { "type": "number" },
+                                        "externalId": { "type": "string" },
+                                        "exchangeRate": { "type": "number" },
+                                        "baseInstrumentCode": { "type": "string" },
+                                        "baseInstrumentCodeDefinition": {
+                                            "type": "string",
+                                            "contentMediaType": "application/json",
+                                            "contentSchema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": { "type": "string", "minLength": 1 },
+                                                    "type": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                                        ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "symbol": { "type": "string" },
+                                                    "priceProvider": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                                            { "type": "null" }
+                                                        ]
+                                                    },
+                                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                                    "quoteInstrumentCode": {
+                                                        "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "type",
+                                                    "name",
+                                                    "symbol",
+                                                    "priceProvider",
+                                                    "providerInstrumentId",
+                                                    "quoteInstrumentCode"
+                                                ],
+                                                "additionalProperties": true
+                                            }
+                                        },
+                                        "baseExchangeRate": { "type": "number" },
+                                        "baseAmount": { "type": "number" },
+                                        "quotedInstrumentCode": { "type": "string" },
+                                        "quotedInstrumentCodeDefinition": {
+                                            "type": "string",
+                                            "contentMediaType": "application/json",
+                                            "contentSchema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": { "type": "string", "minLength": 1 },
+                                                    "type": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                                        ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "symbol": { "type": "string" },
+                                                    "priceProvider": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                                            { "type": "null" }
+                                                        ]
+                                                    },
+                                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                                    "quoteInstrumentCode": {
+                                                        "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "type",
+                                                    "name",
+                                                    "symbol",
+                                                    "priceProvider",
+                                                    "providerInstrumentId",
+                                                    "quoteInstrumentCode"
+                                                ],
+                                                "additionalProperties": true
+                                            }
+                                        },
+                                        "quotedAmount": { "type": "number" },
+                                        "quotedUnitPrice": { "type": "number" },
+                                        "operationInstrumentCode": { "type": "string" },
+                                        "operationInstrumentCodeDefinition": {
+                                            "type": "string",
+                                            "contentMediaType": "application/json",
+                                            "contentSchema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": { "type": "string", "minLength": 1 },
+                                                    "type": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                                        ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "symbol": { "type": "string" },
+                                                    "priceProvider": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                                            { "type": "null" }
+                                                        ]
+                                                    },
+                                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                                    "quoteInstrumentCode": {
+                                                        "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "type",
+                                                    "name",
+                                                    "symbol",
+                                                    "priceProvider",
+                                                    "providerInstrumentId",
+                                                    "quoteInstrumentCode"
+                                                ],
+                                                "additionalProperties": true
+                                            }
+                                        },
+                                        "operationAmount": { "type": "number" },
+                                        "toIban": { "type": "string" },
+                                        "providerBalance": { "type": "number" },
+                                        "originalTransactionSyncId": { "type": "string" }
+                                    },
+                                    "required": ["syncId", "type", "accountSyncId", "amount"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        },
+                        "tags": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "syncId": { "type": "string" },
+                                        "tagSyncId": { "type": "string" },
+                                        "isPrimary": { "type": "boolean" },
+                                        "source": { "type": "string", "enum": ["USER", "RULE", "INBOX"] }
+                                    },
+                                    "required": ["syncId", "tagSyncId"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        },
+                        "receipts": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "syncId": { "type": "string" },
+                                        "fingerprint": { "type": "string" },
+                                        "receiptNumber": { "type": "string" },
+                                        "merchantVatId": { "type": "string" },
+                                        "merchantLegalName": { "type": "string" },
+                                        "scannedAt": { "type": "number" }
+                                    },
+                                    "required": ["syncId", "fingerprint"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        },
+                        "legEntryPrivate": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": { "syncId": { "type": "string" }, "toIban": { "type": "string" } },
+                                    "required": ["syncId"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        },
+                        "linkId": { "type": "string" },
+                        "legCount": { "type": "number" }
+                    },
+                    "required": ["type", "title", "exchangeRate"],
+                    "additionalProperties": true
+                },
+                "definitions": {}
             },
-            "entries": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "syncId (required)": "TEXT",
-                "type (required)": ["CREDIT", "DEBIT", "FEE"],
-                "kind": ["DEBT_SETTLEMENT", "PRIMARY"],
-                "accountSyncId (required)": "INTEGER",
-                "categorySyncId": "INTEGER",
-                "categorySource": ["AI", "DEBT_SETTLEMENT", "FEE", "INBOX", "MANUAL_EXPENSE_DUPLICATE", "MCC_DEFAULT", "RULE", "USER"],
-                "mccCategoryCode": "INTEGER",
-                "sequence": "INTEGER",
-                "amount (required)": "INTEGER",
-                "externalId": "TEXT",
-                "exchangeRate": "REAL",
-                "baseInstrumentCode": "INTEGER",
-                "baseExchangeRate": "REAL",
-                "baseAmount": "INTEGER",
-                "quotedInstrumentCode": "INTEGER",
-                "quotedAmount": "INTEGER",
-                "quotedUnitPrice": "INTEGER",
-                "operationInstrumentCode": "INTEGER",
-                "operationAmount": "INTEGER",
-                "toIban": "TEXT",
-                "providerBalance": "INTEGER",
-                "originalTransactionSyncId": "INTEGER"
-            },
-            "tags": {
-                "syncId (required)": "TEXT",
-                "tagSyncId (required)": "INTEGER",
-                "isPrimary": "BOOLEAN",
-                "source": ["INBOX", "RULE", "USER"]
-            },
-            "receipts": {
-                "syncId (required)": "TEXT",
-                "fingerprint (required)": "TEXT",
-                "receiptNumber": "TEXT",
-                "merchantVatId": "TEXT",
-                "merchantLegalName": "TEXT",
-                "scannedAt": "TIMESTAMP"
-            },
-            "legEntryPrivate": { "syncId (required)": "TEXT", "toIban": "TEXT" }
+            "rows": {
+                "transactions": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "type": "TEXT",
+                    "title": "TEXT",
+                    "externalId": "TEXT nullable",
+                    "operatedAt": "TIMESTAMP",
+                    "comment": "TEXT",
+                    "toAccountSyncId": "INTEGER nullable accounts",
+                    "fromAccountSyncId": "INTEGER nullable accounts",
+                    "exchangeRate": "REAL",
+                    "externalSource": "TEXT nullable",
+                    "updatedBy": "TEXT nullable",
+                    "importFingerprint": "TEXT nullable",
+                    "consolidationParentTransactionSyncId": "INTEGER nullable transactions",
+                    "consolidationType": "TEXT nullable",
+                    "refundAutoPairDisabled": "BOOLEAN",
+                    "fundAccountSyncId": "INTEGER nullable accounts",
+                    "yieldKind": "TEXT nullable",
+                    "yieldSourceAccountSyncId": "INTEGER nullable accounts"
+                },
+                "entries": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "syncId": "TEXT",
+                    "type": "TEXT",
+                    "kind": "TEXT",
+                    "accountSyncId": "INTEGER accounts",
+                    "categorySyncId": "INTEGER nullable categories",
+                    "categorySource": "TEXT",
+                    "mccCategoryCode": "INTEGER nullable mcc_categories",
+                    "sequence": "INTEGER",
+                    "amount": "INTEGER",
+                    "externalId": "TEXT nullable",
+                    "exchangeRate": "REAL",
+                    "baseInstrumentCode": "INTEGER nullable instruments",
+                    "baseExchangeRate": "REAL nullable",
+                    "baseAmount": "INTEGER nullable",
+                    "quotedInstrumentCode": "INTEGER nullable instruments",
+                    "quotedAmount": "INTEGER nullable",
+                    "quotedUnitPrice": "INTEGER nullable",
+                    "operationInstrumentCode": "INTEGER nullable instruments",
+                    "operationAmount": "INTEGER nullable",
+                    "toIban": "TEXT nullable",
+                    "providerBalance": "INTEGER nullable",
+                    "originalTransactionSyncId": "INTEGER nullable transactions"
+                },
+                "tags": { "syncId": "TEXT", "tagSyncId": "INTEGER tags", "isPrimary": "BOOLEAN", "source": "TEXT" },
+                "receipts": {
+                    "syncId": "TEXT",
+                    "fingerprint": "TEXT",
+                    "receiptNumber": "TEXT nullable",
+                    "merchantVatId": "TEXT nullable",
+                    "merchantLegalName": "TEXT nullable",
+                    "scannedAt": "TIMESTAMP"
+                },
+                "legEntryPrivate": { "syncId": "TEXT", "toIban": "TEXT nullable" }
+            }
         },
         "TransactionLeg": {
-            "transactions": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "type (required)": ["ADJUSTMENT", "DEBT", "EXPENSE", "INCOME", "TRANSFER"],
-                "operatedAt": "TIMESTAMP",
-                "toAccountSyncId": "INTEGER",
-                "fromAccountSyncId": "INTEGER"
+            "wire": {
+                "dialect": "draft-2020-12",
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "createdAt": { "type": "number" },
+                        "updatedAt": { "type": "number" },
+                        "deletedAt": { "type": "number" },
+                        "type": { "type": "string", "enum": ["DEBT", "INCOME", "EXPENSE", "TRANSFER", "ADJUSTMENT"] },
+                        "operatedAt": { "type": "number" },
+                        "toAccountSyncId": { "type": "string" },
+                        "fromAccountSyncId": { "type": "string" },
+                        "entries": {
+                            "type": "string",
+                            "contentMediaType": "application/json",
+                            "contentSchema": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "createdAt": { "type": "number" },
+                                        "updatedAt": { "type": "number" },
+                                        "deletedAt": { "type": "number" },
+                                        "syncId": { "type": "string" },
+                                        "type": { "type": "string", "enum": ["DEBIT", "CREDIT", "FEE"] },
+                                        "kind": { "type": "string", "enum": ["DEBT_SETTLEMENT", "PRIMARY"] },
+                                        "accountSyncId": { "type": "string" },
+                                        "categorySyncId": { "type": "string" },
+                                        "categorySource": {
+                                            "type": "string",
+                                            "enum": [
+                                                "USER",
+                                                "MCC_DEFAULT",
+                                                "RULE",
+                                                "AI",
+                                                "INBOX",
+                                                "FEE",
+                                                "DEBT_SETTLEMENT",
+                                                "MANUAL_EXPENSE_DUPLICATE"
+                                            ]
+                                        },
+                                        "mccCategoryCode": { "type": "string" },
+                                        "sequence": { "type": "number" },
+                                        "amount": { "type": "number" },
+                                        "externalId": { "type": "string" },
+                                        "exchangeRate": { "type": "number" },
+                                        "baseInstrumentCode": { "type": "string" },
+                                        "baseInstrumentCodeDefinition": {
+                                            "type": "string",
+                                            "contentMediaType": "application/json",
+                                            "contentSchema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": { "type": "string", "minLength": 1 },
+                                                    "type": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                                        ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "symbol": { "type": "string" },
+                                                    "priceProvider": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                                            { "type": "null" }
+                                                        ]
+                                                    },
+                                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                                    "quoteInstrumentCode": {
+                                                        "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "type",
+                                                    "name",
+                                                    "symbol",
+                                                    "priceProvider",
+                                                    "providerInstrumentId",
+                                                    "quoteInstrumentCode"
+                                                ],
+                                                "additionalProperties": true
+                                            }
+                                        },
+                                        "baseExchangeRate": { "type": "number" },
+                                        "baseAmount": { "type": "number" },
+                                        "quotedInstrumentCode": { "type": "string" },
+                                        "quotedInstrumentCodeDefinition": {
+                                            "type": "string",
+                                            "contentMediaType": "application/json",
+                                            "contentSchema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": { "type": "string", "minLength": 1 },
+                                                    "type": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                                        ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "symbol": { "type": "string" },
+                                                    "priceProvider": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                                            { "type": "null" }
+                                                        ]
+                                                    },
+                                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                                    "quoteInstrumentCode": {
+                                                        "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "type",
+                                                    "name",
+                                                    "symbol",
+                                                    "priceProvider",
+                                                    "providerInstrumentId",
+                                                    "quoteInstrumentCode"
+                                                ],
+                                                "additionalProperties": true
+                                            }
+                                        },
+                                        "quotedAmount": { "type": "number" },
+                                        "quotedUnitPrice": { "type": "number" },
+                                        "operationInstrumentCode": { "type": "string" },
+                                        "operationInstrumentCodeDefinition": {
+                                            "type": "string",
+                                            "contentMediaType": "application/json",
+                                            "contentSchema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": { "type": "string", "minLength": 1 },
+                                                    "type": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["FIAT"], "title": "FIAT" },
+                                                            { "type": "string", "enum": ["CRYPTO"], "title": "CRYPTO" },
+                                                            { "type": "string", "enum": ["EQUITY"], "title": "EQUITY" },
+                                                            { "type": "string", "enum": ["ETF"], "title": "ETF" },
+                                                            { "type": "string", "enum": ["COMMODITY"], "title": "COMMODITY" },
+                                                            { "type": "string", "enum": ["FUND"], "title": "FUND" }
+                                                        ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "symbol": { "type": "string" },
+                                                    "priceProvider": {
+                                                        "anyOf": [
+                                                            { "type": "string", "enum": ["COINGECKO"], "title": "COINGECKO" },
+                                                            { "type": "string", "enum": ["INZHUR"], "title": "INZHUR" },
+                                                            { "type": "string", "enum": ["YAHOO"], "title": "YAHOO" },
+                                                            { "type": "null" }
+                                                        ]
+                                                    },
+                                                    "providerInstrumentId": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                                                    "quoteInstrumentCode": {
+                                                        "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "type",
+                                                    "name",
+                                                    "symbol",
+                                                    "priceProvider",
+                                                    "providerInstrumentId",
+                                                    "quoteInstrumentCode"
+                                                ],
+                                                "additionalProperties": true
+                                            }
+                                        },
+                                        "operationAmount": { "type": "number" },
+                                        "providerBalance": { "type": "number" },
+                                        "originalTransactionSyncId": { "type": "string" }
+                                    },
+                                    "required": ["syncId", "type", "accountSyncId", "amount"],
+                                    "additionalProperties": true
+                                }
+                            }
+                        },
+                        "linkId": { "type": "string" }
+                    },
+                    "required": ["type", "linkId"],
+                    "additionalProperties": true
+                },
+                "definitions": {}
             },
-            "entries": {
-                "createdAt": "TIMESTAMP",
-                "updatedAt": "TIMESTAMP",
-                "deletedAt": "TIMESTAMP",
-                "syncId (required)": "TEXT",
-                "type (required)": ["CREDIT", "DEBIT", "FEE"],
-                "kind": ["DEBT_SETTLEMENT", "PRIMARY"],
-                "accountSyncId (required)": "INTEGER",
-                "categorySyncId": "INTEGER",
-                "categorySource": ["AI", "DEBT_SETTLEMENT", "FEE", "INBOX", "MANUAL_EXPENSE_DUPLICATE", "MCC_DEFAULT", "RULE", "USER"],
-                "mccCategoryCode": "INTEGER",
-                "sequence": "INTEGER",
-                "amount (required)": "INTEGER",
-                "externalId": "TEXT",
-                "exchangeRate": "REAL",
-                "baseInstrumentCode": "INTEGER",
-                "baseExchangeRate": "REAL",
-                "baseAmount": "INTEGER",
-                "quotedInstrumentCode": "INTEGER",
-                "quotedAmount": "INTEGER",
-                "quotedUnitPrice": "INTEGER",
-                "operationInstrumentCode": "INTEGER",
-                "operationAmount": "INTEGER",
-                "providerBalance": "INTEGER",
-                "originalTransactionSyncId": "INTEGER"
+            "rows": {
+                "transactions": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "type": "TEXT",
+                    "operatedAt": "TIMESTAMP",
+                    "toAccountSyncId": "INTEGER nullable accounts",
+                    "fromAccountSyncId": "INTEGER nullable accounts"
+                },
+                "entries": {
+                    "createdAt": "TIMESTAMP",
+                    "updatedAt": "TIMESTAMP",
+                    "deletedAt": "TIMESTAMP nullable",
+                    "syncId": "TEXT",
+                    "type": "TEXT",
+                    "kind": "TEXT",
+                    "accountSyncId": "INTEGER accounts",
+                    "categorySyncId": "INTEGER nullable categories",
+                    "categorySource": "TEXT",
+                    "mccCategoryCode": "INTEGER nullable mcc_categories",
+                    "sequence": "INTEGER",
+                    "amount": "INTEGER",
+                    "externalId": "TEXT nullable",
+                    "exchangeRate": "REAL",
+                    "baseInstrumentCode": "INTEGER nullable instruments",
+                    "baseExchangeRate": "REAL nullable",
+                    "baseAmount": "INTEGER nullable",
+                    "quotedInstrumentCode": "INTEGER nullable instruments",
+                    "quotedAmount": "INTEGER nullable",
+                    "quotedUnitPrice": "INTEGER nullable",
+                    "operationInstrumentCode": "INTEGER nullable instruments",
+                    "operationAmount": "INTEGER nullable",
+                    "providerBalance": "INTEGER nullable",
+                    "originalTransactionSyncId": "INTEGER nullable transactions"
+                }
             }
         }
     }

@@ -37,7 +37,7 @@ Tables, entities, zone constants, identity helpers and the plain repositories th
 
 ## Synced schema version
 
-Any change that adds or changes a synced record type, column or enum value bumps `SYNC_RECORD_SCHEMA_VERSION` in the same PR and updates `test/sync-schema.snapshot.json`; `test/sync-schema-version.test.ts` fails otherwise. Older builds then pause the zone with "update required" instead of dropping records or stripping values.
+Any change that adds or changes a synced record type, column or enum value bumps `SYNC_RECORD_SCHEMA_VERSION` in the same PR and adds an entry under the new number to `test/sync-schema.snapshot.json`, never editing an existing entry; `test/sync-schema-version.test.ts` compares the decoders with the current entry. Older builds then pause the zone with "update required" instead of dropping records or stripping values.
 
 ## Engine services
 

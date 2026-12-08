@@ -22,7 +22,10 @@ import {
     fetchedEvent,
     metaWith,
     reconfigureAndAcknowledgeMeta,
-    runSyncService
+    runSyncService,
+    flattenBatches,
+    readOutboxCount,
+    seed
 } from '../../harness';
 
 import type { DB } from '@budgie/contracts';
@@ -203,7 +206,7 @@ describe('cloud-sync/apply-versioning', () => {
             })
         );
     });
-    it.effect('reports update required when a fetched record has a newer schemaVersion', () =>
+    it.effect('reports update required and withholds uploads when a fetched record has a newer schemaVersion', () =>
         runSyncService((context, service) =>
             Effect.gen(function* () {
                 yield* reconfigureAndAcknowledgeMeta(context, service);
@@ -212,6 +215,18 @@ describe('cloud-sync/apply-versioning', () => {
                 );
 
                 expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.UPDATE_REQUIRED);
+
+                const savedBefore = flattenBatches(context.transport.calls.savedBatches).length;
+
+                yield* seed.account({ title: 'Created while paused' });
+                yield* service.drain;
+
+                expect(
+                    flattenBatches(context.transport.calls.savedBatches)
+                        .slice(savedBefore)
+                        .filter(record => record.zoneName === 'Personal' && record.recordType !== 'SyncDevice')
+                ).toEqual([]);
+                expect(yield* readOutboxCount).toBeGreaterThan(0);
             })
         )
     );
