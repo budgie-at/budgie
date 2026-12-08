@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { ENABLE_BANKING_RELAY_URL } from '../src/sync/constant/enable-banking-relay-url.constant';
 import { EnableBankingSetupErrorReasonEnum } from '../src/sync/enum/enable-banking-setup-error-reason.enum';
 import { EnableBankingConnectionService } from '../src/sync/service/enable-banking-connection.service';
 import { EnableBankingSecureStore } from '../src/sync/service/enable-banking-secure-store.service';
@@ -29,6 +30,7 @@ const harness = vi.hoisted(() => {
         pending: EnableBankingPendingAuthorizationInterface | null;
         isStateMismatch: boolean;
         resolveBrowser: ((result: { readonly type: string }) => void) | null;
+        removedKeys: string[];
     } = {
         platform: 'ios',
         authUrl: 'https://auth.enablebanking.com/ais/start?sessionid=test-session',
@@ -39,7 +41,8 @@ const harness = vi.hoisted(() => {
         failOpenUrl: false,
         pending: null,
         isStateMismatch: false,
-        resolveBrowser: null
+        resolveBrowser: null,
+        removedKeys: []
     };
 
     return state;
@@ -115,12 +118,20 @@ const makeConnectionLayer = () =>
                     readPending: () => Effect.sync(() => harness.pending),
                     readLastApplicationId: Effect.succeed('app-validated'),
                     readKey: applicationId => Effect.succeed(applicationId === 'app-validated' ? 'pem' : null),
+                    saveKey: () => Effect.void,
+                    saveLastApplicationId: () => Effect.void,
+                    removeKey: applicationId =>
+                        Effect.sync(() => {
+                            harness.removedKeys.push(applicationId);
+                        }),
                     removePending: Effect.sync(() => {
                         harness.pending = null;
                     })
                 }),
                 Layer.mock(EnableBankingSyncService)({
-                    listApplicationIds: Effect.succeed([]),
+                    listApplicationIds: Effect.succeed(['app-connected']),
+                    validateCredentials: () => Effect.succeed({ isActive: true, redirectUrls: [ENABLE_BANKING_RELAY_URL] }),
+                    forgetCredentials: () => Effect.void,
                     startAuthorization: () => Effect.succeed({ url: harness.authUrl, pending: PENDING }),
                     resolveCallbackCode: () =>
                         harness.isStateMismatch
@@ -151,6 +162,7 @@ const resetHarness = (overrides: Partial<typeof harness> = {}) => {
     harness.pending = null;
     harness.isStateMismatch = false;
     harness.resolveBrowser = null;
+    harness.removedKeys = [];
     Object.assign(harness, overrides);
 };
 
@@ -197,6 +209,17 @@ describe('EnableBankingConnectionService', () => {
             const connection = yield* EnableBankingConnectionService;
 
             expect(yield* connection.findSavedApplicationId()).toBe('app-validated');
+        }).pipe(Effect.provide(makeConnectionLayer()))
+    );
+
+    it.effect('deletes the unconnected key it replaces', () =>
+        Effect.gen(function* () {
+            resetHarness();
+            const connection = yield* EnableBankingConnectionService;
+
+            yield* connection.saveKey('app-new', 'pem');
+
+            expect(harness.removedKeys).toEqual(['app-validated']);
         }).pipe(Effect.provide(makeConnectionLayer()))
     );
 

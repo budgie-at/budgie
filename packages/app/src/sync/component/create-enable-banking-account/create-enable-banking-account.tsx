@@ -107,7 +107,7 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
     });
 
     const withSavedKey = <E, R>(onFound: (savedApplicationId: string) => Effect.Effect<void, E, R>) =>
-        Effect.flatMap(keyState.findSavedKey, savedApplicationId =>
+        Effect.flatMap(keyState.findSavedKey.pipe(Effect.orElseSucceed(() => null)), savedApplicationId =>
             isDefined(savedApplicationId) ? onFound(savedApplicationId) : Effect.sync(() => void setStep(EnableBankingSetupStepEnum.GUIDE))
         );
 

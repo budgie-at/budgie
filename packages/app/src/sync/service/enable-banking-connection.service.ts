@@ -178,6 +178,15 @@ export class EnableBankingConnectionService extends Context.Service<EnableBankin
                             return yield* fail(EnableBankingSetupErrorReasonEnum.REDIRECT_URL_MISSING);
                         }
                     }).pipe(Effect.onError(() => restorePrevious));
+                    const previousApplicationId = yield* secureStore.readLastApplicationId;
+                    if (
+                        isDefined(previousApplicationId) &&
+                        previousApplicationId !== applicationId &&
+                        !(yield* enableBankingSyncService.listApplicationIds).includes(previousApplicationId)
+                    ) {
+                        yield* secureStore.removeKey(previousApplicationId);
+                        yield* enableBankingSyncService.forgetCredentials(previousApplicationId);
+                    }
                     yield* secureStore.saveLastApplicationId(applicationId);
                 }),
                 restartPending: Effect.fn('EnableBankingConnectionService.restartPending')(function* () {
