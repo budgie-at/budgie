@@ -39,7 +39,14 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 }
                 tagline={<Trans>Budgie automatically updates your share count, average cost and return after a split.</Trans>}
             >
-                <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="stock-split-adjustment-1" slug="stock-split-adjustment" />
+                <FeaturePageHero.Shot
+                    alt={heroShotAlt}
+                    cropEnd={0.79}
+                    desktopCropEnd={0.77}
+                    locale={lang}
+                    scene="stock-split-adjustment-1"
+                    slug="stock-split-adjustment"
+                />
             </FeaturePageHero>
 
             <FeatureVersus

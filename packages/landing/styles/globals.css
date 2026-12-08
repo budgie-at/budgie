@@ -469,7 +469,8 @@
     order: -1;
     display: flex;
     justify-content: center;
-    height: 17.5rem;
+    --hero-crop-height: calc(1.5rem + var(--hero-crop-end) * 14.5rem * 2.1722);
+    height: var(--hero-crop-height, 17.5rem);
     margin: 0;
     overflow: hidden;
     border-radius: 2.25rem;
@@ -529,7 +530,8 @@
 
     .feature-hero-media {
         order: 2;
-        height: 38rem;
+        --hero-crop-height: calc(3rem + var(--hero-desktop-crop-end) * 19.5rem * 2.1722);
+        height: var(--hero-crop-height, 38rem);
     }
 
     .feature-hero-phone {

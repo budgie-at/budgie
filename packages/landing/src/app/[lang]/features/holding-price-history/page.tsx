@@ -33,7 +33,14 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 heading={<Trans>Daily price charts for stocks, ETFs and crypto</Trans>}
                 tagline={<Trans>Follow each holding&apos;s price day by day, right next to your own return.</Trans>}
             >
-                <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="holding-price-history-1" slug="holding-price-history" />
+                <FeaturePageHero.Shot
+                    alt={heroShotAlt}
+                    cropEnd={0.55}
+                    desktopCropEnd={0.8}
+                    locale={lang}
+                    scene="holding-price-history-1"
+                    slug="holding-price-history"
+                />
             </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>Price history at a glance</Trans>}>
