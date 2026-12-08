@@ -41,7 +41,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
             >
                 <FeaturePageHero.Shot
                     alt={heroShotAlt}
-                    cropEnd={0.79}
+                    cropEnd={0.745}
                     desktopCropEnd={0.77}
                     locale={lang}
                     scene="stock-split-adjustment-1"

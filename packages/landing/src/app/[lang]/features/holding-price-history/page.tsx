@@ -35,8 +35,8 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
             >
                 <FeaturePageHero.Shot
                     alt={heroShotAlt}
-                    cropEnd={0.55}
-                    desktopCropEnd={0.8}
+                    cropEnd={0.515}
+                    desktopCropEnd={0.775}
                     locale={lang}
                     scene="holding-price-history-1"
                     slug="holding-price-history"
@@ -44,8 +44,8 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
             </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>Price history at a glance</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>of daily prices: 1W · 1M · 3M · 1Y</Trans>} value={<Trans>1 year</Trans>}>
-                    <Trans>Tap a range to see the price change for that period.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>of daily prices</Trans>} value={<Trans>1 year</Trans>}>
+                    <Trans>1W, 1M, 3M and 1Y each show the price change for that period.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>no amounts or trades sent</Trans>} value={<Trans>Private</Trans>}>
                     <Trans>Price requests carry only a ticker and a date range.</Trans>
@@ -63,9 +63,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                     <Trans>Once loaded, each chart is stored on your phone and opens without a connection</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Price in its currency, totals in yours</Trans>}>
-                    <Trans>
-                        A German stock keeps its euro price, while your position&apos;s value and return show in your base currency
-                    </Trans>
+                    <Trans>A German stock keeps its euro price, while its value and return show in your base currency</Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
 

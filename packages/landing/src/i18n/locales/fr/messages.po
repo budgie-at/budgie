@@ -1444,6 +1444,10 @@ msgstr "14. Coordonnées"
 msgid "1M, 3M, All"
 msgstr "1M, 3M, Tout"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "1W, 1M, 3M and 1Y each show the price change for that period."
+msgstr "1S, 1M, 3M et 1A affichent chacun la variation du prix sur cette période."
+
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
 msgstr "2 transactions"
@@ -1988,8 +1992,8 @@ msgid "A fund page shows your certificates, the price of each one and your retur
 msgstr "Une page de fonds affiche vos certificats, le prix de chacun et votre rendement sur ce que vous avez payé"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "A German stock keeps its euro price, while your position's value and return show in your base currency"
-msgstr "Une action américaine reste en dollars ; la valeur et le rendement de votre position s'affichent dans votre devise de référence"
+msgid "A German stock keeps its euro price, while its value and return show in your base currency"
+msgstr "Une action américaine reste en dollars ; valeur et rendement s'affichent dans votre devise"
 
 #: src/app/[lang]/changelog/page.tsx
 msgid "A group in the categorize inbox can be attached to a debt in one step. Payments that cannot take a debt are skipped. See <0>debt & loan tracking</0>."
@@ -14061,13 +14065,13 @@ msgstr "sur 5 162,67 €"
 msgid "of budget income"
 msgstr "des revenus budgétaires"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "of daily prices"
+msgstr "de prix quotidiens"
+
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "of daily prices built in"
 msgstr "de prix quotidiens intégrés"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "of daily prices: 1W · 1M · 3M · 1Y"
-msgstr "de prix quotidiens : 1S · 1M · 3M · 1A"
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "of payout in the chart"
@@ -19221,10 +19225,6 @@ msgstr "Touchez un jour, voyez les factures"
 #: src/app/[lang]/features/ai-tag-suggestions/page.tsx
 msgid "Tap a pill to add the tag instead of typing it. Editing a transaction or dictating one also uses the on-device model, if you turned it on."
 msgstr "Touchez une pastille pour ajouter le tag au lieu de le taper. La modification ou la dictée d'une transaction utilise aussi le modèle sur l'appareil, si vous l'avez activé."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Tap a range to see the price change for that period."
-msgstr "Touchez une période pour voir la variation du prix sur celle-ci."
 
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Tap a row to categorize it"

@@ -1444,6 +1444,10 @@ msgstr "14. Контактна інформація"
 msgid "1M, 3M, All"
 msgstr "1 міс., 3 міс., Усе"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "1W, 1M, 3M and 1Y each show the price change for that period."
+msgstr "1 тиж., 1 міс., 3 міс. і 1 р. показують зміну ціни за відповідний період."
+
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "2 transactions"
 msgstr "2 транзакції"
@@ -1988,7 +1992,7 @@ msgid "A fund page shows your certificates, the price of each one and your retur
 msgstr "Сторінка фонду показує ваші сертифікати, ціну кожного з них і прибутковість щодо сплаченого"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "A German stock keeps its euro price, while your position's value and return show in your base currency"
+msgid "A German stock keeps its euro price, while its value and return show in your base currency"
 msgstr "Акція США лишається в доларах, а вартість і прибутковість вашої позиції — у базовій валюті"
 
 #: src/app/[lang]/changelog/page.tsx
@@ -14061,13 +14065,13 @@ msgstr "з ₴84 174"
 msgid "of budget income"
 msgstr "доходу бюджету"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "of daily prices"
+msgstr "щоденних цін"
+
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "of daily prices built in"
 msgstr "щоденних цін уже вбудовано"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "of daily prices: 1W · 1M · 3M · 1Y"
-msgstr "щоденних цін: 1 тиж. · 1 міс. · 3 міс. · 1 р."
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "of payout in the chart"
@@ -19221,10 +19225,6 @@ msgstr "Торкніться дня, щоб побачити платежі"
 #: src/app/[lang]/features/ai-tag-suggestions/page.tsx
 msgid "Tap a pill to add the tag instead of typing it. Editing a transaction or dictating one also uses the on-device model, if you turned it on."
 msgstr "Торкнись піґулки, щоб додати тег замість того, щоб друкувати його. Під час редагування чи диктування транзакції також працює модель на пристрої, якщо ти її ввімкнув."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Tap a range to see the price change for that period."
-msgstr "Торкніться періоду, щоб побачити зміну ціни за нього."
 
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Tap a row to categorize it"
