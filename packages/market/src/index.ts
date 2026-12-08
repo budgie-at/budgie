@@ -13,6 +13,7 @@ export { calculateInstrumentPosition } from './market-data/utils/calculate-instr
 export { EntryBaseValuationService } from './valuation/service/entry-base-valuation.service';
 export { MarketPricedRevaluationService } from './valuation/service/market-priced-revaluation.service';
 export { InzhurPriceParseError } from './market-data/error/inzhur-price-parse.error';
+export type { AccountSplitMovementInterface } from './wealth/interface/account-split-movement.interface';
 export type { EntryBaseValuationInterface } from './valuation/interface/entry-base-valuation.interface';
 export type { InstrumentPositionInterface } from './market-data/interface/instrument-position.interface';
 
@@ -44,7 +45,7 @@ export type { YieldVsRateInterface } from './yield/interface/yield-vs-rate.inter
 export { YahooMarketDataService } from './market-data/service/yahoo-market-data.service';
 export type { YahooListingInterface } from './market-data/interface/yahoo-listing.interface';
 export { WealthSeriesService } from './wealth/service/wealth-series.service';
-export { recogniseSplitAdjustments } from './wealth/utils/recognise-split-adjustments.util';
+export { expectSplitAdjustments } from './wealth/utils/expect-split-adjustments.util';
 export { sampleChartPoints } from './wealth/utils/sample-chart-points.util';
 export type { WealthAccountSeriesInterface } from './wealth/interface/wealth-account-series.interface';
 export type { WealthSeriesPointInterface } from './wealth/interface/wealth-series-point.interface';

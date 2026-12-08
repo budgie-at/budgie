@@ -20,4 +20,5 @@ export type TransactionEntryCreateEntityInterface = PartialByKeysType<
     | 'toIban'
     | 'providerBalance'
     | 'originalTransactionId'
->;
+> &
+    Partial<Pick<TransactionEntryEntityInterface, 'syncId' | 'syncZone'>>;

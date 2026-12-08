@@ -226,6 +226,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
 
             return {
                 rateOnDay,
+                hasDatedRate: hasDatedRateOf,
                 load: (instrument: PricedInstrumentType) => {
                     if (instrument.id === baseInstrumentId || instrument.type === InstrumentTypeEnum.FIAT) {
                         return buildSeries(

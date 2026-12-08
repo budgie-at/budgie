@@ -103,6 +103,7 @@ export class TransactionEntryPositionRepository extends Context.Service<Transact
                             )
                             .orderBy(
                                 asc(TransactionEntityTable.operatedAt),
+                                sql`${TransactionEntityTable.type} != ${TransactionTypeEnum.ADJUSTMENT}`,
                                 asc(TransactionEntityTable.id),
                                 asc(TransactionEntryEntityTable.id)
                             )

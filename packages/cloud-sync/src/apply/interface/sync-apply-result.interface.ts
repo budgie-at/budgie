@@ -9,6 +9,7 @@ export interface SyncApplyResultInterface {
     readonly touched: Readonly<Record<string, readonly string[]>>;
     readonly touchedRows: Readonly<Record<string, readonly string[]>>;
     readonly deleted: Readonly<Record<string, readonly string[]>>;
+    readonly accountIds: readonly number[];
     readonly heldBack: number;
     readonly skipped: number;
     readonly rejected: readonly SyncRejectedRecordInterface[];
