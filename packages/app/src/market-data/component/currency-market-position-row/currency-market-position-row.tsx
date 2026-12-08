@@ -17,18 +17,34 @@ interface Props {
     readonly testID: string;
     readonly subtitle?: string | null;
     readonly subtitleTestID?: string;
+    readonly accessibilityStatus?: string | null;
 }
 
 const PROTECTED_CLASSNAME = 'text-secondary-foreground';
 
-export const CurrencyMarketPositionRow = ({ label, value, valueClassName, testID, subtitle, subtitleTestID }: Props) => {
+export const CurrencyMarketPositionRow = ({
+    label,
+    value,
+    valueClassName,
+    testID,
+    subtitle,
+    subtitleTestID,
+    accessibilityStatus
+}: Props) => {
     const isAmountProtected = useIsAmountProtected();
 
     const amountClassName = isAmountProtected ? PROTECTED_CLASSNAME : valueClassName;
+    const pressableProps = isNotEmptyString(accessibilityStatus)
+        ? {
+              accessible: true,
+              accessibilityLabel: [label, isAmountProtected ? '' : value, accessibilityStatus].filter(isNotEmptyString).join(', ')
+          }
+        : {};
 
     return (
         <GroupedListRow
             testID={testID}
+            pressableProps={pressableProps}
             title={
                 <View className="min-h-[32px] justify-center gap-y-xxs">
                     <View className="flex-row flex-wrap items-center justify-between gap-x-xl">

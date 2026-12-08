@@ -85,7 +85,9 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
                 <ProtectedText
                     maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                     numberOfLines={1}
-                    className="shrink text-[17px] font-semibold tracking-tight tabular-nums text-primary"
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                    className="text-[17px] font-semibold tracking-tight tabular-nums text-primary"
                     testID={HomePageSelector.NetWorthValueCollapsed(formattedNetWorthValue)}
                 >
                     {valueLabel}

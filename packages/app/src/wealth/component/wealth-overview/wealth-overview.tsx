@@ -1,5 +1,4 @@
 import { sampleChartPoints } from '@budgie/market';
-import { useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -8,6 +7,7 @@ import { isDefined } from '@rnw-community/shared';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { WealthHistoryStatusEnum } from '../../enum/wealth-history-status.enum';
 import { WealthRangeEnum } from '../../enum/wealth-range.enum';
+import { useWealthPeriodLabels } from '../../hook/use-wealth-period-labels.hook';
 import { useNetWorthSeriesQuery } from '../../query/use-net-worth-series.query';
 import { WealthChart } from '../wealth-chart/wealth-chart';
 import { WealthEstimateNote } from '../wealth-estimate-note/wealth-estimate-note';
@@ -26,8 +26,6 @@ const HIDDEN_RANGE_PROPS = {
 } as const;
 
 export const WealthOverview = () => {
-    const { t } = useLingui();
-
     const [range, setRange] = useState(WealthRangeEnum.YEAR);
     const [scrubIndex, setScrubIndex] = useState<number | null>(null);
 
@@ -39,13 +37,7 @@ export const WealthOverview = () => {
     const selectedPoint = scrubbedPoint ?? latestPoint;
     const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;
     const rangeProps = isLoading || historyStatus !== WealthHistoryStatusEnum.AVAILABLE ? HIDDEN_RANGE_PROPS : SHOWN_RANGE_PROPS;
-    const rangeLabels: Record<WealthRangeEnum, string> = {
-        [WealthRangeEnum.MONTH]: t`Past month`,
-        [WealthRangeEnum.THREE_MONTHS]: t`Past 3 months`,
-        [WealthRangeEnum.YEAR_TO_DATE]: t`Year to date`,
-        [WealthRangeEnum.YEAR]: t`Past year`,
-        [WealthRangeEnum.ALL]: t`All time`
-    };
+    const { periodLabel, sinceLabel } = useWealthPeriodLabels(shownRange, basePoint?.day ?? null, shownStartDay);
 
     const handleRangeChange = (nextRange: WealthRangeEnum) => {
         setScrubIndex(null);
@@ -61,8 +53,8 @@ export const WealthOverview = () => {
                         latestPoint={latestPoint}
                         scrubbedPoint={scrubbedPoint}
                         basePoint={basePoint}
-                        rangeLabel={rangeLabels[shownRange]}
-                        rangeStartDay={shownStartDay}
+                        periodLabel={periodLabel}
+                        sinceLabel={sinceLabel}
                     />
                 </View>
 
@@ -70,7 +62,7 @@ export const WealthOverview = () => {
                     <WealthChart
                         points={chartPoints}
                         selectedIndex={scrubIndex}
-                        rangeLabel={rangeLabels[shownRange]}
+                        rangeLabel={periodLabel}
                         historyStatus={historyStatus}
                         onScrub={setScrubIndex}
                     />

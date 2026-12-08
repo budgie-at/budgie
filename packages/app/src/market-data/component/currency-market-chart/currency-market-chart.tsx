@@ -71,7 +71,7 @@ export const CurrencyMarketChart = ({
     const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
     const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height);
-    const isNeutral = geometry.isFlat || (valueKind === MarketChartValueKindEnum.NET_WORTH && isAmountProtected);
+    const isNeutral = valueKind === MarketChartValueKindEnum.NET_WORTH ? isAmountProtected : geometry.isFlat;
     const { activeTone, rangeTone, activeColor, rangeColor } = useMarketChartTone(prices, selectedIndex, isNeutral);
     const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
 

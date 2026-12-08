@@ -29,11 +29,12 @@ export const WealthHeroFigure = ({ point, scrubbedDay }: Props) => {
     const { formatMonthAndDayAndOptionalYear } = useFormatDate();
 
     const valueLabel = toTrueMinus(formatAmount(point.value, symbol));
-    const valueAccessibilityLabel = point.isEstimated ? t`Net worth, ${valueLabel}, estimated` : t`Net worth, ${valueLabel}`;
-    const accessibilityLabel = isAmountProtected ? t`Net worth` : valueAccessibilityLabel;
     const scrubbedDayLabel = isDefined(scrubbedDay)
         ? formatMonthAndDayAndOptionalYear(parseISO(scrubbedDay)).replaceAll(' ', '\u00A0')
         : '';
+    const accessibilityLabel = [t`Net worth`, scrubbedDayLabel, isAmountProtected ? '' : valueLabel, point.isEstimated ? t`estimated` : '']
+        .filter(isNotEmptyString)
+        .join(', ');
     const caption = [t`Net worth`, scrubbedDayLabel, point.isEstimated ? t`Estimated` : ''].filter(isNotEmptyString).join(' · ');
 
     return (
