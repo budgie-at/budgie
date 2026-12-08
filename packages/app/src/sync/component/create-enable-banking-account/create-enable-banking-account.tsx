@@ -57,6 +57,7 @@ export const CreateEnableBankingAccount = ({
         return hasConnectKey ? EnableBankingSetupStepEnum.BANK : EnableBankingSetupStepEnum.GUIDE;
     });
     const [banks, setBanks] = useState<readonly EnableBankingBankInterface[]>([]);
+    const [activeBank, setActiveBank] = useState<EnableBankingBankInterface | null>(null);
     const [authorization, setAuthorization] = useState<EnableBankingAuthorizationInterface | null>(null);
     const [historyDepth, setHistoryDepth] = useState(SyncHistoryDepthEnum.FULL);
     const isPreselected = (bank: EnableBankingBankInterface) =>
@@ -106,6 +107,7 @@ export const CreateEnableBankingAccount = ({
 
     const startAuthorization = (applicationId: string, bank: EnableBankingBankInterface) =>
         Effect.gen(function* () {
+            setActiveBank(bank);
             setStep(EnableBankingSetupStepEnum.WAITING);
             yield* beginAuthorization(applicationId, bank);
         }).pipe(Effect.tapError(() => Effect.sync(() => void setStep(EnableBankingSetupStepEnum.BANK))));
@@ -153,6 +155,8 @@ export const CreateEnableBankingAccount = ({
 
         void run(startAuthorization(parsedApplicationId, bank));
     };
+
+    const handleRetryAuthorization = isDefined(activeBank) ? () => void handleSelectBank(activeBank) : null;
 
     const handleChooseAnotherBank = () => {
         if (isBusy) {
@@ -229,7 +233,13 @@ export const CreateEnableBankingAccount = ({
             break;
         case EnableBankingSetupStepEnum.WAITING:
             title = t`Authorize at your bank`;
-            stepContent = <EnableBankingWaitingStep isBusy={isBusy} onChooseAnotherBank={handleChooseAnotherBank} />;
+            stepContent = (
+                <EnableBankingWaitingStep
+                    isBusy={isBusy}
+                    onChooseAnotherBank={handleChooseAnotherBank}
+                    onRetry={handleRetryAuthorization}
+                />
+            );
             footerButton = null;
             break;
         case EnableBankingSetupStepEnum.ACCOUNTS:

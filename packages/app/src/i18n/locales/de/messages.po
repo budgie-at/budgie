@@ -2086,6 +2086,10 @@ msgstr "Händlerkategorien anwenden"
 msgid "Apply to existing transactions?"
 msgstr "Auf bestehende Transaktionen anwenden?"
 
+#: src/sync/component/enable-banking-waiting-step/enable-banking-waiting-step.tsx
+msgid "Approve the connection at your bank. Budgie continues on its own when you come back."
+msgstr "Bestätige die Verbindung bei deiner Bank. Budgie macht von selbst weiter, sobald du zurückkommst."
+
 #: src/account/component/account-actions-menu/account-actions-menu.tsx
 #: src/account/component/debt-account-paid-off/debt-account-paid-off.tsx
 #: src/account/component/inactive-account-card/inactive-account-card.tsx
@@ -2636,10 +2640,6 @@ msgstr "Budgie holt den letzten Monat an Verlauf und fragt Monobank dann nach ne
 #: src/auth/components/forgot-pin-sheet/forgot-pin-sheet.tsx
 msgid "Budgie can't reset your PIN"
 msgstr "Budgie kann deine PIN nicht zurücksetzen"
-
-#: src/sync/component/enable-banking-waiting-step/enable-banking-waiting-step.tsx
-msgid "Budgie continues when you return. If you stay in the browser, use the Return to Budgie link on the page."
-msgstr "Budgie macht weiter, sobald du zurückkehrst. Wenn du im Browser bleibst, nutze den Link „Zurück zu Budgie“ auf der Seite."
 
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the response from your bank. Start again."
@@ -11339,6 +11339,7 @@ msgstr "Versuchen Sie, Ihre Filter anzupassen, um mehr Ergebnisse zu sehen"
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
+#: src/sync/component/enable-banking-waiting-step/enable-banking-waiting-step.tsx
 #: src/transaction/components/transaction-picker-failure/transaction-picker-failure.tsx
 msgid "Try again"
 msgstr "Erneut versuchen"

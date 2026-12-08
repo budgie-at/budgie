@@ -7,10 +7,12 @@ import {
 } from '@budgie/sync';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
+import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
+import * as WebBrowser from 'expo-web-browser';
 import { Linking, Platform } from 'react-native';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
@@ -33,9 +35,44 @@ export class EnableBankingConnectionService extends Context.Service<EnableBankin
             const secureStore = yield* EnableBankingSecureStore;
             const enableBankingSyncService = yield* EnableBankingSyncService;
             const bankIntegrationRepository = yield* BankIntegrationRepository;
+            const browserSession = yield* FiberHandle.make();
             const decodeToken = Schema.decodeUnknownEffect(Schema.fromJsonString(EnableBankingTokenSchema));
 
             const fail = (reason: EnableBankingSetupErrorReasonEnum) => EnableBankingSetupError.make({ reason });
+            const openExternalUrl = (target: string) =>
+                Effect.tryPromise({
+                    try: () => Linking.openURL(target),
+                    catch: () => fail(EnableBankingSetupErrorReasonEnum.BROWSER_UNAVAILABLE)
+                });
+            const closeBrowser = Effect.gen(function* () {
+                yield* FiberHandle.clear(browserSession);
+                if (Platform.OS === 'ios') {
+                    yield* Effect.ignore(Effect.tryPromise({ try: () => WebBrowser.dismissBrowser(), catch: emptyFn }));
+                }
+            });
+            const openAuthorizationUrl = Effect.fnUntraced(function* (target: string) {
+                yield* closeBrowser;
+                if (Platform.OS !== 'ios' || !target.startsWith('https://')) {
+                    yield* openExternalUrl(target);
+
+                    return;
+                }
+
+                yield* FiberHandle.run(
+                    browserSession,
+                    Effect.tryPromise({
+                        try: () => WebBrowser.openBrowserAsync(target, { dismissButtonStyle: 'cancel' }),
+                        catch: () => fail(EnableBankingSetupErrorReasonEnum.BROWSER_UNAVAILABLE)
+                    }).pipe(
+                        Effect.filterOrFail(
+                            result => result.type !== WebBrowser.WebBrowserResultType.LOCKED,
+                            () => fail(EnableBankingSetupErrorReasonEnum.BROWSER_UNAVAILABLE)
+                        ),
+                        Effect.catch(() => openExternalUrl(target)),
+                        Effect.ignore({ log: true })
+                    )
+                );
+            });
 
             const begin = Effect.fn('EnableBankingConnectionService.begin')(function* (
                 applicationId: string,
@@ -54,15 +91,13 @@ export class EnableBankingConnectionService extends Context.Service<EnableBankin
                     maximumConsentValiditySeconds: bank.maximumConsentValiditySeconds
                 });
                 yield* secureStore.savePending(pending);
-                yield* Effect.tryPromise({
-                    try: () => Linking.openURL(url),
-                    catch: () => fail(EnableBankingSetupErrorReasonEnum.BROWSER_UNAVAILABLE)
-                });
+                yield* openAuthorizationUrl(url);
             });
 
             return {
                 begin,
-                discardPending: secureStore.removePending,
+                closeBrowser,
+                discardPending: closeBrowser.pipe(Effect.andThen(secureStore.removePending)),
                 findSavedApplicationId: Effect.fn('EnableBankingConnectionService.findSavedApplicationId')(function* () {
                     for (const applicationId of yield* enableBankingSyncService.listApplicationIds) {
                         const storedKey = yield* secureStore.readKey(applicationId);
