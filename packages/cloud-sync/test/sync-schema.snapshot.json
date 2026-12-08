@@ -1,0 +1,363 @@
+{
+    "version": 1,
+    "instrumentDefinition": {
+        "fields": ["code", "type", "name", "symbol", "priceProvider", "providerInstrumentId", "quoteInstrumentCode"],
+        "type": ["COMMODITY", "CRYPTO", "EQUITY", "ETF", "FIAT", "FUND"],
+        "priceProvider": ["COINGECKO", "INZHUR", "YAHOO"]
+    },
+    "records": {
+        "Account": {
+            "accounts": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "icon": "TEXT",
+                "parentSyncId": "INTEGER",
+                "order": "INTEGER",
+                "title": "TEXT",
+                "type": ["BANK", "BANK_SYNC", "CASH", "CRYPTO", "CRYPTO_SYNC", "DEBT", "DEPOSIT", "SAVINGS", "STOCKS"],
+                "nature": ["ASSET", "LIABILITY"],
+                "debtType": ["BORROW", "INSTALLMENT", "LENT"],
+                "instrumentCode (required)": "INTEGER",
+                "externalId": "TEXT",
+                "deadline": "TIMESTAMP",
+                "targetBalance": "INTEGER",
+                "targetBaseInstrumentCode": "INTEGER",
+                "targetBaseExchangeRate": "REAL",
+                "targetBaseAmount": "INTEGER",
+                "interestRate": "REAL",
+                "installmentCount": "INTEGER",
+                "externalSource": [
+                    "APPLE_PAY_AUTOMATION",
+                    "BINANCE",
+                    "BROKERAGE_FUNDING",
+                    "COINBASE",
+                    "CSV",
+                    "ENABLE_BANKING",
+                    "ERSTE",
+                    "INZHUR",
+                    "MANUAL",
+                    "MONOBANK",
+                    "PRIVATBANK",
+                    "RECEIPT",
+                    "REVOLUT",
+                    "WISE"
+                ],
+                "integrationSyncId": "INTEGER",
+                "iban": "TEXT",
+                "includeInNetWorth": "BOOLEAN",
+                "isActive": "BOOLEAN",
+                "isExternal": "BOOLEAN"
+            },
+            "externalIds": { "syncId (required)": "TEXT", "externalId (required)": "TEXT" }
+        },
+        "BankIntegration": {
+            "bank_integrations": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "provider (required)": [
+                    "APPLE_PAY_AUTOMATION",
+                    "BINANCE",
+                    "BROKERAGE_FUNDING",
+                    "COINBASE",
+                    "CSV",
+                    "ENABLE_BANKING",
+                    "ERSTE",
+                    "INZHUR",
+                    "MANUAL",
+                    "MONOBANK",
+                    "PRIVATBANK",
+                    "RECEIPT",
+                    "REVOLUT",
+                    "WISE"
+                ],
+                "label": "TEXT",
+                "externalClientId": "TEXT",
+                "ownerInstallId": "TEXT"
+            }
+        },
+        "Budget": {
+            "budgets": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "name (required)": "TEXT",
+                "kind": ["EVENT", "MAIN"],
+                "period (required)": ["BIWEEKLY", "MONTHLY", "WEEKLY", "YEARLY"],
+                "periodStartDay (required)": "INTEGER",
+                "useLastDayOfMonth (required)": "BOOLEAN",
+                "periodAnchorDate": "TIMESTAMP",
+                "overallLimit (required)": "INTEGER",
+                "otherLimit (required)": "INTEGER",
+                "otherLimitUserEditedAt": "TIMESTAMP",
+                "limitSource": ["FIXED", "INCOME_EXPECTED", "INCOME_RECEIVED"],
+                "isAutoTuneEnabled": "BOOLEAN",
+                "otherRolloverMode": ["NONE", "SURPLUS", "SURPLUS_AND_DEFICIT"],
+                "tagSyncId": "INTEGER",
+                "startsAt": "TIMESTAMP",
+                "endsAt": "TIMESTAMP",
+                "instrumentCode (required)": "INTEGER"
+            },
+            "categoryLimits": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "syncId (required)": "TEXT",
+                "categorySyncId (required)": "INTEGER",
+                "limitAmount (required)": "INTEGER",
+                "rolloverMode": ["NONE", "SURPLUS", "SURPLUS_AND_DEFICIT"],
+                "userEditedAt": "TIMESTAMP"
+            },
+            "sinkingFunds": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "syncId (required)": "TEXT",
+                "name (required)": "TEXT",
+                "categorySyncId (required)": "INTEGER",
+                "targetAmount (required)": "INTEGER",
+                "dueAt (required)": "TIMESTAMP",
+                "repeatEveryMonths": "INTEGER",
+                "recurringSeriesSyncId": "INTEGER",
+                "fundedAmount": "INTEGER",
+                "lastFundedPeriodStart": "TIMESTAMP"
+            },
+            "limitChanges": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "syncId (required)": "TEXT",
+                "categorySyncId": "INTEGER",
+                "previousAmount (required)": "INTEGER",
+                "newAmount (required)": "INTEGER",
+                "reason (required)": ["OVER_SPENT", "UNDER_SPENT"],
+                "periodsObserved (required)": "INTEGER",
+                "periodStart (required)": "TIMESTAMP"
+            }
+        },
+        "Category": {
+            "categories": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "title": "TEXT",
+                "icon (required)": "TEXT",
+                "iconSource": ["AUTO", "USER"],
+                "parentSyncId": "INTEGER",
+                "isDefault": "BOOLEAN",
+                "isSystemCategory": "BOOLEAN"
+            }
+        },
+        "DebtEvent": {
+            "debt_events": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "debtAccountSyncId (required)": "INTEGER",
+                "transactionSyncId": "INTEGER",
+                "transactionEntrySyncId": "INTEGER",
+                "direction (required)": ["CLOSE", "OPEN"],
+                "source (required)": ["INCOME_ATTACHMENT", "MANUAL", "MIGRATION", "OPENING", "TRANSFER"],
+                "operatedAt": "TIMESTAMP",
+                "amount (required)": "INTEGER",
+                "baseAmount": "INTEGER",
+                "baseExchangeRate": "REAL",
+                "baseInstrumentCode": "INTEGER"
+            }
+        },
+        "RecurringSeries": {
+            "recurring_series": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "merchantKey (required)": "TEXT",
+                "kind (required)": ["EXPENSE", "INCOME"],
+                "periodDays (required)": "INTEGER",
+                "amount (required)": "INTEGER",
+                "status (required)": ["ACTIVE", "ENDED"],
+                "userState (required)": ["CONFIRMED", "DISMISSED", "SUGGESTED"],
+                "title (required)": "TEXT",
+                "categorySyncId": "INTEGER",
+                "lastSeenAt (required)": "TIMESTAMP",
+                "source": ["DETECTED", "MANUAL"],
+                "accountSyncId": "INTEGER",
+                "cadenceUnit": ["MONTH", "WEEK", "YEAR"],
+                "cadenceInterval": "INTEGER",
+                "anchorDate": "TIMESTAMP",
+                "instrumentCode": "INTEGER",
+                "endsAt": "TIMESTAMP",
+                "reminderDaysBefore": "INTEGER",
+                "confidence": "INTEGER"
+            }
+        },
+        "Rule": {
+            "rules": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "enabled": "BOOLEAN",
+                "conditionMatchType": ["ALL", "ANY"]
+            },
+            "conditions": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "syncId (required)": "TEXT",
+                "field (required)": ["ACCOUNT_ID", "AMOUNT", "COMMENT", "EXTERNAL_SOURCE", "MCC_CODE", "TITLE", "TRANSACTION_TYPE"],
+                "operator (required)": [
+                    "BETWEEN",
+                    "CONTAINS",
+                    "EQUALS",
+                    "GREATER_THAN",
+                    "IN",
+                    "LESS_THAN",
+                    "MATCHES_REGEX",
+                    "NOT_CONTAINS",
+                    "NOT_EQUALS"
+                ],
+                "value (required)": "TEXT",
+                "secondaryValue": "TEXT"
+            },
+            "actions": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "syncId (required)": "TEXT",
+                "type (required)": ["ADD_TAG", "CONVERT_TO_TRANSFER", "SET_CATEGORY"],
+                "categorySyncId": "INTEGER",
+                "tagSyncId": "INTEGER",
+                "accountSyncId": "INTEGER"
+            }
+        },
+        "Tag": { "tags": { "createdAt": "TIMESTAMP", "updatedAt": "TIMESTAMP", "deletedAt": "TIMESTAMP", "title (required)": "TEXT" } },
+        "Transaction": {
+            "transactions": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "type (required)": ["ADJUSTMENT", "DEBT", "EXPENSE", "INCOME", "TRANSFER"],
+                "title (required)": "TEXT",
+                "externalId": "TEXT",
+                "operatedAt": "TIMESTAMP",
+                "comment": "TEXT",
+                "toAccountSyncId": "INTEGER",
+                "fromAccountSyncId": "INTEGER",
+                "exchangeRate (required)": "REAL",
+                "externalSource": [
+                    "APPLE_PAY_AUTOMATION",
+                    "BINANCE",
+                    "BROKERAGE_FUNDING",
+                    "COINBASE",
+                    "CSV",
+                    "ENABLE_BANKING",
+                    "ERSTE",
+                    "INZHUR",
+                    "MANUAL",
+                    "MONOBANK",
+                    "PRIVATBANK",
+                    "RECEIPT",
+                    "REVOLUT",
+                    "WISE"
+                ],
+                "updatedBy": ["rule", "user"],
+                "importFingerprint": "TEXT",
+                "consolidationParentTransactionSyncId": "INTEGER",
+                "consolidationType": [
+                    "ATM_CASH_WITHDRAWAL",
+                    "CROSS_CURRENCY_EXCHANGE",
+                    "IBAN_BRIDGE_CHAIN_TRANSFER",
+                    "IBAN_BRIDGE_TRANSFER",
+                    "MANUAL_EXPENSE_DUPLICATE",
+                    "P2P_FIAT_TRANSFER",
+                    "REFUND",
+                    "SAME_BANK_HINTED_FEE_TRANSFER",
+                    "TRANSFER_PAIR"
+                ],
+                "refundAutoPairDisabled": "BOOLEAN",
+                "fundAccountSyncId": "INTEGER",
+                "yieldKind": ["DISTRIBUTION", "DIVIDEND", "EARN", "INTEREST", "NONE", "STAKING", "TAX"],
+                "yieldSourceAccountSyncId": "INTEGER"
+            },
+            "entries": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "syncId (required)": "TEXT",
+                "type (required)": ["CREDIT", "DEBIT", "FEE"],
+                "kind": ["DEBT_SETTLEMENT", "PRIMARY"],
+                "accountSyncId (required)": "INTEGER",
+                "categorySyncId": "INTEGER",
+                "categorySource": ["AI", "DEBT_SETTLEMENT", "FEE", "INBOX", "MANUAL_EXPENSE_DUPLICATE", "MCC_DEFAULT", "RULE", "USER"],
+                "mccCategoryCode": "INTEGER",
+                "sequence": "INTEGER",
+                "amount (required)": "INTEGER",
+                "externalId": "TEXT",
+                "exchangeRate": "REAL",
+                "baseInstrumentCode": "INTEGER",
+                "baseExchangeRate": "REAL",
+                "baseAmount": "INTEGER",
+                "quotedInstrumentCode": "INTEGER",
+                "quotedAmount": "INTEGER",
+                "quotedUnitPrice": "INTEGER",
+                "operationInstrumentCode": "INTEGER",
+                "operationAmount": "INTEGER",
+                "toIban": "TEXT",
+                "providerBalance": "INTEGER",
+                "originalTransactionSyncId": "INTEGER"
+            },
+            "tags": {
+                "syncId (required)": "TEXT",
+                "tagSyncId (required)": "INTEGER",
+                "isPrimary": "BOOLEAN",
+                "source": ["INBOX", "RULE", "USER"]
+            },
+            "receipts": {
+                "syncId (required)": "TEXT",
+                "fingerprint (required)": "TEXT",
+                "receiptNumber": "TEXT",
+                "merchantVatId": "TEXT",
+                "merchantLegalName": "TEXT",
+                "scannedAt": "TIMESTAMP"
+            },
+            "legEntryPrivate": { "syncId (required)": "TEXT", "toIban": "TEXT" }
+        },
+        "TransactionLeg": {
+            "transactions": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "type (required)": ["ADJUSTMENT", "DEBT", "EXPENSE", "INCOME", "TRANSFER"],
+                "operatedAt": "TIMESTAMP",
+                "toAccountSyncId": "INTEGER",
+                "fromAccountSyncId": "INTEGER"
+            },
+            "entries": {
+                "createdAt": "TIMESTAMP",
+                "updatedAt": "TIMESTAMP",
+                "deletedAt": "TIMESTAMP",
+                "syncId (required)": "TEXT",
+                "type (required)": ["CREDIT", "DEBIT", "FEE"],
+                "kind": ["DEBT_SETTLEMENT", "PRIMARY"],
+                "accountSyncId (required)": "INTEGER",
+                "categorySyncId": "INTEGER",
+                "categorySource": ["AI", "DEBT_SETTLEMENT", "FEE", "INBOX", "MANUAL_EXPENSE_DUPLICATE", "MCC_DEFAULT", "RULE", "USER"],
+                "mccCategoryCode": "INTEGER",
+                "sequence": "INTEGER",
+                "amount (required)": "INTEGER",
+                "externalId": "TEXT",
+                "exchangeRate": "REAL",
+                "baseInstrumentCode": "INTEGER",
+                "baseExchangeRate": "REAL",
+                "baseAmount": "INTEGER",
+                "quotedInstrumentCode": "INTEGER",
+                "quotedAmount": "INTEGER",
+                "quotedUnitPrice": "INTEGER",
+                "operationInstrumentCode": "INTEGER",
+                "operationAmount": "INTEGER",
+                "providerBalance": "INTEGER",
+                "originalTransactionSyncId": "INTEGER"
+            }
+        }
+    }
+}

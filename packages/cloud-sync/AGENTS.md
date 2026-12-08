@@ -35,6 +35,10 @@ src/
 
 Tables, entities, zone constants, identity helpers and the plain repositories the app reads directly (`SyncRecordRepository`, `SyncZoneRegistryRepository`, `SyncIdentityRepository`, `SyncResetRepository`, ...) stay in `@budgie/contracts`.
 
+## Synced schema version
+
+Any change that adds or changes a synced record type, column or enum value bumps `SYNC_RECORD_SCHEMA_VERSION` in the same PR and updates `test/sync-schema.snapshot.json`; `test/sync-schema-version.test.ts` fails otherwise. Older builds then pause the zone with "update required" instead of dropping records or stripping values.
+
 ## Engine services
 
 `CloudSyncService` is the public entry point. It owns scheduling (`start`, foreground, periodic fetch, local-write drain) and exposes the handlers of the services below, which share one `CloudSyncSessionState`:
