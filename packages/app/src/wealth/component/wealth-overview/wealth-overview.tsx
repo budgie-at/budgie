@@ -26,7 +26,7 @@ export const WealthOverview = () => {
     const [scrubIndex, setScrubIndex] = useState<number | null>(null);
 
     const rangeStartDay = useWealthRangeStartDay(range);
-    const { points, isLoading } = useNetWorthSeriesQuery(rangeStartDay);
+    const { points, range: shownRange, fromDay: shownStartDay, isLoading } = useNetWorthSeriesQuery(range, rangeStartDay);
 
     const latestPoint = points.at(-1) ?? EMPTY_POINT;
     const rangePoints = sampleChartPoints(points);
@@ -51,19 +51,24 @@ export const WealthOverview = () => {
     return (
         <View>
             <LoadingContent isLoading={isLoading}>
-                <View className="gap-y-xs">
+                <View className="gap-y-xs px-3xl">
                     <WealthHeroFigure point={selectedPoint} />
                     <WealthHeroChange
                         latestPoint={latestPoint}
                         scrubbedPoint={scrubbedPoint}
                         basePoint={basePoint}
-                        rangeLabel={rangeLabels[range]}
-                        rangeStartDay={rangeStartDay}
+                        rangeLabel={rangeLabels[shownRange]}
+                        rangeStartDay={shownStartDay}
                     />
                 </View>
 
                 <View className="mt-3xl">
-                    <WealthChart points={chartPoints} selectedIndex={scrubIndex} rangeLabel={rangeLabels[range]} onScrub={setScrubIndex} />
+                    <WealthChart
+                        points={chartPoints}
+                        selectedIndex={scrubIndex}
+                        rangeLabel={rangeLabels[shownRange]}
+                        onScrub={setScrubIndex}
+                    />
                 </View>
             </LoadingContent>
 

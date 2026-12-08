@@ -62,7 +62,6 @@ export const HeroFigure = ({
                 testID={testID}
                 className="text-8xl font-bold tracking-[0.08em] text-secondary-foreground"
             >
-                {approximateSign}
                 {PROTECTED_HERO_PLACEHOLDER}
             </Text>
         );

@@ -15,12 +15,13 @@ import type { NetWorthPointInterface } from '@budgie/market';
 interface Props {
     readonly latestPoint: Pick<NetWorthPointInterface, 'day' | 'value' | 'isEstimated'>;
     readonly scrubbedPoint: Pick<NetWorthPointInterface, 'day' | 'value' | 'isEstimated'> | null;
-    readonly basePoint: Pick<NetWorthPointInterface, 'day' | 'value'> | null;
+    readonly basePoint: Pick<NetWorthPointInterface, 'day' | 'value' | 'isEstimated'> | null;
     readonly rangeLabel: string;
     readonly rangeStartDay: string | null;
 }
 
 const LINE_HEIGHT = 20;
+const ACCESSIBILITY_FONT_SCALE = 1.35;
 
 export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, rangeLabel, rangeStartDay }: Props) => {
     const { t } = useLingui();
@@ -33,7 +34,7 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, rangeL
     const periodLabel = isPartialRange ? t`Since ${fromLabel}` : rangeLabel;
     const { changeLabel, changeClassName, changeSuffix } = useNetWorthHeroChange(latestPoint, scrubbedPoint, basePoint, periodLabel);
 
-    const lineCount = fontScale > 1 ? 2 : 1;
+    const lineCount = fontScale >= ACCESSIBILITY_FONT_SCALE ? 2 : 1;
     const reservedHeight = { minHeight: lineCount * LINE_HEIGHT * Math.min(Math.max(fontScale, 1), TITLE_MAX_FONT_SIZE_MULTIPLIER) };
     const isHidden = !isDefined(basePoint);
     const visibilityClassName = isHidden ? 'opacity-0' : '';

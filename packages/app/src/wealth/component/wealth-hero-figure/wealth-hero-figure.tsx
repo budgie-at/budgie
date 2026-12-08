@@ -23,14 +23,15 @@ export const WealthHeroFigure = ({ point }: Props) => {
     const isAmountProtected = useIsAmountProtected();
 
     const valueLabel = toTrueMinus(formatAmount(point.value, symbol));
-    const accessibilityLabel = isAmountProtected ? t`Net worth` : t`Net worth, ${valueLabel}`;
+    const valueAccessibilityLabel = point.isEstimated ? t`Net worth, ${valueLabel}, estimated` : t`Net worth, ${valueLabel}`;
+    const accessibilityLabel = isAmountProtected ? t`Net worth` : valueAccessibilityLabel;
 
     return (
         <View accessible accessibilityLabel={accessibilityLabel} testID={WealthSelector.Value} className="gap-y-xxs">
             <Text maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} className="text-[15px] font-medium text-secondary-foreground">
                 <Trans>Net worth</Trans>
             </Text>
-            <HeroFigure amount={point.value} currencySymbol={symbol} variant="primary" approximate={point.isEstimated} />
+            <HeroFigure amount={point.value} currencySymbol={symbol} variant="primary" />
         </View>
     );
 };

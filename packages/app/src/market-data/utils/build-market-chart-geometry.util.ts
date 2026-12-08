@@ -1,7 +1,6 @@
 import { isPositiveNumber } from '@rnw-community/shared';
 
 import { MARKET_CHART_PADDING_X } from '../constant/market-chart-padding-x.constant';
-import { MARKET_CHART_PLOT_HEIGHT } from '../constant/market-chart-plot-height.constant';
 
 import type { MarketChartGeometryInterface } from '../interface/market-chart-geometry.interface';
 
@@ -16,7 +15,8 @@ const toCommand = (command: string, x: number, y: number): string => `${command}
 export const buildMarketChartGeometry = (
     values: readonly number[],
     width: number,
-    estimated: readonly boolean[] = []
+    plotHeight: number,
+    estimated: readonly boolean[]
 ): MarketChartGeometryInterface => {
     const low = Math.min(...values);
     const high = Math.max(...values);
@@ -27,7 +27,7 @@ export const buildMarketChartGeometry = (
     const min = isFlat ? mean - halfSpan : low;
     const range = halfSpan * 2;
     const drawableWidth = Math.max(width - MARKET_CHART_PADDING_X * 2, 0);
-    const drawableHeight = MARKET_CHART_PLOT_HEIGHT - PADDING_Y * 2;
+    const drawableHeight = plotHeight - PADDING_Y * 2;
     const lastIndex = Math.max(values.length - 1, 1);
     const toY = (value: number) => PADDING_Y + (1 - (isPositiveNumber(range) ? (value - min) / range : MIDDLE)) * drawableHeight;
     const xs = values.map((_, index) => MARKET_CHART_PADDING_X + (index / lastIndex) * drawableWidth);
@@ -57,9 +57,7 @@ export const buildMarketChartGeometry = (
         ys,
         linePath: estimated.includes(true) ? buildSegmentsPath(false) : linePath,
         estimatedLinePath: buildSegmentsPath(true),
-        areaPath: [linePath, toCommand('L', lastX, MARKET_CHART_PLOT_HEIGHT), toCommand('L', firstX, MARKET_CHART_PLOT_HEIGHT), 'Z'].join(
-            ' '
-        ),
+        areaPath: [linePath, toCommand('L', lastX, plotHeight), toCommand('L', firstX, plotHeight), 'Z'].join(' '),
         baselineY: toY(values.at(0) ?? min),
         firstX,
         lastX,

@@ -8,7 +8,7 @@ import { isNumber, isString } from '@rnw-community/shared';
 
 import { StyledLine } from '../../../@generic/component/styled-line/styled-line';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
-import { MARKET_CHART_PLOT_HEIGHT } from '../../constant/market-chart-plot-height.constant';
+import { MARKET_CHART_HEIGHTS } from '../../constant/market-chart-heights.constant';
 import { MarketChartToneEnum } from '../../enum/market-chart-tone.enum';
 import { MarketChartValueKindEnum } from '../../enum/market-chart-value-kind.enum';
 import { useMarketChartAccessibility } from '../../hook/use-market-chart-accessibility.hook';
@@ -45,6 +45,13 @@ const FUTURE_CLIP_URL = `url(#${FUTURE_CLIP_ID})`;
 const FILL_TOP_OPACITY = 0.1;
 const FUTURE_OPACITY = 0.35;
 const BASELINE_DASH = '2 4';
+const TIMELINE_HEIGHT = 20;
+const PRICE_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.PRICE];
+const NET_WORTH_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.NET_WORTH];
+const CHART_LAYOUTS = {
+    [MarketChartValueKindEnum.PRICE]: { chart: { height: PRICE_HEIGHT }, plot: { height: PRICE_HEIGHT - TIMELINE_HEIGHT } },
+    [MarketChartValueKindEnum.NET_WORTH]: { chart: { height: NET_WORTH_HEIGHT }, plot: { height: NET_WORTH_HEIGHT - TIMELINE_HEIGHT } }
+} as const;
 const LINE_WIDTH = 2;
 const FLAT_LINE_WIDTH = 1.5;
 const TONE_STYLES = {
@@ -81,9 +88,11 @@ export const CurrencyMarketChart = ({
     const [width, setWidth] = useState(windowWidth - SCREEN_PADDING_X);
     const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, values.length, onScrub);
     const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
+    const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(
         values,
         width,
+        layout.plot.height,
         prices.map(price => price.isEstimated === true)
     );
     const isNeutral = geometry.isFlat || (valueKind === MarketChartValueKindEnum.NET_WORTH && isAmountProtected);
@@ -103,10 +112,10 @@ export const CurrencyMarketChart = ({
     const handleLayout = (event: LayoutChangeEvent) => void setWidth(event.nativeEvent.layout.width);
 
     return (
-        <View {...accessibilityProps} className="h-[184px] w-full" testID={testID}>
+        <View {...accessibilityProps} className="w-full" style={layout.chart} testID={testID}>
             <GestureDetector gesture={panGesture}>
-                <View className="h-[164px] w-full" onLayout={handleLayout}>
-                    <Svg width={width} height={MARKET_CHART_PLOT_HEIGHT}>
+                <View className="w-full" style={layout.plot} onLayout={handleLayout}>
+                    <Svg width={width} height={layout.plot.height}>
                         <Defs>
                             {isString(lineColor) ? (
                                 <LinearGradient id={FILL_ID} x1="0" y1="0" x2="0" y2="1">
@@ -120,17 +129,20 @@ export const CurrencyMarketChart = ({
                                 activeIndex={activeIndex}
                                 xs={geometry.xs}
                                 width={width}
+                                height={layout.plot.height}
                             />
                         </Defs>
-                        <StyledLine
-                            x1={geometry.firstX}
-                            y1={geometry.baselineY}
-                            x2={geometry.lastX}
-                            y2={geometry.baselineY}
-                            strokeClassName="accent-secondary-foreground"
-                            strokeWidth={1}
-                            strokeDasharray={BASELINE_DASH}
-                        />
+                        {valueKind === MarketChartValueKindEnum.NET_WORTH ? null : (
+                            <StyledLine
+                                x1={geometry.firstX}
+                                y1={geometry.baselineY}
+                                x2={geometry.lastX}
+                                y2={geometry.baselineY}
+                                strokeClassName="accent-secondary-foreground"
+                                strokeWidth={1}
+                                strokeDasharray={BASELINE_DASH}
+                            />
+                        )}
                         <CurrencyMarketChartSeries {...series} clipPath={PAST_CLIP_URL} opacity={1} />
                         <CurrencyMarketChartSeries {...series} clipPath={FUTURE_CLIP_URL} opacity={FUTURE_OPACITY} />
                     </Svg>

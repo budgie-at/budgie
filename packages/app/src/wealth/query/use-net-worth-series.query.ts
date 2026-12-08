@@ -1,6 +1,7 @@
 import { DebtEventEntityTable, InstrumentMarketEventEntityTable } from '@budgie/contracts';
 import { WealthSeriesService } from '@budgie/market';
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
@@ -8,16 +9,21 @@ import { databaseQueryFamily } from '../../@generic/utils/database-query-family.
 import { ACCOUNT_CONVERTED_BALANCE_TABLES } from '../../account/constant/account-balance-tables.constant';
 import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
 
+import type { WealthRangeEnum } from '../enum/wealth-range.enum';
+
 const netWorthSeriesAtom = databaseQueryFamily(
     [...ACCOUNT_CONVERTED_BALANCE_TABLES, DebtEventEntityTable, InstrumentMarketEventEntityTable],
     WealthSeriesService,
-    (wealthSeriesService, [baseInstrumentId, fromDay]: readonly [number, string | null]) =>
-        wealthSeriesService.loadNetWorth(baseInstrumentId, fromDay)
+    (wealthSeriesService, [baseInstrumentId, range, fromDay]: readonly [number, WealthRangeEnum, string | null]) =>
+        Effect.map(wealthSeriesService.loadNetWorth(baseInstrumentId, fromDay), points => ({ points, range, fromDay }))
 );
 
-export const useNetWorthSeriesQuery = (fromDay: string | null) => {
+export const useNetWorthSeriesQuery = (range: WealthRangeEnum, fromDay: string | null) => {
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
-    const result = useLiveAtomValue(netWorthSeriesAtom([defaultInstrumentId, fromDay]));
+    const result = useLiveAtomValue(netWorthSeriesAtom([defaultInstrumentId, range, fromDay]));
 
-    return { points: AsyncResult.getOrElse(result, () => []), isLoading: AsyncResult.isInitial(result) };
+    return {
+        ...AsyncResult.getOrElse(result, () => ({ points: [], range, fromDay })),
+        isLoading: AsyncResult.isInitial(result)
+    };
 };
