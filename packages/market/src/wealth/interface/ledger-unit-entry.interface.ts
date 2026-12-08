@@ -2,6 +2,7 @@ import type { TransactionTypeEnum } from '@budgie/contracts';
 
 export interface LedgerUnitEntryInterface {
     readonly entryId: number;
+    readonly syncId: string | null;
     readonly accountId: number;
     readonly day: string;
     readonly createdAt: Date;

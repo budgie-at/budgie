@@ -4,28 +4,15 @@ import { isDefined } from '@rnw-community/shared';
 
 import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
 
+import { isPreSplitMovement } from './is-pre-split-movement.util';
+import { productOfSplits } from './product-of-splits.util';
+
 import type { RecognisedSplitAdjustmentInterface } from '../interface/recognised-split-adjustment.interface';
 import type { SplitMovementInterface } from '../interface/split-movement.interface';
-import type { InstrumentMarketEventEntityInterface } from '@budgie/contracts';
+import type { SplitType } from '../type/split.type';
 
-type SplitType = Pick<InstrumentMarketEventEntityInterface, 'eventDate' | 'value'>;
-
-const PRICE_TOLERANCE = 0.2;
 const UNIT_TOLERANCE = 0.01;
 const UNIT_EPSILON = 0.000_001;
-
-const productOf = (splits: readonly SplitType[]) => splits.reduce((product, split) => product * split.value, 1);
-
-const isOnUnadjustedBasis = (movement: SplitMovementInterface, splits: readonly SplitType[]) => {
-    if (!isDefined(movement.unitPrice) || !isDefined(movement.adjustedPrice)) {
-        return false;
-    }
-
-    const unadjustedPrice = movement.adjustedPrice * productOf(splits.filter(split => split.eventDate > movement.day));
-    const unadjustedGap = Math.abs(movement.unitPrice - unadjustedPrice);
-
-    return unadjustedGap <= PRICE_TOLERANCE * unadjustedPrice && unadjustedGap < Math.abs(movement.unitPrice - movement.adjustedPrice);
-};
 
 const matchesExpectedUnits = (units: number, expectedUnits: number) =>
     Math.sign(units) === Math.sign(expectedUnits) &&
@@ -38,17 +25,21 @@ export const recogniseSplitAdjustments = (
     const sorted = [...splits].sort((left, right) => left.eventDate.localeCompare(right.eventDate));
     const recognised: RecognisedSplitAdjustmentInterface[] = [];
     const isRecognised = (movement: SplitMovementInterface) => recognised.some(existing => existing.entryId === movement.entryId);
-    const preSplitUnits = (split: SplitType) =>
-        convertFromMicroUnits(
-            sumNumbers(
-                movements
-                    .filter(
-                        movement =>
-                            isRecognised(movement) ||
-                            (movement.day < split.eventDate &&
-                                (movement.createdDay < split.eventDate || isOnUnadjustedBasis(movement, sorted)))
-                    )
-                    .map(movement => convertToMicroUnits(movement.units))
+    const isHeld = (movement: SplitMovementInterface, split: SplitType) =>
+        isRecognised(movement) || isPreSplitMovement(movement, split, sorted);
+    const splitCorrections = (group: readonly SplitType[]) =>
+        group.map((split, index) =>
+            convertFromMicroUnits(
+                sumNumbers(
+                    movements
+                        .filter(movement => isHeld(movement, split))
+                        .map(
+                            movement =>
+                                convertToMicroUnits(movement.units) *
+                                productOfSplits(group.slice(0, index).filter(earlier => isHeld(movement, earlier))) *
+                                (split.value - 1)
+                        )
+                )
             )
         );
     let pendingIndex: number | null = null;
@@ -58,20 +49,20 @@ export const recogniseSplitAdjustments = (
         const groups = firstPendingIndex === index ? [[split]] : [sorted.slice(firstPendingIndex, index + 1), [split]];
         const match = groups
             .map(group => {
-                const ratio = productOf(group);
-                const expectedUnits = preSplitUnits(group[0] ?? split) * (ratio - 1);
+                const corrections = splitCorrections(group);
+                const expected = sumNumbers(corrections);
                 const adjustment = movements
                     .filter(
                         movement =>
                             movement.isAdjustment &&
                             movement.day >= split.eventDate &&
                             !isRecognised(movement) &&
-                            matchesExpectedUnits(movement.units, expectedUnits)
+                            matchesExpectedUnits(movement.units, expected)
                     )
-                    .sort((left, right) => Math.abs(left.units - expectedUnits) - Math.abs(right.units - expectedUnits))
+                    .sort((left, right) => Math.abs(left.units - expected) - Math.abs(right.units - expected))
                     .at(0);
 
-                return isDefined(adjustment) && expectedUnits !== 0 ? { adjustment, ratio } : null;
+                return isDefined(adjustment) && expected !== 0 ? { adjustment, group, corrections } : null;
             })
             .find(isDefined);
 
@@ -80,21 +71,21 @@ export const recogniseSplitAdjustments = (
                 entryId: match.adjustment.entryId,
                 day: match.adjustment.day,
                 splitDay: split.eventDate,
-                ratio: match.ratio,
+                ratio: productOfSplits(match.group),
                 units: match.adjustment.units,
-                postSplitBasisEntries: movements
-                    .filter(
-                        movement =>
-                            movement.day < split.eventDate &&
-                            movement.createdDay >= split.eventDate &&
-                            !isRecognised(movement) &&
-                            !isOnUnadjustedBasis(movement, sorted)
-                    )
-                    .map(movement => ({ day: movement.day, units: movement.units }))
+                splits: match.group.map((groupSplit, index) => ({
+                    eventDate: groupSplit.eventDate,
+                    value: groupSplit.value,
+                    units: match.corrections[index] ?? 0,
+                    postSplitBasisEntries: movements
+                        .filter(movement => movement.day < groupSplit.eventDate && !isHeld(movement, groupSplit))
+                        .map(movement => ({ day: movement.day, units: movement.units }))
+                }))
             });
         }
 
-        pendingIndex = isDefined(match) || preSplitUnits(sorted[firstPendingIndex] ?? split) === 0 ? null : firstPendingIndex;
+        pendingIndex =
+            isDefined(match) || sumNumbers(splitCorrections([sorted[firstPendingIndex] ?? split])) === 0 ? null : firstPendingIndex;
     }
 
     return recognised;

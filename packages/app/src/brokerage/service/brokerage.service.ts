@@ -21,6 +21,7 @@ import {
     AccountBalanceIncrementalService,
     AccountService,
     BalanceAdjustmentService,
+    SplitAdjustmentService,
     TransactionService,
     TransferCreationService
 } from '@budgie/ledger';
@@ -67,6 +68,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
         const entryBaseValuationService = yield* EntryBaseValuationService;
         const yahooMarketDataService = yield* YahooMarketDataService;
         const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
+        const splitAdjustmentService = yield* SplitAdjustmentService;
 
         const buildEntry = (accountId: number, type: TransactionEntryTypeEnum, amount: number): TransactionEntryCreateInputInterface => ({
             accountId,
@@ -222,6 +224,8 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             fundingTitle: string,
             accountIds?: readonly number[]
         ) {
+            yield* splitAdjustmentService.reconcile(accountIds ?? null);
+
             const integrations = (yield* bankIntegrationRepository.findActive).filter(
                 integration => integration.provider === ExternalSourceEnum.MANUAL
             );
@@ -298,6 +302,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
 
                         yield* transferCreationService.createSyncedTransfers([input]);
                         yield* reconcileCash(cash.id, fundingTitle);
+                        yield* splitAdjustmentService.reconcile([account.id]);
 
                         return account.id;
                     })
@@ -326,6 +331,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
 
                     yield* transferCreationService.createSyncedTransfers([input]);
                     yield* reconcileCash(cash.id, fundingTitle);
+                    yield* splitAdjustmentService.reconcile([accountId]);
                 },
                 effect => Db.transaction(effect)
             ),
@@ -381,6 +387,8 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                         return yield* InsufficientSecurityHoldingError.make();
                     }
 
+                    yield* splitAdjustmentService.reconcile([security.id]);
+
                     if (
                         isBrokerageCashAccount(cash) &&
                         isDefined(security.integrationId) &&
@@ -409,7 +417,8 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             TransactionTagsRepository.layer,
             EntryBaseValuationService.layer,
             YahooMarketDataService.layer,
-            HistoricalMarketDataDrainerService.layer
+            HistoricalMarketDataDrainerService.layer,
+            SplitAdjustmentService.layer
         ])
     );
 }

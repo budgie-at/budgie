@@ -299,6 +299,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                 db
                     .select({
                         entryId: TransactionEntryEntityTable.id,
+                        syncId: TransactionEntityTable.syncId,
                         accountId: TransactionEntryEntityTable.accountId,
                         day: ledgerDaySql,
                         createdAt: TransactionEntryEntityTable.createdAt,

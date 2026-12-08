@@ -1,7 +1,7 @@
 import { TransactionEmbeddingRepository } from '@budgie/categorization';
 import { buildConsolidationScopeFromTransactions } from '@budgie/consolidation';
 import { Db, SettingsRepository, SyncRecordTypeEnum, TransactionRepository } from '@budgie/contracts';
-import { TransferConsolidationService } from '@budgie/ledger';
+import { SplitAdjustmentService, TransferConsolidationService } from '@budgie/ledger';
 import { MarketPricedRevaluationService } from '@budgie/market';
 import { RecurringService } from '@budgie/recurring';
 import { RuleEngineService } from '@budgie/rules';
@@ -33,6 +33,7 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
         const transactionRepository = yield* TransactionRepository;
         const marketPricedRevaluationService = yield* MarketPricedRevaluationService;
         const yieldTagRepair = yield* SyncAutomationYieldTagRepair;
+        const splitAdjustmentService = yield* SplitAdjustmentService;
 
         const settle = <A, E>(effect: Effect.Effect<A, E, Db>, fallback: A) =>
             Effect.catchCause(effect, cause =>
@@ -53,6 +54,7 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
                 const touchedSyncIds = result.touchedRows[TRANSACTIONS_TABLE] ?? [];
 
                 yield* settleVoid(marketPricedRevaluationService.revalueTransactions(touchedSyncIds));
+                yield* settleVoid(splitAdjustmentService.reconcile(null));
 
                 const hasDeletedTransactions = isNotEmptyArray(result.deleted[SyncRecordTypeEnum.TRANSACTION] ?? []);
                 const hasSeriesChange = isNotEmptyArray(result.touchedRows[RECURRING_SERIES_TABLE] ?? []) || isNotEmptyArray(result.merged);
@@ -90,6 +92,7 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
     static readonly layer = Layer.effect(SyncAutomationService, SyncAutomationService.make).pipe(
         Layer.provide([
             TransferConsolidationService.layer,
+            SplitAdjustmentService.layer,
             RuleEngineService.layer,
             RecurringService.layer,
             MarketPricedRevaluationService.layer,

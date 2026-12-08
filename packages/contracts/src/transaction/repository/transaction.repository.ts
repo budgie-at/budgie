@@ -524,6 +524,22 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 );
             }),
 
+            findWithEntriesBySyncIds: (syncIds: readonly string[]) =>
+                Db.query(db =>
+                    db.query.TransactionEntityTable.findMany({
+                        where: { syncId: { in: [...syncIds] } },
+                        with: { [TransactionAssociationEnum.ENTRIES]: true }
+                    })
+                ),
+
+            restoreByIds: (transactionIds: readonly number[]) =>
+                Db.query(db =>
+                    db
+                        .update(TransactionEntityTable)
+                        .set({ deletedAt: null })
+                        .where(inArray(TransactionEntityTable.id, [...transactionIds]))
+                ),
+
             archiveByIds: Effect.fn('TransactionRepository.archiveByIds')(function* (transactionIds: number[]) {
                 if (isNotEmptyArray(transactionIds)) {
                     yield* Db.query(db =>

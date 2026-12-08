@@ -45,6 +45,7 @@ export { YahooMarketDataService } from './market-data/service/yahoo-market-data.
 export type { YahooListingInterface } from './market-data/interface/yahoo-listing.interface';
 export { WealthSeriesService } from './wealth/service/wealth-series.service';
 export { recogniseSplitAdjustments } from './wealth/utils/recognise-split-adjustments.util';
+export { expectSplitAdjustments } from './wealth/utils/expect-split-adjustments.util';
 export { sampleChartPoints } from './wealth/utils/sample-chart-points.util';
 export type { WealthAccountSeriesInterface } from './wealth/interface/wealth-account-series.interface';
 export type { WealthSeriesPointInterface } from './wealth/interface/wealth-series-point.interface';
