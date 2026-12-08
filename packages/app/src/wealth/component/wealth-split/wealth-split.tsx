@@ -23,7 +23,12 @@ export const WealthSplit = ({ point }: Props) => {
                 <Text className="text-secondary-foreground text-[13px]">
                     <Trans>Assets</Trans>
                 </Text>
-                <Text className="text-primary text-[17px] font-semibold tabular-nums" numberOfLines={1} testID={WealthSelector.Assets}>
+                <Text
+                    className="text-primary text-[17px] font-semibold tabular-nums"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    testID={WealthSelector.Assets}
+                >
                     {formatAmount(point.assets, symbol)}
                 </Text>
             </View>
@@ -31,7 +36,12 @@ export const WealthSplit = ({ point }: Props) => {
                 <Text className="text-secondary-foreground text-[13px]">
                     <Trans>Liabilities</Trans>
                 </Text>
-                <Text className="text-primary text-[17px] font-semibold tabular-nums" numberOfLines={1} testID={WealthSelector.Liabilities}>
+                <Text
+                    className="text-primary text-[17px] font-semibold tabular-nums"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    testID={WealthSelector.Liabilities}
+                >
                     {toTrueMinus(formatAmount(point.liabilities, symbol))}
                 </Text>
             </View>
