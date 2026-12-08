@@ -43,7 +43,8 @@ export const WealthOverview = () => {
     const selectedPoint = scrubbedPoint ?? latestPoint;
     const shownPoint = historyStatus === WealthHistoryStatusEnum.UNAVAILABLE ? null : selectedPoint;
     const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;
-    const rangeProps = isLoading || historyStatus !== WealthHistoryStatusEnum.AVAILABLE ? HIDDEN_RANGE_PROPS : SHOWN_RANGE_PROPS;
+    const isRangeSelectable = historyStatus === WealthHistoryStatusEnum.AVAILABLE || historyStatus === WealthHistoryStatusEnum.UNAVAILABLE;
+    const rangeProps = !isLoading && isRangeSelectable ? SHOWN_RANGE_PROPS : HIDDEN_RANGE_PROPS;
     const { periodLabel, sinceLabel } = useWealthPeriodLabels(shownRange, basePoint?.day ?? null, shownStartDay);
 
     const handleRangeChange = (nextRange: WealthRangeEnum) => {

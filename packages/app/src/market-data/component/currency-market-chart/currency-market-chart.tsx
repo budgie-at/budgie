@@ -5,7 +5,6 @@ import Svg, { Defs } from 'react-native-svg';
 
 import { isNumber, isString } from '@rnw-community/shared';
 
-import { StyledLine } from '../../../@generic/component/styled-line/styled-line';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { MARKET_CHART_HEIGHTS } from '../../constant/market-chart-heights.constant';
 import { MarketChartValueKindEnum } from '../../enum/market-chart-value-kind.enum';
@@ -16,6 +15,7 @@ import { buildMarketChartGeometry } from '../../utils/build-market-chart-geometr
 import { CurrencyMarketChartCursor } from '../currency-market-chart-cursor/currency-market-chart-cursor';
 import { CurrencyMarketChartDateChip } from '../currency-market-chart-date-chip/currency-market-chart-date-chip';
 import { CurrencyMarketChartFill } from '../currency-market-chart-fill/currency-market-chart-fill';
+import { CurrencyMarketChartGuide } from '../currency-market-chart-guide/currency-market-chart-guide';
 import { CurrencyMarketChartScrubClip } from '../currency-market-chart-scrub-clip/currency-market-chart-scrub-clip';
 import { CurrencyMarketChartSeries } from '../currency-market-chart-series/currency-market-chart-series';
 import { CurrencyMarketChartTimeline } from '../currency-market-chart-timeline/currency-market-chart-timeline';
@@ -43,7 +43,6 @@ const FILL_URL = `url(#${FILL_ID})`;
 const FUTURE_FILL_URL = `url(#${FUTURE_FILL_ID})`;
 const PAST_CLIP_URL = `url(#${PAST_CLIP_ID})`;
 const FUTURE_CLIP_URL = `url(#${FUTURE_CLIP_ID})`;
-const BASELINE_DASH = '2 4';
 const TIMELINE_HEIGHT = 20;
 const PRICE_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.PRICE];
 const NET_WORTH_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.NET_WORTH];
@@ -76,11 +75,11 @@ export const CurrencyMarketChart = ({
     const [width, setWidth] = useState(windowWidth - SCREEN_PADDING_X);
     const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, prices.length, onScrub);
     const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
+    const isNetWorth = valueKind === MarketChartValueKindEnum.NET_WORTH;
     const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height, layout.minHalfSpanShare);
-    const isNeutral = valueKind === MarketChartValueKindEnum.NET_WORTH ? isAmountProtected : geometry.isFlat;
-    const tone = useMarketChartTone(prices, selectedIndex, isNeutral);
-    const isFlat = valueKind === MarketChartValueKindEnum.NET_WORTH ? tone.isRangeNeutral : geometry.isFlat;
+    const tone = useMarketChartTone(prices, selectedIndex, isNetWorth ? isAmountProtected : geometry.isFlat);
+    const isFlat = isNetWorth ? tone.isRangeNeutral || geometry.hasNegative : geometry.isFlat;
     const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
 
     const series = {
@@ -117,22 +116,12 @@ export const CurrencyMarketChart = ({
                                 height={layout.plot.height}
                             />
                         </Defs>
-                        {valueKind === MarketChartValueKindEnum.NET_WORTH ? null : (
-                            <StyledLine
-                                x1={geometry.firstX}
-                                y1={geometry.baselineY}
-                                x2={geometry.lastX}
-                                y2={geometry.baselineY}
-                                strokeClassName="accent-secondary-foreground"
-                                strokeWidth={1}
-                                strokeDasharray={BASELINE_DASH}
-                            />
-                        )}
+                        <CurrencyMarketChartGuide geometry={geometry} valueKind={valueKind} />
                         <CurrencyMarketChartSeries {...series} clipPath={PAST_CLIP_URL} opacity={1} />
                         <CurrencyMarketChartSeries {...futureSeries} clipPath={FUTURE_CLIP_URL} />
                     </Svg>
 
-                    {valueKind === MarketChartValueKindEnum.NET_WORTH ? null : (
+                    {isNetWorth ? null : (
                         <CurrencyMarketChartDateChip activeIndex={activeIndex} xs={geometry.xs} chartWidth={width} priceDate={scrubDate} />
                     )}
 

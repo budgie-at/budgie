@@ -66,6 +66,8 @@ export const buildMarketChartGeometry = (
         estimatedLinePath: buildSegmentsPath(true),
         areaPath: [linePath, toCommand('L', lastX, plotHeight), toCommand('L', firstX, plotHeight), 'Z'].join(' '),
         baselineY: toY(values.at(0) ?? min),
+        zeroY: low < 0 && high > 0 ? toY(0) : null,
+        hasNegative: low < 0,
         firstX,
         lastX,
         isFlat
