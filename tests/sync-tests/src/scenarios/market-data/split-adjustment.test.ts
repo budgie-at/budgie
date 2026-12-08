@@ -24,7 +24,7 @@ import {
 import { BalanceAdjustmentService, SplitAdjustmentService, TransactionService } from '@budgie/ledger';
 import { InstrumentDailyMarketPriceRepository, InstrumentMarketEventRepository, calculateInstrumentPosition } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
-import { eq, gte, lt } from 'drizzle-orm';
+import { eq, gt, gte, lt } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -304,13 +304,17 @@ const expectNoSplitAdjustment = (accountId: number) =>
         expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
     });
 
+const expectOwnAdjustmentArchived = (accountId: number) =>
+    Effect.gen(function* () {
+        expect((yield* readSplitAdjustments(testDb)).map(adjustment => adjustment.isDeleted)).toStrictEqual([1]);
+        expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
+    });
+
 const expectArchivedByStatement = (accountId: number) =>
     Effect.gen(function* () {
         yield* correctByHand(testDb, accountId, SPLIT_DAY, ExternalSourceEnum.CSV);
         yield* reconcile(testDb);
-
-        expect((yield* readSplitAdjustments(testDb)).map(adjustment => adjustment.isDeleted)).toStrictEqual([1]);
-        expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
+        yield* expectOwnAdjustmentArchived(accountId);
     });
 
 const bootstrapSplitDevices = (isPricedOnB = true) =>
@@ -359,14 +363,12 @@ const correctByHandThenTradeLate = (units: number, cost: number) =>
         return accountId;
     });
 
-const convergeDevicesWithLaterSplitOnA = (laterValue: number, splitDayOnB: string, splitValueOnB: number, laterUnits: number) =>
+const expectDevicesConverged = (
+    { deviceB, cloud, accountId }: Effect.Success<ReturnType<typeof bootstrapSplitDevices>>,
+    laterUnits: number,
+    balance: number
+) =>
     Effect.gen(function* () {
-        const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices();
-
-        yield* storeSplit(testDb, LATER_SPLIT_DAY, laterValue);
-        yield* storeSplit(deviceB, splitDayOnB, splitValueOnB);
-        yield* reconcile(testDb);
-        yield* settleDevices(testDb, deviceB, cloud);
         yield* reconcile(deviceB);
         yield* settleDevices(testDb, deviceB, cloud);
 
@@ -377,9 +379,20 @@ const convergeDevicesWithLaterSplitOnA = (laterValue: number, splitDayOnB: strin
             [convertToMicroUnits(laterUnits), 0]
         ]);
         expect(yield* readSplitAdjustments(deviceB)).toEqual(adjustments);
-        expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40 * laterValue));
+        expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(balance));
         expect(yield* reconcileWrites(testDb)).toStrictEqual([]);
         expect(yield* reconcileWrites(deviceB)).toStrictEqual([]);
+    });
+
+const convergeDevicesWithLaterSplitOnA = (laterValue: number, splitDayOnB: string, splitValueOnB: number, laterUnits: number) =>
+    Effect.gen(function* () {
+        const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices();
+
+        yield* storeSplit(testDb, LATER_SPLIT_DAY, laterValue);
+        yield* storeSplit(deviceB, splitDayOnB, splitValueOnB);
+        yield* reconcile(testDb);
+        yield* settleDevices(testDb, deviceB, cloud);
+        yield* expectDevicesConverged({ deviceB, cloud, accountId }, laterUnits, 40 * laterValue);
     });
 
 const editBuyAfterHandCorrection = (value: number, handUnits: number, editedUnits: number) =>
@@ -405,6 +418,11 @@ const expectLiveAdjustment = (database: DB, units: number) =>
         ]);
     });
 
+const storeJob = (fromDate: string, toDate: string, status: InstrumentMarketDataJobStatusEnum, isRefetch: boolean) =>
+    testDb.$client.unsafe(
+        `INSERT INTO instrument_market_data_jobs (instrument_id, quote_instrument_id, from_date, to_date, status, is_refetch, updated_at, completed_at) SELECT stock.id, dollar.id, '${fromDate}', '${toDate}', '${status}', ${Number(isRefetch)}, unixepoch(), unixepoch() FROM instruments stock, instruments dollar WHERE stock.code = 'YAHOO:${SYMBOL}' AND dollar.code = 'USD'`
+    );
+
 const correctLaterSplitAfterOwnAdjustment = (externalSource: ExternalSourceEnum | null) =>
     Effect.gen(function* () {
         const accountId = yield* seedSplitHolding;
@@ -420,6 +438,26 @@ const correctLaterSplitAfterOwnAdjustment = (externalSource: ExternalSourceEnum 
 
 describe('market-data/split-adjustment', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('split adjustments', it => {
+        it.effect('counts the split before a sale at the same moment on the split day, so the position matches the balance', () =>
+            Effect.gen(function* () {
+                const accountId = yield* seedHolding(testDb);
+
+                yield* trade(testDb, accountId, 10, '2026-01-05', 1000);
+                yield* trade(testDb, accountId, -20, SPLIT_DAY, 500);
+                yield* testDb.$client.unsafe(
+                    `UPDATE transactions SET operated_at = ${Date.parse(`${SPLIT_DAY}T00:00:00.000Z`) / 1000} WHERE type = 'EXPENSE'`
+                );
+                yield* storeSplit(testDb);
+                yield* reconcile(testDb);
+
+                expect(yield* readLiveUnits(testDb, accountId)).toStrictEqual({
+                    balance: convertToMicroUnits(20),
+                    units: 20,
+                    costBasis: 500
+                });
+            })
+        );
+
         it.effect('applies a split once, so the position units equal the account balance', () =>
             Effect.gen(function* () {
                 const accountId = yield* seedSplitHolding;
@@ -761,20 +799,57 @@ describe('market-data/split-adjustment', () => {
                 })
         );
 
+        it.effect(
+            'archives its adjustment for a hand correction on a day without a price once the market data drain completes through it',
+            () =>
+                Effect.gen(function* () {
+                    const accountId = yield* seedSplitHolding;
+
+                    yield* reconcile(testDb);
+                    yield* testDb
+                        .delete(InstrumentDailyMarketPriceEntityTable)
+                        .where(gt(InstrumentDailyMarketPriceEntityTable.priceDate, '2026-03-06'));
+                    yield* correctByHand(testDb, accountId, '2026-03-07', null);
+                    yield* reconcile(testDb);
+
+                    expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(70));
+
+                    yield* storeJob('2026-01-01', '2026-03-07', InstrumentMarketDataJobStatusEnum.COMPLETED, false);
+                    yield* reconcile(testDb);
+                    yield* expectOwnAdjustmentArchived(accountId);
+                })
+        );
+
+        it.effect('holds every stored split back on a device whose market data ends before a hand correction for a split it lacks', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices();
+
+                yield* Effect.forEach([testDb, deviceB], database =>
+                    database.$client.unsafe('UPDATE instrument_daily_market_prices SET price = 6.25, adjusted_price = 6.25')
+                );
+                yield* storeSplit(deviceB);
+                yield* storeSplit(testDb, LATER_SPLIT_DAY, 2);
+                yield* storeSplit(deviceB, LATER_SPLIT_DAY, 2);
+                yield* reconcile(testDb);
+                yield* settleDevices(testDb, deviceB, cloud);
+                yield* storeSplit(testDb, '2026-04-02', 2);
+                yield* storeJob('2026-01-01', '2026-04-30', InstrumentMarketDataJobStatusEnum.COMPLETED, false);
+                yield* correctByHand(testDb, accountId, '2026-04-05', null, 80);
+                yield* reconcile(testDb);
+                yield* settleDevices(testDb, deviceB, cloud);
+                yield* expectDevicesConverged({ deviceB, cloud, accountId }, 40, 160);
+            })
+        );
+
         it.effect('applies a split once a wider price refetch completes after a failed one, while the failure alone holds it back', () =>
             Effect.gen(function* () {
-                const refetch = (fromDate: string, toDate: string, status: InstrumentMarketDataJobStatusEnum) =>
-                    testDb.$client.unsafe(
-                        `INSERT INTO instrument_market_data_jobs (instrument_id, quote_instrument_id, from_date, to_date, status, is_refetch, updated_at, completed_at) SELECT stock.id, dollar.id, '${fromDate}', '${toDate}', '${status}', 1, unixepoch(), unixepoch() FROM instruments stock, instruments dollar WHERE stock.code = 'YAHOO:${SYMBOL}' AND dollar.code = 'USD'`
-                    );
-
                 yield* seedSplitHolding;
-                yield* refetch('2026-01-01', '2026-03-31', InstrumentMarketDataJobStatusEnum.FAILED);
+                yield* storeJob('2026-01-01', '2026-03-31', InstrumentMarketDataJobStatusEnum.FAILED, true);
                 yield* reconcile(testDb);
 
                 expect(yield* readSplitAdjustments(testDb)).toStrictEqual([]);
 
-                yield* refetch('2025-12-01', '2026-04-30', InstrumentMarketDataJobStatusEnum.COMPLETED);
+                yield* storeJob('2025-12-01', '2026-04-30', InstrumentMarketDataJobStatusEnum.COMPLETED, true);
                 yield* reconcile(testDb);
 
                 yield* expectLiveAdjustment(testDb, 30);

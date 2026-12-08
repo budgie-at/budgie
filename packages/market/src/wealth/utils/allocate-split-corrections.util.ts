@@ -17,8 +17,10 @@ const productOfSplits = (splits: readonly SplitType[]) => splits.reduce((product
 const resolveBasisCut = (movement: SplitMovementInterface, splits: readonly SplitType[]) => {
     const laterSplits = splits.filter(split => split.eventDate > movement.day);
     const factorFrom = (cut: string | null) => productOfSplits(laterSplits.filter(split => isDefined(cut) && split.eventDate >= cut));
-    const firstUnknownDay = laterSplits.find(split => split.eventDate > movement.createdDay)?.eventDate ?? null;
-    const knownCuts = laterSplits.filter(split => split.eventDate <= movement.createdDay).map(split => split.eventDate);
+    const consistentCuts = [
+        laterSplits.find(split => split.eventDate > movement.createdDay)?.eventDate ?? null,
+        ...laterSplits.filter(split => split.eventDate <= movement.createdDay).map(split => split.eventDate)
+    ];
     const { unitPrice, adjustedPrice } = movement;
     const matches =
         isDefined(unitPrice) && isDefined(adjustedPrice)
@@ -27,9 +29,9 @@ const resolveBasisCut = (movement: SplitMovementInterface, splits: readonly Spli
               )
             : [];
 
-    return (isNotEmptyArray(matches) ? matches : [firstUnknownDay, ...knownCuts]).reduce((best, cut) =>
-        movement.units * factorFrom(cut) < movement.units * factorFrom(best) ? cut : best
-    );
+    const candidates = [matches.filter(cut => consistentCuts.includes(cut)), matches].find(isNotEmptyArray) ?? consistentCuts;
+
+    return candidates.reduce((best, cut) => (movement.units * factorFrom(cut) < movement.units * factorFrom(best) ? cut : best));
 };
 
 const isPreSplitMovement = (movement: SplitMovementInterface, split: SplitType, splits: readonly SplitType[]) => {

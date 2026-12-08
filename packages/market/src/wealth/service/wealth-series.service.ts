@@ -284,10 +284,23 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                             seriesLoader?.hasDatedRate ?? (() => () => Effect.succeed(false))
                         );
 
-                        const latestPrice = yield* instrumentDailyMarketPriceRepository.findLatest(
-                            instrumentId,
-                            instrument.quoteInstrumentId ?? baseInstrumentId
-                        );
+                        const quoteInstrumentId = instrument.quoteInstrumentId ?? baseInstrumentId;
+                        const latestPrice = yield* instrumentDailyMarketPriceRepository.findLatest(instrumentId, quoteInstrumentId);
+                        const latestCorrectionDay = movements
+                            .filter(movement => movement.isAdjustment)
+                            .map(movement => movement.day)
+                            .sort()
+                            .at(-1);
+                        const drainedDay =
+                            isDefined(latestCorrectionDay) &&
+                            (yield* instrumentMarketDataJobRepository.hasCompletedCovering(
+                                instrumentId,
+                                quoteInstrumentId,
+                                latestCorrectionDay,
+                                latestCorrectionDay
+                            ))
+                                ? latestCorrectionDay
+                                : null;
                         const isRefetchPending = (day: string) =>
                             refetches.some(refetch => refetch.instrumentId === instrumentId && day <= refetch.toDate);
 
@@ -297,7 +310,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                             movements: movements
                                 .filter(movement => movement.accountId === account.id)
                                 .map(movement => (isRefetchPending(movement.day) ? { ...movement, isPriceSettled: false } : movement)),
-                            coveredUntil: latestPrice?.priceDate ?? null
+                            coveredUntil: [latestPrice?.priceDate, drainedDay].filter(isDefined).sort().at(-1) ?? null
                         }));
                     })
                 ).pipe(Effect.map(groups => groups.flat()));

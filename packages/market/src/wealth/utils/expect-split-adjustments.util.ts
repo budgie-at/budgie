@@ -10,39 +10,43 @@ export const expectSplitAdjustments = (
     splits: readonly SplitType[],
     movements: readonly SplitMovementInterface[],
     ownAdjustments: readonly SplitMovementInterface[],
-    coveredUntil: string | null = null
+    coveredUntil: string | null
 ): ExpectedSplitAdjustmentInterface[] => {
     const sorted = [...splits].sort((left, right) => left.eventDate.localeCompare(right.eventDate));
     const { recognised, shortfalls } = allocateSplitCorrections(sorted, movements, ownAdjustments);
+    const unstoredOwnDays = ownAdjustments.map(own => own.day).filter(day => !sorted.some(stored => stored.eventDate === day));
     const isTradeSettledBefore = (split: SplitType) =>
         movements.every(movement => movement.day >= split.eventDate || movement.isPriceSettled);
-    const isCorrectionCovered = (split: SplitType, index: number) => {
-        const nextDay = sorted.at(index + 1)?.eventDate;
+    const isCorrectionCovered = (split: SplitType) => {
         const corrections = movements.filter(movement => movement.isAdjustment && movement.day >= split.eventDate);
-        const hasUnstoredOwn = ownAdjustments.some(
-            own => own.day < split.eventDate && !sorted.some(stored => stored.eventDate === own.day)
-        );
 
         return (
-            !(hasUnstoredOwn && isNotEmptyArray(corrections)) &&
-            corrections.every(
-                correction =>
-                    (isDefined(nextDay) && correction.day >= nextDay) || !isDefined(coveredUntil) || correction.day <= coveredUntil
-            )
+            !(unstoredOwnDays.some(day => day < split.eventDate) && isNotEmptyArray(corrections)) &&
+            corrections.every(correction => isDefined(coveredUntil) && correction.day <= coveredUntil)
         );
     };
-
-    return sorted.map((split, index) => ({
-        day: split.eventDate,
-        units: shortfalls[index] ?? 0,
-        isSettled:
+    const isBasisKnown = (split: SplitType) =>
+        !unstoredOwnDays.some(day =>
+            movements.some(
+                movement => !movement.isAdjustment && isDefined(movement.unitPrice) && movement.day < day && movement.day < split.eventDate
+            )
+        );
+    const settled = sorted.map(
+        split =>
             isTradeSettledBefore(split) &&
-            isCorrectionCovered(split, index) &&
+            isCorrectionCovered(split) &&
+            isBasisKnown(split) &&
             sorted.every(
                 later =>
                     later.eventDate <= split.eventDate ||
                     isTradeSettledBefore(later) ||
                     !recognised.some(adjustment => adjustment.day >= later.eventDate)
             )
+    );
+
+    return sorted.map((split, index) => ({
+        day: split.eventDate,
+        units: shortfalls[index] ?? 0,
+        isSettled: settled.slice(0, index + 1).every(Boolean)
     }));
 };
