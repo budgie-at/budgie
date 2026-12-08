@@ -10,8 +10,6 @@ import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
-import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
-import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { toTrueMinus } from '../../../@generic/utils/to-true-minus.util';
 import { HomePageSelector } from '../../../app/(tabs)/home-page.selector';
@@ -20,6 +18,7 @@ import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-di
 import { RunwayPill } from '../../../runway/component/runway-pill/runway-pill';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
+import { NetWorthCollapsedValue } from '../net-worth-collapsed-value/net-worth-collapsed-value';
 import { NetWorthLabel } from '../net-worth-label/net-worth-label';
 import { NetWorthWealthButton } from '../net-worth-wealth-button/net-worth-wealth-button';
 
@@ -82,16 +81,7 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
                 className="shrink flex-row items-center gap-x-sm"
             >
                 <NetWorthLabel />
-                <ProtectedText
-                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.85}
-                    className="text-[17px] font-semibold tracking-tight tabular-nums text-primary"
-                    testID={HomePageSelector.NetWorthValueCollapsed(formattedNetWorthValue)}
-                >
-                    {valueLabel}
-                </ProtectedText>
+                <NetWorthCollapsedValue valueLabel={valueLabel} testID={HomePageSelector.NetWorthValueCollapsed(formattedNetWorthValue)} />
                 <Icon icon={UserIconNameEnum.ChevronRight} size={14} className="text-secondary-foreground" />
             </NetWorthWealthButton>
             {runwayPill}

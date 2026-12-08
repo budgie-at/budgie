@@ -43,7 +43,7 @@ export const WealthHeroFigure = ({ point, scrubbedDay }: Props) => {
                 maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                minimumFontScale={0.85}
+                minimumFontScale={0.7}
                 className="text-[15px] font-medium text-secondary-foreground"
             >
                 {caption}

@@ -1,9 +1,13 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
+import { useEffect, useEffectEvent } from 'react';
+
+import { isNumber } from '@rnw-community/shared';
 
 import { useFormatDate } from '../../i18n/hook/use-format-date.hook';
 import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
+import { MARKET_CHART_NO_INDEX } from '../constant/market-chart-no-index.constant';
 import { MarketChartValueKindEnum } from '../enum/market-chart-value-kind.enum';
 
 import { useMarketChartValueFormatter } from './use-market-chart-value-formatter.hook';
@@ -27,10 +31,9 @@ export const useMarketChartAccessibility = (
     const { formatDayAndMonthAndYear } = useFormatDate();
     const formatPrice = useMarketChartValueFormatter(values, valueKind);
 
-    const fromLabel = formatPrice(values.at(0) ?? 0, symbol);
-    const toLabel = formatPrice(values.at(-1) ?? 0, symbol);
-    const highLabel = formatPrice(Math.max(...values), symbol);
-    const lowLabel = formatPrice(Math.min(...values), symbol);
+    const [fromLabel, toLabel, highLabel, lowLabel] = [values.at(0) ?? 0, values.at(-1) ?? 0, Math.max(...values), Math.min(...values)].map(
+        value => formatPrice(value, symbol)
+    );
     const currentIndex = Math.min(selectedIndex ?? values.length - 1, values.length - 1);
     const dateLabel = formatDayAndMonthAndYear(parseISO(prices.at(currentIndex)?.priceDate ?? ''));
     const priceLabel = formatPrice(values.at(currentIndex) ?? 0, symbol);
@@ -45,6 +48,13 @@ export const useMarketChartAccessibility = (
 
         onSelect(Math.min(Math.max(currentIndex + step, 0), values.length - 1));
     };
+    const handleSelectionReset = useEffectEvent(() => void onSelect(MARKET_CHART_NO_INDEX));
+
+    useEffect(() => {
+        if (!isNumber(selectedIndex)) {
+            handleSelectionReset();
+        }
+    }, [selectedIndex]);
 
     return {
         accessible: true,

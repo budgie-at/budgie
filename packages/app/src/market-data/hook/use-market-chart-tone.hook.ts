@@ -1,6 +1,6 @@
 import { useCSSVariable } from 'uniwind';
 
-import { isNumber } from '@rnw-community/shared';
+import { isNumber, isPositiveNumber } from '@rnw-community/shared';
 
 import { MarketChartToneEnum } from '../enum/market-chart-tone.enum';
 import { getMarketChartTone } from '../utils/get-market-chart-tone.util';
@@ -28,13 +28,15 @@ const TONE_STYLES = {
 export const useMarketChartTone = (prices: readonly MarketChartPointInterface[], selectedIndex: number | null, isNeutral: boolean) => {
     const values = prices.map(price => price.price);
     const activeValues = isNumber(selectedIndex) ? values.slice(0, selectedIndex + 1) : values;
+    const rangeTone = isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(values);
     const activeTone = TONE_STYLES[isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(activeValues)];
-    const rangeTone = TONE_STYLES[isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(values)];
+    const futureTone = TONE_STYLES[isPositiveNumber(selectedIndex) ? MarketChartToneEnum.NEUTRAL : rangeTone];
 
     return {
         activeTone,
-        rangeTone,
+        futureTone,
+        isRangeNeutral: rangeTone === MarketChartToneEnum.NEUTRAL,
         activeColor: useCSSVariable(activeTone.colorVariable),
-        rangeColor: useCSSVariable(rangeTone.colorVariable)
+        futureColor: useCSSVariable(futureTone.colorVariable)
     };
 };

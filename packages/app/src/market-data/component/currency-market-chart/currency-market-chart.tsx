@@ -72,21 +72,22 @@ export const CurrencyMarketChart = ({
     const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height);
     const isNeutral = valueKind === MarketChartValueKindEnum.NET_WORTH ? isAmountProtected : geometry.isFlat;
-    const { activeTone, rangeTone, activeColor, rangeColor } = useMarketChartTone(prices, selectedIndex, isNeutral);
+    const { activeTone, futureTone, isRangeNeutral, activeColor, futureColor } = useMarketChartTone(prices, selectedIndex, isNeutral);
+    const isFlat = valueKind === MarketChartValueKindEnum.NET_WORTH ? isRangeNeutral : geometry.isFlat;
     const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
 
     const series = {
         linePath: geometry.linePath,
         estimatedLinePath: geometry.estimatedLinePath,
         areaPath: geometry.areaPath,
-        fill: isString(activeColor) && !geometry.isFlat ? FILL_URL : null,
+        fill: isString(activeColor) && !isFlat ? FILL_URL : null,
         strokeClassName: activeTone.strokeClassName,
-        strokeWidth: geometry.isFlat ? FLAT_LINE_WIDTH : LINE_WIDTH
+        strokeWidth: isFlat ? FLAT_LINE_WIDTH : LINE_WIDTH
     };
     const futureSeries = {
         ...series,
-        fill: isString(rangeColor) && !geometry.isFlat ? FUTURE_FILL_URL : null,
-        strokeClassName: rangeTone.strokeClassName,
+        fill: isString(futureColor) && !isFlat ? FUTURE_FILL_URL : null,
+        strokeClassName: futureTone.strokeClassName,
         opacity: selectedIndex === 0 ? 1 : FUTURE_OPACITY
     };
 
@@ -99,7 +100,7 @@ export const CurrencyMarketChart = ({
                     <Svg width={width} height={layout.plot.height}>
                         <Defs>
                             <CurrencyMarketChartFill id={FILL_ID} color={activeColor} />
-                            <CurrencyMarketChartFill id={FUTURE_FILL_ID} color={rangeColor} />
+                            <CurrencyMarketChartFill id={FUTURE_FILL_ID} color={futureColor} />
                             <CurrencyMarketChartScrubClip
                                 pastClipID={PAST_CLIP_ID}
                                 futureClipID={FUTURE_CLIP_ID}

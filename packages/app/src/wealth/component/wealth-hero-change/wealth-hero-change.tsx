@@ -38,7 +38,7 @@ export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, period
             style={reservedHeight}
             numberOfLines={lineCount}
             adjustsFontSizeToFit
-            minimumFontScale={0.8}
+            minimumFontScale={0.65}
             maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER}
             accessibilityElementsHidden={isHidden}
             importantForAccessibility={importantForAccessibility}
