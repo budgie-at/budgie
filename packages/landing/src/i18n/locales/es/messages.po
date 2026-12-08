@@ -1738,6 +1738,14 @@ msgid "A \"matching rules\" pill on a transaction shows which rules apply to it"
 msgstr "Una etiqueta de \"reglas coincidentes\" en una transacción muestra qué reglas se aplican a ella"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "A $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched"
+msgstr "Se registra un Ajuste de saldo de 0,00 €, también en un contrasplit. Tus compras y ventas no cambian"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "A 2-for-1 split does not halve the line."
+msgstr "Un split 2 por 1 no parte la línea por la mitad."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
 msgstr "+⁠20 % de ganancia, no −⁠40 %"
 
@@ -1983,6 +1991,10 @@ msgstr "Un registro completo a partir de una sola exportación"
 msgid "A fund page shows your certificates, the price of each one and your return on what you paid"
 msgstr "La página de un fondo muestra tus certificados, el precio de cada uno y tu rentabilidad sobre lo que pagaste"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "A German stock keeps its euro price, while your position's value and return follow your base currency, such as US dollars"
+msgstr "Una acción de EE. UU. sigue en dólares; el valor y la rentabilidad de tu posición, en tu moneda base"
+
 #: src/app/[lang]/changelog/page.tsx
 msgid "A group in the categorize inbox can be attached to a debt in one step. Payments that cannot take a debt are skipped. See <0>debt & loan tracking</0>."
 msgstr "Un grupo de la bandeja de clasificación se puede asociar a una deuda en un solo paso. Los pagos que no admiten una deuda se omiten. Consulta <0>seguimiento de deudas y préstamos</0>."
@@ -2064,8 +2076,8 @@ msgid "A new debt is left out of your net worth by default. Turn on “Include i
 msgstr "Una deuda nueva no cuenta en tu patrimonio neto por defecto. Activa «Incluir en patrimonio neto» en la deuda y el saldo pendiente empieza a contar: lo que te deben suma y lo que debes resta. Con cada devolución el efecto se reduce hasta llegar a cero."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "A new holding loads its history in the background, and the chart shows how many days have loaded. If no prices are available for it, Budgie says there is no price history yet."
-msgstr "Un activo nuevo carga su historial en segundo plano, y el gráfico muestra cuántos días se han cargado. Si no hay precios disponibles, Budgie indica que aún no hay historial de precios."
+msgid "A new holding loads its history in the background, and the chart shows how many days have loaded. It says there is no price history yet when the download failed, for example because you were offline, or when the market data provider has no prices for that ticker."
+msgstr "Un activo nuevo carga su historial en segundo plano, y el gráfico muestra cuántos días se han cargado. Indica que aún no hay historial de precios cuando la descarga falló, por ejemplo porque estabas sin conexión, o cuando el proveedor de datos de mercado no tiene precios para ese ticker."
 
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "A new phone is not a fresh start"
@@ -2240,8 +2252,8 @@ msgid "A step-by-step guide to tracking money you lent to friends and money you 
 msgstr "Guía paso a paso para controlar el dinero que prestaste a tus amigos y el que te prestaron: crea una deuda, vincula las devoluciones en cuanto llegan y mira lo que queda pendiente en cada lado."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "A stock or ETF shows its price in the currency it trades in, such as US dollars for a US stock. The position card below converts your holding into your main currency, so its value and return match the rest of your accounts."
-msgstr "Las acciones y los ETF muestran su precio en la moneda en la que cotizan, como dólares estadounidenses para una acción de EE. UU. La tarjeta de posición de abajo convierte tu activo a tu moneda principal, para que su valor y su rentabilidad cuadren con el resto de tus cuentas."
+msgid "A stock or ETF shows its price in the currency it trades in, such as US dollars for a US stock. The position card below converts your holding into your base currency, so its value and return match the rest of your accounts."
+msgstr "Las acciones y los ETF muestran su precio en la moneda en la que cotizan, como dólares estadounidenses para una acción de EE. UU. La tarjeta de posición de abajo convierte tu activo a tu moneda base, para que su valor y su rentabilidad cuadren con el resto de tus cuentas."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "A stock priced in euros is shown with its price and its value in your base currency."
@@ -2326,10 +2338,6 @@ msgstr "Un mes típico en cifras"
 #: src/app/[lang]/features/runway/page.tsx
 msgid "A typical month: spending, income, net"
 msgstr "Un mes típico: gastos, ingresos, neto"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "A US stock keeps its dollar price, while your position's value and return follow your main currency"
-msgstr "Una acción de EE. UU. sigue en dólares; el valor y la rentabilidad de tu posición, en tu moneda principal"
 
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "A vendor account is often required"
@@ -3587,11 +3595,11 @@ msgstr "Coste medio y base de coste"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Avg cost: $100 ($2,000 paid)"
-msgstr "Coste medio: 100 € (pagado 2000 €)"
+msgstr "Coste medio: 100 € (2000 € pagados)"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Avg cost: $200 ($2,000 paid)"
-msgstr "Coste medio: 200 € (pagado 2000 €)"
+msgid "Avg cost: $200"
+msgstr "Coste medio: 200 €"
 
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Back on Connect Monobank, paste the token into the field at the bottom; the button next to the field pastes it from your clipboard in one tap. The field hides the token as you type. Then tap Fetch Accounts."
@@ -4429,7 +4437,7 @@ msgstr "Budgie añade junto al nombre original una traducción al inglés y una 
 
 #: src/app/[lang]/features/stock-split-adjustment/metadata.ts
 msgid "Budgie adjusts your share count, average cost and return when a stock or ETF splits, forward or reverse. Nothing to enter, no false loss, no broker link."
-msgstr "Budgie ajusta tu número de acciones, el coste medio y la rentabilidad cuando una acción o ETF hace un split, normal o inverso. Nada que introducir, sin pérdidas falsas, sin conexión con el bróker."
+msgstr "Budgie ajusta tu número de acciones, el coste medio y la rentabilidad cuando una acción o ETF hace un split o un contrasplit. Nada que introducir, sin pérdidas falsas, sin conexión con el bróker."
 
 #: src/app/[lang]/blog/monobank-expense-tracking/page.tsx
 msgid "Budgie analytics for this month with spent, income and balance totals and spending broken down by category"
@@ -4502,7 +4510,7 @@ msgstr "Budgie detecta automáticamente suscripciones y patrones de pagos recurr
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Budgie automatically updates your share count, average cost and return after a split."
-msgstr "Budgie actualiza automáticamente tu número de acciones, tu coste medio y tu rentabilidad tras un split."
+msgstr "Tras un split, Budgie ajusta automáticamente tus acciones, tu coste medio y tu rentabilidad."
 
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "Budgie backs up and syncs automatically, with your financial data encrypted on your device before it leaves. No Budgie account and no Budgie server."
@@ -8120,10 +8128,6 @@ msgstr "¿Los préstamos y las devoluciones distorsionan mis gastos del mes?"
 msgid "Do local-first apps support real-time collaboration?"
 msgstr "¿Las aplicaciones local-first admiten colaboración en tiempo real?"
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Do my original buys and sells stay untouched?"
-msgstr "¿Mis compras y ventas originales quedan intactas?"
-
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "Do my rules apply to scanned receipts?"
 msgstr "¿Se aplican mis reglas a los recibos escaneados?"
@@ -8628,8 +8632,8 @@ msgid "Each source type is saved to your device as it finishes, and re-runs neve
 msgstr "Cada tipo de fuente se guarda en tu dispositivo al terminar y las nuevas ejecuciones nunca crean duplicados"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Each split is applied once per account. With iCloud sync, every device ends up with the same share count, and a device that is still waiting for price data simply waits."
-msgstr "Cada split se aplica una vez por cuenta. Con la sincronización de iCloud, todos los dispositivos acaban con el mismo número de acciones, y un dispositivo que aún espera datos de precios simplemente espera."
+msgid "Each split is applied once per account. With iCloud sync, every device ends up with the same share count, and a device that is still waiting for price data waits until it arrives."
+msgstr "Cada split se aplica una vez por cuenta. Con la sincronización de iCloud, todos los dispositivos acaban con el mismo número de acciones, y un dispositivo que aún espera datos de precios espera hasta que llegan."
 
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Each split row counts toward its own category in analytics — the parent transaction itself becomes invisible to category sums (it's just the wrapper)."
@@ -10941,8 +10945,8 @@ msgid "If any provision of these Terms is found to be unenforceable or invalid, 
 msgstr "Si alguna disposición de estos Términos se considera inejecutable o inválida, dicha disposición se limitará o eliminará en la medida mínima necesaria para que el resto de los Términos permanezca en pleno vigor y efecto."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "If it cannot tell whether a trade came before or after the split, Budgie counts it the way that adds fewer shares, so an adjustment never gives you shares you do not have."
-msgstr "Si no puede saber si una operación fue antes o después del split, Budgie la cuenta de la forma que añade menos acciones, así que un ajuste nunca te da acciones que no tienes."
+msgid "If it cannot tell whether an older or imported trade was recorded in pre-split or post-split shares, Budgie counts it the way that adds fewer shares, so an adjustment never gives you shares you do not have."
+msgstr "Si no puede saber si una operación antigua o importada se registró en acciones de antes o de después del split, Budgie la cuenta de la forma que añade menos acciones, así que un ajuste nunca te da acciones que no tienes."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "If later history stops supporting a suggestion Budgie made, the suggestion is removed. If you added or corrected a payment yourself, Budgie leaves it alone. A payment without a title, or with a different amount, can join a payee's only series when the amount and timing still fit."
@@ -13400,6 +13404,10 @@ msgstr "Sin minería de datos"
 msgid "No double-counting in analytics"
 msgstr "Sin doble contabilización en los análisis"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "no drop on the split day"
+msgstr "ni siquiera el día del split"
+
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
 msgstr "Sin filas duplicadas"
@@ -13407,10 +13415,6 @@ msgstr "Sin filas duplicadas"
 #: src/app/[lang]/features/bank-fee-tracking/bank-fee-tracking-benefits-section/bank-fee-tracking-benefits-section.tsx
 msgid "No fake split expenses"
 msgstr "Sin gastos divididos falsos"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "no false crash on a split day"
-msgstr "incluso con un split"
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "No hidden backdoors that obscurity might otherwise conceal"
@@ -13824,6 +13828,10 @@ msgstr "Ninguno de estos modelos de ingresos funciona sin recopilar, analizar y 
 #: src/app/[lang]/privacy/page.tsx
 msgid "None, except EU banks through your own Enable Banking app"
 msgstr "Ninguno, salvo los bancos de la UE mediante tu propia app de Enable Banking"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Not adjusted: −⁠$800 (−40%)"
+msgstr "Sin ajustar: −⁠800 € (−40 %)"
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Not all “private” budget apps are created equal. Here’s a checklist for evaluating alternatives:"
@@ -14486,10 +14494,6 @@ msgstr "En cuanto escribes un título, aparece una categoría sugerida."
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "One"
 msgstr "Una"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "One $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched"
-msgstr "Un Ajuste de saldo de 0,00 € registra el split o el contrasplit. Tus compras y ventas no cambian"
 
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "One account per wallet and asset, each with its own balance, history, and place in net worth"
@@ -16020,6 +16024,10 @@ msgstr "Previsualiza la cuenta antes de guardar"
 #: src/app/[lang]/features/holding-price-history/opengraph-image.tsx
 msgid "price"
 msgstr "precio"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Price change vs your return"
+msgstr "Cambio de precio frente a tu rentabilidad"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "price currencies"
@@ -18415,10 +18423,6 @@ msgstr "Gastado, restante y por encima del presupuesto en cada categoría, actua
 #: src/app/[lang]/features/split-transactions/opengraph-image.tsx
 msgid "split"
 msgstr "dividir"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Split missed: −⁠$800 (−40%)"
-msgstr "Split omitido: −⁠800 € (−40 %)"
 
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Split one bill across categories"
@@ -21435,10 +21439,6 @@ msgstr "Doscientos activos cripto en un solo panel."
 msgid "Two of four digits in"
 msgstr "Dos de cuatro dígitos"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Two percentages, two questions"
-msgstr "Dos porcentajes, dos preguntas"
-
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Two rows in Settings save and restore everything. Keep the file wherever you like."
 msgstr "Dos filas en Ajustes guardan y restauran todo. Guarda el archivo donde quieras."
@@ -22632,10 +22632,6 @@ msgstr "Cuando una acción o ETF hace un split, Budgie corrige por sí solo tu n
 msgid "When a stock or ETF splits, your share count, average cost and return are fixed for you."
 msgstr "Cuando una acción o ETF hace un split, tu número de acciones, tu coste medio y tu rentabilidad se corrigen por ti."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "When a stock splits, Budgie reloads the earlier prices to match."
-msgstr "Cuando una acción hace un split, Budgie vuelve a cargar los precios anteriores para que encajen."
-
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "When Budgie checks for splits"
 msgstr "Cuándo busca Budgie splits"
@@ -23785,10 +23781,6 @@ msgstr "Sí. Budgie infiere el intervalo real de cada patrón a partir de los es
 msgid "Yes. Budgie is free to use and has no paid tier. Unlike ad-supported models, it does not monetize your spending data. There is no advertising and no data brokering."
 msgstr "Sí. Budgie se puede usar gratis y no tiene nivel de pago. A diferencia de los modelos financiados con publicidad, no monetiza tus datos de gasto. No hay publicidad ni venta de datos."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Yes. Budgie never edits your trades. The split arrives as a separate row, so your buys and sells keep the dates, amounts and prices you entered."
-msgstr "Sí. Budgie nunca edita tus operaciones. El split llega como una fila aparte, así que tus compras y ventas conservan las fechas, cantidades y precios que introdujiste."
-
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Yes. Connect Binance with a read-only key and your balances and history come into Budgie next to your other accounts. Staking and Earn rewards are tagged as passive income. Other exchanges and wallets are tracked by hand."
 msgstr "Sí. Conecta Binance con una clave de solo lectura y tus saldos e historial entran en Budgie junto a tus otras cuentas. Las recompensas de staking y Earn se etiquetan como ingresos pasivos. Otros exchanges y carteras se siguen a mano."
@@ -23835,7 +23827,7 @@ msgstr "Sí. Cada ejecución de consolidación vuelve a comparar registros recie
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Yes. Each split gets its own row on its own day, starting from the share count after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match."
-msgstr "Sí. Cada split tiene su propia fila en su propio día, partiendo del número de acciones tras el anterior. Los splits inversos funcionan igual: en un split inverso 1 por 10, 10 acciones pasan a ser 1 y tu coste por acción sube en proporción."
+msgstr "Sí. Cada split tiene su propia fila en su propio día, partiendo del número de acciones tras el anterior. Los contrasplits funcionan igual: en un contrasplit 1 por 10, 10 acciones pasan a ser 1 y tu coste por acción sube en proporción."
 
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Yes. Each split row keeps its own tags and comment, fully independent of the others."
@@ -24698,10 +24690,6 @@ msgstr "Tu bloqueo con PIN sigue ocultando los importes"
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Your portfolio at a glance"
 msgstr "Tu cartera de un vistazo"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Your position, value and return come from the same place as before. See <0>stock and ETF tracking</0> and the <1>price chart for each holding</1>."
-msgstr "Tu posición, tu valor y tu rentabilidad salen del mismo sitio que antes. Consulta <0>el seguimiento de acciones y ETF</0> y el <1>gráfico de precio de cada activo</1>."
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Your progress is worked out on their server"

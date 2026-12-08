@@ -37,14 +37,14 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
             </FeaturePageHero>
 
             <FeatureSpecTiles heading={<Trans>Price history at a glance</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>no false crash on a split day</Trans>} value={<Trans>Split-safe</Trans>}>
-                    <Trans>When a stock splits, Budgie reloads the earlier prices to match.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>of daily prices: 1W · 1M · 3M · 1Y</Trans>} value={<Trans>1 year</Trans>}>
+                    <Trans>Tap a range and the change over it appears under the price.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>stored on your phone</Trans>} value={<Trans>Offline</Trans>}>
                     <Trans>Once loaded, charts open without a connection.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>of daily prices: 1W · 1M · 3M · 1Y</Trans>} value={<Trans>1 year</Trans>}>
-                    <Trans>Tap a range and the change over it appears under the price.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>no drop on the split day</Trans>} value={<Trans>Split-safe</Trans>}>
+                    <Trans>A 2-for-1 split does not halve the line.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
@@ -56,12 +56,15 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                     <Trans>Changing the range moves the chart, not your return, so you always see what you have made or lost</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ArrowSwapHorizontal} title={<Trans>Its price in its currency, totals in yours</Trans>}>
-                    <Trans>A US stock keeps its dollar price, while your position&apos;s value and return follow your main currency</Trans>
+                    <Trans>
+                        A German stock keeps its euro price, while your position&apos;s value and return follow your base currency, such as
+                        US dollars
+                    </Trans>
                 </FeatureBenefits.Benefit>
             </FeatureBenefits>
 
             <FeatureDetails>
-                <FeatureDetails.Item title={<Trans>Two percentages, two questions</Trans>}>
+                <FeatureDetails.Item title={<Trans>Price change vs your return</Trans>}>
                     <p>
                         <Trans>
                             The change under the price is how far the price moved over the range you picked, from its first day to today.
@@ -113,7 +116,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                     answer={
                         <Trans>
                             A stock or ETF shows its price in the currency it trades in, such as US dollars for a US stock. The position
-                            card below converts your holding into your main currency, so its value and return match the rest of your
+                            card below converts your holding into your base currency, so its value and return match the rest of your
                             accounts.
                         </Trans>
                     }
@@ -122,8 +125,9 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                     question={<Trans>Why does my holding say no price history yet?</Trans>}
                     answer={
                         <Trans>
-                            A new holding loads its history in the background, and the chart shows how many days have loaded. If no prices
-                            are available for it, Budgie says there is no price history yet.
+                            A new holding loads its history in the background, and the chart shows how many days have loaded. It says there
+                            is no price history yet when the download failed, for example because you were offline, or when the market data
+                            provider has no prices for that ticker.
                         </Trans>
                     }
                 />

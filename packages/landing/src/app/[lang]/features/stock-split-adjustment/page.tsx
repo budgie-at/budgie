@@ -1,7 +1,6 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import Link from 'next/link';
 import { CalendarTick, PenLine, ReceiptText } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
@@ -47,7 +46,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 heading={<Trans>A 20% gain, not a 40% loss</Trans>}
                 lede={<Trans>10 shares bought at $200 each, $2,000 in total. After a 2-for-1 split, the price is now $120.</Trans>}
             >
-                <FeatureVersus.Without title={<Trans>Split missed: −&#x2060;$800&nbsp;(−40%)</Trans>}>
+                <FeatureVersus.Without title={<Trans>Not adjusted: −&#x2060;$800&nbsp;(−40%)</Trans>}>
                     <FeatureVersus.Item>
                         <Trans>Balance: 10 shares</Trans>
                     </FeatureVersus.Item>
@@ -55,7 +54,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                         <Trans>Value: $1,200</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Avg cost: $200 ($2,000 paid)</Trans>
+                        <Trans>Avg cost: $200</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.Without>
                 <FeatureVersus.With title={<Trans>With Budgie: +&#x2060;$400&nbsp;(+20%)</Trans>}>
@@ -73,7 +72,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
 
             <FeatureBenefits>
                 <FeatureBenefits.Benefit icon={ReceiptText} title={<Trans>One row on the split day</Trans>}>
-                    <Trans>One $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched</Trans>
+                    <Trans>A $0.00 Balance Adjustment records a split or a reverse split. Your past buys and sells stay untouched</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>Older splits are fixed too</Trans>}>
                     <Trans>Budgie looks for splits back to your earliest trade, so even a split from years ago is counted</Trans>
@@ -101,8 +100,8 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     </p>
                     <p>
                         <Trans>
-                            If it cannot tell whether a trade came before or after the split, Budgie counts it the way that adds fewer
-                            shares, so an adjustment never gives you shares you do not have.
+                            If it cannot tell whether an older or imported trade was recorded in pre-split or post-split shares, Budgie
+                            counts it the way that adds fewer shares, so an adjustment never gives you shares you do not have.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -110,20 +109,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     <p>
                         <Trans>
                             Each split is applied once per account. With iCloud sync, every device ends up with the same share count, and a
-                            device that is still waiting for price data simply waits.
-                        </Trans>
-                    </p>
-                    <p>
-                        <Trans>
-                            Your position, value and return come from the same place as before. See{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
-                                stock and ETF tracking
-                            </Link>{' '}
-                            and the{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/holding-price-history`}>
-                                price chart for each holding
-                            </Link>
-                            .
+                            device that is still waiting for price data waits until it arrives.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -136,15 +122,6 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                         <Trans>
                             Budgie first loads the daily prices for your holding back to your earliest trade, in the background. Until they
                             are in, your share count stays as you entered it. Your trades are never sent anywhere to do this.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
-                    question={<Trans>Do my original buys and sells stay untouched?</Trans>}
-                    answer={
-                        <Trans>
-                            Yes. Budgie never edits your trades. The split arrives as a separate row, so your buys and sells keep the dates,
-                            amounts and prices you entered.
                         </Trans>
                     }
                 />
