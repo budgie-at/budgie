@@ -57,6 +57,26 @@ const heldValues = (points: readonly WealthSeriesPointInterface[], fromDay = '20
     points.filter(point => point.day >= fromDay).map(point => point.value);
 
 describe('wealth valuation series', () => {
+    it.effect('starts the net worth series at the requested day, clamped to the first change', () =>
+        Effect.gen(function* () {
+            const { holding } = yield* seedSplitStock('NWFD', 25);
+            const dollar = yield* requireInstrumentByCode('USD');
+            const loadNetWorth = (fromDay: string | null) =>
+                Effect.flatMap(WealthSeriesService, service => service.loadNetWorth(dollar.id, fromDay));
+
+            yield* holding(10, '2026-01-05', 1000);
+
+            const fromChange = yield* loadNetWorth(null);
+            const afterChange = yield* loadNetWorth('2026-02-10');
+            const beforeChange = yield* loadNetWorth('2025-06-01');
+
+            expect(fromChange.at(0)?.day).toBe('2026-01-05');
+            expect(afterChange.at(0)?.day).toBe('2026-02-10');
+            expect(afterChange.at(-1)?.day).toBe(TODAY);
+            expect(beforeChange.at(0)?.day).toBe('2026-01-05');
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
     it.effect('shows no jump in value across a 4:1 split recorded by the split adjustment', () =>
         Effect.gen(function* () {
             const { holding, load } = yield* seedSplitStock('SPLT', 25);

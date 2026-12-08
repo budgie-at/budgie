@@ -11,12 +11,13 @@ import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms
 const netWorthSeriesAtom = databaseQueryFamily(
     [...ACCOUNT_CONVERTED_BALANCE_TABLES, DebtEventEntityTable, InstrumentMarketEventEntityTable],
     WealthSeriesService,
-    (wealthSeriesService, baseInstrumentId: number) => wealthSeriesService.loadNetWorth(baseInstrumentId)
+    (wealthSeriesService, [baseInstrumentId, fromDay]: readonly [number, string | null]) =>
+        wealthSeriesService.loadNetWorth(baseInstrumentId, fromDay)
 );
 
-export const useNetWorthSeriesQuery = () => {
+export const useNetWorthSeriesQuery = (fromDay: string | null) => {
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
-    const result = useLiveAtomValue(netWorthSeriesAtom(defaultInstrumentId));
+    const result = useLiveAtomValue(netWorthSeriesAtom([defaultInstrumentId, fromDay]));
 
     return { points: AsyncResult.getOrElse(result, () => []), isLoading: AsyncResult.isInitial(result) };
 };

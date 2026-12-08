@@ -11,7 +11,9 @@ const DAY_FORMAT = 'yyyy-MM-dd';
 
 const toIsoWeekStart = (day: string) => format(startOfISOWeek(parseISO(day)), DAY_FORMAT);
 
-export const sampleChartPoints = <Point extends Pick<WealthSeriesPointInterface, 'day'>>(points: readonly Point[]): readonly Point[] => {
+export const sampleChartPoints = <Point extends Pick<WealthSeriesPointInterface, 'day' | 'isEstimated'>>(
+    points: readonly Point[]
+): readonly Point[] => {
     const firstDay = points.at(0)?.day;
     const lastDay = points.at(-1)?.day;
 
@@ -19,9 +21,19 @@ export const sampleChartPoints = <Point extends Pick<WealthSeriesPointInterface,
         return points;
     }
 
-    return points.filter((point, index) => {
+    const sampled: Point[] = [];
+    let isSpanEstimated = false;
+
+    for (const [index, point] of points.entries()) {
         const next = points[index + 1];
 
-        return index === 0 || !isDefined(next) || toIsoWeekStart(next.day) !== toIsoWeekStart(point.day);
-    });
+        isSpanEstimated ||= point.isEstimated;
+
+        if (index === 0 || !isDefined(next) || toIsoWeekStart(next.day) !== toIsoWeekStart(point.day)) {
+            sampled.push({ ...point, isEstimated: isSpanEstimated });
+            isSpanEstimated = false;
+        }
+    }
+
+    return sampled;
 };

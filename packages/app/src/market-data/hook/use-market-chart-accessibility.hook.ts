@@ -3,27 +3,29 @@ import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
 
 import { useFormatDate } from '../../i18n/hook/use-format-date.hook';
-import { useFormatDigits } from '../../i18n/hook/use-format-digits.hook';
 import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
-import { getMarketPriceFractionDigits } from '../utils/get-market-price-fraction-digits.util';
+import { MarketChartValueKindEnum } from '../enum/market-chart-value-kind.enum';
+
+import { useMarketChartValueFormatter } from './use-market-chart-value-formatter.hook';
 
 import type { InstrumentDailyMarketPriceEntityInterface } from '@budgie/contracts';
 import type { AccessibilityActionEvent } from 'react-native';
 
-const MIN_FRACTION_DIGITS = 2;
 const ACCESSIBILITY_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
 
+// eslint-disable-next-line @typescript-eslint/max-params -- Existing public API intentionally keeps positional arguments
 export const useMarketChartAccessibility = (
     prices: readonly Pick<InstrumentDailyMarketPriceEntityInterface, 'price' | 'priceDate'>[],
     rangeLabel: string,
     selectedIndex: number | null,
-    onSelect: (index: number) => void
+    onSelect: (index: number) => void,
+    valueKind: MarketChartValueKindEnum
 ) => {
     const { t } = useLingui();
     const values = prices.map(price => price.price);
     const { symbol } = useAtomValue(defaultInstrumentAtom);
     const { formatDayAndMonthAndYear } = useFormatDate();
-    const formatPrice = useFormatDigits(MIN_FRACTION_DIGITS, getMarketPriceFractionDigits(values.at(-1) ?? 0));
+    const formatPrice = useMarketChartValueFormatter(values, valueKind);
 
     const fromLabel = formatPrice(values.at(0) ?? 0, symbol);
     const toLabel = formatPrice(values.at(-1) ?? 0, symbol);
@@ -33,7 +35,10 @@ export const useMarketChartAccessibility = (
     const dateLabel = formatDayAndMonthAndYear(parseISO(prices.at(currentIndex)?.priceDate ?? ''));
     const priceLabel = formatPrice(values.at(currentIndex) ?? 0, symbol);
 
-    const accessibilityLabel = t`Price chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`;
+    const accessibilityLabel =
+        valueKind === MarketChartValueKindEnum.NET_WORTH
+            ? t`Net worth chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`
+            : t`Price chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`;
 
     const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
         const step = event.nativeEvent.actionName === 'increment' ? 1 : -1;

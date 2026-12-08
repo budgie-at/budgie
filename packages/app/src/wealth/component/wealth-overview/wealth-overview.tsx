@@ -1,19 +1,14 @@
 import { sampleChartPoints } from '@budgie/market';
 import { useLingui } from '@lingui/react/macro';
-import { formatISO } from 'date-fns/formatISO';
-import { parseISO } from 'date-fns/parseISO';
-import { startOfYear } from 'date-fns/startOfYear';
-import { subMonths } from 'date-fns/subMonths';
-import { subYears } from 'date-fns/subYears';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { isNotEmptyString } from '@rnw-community/shared';
-
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { CurrencyMarketChart } from '../../../market-data/component/currency-market-chart/currency-market-chart';
+import { MarketChartValueKindEnum } from '../../../market-data/enum/market-chart-value-kind.enum';
 import { useMarketChartTimeline } from '../../../market-data/hook/use-market-chart-timeline.hook';
 import { WealthRangeEnum } from '../../enum/wealth-range.enum';
+import { useWealthRangeStartDay } from '../../hook/use-wealth-range-start-day.hook';
 import { useNetWorthSeriesQuery } from '../../query/use-net-worth-series.query';
 import { WealthSelector } from '../../selector/wealth.selector';
 import { WealthChartStatus } from '../wealth-chart-status/wealth-chart-status';
@@ -21,13 +16,6 @@ import { WealthHero } from '../wealth-hero/wealth-hero';
 import { WealthRangeControl } from '../wealth-range-control/wealth-range-control';
 import { WealthSplit } from '../wealth-split/wealth-split';
 
-const RANGE_STARTS: Record<WealthRangeEnum, (lastDay: Date) => Date> = {
-    [WealthRangeEnum.MONTH]: lastDay => subMonths(lastDay, 1),
-    [WealthRangeEnum.THREE_MONTHS]: lastDay => subMonths(lastDay, 3),
-    [WealthRangeEnum.YEAR_TO_DATE]: startOfYear,
-    [WealthRangeEnum.YEAR]: lastDay => subYears(lastDay, 1),
-    [WealthRangeEnum.ALL]: () => new Date(0)
-};
 const MIN_CHART_POINTS = 2;
 const EMPTY_POINT = { day: '', value: 0, assets: 0, liabilities: 0, isEstimated: false };
 
@@ -37,13 +25,11 @@ export const WealthOverview = () => {
     const [range, setRange] = useState(WealthRangeEnum.YEAR);
     const [scrubIndex, setScrubIndex] = useState<number | null>(null);
 
-    const { points, isLoading } = useNetWorthSeriesQuery();
+    const rangeStartDay = useWealthRangeStartDay(range);
+    const { points, isLoading } = useNetWorthSeriesQuery(rangeStartDay);
 
     const lastPoint = points.at(-1) ?? EMPTY_POINT;
-    const rangeStartDay = isNotEmptyString(lastPoint.day)
-        ? formatISO(RANGE_STARTS[range](parseISO(lastPoint.day)), { representation: 'date' })
-        : '';
-    const rangePoints = sampleChartPoints(points.filter(point => point.day >= rangeStartDay));
+    const rangePoints = sampleChartPoints(points);
     const chartPoints = rangePoints.map(point => ({ price: point.value, priceDate: point.day, isEstimated: point.isEstimated }));
     const selectedPoint = rangePoints.at(scrubIndex ?? -1) ?? lastPoint;
     const { startLabel, endLabel } = useMarketChartTimeline(chartPoints.at(0), chartPoints.at(-1));
@@ -55,6 +41,7 @@ export const WealthOverview = () => {
         [WealthRangeEnum.ALL]: t`All time`
     };
     const hasChart = chartPoints.length >= MIN_CHART_POINTS;
+    const isWholeSeriesShort = !isLoading && points.length < MIN_CHART_POINTS && points.at(0)?.day !== rangeStartDay;
 
     const handleRangeChange = (nextRange: WealthRangeEnum) => {
         setScrubIndex(null);
@@ -79,6 +66,7 @@ export const WealthOverview = () => {
                         startLabel={startLabel}
                         endLabel={endLabel}
                         testID={WealthSelector.Chart}
+                        valueKind={MarketChartValueKindEnum.NET_WORTH}
                         onScrub={setScrubIndex}
                     />
                 ) : (
@@ -88,7 +76,7 @@ export const WealthOverview = () => {
                 <WealthSplit point={selectedPoint} />
             </LoadingContent>
 
-            <WealthRangeControl value={range} disabled={!hasChart} onChange={handleRangeChange} />
+            <WealthRangeControl value={range} disabled={isWholeSeriesShort} onChange={handleRangeChange} />
         </View>
     );
 };

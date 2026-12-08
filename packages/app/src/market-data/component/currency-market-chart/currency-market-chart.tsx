@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, LinearGradient, Stop } from 'react-native-svg';
 import { useCSSVariable } from 'uniwind';
@@ -7,9 +7,9 @@ import { useCSSVariable } from 'uniwind';
 import { isNumber, isString } from '@rnw-community/shared';
 
 import { StyledLine } from '../../../@generic/component/styled-line/styled-line';
-import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { MARKET_CHART_PLOT_HEIGHT } from '../../constant/market-chart-plot-height.constant';
 import { MarketChartToneEnum } from '../../enum/market-chart-tone.enum';
+import { MarketChartValueKindEnum } from '../../enum/market-chart-value-kind.enum';
 import { useMarketChartAccessibility } from '../../hook/use-market-chart-accessibility.hook';
 import { useMarketChartScrub } from '../../hook/use-market-chart-scrub.hook';
 import { buildMarketChartGeometry } from '../../utils/build-market-chart-geometry.util';
@@ -18,6 +18,7 @@ import { CurrencyMarketChartCursor } from '../currency-market-chart-cursor/curre
 import { CurrencyMarketChartDateChip } from '../currency-market-chart-date-chip/currency-market-chart-date-chip';
 import { CurrencyMarketChartScrubClip } from '../currency-market-chart-scrub-clip/currency-market-chart-scrub-clip';
 import { CurrencyMarketChartSeries } from '../currency-market-chart-series/currency-market-chart-series';
+import { CurrencyMarketChartTimeline } from '../currency-market-chart-timeline/currency-market-chart-timeline';
 
 import type { MarketChartPointInterface } from '../../interface/market-chart-point.interface';
 import type { LayoutChangeEvent } from 'react-native';
@@ -29,6 +30,7 @@ interface Props {
     readonly startLabel: string;
     readonly endLabel: string;
     readonly testID: string;
+    readonly valueKind?: MarketChartValueKindEnum;
     readonly onScrub: (index: number | null) => void;
 }
 
@@ -62,12 +64,21 @@ const TONE_STYLES = {
     }
 } as const;
 
-export const CurrencyMarketChart = ({ prices, selectedIndex, rangeLabel, startLabel, endLabel, testID, onScrub }: Props) => {
+export const CurrencyMarketChart = ({
+    prices,
+    selectedIndex,
+    rangeLabel,
+    startLabel,
+    endLabel,
+    testID,
+    valueKind = MarketChartValueKindEnum.PRICE,
+    onScrub
+}: Props) => {
     const { width: windowWidth } = useWindowDimensions();
     const values = prices.map(price => price.price);
     const [width, setWidth] = useState(windowWidth - SCREEN_PADDING_X);
     const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, values.length, onScrub);
-    const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect);
+    const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
     const geometry = buildMarketChartGeometry(
         values,
         width,
@@ -132,22 +143,7 @@ export const CurrencyMarketChart = ({ prices, selectedIndex, rangeLabel, startLa
                 </View>
             </GestureDetector>
 
-            <View className="mt-xs min-h-[16px] flex-row items-center justify-between">
-                <Text
-                    className="text-secondary-foreground text-[12px] leading-[16px] tabular-nums"
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
-                >
-                    {startLabel}
-                </Text>
-                <Text
-                    className="text-secondary-foreground text-[12px] leading-[16px] tabular-nums"
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
-                >
-                    {endLabel}
-                </Text>
-            </View>
+            <CurrencyMarketChartTimeline startLabel={startLabel} endLabel={endLabel} />
         </View>
     );
 };

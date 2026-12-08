@@ -22,7 +22,7 @@ export const buildMarketChartGeometry = (
     const high = Math.max(...values);
     const mean = values.reduce((total, value) => total + value, 0) / Math.max(values.length, 1);
     const minHalfSpan = Math.abs(mean) * MIN_RELATIVE_HALF_SPAN;
-    const isFlat = high - low < Math.abs(mean) * FLAT_RELATIVE_SPAN;
+    const isFlat = high === low || high - low < Math.abs(mean) * FLAT_RELATIVE_SPAN;
     const halfSpan = isFlat ? Math.max(minHalfSpan, Math.max(high - mean, mean - low) * FLAT_SPAN_PADDING) : (high - low) * MIDDLE;
     const min = isFlat ? mean - halfSpan : low;
     const range = halfSpan * 2;

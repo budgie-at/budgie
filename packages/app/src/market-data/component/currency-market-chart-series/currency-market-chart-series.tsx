@@ -23,14 +23,16 @@ export const CurrencyMarketChartSeries = (props: Props) => {
     return (
         <G clipPath={clipPath} opacity={opacity}>
             {isDefined(fill) ? <Path d={areaPath} fill={fill} /> : null}
-            <StyledPath
-                d={linePath}
-                fill="none"
-                strokeClassName={strokeClassName}
-                strokeWidth={strokeWidth}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
+            {isNotEmptyString(linePath) ? (
+                <StyledPath
+                    d={linePath}
+                    fill="none"
+                    strokeClassName={strokeClassName}
+                    strokeWidth={strokeWidth}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+            ) : null}
             {isNotEmptyString(estimatedLinePath) ? (
                 <StyledPath
                     d={estimatedLinePath}

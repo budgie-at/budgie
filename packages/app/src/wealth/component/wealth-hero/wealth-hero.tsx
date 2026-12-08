@@ -30,10 +30,13 @@ export const WealthHero = ({ point, baseValue, rangeLabel, latestDay }: Props) =
     const formatPercent = useFormatGainPercent();
 
     const change = point.value - baseValue;
-    const share = baseValue === 0 ? 0 : change / Math.abs(baseValue);
+    const hasBase = baseValue !== 0;
+    const share = hasBase ? change / Math.abs(baseValue) : 0;
+    const changeClassName = getMarketMoveClassName(hasBase ? share : Math.sign(change));
     const periodLabel = point.day === latestDay ? rangeLabel : formatMonthAndDayAndOptionalYear(parseISO(point.day));
     const suffixLabel = point.isEstimated ? `${periodLabel} · ${t`Estimated`}` : periodLabel;
-    const changeLabel = `${getMarketChangeSign(change)}${formatAmount(Math.abs(change), symbol)} (${getMarketChangeSign(share)}${formatPercent(share)}) `;
+    const percentLabel = hasBase ? ` (${getMarketChangeSign(share)}${formatPercent(share)})` : '';
+    const changeLabel = `${getMarketChangeSign(change)}${formatAmount(Math.abs(change), symbol)}${percentLabel} `;
 
     return (
         <View className="gap-y-xs">
@@ -52,7 +55,7 @@ export const WealthHero = ({ point, baseValue, rangeLabel, latestDay }: Props) =
                 maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
                 testID={WealthSelector.Change}
             >
-                <Text className={getMarketMoveClassName(share)}>{changeLabel}</Text>
+                <Text className={changeClassName}>{changeLabel}</Text>
                 {suffixLabel}
             </Text>
         </View>

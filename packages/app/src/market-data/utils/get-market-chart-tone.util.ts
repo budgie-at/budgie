@@ -1,4 +1,4 @@
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
 import { NEUTRAL_CHANGE_SHARE } from '../constant/neutral-change-share.constant';
 import { MarketChartToneEnum } from '../enum/market-chart-tone.enum';
@@ -11,7 +11,7 @@ export const getMarketChartTone = (values: readonly number[]): MarketChartToneEn
         return MarketChartToneEnum.NEUTRAL;
     }
 
-    if (isPositiveNumber(first) && Math.abs((last - first) / first) < NEUTRAL_CHANGE_SHARE) {
+    if (first !== 0 && Math.abs((last - first) / first) < NEUTRAL_CHANGE_SHARE) {
         return MarketChartToneEnum.NEUTRAL;
     }
 

@@ -212,7 +212,10 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
             }, units);
         };
 
-        const load = Effect.fn('WealthSeriesService.load')(function* (baseInstrumentId: number, fromDay: string | null) {
+        const loadFrom = Effect.fn('WealthSeriesService.loadFrom')(function* (
+            baseInstrumentId: number,
+            pickStartDay: (earliestChangeDay: string) => string
+        ) {
             const now = yield* DateTime.nowAsDate;
             const todayDay = formatUtcDay(now);
             const { accounts, debtChanges, ledgerChanges, splits, unitEntries } = yield* Db.transaction(
@@ -238,9 +241,9 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                     };
                 })
             );
-            const startDay =
-                fromDay ??
-                [...ledgerChanges, ...debtChanges].reduce((earliest, change) => (change.day < earliest ? change.day : earliest), todayDay);
+            const startDay = pickStartDay(
+                [...ledgerChanges, ...debtChanges].reduce((earliest, change) => (change.day < earliest ? change.day : earliest), todayDay)
+            );
             const debtChangesByAccount = groupByAccount(debtChanges);
             const ledgerChangesByAccount = groupByAccount(ledgerChanges);
             const instruments = [...new Map(accounts.map(account => [account.instrument.id, account.instrument])).values()];
@@ -408,9 +411,12 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                     })
                 ).pipe(Effect.map(groups => groups.flat()));
             }),
-            load,
-            loadNetWorth: Effect.fn('WealthSeriesService.loadNetWorth')(function* (baseInstrumentId: number) {
-                const series = yield* load(baseInstrumentId, null);
+            load: (baseInstrumentId: number, fromDay: string | null) =>
+                loadFrom(baseInstrumentId, earliestChangeDay => fromDay ?? earliestChangeDay),
+            loadNetWorth: Effect.fn('WealthSeriesService.loadNetWorth')(function* (baseInstrumentId: number, fromDay: string | null) {
+                const series = yield* loadFrom(baseInstrumentId, earliestChangeDay =>
+                    isDefined(fromDay) && fromDay > earliestChangeDay ? fromDay : earliestChangeDay
+                );
 
                 return [
                     ...series

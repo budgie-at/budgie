@@ -27,10 +27,12 @@ describe('chart point sampling', () => {
         expect(sampled.at(-1)?.day).toBe('2026-03-31');
     });
 
-    it('flags a sampled week as estimated only when its kept day is estimated', () => {
+    it('flags a sampled week as estimated when any day it represents is estimated', () => {
         const sampled = sampleChartPoints(dailyPoints('2024-04-02', '2026-03-31', ['2025-06-04', '2025-06-15']));
 
-        expect(sampled.find(point => point.day === '2025-06-08')?.isEstimated).toBe(false);
+        expect(sampled.find(point => point.day === '2025-06-01')?.isEstimated).toBe(false);
+        expect(sampled.find(point => point.day === '2025-06-08')?.isEstimated).toBe(true);
         expect(sampled.find(point => point.day === '2025-06-15')?.isEstimated).toBe(true);
+        expect(sampled.find(point => point.day === '2025-06-22')?.isEstimated).toBe(false);
     });
 });
