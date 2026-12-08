@@ -1364,12 +1364,12 @@ msgid "1. Transactions arrive by themselves"
 msgstr "1. Транзакції надходять самі"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "10 shares · average cost $200"
-msgstr "10 акцій · середня вартість 200 ₴"
+msgid "10 shares"
+msgstr "10 акцій"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "10 shares bought at $200, a 2-for-1 split, price now $120."
-msgstr "10 акцій куплено по 200 ₴, спліт 2 до 1, ціна зараз 120 ₴."
+msgid "10 shares bought at $200, $2,000 in total. Then a 2-for-1 split, and the price is now $120."
+msgstr "10 акцій куплено по 200 ₴, разом 2 000 ₴. Потім спліт 2 до 1, і ціна зараз 120 ₴."
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "10. Changes to This Privacy Policy"
@@ -1500,8 +1500,8 @@ msgid "2.2 License Conditions"
 msgstr "2.2 Умови ліцензії"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "20 shares · average cost $100"
-msgstr "20 акцій · середня вартість 100 ₴"
+msgid "20 shares"
+msgstr "20 акцій"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "3 × $1,870.53"
@@ -1754,7 +1754,7 @@ msgstr "Пігулка «застосовані правила» на транз
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
-msgstr "Прибуток 20 %, а не збиток 40 %"
+msgstr "Прибуток 20%, а не збиток 40%"
 
 #: src/app/[lang]/features/pin-app-lock/metadata.ts
 #: src/app/[lang]/privacy/page.tsx
@@ -1904,7 +1904,7 @@ msgstr "Щоденна сума, що коригується на ходу, і �
 
 #: src/app/[lang]/features/holding-price-history/metadata.ts
 msgid "A daily price chart for each holding over a week, a month, 3 months or a year, with your position, cost and return below it. Prices are stored on your phone."
-msgstr "Щоденний графік цін для кожного активу за тиждень, місяць, 3 місяці або рік, а під ним ваша позиція, вартість і дохідність. Ціни зберігаються на вашому телефоні."
+msgstr "Щоденний графік цін для кожного активу за тиждень, місяць, 3 місяці або рік, а під ним ваша позиція, собівартість і дохідність. Ціни зберігаються на вашому телефоні."
 
 #: src/app/[lang]/features/holding-price-history/metadata.ts
 msgid "A daily price chart for each stock, ETF or crypto holding, over a week, a month, three months or a year."
@@ -3592,6 +3592,14 @@ msgstr "автоматизація"
 msgid "Available on the App Store for iPhone and iPad, with no Android release on Google Play yet"
 msgstr "Доступний в App Store для iPhone та iPad, версії для Android у Google Play поки немає"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Average cost $100"
+msgstr "Середня собівартість 100 ₴"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Average cost $200"
+msgstr "Середня собівартість 200 ₴"
+
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Average cost and cost basis"
 msgstr "Середня вартість і вартість придбання"
@@ -4406,10 +4414,6 @@ msgstr "Budgie — трекер витрат із пріоритетом при�
 msgid "Budgie (\"we,\" \"our,\" or \"us\") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application and website (collectively, the \"Service\"). We are a privacy-first financial tracking application that operates on an offline-first basis, meaning your financial data is kept on your device, with encrypted backup and sync in your own iCloud when you leave them on."
 msgstr "Budgie («ми», «наш» або «нас») дбає про захист вашої приватності. Ця Політика конфіденційності пояснює, як ми збираємо, використовуємо, розкриваємо та захищаємо вашу інформацію, коли ви користуєтеся нашим мобільним застосунком і вебсайтом (разом — «Сервіс»). Ми — фінансовий застосунок, орієнтований на приватність, що працює за принципом offline-first: ваші фінансові дані зберігаються на пристрої, із зашифрованими копіями та синхронізацією у вашому власному iCloud, поки ви їх не вимкнете."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie account screen for Budgie Example Holdings with a $2,400 balance, a Balance Adjustment entry adding 10 BGTX on the split day and the original buy of 10 BGTX below it"
-msgstr "Екран рахунку Budgie для Budgie Example Holdings із балансом 2 400 ₴, записом «Коригування балансу» на +10 BGTX у день спліту і початковою купівлею 10 BGTX під ним"
-
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "Budgie Account Settings for a bank-synced account with the re-sync sheet open on four options: re-sync entire history, last 90 days, last 30 days and last 7 days"
 msgstr "Налаштування рахунку Budgie для рахунку з банківською синхронізацією з відкритим аркушем повторної синхронізації на чотирьох варіантах: повторно синхронізувати всю історію, останні 90 днів, останні 30 днів і останні 7 днів"
@@ -4426,13 +4430,9 @@ msgstr "Потрібні облікові записи Budgie"
 msgid "Budgie adds an English translation and a list of search keywords next to the original name. Both are saved with the category, so search and suggestions can find it whichever form you remember."
 msgstr "Budgie додає поруч з оригінальною назвою англійський переклад і список ключових слів для пошуку. Обидва зберігаються разом із категорією, тож пошук і підказки знайдуть її, яку б форму ви не пам’ятали."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie adjusts your share count on its own, so your average cost and return come out right, with no broker to connect."
-msgstr "Budgie сам коригує кількість ваших акцій, тож середня вартість і дохідність лишаються правильними, без підключення брокера."
-
 #: src/app/[lang]/features/stock-split-adjustment/metadata.ts
 msgid "Budgie adjusts your share count, average cost and return when a stock or ETF splits, forward or reverse. Nothing to enter, no false loss, no broker link."
-msgstr "Budgie коригує кількість акцій, середню вартість і дохідність, коли акція чи ETF проходить спліт, прямий або зворотний. Нічого вводити, жодного хибного збитку, жодного зв’язку з брокером."
+msgstr "Budgie коригує кількість акцій, середню собівартість і дохідність, коли акція чи ETF проходить спліт, прямий або зворотний. Нічого вводити, жодного хибного збитку, жодного зв’язку з брокером."
 
 #: src/app/[lang]/blog/monobank-expense-tracking/page.tsx
 msgid "Budgie analytics for this month with spent, income and balance totals and spending broken down by category"
@@ -5009,10 +5009,6 @@ msgstr "Аркуш вибору мови Budgie з полем пошуку та 
 msgid "Budgie language selector sheet with a search box and English, French and Ukrainian rows, English ticked as the active language"
 msgstr "Аркуш вибору мови Budgie з полем пошуку та рядками English, French і Ukrainian, де English позначено галочкою як активну мову"
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie learns about a split from the price data it already loads for your holdings. Once that data reaches back to your earliest trade, it applies the split once. Until then, it changes nothing."
-msgstr "Budgie дізнається про спліт із цінових даних, які вже завантажує для ваших активів. Щойно ці дані сягають вашої першої угоди, він застосовує спліт один раз. До того він нічого не змінює."
-
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
 msgid "Budgie leaves the base value empty until a suitable rate exists. That is safer than inventing a value, because analytics can identify unvalued rows instead of silently mixing guessed totals with real totals."
 msgstr "Budgie залишає базову вартість порожньою, доки не з’явиться відповідний курс. Це безпечніше, ніж вигадувати значення, адже аналітика може виявити записи без оцінки, а не непомітно змішувати припущені підсумки зі справжніми."
@@ -5062,9 +5058,13 @@ msgstr "Екран зіставлення стовпців CSV у Budgie з пр
 msgid "Budgie Map CSV Columns screen with the Budgie, SmartBudget and FinEye import presets above the To Account, Category, Date, Amount, To Currency and External ID column selectors"
 msgstr "Екран Budgie «Зіставлення стовпців CSV» із шаблонами імпорту Budgie, SmartBudget і FinEye над селекторами стовпців для полів «На рахунок», «Категорія», «Дата», «Сума», «Валюта на» та «Зовнішній ID»"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Budgie market screen for Budgie Example Holdings scrolled to Your position: a balance of 20 BGTX worth $2,400, a cost basis of $2,000 at an average of $100 per BGTX and a return of $400, or 20%"
+msgstr "Екран ринку Budgie для Budgie Example Holdings, прокручений до блоку «Ваша позиція»: баланс 20 BGTX вартістю 2 400 ₴, собівартість 2 000 ₴, у середньому 100 ₴ за BGTX, і прибутковість 400 ₴, тобто 20%"
+
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a three-month price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
-msgstr "Екран ринку Budgie для Budgie Example Holdings із ціною 120 ₴, графіком цін за три місяці, що проходить через спліт 2 до 1 без падіння, перемикачем періоду 1 тиж., 1 міс., 3 міс., 1 р. і карткою «Ваша позиція» під ним"
+msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
+msgstr "Екран ринку Budgie для Budgie Example Holdings із ціною 120 ₴, графіком цін за рік, що проходить через спліт 2 до 1 без падіння, перемикачем періоду 1 тиж., 1 міс., 3 міс., 1 р. і карткою «Ваша позиція» під ним"
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Budgie matches each PrivatBank category name to a Budgie category, so analytics work the same as with other bank-synced data. A name Budgie does not recognise stays uncategorized and waits in the Categorize inbox."
@@ -5266,6 +5266,10 @@ msgstr "Budgie розпізнає продавців, яких ви вже ка�
 #: src/app/[lang]/features/transfer-pair-detection/page.tsx
 msgid "Budgie recognizes the same payment arriving from your bank and merges it with the expense you entered, so it is counted once. The merge keeps both originals and can be reverted like any other consolidation."
 msgstr "Budgie розпізнає той самий платіж, що надходить із банку, і об'єднує його з витратою, яку ви ввели вручну, тож він рахується один раз. Об'єднання зберігає обидва оригінали й, як і будь-яку консолідацію, його можна скасувати."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Budgie records the change in shares as one Balance Adjustment on the split day, so your average cost and return come out right."
+msgstr "Budgie записує зміну кількості акцій як одне «Коригування балансу» в день спліту, тож середня собівартість і дохідність лишаються правильними."
 
 #: src/app/[lang]/page.tsx
 msgid "Budgie recurring payments calendar showing upcoming subscriptions on a monthly grid"
@@ -5664,7 +5668,7 @@ msgstr "Budgie чекає щонайменше п'ять хвилин, перш 
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Budgie waits until it has the prices it needs around your trades, and those load in the background. Once they are in, the split is applied. Your trades are never sent anywhere to do this."
-msgstr "Budgie чекає, поки матиме потрібні ціни навколо ваших угод, а вони завантажуються у фоні. Щойно вони з’являться, спліт буде застосовано. Ваші угоди для цього нікуди не надсилаються."
+msgstr "Budgie чекає на ціни навколо ваших угод, які завантажуються у фоні. Щойно вони з’являться, спліт застосується. Ваші угоди нікуди не надсилаються."
 
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
 msgid "Budgie walks you through a one-time setup of about five minutes. You sign in to Enable Banking, add a new application, and copy the values Budgie shows you into the form. Then you download the key file and choose it in Budgie."
@@ -7611,8 +7615,8 @@ msgid "Cyrillic, Greek, and Arabic category and tag names become readable and se
 msgstr "Назви категорій і тегів кирилицею, грецькою та арабською стають читабельними й доступними для пошуку — на вашому телефоні."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Daily price charts for stocks and coins"
-msgstr "Щоденні графіки цін акцій і монет"
+msgid "Daily price charts for stocks, ETFs and crypto"
+msgstr "Щоденні графіки цін акцій, ETF і крипти"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Daily prices backfilled only for the crypto accounts you actually hold"
@@ -8058,10 +8062,6 @@ msgstr "Чи потрібно створювати весь бюджет вру�
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/page.tsx
 msgid "Do I have to convert hryvnia to euro by hand?"
 msgstr "Чи треба вручну перераховувати гривні в євро?"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Do I have to enter a stock split myself?"
-msgstr "Чи треба мені вносити спліт акцій самостійно?"
 
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Do I have to re-add every account when my token expires?"
@@ -10171,6 +10171,10 @@ msgstr "Відкрийте «Новий рахунок» і в розділі «
 msgid "Go to Settings"
 msgstr "Перейдіть до Налаштувань"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Going back to a past day"
+msgstr "Повернутися до минулого дня"
+
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Going over is a number, not a feeling"
 msgstr "Перевищення це число, а не відчуття"
@@ -10969,8 +10973,8 @@ msgid "If the Service requires account creation, you are responsible for maintai
 msgstr "Якщо для користування Сервісом потрібно створити обліковий запис, Ви несете відповідальність за збереження конфіденційності облікових даних і за всі дії, що відбуваються під Вашим обліковим записом. Ви погоджуєтеся:"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "If the split is missed: −$800 (−40%)"
-msgstr "Якщо спліт пропущено: −800 ₴ (−40 %)"
+msgid "If the split is missed: −⁠$800 (−40%)"
+msgstr "Якщо спліт пропущено: −800 ₴ (−40%)"
 
 #: src/app/[lang]/features/categorization-rules/metadata.ts
 #: src/app/[lang]/features/categorization-rules/opengraph-image.tsx
@@ -11040,6 +11044,10 @@ msgstr "Якщо експорту з Mint у вас більше немає, з�
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "If you purchase a subscription:"
 msgstr "Якщо Ви придбаваєте підписку:"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "If you sold all of it before the split, you held no shares that day, so Budgie adds nothing. If you sold part of it, only the shares you still held are split."
+msgstr "Якщо ви продали все до спліту, того дня у вас не було акцій, тож Budgie нічого не додає. Якщо ви продали частину, спліт стосується лише акцій, що лишилися."
 
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/page.tsx
 msgid "If you still have a Mint CSV export, open it in a spreadsheet app and verify the column names: date, description, amount, and category. Budgie CSV importer lets you match those columns to the right fields."
@@ -11247,7 +11255,7 @@ msgstr "У 2022 році Plaid врегулював колективний по�
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "In a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match"
-msgstr "Під час зворотного спліту 1 до 10 із 10 акцій стає 1, а вартість однієї акції зростає відповідно"
+msgstr "Під час зворотного спліту 1 до 10 із 10 акцій стає 1, а собівартість однієї акції зростає відповідно"
 
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "In an offline-first application:"
@@ -11289,6 +11297,10 @@ msgstr "У списку дій автоматизації знайди Budgie. �
 #: src/app/[lang]/features/multi-currency/page.tsx
 msgid "In the background, at intervals your phone's operating system chooses, and again whenever the app syncs — but never more than once every five minutes. The newest rate for each currency pair replaces the one held on your device."
 msgstr "У фоновому режимі, з інтервалами, які обирає операційна система телефона, і щоразу, коли застосунок синхронізується, — але не частіше ніж раз на п'ять хвилин. Найновіший курс для кожної пари валют замінює той, що зберігається на вашому пристрої."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "In the background, Budgie loads the daily prices for your holding back to your earliest trade. Once they are in, it applies each split once, as a single Balance Adjustment. Until then, your share count stays as you entered it."
+msgstr "У фоні Budgie завантажує щоденні ціни вашого активу аж до вашої першої угоди. Щойно вони з’являться, він застосовує кожен спліт один раз, одним «Коригуванням балансу». До того кількість акцій лишається такою, як ви її ввели."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "In the Categorize inbox, + Tags appears right after you categorize a single group, with the tags you usually give that merchant already selected, so the category and the <0>tags</0> are done in one pass."
@@ -13383,10 +13395,6 @@ msgstr "Без збору даних"
 msgid "No double-counting in analytics"
 msgstr "Без подвійного обліку в аналітиці"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "No drop"
-msgstr "Плавно"
-
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
 msgstr "Без дубльованих рядків"
@@ -13394,6 +13402,10 @@ msgstr "Без дубльованих рядків"
 #: src/app/[lang]/features/bank-fee-tracking/bank-fee-tracking-benefits-section/bank-fee-tracking-benefits-section.tsx
 msgid "No fake split expenses"
 msgstr "Без фальшивих розділених витрат"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "no false crash on a split day"
+msgstr "без хибного обвалу на графіку"
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "No hidden backdoors that obscurity might otherwise conceal"
@@ -13574,10 +13586,6 @@ msgstr "Ні. Прикріпіть дохід, який уже надійшов,
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "No. Brokerage accounts are entered by hand, so Budgie does not tag their dividends for you. You can set the passive income kind on a transaction from its details."
 msgstr "Ні. Брокерські рахунки вносяться вручну, тому Budgie не позначає їхні дивіденди за вас. Тип пасивного доходу можна встановити в деталях транзакції."
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "No. Budgie adds the adjustment automatically once it has the price data it needs. You do not confirm anything."
-msgstr "Ні. Budgie додає коригування автоматично, щойно отримає потрібні дані про ціни. Нічого підтверджувати не треба."
 
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "No. Budgie has no accounts and no server that holds your transactions. Your devices sync through the iCloud you are already signed in to."
@@ -14227,10 +14235,6 @@ msgstr "На холодному старті Budgie просить систем�
 msgid "On a new entry the pills come from tags you gave similar transactions before."
 msgstr "У новому записі піґулки беруться з тегів, які ти раніше ставив схожим транзакціям."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "on a split day"
-msgstr "у день спліту"
-
 #: src/app/[lang]/features/receipt-scanning/opengraph-image.tsx
 msgid "on device"
 msgstr "на пристрої"
@@ -14250,10 +14254,6 @@ msgstr "На головному екрані кожен відкритий пл�
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "On Home, Investments shows one row per asset, merged across every broker that holds it. The section header shows the total return. Tap an asset to open its market page, with the price and your position."
 msgstr "На головному екрані «Інвестиції» показують по одному рядку на актив, об’єднаному за всіма брокерами, які його тримають. Заголовок розділу показує загальну дохідність. Натисніть актив, щоб відкрити його ринкову сторінку з ціною та вашою позицією."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "On Home, tap an asset under Investments or Crypto to open its market page. See <0>stock and ETF tracking</0> or <1>crypto tracking</1> for how to add a holding."
-msgstr "На головному екрані натисніть актив у розділі «Інвестиції» або «Криптовалюта», щоб відкрити його ринкову сторінку. Як додати актив, дивіться в розділах <0>облік акцій та ETF</0> або <1>облік криптовалюти</1>."
 
 #: src/beta/component/beta-release-card/beta-release-card.tsx
 msgid "On iOS 18 and later, restart your iPhone once after installing if the app fails to open."
@@ -14660,14 +14660,6 @@ msgstr "Щоб підтягнути ваші картки, банки й тра�
 #: src/app/[lang]/features/pin-app-lock/opengraph-image.tsx
 msgid "One PIN. A growing wait."
 msgstr "Один PIN. Очікування, що зростає."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "One price per day for the range you pick. The change over that range sits under the price, and the axis runs from the first day shown to today."
-msgstr "Одна ціна на день за вибраний період. Зміна за цей період показана під ціною, а вісь іде від першого показаного дня до сьогодні."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "One price per day, up to the past year."
-msgstr "Одна ціна на день, до року назад."
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "One purchase, one plan, no spreadsheet"
@@ -17584,8 +17576,8 @@ msgid "See how backup works"
 msgstr "Як працює резервна копія"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "See how each holding has moved, from the past week to the past year, and how that changes your return."
-msgstr "Дивіться, як змінювався кожен актив, від минулого тижня до минулого року, і як це впливає на вашу дохідність."
+msgid "See how each holding moved over a week, a month, three months or a year, with your return right below."
+msgstr "Дивіться, як змінювався кожен актив за тиждень, місяць, три місяці чи рік, а вашу дохідність видно одразу під графіком."
 
 #: src/app/[lang]/features/runway/metadata.ts
 msgid "See how many months your cash and bank balance lasts at your current pace, when it runs out, and what drives your spending. Worked out on your phone."
@@ -18436,6 +18428,10 @@ msgstr "Розбиття транзакцій"
 msgid "Split Transactions — Budgie"
 msgstr "Розбиття транзакцій — Budgie"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Split-safe"
+msgstr "Спліти"
+
 #: src/app/[lang]/features/stock-split-adjustment/opengraph-image.tsx
 msgid "splits"
 msgstr "спліти"
@@ -18749,6 +18745,14 @@ msgstr "Облік акцій та ETF — Budgie"
 #: src/app/[lang]/features/stock-etf-tracking/opengraph-image.tsx
 msgid "Stock and ETF Tracking"
 msgstr "Облік акцій та ETF"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Stock markets close at weekends and on holidays, so the latest price can be a few days old. When it is more than a day old, a clock next to the price shows its age and date, the chart ends on that date instead of today, and your position is valued at the last known price."
+msgstr "У вихідні та свята фондові біржі не працюють, тож остання ціна може бути кількаденної давності. Якщо вона старша за день, годинник біля ціни показує її вік і дату, графік закінчується цією датою замість сьогодні, а вашу позицію оцінено за останньою відомою ціною."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Stock or ETF split? Your numbers stay correct"
+msgstr "Після спліту акцій чи ETF ваші цифри точні"
 
 #: src/app/[lang]/features/holding-price-history/metadata.ts
 msgid "Stock, ETF and Crypto Price Charts — Budgie"
@@ -19204,6 +19208,10 @@ msgstr "Торкніться дня, щоб побачити платежі"
 msgid "Tap a pill to add the tag instead of typing it. Editing a transaction or dictating one also uses the on-device model, if you turned it on."
 msgstr "Торкнись піґулки, щоб додати тег замість того, щоб друкувати його. Під час редагування чи диктування транзакції також працює модель на пристрої, якщо ти її ввімкнув."
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Tap a range and the change over it appears under the price."
+msgstr "Торкніться періоду, і зміна за нього з’явиться під ціною."
+
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Tap a row to categorize it"
 msgstr "Торкніться рядка, щоб задати категорію"
@@ -19456,7 +19464,7 @@ msgstr "дії, що підходять до рядка"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "The adjustment adds or removes shares, never money, so your cost and return still match what you paid"
-msgstr "Коригування додає або прибирає акції, але не гроші, тож вартість і дохідність і далі відповідають тому, що ви заплатили"
+msgstr "Коригування додає або прибирає акції, але не гроші, тож собівартість і дохідність і далі відповідають тому, що ви заплатили"
 
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "The Aggregator Persistence Problem"
@@ -19593,6 +19601,10 @@ msgstr "Селектор категорій перебудовується за 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "The change in shares arrives as a single Balance Adjustment in the account, dated the day of the split"
 msgstr "Зміна кількості акцій з'являється на рахунку як одне «Коригування балансу», датоване днем спліту"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return under Your position compares what your holding is worth now with what you paid for it, so it stays the same whichever range you pick."
+msgstr "Зміна під ціною показує, наскільки ціна змінилася за вибраний період, від його першого дня до сьогодні. Дохідність у блоці «Ваша позиція» порівнює, скільки ваш актив коштує зараз, із тим, скільки ви за нього заплатили, тож вона не залежить від вибраного періоду."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "The chart reads the daily prices already stored on your phone."
@@ -21414,6 +21426,10 @@ msgstr "Двісті криптоактивів на одній панелі."
 msgid "Two of four digits in"
 msgstr "Дві з чотирьох цифр"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Two percentages, two questions"
+msgstr "Два відсотки, два питання"
+
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Two rows in Settings save and restore everything. Keep the file wherever you like."
 msgstr "Два рядки в налаштуваннях зберігають і відновлюють усе. Тримайте файл де завгодно."
@@ -21957,6 +21973,10 @@ msgstr "Веб-базований (без нативних мобільних д
 msgid "Website: https://budgie.at"
 msgstr "Вебсайт: https://budgie.at"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Weekends and old prices"
+msgstr "Вихідні та застарілі ціни"
+
 #: src/app/[lang]/features/budget-planning/metadata.ts
 msgid "Weekly to yearly budgets with category limits, rollover, safe to spend, sinking funds and on-device alerts."
 msgstr "Бюджети від тижневих до річних з лімітами за категоріями, перенесенням, безпечною сумою витрат, резервними фондами та сповіщеннями на пристрої."
@@ -22284,6 +22304,10 @@ msgstr "Що якщо я забуду PIN?"
 msgid "What if I logged an expense by hand and my bank syncs it later?"
 msgstr "Що, як я записав витрату вручну, а банк синхронізує її пізніше?"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "What if I sold the holding before the split?"
+msgstr "А якщо я продав актив до спліту?"
+
 #: src/app/[lang]/features/mcc-auto-category/page.tsx
 msgid "What if I want my own category mapping?"
 msgstr "Що якщо я хочу власний маппінг категорій?"
@@ -22432,10 +22456,6 @@ msgstr "Що стоїть між вами та вашими даними"
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "What stays private"
 msgstr "Що залишається приватним"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "What the chart shows"
-msgstr "Що показує графік"
 
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "What the screen offers next depends on the bank. A Monobank connection can pull the bank's account list and add whatever you left out the first time. Statement-based banks — PrivatBank and Erste — offer a file import action instead. Monobank, PrivatBank and Erste connections can all open a new deposit account that starts out attached to the same bank."
@@ -22589,7 +22609,7 @@ msgstr "Коли погашення надходить як звичайний �
 
 #: src/app/[lang]/features/stock-split-adjustment/metadata.ts
 msgid "When a stock or ETF splits, Budgie fixes your share count, average cost and return on its own."
-msgstr "Коли акція чи ETF проходить спліт, Budgie сам виправляє кількість акцій, середню вартість і дохідність."
+msgstr "Коли акція чи ETF проходить спліт, Budgie сам виправляє кількість акцій, середню собівартість і дохідність."
 
 #: src/app/[lang]/bank-sync/page.tsx
 msgid "When a stock or ETF splits, your share count, average cost and return are fixed for you."
@@ -22598,10 +22618,6 @@ msgstr "Коли акція чи ETF проходить спліт, кількі
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "When a stock splits, Budgie reloads the earlier prices to match."
 msgstr "Коли акція проходить спліт, Budgie перезавантажує попередні ціни відповідно."
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "When a stock splits, your numbers stay correct"
-msgstr "Після спліту акцій ваші цифри точні"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "When Budgie applies a split"
@@ -22734,6 +22750,10 @@ msgstr "Коли ви довіряєте свої фінансові дані д
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/page.tsx
 msgid "When you move money from your euro account to your Monobank card, record it as a transfer, not as an expense. Budgie suggests the current exchange rate, and you can type the amount that actually arrived. The transfer keeps both amounts and the rate, so both balances stay correct and the move does not inflate your spending."
 msgstr "Коли переказуєте гроші з єврового рахунку на картку Monobank, записуйте це як переказ, а не як витрату. Budgie підставить поточний курс, а ви можете ввести суму, яка реально надійшла. Переказ зберігає обидві суми й курс, тож обидва баланси лишаються правильними, а витрати не роздуваються."
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "When you slide along the chart, the price at the top switches to that day, and the change shows the move from the first day of the range to it, with both dates beside it."
+msgstr "Коли ви ведете пальцем по графіку, ціна вгорі перемикається на цей день, а зміна показує рух від першого дня періоду до нього, з обома датами поруч."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "When you spend more than you earn, Runway divides your balance by the gap and names the month it runs out."
@@ -22871,10 +22891,6 @@ msgstr "Куди пішли гроші, за тегами"
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "where the receipt is read"
 msgstr "де розпізнається чек"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Where to find the chart"
-msgstr "Де знайти графік"
 
 #: src/app/[lang]/blog/monobank-api-token/metadata.ts
 msgid "Where to get your personal Monobank token, how to paste it into Budgie, how much history to load, and what to do when a sync stops."
@@ -23398,8 +23414,8 @@ msgid "With App Lock on, every route in the app redirects to this keypad until t
 msgstr "Коли блокування ввімкнене, будь-який екран застосунку перенаправляє на цю клавіатуру, доки PIN не збігається — за кожного холодного запуску і знову, щойно застосунок іде у фон. Позаду нічого не прочитати: ні балансів, ні списку транзакцій, ні кнопки пропустити."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "With Budgie: +$400 (+20%)"
-msgstr "З Budgie: +400 ₴ (+20 %)"
+msgid "With Budgie: +⁠$400 (+20%)"
+msgstr "З Budgie: +400 ₴ (+20%)"
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "With closed-source apps, you cannot determine:"

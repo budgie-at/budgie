@@ -11,6 +11,7 @@ import { FeatureFaq } from '../../../../feature/component/feature-faq/feature-fa
 import { FeaturePageHero } from '../../../../feature/component/feature-page-hero/feature-page-hero';
 import { FeaturePageShell } from '../../../../feature/component/feature-page-shell/feature-page-shell';
 import { FeatureVersus } from '../../../../feature/component/feature-versus/feature-versus';
+import { FeatureHeroFocusEnum } from '../../../../feature/enum/feature-hero-focus.enum';
 import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
@@ -25,38 +26,50 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
     const featureName = i18n._(FEATURE_METADATA.name);
     const heroShotAlt = t(
         i18n
-    )`Budgie account screen for Budgie Example Holdings with a $2,400 balance, a Balance Adjustment entry adding 10 BGTX on the split day and the original buy of 10 BGTX below it`;
+    )`Budgie market screen for Budgie Example Holdings scrolled to Your position: a balance of 20 BGTX worth $2,400, a cost basis of $2,000 at an average of $100 per BGTX and a return of $400, or 20%`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
-                heading={<Trans>When a stock splits, your numbers stay correct</Trans>}
+                heading={<Trans>Stock or ETF split? Your numbers stay correct</Trans>}
                 tagline={
                     <Trans>
-                        Budgie adjusts your share count on its own, so your average cost and return come out right, with no broker to
-                        connect.
+                        Budgie records the change in shares as one Balance Adjustment on the split day, so your average cost and return come
+                        out right.
                     </Trans>
                 }
             >
-                <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="stock-split-adjustment-1" slug="stock-split-adjustment" />
+                <FeaturePageHero.Shot
+                    alt={heroShotAlt}
+                    focus={FeatureHeroFocusEnum.BOTTOM}
+                    locale={lang}
+                    scene="stock-split-adjustment-1"
+                    slug="stock-split-adjustment"
+                />
             </FeaturePageHero>
 
             <FeatureVersus
                 heading={<Trans>A 20% gain, not a 40% loss</Trans>}
-                lede={<Trans>10 shares bought at $200, a 2-for-1 split, price now $120.</Trans>}
+                lede={<Trans>10 shares bought at $200, $2,000 in total. Then a 2-for-1 split, and the price is now $120.</Trans>}
             >
-                <FeatureVersus.Without title={<Trans>If the split is missed: −$800 (−40%)</Trans>}>
+                <FeatureVersus.Without title={<Trans>If the split is missed: −&#x2060;$800&nbsp;(−40%)</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>10 shares · average cost $200</Trans>
+                        <Trans>10 shares</Trans>
+                    </FeatureVersus.Item>
+                    <FeatureVersus.Item>
+                        <Trans>Average cost $200</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
                         <Trans>Position value $1,200</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.Without>
-                <FeatureVersus.With title={<Trans>With Budgie: +$400 (+20%)</Trans>}>
+                <FeatureVersus.With title={<Trans>With Budgie: +&#x2060;$400&nbsp;(+20%)</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>20 shares · average cost $100</Trans>
+                        <Trans>20 shares</Trans>
+                    </FeatureVersus.Item>
+                    <FeatureVersus.Item>
+                        <Trans>Average cost $100</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
                         <Trans>Position value $2,400</Trans>
@@ -80,8 +93,9 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                 <FeatureDetails.Item title={<Trans>When Budgie applies a split</Trans>}>
                     <p>
                         <Trans>
-                            Budgie learns about a split from the price data it already loads for your holdings. Once that data reaches back
-                            to your earliest trade, it applies the split once. Until then, it changes nothing.
+                            In the background, Budgie loads the daily prices for your holding back to your earliest trade. Once they are in,
+                            it applies each split once, as a single Balance Adjustment. Until then, your share count stays as you entered
+                            it.
                         </Trans>
                     </p>
                     <p>
@@ -130,19 +144,20 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
 
             <FeatureFaq locale={lang}>
                 <FeatureFaq.Item
-                    question={<Trans>Do I have to enter a stock split myself?</Trans>}
-                    answer={
-                        <Trans>
-                            No. Budgie adds the adjustment automatically once it has the price data it needs. You do not confirm anything.
-                        </Trans>
-                    }
-                />
-                <FeatureFaq.Item
                     question={<Trans>Why has my split not shown up yet?</Trans>}
                     answer={
                         <Trans>
                             Budgie waits until it has the prices it needs around your trades, and those load in the background. Once they
                             are in, the split is applied. Your trades are never sent anywhere to do this.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>What if I sold the holding before the split?</Trans>}
+                    answer={
+                        <Trans>
+                            If you sold all of it before the split, you held no shares that day, so Budgie adds nothing. If you sold part of
+                            it, only the shares you still held are split.
                         </Trans>
                     }
                 />

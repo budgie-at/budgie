@@ -1,8 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import Link from 'next/link';
-import { Bell, ChartLine, Wallet } from 'reicon-react';
+import { ChartLine, Clock, Wallet } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
 import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
@@ -25,15 +24,15 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
     const featureName = i18n._(FEATURE_METADATA.name);
     const heroShotAlt = t(
         i18n
-    )`Budgie market screen for Budgie Example Holdings with a $120 price, a three-month price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below`;
+    )`Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
-                heading={<Trans>Daily price charts for stocks and coins</Trans>}
+                heading={<Trans>Daily price charts for stocks, ETFs and crypto</Trans>}
                 tagline={
-                    <Trans>See how each holding has moved, from the past week to the past year, and how that changes your return.</Trans>
+                    <Trans>See how each holding moved over a week, a month, three months or a year, with your return right below.</Trans>
                 }
             >
                 <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="holding-price-history-1" slug="holding-price-history" />
@@ -41,12 +40,12 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
 
             <FeatureSpecTiles heading={<Trans>A holding&apos;s price at a glance</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>1W · 1M · 3M · 1Y</Trans>} value={<Trans>4 ranges</Trans>}>
-                    <Trans>One price per day, up to the past year.</Trans>
+                    <Trans>Tap a range and the change over it appears under the price.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>no connection needed</Trans>} value={<Trans>Offline</Trans>}>
                     <Trans>The chart reads the daily prices already stored on your phone.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>on a split day</Trans>} value={<Trans>No drop</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>no false crash on a split day</Trans>} value={<Trans>Split-safe</Trans>}>
                     <Trans>When a stock splits, Budgie reloads the earlier prices to match.</Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
@@ -58,7 +57,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                 <FeatureBenefits.Benefit icon={Wallet} title={<Trans>Your return under the chart</Trans>}>
                     <Trans>Below the chart you see your balance, its value, what you paid and your return</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Bell} title={<Trans>Out-of-date prices flagged</Trans>}>
+                <FeatureBenefits.Benefit icon={Clock} title={<Trans>Out-of-date prices flagged</Trans>}>
                     <Trans>
                         If the latest price is more than a day old, Budgie says so and values your position at the last known price
                     </Trans>
@@ -66,29 +65,29 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
             </FeatureBenefits>
 
             <FeatureDetails>
-                <FeatureDetails.Item title={<Trans>What the chart shows</Trans>}>
+                <FeatureDetails.Item title={<Trans>Two percentages, two questions</Trans>}>
                     <p>
                         <Trans>
-                            One price per day for the range you pick. The change over that range sits under the price, and the axis runs
-                            from the first day shown to today.
+                            The change under the price is how far the price moved over the range you picked, from its first day to today.
+                            The return under Your position compares what your holding is worth now with what you paid for it, so it stays
+                            the same whichever range you pick.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
-                <FeatureDetails.Item title={<Trans>Where to find the chart</Trans>}>
+                <FeatureDetails.Item title={<Trans>Going back to a past day</Trans>}>
                     <p>
                         <Trans>
-                            On Home, tap an asset under Investments or Crypto to open its market page. See{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
-                                stock and ETF tracking
-                            </Link>{' '}
-                            or{' '}
-                            <Link
-                                className="font-semibold underline underline-offset-4"
-                                href={`/${lang}/features/crypto-investment-tracking`}
-                            >
-                                crypto tracking
-                            </Link>{' '}
-                            for how to add a holding.
+                            When you slide along the chart, the price at the top switches to that day, and the change shows the move from
+                            the first day of the range to it, with both dates beside it.
+                        </Trans>
+                    </p>
+                </FeatureDetails.Item>
+                <FeatureDetails.Item title={<Trans>Weekends and old prices</Trans>}>
+                    <p>
+                        <Trans>
+                            Stock markets close at weekends and on holidays, so the latest price can be a few days old. When it is more than
+                            a day old, a clock next to the price shows its age and date, the chart ends on that date instead of today, and
+                            your position is valued at the last known price.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>

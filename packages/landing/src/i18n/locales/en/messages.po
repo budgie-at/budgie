@@ -1363,12 +1363,12 @@ msgid "1. Transactions arrive by themselves"
 msgstr "1. Transactions arrive by themselves"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "10 shares · average cost $200"
-msgstr "10 shares · average cost $200"
+msgid "10 shares"
+msgstr "10 shares"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "10 shares bought at $200, a 2-for-1 split, price now $120."
-msgstr "10 shares bought at $200, a 2-for-1 split, price now $120."
+msgid "10 shares bought at $200, $2,000 in total. Then a 2-for-1 split, and the price is now $120."
+msgstr "10 shares bought at $200, $2,000 in total. Then a 2-for-1 split, and the price is now $120."
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "10. Changes to This Privacy Policy"
@@ -1499,8 +1499,8 @@ msgid "2.2 License Conditions"
 msgstr "2.2 License Conditions"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "20 shares · average cost $100"
-msgstr "20 shares · average cost $100"
+msgid "20 shares"
+msgstr "20 shares"
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "3 × $1,870.53"
@@ -3591,6 +3591,14 @@ msgstr "automation"
 msgid "Available on the App Store for iPhone and iPad, with no Android release on Google Play yet"
 msgstr "Available on the App Store for iPhone and iPad, with no Android release on Google Play yet"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Average cost $100"
+msgstr "Average cost $100"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Average cost $200"
+msgstr "Average cost $200"
+
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Average cost and cost basis"
 msgstr "Average cost and cost basis"
@@ -4405,10 +4413,6 @@ msgstr "Budgie - Privacy-First Expense Tracker"
 msgid "Budgie (\"we,\" \"our,\" or \"us\") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application and website (collectively, the \"Service\"). We are a privacy-first financial tracking application that operates on an offline-first basis, meaning your financial data is kept on your device, with encrypted backup and sync in your own iCloud when you leave them on."
 msgstr "Budgie (\"we,\" \"our,\" or \"us\") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application and website (collectively, the \"Service\"). We are a privacy-first financial tracking application that operates on an offline-first basis, meaning your financial data is kept on your device, with encrypted backup and sync in your own iCloud when you leave them on."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie account screen for Budgie Example Holdings with a $2,400 balance, a Balance Adjustment entry adding 10 BGTX on the split day and the original buy of 10 BGTX below it"
-msgstr "Budgie account screen for Budgie Example Holdings with a $2,400 balance, a Balance Adjustment entry adding 10 BGTX on the split day and the original buy of 10 BGTX below it"
-
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "Budgie Account Settings for a bank-synced account with the re-sync sheet open on four options: re-sync entire history, last 90 days, last 30 days and last 7 days"
 msgstr "Budgie Account Settings for a bank-synced account with the re-sync sheet open on four options: re-sync entire history, last 90 days, last 30 days and last 7 days"
@@ -4424,10 +4428,6 @@ msgstr "Budgie accounts needed"
 #: src/app/[lang]/features/ai-category-translation/page.tsx
 msgid "Budgie adds an English translation and a list of search keywords next to the original name. Both are saved with the category, so search and suggestions can find it whichever form you remember."
 msgstr "Budgie adds an English translation and a list of search keywords next to the original name. Both are saved with the category, so search and suggestions can find it whichever form you remember."
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie adjusts your share count on its own, so your average cost and return come out right, with no broker to connect."
-msgstr "Budgie adjusts your share count on its own, so your average cost and return come out right, with no broker to connect."
 
 #: src/app/[lang]/features/stock-split-adjustment/metadata.ts
 msgid "Budgie adjusts your share count, average cost and return when a stock or ETF splits, forward or reverse. Nothing to enter, no false loss, no broker link."
@@ -5008,10 +5008,6 @@ msgstr "Budgie language selector sheet with a search box and English, French and
 msgid "Budgie language selector sheet with a search box and English, French and Ukrainian rows, English ticked as the active language"
 msgstr "Budgie language selector sheet with a search box and English, French and Ukrainian rows, English ticked as the active language"
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Budgie learns about a split from the price data it already loads for your holdings. Once that data reaches back to your earliest trade, it applies the split once. Until then, it changes nothing."
-msgstr "Budgie learns about a split from the price data it already loads for your holdings. Once that data reaches back to your earliest trade, it applies the split once. Until then, it changes nothing."
-
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
 msgid "Budgie leaves the base value empty until a suitable rate exists. That is safer than inventing a value, because analytics can identify unvalued rows instead of silently mixing guessed totals with real totals."
 msgstr "Budgie leaves the base value empty until a suitable rate exists. That is safer than inventing a value, because analytics can identify unvalued rows instead of silently mixing guessed totals with real totals."
@@ -5061,9 +5057,13 @@ msgstr "Budgie Map CSV Columns screen with import presets above required column 
 msgid "Budgie Map CSV Columns screen with the Budgie, SmartBudget and FinEye import presets above the To Account, Category, Date, Amount, To Currency and External ID column selectors"
 msgstr "Budgie Map CSV Columns screen with the Budgie, SmartBudget and FinEye import presets above the To Account, Category, Date, Amount, To Currency and External ID column selectors"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Budgie market screen for Budgie Example Holdings scrolled to Your position: a balance of 20 BGTX worth $2,400, a cost basis of $2,000 at an average of $100 per BGTX and a return of $400, or 20%"
+msgstr "Budgie market screen for Budgie Example Holdings scrolled to Your position: a balance of 20 BGTX worth $2,400, a cost basis of $2,000 at an average of $100 per BGTX and a return of $400, or 20%"
+
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a three-month price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
-msgstr "Budgie market screen for Budgie Example Holdings with a $120 price, a three-month price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
+msgid "Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
+msgstr "Budgie market screen for Budgie Example Holdings with a $120 price, a one-year price chart that runs through a 2-for-1 split without a drop, the 1W, 1M, 3M and 1Y range control and a Your position card below"
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Budgie matches each PrivatBank category name to a Budgie category, so analytics work the same as with other bank-synced data. A name Budgie does not recognise stays uncategorized and waits in the Categorize inbox."
@@ -5265,6 +5265,10 @@ msgstr "Budgie recognizes merchants you have categorized before, spots the spend
 #: src/app/[lang]/features/transfer-pair-detection/page.tsx
 msgid "Budgie recognizes the same payment arriving from your bank and merges it with the expense you entered, so it is counted once. The merge keeps both originals and can be reverted like any other consolidation."
 msgstr "Budgie recognizes the same payment arriving from your bank and merges it with the expense you entered, so it is counted once. The merge keeps both originals and can be reverted like any other consolidation."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Budgie records the change in shares as one Balance Adjustment on the split day, so your average cost and return come out right."
+msgstr "Budgie records the change in shares as one Balance Adjustment on the split day, so your average cost and return come out right."
 
 #: src/app/[lang]/page.tsx
 msgid "Budgie recurring payments calendar showing upcoming subscriptions on a monthly grid"
@@ -7610,8 +7614,8 @@ msgid "Cyrillic, Greek, and Arabic category and tag names become readable and se
 msgstr "Cyrillic, Greek, and Arabic category and tag names become readable and searchable — on your phone."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Daily price charts for stocks and coins"
-msgstr "Daily price charts for stocks and coins"
+msgid "Daily price charts for stocks, ETFs and crypto"
+msgstr "Daily price charts for stocks, ETFs and crypto"
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Daily prices backfilled only for the crypto accounts you actually hold"
@@ -8057,10 +8061,6 @@ msgstr "Do I have to build the whole budget by hand?"
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/page.tsx
 msgid "Do I have to convert hryvnia to euro by hand?"
 msgstr "Do I have to convert hryvnia to euro by hand?"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Do I have to enter a stock split myself?"
-msgstr "Do I have to enter a stock split myself?"
 
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Do I have to re-add every account when my token expires?"
@@ -10170,6 +10170,10 @@ msgstr "Go to New Account and tap Monobank under Account Sync. If you are still 
 msgid "Go to Settings"
 msgstr "Go to Settings"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Going back to a past day"
+msgstr "Going back to a past day"
+
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Going over is a number, not a feeling"
 msgstr "Going over is a number, not a feeling"
@@ -10968,8 +10972,8 @@ msgid "If the Service requires account creation, you are responsible for maintai
 msgstr "If the Service requires account creation, you are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You agree to:"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "If the split is missed: −$800 (−40%)"
-msgstr "If the split is missed: −$800 (−40%)"
+msgid "If the split is missed: −⁠$800 (−40%)"
+msgstr "If the split is missed: −⁠$800 (−40%)"
 
 #: src/app/[lang]/features/categorization-rules/metadata.ts
 #: src/app/[lang]/features/categorization-rules/opengraph-image.tsx
@@ -11039,6 +11043,10 @@ msgstr "If you no longer have your Mint export, download statements directly fro
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "If you purchase a subscription:"
 msgstr "If you purchase a subscription:"
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "If you sold all of it before the split, you held no shares that day, so Budgie adds nothing. If you sold part of it, only the shares you still held are split."
+msgstr "If you sold all of it before the split, you held no shares that day, so Budgie adds nothing. If you sold part of it, only the shares you still held are split."
 
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/page.tsx
 msgid "If you still have a Mint CSV export, open it in a spreadsheet app and verify the column names: date, description, amount, and category. Budgie CSV importer lets you match those columns to the right fields."
@@ -11288,6 +11296,10 @@ msgstr "In the automation action list, search for Budgie. Add the Capture Apple 
 #: src/app/[lang]/features/multi-currency/page.tsx
 msgid "In the background, at intervals your phone's operating system chooses, and again whenever the app syncs — but never more than once every five minutes. The newest rate for each currency pair replaces the one held on your device."
 msgstr "In the background, at intervals your phone's operating system chooses, and again whenever the app syncs — but never more than once every five minutes. The newest rate for each currency pair replaces the one held on your device."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "In the background, Budgie loads the daily prices for your holding back to your earliest trade. Once they are in, it applies each split once, as a single Balance Adjustment. Until then, your share count stays as you entered it."
+msgstr "In the background, Budgie loads the daily prices for your holding back to your earliest trade. Once they are in, it applies each split once, as a single Balance Adjustment. Until then, your share count stays as you entered it."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "In the Categorize inbox, + Tags appears right after you categorize a single group, with the tags you usually give that merchant already selected, so the category and the <0>tags</0> are done in one pass."
@@ -13382,10 +13394,6 @@ msgstr "No data mining"
 msgid "No double-counting in analytics"
 msgstr "No double-counting in analytics"
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "No drop"
-msgstr "No drop"
-
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "No duplicate rows"
 msgstr "No duplicate rows"
@@ -13393,6 +13401,10 @@ msgstr "No duplicate rows"
 #: src/app/[lang]/features/bank-fee-tracking/bank-fee-tracking-benefits-section/bank-fee-tracking-benefits-section.tsx
 msgid "No fake split expenses"
 msgstr "No fake split expenses"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "no false crash on a split day"
+msgstr "no false crash on a split day"
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "No hidden backdoors that obscurity might otherwise conceal"
@@ -13573,10 +13585,6 @@ msgstr "No. Attach the income that already arrived to the debt. Budgie categoriz
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "No. Brokerage accounts are entered by hand, so Budgie does not tag their dividends for you. You can set the passive income kind on a transaction from its details."
 msgstr "No. Brokerage accounts are entered by hand, so Budgie does not tag their dividends for you. You can set the passive income kind on a transaction from its details."
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "No. Budgie adds the adjustment automatically once it has the price data it needs. You do not confirm anything."
-msgstr "No. Budgie adds the adjustment automatically once it has the price data it needs. You do not confirm anything."
 
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "No. Budgie has no accounts and no server that holds your transactions. Your devices sync through the iCloud you are already signed in to."
@@ -14226,10 +14234,6 @@ msgstr "On a cold launch Budgie asks the system to authenticate you the moment t
 msgid "On a new entry the pills come from tags you gave similar transactions before."
 msgstr "On a new entry the pills come from tags you gave similar transactions before."
 
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "on a split day"
-msgstr "on a split day"
-
 #: src/app/[lang]/features/receipt-scanning/opengraph-image.tsx
 msgid "on device"
 msgstr "on device"
@@ -14249,10 +14253,6 @@ msgstr "On Home, every open plan sits under You owe, next to your other <0>debts
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "On Home, Investments shows one row per asset, merged across every broker that holds it. The section header shows the total return. Tap an asset to open its market page, with the price and your position."
 msgstr "On Home, Investments shows one row per asset, merged across every broker that holds it. The section header shows the total return. Tap an asset to open its market page, with the price and your position."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "On Home, tap an asset under Investments or Crypto to open its market page. See <0>stock and ETF tracking</0> or <1>crypto tracking</1> for how to add a holding."
-msgstr "On Home, tap an asset under Investments or Crypto to open its market page. See <0>stock and ETF tracking</0> or <1>crypto tracking</1> for how to add a holding."
 
 #: src/beta/component/beta-release-card/beta-release-card.tsx
 msgid "On iOS 18 and later, restart your iPhone once after installing if the app fails to open."
@@ -14659,14 +14659,6 @@ msgstr "One personal token from Monobank is all Budgie needs to bring in your ca
 #: src/app/[lang]/features/pin-app-lock/opengraph-image.tsx
 msgid "One PIN. A growing wait."
 msgstr "One PIN. A growing wait."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "One price per day for the range you pick. The change over that range sits under the price, and the axis runs from the first day shown to today."
-msgstr "One price per day for the range you pick. The change over that range sits under the price, and the axis runs from the first day shown to today."
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "One price per day, up to the past year."
-msgstr "One price per day, up to the past year."
 
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "One purchase, one plan, no spreadsheet"
@@ -17583,8 +17575,8 @@ msgid "See how backup works"
 msgstr "See how backup works"
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "See how each holding has moved, from the past week to the past year, and how that changes your return."
-msgstr "See how each holding has moved, from the past week to the past year, and how that changes your return."
+msgid "See how each holding moved over a week, a month, three months or a year, with your return right below."
+msgstr "See how each holding moved over a week, a month, three months or a year, with your return right below."
 
 #: src/app/[lang]/features/runway/metadata.ts
 msgid "See how many months your cash and bank balance lasts at your current pace, when it runs out, and what drives your spending. Worked out on your phone."
@@ -18435,6 +18427,10 @@ msgstr "Split Transactions"
 msgid "Split Transactions — Budgie"
 msgstr "Split Transactions — Budgie"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Split-safe"
+msgstr "Split-safe"
+
 #: src/app/[lang]/features/stock-split-adjustment/opengraph-image.tsx
 msgid "splits"
 msgstr "splits"
@@ -18748,6 +18744,14 @@ msgstr "Stock and ETF Tracker — Budgie"
 #: src/app/[lang]/features/stock-etf-tracking/opengraph-image.tsx
 msgid "Stock and ETF Tracking"
 msgstr "Stock and ETF Tracking"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Stock markets close at weekends and on holidays, so the latest price can be a few days old. When it is more than a day old, a clock next to the price shows its age and date, the chart ends on that date instead of today, and your position is valued at the last known price."
+msgstr "Stock markets close at weekends and on holidays, so the latest price can be a few days old. When it is more than a day old, a clock next to the price shows its age and date, the chart ends on that date instead of today, and your position is valued at the last known price."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Stock or ETF split? Your numbers stay correct"
+msgstr "Stock or ETF split? Your numbers stay correct"
 
 #: src/app/[lang]/features/holding-price-history/metadata.ts
 msgid "Stock, ETF and Crypto Price Charts — Budgie"
@@ -19203,6 +19207,10 @@ msgstr "Tap a day, see the bills"
 msgid "Tap a pill to add the tag instead of typing it. Editing a transaction or dictating one also uses the on-device model, if you turned it on."
 msgstr "Tap a pill to add the tag instead of typing it. Editing a transaction or dictating one also uses the on-device model, if you turned it on."
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Tap a range and the change over it appears under the price."
+msgstr "Tap a range and the change over it appears under the price."
+
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Tap a row to categorize it"
 msgstr "Tap a row to categorize it"
@@ -19592,6 +19600,10 @@ msgstr "The category selector reorders by popularity over time, so the categorie
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "The change in shares arrives as a single Balance Adjustment in the account, dated the day of the split"
 msgstr "The change in shares arrives as a single Balance Adjustment in the account, dated the day of the split"
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "The change under the price is how far the price moved over the range you picked, from its first day to today. The return under Your position compares what your holding is worth now with what you paid for it, so it stays the same whichever range you pick."
+msgstr "The change under the price is how far the price moved over the range you picked, from its first day to today. The return under Your position compares what your holding is worth now with what you paid for it, so it stays the same whichever range you pick."
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "The chart reads the daily prices already stored on your phone."
@@ -21413,6 +21425,10 @@ msgstr "Two hundred crypto assets in one dashboard."
 msgid "Two of four digits in"
 msgstr "Two of four digits in"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Two percentages, two questions"
+msgstr "Two percentages, two questions"
+
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Two rows in Settings save and restore everything. Keep the file wherever you like."
 msgstr "Two rows in Settings save and restore everything. Keep the file wherever you like."
@@ -21956,6 +21972,10 @@ msgstr "Web-based (no native mobile apps)"
 msgid "Website: https://budgie.at"
 msgstr "Website: https://budgie.at"
 
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "Weekends and old prices"
+msgstr "Weekends and old prices"
+
 #: src/app/[lang]/features/budget-planning/metadata.ts
 msgid "Weekly to yearly budgets with category limits, rollover, safe to spend, sinking funds and on-device alerts."
 msgstr "Weekly to yearly budgets with category limits, rollover, safe to spend, sinking funds and on-device alerts."
@@ -22283,6 +22303,10 @@ msgstr "What if I forget my PIN?"
 msgid "What if I logged an expense by hand and my bank syncs it later?"
 msgstr "What if I logged an expense by hand and my bank syncs it later?"
 
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "What if I sold the holding before the split?"
+msgstr "What if I sold the holding before the split?"
+
 #: src/app/[lang]/features/mcc-auto-category/page.tsx
 msgid "What if I want my own category mapping?"
 msgstr "What if I want my own category mapping?"
@@ -22431,10 +22455,6 @@ msgstr "What stands between you and your data"
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "What stays private"
 msgstr "What stays private"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "What the chart shows"
-msgstr "What the chart shows"
 
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "What the screen offers next depends on the bank. A Monobank connection can pull the bank's account list and add whatever you left out the first time. Statement-based banks — PrivatBank and Erste — offer a file import action instead. Monobank, PrivatBank and Erste connections can all open a new deposit account that starts out attached to the same bank."
@@ -22599,10 +22619,6 @@ msgid "When a stock splits, Budgie reloads the earlier prices to match."
 msgstr "When a stock splits, Budgie reloads the earlier prices to match."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "When a stock splits, your numbers stay correct"
-msgstr "When a stock splits, your numbers stay correct"
-
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "When Budgie applies a split"
 msgstr "When Budgie applies a split"
 
@@ -22733,6 +22749,10 @@ msgstr "When you hand over your financial data to an app, you’re trusting it w
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/page.tsx
 msgid "When you move money from your euro account to your Monobank card, record it as a transfer, not as an expense. Budgie suggests the current exchange rate, and you can type the amount that actually arrived. The transfer keeps both amounts and the rate, so both balances stay correct and the move does not inflate your spending."
 msgstr "When you move money from your euro account to your Monobank card, record it as a transfer, not as an expense. Budgie suggests the current exchange rate, and you can type the amount that actually arrived. The transfer keeps both amounts and the rate, so both balances stay correct and the move does not inflate your spending."
+
+#: src/app/[lang]/features/holding-price-history/page.tsx
+msgid "When you slide along the chart, the price at the top switches to that day, and the change shows the move from the first day of the range to it, with both dates beside it."
+msgstr "When you slide along the chart, the price at the top switches to that day, and the change shows the move from the first day of the range to it, with both dates beside it."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "When you spend more than you earn, Runway divides your balance by the gap and names the month it runs out."
@@ -22870,10 +22890,6 @@ msgstr "Where the money went, per tag"
 #: src/app/[lang]/features/receipt-scanning/page.tsx
 msgid "where the receipt is read"
 msgstr "where the receipt is read"
-
-#: src/app/[lang]/features/holding-price-history/page.tsx
-msgid "Where to find the chart"
-msgstr "Where to find the chart"
 
 #: src/app/[lang]/blog/monobank-api-token/metadata.ts
 msgid "Where to get your personal Monobank token, how to paste it into Budgie, how much history to load, and what to do when a sync stops."
@@ -23397,8 +23413,8 @@ msgid "With App Lock on, every route in the app redirects to this keypad until t
 msgstr "With App Lock on, every route in the app redirects to this keypad until the PIN checks out — on every cold launch, and again the moment the app goes to the background. There is nothing behind it to read: no balances, no transaction list, no skip."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "With Budgie: +$400 (+20%)"
-msgstr "With Budgie: +$400 (+20%)"
+msgid "With Budgie: +⁠$400 (+20%)"
+msgstr "With Budgie: +⁠$400 (+20%)"
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "With closed-source apps, you cannot determine:"

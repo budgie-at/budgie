@@ -53,18 +53,47 @@ const E2E_SECURITIES = [
 const E2E_UNPRICED_SECURITY = 'BGNP';
 const SEARCH_QUERY_PATTERN = /[?&]q=([^&#]*)/u;
 const E2E_SECURITY_LATEST_CLOSE = 120;
-const E2E_SECURITY_DAILY_RISE = 0.4;
-const E2E_SECURITY_SWING = 4;
-const E2E_SECURITY_SWING_FREQUENCY = 0.7;
-const E2E_SECURITY_HISTORY_DAYS = 100;
+const E2E_SECURITY_YEAR_AGO_CLOSE = 86;
+const E2E_SECURITY_DAILY_VOLATILITY = 0.018;
+const E2E_SECURITY_SEED = 161_000_069;
+const E2E_SECURITY_HISTORY_DAYS = 366;
 const E2E_SECURITY_SPLIT_DAYS_AGO = 30;
 const E2E_SECURITY_DIVIDEND_DAYS_AGO = 15;
 const E2E_SECURITY_DIVIDEND = 0.5;
-const e2eSecurityClose = (days: number) =>
-    Math.round(
-        (E2E_SECURITY_LATEST_CLOSE - days * E2E_SECURITY_DAILY_RISE - E2E_SECURITY_SWING * Math.sin(days * E2E_SECURITY_SWING_FREQUENCY)) *
-            100
-    ) / 100;
+const LEHMER_MULTIPLIER = 48_271;
+const LEHMER_MODULUS = 2_147_483_647;
+const NOISE_PER_DAY = 3;
+const UNIFORM_SUM_MEAN = 1.5;
+const UNIFORM_SUM_SCALE = 2;
+
+const E2E_SECURITY_NOISE = Array.from({ length: (E2E_SECURITY_HISTORY_DAYS - 1) * NOISE_PER_DAY }).reduce<number[]>(noise => {
+    noise.push(((noise.at(-1) ?? E2E_SECURITY_SEED) * LEHMER_MULTIPLIER) % LEHMER_MODULUS);
+
+    return noise;
+}, []);
+
+const E2E_SECURITY_WALK = Array.from(
+    { length: E2E_SECURITY_HISTORY_DAYS - 1 },
+    (_day, day) =>
+        (E2E_SECURITY_NOISE.slice(day * NOISE_PER_DAY, (day + 1) * NOISE_PER_DAY).reduce((sum, state) => sum + state / LEHMER_MODULUS, 0) -
+            UNIFORM_SUM_MEAN) *
+        UNIFORM_SUM_SCALE *
+        E2E_SECURITY_DAILY_VOLATILITY
+).reduce<number[]>(
+    (walk, shock) => {
+        walk.push((walk.at(-1) ?? 0) + shock);
+
+        return walk;
+    },
+    [0]
+);
+
+const E2E_SECURITY_DAILY_DRIFT =
+    ((E2E_SECURITY_WALK.at(-1) ?? 0) - Math.log(E2E_SECURITY_YEAR_AGO_CLOSE / E2E_SECURITY_LATEST_CLOSE)) / (E2E_SECURITY_HISTORY_DAYS - 1);
+
+const E2E_SECURITY_CLOSES = E2E_SECURITY_WALK.map(
+    (walk, days) => Math.round(E2E_SECURITY_LATEST_CLOSE * Math.exp(walk - E2E_SECURITY_DAILY_DRIFT * days) * 100) / 100
+);
 
 const yahooChart = (currency: string, isPriced: boolean) => () => {
     const todayNoonSeconds = Math.floor(Date.now() / MILLISECONDS_PER_DAY) * SECONDS_PER_DAY + SECONDS_PER_DAY / 2;
@@ -79,7 +108,7 @@ const yahooChart = (currency: string, isPriced: boolean) => () => {
                     meta: { currency, ...(isPriced && { regularMarketPrice: E2E_SECURITY_LATEST_CLOSE }) },
                     timestamp: daysAgo.map(days => todayNoonSeconds - days * SECONDS_PER_DAY),
                     indicators: {
-                        quote: [{ close: daysAgo.map(days => (isPriced ? e2eSecurityClose(days) : null)) }]
+                        quote: [{ close: daysAgo.map(days => (isPriced ? (E2E_SECURITY_CLOSES.at(days) ?? null) : null)) }]
                     },
                     events: {
                         splits: { [splitDate]: { date: splitDate, numerator: 2, denominator: 1, splitRatio: '2:1' } },
