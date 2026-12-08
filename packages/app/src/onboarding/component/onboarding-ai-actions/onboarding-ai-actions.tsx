@@ -27,7 +27,7 @@ export const OnboardingAiActions = ({ caption, hasEnoughSpace, isSaving, onTurnO
             <PillButton
                 testID={OnboardingAiSelector.TurnOnButton}
                 label={t`Turn on`}
-                variant="tonal"
+                variant="primary"
                 isDisabled={!hasEnoughSpace}
                 isLoading={isSaving}
                 onPress={onTurnOn}

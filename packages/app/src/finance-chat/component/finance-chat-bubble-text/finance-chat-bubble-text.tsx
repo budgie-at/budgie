@@ -1,7 +1,7 @@
 import { Text } from 'react-native';
 
-import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { cn } from '../../../@generic/utils/cn.util';
+import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 
 interface Props {
     readonly text: string;
@@ -9,10 +9,14 @@ interface Props {
 }
 
 export const FinanceChatBubbleText = ({ text, position }: Props) => {
-    const colorClassName = position === 'right' ? 'text-primary-reverse' : 'text-primary';
+    const textClassName = position === 'right' ? 'leading-[22px]' : 'leading-[24px] tabular-nums';
 
     return (
-        <Text className={cn('text-[16px] leading-[20px]', colorClassName)} maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER} selectable>
+        <Text
+            className={cn('text-primary text-[16px]', textClassName)}
+            maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
+            selectable
+        >
             {text}
         </Text>
     );

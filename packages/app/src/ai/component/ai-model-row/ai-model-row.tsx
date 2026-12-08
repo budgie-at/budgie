@@ -7,12 +7,16 @@ import { isDefined } from '@rnw-community/shared';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
-import { Icon } from '../../../@generic/component/icon/icon';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { AI_LANGUAGE_MODEL_NAME, AI_LANGUAGE_MODEL_UNAVAILABLE_REASON } from '../../constant/ai-language-model-text.constant';
+import {
+    AI_LANGUAGE_MODEL_LANGUAGE_UNSUPPORTED_REASON,
+    AI_LANGUAGE_MODEL_NAME,
+    AI_LANGUAGE_MODEL_UNAVAILABLE_REASON
+} from '../../constant/ai-language-model-text.constant';
 import { appleIntelligenceAvailabilityAtom } from '../../constant/apple-intelligence-availability-atom.constant';
 import { AiSelector } from '../../selector/ai.selector';
 import { isAiLanguageModelUsable } from '../../utils/is-ai-language-model-usable.util';
+import { isAppleIntelligenceOffered } from '../../utils/is-apple-intelligence-offered.util';
 
 export const AiModelRow = () => {
     const { t } = useLingui();
@@ -22,8 +26,9 @@ export const AiModelRow = () => {
     const isUsable = isAiLanguageModelUsable(model, availability);
     const unavailableSubtitle = isDefined(availability.reason)
         ? t(AI_LANGUAGE_MODEL_UNAVAILABLE_REASON[availability.reason])
-        : t`Doesn’t support the current language`;
-    const subtitle = isUsable ? t(AI_LANGUAGE_MODEL_NAME[model]) : unavailableSubtitle;
+        : t(AI_LANGUAGE_MODEL_LANGUAGE_UNSUPPORTED_REASON);
+    const modelName = t(AI_LANGUAGE_MODEL_NAME[model]);
+    const subtitle = isUsable ? modelName : [modelName, unavailableSubtitle].join(' · ');
 
     const handlePress = () => {
         router.push('/finance-chat-model');
@@ -33,9 +38,8 @@ export const AiModelRow = () => {
         <GroupedListRow
             title={t`AI model`}
             subtitle={subtitle}
-            left={<GroupedListIcon icon={UserIconNameEnum.Sparkles} />}
-            right={<Icon icon={UserIconNameEnum.ChevronRight} className="text-secondary-foreground" size={18} />}
-            onPress={handlePress}
+            left={<GroupedListIcon icon={UserIconNameEnum.Cpu} />}
+            {...(isAppleIntelligenceOffered(availability) && { onPress: handlePress })}
             testID={AiSelector.SettingsModelRow}
         />
     );

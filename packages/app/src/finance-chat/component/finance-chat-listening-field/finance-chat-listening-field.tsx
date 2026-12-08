@@ -3,7 +3,7 @@ import { Trans } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { Icon } from '../../../@generic/component/icon/icon';
-import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 interface Props {
@@ -17,7 +17,7 @@ export const FinanceChatListeningField = ({ isTranscribing }: Props) => (
         testID={FinanceChatSelector.Composer.Listening}
     >
         <Icon icon={UserIconNameEnum.AudioLines} className="text-primary" size={18} />
-        <Text className="text-primary flex-1 text-[16px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+        <Text className="text-primary flex-1 text-[16px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
             {isTranscribing ? <Trans>Writing down your question…</Trans> : <Trans>Listening… ask your question</Trans>}
         </Text>
     </View>

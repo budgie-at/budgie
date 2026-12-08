@@ -2,7 +2,7 @@ import { financeChatMessagesAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { ImpactFeedbackStyle } from 'expo-haptics';
 import { useEffect, useRef } from 'react';
-import { Platform, View } from 'react-native';
+import { Keyboard, Platform, View } from 'react-native';
 import { GiftedChat, disableMaintenanceNotice } from 'react-native-gifted-chat';
 import { useUniwind } from 'uniwind';
 
@@ -37,7 +37,7 @@ import type {
 
 disableMaintenanceNotice();
 
-const LIST_CONTENT_STYLE = { flexGrow: 1, paddingBottom: 10 } as const;
+const LIST_CONTENT_STYLE = { flexGrow: 1, paddingBottom: 26 } as const;
 const INVERTED_EMPTY_STYLE =
     Platform.OS === 'android' ? ({ transform: [{ scale: -1 }] } as const) : ({ transform: [{ scaleY: -1 }] } as const);
 const LIST_PROPS = {
@@ -92,6 +92,7 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
     const handleSend = ([message]: FinanceGiftedMessageInterface[]) => {
         if (isDefined(message)) {
             hapticImpact(ImpactFeedbackStyle.Light);
+            Keyboard.dismiss();
             runFinanceChatConversation(service => service.ask(message.text));
         }
     };
@@ -103,7 +104,7 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
             colorScheme={theme}
             messagesContainerRef={messagesContainerRef}
             disableKeyboardProvider
-            isAlignedTop="auto"
+            isAlignedTop
             isDayAnimationEnabled={false}
             isCustomViewBottom
             keyboardAvoidingViewProps={keyboardAvoidingViewProps}

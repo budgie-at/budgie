@@ -14,18 +14,14 @@ import { runFinanceChatConversation } from '../../utils/run-finance-chat-convers
 
 export const FinanceChatNewChatButton = () => {
     const { t } = useLingui();
-    const messages = useAtomValue(financeChatMessagesAtom);
-    const isEmpty = isEmptyArray(messages);
-    const accessibilityState = { disabled: isEmpty };
-    const iconClassName = isEmpty ? 'text-primary/30' : 'text-primary';
-
+    const isEmpty = useAtomValue(financeChatMessagesAtom, messages => isEmptyArray(messages));
     const isChatDisabled = useFinanceChatReadiness() === FinanceChatReadinessEnum.CHAT_DISABLED;
 
     const handlePress = () => {
         runFinanceChatConversation(service => service.reset);
     };
 
-    if (isChatDisabled) {
+    if (isEmpty || isChatDisabled) {
         return null;
     }
 
@@ -33,13 +29,11 @@ export const FinanceChatNewChatButton = () => {
         <HapticPressable
             accessibilityLabel={t`New chat`}
             accessibilityRole="button"
-            accessibilityState={accessibilityState}
             className="min-h-[44px] min-w-[44px] items-center justify-center"
-            disabled={isEmpty}
             onPress={handlePress}
             testID={FinanceChatSelector.NewChatButton}
         >
-            <Icon icon={UserIconNameEnum.SquarePen} className={iconClassName} size={22} />
+            <Icon icon={UserIconNameEnum.SquarePen} className="text-primary" size={22} />
         </HapticPressable>
     );
 };

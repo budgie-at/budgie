@@ -1,7 +1,7 @@
 import { Trans } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
-import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { useFinanceChatDictationState } from '../../hook/use-finance-chat-dictation-state.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatComposerInput } from '../finance-chat-composer-input/finance-chat-composer-input';
@@ -37,7 +37,7 @@ export const FinanceChatComposer = ({ toolbarProps }: Props) => {
                 <Text
                     accessibilityLiveRegion="polite"
                     className="text-secondary-foreground px-5xl pt-[8px] text-[13px]"
-                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                    maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
                     testID={FinanceChatSelector.VoiceMissed}
                 >
                     <Trans>Didn’t catch that. Tap the mic to try again.</Trans>

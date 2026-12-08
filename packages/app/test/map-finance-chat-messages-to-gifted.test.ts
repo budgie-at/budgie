@@ -3,6 +3,7 @@ import { FinanceChatFailureEnum, FinanceChatMessageKindEnum } from '@budgie/fina
 import { describe, expect, it, vi } from 'vitest';
 
 import { ASSISTANT_CHAT_ACTOR, USER_CHAT_ACTOR } from '../src/finance-chat/constant/finance-chat-actor.constant';
+import { FINANCE_CHAT_SUGGESTIONS } from '../src/finance-chat/constant/finance-chat-text.constant';
 import { FinanceChatQuickReplyEnum } from '../src/finance-chat/enum/finance-chat-quick-reply.enum';
 import { FinanceChatSelector } from '../src/finance-chat/selector/finance-chat.selector';
 import { mapFinanceChatMessagesToGifted } from '../src/finance-chat/utils/map-finance-chat-messages-to-gifted.util';
@@ -42,8 +43,9 @@ describe('mapFinanceChatMessagesToGifted', () => {
             user: USER_CHAT_ACTOR,
             testID: FinanceChatSelector.UserRow,
             sources: [],
-            isAmountText: true,
-            isStreaming: false
+            isAmountText: false,
+            isStreaming: false,
+            isStatus: false
         });
         expect(result[1]).toMatchObject({ text: '$42.00', user: ASSISTANT_CHAT_ACTOR, testID: FinanceChatSelector.AssistantRow });
         expect(result[0]).toMatchObject({ text: 'Now using Budgie Lite', system: true, isAmountText: false });
@@ -75,6 +77,15 @@ describe('mapFinanceChatMessagesToGifted', () => {
             FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B
         ]);
         expect(unusable[0]?.quickReplies?.values.map(reply => reply.value)).toEqual([FinanceChatQuickReplyEnum.RETRY]);
+
+        const lite = mapFinanceChatMessagesToGifted(messages, { ...context, model: AiLanguageModelEnum.QWEN_1_7B });
+        const liteReplies = lite[0]?.quickReplies?.values.map(reply => reply.value) ?? [];
+
+        expect(liteReplies.slice(0, 2)).toEqual([FinanceChatQuickReplyEnum.RETRY, FinanceChatQuickReplyEnum.SWITCH_TO_APPLE_FOUNDATION]);
+        expect(liteReplies.slice(2)).toEqual(
+            FINANCE_CHAT_SUGGESTIONS.slice(0, liteReplies.length - 2).map(descriptor => descriptor.message)
+        );
+        expect(liteReplies.length).toBeGreaterThan(2);
     });
 
     it('offers a switch to Budgie Lite after an unsupported language on Apple and a retry once Lite is selected and ready', () => {

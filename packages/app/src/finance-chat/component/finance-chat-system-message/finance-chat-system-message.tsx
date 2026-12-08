@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 import { SystemMessage } from 'react-native-gifted-chat';
 import { useResolveClassNames } from 'uniwind';
 
-import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
+import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 
 import type { FinanceGiftedMessageInterface } from '../../interface/finance-gifted-message.interface';
 import type { SystemMessageProps } from 'react-native-gifted-chat';
@@ -23,7 +23,7 @@ export const FinanceChatSystemMessage = ({ systemMessageProps }: Props) => {
             <SystemMessage {...systemMessageProps} currentMessage={textlessMessage} containerStyle={containerStyle}>
                 <Text
                     className="mx-[10px] my-[5px] text-secondary-foreground text-[13px] font-normal"
-                    maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}
+                    maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
                 >
                     {currentMessage.text}
                 </Text>

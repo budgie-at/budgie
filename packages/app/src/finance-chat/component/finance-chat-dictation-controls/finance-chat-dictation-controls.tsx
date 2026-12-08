@@ -2,6 +2,7 @@ import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { ActivityIndicator, View } from 'react-native';
 
+import { Icon } from '../../../@generic/component/icon/icon';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatCircleButton } from '../finance-chat-circle-button/finance-chat-circle-button';
 import { FinanceChatInputToolbar } from '../finance-chat-input-toolbar/finance-chat-input-toolbar';
@@ -22,25 +23,23 @@ export const FinanceChatDictationControls = ({ isRecording, isTranscribing, onCa
 
     const renderSend = () => (
         <View className="flex-row items-end gap-x-[8px]">
-            <FinanceChatCircleButton
-                icon={UserIconNameEnum.X}
-                label={t`Cancel dictation`}
-                onPress={onCancel}
-                testID={FinanceChatSelector.Composer.CancelDictation}
-            />
+            <FinanceChatCircleButton label={t`Cancel dictation`} onPress={onCancel} testID={FinanceChatSelector.Composer.CancelDictation}>
+                <Icon icon={UserIconNameEnum.X} className="text-primary" size={20} />
+            </FinanceChatCircleButton>
             {isTranscribing ? (
                 <View className="h-[40px] w-[40px] items-center justify-center" accessibilityLabel={t`Writing down your question`}>
                     <ActivityIndicator size="small" colorClassName="accent-secondary-foreground" />
                 </View>
             ) : (
                 <FinanceChatCircleButton
-                    icon={UserIconNameEnum.ArrowUp}
                     label={t`Stop and send`}
                     onPress={onSend}
                     isFilled
                     isDisabled={isSendDisabled}
                     testID={FinanceChatSelector.Composer.StopDictation}
-                />
+                >
+                    <Icon icon={UserIconNameEnum.ArrowUp} className="text-primary-reverse" size={20} />
+                </FinanceChatCircleButton>
             )}
         </View>
     );

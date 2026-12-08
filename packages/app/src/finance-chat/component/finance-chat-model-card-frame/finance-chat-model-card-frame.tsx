@@ -25,17 +25,14 @@ interface Props {
 
 export const FinanceChatModelCardFrame = ({ model, title, isSelected, isDisabled, disabledReason, onPress, children }: Props) => {
     const accessibilityState = { checked: isSelected, disabled: isDisabled };
-    const borderClassName = isSelected ? 'border-primary' : 'border-transparent';
+    const borderClassName = isSelected ? 'border-positive-action/50' : 'border-transparent';
+    const gapClassName = isDisabled ? 'gap-y-[4px] opacity-50' : 'gap-y-[8px]';
 
     return (
         <HapticPressable
             accessibilityRole="radio"
             accessibilityState={accessibilityState}
-            className={cn(
-                'gap-y-[8px] rounded-[16px] border-2 bg-surface-disc px-[16px] py-[14px]',
-                borderClassName,
-                isDisabled && 'opacity-50'
-            )}
+            className={cn('rounded-[16px] border bg-surface-disc px-[16px] py-[14px]', borderClassName, gapClassName)}
             disabled={isDisabled}
             onPress={onPress}
             testID={FinanceChatSelector.ModelOption(model)}
@@ -44,12 +41,12 @@ export const FinanceChatModelCardFrame = ({ model, title, isSelected, isDisabled
                 <Text className="text-primary text-[17px] font-semibold" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
                     {title}
                 </Text>
-                {isSelected ? <Icon icon={UserIconNameEnum.CircleCheck} className="text-primary" size={22} /> : null}
+                {isSelected ? <Icon icon={UserIconNameEnum.CircleCheck} className="text-positive-action" size={22} /> : null}
             </View>
             <RecommendedModelBadge model={model} />
-            {children}
+            {isDisabled ? null : children}
             {isDefined(disabledReason) ? (
-                <Text className="text-primary text-[13px] font-medium" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                <Text className="text-secondary-foreground text-[14px] leading-[19px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
                     {disabledReason}
                 </Text>
             ) : null}

@@ -13,24 +13,26 @@ export const FinanceChatModelSheetHeader = () => {
 
     return (
         <MorphingSheetDragZone>
-            <View className="min-h-[56px] flex-row items-center gap-x-[12px] px-lg py-[6px]">
-                <View className="min-w-[44px]" />
-                <View pointerEvents="none" className="min-w-0 flex-1 items-center gap-y-[2px]">
+            <View className="gap-y-[4px] px-lg pt-[6px] pb-[10px]">
+                <View className="min-h-[44px] flex-row items-center justify-end">
                     <Text
-                        className="text-primary text-center text-[17px] font-semibold leading-[22px]"
+                        className="text-primary absolute inset-x-[72px] text-center text-[17px] font-semibold leading-[22px]"
                         accessibilityRole="header"
                         numberOfLines={2}
                         maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                     >
                         <Trans>AI model</Trans>
                     </Text>
-                    <Text className="text-secondary-foreground text-center text-sm" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-                        <Trans>Both run privately on your phone.</Trans>
-                    </Text>
+                    <View className="min-h-[44px] min-w-[44px] items-center justify-center">
+                        <SheetHeaderAction label={t`Done`} onPress={dismiss} testID={FinanceChatSelector.ModelSheetDone} />
+                    </View>
                 </View>
-                <View className="min-h-[44px] min-w-[44px] items-center justify-center">
-                    <SheetHeaderAction label={t`Done`} onPress={dismiss} testID={FinanceChatSelector.ModelSheetDone} />
-                </View>
+                <Text
+                    className="text-secondary-foreground text-center text-[14px] leading-[19px]"
+                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                >
+                    <Trans>Used for Ask Budgie, voice notes and translations.</Trans>
+                </Text>
             </View>
         </MorphingSheetDragZone>
     );

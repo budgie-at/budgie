@@ -9,6 +9,9 @@ import { isNotEmptyString } from '@rnw-community/shared';
 
 import { Icon } from '../../../@generic/component/icon/icon';
 import { cn } from '../../../@generic/utils/cn.util';
+import { FINANCE_CHAT_CIRCLE_BUTTON_HIT_SLOP } from '../../constant/finance-chat-circle-button-hit-slop.constant';
+import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
+import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
 import { useIsFinanceChatVoiceAvailable } from '../../hook/use-is-finance-chat-voice-available.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatCircleButton } from '../finance-chat-circle-button/finance-chat-circle-button';
@@ -26,32 +29,35 @@ export const FinanceChatComposerSend = ({ sendProps, onStartDictation }: Props) 
     const { t } = useLingui();
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const isVoiceAvailable = useIsFinanceChatVoiceAvailable();
-    const isSendDisabled = !isNotEmptyString(sendProps.text?.trim());
+    const isReady = useFinanceChatReadiness() === FinanceChatReadinessEnum.READY;
+    const isEmpty = !isNotEmptyString(sendProps.text?.trim());
     const sendButtonProps = {
+        hitSlop: FINANCE_CHAT_CIRCLE_BUTTON_HIT_SLOP,
         accessibilityLabel: t`Send`,
-        accessibilityState: { disabled: isSendDisabled },
-        enabled: !isSendDisabled,
+        accessibilityState: { disabled: isEmpty },
+        enabled: !isEmpty,
         testID: FinanceChatSelector.Composer.Send
     };
+
+    if (!isReady) {
+        return null;
+    }
 
     if (isAnswering) {
         return <FinanceChatStopButton />;
     }
 
-    if (isSendDisabled && isVoiceAvailable) {
+    if (isEmpty && isVoiceAvailable) {
         return (
-            <FinanceChatCircleButton
-                icon={UserIconNameEnum.Mic}
-                label={t`Dictate`}
-                onPress={onStartDictation}
-                testID={FinanceChatSelector.Composer.Mic}
-            />
+            <FinanceChatCircleButton label={t`Dictate`} onPress={onStartDictation} testID={FinanceChatSelector.Composer.Mic}>
+                <Icon icon={UserIconNameEnum.Mic} className="text-primary" size={20} />
+            </FinanceChatCircleButton>
         );
     }
 
     return (
         <Send {...sendProps} isSendButtonAlwaysVisible sendButtonProps={sendButtonProps}>
-            <View className={cn('h-[40px] w-[40px] items-center justify-center rounded-full bg-primary', isSendDisabled && 'opacity-40')}>
+            <View className={cn('h-[40px] w-[40px] items-center justify-center rounded-full bg-primary', isEmpty && 'opacity-40')}>
                 <Icon icon={UserIconNameEnum.ArrowUp} className="text-primary-reverse" size={20} />
             </View>
         </Send>

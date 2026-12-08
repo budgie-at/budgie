@@ -10,6 +10,8 @@ import { Icon } from '../../../@generic/component/icon/icon';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { cn } from '../../../@generic/utils/cn.util';
 import { AI_LANGUAGE_MODEL_NAME } from '../../../ai/constant/ai-language-model-text.constant';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
+import { isAppleIntelligenceOffered } from '../../../ai/utils/is-apple-intelligence-offered.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
 import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
@@ -20,6 +22,7 @@ export const FinanceChatModelPill = () => {
     const model = useSetting('aiLanguageModel');
     const isChatDisabled = useFinanceChatReadiness() === FinanceChatReadinessEnum.CHAT_DISABLED;
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
+    const isAppleOffered = useAtomValue(appleIntelligenceAvailabilityAtom, isAppleIntelligenceOffered);
     const modelName = t(AI_LANGUAGE_MODEL_NAME[model]);
     const accessibilityState = { disabled: isAnswering };
 
@@ -29,6 +32,19 @@ export const FinanceChatModelPill = () => {
 
     if (isChatDisabled) {
         return null;
+    }
+
+    if (!isAppleOffered) {
+        return (
+            <Text
+                className="text-secondary-foreground shrink text-[13px] font-medium"
+                numberOfLines={1}
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                testID={FinanceChatSelector.ModelPill}
+            >
+                {modelName}
+            </Text>
+        );
     }
 
     return (

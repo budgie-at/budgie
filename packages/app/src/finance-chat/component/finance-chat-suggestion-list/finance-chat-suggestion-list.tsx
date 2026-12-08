@@ -1,24 +1,29 @@
 import { View } from 'react-native';
 
 import { cn } from '../../../@generic/utils/cn.util';
-import { FinanceChatReadinessEnum } from '../../enum/finance-chat-readiness.enum';
-import { useFinanceChatReadiness } from '../../hook/use-finance-chat-readiness.hook';
 import { FinanceChatSuggestionChip } from '../finance-chat-suggestion-chip/finance-chat-suggestion-chip';
 
 import type { MessageDescriptor } from '@lingui/core';
 
 interface Props {
     readonly descriptors: readonly MessageDescriptor[];
-    readonly className?: string;
+    readonly isReady: boolean;
 }
 
-export const FinanceChatSuggestionList = ({ descriptors, className }: Props) => {
-    const isDisabled = useFinanceChatReadiness() !== FinanceChatReadinessEnum.READY;
+export const FinanceChatSuggestionList = ({ descriptors, isReady }: Props) => {
+    const pointerEvents = isReady ? 'auto' : 'none';
+    const importantForAccessibility = isReady ? 'auto' : 'no-hide-descendants';
+    const isHidden = !isReady;
 
     return (
-        <View className={cn('flex-row flex-wrap gap-[8px]', className)}>
+        <View
+            className={cn('flex-row flex-wrap justify-center gap-[8px]', isHidden && 'opacity-0')}
+            pointerEvents={pointerEvents}
+            accessibilityElementsHidden={isHidden}
+            importantForAccessibility={importantForAccessibility}
+        >
             {descriptors.map((descriptor, index) => (
-                <FinanceChatSuggestionChip key={descriptor.id} descriptor={descriptor} index={index} isDisabled={isDisabled} />
+                <FinanceChatSuggestionChip key={descriptor.id} descriptor={descriptor} index={index} />
             ))}
         </View>
     );

@@ -18,7 +18,12 @@ export const useFinanceChatGiftedMessages = (): FinanceGiftedMessageInterface[] 
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const model = useSetting('aiLanguageModel');
     const appleAvailability = useAtomValue(appleIntelligenceAvailabilityAtom);
-    const isReady = useFinanceChatReadiness() === FinanceChatReadinessEnum.READY;
+    const readiness = useFinanceChatReadiness();
+    const isReady = readiness === FinanceChatReadinessEnum.READY;
+
+    if (readiness === FinanceChatReadinessEnum.CHAT_DISABLED) {
+        return [];
+    }
 
     return mapFinanceChatMessagesToGifted(messages, {
         translate: t,

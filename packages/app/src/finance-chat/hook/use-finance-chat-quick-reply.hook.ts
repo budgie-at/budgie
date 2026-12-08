@@ -1,4 +1,5 @@
 import { AiLanguageModelEnum } from '@budgie/contracts';
+import { Keyboard } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -12,42 +13,26 @@ import type { Reply } from 'react-native-gifted-chat';
 
 export const useFinanceChatQuickReply = (): ((replies: Reply[]) => void) => {
     const switchModel = useSwitchFinanceChatModel();
+    const actions: Record<FinanceChatQuickReplyEnum, () => void> = {
+        [FinanceChatQuickReplyEnum.RETRY]: () => void runFinanceChatConversation(service => service.retry()),
+        [FinanceChatQuickReplyEnum.NEW_CHAT]: () => void runFinanceChatConversation(service => service.reset),
+        [FinanceChatQuickReplyEnum.SWITCH_TO_APPLE_FOUNDATION]: () => void switchModel(AiLanguageModelEnum.APPLE_FOUNDATION),
+        [FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B]: () => void switchModel(AiLanguageModelEnum.QWEN_1_7B)
+    };
 
-    return replies => {
-        const [reply] = replies;
-
+    return ([reply]) => {
         if (!isDefined(reply)) {
             return;
         }
 
-        const { value } = reply;
+        Keyboard.dismiss();
 
-        if (!isEnumValue(value, FinanceChatQuickReplyEnum)) {
-            runFinanceChatConversation(service => service.ask(value));
+        if (isEnumValue(reply.value, FinanceChatQuickReplyEnum)) {
+            actions[reply.value]();
 
             return;
         }
 
-        switch (value) {
-            case FinanceChatQuickReplyEnum.RETRY: {
-                runFinanceChatConversation(service => service.retry());
-
-                return;
-            }
-            case FinanceChatQuickReplyEnum.NEW_CHAT: {
-                runFinanceChatConversation(service => service.reset);
-
-                return;
-            }
-            case FinanceChatQuickReplyEnum.SWITCH_TO_APPLE_FOUNDATION: {
-                switchModel(AiLanguageModelEnum.APPLE_FOUNDATION);
-
-                return;
-            }
-            case FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B:
-            default: {
-                switchModel(AiLanguageModelEnum.QWEN_1_7B);
-            }
-        }
+        runFinanceChatConversation(service => service.ask(reply.value));
     };
 };

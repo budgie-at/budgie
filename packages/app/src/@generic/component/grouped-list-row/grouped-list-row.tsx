@@ -63,10 +63,11 @@ export const GroupedListRow = (props: Props) => {
     const isAccessibilityTextSize = useIsAccessibilityTextSize();
     const layout = isAccessibilityTextSize ? ACCESSIBILITY_TEXT_LAYOUT : DEFAULT_TEXT_LAYOUT;
     const Container = isPressable ? HapticPressable : View;
+    const disabledClassName = pressableProps?.accessibilityState?.disabled === true ? 'opacity-50' : '';
 
     const chevron = isPressable ? <Icon icon={UserIconNameEnum.ChevronRight} size={16} className="text-secondary-foreground" /> : null;
     const accessory = right ?? chevron;
-    const leftNode = isDefined(left) ? <View className={layout.leftClassName}>{left}</View> : null;
+    const leftNode = isDefined(left) ? <View className={cn(layout.leftClassName, disabledClassName)}>{left}</View> : null;
     const accessoryNode = isDefined(accessory) ? <View className={layout.accessoryClassName}>{accessory}</View> : null;
     const separatorClassName = isDefined(left) ? 'left-[64px]' : 'left-[16px]';
     const subtitleNode = isNotEmptyString(subtitle) ? (
@@ -92,7 +93,7 @@ export const GroupedListRow = (props: Props) => {
         >
             <View className={cn('absolute top-0 right-0 h-hairline bg-surface-separator', separatorClassName)} pointerEvents="none" />
             {leftNode}
-            <View className={cn('min-w-0 flex-1 flex-row items-center gap-x-xl', layout.contentClassName)}>
+            <View className={cn('min-w-0 flex-1 flex-row items-center gap-x-xl', layout.contentClassName, disabledClassName)}>
                 <View className={cn('gap-y-xxs', layout.textClassName)}>
                     {isString(title) ? (
                         <Text

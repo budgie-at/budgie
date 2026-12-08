@@ -1,9 +1,12 @@
+import { AiLanguageModelEnum } from '@budgie/contracts';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.hook';
 import { isAiEnabled } from '../../../@generic/utils/is-ai-enabled.util';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
+import { settingsAtom } from '../../../settings/constants/settings-atoms.constant';
 import { AiDownloadSelector } from '../../ai-download.selector';
 import { AiModelDownloadStatusEnum } from '../../enum/ai-model-download-status.enum';
 import { useAiDownloadPreflight } from '../../hook/use-ai-download-preflight.hook';
@@ -16,11 +19,14 @@ export const AiDownloadIdleCard = () => {
     const formatGigabytes = useFormatGigabytes();
     const preflight = useAiDownloadPreflight();
     const actions = useAiModelDownloadActions();
+    const isAskBudgieOnLite = useAtomValue(
+        settingsAtom,
+        settings => settings.isAiChatEnabled && settings.aiLanguageModel === AiLanguageModelEnum.QWEN_1_7B
+    );
 
     const remaining = formatGigabytes(preflight.remainingBytes);
     const total = formatGigabytes(preflight.totalBytes);
-    const isDownloadDisabled = !preflight.hasEnoughSpace;
-    const downloadHint = isDownloadDisabled ? t`Not enough free space for the download.` : void 0;
+    const downloadHint = preflight.hasEnoughSpace ? void 0 : t`Not enough free space for the download.`;
 
     if (preflight.status === AiModelDownloadStatusEnum.NOT_STARTED) {
         return (
@@ -38,7 +44,7 @@ export const AiDownloadIdleCard = () => {
                     variant="secondary"
                     label={t`Download ${remaining} GB`}
                     onPress={actions.resume}
-                    isDisabled={isDownloadDisabled}
+                    isDisabled={!preflight.hasEnoughSpace}
                     accessibilityHint={downloadHint}
                 />
             </AiDownloadCardFrame>
@@ -46,9 +52,10 @@ export const AiDownloadIdleCard = () => {
     }
 
     const isReady = preflight.status === AiModelDownloadStatusEnum.READY;
-    const description = isReady
-        ? t`Categories, tags and voice notes are handled on this phone.`
-        : t`Turn on on-device AI to download the models.`;
+    const readyDescription = isAskBudgieOnLite
+        ? t`Categories, tags, voice notes and Ask Budgie are handled on this phone.`
+        : t`Categories, tags and voice notes are handled on this phone.`;
+    const description = isReady ? readyDescription : t`Turn on on-device AI to download the models.`;
     const subtitle = isAiEnabled() ? description : t`Not available in this version`;
 
     return (

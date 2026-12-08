@@ -17,10 +17,9 @@ export const FinanceChatSelector = {
     SwitchModelButton: 'FinanceChat.SwitchModelButton',
     SwitchToLiteButton: 'FinanceChat.SwitchToLiteButton',
     UnsupportedLanguageRow: 'FinanceChat.Row.UnsupportedLanguage',
-    ModelBanner: 'FinanceChat.ModelBanner',
-    ModelBannerDismiss: 'FinanceChat.ModelBanner.Dismiss',
     Composer: {
         Input: 'FinanceChat.Composer.Input',
+        InputDisabled: 'FinanceChat.Composer.InputDisabled',
         Send: 'FinanceChat.Composer.Send',
         Stop: 'FinanceChat.Composer.Stop',
         Mic: 'FinanceChat.Composer.Mic',

@@ -1,5 +1,5 @@
-import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
+import { View } from 'react-native';
 
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
@@ -13,12 +13,8 @@ export const FinanceChatStopButton = () => {
     };
 
     return (
-        <FinanceChatCircleButton
-            icon={UserIconNameEnum.Square}
-            label={t`Stop`}
-            onPress={handleStop}
-            isFilled
-            testID={FinanceChatSelector.Composer.Stop}
-        />
+        <FinanceChatCircleButton label={t`Stop`} onPress={handleStop} isFilled testID={FinanceChatSelector.Composer.Stop}>
+            <View className="h-[14px] w-[14px] rounded-[3px] bg-primary-reverse" />
+        </FinanceChatCircleButton>
     );
 };

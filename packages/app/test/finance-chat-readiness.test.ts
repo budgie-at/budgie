@@ -4,9 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { AiModelDownloadStatusEnum } from '../src/ai/enum/ai-model-download-status.enum';
 import { AiSubsystemStatusEnum } from '../src/ai/enum/ai-subsystem-status.enum';
 import { isAiLanguageModelUsable } from '../src/ai/utils/is-ai-language-model-usable.util';
-import { FinanceChatChoiceReasonEnum } from '../src/finance-chat/enum/finance-chat-choice-reason.enum';
 import { FinanceChatReadinessEnum } from '../src/finance-chat/enum/finance-chat-readiness.enum';
-import { getFinanceChatChoiceReason } from '../src/finance-chat/utils/get-finance-chat-choice-reason.util';
 import { getFinanceChatReadiness } from '../src/finance-chat/utils/get-finance-chat-readiness.util';
 
 import type { AppleIntelligenceAvailabilityInterface } from '../src/ai/interface/apple-intelligence-availability.interface';
@@ -89,22 +87,5 @@ describe('isAiLanguageModelUsable', () => {
         expect(isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBe(true);
         expect(isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, UNAVAILABLE)).toBe(false);
         expect(isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, LANGUAGE_UNSUPPORTED)).toBe(false);
-    });
-});
-
-describe('getFinanceChatChoiceReason', () => {
-    it('explains why the selected model is in use', () => {
-        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.APPLE_FOUNDATION, AVAILABLE)).toBeNull();
-        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, UNAVAILABLE)).toBeNull();
-        expect(
-            getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, {
-                ...UNAVAILABLE,
-                reason: AiModelUnavailableReasonEnum.DEVICE_NOT_ELIGIBLE
-            })
-        ).toBe(FinanceChatChoiceReasonEnum.LITE_APPLE_UNAVAILABLE);
-        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, LANGUAGE_UNSUPPORTED)).toBe(
-            FinanceChatChoiceReasonEnum.LITE_LANGUAGE_UNSUPPORTED
-        );
-        expect(getFinanceChatChoiceReason(AiLanguageModelEnum.QWEN_1_7B, AVAILABLE)).toBe(FinanceChatChoiceReasonEnum.LITE_SELECTED);
     });
 });

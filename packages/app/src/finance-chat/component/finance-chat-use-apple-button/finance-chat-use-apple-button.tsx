@@ -26,6 +26,7 @@ export const FinanceChatUseAppleButton = () => {
             label={t`Switch to Apple Intelligence`}
             variant="secondary"
             size="sm"
+            className="self-start"
             onPress={handlePress}
             testID={FinanceChatSelector.UseAppleButton}
         />

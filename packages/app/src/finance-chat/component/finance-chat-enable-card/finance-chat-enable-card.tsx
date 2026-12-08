@@ -1,57 +1,59 @@
 import { AiLanguageModelEnum, logAndContinue } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
-import { Trans, useLingui } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react/macro';
+import * as Effect from 'effect/Effect';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { useFormatGigabytes } from '../../../@generic/hook/use-format-gigabytes.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { AI_MODEL_FILES } from '../../../ai/constant/ai-model-files.constant';
-import { aiModelDownloadSnapshotAtom } from '../../../ai/constant/ai-snapshot-atoms.constant';
-import { recommendedAiLanguageModelAtom } from '../../../ai/constant/recommended-ai-language-model-atom.constant';
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
-import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
-import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { enableAiFeatureMutation } from '../../../settings/mutation/update-settings.mutation';
+import { financeChatEnableChoiceAtom } from '../../constant/finance-chat-enable-choice-atom.constant';
+import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatEnableCard = () => {
     const { t } = useLingui();
-    const recommendedModel = useAtomValue(recommendedAiLanguageModelAtom);
-    const aiLanguageModel = useSetting('aiLanguageModel');
-    const isAiVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
-    const isAiTranslationsEnabled = useSetting('isAiTranslationsEnabled');
-    const { models } = useAtomValue(aiModelDownloadSnapshotAtom);
+    const [isEnabling, setIsEnabling] = useState(false);
+    const { model, isLiteDownloaded } = useAtomValue(financeChatEnableChoiceAtom);
     const formatGigabytes = useFormatGigabytes();
-    const isLiteDownloaded = models[AiSubsystemNameEnum.CHAT].isComplete;
     const size = formatGigabytes(AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes);
-    const liteNote = isLiteDownloaded
-        ? t`Uses Budgie Lite, already on this phone.`
-        : t`Uses Budgie Lite: a one-time ${size} GB download, best on Wi-Fi.`;
-    const chatModel = isAiVoiceInputEnabled || isAiTranslationsEnabled ? aiLanguageModel : recommendedModel;
+    const liteNote = isLiteDownloaded ? t`Uses Budgie Lite, already on this phone.` : t`One-time ${size} GB download. Best on Wi‑Fi.`;
     const modelNote =
-        chatModel === AiLanguageModelEnum.APPLE_FOUNDATION ? t`Uses Apple Intelligence on this iPhone. Nothing to download.` : liteNote;
+        model === AiLanguageModelEnum.APPLE_FOUNDATION ? t`Uses Apple Intelligence on this iPhone. Nothing to download.` : liteNote;
 
     const handleEnable = () => {
+        setIsEnabling(true);
         appRuntime.runFork(
-            logAndContinue(enableAiFeatureMutation('isAiChatEnabled', chatModel).pipe(toastOnFailure(t`Could not update AI feature`)))
+            logAndContinue(
+                enableAiFeatureMutation('isAiChatEnabled', model).pipe(
+                    toastOnFailure(t`Could not update AI feature`),
+                    Effect.ensuring(Effect.sync(() => void setIsEnabling(false)))
+                )
+            )
         );
     };
 
     return (
-        <View className="gap-y-[12px] px-5xl py-[12px]" testID={FinanceChatSelector.EnableCard}>
-            <Text className="text-primary text-[15px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-                <Trans>Turn on Ask Budgie to chat about your spending, budgets and balances.</Trans>
-            </Text>
+        <View className="gap-y-md px-5xl pt-[8px] pb-[12px]" testID={FinanceChatSelector.EnableCard}>
             <Text
-                className="text-secondary-foreground text-[13px]"
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                className="text-secondary-foreground text-center text-[13px]"
+                maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
                 testID={FinanceChatSelector.EnableModelNote}
             >
                 {modelNote}
             </Text>
-            <SettingsPillButton label={t`Turn on`} variant="cta" onPress={handleEnable} testID={FinanceChatSelector.EnableButton} />
+            <PillButton
+                label={t`Turn on`}
+                variant="primary"
+                isLoading={isEnabling}
+                onPress={handleEnable}
+                testID={FinanceChatSelector.EnableButton}
+            />
         </View>
     );
 };

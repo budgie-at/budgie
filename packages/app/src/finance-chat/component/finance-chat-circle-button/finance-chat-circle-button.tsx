@@ -1,22 +1,21 @@
-import { UserIconNameEnum } from '@budgie/contracts';
-
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
-import { Icon } from '../../../@generic/component/icon/icon';
 import { cn } from '../../../@generic/utils/cn.util';
+import { FINANCE_CHAT_CIRCLE_BUTTON_HIT_SLOP } from '../../constant/finance-chat-circle-button-hit-slop.constant';
+
+import type { ReactNode } from 'react';
 
 interface Props {
-    readonly icon: UserIconNameEnum;
     readonly label: string;
     readonly onPress: () => void;
+    readonly children: ReactNode;
     readonly isFilled?: boolean;
     readonly isDisabled?: boolean;
     readonly testID?: string;
 }
 
-export const FinanceChatCircleButton = ({ icon, label, onPress, isFilled = false, isDisabled = false, testID }: Props) => {
+export const FinanceChatCircleButton = ({ label, onPress, children, isFilled = false, isDisabled = false, testID }: Props) => {
     const backgroundClassName = isFilled ? 'bg-primary' : 'bg-surface-disc';
     const accessibilityState = { disabled: isDisabled };
-    const iconClassName = isFilled ? 'text-primary-reverse' : 'text-primary';
 
     return (
         <HapticPressable
@@ -25,10 +24,11 @@ export const FinanceChatCircleButton = ({ icon, label, onPress, isFilled = false
             accessibilityState={accessibilityState}
             className={cn('h-[40px] w-[40px] items-center justify-center rounded-full', backgroundClassName, isDisabled && 'opacity-40')}
             disabled={isDisabled}
+            hitSlop={FINANCE_CHAT_CIRCLE_BUTTON_HIT_SLOP}
             onPress={onPress}
             testID={testID}
         >
-            <Icon icon={icon} className={iconClassName} size={20} />
+            {children}
         </HapticPressable>
     );
 };

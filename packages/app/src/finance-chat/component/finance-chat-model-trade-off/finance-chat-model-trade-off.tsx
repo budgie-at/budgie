@@ -14,8 +14,10 @@ export const FinanceChatModelTradeOff = ({ text, isDownside = false }: Props) =>
 
     return (
         <View className="flex-row items-start gap-x-[8px]">
-            <Icon icon={icon} className="text-secondary-foreground" size={16} />
-            <Text className="text-secondary-foreground flex-1 text-[14px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            <View className="h-[19px] justify-center">
+                <Icon icon={icon} className="text-secondary-foreground" size={16} />
+            </View>
+            <Text className="text-secondary-foreground flex-1 text-[14px] leading-[19px]" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
                 {text}
             </Text>
         </View>

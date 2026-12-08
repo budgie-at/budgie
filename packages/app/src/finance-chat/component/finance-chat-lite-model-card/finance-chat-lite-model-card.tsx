@@ -7,7 +7,9 @@ import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { AI_LANGUAGE_MODEL_NAME } from '../../../ai/constant/ai-language-model-text.constant';
 import { AI_MODEL_FILES } from '../../../ai/constant/ai-model-files.constant';
 import { aiModelDownloadSnapshotAtom } from '../../../ai/constant/ai-snapshot-atoms.constant';
+import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
+import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { FinanceChatModelCardFrame } from '../finance-chat-model-card-frame/finance-chat-model-card-frame';
@@ -18,6 +20,9 @@ export const FinanceChatLiteModelCard = () => {
     const selectedModel = useSetting('aiLanguageModel');
     const { models } = useAtomValue(aiModelDownloadSnapshotAtom);
     const formatGigabytes = useFormatGigabytes();
+    const isAppleUsable = useAtomValue(appleIntelligenceAvailabilityAtom, availability =>
+        isAiLanguageModelUsable(AiLanguageModelEnum.APPLE_FOUNDATION, availability)
+    );
     const isDownloaded = models[AiSubsystemNameEnum.CHAT].isComplete;
     const size = formatGigabytes(AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes);
     const downloadNote = isDownloaded ? t`Already downloaded` : t`One-time ${size} GB download`;
@@ -35,8 +40,8 @@ export const FinanceChatLiteModelCard = () => {
             disabledReason={null}
             onPress={handleSelect}
         >
-            <FinanceChatModelTradeOff text={t`Works on every phone`} />
-            <FinanceChatModelTradeOff text={t`Slower and simpler answers than Apple Intelligence`} isDownside />
+            <FinanceChatModelTradeOff text={t`Works on any phone`} />
+            {isAppleUsable ? <FinanceChatModelTradeOff text={t`Slower and simpler answers than Apple Intelligence`} isDownside /> : null}
             <FinanceChatModelTradeOff text={downloadNote} isDownside={!isDownloaded} />
         </FinanceChatModelCardFrame>
     );

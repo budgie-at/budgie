@@ -8,6 +8,7 @@ import { ASSISTANT_CHAT_ACTOR, USER_CHAT_ACTOR } from '../constant/finance-chat-
 import {
     FINANCE_CHAT_FALLBACK_MESSAGE,
     FINANCE_CHAT_FAILURE_MESSAGE,
+    FINANCE_CHAT_LITE_TIMEOUT_MESSAGE,
     FINANCE_CHAT_NEW_CHAT_LABEL,
     FINANCE_CHAT_RETRY_LABEL,
     FINANCE_CHAT_SUGGESTIONS,
@@ -81,6 +82,9 @@ const getErrorReplies = (
             : []),
         ...(failure === FinanceChatFailureEnum.CONTEXT_EXCEEDED
             ? [{ title: translate(FINANCE_CHAT_NEW_CHAT_LABEL), value: FinanceChatQuickReplyEnum.NEW_CHAT }]
+            : []),
+        ...(failure === FinanceChatFailureEnum.TIMEOUT && model === AiLanguageModelEnum.QWEN_1_7B
+            ? getSuggestionReplies(messages, context)
             : [])
     ];
 };
@@ -100,12 +104,13 @@ const mapMessage = (
         user: ASSISTANT_CHAT_ACTOR,
         sources: [],
         isAmountText: false,
-        isStreaming: false
+        isStreaming: false,
+        isStatus: false
     };
 
     switch (financeMessage.kind) {
         case FinanceChatMessageKindEnum.USER: {
-            return { ...base, text: financeMessage.text, user: USER_CHAT_ACTOR, testID: FinanceChatSelector.UserRow, isAmountText: true };
+            return { ...base, text: financeMessage.text, user: USER_CHAT_ACTOR, testID: FinanceChatSelector.UserRow };
         }
         case FinanceChatMessageKindEnum.ASSISTANT: {
             return {
@@ -121,6 +126,7 @@ const mapMessage = (
                 ...base,
                 text: translate(FINANCE_CHAT_FALLBACK_MESSAGE),
                 testID: FinanceChatSelector.FallbackRow,
+                isStatus: true,
                 ...toQuickReplies(getSuggestionReplies(messages, context))
             };
         }
@@ -135,14 +141,20 @@ const mapMessage = (
                 ...base,
                 text: translate(FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE),
                 testID: FinanceChatSelector.UnsupportedLanguageRow,
+                isStatus: true,
                 ...toQuickReplies(canReply ? [reply] : [])
             };
         }
         case FinanceChatMessageKindEnum.ERROR: {
             return {
                 ...base,
-                text: translate(FINANCE_CHAT_FAILURE_MESSAGE[financeMessage.failure]),
+                text: translate(
+                    financeMessage.failure === FinanceChatFailureEnum.TIMEOUT && context.model === AiLanguageModelEnum.QWEN_1_7B
+                        ? FINANCE_CHAT_LITE_TIMEOUT_MESSAGE
+                        : FINANCE_CHAT_FAILURE_MESSAGE[financeMessage.failure]
+                ),
                 testID: FinanceChatSelector.ErrorRow,
+                isStatus: true,
                 ...toQuickReplies(getErrorReplies(financeMessage.failure, messages, context))
             };
         }
@@ -176,7 +188,8 @@ export const mapFinanceChatMessagesToGifted = (
         testID: FinanceChatSelector.StreamingRow,
         sources: [],
         isAmountText: true,
-        isStreaming: true
+        isStreaming: true,
+        isStatus: false
     };
 
     return [streamingMessage, ...history];

@@ -1,4 +1,4 @@
-import { AiLanguageModelEnum, SettingsRepository, logAndContinue } from '@budgie/contracts';
+import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -61,10 +61,14 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const isAnswering = () => atomRegistry.get(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
 
-            const append = Effect.fnUntraced(function* (build: (id: string) => FinanceChatMessage) {
-                const count = yield* Ref.updateAndGet(messageCounter, current => current + 1);
+            const nextMessageId = Ref.updateAndGet(messageCounter, current => current + 1).pipe(
+                Effect.map(count => `finance-chat-message-${count}`)
+            );
 
-                writeMessages([...readMessages(), build(`finance-chat-message-${count}`)]);
+            const append = Effect.fnUntraced(function* (build: (id: string) => FinanceChatMessage) {
+                const id = yield* nextMessageId;
+
+                writeMessages([...readMessages(), build(id)]);
             });
 
             const appendFailure = (failure: FinanceChatFailureEnum, question: string) =>
@@ -99,21 +103,26 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const markModelSwitch = Effect.fnUntraced(function* (model: AiLanguageModelEnum) {
                 const previousModel = yield* Ref.get(answeredModel);
+                const messages = readMessages();
+                const questionIndex = messages.findLastIndex(message => message.kind === FinanceChatMessageKindEnum.USER);
+                const turnStart = questionIndex === -1 ? messages.length : questionIndex;
+                const before = messages.slice(0, turnStart);
+                const hasMarker = before.at(-1)?.kind === FinanceChatMessageKindEnum.MODEL_SWITCH;
+                const isSwitched = isDefined(previousModel) && previousModel !== model;
 
-                if (readMessages().at(-1)?.kind === FinanceChatMessageKindEnum.MODEL_SWITCH) {
-                    dropLast();
+                if (!hasMarker && !isSwitched) {
+                    return;
                 }
 
-                if (isDefined(previousModel) && previousModel !== model) {
-                    yield* append(id => ({ kind: FinanceChatMessageKindEnum.MODEL_SWITCH, id, model }));
-                }
+                const kept = hasMarker ? before.slice(0, -1) : before;
+                const marker: FinanceChatMessage[] = isSwitched
+                    ? [{ kind: FinanceChatMessageKindEnum.MODEL_SWITCH, id: yield* nextMessageId, model }]
+                    : [];
+
+                writeMessages([...kept, ...marker, ...messages.slice(turnStart)]);
             });
 
-            const handleEvent = Effect.fnUntraced(function* (
-                event: FinanceChatEvent,
-                model: AiLanguageModelEnum,
-                isNoticeDismissed: boolean
-            ) {
+            const handleEvent = Effect.fnUntraced(function* (event: FinanceChatEvent, model: AiLanguageModelEnum) {
                 switch (event.type) {
                     case FinanceChatEventEnum.TEXT_SNAPSHOT: {
                         atomRegistry.set(financeChatLiveTextAtom, event.text);
@@ -134,10 +143,6 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         clearLive();
                         yield* append(id => ({ kind: FinanceChatMessageKindEnum.ASSISTANT, id, text: event.text, sources: event.sources }));
                         yield* Ref.set(answeredModel, model);
-
-                        if (!isNoticeDismissed) {
-                            yield* settingsRepository.update({ isFinanceChatModelNoticeDismissed: true }).pipe(logAndContinue);
-                        }
 
                         return;
                     }
@@ -167,9 +172,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         today: formatFinanceDay(context.now),
                         baseCurrency: context.currencyCode
                     })
-                    .pipe(
-                        Stream.runForEach(event => handleEvent(event, settings.aiLanguageModel, settings.isFinanceChatModelNoticeDismissed))
-                    );
+                    .pipe(Stream.runForEach(event => handleEvent(event, settings.aiLanguageModel)));
             });
 
             const appendUnsupportedLanguage = Effect.fnUntraced(function* (question: string) {

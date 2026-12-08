@@ -60,7 +60,6 @@ const settle = Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow,
 const testLayer = (
     ask: () => Stream.Stream<FinanceChatEvent, ChatTimeoutError | UnsupportedLanguageError | ChatModelUnavailableError>,
     updates: unknown[] = [],
-    updateDelay: Duration.Duration = Duration.zero,
     sessionClosed: Latch.Latch = Latch.makeUnsafe(true)
 ) => {
     const state: { settings: SettingsEntityInterface } = { settings: SETTINGS };
@@ -79,16 +78,12 @@ const testLayer = (
                 Layer.mock(SettingsRepository)({
                     getSettings: () => Effect.sync(() => state.settings),
                     update: input =>
-                        Effect.sleep(updateDelay).pipe(
-                            Effect.andThen(
-                                Effect.sync(() => {
-                                    updates.push(input);
-                                    state.settings = { ...state.settings, ...input };
+                        Effect.sync(() => {
+                            updates.push(input);
+                            state.settings = { ...state.settings, ...input };
 
-                                    return state.settings;
-                                })
-                            )
-                        )
+                            return state.settings;
+                        })
                 }),
                 Layer.mock(InstrumentRepository)({ findById: () => Effect.undefined })
             )
@@ -146,7 +141,7 @@ describe('FinanceChatConversationService', () => {
         }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([SNAPSHOT, TOOL, DONE]))))
     );
 
-    it.effect('marks the model notice as seen after the first answer', () => {
+    it.effect('answers without writing any settings', () => {
         const updates: unknown[] = [];
 
         return Effect.gen(function* () {
@@ -155,7 +150,7 @@ describe('FinanceChatConversationService', () => {
             yield* service.ask('Hi');
             yield* settle;
 
-            expect(updates).toEqual([{ isFinanceChatModelNoticeDismissed: true }]);
+            expect(updates).toEqual([]);
         }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE]), updates)));
     });
 
@@ -379,9 +374,6 @@ describe('FinanceChatConversationService', () => {
 
             yield* service.ask('Quick one');
             yield* settle;
-
-            expect(registry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.ANSWERING);
-
             yield* service.markBackgrounded();
 
             expect(messages()).toMatchObject([
@@ -390,7 +382,7 @@ describe('FinanceChatConversationService', () => {
             ]);
             expect(messages()).toHaveLength(2);
             expect(registry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.IDLE);
-        }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE]), [], Duration.seconds(10))))
+        }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE]))))
     );
 
     it.effect('interrupts the stream and runs its finalizer on stop and on reset', () => {
@@ -456,7 +448,7 @@ describe('FinanceChatConversationService', () => {
         }).pipe(Effect.provide(testLayer(() => Stream.die(new Error('boom')))))
     );
 
-    it.effect('notes a model switch once, between the question and the answer it changes', () =>
+    it.effect('notes a model switch once, before the question whose answer it changes', () =>
         Effect.gen(function* () {
             const service = yield* FinanceChatConversationService;
 
@@ -470,11 +462,12 @@ describe('FinanceChatConversationService', () => {
             expect(messages().map(message => message.kind)).toEqual([
                 FinanceChatMessageKindEnum.USER,
                 FinanceChatMessageKindEnum.ASSISTANT,
-                FinanceChatMessageKindEnum.USER,
                 FinanceChatMessageKindEnum.MODEL_SWITCH,
+                FinanceChatMessageKindEnum.USER,
                 FinanceChatMessageKindEnum.ASSISTANT
             ]);
-            expect(messages()[3]).toMatchObject({ model: AiLanguageModelEnum.APPLE_FOUNDATION });
+            expect(messages()[2]).toMatchObject({ model: AiLanguageModelEnum.APPLE_FOUNDATION });
+            expect(messages()[3]).toMatchObject({ text: 'Second' });
         }).pipe(Effect.provide(testLayer(answerTimeoutThenAnswer())))
     );
 
@@ -500,7 +493,7 @@ describe('FinanceChatConversationService', () => {
 
             expect(messages()).toEqual([]);
             expect(registry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.IDLE);
-        }).pipe(Effect.provide(testLayer(neverEnding, [], Duration.zero, sessionClosed)));
+        }).pipe(Effect.provide(testLayer(neverEnding, [], sessionClosed)));
     });
 
     it.effect('adds a single stopped row when stop is pressed twice', () => {
@@ -525,6 +518,6 @@ describe('FinanceChatConversationService', () => {
                 { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.STOPPED }
             ]);
             expect(messages()).toHaveLength(2);
-        }).pipe(Effect.provide(testLayer(neverEnding, [], Duration.zero, sessionClosed)));
+        }).pipe(Effect.provide(testLayer(neverEnding, [], sessionClosed)));
     });
 });

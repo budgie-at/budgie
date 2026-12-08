@@ -12,6 +12,7 @@ import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { recommendedAiLanguageModelAtom } from '../../../ai/constant/recommended-ai-language-model-atom.constant';
 import { useAiDownloadPreflight } from '../../../ai/hook/use-ai-download-preflight.hook';
+import { getAiLanguageModelOrder } from '../../../ai/utils/get-ai-language-model-order.util';
 import { getEnabledAiSubsystems } from '../../../ai/utils/get-enabled-ai-subsystems.util';
 import { isAppleIntelligenceOffered } from '../../../ai/utils/is-apple-intelligence-offered.util';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
@@ -25,7 +26,7 @@ import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-in
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
 import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
-// eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
+// eslint-disable-next-line max-statements -- Form orchestration component with multiple hooks and handlers
 export const OnboardingAi = () => {
     const { t } = useLingui();
 
@@ -66,7 +67,7 @@ export const OnboardingAi = () => {
     const totalSize = formatGigabytes(totalBytes);
     const missingSize = formatGigabytes(missingBytes);
     const downloadCaption = hasEnoughSpace
-        ? t`${totalSize} GB download over Wi‑Fi. You can turn this on later in Settings.`
+        ? t`${totalSize} GB one-time download over Wi‑Fi. You can turn this on later in Settings.`
         : t`Needs ${missingSize} GB more free space first. You can turn this on later in Settings.`;
 
     return (
@@ -87,7 +88,6 @@ export const OnboardingAi = () => {
         >
             <OnboardingStepScroll>
                 <OnboardingStepIntro
-                    icon={UserIconNameEnum.Sparkles}
                     title={t`Want help sorting your expenses?`}
                     description={t`Runs on this phone. Nothing it reads is sent anywhere.`}
                 />
@@ -106,16 +106,14 @@ export const OnboardingAi = () => {
 
                 {isAppleOffered ? (
                     <GroupedListSection title={t`Model`}>
-                        <OnboardingAiModelRow
-                            model={AiLanguageModelEnum.APPLE_FOUNDATION}
-                            isSelected={model === AiLanguageModelEnum.APPLE_FOUNDATION}
-                            onSelect={setPickedModel}
-                        />
-                        <OnboardingAiModelRow
-                            model={AiLanguageModelEnum.QWEN_1_7B}
-                            isSelected={model === AiLanguageModelEnum.QWEN_1_7B}
-                            onSelect={setPickedModel}
-                        />
+                        {getAiLanguageModelOrder(appleAvailability).map(rowModel => (
+                            <OnboardingAiModelRow
+                                key={rowModel}
+                                model={rowModel}
+                                isSelected={model === rowModel}
+                                onSelect={setPickedModel}
+                            />
+                        ))}
                     </GroupedListSection>
                 ) : null}
             </OnboardingStepScroll>

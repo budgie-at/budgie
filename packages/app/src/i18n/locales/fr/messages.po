@@ -478,6 +478,7 @@ msgid "{displayPercentage}%"
 msgstr "{displayPercentage}%"
 
 #: src/ai/component/ai-download-home-row/ai-download-home-row.tsx
+#: src/finance-chat/component/finance-chat-download-card/finance-chat-download-card.tsx
 msgid "{downloaded} of {total} GB"
 msgstr "{downloaded} sur {total} Go"
 
@@ -1136,8 +1137,8 @@ msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {O
 msgstr "{totalCount, plural, one {Dans le budget {onBudgetCount} sur # période} other {Dans le budget {onBudgetCount} sur # périodes}}"
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB download over Wi‑Fi. You can turn this on later in Settings."
-msgstr "Téléchargement de {totalSize} Go en Wi‑Fi. Tu pourras l’activer plus tard dans les Réglages."
+msgid "{totalSize} GB one-time download over Wi‑Fi. You can turn this on later in Settings."
+msgstr "Téléchargement unique de {totalSize} Go en Wi‑Fi. Vous pourrez l’activer plus tard dans Réglages."
 
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
@@ -1963,7 +1964,11 @@ msgstr "Le rendement annuel utilise les 365 derniers jours. Le rendement crypto 
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "Answers questions about your money (Ask Budgie)"
-msgstr "Répond à tes questions sur ton argent (Ask Budgie)"
+msgstr "Répond à tes questions sur ton argent (« Demander à Budgie »)"
+
+#: src/finance-chat/component/finance-chat-empty-state/finance-chat-empty-state.tsx
+msgid "Answers questions about your spending, budgets, subscriptions and balances."
+msgstr "Répond à vos questions sur vos dépenses, budgets, abonnements et soldes."
 
 #: src/recurring/components/recurring-form-account-field/recurring-form-account-field.tsx
 msgid "Any account"
@@ -2023,13 +2028,13 @@ msgstr "Apple Intelligence"
 msgid "Apple Intelligence couldn’t process this. You can switch the AI model in AI Settings."
 msgstr "Apple Intelligence n’a pas pu traiter cela. Vous pouvez changer de modèle d’IA dans les réglages IA."
 
-#: src/ai/constant/ai-language-model-text.constant.ts
-msgid "Apple Intelligence is still getting ready"
-msgstr "Apple Intelligence se prépare encore"
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Apple Intelligence doesn’t support this language yet. Budgie Lite does."
+msgstr "Apple Intelligence ne prend pas encore en charge cette langue. Budgie Lite, si."
 
 #: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
-msgid "Apple Intelligence isn’t available right now. Budgie Lite works on every iPhone."
-msgstr "Apple Intelligence n’est pas disponible pour le moment. Budgie Lite fonctionne sur tous les iPhone."
+msgid "Apple Intelligence isn’t available right now. Budgie Lite works on any phone."
+msgstr "Apple Intelligence n’est pas disponible pour le moment. Budgie Lite fonctionne sur tous les téléphones."
 
 #: src/ai/utils/get-ai-error-message.util.ts
 msgid "Apple Intelligence isn’t available right now. You can switch the AI model in AI Settings."
@@ -2525,10 +2530,6 @@ msgstr "Emprunté"
 msgid "Borrowed debt account expected"
 msgstr "Compte de dette empruntée attendu"
 
-#: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
-msgid "Both run privately on your phone."
-msgstr "Les deux fonctionnent en privé sur votre téléphone."
-
 #: src/inzhur/component/inzhur-operations-fund-row/inzhur-operations-fund-row.tsx
 msgid "Bought {boughtLabel}"
 msgstr "{boughtLabel} achetés"
@@ -2668,13 +2669,9 @@ msgstr "Budgie a rencontré un problème inattendu. Vous pouvez redémarrer l’
 msgid "Budgie Lite"
 msgstr "Budgie Lite"
 
-#: src/finance-chat/component/finance-chat-download-card/finance-chat-download-card.tsx
-msgid "Budgie Lite is downloading: {remaining} GB left. You can ask as soon as it’s done."
-msgstr "Budgie Lite se télécharge : encore {remaining} Go. Vous pourrez poser vos questions dès que ce sera fini."
-
-#: src/finance-chat/component/finance-chat-download-card/finance-chat-download-card.tsx
-msgid "Budgie Lite needs a one-time {remaining} GB download. After that it works fully on your phone."
-msgstr "Budgie Lite nécessite un téléchargement unique de {remaining} Go. Ensuite, il fonctionne entièrement sur votre téléphone."
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Budgie Lite took too long to answer."
+msgstr "Budgie Lite a mis trop de temps à répondre."
 
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Budgie matches the card name, then uses your default account. Rename the account to match, or choose Account in the Shortcuts action."
@@ -2936,6 +2933,10 @@ msgstr "Les catégories utilisent toujours les règles de l’appareil."
 msgid "Categories, tags and voice notes are handled on this phone."
 msgstr "Les catégories, les tags et les notes vocales sont traités sur ce téléphone."
 
+#: src/ai/component/ai-download-idle-card/ai-download-idle-card.tsx
+msgid "Categories, tags, voice notes and Ask Budgie are handled on this phone."
+msgstr "Les catégories, tags, notes vocales et « Demander à Budgie » sont traités sur ce téléphone."
+
 #: src/rule/components/rules-feature-intro/rules-feature-intro.tsx
 msgid "Categorise imports automatically"
 msgstr "Catégoriser les imports automatiquement"
@@ -3000,12 +3001,16 @@ msgid "Chart max {scaleAmount}"
 msgstr "Maximum du graphique {scaleAmount}"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
-msgid "Chat about your spending, budgets and balances. Runs privately on your phone."
-msgstr "Discutez de vos dépenses, budgets et soldes. Fonctionne en privé sur votre téléphone."
+msgid "Chat about your spending, budgets and balances."
+msgstr "Discutez de vos dépenses, budgets et soldes."
 
 #: src/finance-chat/component/finance-chat-model-pill/finance-chat-model-pill.tsx
 msgid "Chat model: {modelName}"
 msgstr "Modèle de chat : {modelName}"
+
+#: src/finance-chat/component/finance-chat-empty-state/finance-chat-empty-state.tsx
+msgid "Chats aren’t saved."
+msgstr "Les conversations ne sont pas enregistrées."
 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Check iCloud settings"
@@ -4609,7 +4614,6 @@ msgid "Disconnected on this phone"
 msgstr "Déconnecté sur ce téléphone"
 
 #: src/budget/components/budget-period-recap-card/budget-period-recap-card.tsx
-#: src/finance-chat/component/finance-chat-model-banner/finance-chat-model-banner.tsx
 #: src/inzhur/component/inzhur-pending-top-up-card/inzhur-pending-top-up-card.tsx
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
 #: src/wallet-capture/hook/use-wallet-capture-settings.hook.ts
@@ -4661,12 +4665,6 @@ msgstr "ne contient pas"
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Does not contain"
 msgstr "Ne contient pas"
-
-#: src/ai/component/ai-model-row/ai-model-row.tsx
-#: src/finance-chat/component/finance-chat-apple-unavailable-card/finance-chat-apple-unavailable-card.tsx
-#: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
-msgid "Doesn’t support the current language"
-msgstr "Ne prend pas en charge la langue actuelle"
 
 #: src/@generic/component/date-picker-sheet-content/date-picker-sheet-content.tsx
 #: src/@generic/component/keyboard-done-accessory/keyboard-done-accessory.tsx
@@ -4756,6 +4754,10 @@ msgstr "Téléchargement des modèles d'IA en Wi-Fi"
 #: src/ai/constant/ai-umbrella-status-atom.constant.ts
 msgid "Downloading AI models…"
 msgstr "Téléchargement des modèles d'IA…"
+
+#: src/finance-chat/component/finance-chat-download-card/finance-chat-download-card.tsx
+msgid "Downloading Budgie Lite"
+msgstr "Téléchargement de Budgie Lite"
 
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
 msgid "Downloading models to this phone."
@@ -5259,6 +5261,14 @@ msgstr "Tout du dernier mois"
 msgid "Everything from the last year"
 msgstr "Tout de la dernière année"
 
+#: src/ai/component/ai-settings-section/ai-settings-section.tsx
+msgid "Everything runs privately on your phone."
+msgstr "Tout fonctionne en privé sur votre téléphone."
+
+#: src/ai/component/ai-settings-section/ai-settings-section.tsx
+msgid "Everything runs privately on your phone. Budgie Lite and voice notes need a one-time download, best on Wi‑Fi."
+msgstr "Tout fonctionne en privé sur votre téléphone. Budgie Lite et les notes vocales nécessitent un téléchargement unique, de préférence en Wi‑Fi."
+
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 msgid "Everything still stays on this device and nothing is uploaded. But anyone who can unlock your phone can open Budgie."
 msgstr "Tout reste sur cet appareil et rien n'est envoyé. Mais toute personne qui peut déverrouiller ton téléphone peut ouvrir Budgie."
@@ -5760,6 +5770,10 @@ msgstr "Obtenir un jeton sur Monobank"
 #: src/finance-chat/component/finance-chat-model-loading-status/finance-chat-model-loading-status.tsx
 msgid "Getting Budgie Lite ready…"
 msgstr "Préparation de Budgie Lite…"
+
+#: src/ai/constant/ai-language-model-text.constant.ts
+msgid "Getting ready on this iPhone"
+msgstr "En préparation sur cet iPhone"
 
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
@@ -7537,7 +7551,7 @@ msgstr "Ce n’est pas un export Inzhur"
 msgid "Not available in this version"
 msgstr "Indisponible dans cette version"
 
-#: src/finance-chat/component/finance-chat-apple-model-card/finance-chat-apple-model-card.tsx
+#: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Not available in your language"
 msgstr "Non disponible dans votre langue"
 
@@ -7578,6 +7592,10 @@ msgstr "Pas encore créé"
 #: src/ai/constant/ai-download-card-visuals.constant.ts
 msgid "Not downloaded"
 msgstr "Non téléchargé"
+
+#: src/ai/constant/ai-language-model-text.constant.ts
+msgid "Not downloaded yet"
+msgstr "Pas encore téléchargé"
 
 #: src/ai/component/ai-download-idle-card/ai-download-idle-card.tsx
 msgid "Not enough free space for the download."
@@ -7654,6 +7672,10 @@ msgstr "Pas encore partagé"
 #: src/settings/components/icloud-sign-in-row/icloud-sign-in-row.tsx
 msgid "Not signed in"
 msgstr "Non connecté"
+
+#: src/ai/constant/ai-language-model-text.constant.ts
+msgid "Not supported on this iPhone"
+msgstr "Non pris en charge sur cet iPhone"
 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/sync/component/bank-integration-status-line/bank-integration-status-line.tsx
@@ -7827,6 +7849,10 @@ msgstr "Une sauvegarde exportée avec un code PIN dont tu te souviens"
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
 msgid "One-time {size} GB download"
 msgstr "Téléchargement unique de {size} Go"
+
+#: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
+msgid "One-time {size} GB download. Best on Wi‑Fi."
+msgstr "Téléchargement unique de {size} Go. De préférence en Wi‑Fi."
 
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "One-time import from a Privat24 statement — this is not a live sync, and each export covers a single card or account"
@@ -9328,8 +9354,8 @@ msgid "Runs out around {runOutDate}."
 msgstr "Épuisé vers {runOutDate}."
 
 #: src/finance-chat/component/finance-chat-empty-state/finance-chat-empty-state.tsx
-msgid "Runs privately on your phone. Chats aren’t saved."
-msgstr "Fonctionne en privé sur votre téléphone. Les discussions ne sont pas enregistrées."
+msgid "Runs privately on your phone."
+msgstr "Fonctionne en privé sur votre téléphone."
 
 #: src/@generic/component/analytics-segmented-control/analytics-segmented-control.tsx
 #: src/app/(tabs)/analytics.tsx
@@ -10612,10 +10638,6 @@ msgstr "Le modèle de chat n’est pas disponible pour le moment."
 msgid "The consent stays valid at your bank until it expires."
 msgstr "Le consentement reste valable auprès de votre banque jusqu'à son expiration."
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "The current model doesn’t support this language. Budgie Lite does."
-msgstr "Le modèle actuel ne prend pas en charge cette langue. Budgie Lite, si."
-
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "The download arrived damaged."
 msgstr "Le téléchargement est arrivé endommagé."
@@ -10644,10 +10666,6 @@ msgstr "La clé est absente ou a été rejetée."
 #: src/transaction/hook/use-revert-consolidation.hook.ts
 msgid "The merged transactions become separate entries again."
 msgstr "Les transactions fusionnées redeviennent des entrées distinctes."
-
-#: src/ai/constant/ai-language-model-text.constant.ts
-msgid "The model isn’t downloaded yet"
-msgstr "Le modèle n’est pas encore téléchargé"
 
 #: src/rule/constant/rule-condition-field.constant.ts
 msgid "The note on a payment"
@@ -10828,10 +10846,6 @@ msgstr "Cet appareil et iCloud contiennent des données Budgie différentes. Cho
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This file is not an unencrypted RSA private key in PEM format."
 msgstr "Ce fichier n'est pas une clé privée RSA non chiffrée au format PEM."
-
-#: src/ai/constant/ai-language-model-text.constant.ts
-msgid "This iPhone doesn’t support Apple Intelligence"
-msgstr "Cet iPhone ne prend pas en charge Apple Intelligence"
 
 #: src/siri/service/siri-catalog.service.ts
 msgid "This isn’t available in Budgie yet."
@@ -11361,14 +11375,6 @@ msgstr "Activer"
 msgid "Turn on \"Sync across devices\" to share with family."
 msgstr "Activez « Synchroniser entre appareils » pour partager avec la famille."
 
-#: src/ai/constant/ai-language-model-text.constant.ts
-msgid "Turn on Apple Intelligence in Settings"
-msgstr "Activez Apple Intelligence dans Réglages"
-
-#: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "Turn on Ask Budgie to chat about your spending, budgets and balances."
-msgstr "Activez « Demander à Budgie » pour discuter de vos dépenses, budgets et soldes."
-
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Turn on iCloud backup in Settings. Your first backup appears here."
 msgstr "Activez la sauvegarde iCloud dans les paramètres. Votre première sauvegarde apparaîtra ici."
@@ -11389,6 +11395,10 @@ msgstr "Transformer les paiements en virements"
 #: src/settings/utils/get-cloud-backup-labels.util.ts
 msgid "Turned off"
 msgstr "Désactivé"
+
+#: src/ai/constant/ai-language-model-text.constant.ts
+msgid "Turned off in iPhone Settings"
+msgstr "Désactivé dans les Réglages de l’iPhone"
 
 #: src/auth/components/pin-sealing-state/pin-sealing-state.tsx
 msgid "Turning off app lock"
@@ -11729,9 +11739,9 @@ msgstr "Utiliser Touch ID"
 msgid "Use your own Enable Banking key"
 msgstr "Utiliser votre propre clé Enable Banking"
 
-#: src/finance-chat/component/finance-chat-model-sheet-content/finance-chat-model-sheet-content.tsx
+#: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
 msgid "Used for Ask Budgie, voice notes and translations."
-msgstr "Utilisé pour Ask Budgie, les notes vocales et les traductions."
+msgstr "Utilisé pour « Demander à Budgie », les notes vocales et les traductions."
 
 #: src/settings/components/default-currency-selector/default-currency-selector.tsx
 msgid "Used for totals and reports"
@@ -11748,22 +11758,6 @@ msgstr "Utilise Apple Intelligence sur cet iPhone. Rien à télécharger."
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
 msgid "Uses Budgie Lite, already on this phone."
 msgstr "Utilise Budgie Lite, déjà sur ce téléphone."
-
-#: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-msgid "Uses Budgie Lite: a one-time {size} GB download, best on Wi-Fi."
-msgstr "Utilise Budgie Lite : un téléchargement unique de {size} Go, de préférence en Wi-Fi."
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Using Budgie Lite, as you chose."
-msgstr "Budgie Lite est utilisé, comme vous l’avez choisi."
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Using Budgie Lite: Apple Intelligence doesn’t support your language."
-msgstr "Budgie Lite est utilisé : Apple Intelligence ne prend pas en charge votre langue."
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Using Budgie Lite: Apple Intelligence isn’t available on this phone."
-msgstr "Budgie Lite est utilisé : Apple Intelligence n’est pas disponible sur ce téléphone."
 
 #: src/market-data/component/currency-market-value-row/currency-market-value-row.tsx
 msgid "Value"
@@ -11812,10 +11806,6 @@ msgstr "Saisie vocale"
 #: src/ai/component/voice-review-step/voice-review-step.tsx
 msgid "Voice notes"
 msgstr "Notes vocales"
-
-#: src/ai/component/ai-settings-section/ai-settings-section.tsx
-msgid "Voice notes and Budgie Lite download a model once, best on Wi-Fi"
-msgstr "Les notes vocales et Budgie Lite téléchargent un modèle une seule fois, de préférence en Wi-Fi"
 
 #: src/market-data/component/currency-market-stats/currency-market-stats.tsx
 msgid "Volume (24h)"
@@ -12008,13 +11998,10 @@ msgstr "Dans le plan"
 msgid "Working out the time left…"
 msgstr "Calcul du temps restant…"
 
-#: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
-msgid "Works on any phone · {liteSize} GB more to download"
-msgstr "Fonctionne sur tout téléphone · {liteSize} Go de plus à télécharger"
-
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
-msgid "Works on every phone"
-msgstr "Fonctionne sur tous les téléphones"
+#: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
+msgid "Works on any phone"
+msgstr "Fonctionne sur tout téléphone"
 
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "Write it down or keep it in a password manager."
