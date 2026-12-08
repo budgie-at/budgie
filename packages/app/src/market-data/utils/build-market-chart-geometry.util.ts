@@ -61,6 +61,8 @@ export const buildMarketChartGeometry = (
             ' '
         ),
         baselineY: toY(values.at(0) ?? min),
+        firstX,
+        lastX,
         isFlat
     };
 };

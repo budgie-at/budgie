@@ -1,15 +1,15 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
-import { useResolveClassNames } from 'uniwind';
 
-import { isDefined, isString } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
 import { RevealGate } from '../../../@generic/component/reveal-gate/reveal-gate';
 import { SCREEN_CHROME_CONFIG } from '../../../@generic/constant/screen-chrome-config.constant';
+import { useGroupedSurfaceChromeConfig } from '../../../@generic/hook/use-grouped-surface-chrome-config.hook';
 import { getInstrumentUnitLabel } from '../../../instrument/utils/get-instrument-unit-label.util';
 import { defaultInstrumentIdAtom } from '../../../settings/constants/settings-atoms.constant';
 import { YieldEntryRow } from '../../../yield/component/yield-entry-row/yield-entry-row';
@@ -58,14 +58,10 @@ export const CurrencyMarketPage = ({ instrument: storedInstrument }: Props) => {
         storedInstrument.quoteInstrumentId ?? defaultInstrumentId
     );
 
-    const { backgroundColor } = useResolveClassNames('bg-grouped-surface');
+    const chromeConfig = useGroupedSurfaceChromeConfig(CURRENCY_MARKET_CHROME_CONFIG);
     const priceBottom = useSharedValue(HERO_PRICE_HEIGHT);
 
     const instrument = { ...storedInstrument, code: getInstrumentUnitLabel(storedInstrument) };
-    const surfaceColors = isString(backgroundColor) ? { solid: backgroundColor, wash: backgroundColor } : null;
-    const chromeConfig = isDefined(surfaceColors)
-        ? { ...CURRENCY_MARKET_CHROME_CONFIG, colors: { light: surfaceColors, dark: surfaceColors } }
-        : CURRENCY_MARKET_CHROME_CONFIG;
     const yieldScope = { positionAccountId: null, instrumentId: instrument.id };
 
     return (

@@ -1,3 +1,4 @@
+import { UserIconNameEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { router, useIsFocused } from 'expo-router';
@@ -8,6 +9,7 @@ import { CollapsibleHeaderBackdrop } from '@rnw-community/react-native-screen-ch
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
+import { Icon } from '../../../@generic/component/icon/icon';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
@@ -44,34 +46,40 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
 
     const expandedContent = (
         <View className="flex-1 justify-end gap-y-sm pt-sm pr-[12px] pb-lg pl-[16px]" pointerEvents="box-none">
-            <View className="flex-row items-center justify-between">
-                <Text maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} className="text-[15px] font-medium text-secondary-foreground">
-                    <Trans>Total Balance</Trans>
-                </Text>
-
-                <SecurityLockButton />
-            </View>
-
-            <LoadingContent isLoading={isLoading} className="gap-y-sm" {...loadingIndicatorProps}>
+            <View className="flex-row items-start justify-between gap-x-md" pointerEvents="box-none">
                 <HapticPressable
                     accessibilityRole="button"
                     accessibilityLabel={accessibilityLabel}
                     accessibilityHint={t`Shows net worth history`}
                     testID={HomePageSelector.NetWorthButton}
-                    className="self-start"
+                    className="shrink gap-y-sm"
                     onPress={handleNetWorthPress}
                 >
-                    <View collapsable={false} testID={HomePageSelector.NetWorthValue(formattedNetWorthValue)}>
-                        <HeroFigure amount={netWorth} currencySymbol={defaultInstrument.symbol} variant="primary" />
+                    <View className="min-h-[28px] flex-row items-center gap-x-xs">
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                            className="text-[15px] font-medium text-secondary-foreground"
+                        >
+                            <Trans>Total Balance</Trans>
+                        </Text>
+                        <Icon icon={UserIconNameEnum.ChevronRight} size={14} className="text-secondary-foreground" />
                     </View>
+
+                    <LoadingContent isLoading={isLoading} {...loadingIndicatorProps}>
+                        <View collapsable={false} testID={HomePageSelector.NetWorthValue(formattedNetWorthValue)}>
+                            <HeroFigure amount={netWorth} currencySymbol={defaultInstrument.symbol} variant="primary" />
+                        </View>
+                    </LoadingContent>
                 </HapticPressable>
 
-                {isRunwayPillEnabled ? (
-                    <View className="flex-row">
-                        <RunwayPill />
-                    </View>
-                ) : null}
-            </LoadingContent>
+                <SecurityLockButton />
+            </View>
+
+            {isRunwayPillEnabled ? (
+                <LoadingContent isLoading={isLoading} loadingIndicator={null} className="flex-row">
+                    <RunwayPill />
+                </LoadingContent>
+            ) : null}
         </View>
     );
 

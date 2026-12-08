@@ -7,6 +7,7 @@ import { useCSSVariable } from 'uniwind';
 import { isNumber, isString } from '@rnw-community/shared';
 
 import { StyledLine } from '../../../@generic/component/styled-line/styled-line';
+import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { MARKET_CHART_PLOT_HEIGHT } from '../../constant/market-chart-plot-height.constant';
 import { MarketChartToneEnum } from '../../enum/market-chart-tone.enum';
 import { MarketChartValueKindEnum } from '../../enum/market-chart-value-kind.enum';
@@ -75,6 +76,7 @@ export const CurrencyMarketChart = ({
     onScrub
 }: Props) => {
     const { width: windowWidth } = useWindowDimensions();
+    const isAmountProtected = useIsAmountProtected();
     const values = prices.map(price => price.price);
     const [width, setWidth] = useState(windowWidth - SCREEN_PADDING_X);
     const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, values.length, onScrub);
@@ -84,7 +86,8 @@ export const CurrencyMarketChart = ({
         width,
         prices.map(price => price.isEstimated === true)
     );
-    const tone = TONE_STYLES[geometry.isFlat ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(values)];
+    const isNeutral = geometry.isFlat || (valueKind === MarketChartValueKindEnum.NET_WORTH && isAmountProtected);
+    const tone = TONE_STYLES[isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(values)];
     const lineColor = useCSSVariable(tone.colorVariable);
     const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
 
@@ -120,9 +123,9 @@ export const CurrencyMarketChart = ({
                             />
                         </Defs>
                         <StyledLine
-                            x1={0}
+                            x1={geometry.firstX}
                             y1={geometry.baselineY}
-                            x2={width}
+                            x2={geometry.lastX}
                             y2={geometry.baselineY}
                             strokeClassName="accent-secondary-foreground"
                             strokeWidth={1}

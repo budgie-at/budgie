@@ -5,5 +5,7 @@ export interface MarketChartGeometryInterface {
     readonly estimatedLinePath: string;
     readonly areaPath: string;
     readonly baselineY: number;
+    readonly firstX: number;
+    readonly lastX: number;
     readonly isFlat: boolean;
 }

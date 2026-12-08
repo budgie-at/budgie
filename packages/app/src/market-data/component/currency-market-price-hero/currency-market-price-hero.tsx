@@ -49,7 +49,12 @@ export const CurrencyMarketPriceHero = ({
 
     const price = (scrubbedPrice ?? latestPrice)?.price;
     const { changeLabel, changeClassName } = useMarketPriceHeroChange(price, basePrice, fractionDigits, symbol);
-    const { stalePriceDate, suffixLabel } = useMarketPriceHeroSuffix(latestPrice, scrubbedPrice, rangeLabel, rangeStartDate);
+    const { stalePriceDate, suffixLabel } = useMarketPriceHeroSuffix(
+        latestPrice?.priceDate,
+        scrubbedPrice?.priceDate,
+        rangeLabel,
+        rangeStartDate
+    );
 
     const handlePriceLayout = (event: LayoutChangeEvent) =>
         void priceBottom.set(event.nativeEvent.layout.y + event.nativeEvent.layout.height);
