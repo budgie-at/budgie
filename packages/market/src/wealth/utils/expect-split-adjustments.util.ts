@@ -29,8 +29,7 @@ export const expectSplitAdjustments = (
             movement =>
                 movement.isAdjustment ||
                 movement.day >= split.eventDate ||
-                movement.createdDay < split.eventDate ||
-                isCovered(movement.createdDay)
+                [movement.createdDay, movement.updatedDay].every(day => day < split.eventDate || isCovered(day))
         );
     const isBasisKnown = (split: SplitType) =>
         !unstoredOwnDays.some(day =>
@@ -42,16 +41,15 @@ export const expectSplitAdjustments = (
                     movement.day < split.eventDate
             )
         );
+    const isLocallySettled = (split: SplitType) =>
+        isTradeSettledBefore(split) && isCorrectionCovered(split) && isBasisKnown(split) && isRecordedWithinCoverage(split);
     const settled = sorted.map(
         split =>
-            isTradeSettledBefore(split) &&
-            isCorrectionCovered(split) &&
-            isBasisKnown(split) &&
-            isRecordedWithinCoverage(split) &&
+            isLocallySettled(split) &&
             sorted.every(
                 later =>
                     later.eventDate <= split.eventDate ||
-                    isTradeSettledBefore(later) ||
+                    isLocallySettled(later) ||
                     !recognised.some(adjustment => adjustment.day >= later.eventDate)
             )
     );

@@ -15,10 +15,10 @@ const CASH_IN_LIEU_UNITS = 1;
 const productOfSplits = (splits: readonly SplitType[]) => splits.reduce((product, split) => product * split.value, 1);
 
 const resolveBasisCut = (movement: SplitMovementInterface, splits: readonly SplitType[]) => {
-    const laterSplits = splits.filter(split => split.eventDate > movement.day);
+    const laterSplits = splits.filter(split => split.eventDate > movement.day).toReversed();
     const factorFrom = (cut: string | null) => productOfSplits(laterSplits.filter(split => isDefined(cut) && split.eventDate >= cut));
     const consistentCuts = [
-        laterSplits.find(split => split.eventDate > movement.createdDay)?.eventDate ?? null,
+        laterSplits.findLast(split => split.eventDate > movement.createdDay)?.eventDate ?? null,
         ...laterSplits.filter(split => split.eventDate <= movement.createdDay).map(split => split.eventDate)
     ];
     const { unitPrice, adjustedPrice } = movement;
@@ -102,8 +102,8 @@ export const allocateSplitCorrections = (
                 ...shortfalls
             ])
         );
-        const positionUnits = heldUnits + sumPostSplitBasisUnitsBeforeSplit(movements, split, sorted);
-        const expected = convertToMicroUnits((heldUnits - Math.min(positionUnits, 0)) * (split.value - 1));
+        const offsetUnits = Math.max(sumPostSplitBasisUnitsBeforeSplit(movements, split, sorted), 0);
+        const expected = convertToMicroUnits(Math.max(heldUnits, -offsetUnits) * (split.value - 1));
         const recorded = findWindowAdjustments(movements, split, nextDay);
 
         shortfalls.push(expected);

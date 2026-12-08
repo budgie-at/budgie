@@ -171,7 +171,7 @@ const trade = (database: DB, accountId: number, units: number, day: string, cost
 const recordedOn = (database: DB, transactionId: number, day: string) =>
     database
         .update(TransactionEntityTable)
-        .set({ createdAt: at(day) })
+        .set({ createdAt: at(day), updatedAt: at(day) })
         .where(eq(TransactionEntityTable.id, transactionId));
 
 const saveInEditor = (database: DB, transactionId: number, accountId: number, units: number | null = null) =>

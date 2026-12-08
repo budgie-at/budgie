@@ -303,6 +303,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                         accountId: TransactionEntryEntityTable.accountId,
                         day: ledgerDaySql,
                         createdAt: TransactionEntityTable.createdAt,
+                        updatedAt: TransactionEntityTable.updatedAt,
                         transactionType: TransactionEntityTable.type,
                         amount: getSignedEntryAmountSql().mapWith(Number),
                         baseInstrumentId: TransactionEntryEntityTable.baseInstrumentId,

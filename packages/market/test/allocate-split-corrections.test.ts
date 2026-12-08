@@ -18,12 +18,24 @@ const movement = (entryId: number, day: string, units: number, isAdjustment: boo
     entryId,
     day,
     createdDay: day,
+    updatedDay: day,
     units,
     isAdjustment,
     unitPrice: null,
     adjustedPrice: null,
     isPriceSettled: true
 });
+
+const tradeAt = (entryId: number, day: string, units: number, unitPrice: number): SplitMovementInterface => ({
+    ...movement(entryId, day, units, false),
+    unitPrice,
+    adjustedPrice: 25
+});
+
+const TWO_DOUBLINGS = [
+    { eventDate: '2026-02-02', value: 2 },
+    { eventDate: '2026-03-02', value: 2 }
+];
 
 const TWO_SPLITS = [
     { eventDate: '2026-02-02', value: 4 },
@@ -258,23 +270,79 @@ describe('split correction allocation', () => {
         expect(settledFor(100, '2026-03-31')).toStrictEqual([true]);
     });
 
-    it('keeps a position closed across two splits when a backdated buy on the basis between them offsets an oversold earlier basis', () => {
+    it('never lets a backdated sell entered on the post-split basis raise the pre-split holding', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 4 }];
+        const lateSell = { ...tradeAt(2, '2026-01-20', -40, 25), createdDay: '2026-02-15' };
+
+        expect(expectSplitAdjustments(splits, [lateSell], []).map(expected => expected.units)).toStrictEqual([0]);
+        expect(
+            expectSplitAdjustments(
+                splits,
+                [tradeAt(1, '2026-01-05', 10, 100), { ...lateSell, units: -60 }, movement(3, '2026-02-03', 30, true)],
+                []
+            ).map(expected => expected.units)
+        ).toStrictEqual([0]);
+    });
+
+    it('closes a position whose earlier basis is sold down by a late sell entered on the basis between two splits', () => {
+        const movements = [
+            tradeAt(1, '2026-01-05', 10, 100),
+            { ...tradeAt(2, '2026-01-20', -30, 50), createdDay: '2026-02-15' },
+            tradeAt(3, '2026-02-10', 10, 50)
+        ];
+        const units = expectSplitAdjustments(TWO_DOUBLINGS, movements, []).map(expected => expected.units);
+
+        expect(units).toStrictEqual([10, 0]);
+        expect(sumNumbers([...movements.map(entry => entry.units), ...units])).toBe(0);
+    });
+
+    it('holds back an earlier split on a device whose later split is not settled locally while a correction after it carries back', () => {
+        const splits = [...TWO_DOUBLINGS, { eventDate: '2026-04-02', value: 0.5 }];
+        const lateTrade = { ...tradeAt(2, '2026-02-10', 10, 50), createdDay: '2026-04-10', adjustedPrice: 50 };
+        const movements = [movement(1, '2026-01-05', 10, false), lateTrade, movement(3, '2026-03-10', 25, true)];
+        const onDeviceA = expectSplitAdjustments(splits, movements, []);
+        const onDeviceB = expectSplitAdjustments(
+            TWO_DOUBLINGS,
+            [movements[0], { ...lateTrade, adjustedPrice: 25 }, movements[2]],
+            [],
+            '2026-03-31'
+        );
+
+        expect(onDeviceA.map(({ units, isSettled }) => [units, isSettled])).toStrictEqual([
+            [5, true],
+            [0, true],
+            [-20, true]
+        ]);
+        expect(onDeviceB[0]?.isSettled).toBe(false);
+    });
+
+    it('resolves an equal-factor price tie to the latest cut, so a later stored split cannot change an earlier one', () => {
         const splits = [
             { eventDate: '2026-02-02', value: 2 },
-            { eventDate: '2026-03-02', value: 2 }
+            { eventDate: '2026-03-02', value: 0.5 },
+            { eventDate: '2026-04-02', value: 3 }
         ];
-        const priced = (entryId: number, day: string, units: number, unitPrice: number) => ({
-            ...movement(entryId, day, units, false),
-            unitPrice,
-            adjustedPrice: 25
-        });
-        const movements = [
-            priced(1, '2026-01-05', 1, 100),
-            { ...priced(2, '2026-01-10', 2, 50), createdDay: '2026-02-15' },
-            priced(3, '2026-01-20', -2, 100)
-        ];
+        const lateBuy = { ...tradeAt(1, '2026-01-05', 10, 100), createdDay: '2026-03-15' };
+        const sell = movement(2, '2026-03-20', -10, false);
+        const onDeviceA = expectSplitAdjustments(splits, [{ ...lateBuy, adjustedPrice: 100 / 3 }, sell], []);
+        const onDeviceB = expectSplitAdjustments(splits.slice(0, 2), [{ ...lateBuy, adjustedPrice: 100 }, sell], []);
 
-        const units = expectSplitAdjustments(splits, movements, []).map(expected => expected.units);
+        expect(onDeviceA.slice(0, 2)).toStrictEqual(onDeviceB);
+    });
+
+    it('holds a split back while a pre-split trade edited after it is beyond the market data coverage', () => {
+        const edited = { ...movement(1, '2026-01-05', 40, false), updatedDay: '2026-03-20' };
+
+        expect(expectSplitAdjustments([{ eventDate: '2026-02-02', value: 4 }], [edited], [], '2026-02-28')[0]?.isSettled).toBe(false);
+    });
+
+    it('keeps a position closed across two splits when a backdated buy on the basis between them offsets an oversold earlier basis', () => {
+        const movements = [
+            tradeAt(1, '2026-01-05', 1, 100),
+            { ...tradeAt(2, '2026-01-10', 2, 50), createdDay: '2026-02-15' },
+            tradeAt(3, '2026-01-20', -2, 100)
+        ];
+        const units = expectSplitAdjustments(TWO_DOUBLINGS, movements, []).map(expected => expected.units);
 
         expect(units).toStrictEqual([-1, 0]);
         expect(sumNumbers([...movements.map(entry => entry.units), ...units])).toBe(0);

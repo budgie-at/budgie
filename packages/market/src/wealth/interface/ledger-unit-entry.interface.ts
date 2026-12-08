@@ -6,6 +6,7 @@ export interface LedgerUnitEntryInterface {
     readonly accountId: number;
     readonly day: string;
     readonly createdAt: Date;
+    readonly updatedAt: Date;
     readonly transactionType: TransactionTypeEnum;
     readonly amount: number;
     readonly baseInstrumentId: number | null;
