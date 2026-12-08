@@ -96,7 +96,8 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
             const extraIds = stored.entries
                 .filter(storedEntry => storedEntry.syncId !== plan.entrySyncId && !isDefined(storedEntry.deletedAt))
                 .map(storedEntry => storedEntry.id);
-            const isDirectionCurrent = stored.toAccountId === accounts.toAccountId;
+            const operatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(plan.day));
+            const isHeaderCurrent = stored.toAccountId === accounts.toAccountId && stored.operatedAt.getTime() === operatedAt.getTime();
             const isEntryLive = isDefined(entry) && !isDefined(entry.deletedAt);
             const isEntryCurrent = isDefined(entry) && entry.amount === amount && entry.type === type;
 
@@ -104,8 +105,8 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
                 yield* transactionRepository.restoreByIds([stored.id]);
             }
 
-            if (!isDirectionCurrent) {
-                yield* transactionRepository.updateById(stored.id, accounts);
+            if (!isHeaderCurrent) {
+                yield* transactionRepository.updateById(stored.id, { ...accounts, operatedAt });
             }
 
             if (!isDefined(entry)) {
@@ -122,7 +123,7 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
                 yield* transactionEntryRepository.archiveByIds(extraIds);
             }
 
-            return !isLive || !isDirectionCurrent || !isEntryLive || !isEntryCurrent || isNotEmptyArray(extraIds);
+            return !isLive || !isHeaderCurrent || !isEntryLive || !isEntryCurrent || isNotEmptyArray(extraIds);
         });
 
         return {
@@ -145,13 +146,20 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
                                 .flatMap(account => {
                                     const deriveSplitSyncId = (day: string) =>
                                         deriveSyncId(splitAdjustmentNamespace, `${account.syncId}:${day}`);
-                                    const isOwn = (movement: AccountSplitMovementInterface) =>
-                                        movement.isAdjustment && movement.syncId === deriveSplitSyncId(movement.day);
+                                    const ownDayOf = (movement: AccountSplitMovementInterface) =>
+                                        [movement.day, ...holding.splits.map(split => split.eventDate)].find(
+                                            day => movement.isAdjustment && movement.syncId === deriveSplitSyncId(day)
+                                        );
 
                                     return expectSplitAdjustments(
                                         holding.splits,
-                                        holding.movements.filter(movement => !isOwn(movement)),
-                                        holding.movements.filter(isOwn)
+                                        holding.movements.filter(movement => !isDefined(ownDayOf(movement))),
+                                        holding.movements.flatMap(movement => {
+                                            const day = ownDayOf(movement);
+
+                                            return isDefined(day) ? [{ ...movement, day }] : [];
+                                        }),
+                                        holding.coveredUntil
                                     )
                                         .filter(expected => expected.isSettled)
                                         .map((expected): SplitAdjustmentPlanInterface => ({

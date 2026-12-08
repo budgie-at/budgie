@@ -18,6 +18,7 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import { findLastIndexOnOrBefore } from '../../@generic/utils/find-last-index-on-or-before.util';
 import { formatUtcDay } from '../../@generic/utils/format-utc-day.util';
 import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
+import { InstrumentDailyMarketPriceRepository } from '../../market-data/repository/instrument-daily-market-price.repository';
 import { InstrumentMarketDataJobRepository } from '../../market-data/repository/instrument-market-data-job.repository';
 import { InstrumentMarketEventRepository } from '../../market-data/repository/instrument-market-event.repository';
 import { DailyValuationService } from '../../valuation/service/daily-valuation.service';
@@ -42,6 +43,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
         const instrumentRepository = yield* InstrumentRepository;
         const instrumentMarketEventRepository = yield* InstrumentMarketEventRepository;
         const instrumentMarketDataJobRepository = yield* InstrumentMarketDataJobRepository;
+        const instrumentDailyMarketPriceRepository = yield* InstrumentDailyMarketPriceRepository;
         const dailyValuationService = yield* DailyValuationService;
 
         const groupByAccount = <Row extends { readonly accountId: number }>(rows: readonly Row[]) => {
@@ -107,8 +109,13 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 Effect.fnUntraced(function* (entry) {
                     const units = convertFromMicroUnits(entry.amount);
                     const point = prices.get(entry.day);
+                    const isAdjustment = entry.transactionType === TransactionTypeEnum.ADJUSTMENT;
                     const hasCost =
-                        isDefined(entry.baseInstrumentId) && isDefined(entry.baseAmount) && entry.baseAmount !== 0 && units !== 0;
+                        !isAdjustment &&
+                        isDefined(entry.baseInstrumentId) &&
+                        isDefined(entry.baseAmount) &&
+                        entry.baseAmount !== 0 &&
+                        units !== 0;
                     const costRate = hasCost && isDefined(point) ? yield* rateOnDay(entry.baseInstrumentId)(entry.day) : null;
                     const isCostRateDated =
                         hasCost && isDefined(costRate) && (yield* hasDatedRate(entry.baseInstrumentId)(entry.day, null));
@@ -121,7 +128,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                         day: entry.day,
                         createdDay: formatUtcDay(entry.createdAt),
                         units,
-                        isAdjustment: entry.transactionType === TransactionTypeEnum.ADJUSTMENT,
+                        isAdjustment,
                         unitPrice: isDefined(costRate) ? Math.abs((convertFromMicroUnits(entry.baseAmount ?? 0) * costRate) / units) : null,
                         adjustedPrice,
                         isPriceSettled: !hasCost || (isCostRateDated && isDefined(adjustedPrice) && point?.isEstimated === false)
@@ -225,6 +232,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 ]);
                 const pricedEntries = entries.filter(
                     entry =>
+                        entry.transactionType !== TransactionTypeEnum.ADJUSTMENT &&
                         isDefined(entry.baseAmount) &&
                         entry.baseAmount !== 0 &&
                         splits.some(
@@ -276,6 +284,10 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                             seriesLoader?.hasDatedRate ?? (() => () => Effect.succeed(false))
                         );
 
+                        const latestPrice = yield* instrumentDailyMarketPriceRepository.findLatest(
+                            instrumentId,
+                            instrument.quoteInstrumentId ?? baseInstrumentId
+                        );
                         const isRefetchPending = (day: string) =>
                             refetches.some(refetch => refetch.instrumentId === instrumentId && day <= refetch.toDate);
 
@@ -284,7 +296,8 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                             splits: splits.filter(split => split.instrumentId === instrumentId),
                             movements: movements
                                 .filter(movement => movement.accountId === account.id)
-                                .map(movement => (isRefetchPending(movement.day) ? { ...movement, isPriceSettled: false } : movement))
+                                .map(movement => (isRefetchPending(movement.day) ? { ...movement, isPriceSettled: false } : movement)),
+                            coveredUntil: latestPrice?.priceDate ?? null
                         }));
                     })
                 ).pipe(Effect.map(groups => groups.flat()));
@@ -402,6 +415,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
             InstrumentRepository.layer,
             InstrumentMarketEventRepository.layer,
             InstrumentMarketDataJobRepository.layer,
+            InstrumentDailyMarketPriceRepository.layer,
             DailyValuationService.layer
         ])
     );

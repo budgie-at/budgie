@@ -31,9 +31,11 @@ export const useDeleteTransaction = () => {
                     Effect.andThen(
                         Db.transaction(
                             Effect.gen(function* () {
-                                const transaction = yield* Effect.flatMap(TransactionRepository, transactionRepository =>
-                                    transactionRepository.getByIdWithEntries(transactionId)
-                                );
+                                const transaction = isConsolidated
+                                    ? null
+                                    : yield* Effect.flatMap(TransactionRepository, transactionRepository =>
+                                          transactionRepository.getByIdWithEntries(transactionId)
+                                      );
                                 const brokerageService = yield* BrokerageService;
                                 const accountIds = transaction?.entries.map(entry => entry.accountId);
 

@@ -1,5 +1,6 @@
 import { Db, InstrumentMarketDataJobEntityTable, InstrumentMarketDataJobStatusEnum } from '@budgie/contracts';
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, notExists, or, sql } from 'drizzle-orm';
+import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -15,6 +16,24 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
     '@budgie/market/InstrumentMarketDataJobRepository',
     {
         make: Effect.sync(() => {
+            const recoveringRefetch = alias(InstrumentMarketDataJobEntityTable, 'recovering_refetch');
+            const isUnrecoveredFailure = notExists(
+                new QueryBuilder()
+                    .select({ id: recoveringRefetch.id })
+                    .from(recoveringRefetch)
+                    .where(
+                        and(
+                            eq(recoveringRefetch.instrumentId, InstrumentMarketDataJobEntityTable.instrumentId),
+                            eq(recoveringRefetch.quoteInstrumentId, InstrumentMarketDataJobEntityTable.quoteInstrumentId),
+                            eq(recoveringRefetch.isRefetch, true),
+                            eq(recoveringRefetch.status, InstrumentMarketDataJobStatusEnum.COMPLETED),
+                            lte(recoveringRefetch.fromDate, InstrumentMarketDataJobEntityTable.fromDate),
+                            gte(recoveringRefetch.toDate, InstrumentMarketDataJobEntityTable.toDate),
+                            gte(recoveringRefetch.completedAt, InstrumentMarketDataJobEntityTable.updatedAt),
+                            isNull(recoveringRefetch.deletedAt)
+                        )
+                    )
+            );
             const buildInstrumentQuoteFilter = (instrumentId: number, quoteInstrumentId: number) =>
                 ({
                     instrumentId,
@@ -251,11 +270,16 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                                 and(
                                     inArray(InstrumentMarketDataJobEntityTable.instrumentId, [...instrumentIds]),
                                     eq(InstrumentMarketDataJobEntityTable.isRefetch, true),
-                                    inArray(InstrumentMarketDataJobEntityTable.status, [
-                                        InstrumentMarketDataJobStatusEnum.PENDING,
-                                        InstrumentMarketDataJobStatusEnum.RUNNING,
-                                        InstrumentMarketDataJobStatusEnum.FAILED
-                                    ]),
+                                    or(
+                                        inArray(InstrumentMarketDataJobEntityTable.status, [
+                                            InstrumentMarketDataJobStatusEnum.PENDING,
+                                            InstrumentMarketDataJobStatusEnum.RUNNING
+                                        ]),
+                                        and(
+                                            eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.FAILED),
+                                            isUnrecoveredFailure
+                                        )
+                                    ),
                                     isNull(InstrumentMarketDataJobEntityTable.deletedAt)
                                 )
                             )

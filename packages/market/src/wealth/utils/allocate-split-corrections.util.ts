@@ -1,6 +1,6 @@
 import { convertFromMicroUnits, convertToMicroUnits } from '@budgie/contracts';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
 
@@ -10,32 +10,26 @@ import type { SplitMovementInterface } from '../interface/split-movement.interfa
 import type { SplitType } from '../type/split.type';
 
 const PRICE_TOLERANCE = 0.2;
-const UNIT_TOLERANCE = 0.01;
 const CASH_IN_LIEU_UNITS = 1;
 
 const productOfSplits = (splits: readonly SplitType[]) => splits.reduce((product, split) => product * split.value, 1);
 
-const findPriceBasis = (movement: SplitMovementInterface, splits: readonly SplitType[], basisDay: string | null) => {
-    if (!isDefined(movement.unitPrice) || !isDefined(movement.adjustedPrice)) {
-        return null;
-    }
-
+const resolveBasisCut = (movement: SplitMovementInterface, splits: readonly SplitType[]) => {
+    const laterSplits = splits.filter(split => split.eventDate > movement.day);
+    const factorFrom = (cut: string | null) => productOfSplits(laterSplits.filter(split => isDefined(cut) && split.eventDate >= cut));
+    const firstUnknownDay = laterSplits.find(split => split.eventDate > movement.createdDay)?.eventDate ?? null;
+    const knownCuts = laterSplits.filter(split => split.eventDate <= movement.createdDay).map(split => split.eventDate);
     const { unitPrice, adjustedPrice } = movement;
-    const candidates = [
-        ...splits
-            .filter(split => split.eventDate > movement.day && (!isDefined(basisDay) || split.eventDate <= basisDay))
-            .map(split => ({
-                basisDay: split.eventDate,
-                price: adjustedPrice * productOfSplits(splits.filter(later => later.eventDate >= split.eventDate))
-            })),
-        {
-            basisDay: null,
-            price: adjustedPrice * productOfSplits(splits.filter(later => isDefined(basisDay) && later.eventDate > basisDay))
-        }
-    ];
-    const matches = candidates.filter(candidate => Math.abs(unitPrice - candidate.price) <= PRICE_TOLERANCE * candidate.price);
+    const matches =
+        isDefined(unitPrice) && isDefined(adjustedPrice)
+            ? [null, ...laterSplits.map(split => split.eventDate)].filter(
+                  cut => Math.abs(unitPrice - adjustedPrice * factorFrom(cut)) <= PRICE_TOLERANCE * adjustedPrice * factorFrom(cut)
+              )
+            : [];
 
-    return matches.length === 1 ? (matches[0] ?? null) : null;
+    return (isNotEmptyArray(matches) ? matches : [firstUnknownDay, ...knownCuts]).reduce((best, cut) =>
+        movement.units * factorFrom(cut) < movement.units * factorFrom(best) ? cut : best
+    );
 };
 
 const isPreSplitMovement = (movement: SplitMovementInterface, split: SplitType, splits: readonly SplitType[]) => {
@@ -47,19 +41,13 @@ const isPreSplitMovement = (movement: SplitMovementInterface, split: SplitType, 
         return true;
     }
 
-    const isRecordedBeforeSplit = movement.createdDay < split.eventDate;
-    const basis = findPriceBasis(movement, splits, isRecordedBeforeSplit ? null : movement.createdDay);
-    const isPreSplitBasis = isDefined(basis?.basisDay) && basis.basisDay <= split.eventDate;
+    const cut = resolveBasisCut(movement, splits);
 
-    if (isDefined(basis)) {
-        return isPreSplitBasis;
-    }
-
-    return isRecordedBeforeSplit || movement.units * (split.value - 1) < 0;
+    return isDefined(cut) && cut <= split.eventDate;
 };
 
 const isCashInLieu = (shortfall: number, expected: number) =>
-    Math.abs(shortfall) < Math.min(convertToMicroUnits(CASH_IN_LIEU_UNITS), Math.abs(expected) / 2) + UNIT_TOLERANCE * Math.abs(expected);
+    Math.abs(shortfall) < Math.min(convertToMicroUnits(CASH_IN_LIEU_UNITS), Math.abs(expected) / 2);
 
 export const allocateSplitCorrections = (
     splits: readonly SplitType[],
@@ -68,6 +56,7 @@ export const allocateSplitCorrections = (
 ): SplitAllocationInterface => {
     const sorted = [...splits].sort((left, right) => left.eventDate.localeCompare(right.eventDate));
     const shortfalls: number[] = [];
+    const expectations: number[] = [];
     const allocations = new Map<SplitMovementInterface, number[]>();
 
     for (const [index, split] of sorted.entries()) {
@@ -93,6 +82,7 @@ export const allocateSplitCorrections = (
         );
 
         shortfalls.push(expected);
+        expectations.push(expected);
 
         for (const adjustment of recorded) {
             const taken = sorted.map(() => 0);
@@ -110,8 +100,13 @@ export const allocateSplitCorrections = (
             allocations.set(adjustment, taken);
         }
 
-        if ([...allocations.values()].some(taken => taken[index] !== 0) && isCashInLieu(shortfalls[index] ?? 0, expected)) {
-            shortfalls[index] = 0;
+        for (const target of shortfalls.keys()) {
+            if (
+                [...allocations.values()].some(taken => taken[target] !== 0) &&
+                isCashInLieu(shortfalls[target] ?? 0, expectations[target] ?? 0)
+            ) {
+                shortfalls[target] = 0;
+            }
         }
     }
 
