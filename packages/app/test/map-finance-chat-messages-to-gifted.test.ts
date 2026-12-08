@@ -63,10 +63,15 @@ describe('mapFinanceChatMessagesToGifted', () => {
         expect(result[0]).toMatchObject({ isStreaming: true, testID: FinanceChatSelector.StreamingRow, text: 'Thinking…' });
     });
 
-    it('offers retry and switch replies for a timeout and omits switch when the other model is unusable', () => {
-        const messages: readonly FinanceChatMessage[] = [
-            { kind: FinanceChatMessageKindEnum.ERROR, id: 'e1', failure: FinanceChatFailureEnum.TIMEOUT, question: 'Q' }
-        ];
+    it('offers retry and switch replies for the model that timed out, retry only once ready, switch only to a usable model', () => {
+        const timeout = {
+            kind: FinanceChatMessageKindEnum.ERROR,
+            id: 'e1',
+            failure: FinanceChatFailureEnum.TIMEOUT,
+            question: 'Q',
+            model: AiLanguageModelEnum.APPLE_FOUNDATION
+        } as const;
+        const messages: readonly FinanceChatMessage[] = [timeout];
 
         const usable = mapFinanceChatMessagesToGifted(messages, context);
         const unusable = mapFinanceChatMessagesToGifted(messages, { ...context, isModelUsable: () => false });
@@ -76,8 +81,11 @@ describe('mapFinanceChatMessagesToGifted', () => {
             FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B
         ]);
         expect(unusable[0]?.quickReplies?.values.map(reply => reply.value)).toEqual([FinanceChatQuickReplyEnum.RETRY]);
+        expect(
+            mapFinanceChatMessagesToGifted(messages, { ...context, isReady: false })[0]?.quickReplies?.values.map(reply => reply.value)
+        ).toEqual([FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B]);
 
-        const lite = mapFinanceChatMessagesToGifted(messages, { ...context, model: AiLanguageModelEnum.QWEN_1_7B });
+        const lite = mapFinanceChatMessagesToGifted([{ ...timeout, model: AiLanguageModelEnum.QWEN_1_7B }], context);
         const liteReplies = lite[0]?.quickReplies?.values.map(reply => reply.value) ?? [];
 
         expect(liteReplies.slice(0, 2)).toEqual([FinanceChatQuickReplyEnum.RETRY, FinanceChatQuickReplyEnum.SWITCH_TO_APPLE_FOUNDATION]);
@@ -85,6 +93,7 @@ describe('mapFinanceChatMessagesToGifted', () => {
             FINANCE_CHAT_SUGGESTIONS.slice(0, liteReplies.length - 2).map(descriptor => descriptor.message)
         );
         expect(liteReplies.length).toBeGreaterThan(2);
+        expect(lite[0]?.text).not.toBe(usable[0]?.text);
     });
 
     it('offers a switch to Budgie Lite after an unsupported language on Apple and a retry once Lite is selected and ready', () => {
@@ -104,8 +113,20 @@ describe('mapFinanceChatMessagesToGifted', () => {
 
     it('offers only a new chat when the context is exceeded and only suggestions for a guardrail', () => {
         const messages: readonly FinanceChatMessage[] = [
-            { kind: FinanceChatMessageKindEnum.ERROR, id: 'e1', failure: FinanceChatFailureEnum.CONTEXT_EXCEEDED, question: 'Q' },
-            { kind: FinanceChatMessageKindEnum.ERROR, id: 'e2', failure: FinanceChatFailureEnum.GUARDRAIL, question: 'Q' }
+            {
+                kind: FinanceChatMessageKindEnum.ERROR,
+                id: 'e1',
+                failure: FinanceChatFailureEnum.CONTEXT_EXCEEDED,
+                question: 'Q',
+                model: AiLanguageModelEnum.APPLE_FOUNDATION
+            },
+            {
+                kind: FinanceChatMessageKindEnum.ERROR,
+                id: 'e2',
+                failure: FinanceChatFailureEnum.GUARDRAIL,
+                question: 'Q',
+                model: AiLanguageModelEnum.APPLE_FOUNDATION
+            }
         ];
 
         const [guardrail, exceeded] = mapFinanceChatMessagesToGifted(messages, context);

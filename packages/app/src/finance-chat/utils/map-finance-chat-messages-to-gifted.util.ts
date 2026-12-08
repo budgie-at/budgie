@@ -7,8 +7,6 @@ import { AI_LANGUAGE_MODEL_NAME } from '../../ai/constant/ai-language-model-text
 import { ASSISTANT_CHAT_ACTOR, USER_CHAT_ACTOR } from '../constant/finance-chat-actor.constant';
 import {
     FINANCE_CHAT_FALLBACK_MESSAGE,
-    FINANCE_CHAT_FAILURE_MESSAGE,
-    FINANCE_CHAT_LITE_TIMEOUT_MESSAGE,
     FINANCE_CHAT_NEW_CHAT_LABEL,
     FINANCE_CHAT_RETRY_LABEL,
     FINANCE_CHAT_SUGGESTIONS,
@@ -20,6 +18,8 @@ import {
 } from '../constant/finance-chat-text.constant';
 import { FinanceChatQuickReplyEnum } from '../enum/finance-chat-quick-reply.enum';
 import { FinanceChatSelector } from '../selector/finance-chat.selector';
+
+import { getFinanceChatErrorMessage } from './get-finance-chat-error-message.util';
 
 import type { FinanceGiftedContextInterface } from '../interface/finance-gifted-context.interface';
 import type { FinanceGiftedMessageInterface } from '../interface/finance-gifted-message.interface';
@@ -53,11 +53,11 @@ const getSuggestionReplies = (messages: readonly FinanceChatMessage[], { transla
 };
 
 const getErrorReplies = (
-    failure: FinanceChatFailureEnum,
+    { failure, model }: Extract<FinanceChatMessage, { kind: FinanceChatMessageKindEnum.ERROR }>,
     messages: readonly FinanceChatMessage[],
     context: FinanceGiftedContextInterface
 ): Reply[] => {
-    const { translate, model, isModelUsable } = context;
+    const { translate, isModelUsable, isReady } = context;
 
     if (failure === FinanceChatFailureEnum.GUARDRAIL) {
         return getSuggestionReplies(messages, context);
@@ -69,7 +69,7 @@ const getErrorReplies = (
     const canSwitch = (MODEL_FAILURES.has(failure) || isLiteStopped) && isModelUsable(otherModel);
 
     return [
-        ...(NOT_RETRYABLE_FAILURES.has(failure)
+        ...(NOT_RETRYABLE_FAILURES.has(failure) || !isReady
             ? []
             : [{ title: translate(FINANCE_CHAT_RETRY_LABEL), value: FinanceChatQuickReplyEnum.RETRY }]),
         ...(canSwitch
@@ -145,13 +145,9 @@ const mapMessage = (
         case FinanceChatMessageKindEnum.ERROR: {
             return {
                 ...base,
-                text: translate(
-                    financeMessage.failure === FinanceChatFailureEnum.TIMEOUT && context.model === AiLanguageModelEnum.QWEN_1_7B
-                        ? FINANCE_CHAT_LITE_TIMEOUT_MESSAGE
-                        : FINANCE_CHAT_FAILURE_MESSAGE[financeMessage.failure]
-                ),
+                text: translate(getFinanceChatErrorMessage(financeMessage)),
                 testID: FinanceChatSelector.ErrorRow,
-                ...toQuickReplies(getErrorReplies(financeMessage.failure, messages, context))
+                ...toQuickReplies(getErrorReplies(financeMessage, messages, context))
             };
         }
         case FinanceChatMessageKindEnum.MODEL_SWITCH:

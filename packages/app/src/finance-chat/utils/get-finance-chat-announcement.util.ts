@@ -1,10 +1,8 @@
 import { FinanceChatMessageKindEnum } from '@budgie/finance-chat';
 
-import {
-    FINANCE_CHAT_FAILURE_MESSAGE,
-    FINANCE_CHAT_FALLBACK_MESSAGE,
-    FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE
-} from '../constant/finance-chat-text.constant';
+import { FINANCE_CHAT_FALLBACK_MESSAGE, FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE } from '../constant/finance-chat-text.constant';
+
+import { getFinanceChatErrorMessage } from './get-finance-chat-error-message.util';
 
 import type { FinanceChatMessage } from '@budgie/finance-chat';
 import type { MessageDescriptor } from '@lingui/core';
@@ -26,7 +24,7 @@ export const getFinanceChatAnnouncement = (
     }
 
     if (message.kind === FinanceChatMessageKindEnum.ERROR) {
-        return translate(FINANCE_CHAT_FAILURE_MESSAGE[message.failure]);
+        return translate(getFinanceChatErrorMessage(message));
     }
 
     return null;

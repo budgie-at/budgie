@@ -54,7 +54,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         );
         const digitPattern = /\d/u;
         const modelControlTokenPattern = /<ctrl\d+>/gu;
-        const markdownListMarkerPattern = /^[ \t]*[-*][ \t]+/gmu;
+        const markdownListMarkerPattern = /^[ \t]*(?:\*|-(?![ \t]*[\d\p{Sc}]))[ \t]+/gmu;
         const markdownEmphasisPattern = /\*\*|__/gu;
         const roundTimeoutSeconds = 30;
         const questionTimeoutSeconds = 90;

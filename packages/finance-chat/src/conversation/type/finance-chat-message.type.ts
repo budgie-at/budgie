@@ -23,4 +23,5 @@ export type FinanceChatMessage =
           readonly id: string;
           readonly failure: FinanceChatFailureEnum;
           readonly question: string;
+          readonly model: AiLanguageModelEnum;
       };

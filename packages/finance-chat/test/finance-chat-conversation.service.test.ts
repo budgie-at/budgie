@@ -271,7 +271,7 @@ describe('FinanceChatConversationService', () => {
         }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE]), updates)));
     });
 
-    it.effect('discards provisional text on stop and adds a stopped row', () =>
+    it.effect('keeps the partial answer on stop, adds a stopped row and drops both on retry', () =>
         Effect.gen(function* () {
             const service = yield* FinanceChatConversationService;
 
@@ -284,10 +284,16 @@ describe('FinanceChatConversationService', () => {
 
             expect(messages()).toMatchObject([
                 { kind: FinanceChatMessageKindEnum.USER },
-                { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.STOPPED }
+                { kind: FinanceChatMessageKindEnum.ASSISTANT, text: 'You spent', sources: [] },
+                { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.STOPPED, model: AiLanguageModelEnum.QWEN_1_7B }
             ]);
             expect(registry.get(financeChatLiveTextAtom)).toBe('');
             expect(registry.get(financeChatPhaseAtom)).toBe(FinanceChatPhaseEnum.IDLE);
+
+            yield* service.retry();
+            yield* settle;
+
+            expect(messages().map(message => message.kind)).toEqual([FinanceChatMessageKindEnum.USER]);
         }).pipe(Effect.provide(testLayer(() => Stream.concat(Stream.fromIterable([SNAPSHOT]), Stream.never))))
     );
 
@@ -468,6 +474,37 @@ describe('FinanceChatConversationService', () => {
             ]);
             expect(messages()[2]).toMatchObject({ model: AiLanguageModelEnum.APPLE_FOUNDATION });
             expect(messages()[3]).toMatchObject({ text: 'Second' });
+        }).pipe(Effect.provide(testLayer(answerTimeoutThenAnswer())))
+    );
+
+    it.effect('notes switching back to the last answering model after a failed turn on another model', () =>
+        Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+            const settings = yield* SettingsRepository;
+
+            yield* service.ask('First');
+            yield* settle;
+            yield* settings.update({ aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION });
+            yield* service.ask('Second');
+            yield* settle;
+            yield* settings.update({ aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B });
+            yield* service.ask('Third');
+            yield* settle;
+
+            expect(messages()).toMatchObject([
+                { kind: FinanceChatMessageKindEnum.USER, text: 'First' },
+                { kind: FinanceChatMessageKindEnum.ASSISTANT },
+                { kind: FinanceChatMessageKindEnum.MODEL_SWITCH, model: AiLanguageModelEnum.APPLE_FOUNDATION },
+                { kind: FinanceChatMessageKindEnum.USER, text: 'Second' },
+                {
+                    kind: FinanceChatMessageKindEnum.ERROR,
+                    failure: FinanceChatFailureEnum.TIMEOUT,
+                    model: AiLanguageModelEnum.APPLE_FOUNDATION
+                },
+                { kind: FinanceChatMessageKindEnum.MODEL_SWITCH, model: AiLanguageModelEnum.QWEN_1_7B },
+                { kind: FinanceChatMessageKindEnum.USER, text: 'Third' },
+                { kind: FinanceChatMessageKindEnum.ASSISTANT }
+            ]);
         }).pipe(Effect.provide(testLayer(answerTimeoutThenAnswer())))
     );
 
