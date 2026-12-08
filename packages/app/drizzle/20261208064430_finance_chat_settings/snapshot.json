@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "402e4a13-b143-47c3-8050-f29232774efa",
+  "id": "6e64c273-0958-49a9-b0bf-17b96b6ce85e",
   "prevIds": [
     "b7614abf-034c-4a8a-b3ac-5fe68d648c74"
   ],
@@ -3761,16 +3761,6 @@
       "default": "'QWEN_1_7B'",
       "generated": null,
       "name": "ai_language_model",
-      "entityType": "columns",
-      "table": "settings"
-    },
-    {
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "false",
-      "generated": null,
-      "name": "is_finance_chat_model_notice_dismissed",
       "entityType": "columns",
       "table": "settings"
     },

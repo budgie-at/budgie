@@ -22,16 +22,4 @@ describe('AI chat settings', () => {
             });
         }).pipe(Effect.provide(SettingsRepository.layer), Effect.provideService(Db, testDb))
     );
-
-    it.effect('defaults the model notice to not dismissed and persists the dismissal', () =>
-        Effect.gen(function* () {
-            const repository = yield* SettingsRepository;
-
-            expect(yield* repository.getSettings()).toMatchObject({ isFinanceChatModelNoticeDismissed: false });
-
-            yield* repository.update({ isFinanceChatModelNoticeDismissed: true });
-
-            expect(yield* repository.getSettings()).toMatchObject({ isFinanceChatModelNoticeDismissed: true });
-        }).pipe(Effect.provide(SettingsRepository.layer), Effect.provideService(Db, testDb))
-    );
 });
