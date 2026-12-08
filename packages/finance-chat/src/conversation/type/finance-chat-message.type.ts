@@ -10,6 +10,7 @@ export type FinanceChatMessage =
           readonly id: string;
           readonly text: string;
           readonly sources: readonly FinanceChatSourceInterface[];
+          readonly isPartial: boolean;
       }
     | { readonly kind: FinanceChatMessageKindEnum.FALLBACK; readonly id: string }
     | { readonly kind: FinanceChatMessageKindEnum.MODEL_SWITCH; readonly id: string; readonly model: AiLanguageModelEnum }

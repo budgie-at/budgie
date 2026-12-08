@@ -41,6 +41,7 @@ import { TestDbLayer } from './test-context';
 import type { FinanceChatAskInterface } from '../src/engine/interface/finance-chat-ask.interface';
 import type { FinanceChatEvent } from '../src/engine/interface/finance-chat-event.type';
 import type { SettingsEntityInterface } from '@budgie/contracts';
+import type * as Scope from 'effect/Scope';
 
 const SETTINGS: SettingsEntityInterface = {
     ...DEFAULT_SETTINGS,
@@ -63,7 +64,8 @@ const testLayer = (
         input: FinanceChatAskInterface
     ) => Stream.Stream<FinanceChatEvent, ChatTimeoutError | UnsupportedLanguageError | ChatModelUnavailableError>,
     updates: unknown[] = [],
-    sessionClosed: Latch.Latch = Latch.makeUnsafe(true)
+    sessionClosed: Latch.Latch = Latch.makeUnsafe(true),
+    openSession: () => Effect.Effect<void, never, Scope.Scope> = () => Effect.addFinalizer(() => sessionClosed.await)
 ) => {
     const state: { settings: SettingsEntityInterface } = { settings: SETTINGS };
 
@@ -72,7 +74,7 @@ const testLayer = (
         Layer.provideMerge(
             Layer.mergeAll(
                 Layer.succeed(AtomRegistry.AtomRegistry, registry),
-                Layer.succeed(FinanceChatSessionPort, () => Effect.addFinalizer(() => sessionClosed.await)),
+                Layer.succeed(FinanceChatSessionPort, openSession),
                 Layer.succeed(FinanceChatHostConfig, {
                     defaultInstrument: { id: 1, code: 'USD', symbol: '$' },
                     defaultDecimalPlaces: 2
@@ -287,7 +289,7 @@ describe('FinanceChatConversationService', () => {
 
             expect(messages()).toMatchObject([
                 { kind: FinanceChatMessageKindEnum.USER },
-                { kind: FinanceChatMessageKindEnum.ASSISTANT, text: 'You spent', sources: [] },
+                { kind: FinanceChatMessageKindEnum.ASSISTANT, text: 'You spent', sources: [], isPartial: true },
                 { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.STOPPED, model: AiLanguageModelEnum.QWEN_1_7B }
             ]);
             expect(registry.get(financeChatLiveTextAtom)).toBe('');
@@ -529,7 +531,7 @@ describe('FinanceChatConversationService', () => {
 
             expect(messages()).toMatchObject([
                 { kind: FinanceChatMessageKindEnum.USER, text: 'Cut short' },
-                { kind: FinanceChatMessageKindEnum.ASSISTANT, text: 'You spent', sources: [] },
+                { kind: FinanceChatMessageKindEnum.ASSISTANT, text: 'You spent', sources: [], isPartial: true },
                 { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.TIMEOUT, question: 'Cut short' }
             ]);
 
@@ -568,6 +570,35 @@ describe('FinanceChatConversationService', () => {
                 FinanceChatMessageKindEnum.ASSISTANT
             ]);
         }).pipe(Effect.provide(testLayer(ask)));
+    });
+
+    it.effect('notes the other model when the first turn failed before the session opened', () => {
+        const opens: unknown[] = [];
+        const openSession = () => (opens.push(null) === 1 ? Effect.die(new Error('open failed')) : Effect.void);
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+            const settings = yield* SettingsRepository;
+
+            yield* settings.update({ aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION });
+            yield* service.ask('First');
+            yield* settle;
+            yield* settings.update({ aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B });
+            yield* service.ask('Second');
+            yield* settle;
+
+            expect(messages()).toMatchObject([
+                { kind: FinanceChatMessageKindEnum.USER, text: 'First' },
+                {
+                    kind: FinanceChatMessageKindEnum.ERROR,
+                    failure: FinanceChatFailureEnum.UNKNOWN,
+                    model: AiLanguageModelEnum.APPLE_FOUNDATION
+                },
+                { kind: FinanceChatMessageKindEnum.MODEL_SWITCH, model: AiLanguageModelEnum.QWEN_1_7B },
+                { kind: FinanceChatMessageKindEnum.USER, text: 'Second' },
+                { kind: FinanceChatMessageKindEnum.ASSISTANT, isPartial: false }
+            ]);
+        }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE]), [], Latch.makeUnsafe(true), openSession)));
     });
 
     it.effect('does not bring a wiped question back when backgrounded while a reset is stopping the answer', () => {

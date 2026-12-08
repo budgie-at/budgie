@@ -29,7 +29,7 @@ describe('mapFinanceChatMessagesToGifted', () => {
     it('maps messages newest-first with stable _id, createdAt 0, actor, text, selector and flags', () => {
         const messages: readonly FinanceChatMessage[] = [
             { kind: FinanceChatMessageKindEnum.USER, id: 'm1', text: 'How much did I spend?' },
-            { kind: FinanceChatMessageKindEnum.ASSISTANT, id: 'm2', text: '$42.00', sources: [] },
+            { kind: FinanceChatMessageKindEnum.ASSISTANT, id: 'm2', text: '$42.00', sources: [], isPartial: false },
             { kind: FinanceChatMessageKindEnum.MODEL_SWITCH, id: 'm3', model: AiLanguageModelEnum.QWEN_1_7B }
         ];
 
