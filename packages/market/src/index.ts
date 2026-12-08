@@ -49,5 +49,6 @@ export { expectSplitAdjustments } from './wealth/utils/expect-split-adjustments.
 export { sampleChartPoints } from './wealth/utils/sample-chart-points.util';
 export type { WealthAccountSeriesInterface } from './wealth/interface/wealth-account-series.interface';
 export type { WealthSeriesPointInterface } from './wealth/interface/wealth-series-point.interface';
+export type { NetWorthPointInterface } from './wealth/interface/net-worth-point.interface';
 export type { RecognisedSplitAdjustmentInterface } from './wealth/interface/recognised-split-adjustment.interface';
 export type { SplitMovementInterface } from './wealth/interface/split-movement.interface';

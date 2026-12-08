@@ -2,6 +2,7 @@ const normalizePart = (value: string | number) => value.toString().replaceAll(/[
 
 export const HomePageSelector = {
     TotalBalance: 'HomePage.TotalBalance',
+    NetWorthButton: 'HomePage.NetWorthButton',
     NetWorthValue: (value: string | number) => `HomePage.NetWorthValue.${normalizePart(value)}` as const,
     NetWorthValueCollapsed: (value: string | number) => `HomePage.NetWorthValueCollapsed.${normalizePart(value)}` as const
 } as const;

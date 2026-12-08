@@ -13,7 +13,11 @@ const FLAT_SPAN_PADDING = 1.1;
 
 const toCommand = (command: string, x: number, y: number): string => `${command}${x},${y}`;
 
-export const buildMarketChartGeometry = (values: readonly number[], width: number): MarketChartGeometryInterface => {
+export const buildMarketChartGeometry = (
+    values: readonly number[],
+    width: number,
+    estimated: readonly boolean[] = []
+): MarketChartGeometryInterface => {
     const low = Math.min(...values);
     const high = Math.max(...values);
     const mean = values.reduce((total, value) => total + value, 0) / Math.max(values.length, 1);
@@ -29,13 +33,30 @@ export const buildMarketChartGeometry = (values: readonly number[], width: numbe
     const xs = values.map((_, index) => MARKET_CHART_PADDING_X + (index / lastIndex) * drawableWidth);
     const ys = values.map(toY);
     const linePath = xs.map((x, index) => toCommand(index === 0 ? 'M' : 'L', x, ys[index] ?? 0)).join(' ');
+    const isEstimatedSegment = (index: number) => estimated.at(index) === true || estimated.at(index - 1) === true;
+    const buildSegmentsPath = (isEstimated: boolean) =>
+        xs
+            .flatMap((x, index) => {
+                if (index === 0 || isEstimatedSegment(index) !== isEstimated) {
+                    return [];
+                }
+
+                const move =
+                    index === 1 || isEstimatedSegment(index - 1) !== isEstimated
+                        ? [toCommand('M', xs[index - 1] ?? 0, ys[index - 1] ?? 0)]
+                        : [];
+
+                return [...move, toCommand('L', x, ys[index] ?? 0)];
+            })
+            .join(' ');
     const firstX = xs.at(0) ?? 0;
     const lastX = xs.at(-1) ?? 0;
 
     return {
         xs,
         ys,
-        linePath,
+        linePath: estimated.includes(true) ? buildSegmentsPath(false) : linePath,
+        estimatedLinePath: buildSegmentsPath(true),
         areaPath: [linePath, toCommand('L', lastX, MARKET_CHART_PLOT_HEIGHT), toCommand('L', firstX, MARKET_CHART_PLOT_HEIGHT), 'Z'].join(
             ' '
         ),

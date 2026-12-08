@@ -1,15 +1,17 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
-import { Trans } from '@lingui/react/macro';
-import { useIsFocused } from 'expo-router';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { router, useIsFocused } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { CollapsibleHeaderBackdrop } from '@rnw-community/react-native-screen-chrome';
 
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
+import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { toTrueMinus } from '../../../@generic/utils/to-true-minus.util';
 import { HomePageSelector } from '../../../app/(tabs)/home-page.selector';
 import { SecurityLockButton } from '../../../auth/components/security-lock-button/security-lock-button';
@@ -25,7 +27,9 @@ interface Props {
 
 export const NetWorthCollapsibleHeader = (props: Props) => {
     const { netWorth, isLoading } = props;
+    const { t } = useLingui();
     const isFocused = useIsFocused();
+    const isAmountProtected = useIsAmountProtected();
 
     const defaultInstrument = useAtomValue(defaultInstrumentAtom);
     const isRunwayPillEnabled = useSetting('isRunwayPillEnabled');
@@ -34,6 +38,10 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
     const formattedNetWorth = toTrueMinus(formatDigits(netWorth, defaultInstrument.symbol));
     const formattedNetWorthValue = formatDigits(netWorth);
     const loadingIndicatorProps = isFocused ? {} : { loadingIndicator: null };
+    const accessibilityLabel = isAmountProtected ? t`Total Balance` : t`Total Balance ${formattedNetWorth}`;
+
+    const handleNetWorthPress = () => void router.push('/wealth');
+
     const expandedContent = (
         <View className="flex-1 justify-end gap-y-sm pt-sm pr-[12px] pb-lg pl-[16px]" pointerEvents="box-none">
             <View className="flex-row items-center justify-between">
@@ -45,9 +53,18 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
             </View>
 
             <LoadingContent isLoading={isLoading} className="gap-y-sm" {...loadingIndicatorProps}>
-                <View collapsable={false} testID={HomePageSelector.NetWorthValue(formattedNetWorthValue)}>
-                    <HeroFigure amount={netWorth} currencySymbol={defaultInstrument.symbol} variant="primary" />
-                </View>
+                <HapticPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={accessibilityLabel}
+                    accessibilityHint={t`Shows net worth history`}
+                    testID={HomePageSelector.NetWorthButton}
+                    className="self-start"
+                    onPress={handleNetWorthPress}
+                >
+                    <View collapsable={false} testID={HomePageSelector.NetWorthValue(formattedNetWorthValue)}>
+                        <HeroFigure amount={netWorth} currencySymbol={defaultInstrument.symbol} variant="primary" />
+                    </View>
+                </HapticPressable>
 
                 {isRunwayPillEnabled ? (
                     <View className="flex-row">

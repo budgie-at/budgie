@@ -19,11 +19,11 @@ import { CurrencyMarketChartDateChip } from '../currency-market-chart-date-chip/
 import { CurrencyMarketChartScrubClip } from '../currency-market-chart-scrub-clip/currency-market-chart-scrub-clip';
 import { CurrencyMarketChartSeries } from '../currency-market-chart-series/currency-market-chart-series';
 
-import type { InstrumentDailyMarketPriceEntityInterface } from '@budgie/contracts';
+import type { MarketChartPointInterface } from '../../interface/market-chart-point.interface';
 import type { LayoutChangeEvent } from 'react-native';
 
 interface Props {
-    readonly prices: readonly Pick<InstrumentDailyMarketPriceEntityInterface, 'price' | 'priceDate'>[];
+    readonly prices: readonly MarketChartPointInterface[];
     readonly selectedIndex: number | null;
     readonly rangeLabel: string;
     readonly startLabel: string;
@@ -68,13 +68,18 @@ export const CurrencyMarketChart = ({ prices, selectedIndex, rangeLabel, startLa
     const [width, setWidth] = useState(windowWidth - SCREEN_PADDING_X);
     const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, values.length, onScrub);
     const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect);
-    const geometry = buildMarketChartGeometry(values, width);
+    const geometry = buildMarketChartGeometry(
+        values,
+        width,
+        prices.map(price => price.isEstimated === true)
+    );
     const tone = TONE_STYLES[geometry.isFlat ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(values)];
     const lineColor = useCSSVariable(tone.colorVariable);
     const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
 
     const series = {
         linePath: geometry.linePath,
+        estimatedLinePath: geometry.estimatedLinePath,
         areaPath: geometry.areaPath,
         fill: isString(lineColor) && !geometry.isFlat ? FILL_URL : null,
         strokeClassName: tone.strokeClassName,
