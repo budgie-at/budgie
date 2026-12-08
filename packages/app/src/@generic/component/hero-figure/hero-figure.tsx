@@ -50,6 +50,7 @@ export const HeroFigure = ({
         decimalSeparator
     );
     const wholeLabel = `${sign}${formatWhole(whole, currencySymbol)}`;
+    const lastDigit = wholeLabel.slice(-1);
 
     const approximateSign = approximate ? (
         <Text className="text-[33px] font-semibold text-secondary-foreground">{APPROXIMATE_SIGN}</Text>
@@ -87,7 +88,8 @@ export const HeroFigure = ({
                 className={cn('shrink text-8xl font-bold tracking-[-0.03em] tabular-nums', FOREGROUND_COLOR_PALETTE[variant])}
             >
                 {approximateSign}
-                {wholeLabel}
+                {wholeLabel.slice(0, -1)}
+                <Text className="proportional-nums">{lastDigit}</Text>
             </Text>
             <Text
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}

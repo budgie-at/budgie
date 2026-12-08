@@ -22,7 +22,7 @@ export const CurrencyMarketChartSeries = (props: Props) => {
 
     return (
         <G clipPath={clipPath} opacity={opacity}>
-            {isDefined(fill) ? <Path d={areaPath} fill={fill} /> : null}
+            {isDefined(fill) && isNotEmptyString(areaPath) ? <Path d={areaPath} fill={fill} /> : null}
             {isNotEmptyString(linePath) ? (
                 <StyledPath
                     d={linePath}

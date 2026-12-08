@@ -56,6 +56,8 @@ export const buildMarketChartGeometry = (
                 return [...move, toCommand('L', x, ys[index] ?? 0)];
             })
             .join(' ');
+    const zeroY = low < 0 && high > 0 ? toY(0) : null;
+    const areaFloorY = zeroY ?? plotHeight;
     const firstX = xs.at(0) ?? 0;
     const lastX = xs.at(-1) ?? 0;
 
@@ -64,10 +66,10 @@ export const buildMarketChartGeometry = (
         ys,
         linePath: prices.some(point => point.isEstimated === true) ? buildSegmentsPath(false) : linePath,
         estimatedLinePath: buildSegmentsPath(true),
-        areaPath: [linePath, toCommand('L', lastX, plotHeight), toCommand('L', firstX, plotHeight), 'Z'].join(' '),
+        areaPath:
+            high <= 0 && low < 0 ? '' : [linePath, toCommand('L', lastX, areaFloorY), toCommand('L', firstX, areaFloorY), 'Z'].join(' '),
         baselineY: toY(values.at(0) ?? min),
-        zeroY: low < 0 && high > 0 ? toY(0) : null,
-        hasNegative: low < 0,
+        zeroY,
         firstX,
         lastX,
         isFlat

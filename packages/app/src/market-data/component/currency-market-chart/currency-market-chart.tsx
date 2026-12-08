@@ -79,7 +79,7 @@ export const CurrencyMarketChart = ({
     const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height, layout.minHalfSpanShare);
     const tone = useMarketChartTone(prices, selectedIndex, isNetWorth ? isAmountProtected : geometry.isFlat);
-    const isFlat = isNetWorth ? tone.isRangeNeutral || geometry.hasNegative : geometry.isFlat;
+    const isFlat = isNetWorth ? tone.isRangeNeutral : geometry.isFlat;
     const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
 
     const series = {
