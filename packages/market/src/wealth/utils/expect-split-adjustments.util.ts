@@ -1,4 +1,4 @@
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
 import { allocateSplitCorrections } from './allocate-split-corrections.util';
 
@@ -17,17 +17,21 @@ export const expectSplitAdjustments = (
     const unstoredOwnDays = ownAdjustments.map(own => own.day).filter(day => !sorted.some(stored => stored.eventDate === day));
     const isTradeSettledBefore = (split: SplitType) =>
         movements.every(movement => movement.day >= split.eventDate || movement.isPriceSettled);
-    const isCorrectionCovered = (split: SplitType) => {
-        const corrections = movements.filter(movement => movement.isAdjustment && movement.day >= split.eventDate);
-
-        return (
-            !(unstoredOwnDays.some(day => day < split.eventDate) && isNotEmptyArray(corrections)) &&
-            corrections.every(
-                correction =>
-                    !unstoredOwnDays.some(day => day <= correction.day) && isDefined(coveredUntil) && correction.day <= coveredUntil
-            )
+    const isCovered = (day: string) => isDefined(coveredUntil) && day <= coveredUntil;
+    const isCorrectionCovered = (split: SplitType) =>
+        movements.every(
+            correction =>
+                !correction.isAdjustment ||
+                (!unstoredOwnDays.some(day => day <= correction.day) && (correction.day < split.eventDate || isCovered(correction.day)))
         );
-    };
+    const isRecordedWithinCoverage = (split: SplitType) =>
+        movements.every(
+            movement =>
+                movement.isAdjustment ||
+                movement.day >= split.eventDate ||
+                movement.createdDay < split.eventDate ||
+                isCovered(movement.createdDay)
+        );
     const isBasisKnown = (split: SplitType) =>
         !unstoredOwnDays.some(day =>
             movements.some(
@@ -43,6 +47,7 @@ export const expectSplitAdjustments = (
             isTradeSettledBefore(split) &&
             isCorrectionCovered(split) &&
             isBasisKnown(split) &&
+            isRecordedWithinCoverage(split) &&
             sorted.every(
                 later =>
                     later.eventDate <= split.eventDate ||

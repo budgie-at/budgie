@@ -162,9 +162,7 @@ const trade = (database: DB, accountId: number, units: number, day: string, cost
             .set({ baseInstrumentId: dollarId, baseExchangeRate: cost / Math.abs(units), baseAmount: convertToMicroUnits(cost) })
             .where(eq(TransactionEntryEntityTable.transactionId, transaction.id));
 
-        if (!isEnteredLate) {
-            yield* recordedOn(database, transaction.id, day);
-        }
+        yield* recordedOn(database, transaction.id, isEnteredLate ? '2026-03-20' : day);
 
         yield* refreshAllBalances(database);
     });

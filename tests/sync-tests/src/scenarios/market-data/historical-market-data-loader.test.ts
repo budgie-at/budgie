@@ -180,6 +180,10 @@ describe('market-data/historical-market-data-loader', () => {
             });
 
             yield* testDb.$client.unsafe('UPDATE settings SET default_instrument_id = ?', [dollar.id]);
+            yield* testDb.$client.unsafe(
+                "INSERT INTO instrument_market_data_jobs (instrument_id, quote_instrument_id, from_date, to_date, status) VALUES (?, ?, '2026-01-14', date('now'), 'COMPLETED')",
+                [stock.id, dollar.id]
+            );
             yield* testDb.$client.unsafe("UPDATE accounts SET sync_id = '5b7f2c4e-1d3a-4e8b-9c6f-0a2d4e6f8b1c' WHERE id = ?", [account.id]);
             yield* testDb
                 .update(TransactionEntryEntityTable)

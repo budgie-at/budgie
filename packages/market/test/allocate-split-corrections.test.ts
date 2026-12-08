@@ -226,6 +226,37 @@ describe('split correction allocation', () => {
         expect(settledFor('2026-01-20')).toStrictEqual([true]);
     });
 
+    it('holds a split back while a correction before it follows the day of its own adjustment for an unstored earlier split', () => {
+        const movements = [movement(1, '2025-12-20', 10, true), movement(2, '2026-02-09', 30, true)];
+        const expected = expectSplitAdjustments(
+            [{ eventDate: '2026-03-02', value: 10 }],
+            movements,
+            [movement(3, '2026-02-02', 30, true)],
+            '2026-03-31'
+        );
+
+        expect(expected.map(adjustment => adjustment.isSettled)).toStrictEqual([false]);
+    });
+
+    it('holds a split back while a trade before it was recorded after the market data this device stores', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 2 }];
+        const settledFor = (unitPrice: number | null, coveredUntil: string) =>
+            expectSplitAdjustments(
+                splits,
+                [
+                    movement(1, '2026-01-05', 10, false),
+                    movement(2, '2026-02-15', -20, false),
+                    { ...movement(3, '2026-01-20', 10, false), createdDay: '2026-03-10', unitPrice, adjustedPrice: 100 }
+                ],
+                [],
+                coveredUntil
+            ).map(adjustment => adjustment.isSettled);
+
+        expect(settledFor(100, '2026-02-28')).toStrictEqual([false]);
+        expect(settledFor(null, '2026-02-28')).toStrictEqual([false]);
+        expect(settledFor(100, '2026-03-31')).toStrictEqual([true]);
+    });
+
     it('treats a fractional holding sold down to zero as empty, so a dust adjustment is never a split correction', () => {
         const splits = [{ eventDate: '2026-02-02', value: 2 }];
         const movements = [

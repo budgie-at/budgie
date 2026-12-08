@@ -161,6 +161,11 @@ const buyBeforeSplit = (soldAfterSplit: number) =>
         const security = yield* (yield* AccountRepository).findById(securityId);
         const instrumentId = security?.instrumentId ?? 0;
 
+        yield* testDb.$client.unsafe(
+            "INSERT INTO instrument_market_data_jobs (instrument_id, quote_instrument_id, from_date, to_date, status) VALUES (?, ?, '2026-01-01', date('now'), 'COMPLETED')",
+            [instrumentId, dollar.id]
+        );
+
         yield* Effect.gen(function* () {
             yield* (yield* InstrumentDailyMarketPriceRepository).bulkUpsert(
                 Array.from({ length: 90 }, (_day, index) => ({
