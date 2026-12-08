@@ -253,7 +253,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         DbError: () => appendFailure(FinanceChatFailureEnum.DATABASE, question)
                     }),
                     Effect.catchDefect(() => appendFailure(FinanceChatFailureEnum.UNKNOWN, question)),
-                    Effect.ensuring(finishAnswer)
+                    Effect.andThen(finishAnswer)
                 );
 
             const startAnswer = Effect.fnUntraced(function* (question: string) {
@@ -271,13 +271,12 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     return;
                 }
 
-                yield* stopAnswer;
+                yield* FiberHandle.clear(answerHandle);
 
                 const last = readConversation().at(-1);
+                const commitFailure = last?.kind === FinanceChatMessageKindEnum.USER ? appendFailure(failure, last.text) : Effect.void;
 
-                if (last?.kind === FinanceChatMessageKindEnum.USER) {
-                    yield* appendFailure(failure, last.text);
-                }
+                yield* commitFailure.pipe(Effect.andThen(finishAnswer), Effect.uninterruptible);
             });
 
             const resetSession = stopAnswer.pipe(

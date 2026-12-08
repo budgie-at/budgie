@@ -77,12 +77,16 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
     it.effect('retries once with the oldest half of the history after the context is exceeded', () =>
         Effect.gen(function* () {
             const scripted = makeScriptedModel((_request, _executeTool, attempt) =>
-                attempt === 1 ? Stream.fail(ChatContextExceededError.make()) : Stream.make(answerDone('ok'))
+                attempt === 1
+                    ? Stream.make(textSnapshot('Draft from the first attempt')).pipe(
+                          Stream.concat(Stream.fail(ChatContextExceededError.make()))
+                      )
+                    : Stream.make(answerDone('ok'))
             );
 
             const events = yield* runAsk(scripted, [], { ...ASK_INPUT, history: [1, 2, 3, 4].map(index => makeTurn(index)) });
 
-            expect(events.at(-1)).toMatchObject({ text: 'ok' });
+            expect(events.map(event => ('text' in event ? event.text : null))).toEqual(['Draft from the first attempt', '', 'ok']);
             expect(scripted.requests.map(request => request.history.map(message => message.content))).toEqual([
                 ['q1', 'a1', 'q2', 'a2', 'q3', 'a3', 'q4', 'a4'],
                 ['q3', 'a3', 'q4', 'a4']

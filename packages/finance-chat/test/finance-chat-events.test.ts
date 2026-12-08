@@ -123,12 +123,12 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
     it.effect('keeps the minus of a negative amount at a line start while stripping bullets', () =>
         Effect.gen(function* () {
-            const answer = '* Salary 2000 €\n- 120 € refund\n- $35 fee\n-35 € fee';
+            const answer = '* Salary 2000 €\n- 120 € refund\n- $35 fee\n- USD 35 fee\n- ATM fee 2 €\n-35 € fee';
             const events = yield* runAsk(makeScriptedModel(makeToolCallingRespond([VALID_CALL], answer, [])), [
                 makeSpendingTool(() => Effect.succeed(makeResult()))
             ]);
 
-            expect(events.at(-1)).toMatchObject({ text: 'Salary 2000 €\n- 120 € refund\n- $35 fee\n-35 € fee' });
+            expect(events.at(-1)).toMatchObject({ text: 'Salary 2000 €\n- 120 € refund\n- $35 fee\n- USD 35 fee\nATM fee 2 €\n-35 € fee' });
         })
     );
 

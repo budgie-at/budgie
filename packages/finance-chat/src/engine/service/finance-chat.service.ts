@@ -54,7 +54,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         );
         const digitPattern = /\d/u;
         const modelControlTokenPattern = /<ctrl\d+>/gu;
-        const markdownListMarkerPattern = /^[ \t]*(?:\*|-(?![ \t]*[\d\p{Sc}]))[ \t]+/gmu;
+        const markdownListMarkerPattern = /^[ \t]*(?:\*|-(?![ \t]*(?:[\d\p{Sc}]|[A-Z]{3}[ \t]*\d)))[ \t]+/gmu;
         const markdownEmphasisPattern = /\*\*|__/gu;
         const roundTimeoutSeconds = 30;
         const questionTimeoutSeconds = 90;
@@ -351,7 +351,12 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
             return attempt(turns).pipe(
                 Stream.catchTag('ChatContextExceededError', error =>
-                    isNotEmptyArray(turns) ? attempt(Arr.drop(turns, Math.ceil(turns.length / 2))) : Stream.fail(error)
+                    isNotEmptyArray(turns)
+                        ? Stream.concat(
+                              Stream.succeed<FinanceChatEvent>({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' }),
+                              attempt(Arr.drop(turns, Math.ceil(turns.length / 2)))
+                          )
+                        : Stream.fail(error)
                 )
             );
         });
