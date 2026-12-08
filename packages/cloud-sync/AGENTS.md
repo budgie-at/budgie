@@ -35,6 +35,10 @@ src/
 
 Tables, entities, zone constants, identity helpers and the plain repositories the app reads directly (`SyncRecordRepository`, `SyncZoneRegistryRepository`, `SyncIdentityRepository`, `SyncResetRepository`, ...) stay in `@budgie/contracts`.
 
+## Synced schema version
+
+Any change that adds or changes a synced record type, column or enum value bumps `SYNC_RECORD_SCHEMA_VERSION` in the same PR and adds an entry under the new number to `test/sync-schema.snapshot.json`, never editing an existing entry; `test/sync-schema-version.test.ts` compares the decoders with the current entry. To add the entry, copy the previous one under the new number and apply the differences the failing test prints. The test cannot see the payload markers written outside the decoders (`movedTo`, `movedFrom`, `ownerId`, `privateOwnerName`); renaming or adding one needs the same bump. Older builds then pause the zone with "update required" instead of dropping records or stripping values.
+
 ## Engine services
 
 `CloudSyncService` is the public entry point. It owns scheduling (`start`, foreground, periodic fetch, local-write drain) and exposes the handlers of the services below, which share one `CloudSyncSessionState`:

@@ -1,5 +1,7 @@
+import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
+import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
 import { TestSeedService, assertStoredBalancesMatchLedger, makeTestDbLayer, resetTestDb } from '@budgie-at/test-kit';
-import { SyncApplyService } from '@budgie/cloud-sync';
+import { CloudSyncStatusEnum, SYNC_RECORD_SCHEMA_VERSION, SyncApplyService } from '@budgie/cloud-sync';
 import { PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, Db } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -16,13 +18,21 @@ import {
     pushDevice,
     readOutboxRows,
     refreshAllBalances,
-    OPERATED_AT
+    OPERATED_AT,
+    fetchedEvent,
+    metaWith,
+    reconfigureAndAcknowledgeMeta,
+    runSyncService,
+    flattenBatches,
+    readOutboxCount,
+    seed
 } from '../../harness';
 
 import type { DB } from '@budgie/contracts';
 
 const DEVICE_B = 'device-b';
 const jsonRecord = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
+const NEWER_SCHEMA_VERSION = SYNC_RECORD_SCHEMA_VERSION + 1;
 
 const readEnvelope = (database: DB, recordType: string) =>
     database.$client
@@ -38,6 +48,18 @@ const withFields = (envelope: Record<string, unknown>, patch: Record<string, unk
     return { ...envelope, ...overrides, encryptedFields: { ...(isRecord(fields) ? fields : {}), ...patch } };
 };
 
+const readHeldEnvelopes = (database: DB) =>
+    database.$client
+        .unsafe<{ readonly payload: string }>('SELECT payload FROM sync_pending ORDER BY id')
+        .pipe(Effect.flatMap(Effect.forEach(({ payload }) => Schema.decodeEffect(jsonRecord)(payload))), Effect.orDie);
+
+const readWalletMoney = (database: DB) =>
+    database.$client.unsafe(
+        `SELECT e.amount, t.comment, b.amount AS balance FROM transactions t
+        JOIN transaction_entries e ON e.transaction_id = t.id
+        JOIN account_balances b ON b.account_id = e.account_id`
+    );
+
 const LIVE_WALLETS = `accounts WHERE title = 'Wallet' AND deleted_at IS NULL`;
 
 const countWhere = (database: DB, sql: string) =>
@@ -50,13 +72,14 @@ const baseline = (deviceB: DB, cloud: FakeCloudTransport) =>
         const seed = new TestSeedService(testDb);
         const account = yield* seed.account({ title: 'Wallet' });
         const transaction = yield* seed.manualExpense({ accountId: account.id, amount: 5_000_000, operatedAt: OPERATED_AT, title: 'Cafe' });
-        const tag = yield* seed.tag('Future');
+
+        yield* seed.tag('Future');
 
         yield* refreshAllBalances(testDb);
         yield* pushDevice(testDb, cloud);
         yield* pullDevice(deviceB, cloud, DEVICE_B);
 
-        return { account, transaction, tag };
+        return { transaction };
     });
 
 const baselineMove = (deviceB: DB, cloud: FakeCloudTransport) =>
@@ -73,43 +96,57 @@ const baselineMove = (deviceB: DB, cloud: FakeCloudTransport) =>
 
 describe('cloud-sync/apply-versioning', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('two devices', it => {
-        it.effect('pauses the zone on a newer schemaVersion record, keeps its payload and local writes, and resumes after the update', () =>
+        it.effect('pauses the zone on a newer schemaVersion record, loses no column value, and applies it in full after the upgrade', () =>
             Effect.gen(function* () {
                 const deviceB = yield* Db;
                 const cloud = new FakeCloudTransport();
-                const { transaction, tag } = yield* baseline(deviceB, cloud);
+                const { transaction } = yield* baseline(deviceB, cloud);
                 const tagEnvelope = yield* readEnvelope(testDb, 'Tag');
+                const before = yield* readWalletMoney(deviceB);
 
                 yield* deviceB.$client.unsafe(`UPDATE transactions SET title = 'Edited on B'`);
-                yield* testDb.$client.unsafe(`UPDATE transactions SET title = 'Remote' WHERE id = ?`, [transaction.id]);
+                yield* testDb.$client.unsafe(`UPDATE transactions SET title = 'Remote', comment = 'Newer' WHERE id = ?`, [transaction.id]);
+                yield* testDb.$client.unsafe(`UPDATE transaction_entries SET amount = 7000000 WHERE transaction_id = ?`, [transaction.id]);
+                yield* refreshAllBalances(testDb);
                 yield* pushDevice(testDb, cloud);
-                cloud.upload([
+
+                const newer = [
+                    withFields(
+                        yield* readEnvelope(testDb, 'Transaction'),
+                        { unknownField: 'kept' },
+                        { schemaVersion: NEWER_SCHEMA_VERSION }
+                    ),
                     withFields(
                         tagEnvelope,
-                        { unknownField: 'kept', title: 'Fresh' },
-                        { schemaVersion: 2, recordName: '0192a000-0000-7000-8000-00000000f00d' }
+                        { title: 'Fresh' },
+                        { schemaVersion: NEWER_SCHEMA_VERSION, recordName: '0192a000-0000-7000-8000-00000000f00d' }
                     )
-                ]);
+                ];
+
+                expect(yield* readWalletMoney(testDb)).not.toEqual(before);
+                cloud.upload(newer);
 
                 const results = yield* pullDevice(deviceB, cloud, DEVICE_B);
                 const last = results[results.length - 1];
 
-                expect(tag.id).toBeGreaterThan(0);
-                expect(last.pausedZones).toEqual([{ syncZone: PERSONAL_SYNC_ZONE, requiredSchemaVersion: 2 }]);
+                expect(last.pausedZones).toEqual([{ syncZone: PERSONAL_SYNC_ZONE, requiredSchemaVersion: NEWER_SCHEMA_VERSION }]);
+                expect(last.rejected).toEqual([]);
+                expect(yield* readHeldEnvelopes(deviceB)).toEqual(newer);
+                expect(yield* readWalletMoney(deviceB)).toEqual(before);
                 expect(yield* countWhere(deviceB, `tags WHERE title = 'Fresh'`)).toBe(0);
                 expect(yield* countWhere(deviceB, `transactions WHERE title = 'Edited on B'`)).toBe(1);
                 expect((yield* readOutboxRows(deviceB)).length).toBeGreaterThan(0);
-                expect(
-                    yield* countWhere(deviceB, `sync_pending WHERE json_extract(payload, '$.encryptedFields.unknownField') = 'kept'`)
-                ).toBe(1);
                 expect(
                     yield* onDevice(
                         deviceB,
                         Effect.flatMap(SyncApplyService, service => service.findPausedZones)
                     )
                 ).toHaveLength(1);
+                yield* assertStoredBalancesMatchLedger(deviceB);
 
-                yield* deviceB.$client.unsafe(`UPDATE sync_pending SET payload = json_set(payload, '$.schemaVersion', 1)`);
+                yield* deviceB.$client.unsafe(`UPDATE sync_pending SET payload = json_set(payload, '$.schemaVersion', ?)`, [
+                    SYNC_RECORD_SCHEMA_VERSION
+                ]);
 
                 const resumed = yield* onDevice(
                     deviceB,
@@ -118,6 +155,7 @@ describe('cloud-sync/apply-versioning', () => {
 
                 expect(resumed.pausedZones).toEqual([]);
                 expect(resumed.rejected).toEqual([]);
+                expect(yield* readWalletMoney(deviceB)).toEqual(yield* readWalletMoney(testDb));
                 expect(yield* countWhere(deviceB, `tags WHERE title = 'Fresh'`)).toBe(1);
                 expect(yield* countWhere(deviceB, `sync_pending`)).toBe(0);
                 yield* assertStoredBalancesMatchLedger(deviceB);
@@ -168,6 +206,30 @@ describe('cloud-sync/apply-versioning', () => {
             })
         );
     });
+    it.effect('reports update required and withholds uploads when a fetched record has a newer schemaVersion', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                yield* reconfigureAndAcknowledgeMeta(context, service);
+                yield* service.handleFetchedChanges(
+                    fetchedEvent([{ ...metaWith(''), recordName: 'newer-tag', recordType: 'Tag', schemaVersion: NEWER_SCHEMA_VERSION }])
+                );
+
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.UPDATE_REQUIRED);
+
+                const savedBefore = flattenBatches(context.transport.calls.savedBatches).length;
+
+                yield* seed.account({ title: 'Created while paused' });
+                yield* service.drain;
+
+                expect(
+                    flattenBatches(context.transport.calls.savedBatches)
+                        .slice(savedBefore)
+                        .filter(record => record.zoneName === 'Personal' && record.recordType !== 'SyncDevice')
+                ).toEqual([]);
+                expect(yield* readOutboxCount).toBeGreaterThan(0);
+            })
+        )
+    );
     it.effect('retains all paused records when resume cannot decode a later payload', () =>
         onDevice(
             testDb,
