@@ -27,7 +27,7 @@ describe('NET_WORTH_AND_RUNWAY tool', () => {
             const result = yield* tool.run({});
 
             expect(toFieldRecord(result.summary)).toEqual({ net_worth: '€100.00', liquid: '€100.00' });
-            expect(result.note).toContain('not enough history');
+            expect(result.note).toBe('INSUFFICIENT_HISTORY_FOR_RUNWAY');
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -46,7 +46,7 @@ describe('NET_WORTH_AND_RUNWAY tool', () => {
                 expect.arrayContaining(['net_worth', 'liquid', 'monthly_spending', 'monthly_income', 'monthly_net'])
             );
             expect(summary).not.toHaveProperty('runway_months');
-            expect(result.note).toContain('Income covers spending');
+            expect(result.note).toBe('INCOME_COVERS_SPENDING_INFINITE_RUNWAY');
         }).pipe(Effect.provide(toolLayer))
     );
 

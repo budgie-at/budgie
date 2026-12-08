@@ -6,10 +6,7 @@ import { Text, View } from 'react-native';
 import { isDefined } from '@rnw-community/shared';
 
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
-import {
-    AI_LANGUAGE_MODEL_LANGUAGE_UNSUPPORTED_REASON,
-    AI_LANGUAGE_MODEL_UNAVAILABLE_REASON
-} from '../../../ai/constant/ai-language-model-text.constant';
+import { AI_LANGUAGE_MODEL_UNAVAILABLE_REASON } from '../../../ai/constant/ai-language-model-text.constant';
 import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
@@ -18,9 +15,8 @@ import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
 export const FinanceChatAppleUnavailableCard = () => {
     const { t } = useLingui();
-    const { reason, isLanguageSupported } = useAtomValue(appleIntelligenceAvailabilityAtom);
-    const unsupportedLanguageLabel = isLanguageSupported ? null : t(AI_LANGUAGE_MODEL_LANGUAGE_UNSUPPORTED_REASON);
-    const reasonLabel = isDefined(reason) ? t(AI_LANGUAGE_MODEL_UNAVAILABLE_REASON[reason]) : unsupportedLanguageLabel;
+    const { reason } = useAtomValue(appleIntelligenceAvailabilityAtom);
+    const reasonLabel = isDefined(reason) ? t(AI_LANGUAGE_MODEL_UNAVAILABLE_REASON[reason]) : null;
 
     const handleSwitchToLite = () => {
         appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B })));

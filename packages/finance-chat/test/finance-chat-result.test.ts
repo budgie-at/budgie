@@ -23,7 +23,7 @@ const renderResult = (result: FinanceToolResultInterface, profile?: FinanceChatP
 const titleRow = (value: string) => [[{ key: 'title', value }]];
 
 layer(TestDbLayer)('FinanceChatService result formatting', it => {
-    it.effect('formats period, summary, note and numbered rows as compact key-value lines', () =>
+    it.effect('formats period, summary, status and numbered rows as compact key-value lines', () =>
         Effect.gen(function* () {
             const { text } = yield* renderResult(
                 makeResult({
@@ -34,12 +34,12 @@ layer(TestDbLayer)('FinanceChatService result formatting', it => {
                             { key: 'amount', value: '300.00 €' }
                         ]
                     ],
-                    note: 'month-to-date compared with the same days of September'
+                    note: 'PREVIOUS_PERIOD_TRUNCATED_TO_MATCH_CURRENT'
                 })
             );
 
             expect(text).toBe(
-                'period: 2025-10\ntotal: 300.00 €\nnote: month-to-date compared with the same days of September\n1. title=Rent; amount=300.00 €'
+                'period: 2025-10\ntotal: 300.00 €\nstatus: PREVIOUS_PERIOD_TRUNCATED_TO_MATCH_CURRENT\n1. title=Rent; amount=300.00 €'
             );
         })
     );
@@ -86,7 +86,7 @@ layer(TestDbLayer)('FinanceChatService result formatting', it => {
         })
     );
 
-    it.effect('sanitizes the resolved period and the note without cutting them to 60 characters', () =>
+    it.effect('sanitizes the resolved period and the status without cutting them to 60 characters', () =>
         Effect.gen(function* () {
             const { text } = yield* renderResult(
                 makeResult({
@@ -96,7 +96,7 @@ layer(TestDbLayer)('FinanceChatService result formatting', it => {
                 })
             );
 
-            expect(text).toBe(`period: 2025-10\nnote: compared with September ${'x'.repeat(80)}`);
+            expect(text).toBe(`period: 2025-10\nstatus: compared with September ${'x'.repeat(80)}`);
         })
     );
 

@@ -11,8 +11,8 @@ import { appRuntime } from '../../@generic/runtime/app.runtime';
 import { chatModelSnapshotAtom } from '../../ai/constant/ai-snapshot-atoms.constant';
 import { appleIntelligenceAvailabilityAtom } from '../../ai/constant/apple-intelligence-availability-atom.constant';
 import { AiSubsystemStatusEnum } from '../../ai/enum/ai-subsystem-status.enum';
-import { isAiLanguageModelUsable } from '../../ai/utils/is-ai-language-model-usable.util';
 import { updateSettingsMutation } from '../../settings/mutation/update-settings.mutation';
+import { isFinanceChatModelUsable } from '../utils/is-finance-chat-model-usable.util';
 import { runFinanceChatConversation } from '../utils/run-finance-chat-conversation.util';
 
 const isChatModelReady = Effect.sync(() => appAtomRegistry.get(chatModelSnapshotAtom).status === AiSubsystemStatusEnum.READY);
@@ -26,7 +26,7 @@ export const useSwitchFinanceChatModel = (): ((model: AiLanguageModelEnum) => vo
     const availability = useAtomValue(appleIntelligenceAvailabilityAtom);
 
     return model => {
-        if (model === AiLanguageModelEnum.APPLE_FOUNDATION && !isAiLanguageModelUsable(model, availability)) {
+        if (model === AiLanguageModelEnum.APPLE_FOUNDATION && !isFinanceChatModelUsable(model, availability)) {
             appRuntime.runFork(logAndContinue(updateSettingsMutation({ aiLanguageModel: model })));
 
             return;

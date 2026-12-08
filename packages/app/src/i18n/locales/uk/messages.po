@@ -2151,13 +2151,17 @@ msgstr "Запитайте про ваші гроші"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 #: src/finance-chat/component/ask-budgie-menu-button/ask-budgie-menu-button.tsx
-#: src/finance-chat/component/finance-chat-header/finance-chat-header.tsx
+#: src/finance-chat/component/finance-chat-header-title/finance-chat-header-title.tsx
 msgid "Ask Budgie"
 msgstr "Запитати Budgie"
 
 #: src/finance-chat/component/finance-chat-empty-state/finance-chat-empty-state.tsx
 msgid "Ask Budgie about your money"
 msgstr "Запитайте Budgie про ваші гроші"
+
+#: src/finance-chat/component/finance-chat-header-title/finance-chat-header-title.tsx
+msgid "Ask Budgie, {modelName}"
+msgstr "Запитати Budgie, {modelName}"
 
 #: src/account/component/net-worth-composition/net-worth-composition.tsx
 msgid "Asset mix"
@@ -3019,10 +3023,6 @@ msgstr "Максимум графіка {scaleAmount}"
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Chat about your spending, budgets, subscriptions and balances."
 msgstr "Ставте запитання про витрати, бюджети, підписки й баланси."
-
-#: src/finance-chat/component/finance-chat-model-pill/finance-chat-model-pill.tsx
-msgid "Chat model: {modelName}"
-msgstr "Модель чату: {modelName}"
 
 #: src/finance-chat/component/finance-chat-empty-state/finance-chat-empty-state.tsx
 msgid "Chats aren’t saved."
@@ -6618,8 +6618,8 @@ msgid "Listening..."
 msgstr "Слухаю..."
 
 #: src/finance-chat/component/finance-chat-listening-field/finance-chat-listening-field.tsx
-msgid "Listening… ask your question"
-msgstr "Слухаю… поставте запитання"
+msgid "Listening…"
+msgstr "Слухаю…"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -11224,6 +11224,11 @@ msgstr "Транзакції, які вже є в Budgie, пропускають
 msgid "Transactions imported"
 msgstr "Транзакції імпортовано"
 
+#: src/finance-chat/component/finance-chat-dictation-controls/finance-chat-dictation-controls.tsx
+#: src/finance-chat/component/finance-chat-listening-field/finance-chat-listening-field.tsx
+msgid "Transcribing…"
+msgstr "Розпізнаю…"
+
 #: src/ai/hook/use-stt.hook.ts
 msgid "Transcription failed"
 msgstr "Помилка транскрипції"
@@ -12015,6 +12020,10 @@ msgstr "У межах плану"
 msgid "Working out the time left…"
 msgstr "Обчислюємо, скільки залишилося…"
 
+#: src/finance-chat/component/finance-chat-apple-model-card/finance-chat-apple-model-card.tsx
+msgid "Works in English and Apple-supported languages; other languages use Budgie Lite"
+msgstr "Працює англійською та мовами, які підтримує Apple; інші мови використовують Budgie Lite"
+
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
 msgid "Works on any phone"
@@ -12023,14 +12032,6 @@ msgstr "Працює на будь-якому телефоні"
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "Write it down or keep it in a password manager."
 msgstr "Запишіть його або збережіть у менеджері паролів."
-
-#: src/finance-chat/component/finance-chat-dictation-controls/finance-chat-dictation-controls.tsx
-msgid "Writing down your question"
-msgstr "Записую ваше запитання"
-
-#: src/finance-chat/component/finance-chat-listening-field/finance-chat-listening-field.tsx
-msgid "Writing down your question…"
-msgstr "Записую ваше запитання…"
 
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Wrong or missing account"

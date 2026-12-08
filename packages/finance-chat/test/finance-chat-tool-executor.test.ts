@@ -12,7 +12,8 @@ import type { ToolCallInterface } from './harness/finance-chat-harness';
 
 const INVALID_CALL = { name: 'SPENDING_SUMMARY', argumentsJson: INVALID_SPENDING_ARGUMENTS };
 
-const INVALID_ARGUMENTS_TEXT = 'Invalid arguments for SPENDING_SUMMARY. Call it again with arguments that match its schema.';
+const INVALID_ARGUMENTS_TEXT =
+    'Invalid arguments for SPENDING_SUMMARY. Expected parameters: period, groupBy. Call it again with arguments that match its schema.';
 
 const FALLBACK_EVENT = { type: FinanceChatEventEnum.ANSWER_FALLBACK };
 
@@ -52,11 +53,11 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
         })
     );
 
-    it.effect('ends the turn with the localizable fallback event on the second rejected call', () =>
+    it.effect('ends the turn with the localizable fallback event on the third rejected call', () =>
         Effect.gen(function* () {
-            const { events, outputs, runCount } = yield* runCalls([INVALID_CALL, INVALID_CALL, VALID_CALL]);
+            const { events, outputs, runCount } = yield* runCalls([INVALID_CALL, INVALID_CALL, INVALID_CALL, VALID_CALL]);
 
-            expect(outputs).toEqual([INVALID_ARGUMENTS_TEXT]);
+            expect(outputs).toEqual([INVALID_ARGUMENTS_TEXT, INVALID_ARGUMENTS_TEXT]);
             expect(runCount.value).toBe(0);
             expect(events.at(-1)).toEqual(FALLBACK_EVENT);
         })
@@ -64,7 +65,7 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
 
     it.effect('attaches no sources to the fallback event even when a tool ran before it', () =>
         Effect.gen(function* () {
-            const { events } = yield* runCalls([VALID_CALL, INVALID_CALL, INVALID_CALL]);
+            const { events } = yield* runCalls([VALID_CALL, INVALID_CALL, INVALID_CALL, INVALID_CALL]);
 
             expect(events.at(-1)).toEqual(FALLBACK_EVENT);
             expect(events.some(event => event.type === FinanceChatEventEnum.ANSWER_DONE)).toBe(false);
@@ -88,14 +89,14 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
         })
     );
 
-    it.effect('treats an undeclared argument as a rejected call', () =>
+    it.effect('ignores an undeclared argument and normalizes forgiving enum values before running the tool', () =>
         Effect.gen(function* () {
             const { outputs, runCount } = yield* runCalls([
-                { name: 'SPENDING_SUMMARY', argumentsJson: '{"period":"LAST_MONTH","groupBy":"CATEGORY","currency":"USD"}' }
+                { name: 'SPENDING_SUMMARY', argumentsJson: '{"period":"prev_month","groupBy":"categories","currency":"USD"}' }
             ]);
 
-            expect(outputs[0]).toBe(INVALID_ARGUMENTS_TEXT);
-            expect(runCount.value).toBe(0);
+            expect(outputs[0]).toBe('period: 2025-10\ntotal: 1,234.50 €');
+            expect(runCount.value).toBe(1);
         })
     );
 

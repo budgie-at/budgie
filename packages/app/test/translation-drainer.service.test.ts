@@ -18,9 +18,7 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 
 vi.mock('react-native', () => import('./fixture/react-native-module'));
 vi.mock('expo-constants', () => import('./fixture/expo-constants-module'));
-vi.mock('../src/ai/service/ai-model-residency.service', async () => ({
-    AiModelResidencyService: (await import('./fixture/mock-modules')).tagModule('Residency')
-}));
+vi.mock('../src/ai/service/ai-model-residency.service', () => import('./fixture/ai-model-residency-service-module'));
 vi.mock('../src/ai/store/translation-progress.store', async () => ({
     TranslationProgressStore: (await import('./fixture/mock-modules')).tagModule('TranslationStore')
 }));

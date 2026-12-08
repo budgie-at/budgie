@@ -8,10 +8,11 @@ import { isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/
 import { FINANCE_TOOL_CANDIDATE_FORMAT } from '../constant/finance-tool-text.constant';
 import { FinanceNameSourceEnum } from '../enum/finance-name-source.enum';
 import { buildUnresolvedNameResult } from '../utils/build-unresolved-name-result.util';
+import { matchesFinanceName } from '../utils/matches-finance-name.util';
 
 import type { FinanceNameMatchInterface } from '../interface/finance-name-match.interface';
 import type { FinanceFilterOutcome } from '../type/finance-filter-outcome.type';
-import type { LanguageEnum, TransactionFilterInterface } from '@budgie/contracts';
+import type { Db, DbError, LanguageEnum, TransactionFilterInterface } from '@budgie/contracts';
 
 export class FinanceNameResolverService extends Context.Service<FinanceNameResolverService>()(
     '@budgie/finance-chat/FinanceNameResolverService',
@@ -21,6 +22,9 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
             const tagRepository = yield* TagRepository;
             const accountRepository = yield* AccountRepository;
             const maxCandidates = 3;
+            const minStemWordLength = 5;
+            const minStemPrefixLength = 4;
+            const stemSuffixTrim = 2;
 
             const applyMatch = {
                 [FinanceNameSourceEnum.CATEGORY]: (filters, id) => ({ ...filters, categoryIds: [id] }),
@@ -44,39 +48,83 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                 result: buildUnresolvedNameResult(candidateTitles)
             });
 
+            const buildStemPrefix = (searchText: string): string | null =>
+                searchText.length >= minStemWordLength
+                    ? searchText.slice(0, Math.max(minStemPrefixLength, searchText.length - stemSuffixTrim))
+                    : null;
+
+            const searchWithStem = Effect.fnUntraced(function* <Item>(
+                runQuery: (term: string) => Effect.Effect<readonly Item[], DbError, Db>,
+                searchText: string,
+                matches: (item: Item) => boolean
+            ) {
+                const direct = (yield* runQuery(searchText)).filter(matches);
+
+                if (isNotEmptyArray(direct)) {
+                    return direct;
+                }
+
+                const stem = buildStemPrefix(searchText);
+
+                if (!isNotEmptyString(stem)) {
+                    return [];
+                }
+
+                return (yield* runQuery(stem)).filter(matches);
+            });
+
             const findMatches = Effect.fnUntraced(function* (searchText: string, language: LanguageEnum) {
                 const needle = searchText.toLowerCase();
-                const categories = (yield* categoryRepository.findBySearchQuery(searchText, true, language)).filter(
-                    category => category.title.toLowerCase().includes(needle) || (category.titleEn ?? '').toLowerCase().includes(needle)
+                const [categories, tags, accounts] = yield* Effect.all(
+                    [
+                        searchWithStem(
+                            term => categoryRepository.findBySearchQuery(term, true, language),
+                            searchText,
+                            category =>
+                                matchesFinanceName(category.title, searchText) || matchesFinanceName(category.titleEn ?? '', searchText)
+                        ),
+                        searchWithStem(
+                            term => tagRepository.findBySearchQuery(term),
+                            searchText,
+                            tag => matchesFinanceName(tag.title, searchText)
+                        ),
+                        searchWithStem(
+                            term => accountRepository.findBySearchQuery(term),
+                            searchText,
+                            account => matchesFinanceName(account.title, searchText)
+                        )
+                    ],
+                    { concurrency: 'unbounded' }
                 );
-
-                if (isNotEmptyArray(categories)) {
-                    return categories.map((category): FinanceNameMatchInterface => ({
-                        source: FinanceNameSourceEnum.CATEGORY,
-                        id: category.id,
-                        title: category.title
-                    }));
-                }
-
-                const tags = (yield* tagRepository.findBySearchQuery(searchText)).filter(tag => tag.title.toLowerCase().includes(needle));
-
-                if (isNotEmptyArray(tags)) {
-                    return tags.map((tag): FinanceNameMatchInterface => ({
-                        source: FinanceNameSourceEnum.TAG,
-                        id: tag.id,
-                        title: tag.title
-                    }));
-                }
-
-                const accounts = (yield* accountRepository.findBySearchQuery(searchText)).filter(account =>
-                    account.title.toLowerCase().includes(needle)
-                );
-
-                return accounts.map((account): FinanceNameMatchInterface => ({
+                const categoryMatches = categories.map((category): FinanceNameMatchInterface => ({
+                    source: FinanceNameSourceEnum.CATEGORY,
+                    id: category.id,
+                    title: category.title,
+                    isExact: category.title.toLowerCase() === needle || (category.titleEn ?? '').toLowerCase() === needle
+                }));
+                const tagMatches = tags.map((tag): FinanceNameMatchInterface => ({
+                    source: FinanceNameSourceEnum.TAG,
+                    id: tag.id,
+                    title: tag.title,
+                    isExact: tag.title.toLowerCase() === needle
+                }));
+                const accountMatches = accounts.map((account): FinanceNameMatchInterface => ({
                     source: FinanceNameSourceEnum.ACCOUNT,
                     id: account.id,
-                    title: account.title
+                    title: account.title,
+                    isExact: account.title.toLowerCase() === needle
                 }));
+                const exactMatches = [...categoryMatches, ...tagMatches, ...accountMatches].filter(match => match.isExact);
+
+                if (isNotEmptyArray(exactMatches)) {
+                    return exactMatches;
+                }
+
+                if (isNotEmptyArray(categoryMatches)) {
+                    return categoryMatches;
+                }
+
+                return isNotEmptyArray(tagMatches) ? tagMatches : accountMatches;
             });
 
             return {
@@ -91,10 +139,7 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                         return resolved(filters, null, null);
                     }
 
-                    const matches = yield* findMatches(searchText, language);
-                    const needle = searchText.toLowerCase();
-                    const exactMatches = matches.filter(match => match.title.toLowerCase() === needle);
-                    const candidates = isNotEmptyArray(exactMatches) ? exactMatches : matches;
+                    const candidates = yield* findMatches(searchText, language);
 
                     if (isEmptyArray(candidates)) {
                         return resolved(filters, null, searchText);

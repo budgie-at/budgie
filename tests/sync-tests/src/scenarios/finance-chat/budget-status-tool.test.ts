@@ -43,7 +43,7 @@ describe('BUDGET_STATUS tool', () => {
             expect(found.resolvedNames).toEqual(['Test budget']);
             expect(found.note).toBeNull();
             expect(toFieldRecord(missing.summary)).toMatchObject({ budget: 'Test budget', limit: '€1,000.00' });
-            expect(missing.note).toContain('No budget has that name');
+            expect(missing.note).toBe('BUDGET_NAME_NOT_FOUND_SHOWING_MAIN');
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -72,7 +72,7 @@ describe('BUDGET_STATUS tool', () => {
             const result = yield* tool.run({});
 
             expect(result.summary).toEqual([]);
-            expect(result.note).toContain('no budget yet');
+            expect(result.note).toBe('NO_BUDGET_CONFIGURED');
         }).pipe(Effect.provide(toolLayer))
     );
 });

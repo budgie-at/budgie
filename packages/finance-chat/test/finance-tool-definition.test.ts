@@ -42,13 +42,13 @@ layer(TestDbLayer)('makeFinanceToolDefinition', it => {
         })
     );
 
-    it.effect('rejects properties the schema does not declare', () =>
+    it.effect('ignores properties the schema does not declare', () =>
         Effect.gen(function* () {
-            const tool = makeSpendingTool(() => Effect.succeed(makeResult()));
+            const tool = makeSpendingTool(args => Effect.succeed(makeResult({ resolvedNames: [args.groupBy] })));
 
-            const error = yield* Effect.flip(tool.run(EXTRA_PROPERTY_SPENDING_INPUT));
+            const result = yield* tool.run(EXTRA_PROPERTY_SPENDING_INPUT);
 
-            expect(error._tag).toBe('SchemaError');
+            expect(result.resolvedNames).toEqual(['CATEGORY']);
         })
     );
 

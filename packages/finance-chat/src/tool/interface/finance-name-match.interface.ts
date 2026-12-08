@@ -4,4 +4,5 @@ export interface FinanceNameMatchInterface {
     readonly source: FinanceNameSourceEnum;
     readonly id: number;
     readonly title: string;
+    readonly isExact: boolean;
 }

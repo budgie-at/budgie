@@ -21,15 +21,14 @@ import { mockChatServiceLayer } from './fixture/mock-chat-service-layer';
 
 import type { LlamaChatContext } from '../src/ai/interface/llama-chat-context.type';
 import type { FakeCompletionStepInterface } from './fixture/fake-llama-chat-context';
+import type { FinanceChatRequestInterface } from '@budgie/finance-chat';
 
 vi.mock('react-native', () => import('./fixture/react-native-module'));
 
 vi.mock('expo-constants', () => import('./fixture/expo-constants-module'));
 
-vi.mock('../src/ai/service/ai-model-download.service', async () => ({
-    AiModelDownloadService: (await import('./fixture/mock-modules')).tagModule('Download')
-}));
-vi.mock('../src/ai/service/chat.service', async () => ({ ChatService: (await import('./fixture/mock-modules')).tagModule('Chat') }));
+vi.mock('../src/ai/service/ai-model-download.service', () => import('./fixture/ai-model-download-service-module'));
+vi.mock('../src/ai/service/chat.service', () => import('./fixture/chat-service-module'));
 
 const downloadLayer = Layer.mock(AiModelDownloadService)({ modelPath: () => null });
 
@@ -77,9 +76,13 @@ const setup = (steps: readonly FakeCompletionStepInterface[], promptTokens?: num
     return { fake, permit, executed, executeTool, layer };
 };
 
-const runRespond = (steps: readonly FakeCompletionStepInterface[], promptTokens?: number) => {
+const runRespond = (
+    steps: readonly FakeCompletionStepInterface[],
+    promptTokens?: number,
+    request: FinanceChatRequestInterface = REQUEST
+) => {
     const { fake, executed, executeTool, layer } = setup(steps, promptTokens);
-    const collect = Effect.flatMap(LlamaFinanceChatAdapter, adapter => Stream.runCollect(adapter.respond(REQUEST, executeTool))).pipe(
+    const collect = Effect.flatMap(LlamaFinanceChatAdapter, adapter => Stream.runCollect(adapter.respond(request, executeTool))).pipe(
         Effect.provide(layer)
     );
 
@@ -114,11 +117,12 @@ describe('LlamaFinanceChatAdapter', () => {
                 jinja: true,
                 parallel_tool_calls: false,
                 enable_thinking: false,
-                reasoning_format: 'auto',
+                reasoning_format: 'none',
                 tool_choice: 'auto',
                 n_predict: QWEN_1_7B_FINANCE_CHAT_PROFILE.answerReserveTokens
             });
             expect(params.messages?.map(message => message.role)).toEqual(['system', 'user', 'assistant', 'user']);
+            expect(params.messages?.[0]).toEqual({ role: 'system', content: `${REQUEST.instructions}\n/no_think` });
             expect(params.tools).toEqual([
                 {
                     type: 'function',
@@ -186,13 +190,81 @@ describe('LlamaFinanceChatAdapter', () => {
         })
     );
 
-    it.effect('fails with unparsable tool arguments when the answer is empty or still contains raw tool markup', () =>
+    it.effect('suppresses streaming tool-call markup, bare JSON, and thinking partials before final answer', () =>
+        Effect.gen(function* () {
+            const { collect } = runRespond([
+                {
+                    partials: [
+                        '<think>checking tools',
+                        '<think>checking tools</think>',
+                        '<tool_call>{"name":"SPENDING_SUMMARY"',
+                        '{"name":"SPENDING_SUMMARY"}',
+                        '<think>done</think>\nYou spent €170.00.'
+                    ],
+                    result: { content: '<think>done</think>\nYou spent €170.00.' }
+                }
+            ]);
+
+            const events = yield* collect;
+            const nonEmptySnapshots = events.filter(event => event.type === FinanceChatEventEnum.TEXT_SNAPSHOT && event.text.length > 0);
+
+            expect(nonEmptySnapshots).toEqual([{ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent €170.00.' }]);
+            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent €170.00.' });
+        })
+    );
+
+    it.effect('recovers bare JSON and tagged tool calls from content when under tool budget', () =>
+        Effect.gen(function* () {
+            const requestWithRunway: FinanceChatRequestInterface = {
+                ...REQUEST,
+                tools: [
+                    ...REQUEST.tools,
+                    {
+                        name: FinanceChatToolEnum.NET_WORTH_AND_RUNWAY,
+                        description: 'Net worth and runway.',
+                        parameters: { type: 'object', properties: {}, additionalProperties: false }
+                    }
+                ]
+            };
+            const { executed, collect } = runRespond(
+                [
+                    answerStep('{"name": "NET_WORTH_AND_RUNWAY"}'),
+                    answerStep('<tool_call>{"name":"SPENDING_SUMMARY"}</tool_call>'),
+                    answerStep('Your net worth is €5,000 and you spent €170.00.')
+                ],
+                undefined,
+                requestWithRunway
+            );
+
+            const events = yield* collect;
+
+            expect(executed).toEqual([
+                { name: FinanceChatToolEnum.NET_WORTH_AND_RUNWAY, argumentsJson: '{}' },
+                { name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: '{}' }
+            ]);
+            expect(events.at(-1)).toEqual({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: 'Your net worth is €5,000 and you spent €170.00.'
+            });
+        })
+    );
+
+    it.effect('fails with unparsable tool arguments on empty content, unknown tool JSON, or raw JSON after budget is exhausted', () =>
         Effect.gen(function* () {
             const empty = yield* Effect.flip(runRespond([answerStep('')]).collect);
-            const markup = yield* Effect.flip(runRespond([answerStep('<tool_call>{"name":"SPENDING_SUMMARY"}</tool_call>')]).collect);
+            const unknownTool = yield* Effect.flip(runRespond([answerStep('{"name":"UNKNOWN_TOOL"}')]).collect);
+            const afterBudget = yield* Effect.flip(
+                runRespond([
+                    toolCallStep('a'),
+                    toolCallStep('b'),
+                    toolCallStep('c'),
+                    answerStep('<tool_call>{"name":"SPENDING_SUMMARY"}</tool_call>')
+                ]).collect
+            );
 
             expect(empty).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
-            expect(markup).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
+            expect(unknownTool).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
+            expect(afterBudget).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
         })
     );
 

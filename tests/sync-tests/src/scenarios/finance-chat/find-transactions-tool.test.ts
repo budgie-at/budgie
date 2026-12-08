@@ -6,7 +6,6 @@ import {
     FINANCE_NOW,
     financeToolTestLayer,
     freezeDateClock,
-    expectEmptyAndRejectedToolCase,
     juneAt,
     seedEuroHryvniaAccounts,
     seedFinanceSnapshotFixture,
@@ -67,19 +66,22 @@ describe('FIND_TRANSACTIONS tool', () => {
 
             expect(result.rows).toHaveLength(2);
             expect(toFieldRecord(result.summary)).toEqual({ matches: '2' });
-            expect(result.note).toContain('More transactions match');
+            expect(result.note).toBe('MORE_TRANSACTIONS_AVAILABLE');
         }).pipe(Effect.provide(toolLayer))
     );
 
     it.effect('says so when nothing matches and rejects an empty query', () =>
         Effect.gen(function* () {
             const tool = yield* FindTransactionsTool;
-            const empty = yield* expectEmptyAndRejectedToolCase(
-                tool.run,
-                { query: 'zzqx', period: 'THIS_MONTH' },
-                { query: '', period: 'THIS_MONTH' }
-            );
 
+            yield* seedFinanceSnapshotFixture();
+
+            const empty = yield* tool.run({ query: 'zzqx', period: 'THIS_MONTH' });
+            const rejected = yield* Effect.flip(tool.run({ query: '', period: 'THIS_MONTH' }));
+
+            expect(empty.rows).toEqual([]);
+            expect(empty.note).toBe('NO_MATCHING_TRANSACTIONS');
+            expect(rejected).toHaveProperty('_tag', 'SchemaError');
             expect(toFieldRecord(empty.summary)).toEqual({ matches: '0' });
         }).pipe(Effect.provide(toolLayer))
     );

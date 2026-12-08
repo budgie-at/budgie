@@ -1,15 +1,17 @@
-import { stripThinkingTags } from '@budgie/ai';
 import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
 import {
     ChatContextExceededError,
     ChatModelUnavailableError,
     estimateFinanceChatTokens,
+    extractFinanceToolCalls,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
     FinanceChatRoleEnum,
     FinanceToolArgumentsError,
+    isPendingFinanceToolCallStream,
     QWEN_1_7B_FINANCE_CHAT_PROFILE,
-    runFinanceToolCalls
+    runFinanceToolCalls,
+    stripFinanceChatThinking
 } from '@budgie/finance-chat';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -17,7 +19,7 @@ import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
 import * as Stream from 'effect/Stream';
 
-import { emptyFn, getErrorMessage, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { emptyFn, getErrorMessage, isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { ChatService } from '../../ai/service/chat.service';
@@ -53,7 +55,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             }));
 
         const buildInitialMessages = (request: FinanceChatRequestInterface): readonly LlamaFinanceMessage[] => [
-            { role: 'system', content: request.instructions },
+            { role: 'system', content: `${request.instructions}\n/no_think` },
             ...request.history.map(message => ({ role: toLlamaRole[message.role], content: message.content })),
             { role: 'user', content: request.question }
         ];
@@ -63,10 +65,37 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                 jinja: true,
                 parallel_tool_calls: false,
                 enable_thinking: false,
-                reasoning_format: 'auto',
+                reasoning_format: 'none',
                 tools: toToolDefinitions(request.tools),
                 tool_choice: toolCallsDone < FINANCE_CHAT_MAX_TOOL_CALLS ? 'auto' : 'none'
             }) as const;
+
+        const resolveToolCalls = (
+            request: FinanceChatRequestInterface,
+            result: Awaited<ReturnType<LlamaChatContext['completion']>>,
+            toolCallsDone: number
+        ): readonly LlamaToolCallInterface[] => {
+            if (toolCallsDone >= FINANCE_CHAT_MAX_TOOL_CALLS) {
+                return [];
+            }
+
+            if (isNotEmptyArray(result.tool_calls)) {
+                return result.tool_calls.map((call, index): LlamaToolCallInterface => ({
+                    type: 'function',
+                    id: call.id ?? `call_${toolCallsDone + index}`,
+                    function: call.function
+                }));
+            }
+
+            return extractFinanceToolCalls(
+                stripFinanceChatThinking(result.content),
+                request.tools.map(tool => tool.name)
+            ).map((call, index): LlamaToolCallInterface => ({
+                type: 'function',
+                id: `call_${toolCallsDone + index}`,
+                function: { name: call.name, arguments: call.argumentsJson }
+            }));
+        };
 
         const completeRound = (
             context: LlamaChatContext,
@@ -120,13 +149,33 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                             ...FINANCE_CHAT_SAMPLING
                         },
                         text => {
-                            if (isNotEmptyString(text)) {
-                                partial.last = text;
+                            if (!isDefined(text)) {
+                                Queue.offerUnsafe(queue, {
+                                    type: FinanceChatEventEnum.TEXT_SNAPSHOT,
+                                    text: partial.last ?? FINANCE_CHAT_TEXT_RESET
+                                });
+
+                                return;
                             }
-                            Queue.offerUnsafe(queue, {
-                                type: FinanceChatEventEnum.TEXT_SNAPSHOT,
-                                text: partial.last ?? FINANCE_CHAT_TEXT_RESET
-                            });
+
+                            if (isPendingFinanceToolCallStream(text)) {
+                                partial.last = null;
+                                Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET });
+
+                                return;
+                            }
+
+                            const cleaned = stripFinanceChatThinking(text).trimStart();
+
+                            if (isNotEmptyString(cleaned)) {
+                                partial.last = cleaned;
+                                Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: cleaned });
+
+                                return;
+                            }
+
+                            partial.last = null;
+                            Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET });
                         }
                     );
                 })
@@ -150,13 +199,9 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                     return yield* ChatContextExceededError.make();
                 }
 
-                if (isNotEmptyArray(result.tool_calls) && toolCallsDone < FINANCE_CHAT_MAX_TOOL_CALLS) {
-                    const toolCalls = result.tool_calls.map((call, index): LlamaToolCallInterface => ({
-                        type: 'function',
-                        id: call.id ?? `call_${toolCallsDone + index}`,
-                        function: call.function
-                    }));
+                const toolCalls = resolveToolCalls(conversation.request, result, toolCallsDone);
 
+                if (isNotEmptyArray(toolCalls)) {
                     Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET });
 
                     const toolMessages = yield* runFinanceToolCalls(toolCalls, queue, executeTool);
@@ -173,9 +218,9 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                     );
                 }
 
-                const answer = stripThinkingTags(result.content);
+                const answer = stripFinanceChatThinking(result.content).trim();
 
-                if (!isNotEmptyString(answer) || answer.includes('<tool_call>')) {
+                if (!isNotEmptyString(answer) || isPendingFinanceToolCallStream(answer)) {
                     return yield* FinanceToolArgumentsError.make();
                 }
 

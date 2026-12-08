@@ -67,7 +67,7 @@ describe('ACCOUNT_BALANCES tool', () => {
             const result = yield* tool.run({});
 
             expect(result.rows).toEqual([]);
-            expect(result.note).toContain('no accounts');
+            expect(result.note).toBe('NO_ACCOUNTS_FOUND');
         }).pipe(Effect.provide(toolLayer))
     );
 });

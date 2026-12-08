@@ -14,11 +14,11 @@ import { aiModelDownloadSnapshotAtom } from '../../../ai/constant/ai-snapshot-at
 import { appleIntelligenceAvailabilityAtom } from '../../../ai/constant/apple-intelligence-availability-atom.constant';
 import { recommendedAiLanguageModelAtom } from '../../../ai/constant/recommended-ai-language-model-atom.constant';
 import { AiSubsystemNameEnum } from '../../../ai/enum/ai-subsystem-name.enum';
-import { isAiLanguageModelUsable } from '../../../ai/utils/is-ai-language-model-usable.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateAiFeatureMutation, updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
+import { isFinanceChatModelUsable } from '../../utils/is-finance-chat-model-usable.util';
 
 export const FinanceChatEnableCard = () => {
     const { t } = useLingui();
@@ -28,7 +28,7 @@ export const FinanceChatEnableCard = () => {
     const isTranslationsEnabled = useSetting('isAiTranslationsEnabled');
     const recommendedModel = useAtomValue(recommendedAiLanguageModelAtom);
     const isStoredModelUsable = useAtomValue(appleIntelligenceAvailabilityAtom, availability =>
-        isAiLanguageModelUsable(storedModel, availability)
+        isFinanceChatModelUsable(storedModel, availability)
     );
     const isLiteDownloaded = useAtomValue(aiModelDownloadSnapshotAtom, snapshot => snapshot.models[AiSubsystemNameEnum.CHAT].isComplete);
     const model = (isVoiceInputEnabled || isTranslationsEnabled) && isStoredModelUsable ? storedModel : recommendedModel;

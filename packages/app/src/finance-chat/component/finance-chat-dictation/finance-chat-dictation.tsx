@@ -3,7 +3,7 @@ import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useRecording } from '../../../ai/hook/use-recording.hook';
@@ -72,16 +72,14 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
                     Effect.catchDefect(defect => Effect.as(Effect.logError(defect), false)),
                     Effect.flatMap(isStarted =>
                         Effect.sync(() => {
-                            if (isFinishedRef.current) {
-                                return;
-                            }
-
-                            if (isStarted) {
-                                recording.start();
-                                setIsRecording(true);
-                            } else {
-                                isFinishedRef.current = true;
-                                onFinish('');
+                            if (!isFinishedRef.current) {
+                                if (isStarted) {
+                                    recording.start();
+                                    setIsRecording(true);
+                                } else {
+                                    isFinishedRef.current = true;
+                                    onFinish('');
+                                }
                             }
                         })
                     )
@@ -94,7 +92,6 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
         if (isDefined(finishFiberRef.current)) {
             appRuntime.runFork(Fiber.interrupt(finishFiberRef.current));
         }
-
         if (!isFinishedRef.current) {
             abort();
         }
@@ -110,6 +107,8 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
         <FinanceChatDictationControls
             isRecording={isRecording}
             isTranscribing={isTranscribing}
+            audioLevel={recording.audioLevel}
+            liveText={[stt.transcription, stt.partialTranscription].filter(isNotEmptyString).join(' ').trim()}
             onCancel={handleCancelPress}
             onSend={handleSendPress}
         />
