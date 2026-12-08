@@ -2,5 +2,6 @@ import type { RecognisedSplitAdjustmentInterface } from './recognised-split-adju
 
 export interface SplitAllocationInterface {
     readonly recognised: readonly RecognisedSplitAdjustmentInterface[];
+    readonly settledRecognised: readonly RecognisedSplitAdjustmentInterface[];
     readonly shortfalls: readonly number[];
 }

@@ -112,30 +112,37 @@ export const allocateSplitCorrections = (
         }
     }
 
-    const recognised = [...allocations].flatMap(([adjustment, taken]): RecognisedSplitAdjustmentInterface[] => {
-        const covered = sorted.flatMap((split, index) => (taken[index] === 0 ? [] : [{ split, units: taken[index] ?? 0 }]));
-        const latest = covered.at(-1);
+    const toRecognised = (isKept: (index: number) => boolean) =>
+        [...allocations].flatMap(([adjustment, taken]): RecognisedSplitAdjustmentInterface[] => {
+            const covered = sorted.flatMap((split, index) =>
+                taken[index] === 0 || !isKept(index) ? [] : [{ split, units: taken[index] ?? 0 }]
+            );
+            const latest = covered.at(-1);
 
-        return isDefined(latest)
-            ? [
-                  {
-                      entryId: adjustment.entryId,
-                      day: adjustment.day,
-                      splitDay: latest.split.eventDate,
-                      ratio: productOfSplits(covered.map(({ split }) => split)),
-                      units: convertFromMicroUnits(sumNumbers(covered.map(({ units }) => units))),
-                      splits: covered.map(({ split, units }) => ({
-                          eventDate: split.eventDate,
-                          value: split.value,
-                          units: convertFromMicroUnits(units),
-                          postSplitBasisEntries: movements
-                              .filter(movement => movement.day < split.eventDate && !isPreSplitMovement(movement, split, sorted))
-                              .map(movement => ({ day: movement.day, units: movement.units }))
-                      }))
-                  }
-              ]
-            : [];
-    });
+            return isDefined(latest)
+                ? [
+                      {
+                          entryId: adjustment.entryId,
+                          day: adjustment.day,
+                          splitDay: latest.split.eventDate,
+                          ratio: productOfSplits(covered.map(({ split }) => split)),
+                          units: convertFromMicroUnits(sumNumbers(covered.map(({ units }) => units))),
+                          splits: covered.map(({ split, units }) => ({
+                              eventDate: split.eventDate,
+                              value: split.value,
+                              units: convertFromMicroUnits(units),
+                              postSplitBasisEntries: movements
+                                  .filter(movement => movement.day < split.eventDate && !isPreSplitMovement(movement, split, sorted))
+                                  .map(movement => ({ day: movement.day, units: movement.units }))
+                          }))
+                      }
+                  ]
+                : [];
+        });
 
-    return { recognised, shortfalls: shortfalls.map(shortfall => convertFromMicroUnits(shortfall) + 0) };
+    return {
+        recognised: toRecognised(() => true),
+        settledRecognised: toRecognised(index => shortfalls[index] === 0),
+        shortfalls: shortfalls.map(shortfall => convertFromMicroUnits(shortfall) + 0)
+    };
 };

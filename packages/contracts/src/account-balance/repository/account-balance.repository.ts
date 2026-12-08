@@ -393,6 +393,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                 db.get<{ balance: number }>(sql`
                     WITH entries AS (
                         SELECT COALESCE(original_tx.operated_at, ${TransactionEntityTable.operatedAt}) AS operated_at,
+                            ${TransactionEntityTable.type} != ${TransactionTypeEnum.ADJUSTMENT} AS is_trade,
                             ${TransactionEntityTable.id} AS transaction_id,
                             ${TransactionEntryEntityTable.id} AS entry_id,
                             CASE WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT}
@@ -410,7 +411,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                         )}
                     ), balances AS (
                         SELECT operated_at,
-                            SUM(amount) OVER (ORDER BY operated_at, transaction_id, entry_id ROWS UNBOUNDED PRECEDING) AS balance
+                            SUM(amount) OVER (ORDER BY operated_at, is_trade, transaction_id, entry_id ROWS UNBOUNDED PRECEDING) AS balance
                         FROM entries
                     )
                     SELECT MIN(balance) AS balance FROM (

@@ -18,9 +18,8 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import { findLastIndexOnOrBefore } from '../../@generic/utils/find-last-index-on-or-before.util';
 import { formatUtcDay } from '../../@generic/utils/format-utc-day.util';
 import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
-import { InstrumentDailyMarketPriceRepository } from '../../market-data/repository/instrument-daily-market-price.repository';
-import { InstrumentMarketDataJobRepository } from '../../market-data/repository/instrument-market-data-job.repository';
 import { InstrumentMarketEventRepository } from '../../market-data/repository/instrument-market-event.repository';
+import { MarketDataCoverageRepository } from '../../market-data/repository/market-data-coverage.repository';
 import { DailyValuationService } from '../../valuation/service/daily-valuation.service';
 import { allocateSplitCorrections } from '../utils/allocate-split-corrections.util';
 
@@ -42,8 +41,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
         const accountBalanceRepository = yield* AccountBalanceRepository;
         const instrumentRepository = yield* InstrumentRepository;
         const instrumentMarketEventRepository = yield* InstrumentMarketEventRepository;
-        const instrumentMarketDataJobRepository = yield* InstrumentMarketDataJobRepository;
-        const instrumentDailyMarketPriceRepository = yield* InstrumentDailyMarketPriceRepository;
+        const marketDataCoverageRepository = yield* MarketDataCoverageRepository;
         const dailyValuationService = yield* DailyValuationService;
 
         const groupByAccount = <Row extends { readonly accountId: number }>(rows: readonly Row[]) => {
@@ -227,7 +225,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 }
 
                 const entries = yield* accountBalanceRepository.getLedgerUnitEntries(holders.map(account => account.id));
-                const refetches = yield* instrumentMarketDataJobRepository.findUncompletedRefetches([
+                const refetches = yield* marketDataCoverageRepository.findUncompletedRefetches([
                     ...new Set(holders.map(account => account.instrumentId))
                 ]);
                 const pricedEntries = entries.filter(
@@ -284,23 +282,10 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                             seriesLoader?.hasDatedRate ?? (() => () => Effect.succeed(false))
                         );
 
-                        const quoteInstrumentId = instrument.quoteInstrumentId ?? baseInstrumentId;
-                        const latestPrice = yield* instrumentDailyMarketPriceRepository.findLatest(instrumentId, quoteInstrumentId);
-                        const latestCorrectionDay = movements
-                            .filter(movement => movement.isAdjustment)
-                            .map(movement => movement.day)
-                            .sort()
-                            .at(-1);
-                        const drainedDay =
-                            isDefined(latestCorrectionDay) &&
-                            (yield* instrumentMarketDataJobRepository.hasCompletedCovering(
-                                instrumentId,
-                                quoteInstrumentId,
-                                latestCorrectionDay,
-                                latestCorrectionDay
-                            ))
-                                ? latestCorrectionDay
-                                : null;
+                        const coveredUntil = yield* marketDataCoverageRepository.findCoveredUntil(
+                            instrumentId,
+                            instrument.quoteInstrumentId ?? baseInstrumentId
+                        );
                         const isRefetchPending = (day: string) =>
                             refetches.some(refetch => refetch.instrumentId === instrumentId && day <= refetch.toDate);
 
@@ -310,7 +295,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                             movements: movements
                                 .filter(movement => movement.accountId === account.id)
                                 .map(movement => (isRefetchPending(movement.day) ? { ...movement, isPriceSettled: false } : movement)),
-                            coveredUntil: [latestPrice?.priceDate, drainedDay].filter(isDefined).sort().at(-1) ?? null
+                            coveredUntil
                         }));
                     })
                 ).pipe(Effect.map(groups => groups.flat()));
@@ -375,7 +360,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                         const adjustmentsByAccount = new Map(
                             [...groupByAccount(splitMovements)].map(([accountId, movements]) => [
                                 accountId,
-                                allocateSplitCorrections(instrumentSplits, movements).recognised
+                                allocateSplitCorrections(instrumentSplits, movements).settledRecognised
                             ])
                         );
 
@@ -427,8 +412,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
             AccountBalanceRepository.layer,
             InstrumentRepository.layer,
             InstrumentMarketEventRepository.layer,
-            InstrumentMarketDataJobRepository.layer,
-            InstrumentDailyMarketPriceRepository.layer,
+            MarketDataCoverageRepository.layer,
             DailyValuationService.layer
         ])
     );

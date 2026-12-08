@@ -22,13 +22,20 @@ export const expectSplitAdjustments = (
 
         return (
             !(unstoredOwnDays.some(day => day < split.eventDate) && isNotEmptyArray(corrections)) &&
-            corrections.every(correction => isDefined(coveredUntil) && correction.day <= coveredUntil)
+            corrections.every(
+                correction =>
+                    !unstoredOwnDays.some(day => day <= correction.day) && isDefined(coveredUntil) && correction.day <= coveredUntil
+            )
         );
     };
     const isBasisKnown = (split: SplitType) =>
         !unstoredOwnDays.some(day =>
             movements.some(
-                movement => !movement.isAdjustment && isDefined(movement.unitPrice) && movement.day < day && movement.day < split.eventDate
+                movement =>
+                    !movement.isAdjustment &&
+                    (isDefined(movement.unitPrice) || movement.createdDay >= split.eventDate) &&
+                    movement.day < day &&
+                    movement.day < split.eventDate
             )
         );
     const settled = sorted.map(

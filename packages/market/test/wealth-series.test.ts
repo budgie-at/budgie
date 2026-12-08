@@ -17,14 +17,14 @@ const TODAY = '2026-03-31';
 const SPLIT_DAY = '2026-02-02';
 const SECOND_SPLIT_DAY = '2026-03-02';
 
-const seedSplitStock = Effect.fnUntraced(function* (symbol: string, price: number) {
+const seedSplitStock = Effect.fnUntraced(function* (symbol: string, price: number, ratio: number = 4) {
     const dollar = yield* requireInstrumentByCode('USD');
     const stock = yield* seedStock(symbol, 'USD');
     const account = yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
 
     yield* setToday(TODAY);
     yield* seedPrices(stock.id, dollar.id, daysBetween('2026-01-01', TODAY), price);
-    yield* seedSplit(stock.id, SPLIT_DAY, 4);
+    yield* seedSplit(stock.id, SPLIT_DAY, ratio);
 
     const holding = (units: number, day: string, baseAmount: number, isAdjustment = false) =>
         seedUnits({ accountId: account.id, units, day, baseInstrumentId: dollar.id, baseAmount, isAdjustment });
@@ -136,6 +136,33 @@ describe('wealth valuation series', () => {
                 }
             ]);
             expect(heldValues(series.points).every(value => value === 100)).toBe(true);
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('never takes a small same-sign adjustment for the split of a fractional holding', () =>
+        Effect.gen(function* () {
+            const { holding, load } = yield* seedSplitStock('DUST', 25, 2);
+
+            yield* holding(0.5, '2026-01-05', 25);
+            yield* holding(0.05, '2026-02-03', 0, true);
+            const series = yield* load;
+
+            expect(series.splitAdjustments).toStrictEqual([]);
+            expect((yield* pointOn(series.points, '2026-02-02')).value).toBe(12.5);
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('shows no crash on the day of a split an unrelated small adjustment only partly covers', () =>
+        Effect.gen(function* () {
+            const { holding, load } = yield* seedSplitStock('PART', 25);
+
+            yield* holding(10, '2026-01-05', 1000);
+            yield* holding(1, '2026-02-05', 0, true);
+            const series = yield* load;
+
+            expect(series.splitAdjustments).toStrictEqual([]);
+            expect(new Set(heldValues(series.points, '2026-02-02').slice(0, 3))).toStrictEqual(new Set([250]));
+            expect((yield* pointOn(series.points, '2026-01-30')).value).toBe(250);
         }).pipe(Effect.provide(SeriesLayer))
     );
 

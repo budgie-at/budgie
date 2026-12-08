@@ -230,10 +230,10 @@ const storeSplit = (database: DB, eventDate = SPLIT_DAY, value = 4) =>
         );
     });
 
-const reconcile = (database: DB) =>
+const reconcile = (database: DB, accountIds: readonly number[] | null = null) =>
     onSplitDevice(
         database,
-        Effect.flatMap(SplitAdjustmentService, service => service.reconcile(null))
+        Effect.flatMap(SplitAdjustmentService, service => service.reconcile(accountIds))
     );
 
 const reconcileWrites = (database: DB) =>
@@ -317,14 +317,43 @@ const expectArchivedByStatement = (accountId: number) =>
         yield* expectOwnAdjustmentArchived(accountId);
     });
 
-const bootstrapSplitDevices = (isPricedOnB = true) =>
+const seedOpeningHolding = (units: number, splitValue: number, backdatedUnits = 0) =>
+    Effect.gen(function* () {
+        const accountId = yield* seedHolding(testDb);
+
+        yield* correctByHand(testDb, accountId, '2025-12-20', null, units);
+
+        if (backdatedUnits !== 0) {
+            yield* trade(testDb, accountId, backdatedUnits, '2026-01-20', 0, true);
+        }
+
+        yield* storeSplit(testDb, SPLIT_DAY, splitValue);
+
+        return accountId;
+    });
+
+const seedSaleAtSplitMoment = Effect.gen(function* () {
+    const accountId = yield* seedHolding(testDb);
+
+    yield* trade(testDb, accountId, 10, '2026-01-05', 1000);
+    yield* trade(testDb, accountId, -20, SPLIT_DAY, 500);
+    yield* testDb.$client.unsafe(
+        `UPDATE transactions SET operated_at = ${Date.parse(`${SPLIT_DAY}T00:00:00.000Z`) / 1000} WHERE type = 'EXPENSE'`
+    );
+    yield* storeSplit(testDb);
+    yield* reconcile(testDb);
+
+    return accountId;
+});
+
+const bootstrapSplitDevices = (isPricedOnB = true, seed: Effect.Effect<number, unknown> = seedSplitHolding) =>
     Effect.gen(function* () {
         const deviceB = yield* Db;
         const cloud = new FakeCloudTransport();
 
         yield* resetTestDb(deviceB);
 
-        const accountId = yield* seedSplitHolding;
+        const accountId = yield* seed;
 
         yield* pushDevice(testDb, cloud);
         yield* pullDevice(deviceB, cloud, DEVICE_B);
@@ -365,7 +394,7 @@ const correctByHandThenTradeLate = (units: number, cost: number) =>
 
 const expectDevicesConverged = (
     { deviceB, cloud, accountId }: Effect.Success<ReturnType<typeof bootstrapSplitDevices>>,
-    laterUnits: number,
+    units: readonly number[],
     balance: number
 ) =>
     Effect.gen(function* () {
@@ -374,10 +403,9 @@ const expectDevicesConverged = (
 
         const adjustments = yield* readSplitAdjustments(testDb);
 
-        expect(adjustments.map(adjustment => [adjustment.amount, adjustment.isDeleted])).toStrictEqual([
-            [convertToMicroUnits(30), 0],
-            [convertToMicroUnits(laterUnits), 0]
-        ]);
+        expect(adjustments.map(adjustment => [adjustment.amount, adjustment.isDeleted])).toStrictEqual(
+            units.map(amount => [convertToMicroUnits(amount), 0])
+        );
         expect(yield* readSplitAdjustments(deviceB)).toEqual(adjustments);
         expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(balance));
         expect(yield* reconcileWrites(testDb)).toStrictEqual([]);
@@ -392,7 +420,7 @@ const convergeDevicesWithLaterSplitOnA = (laterValue: number, splitDayOnB: strin
         yield* storeSplit(deviceB, splitDayOnB, splitValueOnB);
         yield* reconcile(testDb);
         yield* settleDevices(testDb, deviceB, cloud);
-        yield* expectDevicesConverged({ deviceB, cloud, accountId }, laterUnits, 40 * laterValue);
+        yield* expectDevicesConverged({ deviceB, cloud, accountId }, [30, laterUnits], 40 * laterValue);
     });
 
 const editBuyAfterHandCorrection = (value: number, handUnits: number, editedUnits: number) =>
@@ -423,6 +451,28 @@ const storeJob = (fromDate: string, toDate: string, status: InstrumentMarketData
         `INSERT INTO instrument_market_data_jobs (instrument_id, quote_instrument_id, from_date, to_date, status, is_refetch, updated_at, completed_at) SELECT stock.id, dollar.id, '${fromDate}', '${toDate}', '${status}', ${Number(isRefetch)}, unixepoch(), unixepoch() FROM instruments stock, instruments dollar WHERE stock.code = 'YAHOO:${SYMBOL}' AND dollar.code = 'USD'`
     );
 
+const archiveDrainedCorrectionBesideLaterAdjustment = (isScoped: boolean) =>
+    Effect.gen(function* () {
+        const accountId = yield* seedSplitHolding;
+        const otherAccount = yield* new TestSeedService(testDb).account({
+            title: 'Other',
+            instrumentId: yield* readId(testDb, `SELECT id FROM instruments WHERE code = 'YAHOO:${SYMBOL}'`),
+            type: AccountTypeEnum.STOCKS
+        });
+
+        yield* trade(testDb, otherAccount.id, 5, '2026-01-05', 500);
+        yield* reconcile(testDb);
+        yield* testDb
+            .delete(InstrumentDailyMarketPriceEntityTable)
+            .where(gt(InstrumentDailyMarketPriceEntityTable.priceDate, '2026-03-06'));
+        yield* correctByHand(testDb, accountId, '2026-03-07', null);
+        yield* correctByHand(testDb, otherAccount.id, '2026-03-20', null, 1);
+        yield* storeJob('2026-01-01', '2026-03-07', InstrumentMarketDataJobStatusEnum.COMPLETED, false);
+        yield* reconcile(testDb, isScoped ? [accountId] : null);
+
+        expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
+    });
+
 const correctLaterSplitAfterOwnAdjustment = (externalSource: ExternalSourceEnum | null) =>
     Effect.gen(function* () {
         const accountId = yield* seedSplitHolding;
@@ -440,21 +490,30 @@ describe('market-data/split-adjustment', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('split adjustments', it => {
         it.effect('counts the split before a sale at the same moment on the split day, so the position matches the balance', () =>
             Effect.gen(function* () {
-                const accountId = yield* seedHolding(testDb);
-
-                yield* trade(testDb, accountId, 10, '2026-01-05', 1000);
-                yield* trade(testDb, accountId, -20, SPLIT_DAY, 500);
-                yield* testDb.$client.unsafe(
-                    `UPDATE transactions SET operated_at = ${Date.parse(`${SPLIT_DAY}T00:00:00.000Z`) / 1000} WHERE type = 'EXPENSE'`
-                );
-                yield* storeSplit(testDb);
-                yield* reconcile(testDb);
+                const accountId = yield* seedSaleAtSplitMoment;
 
                 expect(yield* readLiveUnits(testDb, accountId)).toStrictEqual({
                     balance: convertToMicroUnits(20),
                     units: 20,
                     costBasis: 500
                 });
+            })
+        );
+
+        it.effect('accepts a backdated sale before the split while a sale at the split moment follows the split adjustment', () =>
+            Effect.gen(function* () {
+                const accountId = yield* seedSaleAtSplitMoment;
+
+                yield* trade(testDb, accountId, -5, '2026-01-20', 500);
+
+                expect(
+                    yield* onSplitDevice(
+                        testDb,
+                        Effect.flatMap(AccountBalanceRepository, repository =>
+                            repository.getMinimumLedgerBalanceFrom(accountId, at('2026-01-20'))
+                        )
+                    )
+                ).toBe(convertToMicroUnits(5));
             })
         );
 
@@ -820,6 +879,45 @@ describe('market-data/split-adjustment', () => {
                 })
         );
 
+        it.effect('archives its adjustment for a drained weekend correction while another account holds a later adjustment', () =>
+            archiveDrainedCorrectionBesideLaterAdjustment(false)
+        );
+
+        it.effect('archives its adjustment for a drained weekend correction when reconciling only that account', () =>
+            archiveDrainedCorrectionBesideLaterAdjustment(true)
+        );
+
+        it.effect(
+            'holds a split back on a device lacking the later split while a hand correction follows it, so the devices converge',
+            () =>
+                Effect.gen(function* () {
+                    const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices(true, seedOpeningHolding(10, 4));
+
+                    yield* storeSplit(deviceB);
+                    yield* storeSplit(testDb, LATER_SPLIT_DAY, 10);
+                    yield* reconcile(testDb);
+                    yield* settleDevices(testDb, deviceB, cloud);
+                    yield* correctByHand(testDb, accountId, '2026-03-09', null, 100);
+                    yield* reconcile(testDb);
+                    yield* settleDevices(testDb, deviceB, cloud);
+                    yield* expectDevicesConverged({ deviceB, cloud, accountId }, [30, 260], 400);
+                })
+        );
+
+        it.effect(
+            'holds a split back on a device lacking the later split while an uncosted buy was backdated before it, so the devices converge',
+            () =>
+                Effect.gen(function* () {
+                    const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices(true, seedOpeningHolding(100, 0.5, 10));
+
+                    yield* storeSplit(deviceB, SPLIT_DAY, 0.5);
+                    yield* storeSplit(testDb, LATER_SPLIT_DAY, 2);
+                    yield* reconcile(testDb);
+                    yield* settleDevices(testDb, deviceB, cloud);
+                    yield* expectDevicesConverged({ deviceB, cloud, accountId }, [50, 50], 110);
+                })
+        );
+
         it.effect('holds every stored split back on a device whose market data ends before a hand correction for a split it lacks', () =>
             Effect.gen(function* () {
                 const { deviceB, cloud, accountId } = yield* bootstrapSplitDevices();
@@ -837,7 +935,7 @@ describe('market-data/split-adjustment', () => {
                 yield* correctByHand(testDb, accountId, '2026-04-05', null, 80);
                 yield* reconcile(testDb);
                 yield* settleDevices(testDb, deviceB, cloud);
-                yield* expectDevicesConverged({ deviceB, cloud, accountId }, 40, 160);
+                yield* expectDevicesConverged({ deviceB, cloud, accountId }, [30, 40], 160);
             })
         );
 
