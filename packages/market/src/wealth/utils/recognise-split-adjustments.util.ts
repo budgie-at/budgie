@@ -28,24 +28,24 @@ export const recogniseSplitAdjustments = (
     const isRecognised = (movement: SplitMovementInterface) => recognised.some(existing => existing.entryId === movement.entryId);
     const isHeld = (movement: SplitMovementInterface, split: SplitType) =>
         isRecognised(movement) || isPreSplitMovement(movement, split, sorted);
-    const heldCandidates = (group: readonly SplitType[]) => {
+    const heldCandidates = (group: readonly SplitType[], knownAt: number) => {
         const correctedDays = new Set([
             ...recognised.flatMap(adjustment => adjustment.splits.map(split => split.eventDate)),
             ...group.map(split => split.eventDate)
         ]);
 
         return [
-            ...movements,
+            ...movements.filter(movement => movement.createdAt <= knownAt),
             ...ownAdjustments
-                .filter(adjustment => !correctedDays.has(adjustment.day))
+                .filter(adjustment => adjustment.createdAt <= knownAt && !correctedDays.has(adjustment.day))
                 .map(adjustment => ({ ...adjustment, isAdjustment: false, createdDay: adjustment.day, unitPrice: null }))
         ];
     };
-    const splitCorrections = (group: readonly SplitType[]) =>
+    const splitCorrections = (group: readonly SplitType[], knownAt: number) =>
         group.map((split, index) =>
             convertFromMicroUnits(
                 sumNumbers(
-                    heldCandidates(group)
+                    heldCandidates(group, knownAt)
                         .filter(movement => isHeld(movement, split))
                         .map(
                             movement =>
@@ -61,23 +61,25 @@ export const recogniseSplitAdjustments = (
     for (const [index, split] of sorted.entries()) {
         const firstPendingIndex: number = pendingIndex ?? index;
         const groups = firstPendingIndex === index ? [[split]] : [sorted.slice(firstPendingIndex, index + 1), [split]];
+        const candidates = movements.filter(
+            movement => movement.isAdjustment && movement.day >= split.eventDate && !isRecognised(movement)
+        );
         const match = groups
-            .map(group => {
-                const corrections = splitCorrections(group);
-                const expected = sumNumbers(corrections);
-                const adjustment = movements
-                    .filter(
-                        movement =>
-                            movement.isAdjustment &&
-                            movement.day >= split.eventDate &&
-                            !isRecognised(movement) &&
-                            matchesExpectedUnits(movement.units, expected)
-                    )
-                    .sort((left, right) => Math.abs(left.units - expected) - Math.abs(right.units - expected))
-                    .at(0);
+            .map(group =>
+                candidates
+                    .map(adjustment => {
+                        const corrections = splitCorrections(group, adjustment.createdAt);
 
-                return isDefined(adjustment) && expected !== 0 ? { adjustment, group, corrections } : null;
-            })
+                        return { adjustment, group, corrections, distance: Math.abs(adjustment.units - sumNumbers(corrections)) };
+                    })
+                    .filter(
+                        candidate =>
+                            sumNumbers(candidate.corrections) !== 0 &&
+                            matchesExpectedUnits(candidate.adjustment.units, sumNumbers(candidate.corrections))
+                    )
+                    .sort((left, right) => left.distance - right.distance)
+                    .at(0)
+            )
             .find(isDefined);
 
         if (isDefined(match)) {
@@ -87,10 +89,10 @@ export const recogniseSplitAdjustments = (
                 splitDay: split.eventDate,
                 ratio: productOfSplits(match.group),
                 units: match.adjustment.units,
-                splits: match.group.map((groupSplit, index) => ({
+                splits: match.group.map((groupSplit, groupIndex) => ({
                     eventDate: groupSplit.eventDate,
                     value: groupSplit.value,
-                    units: match.corrections[index] ?? 0,
+                    units: match.corrections[groupIndex] ?? 0,
                     postSplitBasisEntries: movements
                         .filter(movement => movement.day < groupSplit.eventDate && !isHeld(movement, groupSplit))
                         .map(movement => ({ day: movement.day, units: movement.units }))
@@ -99,7 +101,9 @@ export const recogniseSplitAdjustments = (
         }
 
         pendingIndex =
-            isDefined(match) || sumNumbers(splitCorrections([sorted[firstPendingIndex] ?? split])) === 0 ? null : firstPendingIndex;
+            isDefined(match) || sumNumbers(splitCorrections([sorted[firstPendingIndex] ?? split], Number.POSITIVE_INFINITY)) === 0
+                ? null
+                : firstPendingIndex;
     }
 
     return recognised;

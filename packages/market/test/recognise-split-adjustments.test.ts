@@ -9,6 +9,7 @@ const movement = (entryId: number, day: string, units: number, isAdjustment: boo
     entryId,
     day,
     createdDay: day,
+    createdAt: Date.parse(day),
     units,
     isAdjustment,
     unitPrice: null,
@@ -181,5 +182,58 @@ describe('split adjustment recognition', () => {
             false,
             false
         ]);
+    });
+
+    it('counts a backdated sale of unknown basis as sold before the split, so the correction never grows', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 2 }];
+        const sale = (unitPrice: number) => ({
+            ...movement(2, '2026-01-06', -5, false),
+            createdDay: '2026-03-01',
+            createdAt: Date.parse('2026-03-01'),
+            unitPrice,
+            adjustedPrice: 50
+        });
+        const unitsFor = (unitPrice: number) =>
+            expectSplitAdjustments(splits, [movement(1, '2026-01-05', 10, false), sale(unitPrice)], []).map(adjustment => adjustment.units);
+
+        expect(unitsFor(150)).toStrictEqual([5]);
+        expect(unitsFor(100)).toStrictEqual([5]);
+        expect(unitsFor(50)).toStrictEqual([10]);
+    });
+
+    it('corrects the rest of a recorded reverse split once it applies an earlier split the hand correction left out', () => {
+        const splits = [
+            { eventDate: '2026-02-02', value: 2 },
+            { eventDate: '2026-03-02', value: 0.5 }
+        ];
+        const movements = [movement(1, '2026-01-05', 10, false), movement(2, '2026-03-10', -5, true)];
+        const own = [
+            { ...movement(3, '2026-02-02', 10, true), createdAt: Date.parse('2026-03-11') },
+            { ...movement(4, '2026-03-02', -5, true), createdAt: Date.parse('2026-03-11') }
+        ];
+        const expected = [
+            { day: '2026-02-02', units: 10, isSettled: true },
+            { day: '2026-03-02', units: -5, isSettled: true }
+        ];
+
+        expect(expectSplitAdjustments(splits, movements, [])).toStrictEqual(expected);
+        expect(expectSplitAdjustments(splits, movements, own)).toStrictEqual(expected);
+    });
+
+    it('keeps a hand correction recognised when a backdated buy arrives later, and adds only the difference', () => {
+        const splits = [{ eventDate: '2026-02-02', value: 2 }];
+        const backdated = {
+            ...movement(3, '2026-01-06', 5, false),
+            createdDay: '2026-03-01',
+            createdAt: Date.parse('2026-03-01'),
+            unitPrice: 100,
+            adjustedPrice: 50
+        };
+        const movements = [movement(1, '2026-01-05', 10, false), movement(2, '2026-02-03', 10, true), backdated];
+        const own = [{ ...movement(4, '2026-02-02', 5, true), createdAt: Date.parse('2026-03-02') }];
+        const expected = [{ day: '2026-02-02', units: 5, isSettled: true }];
+
+        expect(expectSplitAdjustments(splits, movements, [])).toStrictEqual(expected);
+        expect(expectSplitAdjustments(splits, movements, own)).toStrictEqual(expected);
     });
 });

@@ -16,7 +16,7 @@ export const expectSplitAdjustments = (
 ) => {
     const sorted = [...splits].sort((left, right) => left.eventDate.localeCompare(right.eventDate));
     const recognised = recogniseSplitAdjustments(sorted, movements, ownAdjustments);
-    const recordedDays = new Set(recognised.flatMap(adjustment => adjustment.splits.map(split => split.eventDate)));
+    const recordedSplits = recognised.flatMap(adjustment => adjustment.splits.map(split => ({ ...split, splitDay: adjustment.splitDay })));
     const expected: ExpectedSplitAdjustmentInterface[] = [];
 
     for (const split of sorted) {
@@ -31,14 +31,18 @@ export const expectSplitAdjustments = (
                                 ) || isPreSplitMovement(movement, split, sorted)
                         )
                         .map(movement => movement.units),
+                    ...recordedSplits
+                        .filter(recorded => recorded.eventDate < split.eventDate && recorded.splitDay >= split.eventDate)
+                        .map(recorded => recorded.units),
                     ...expected.map(adjustment => adjustment.units)
                 ].map(convertToMicroUnits)
             )
         );
+        const fullUnits = heldUnits > 0 ? convertToMicroUnits(heldUnits * (split.value - 1)) : 0;
+        const recordedUnits = convertToMicroUnits(recordedSplits.find(recorded => recorded.eventDate === split.eventDate)?.units ?? 0);
         const isSettled = movements.every(movement => movement.day >= split.eventDate || movement.isPriceSettled);
-        const units = recordedDays.has(split.eventDate) || heldUnits <= 0 ? 0 : heldUnits * (split.value - 1);
 
-        expected.push({ day: split.eventDate, units, isSettled });
+        expected.push({ day: split.eventDate, units: convertFromMicroUnits(fullUnits - recordedUnits) + 0, isSettled });
     }
 
     return expected;

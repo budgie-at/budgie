@@ -2,6 +2,7 @@ export interface SplitMovementInterface {
     readonly entryId: number;
     readonly day: string;
     readonly createdDay: string;
+    readonly createdAt: number;
     readonly units: number;
     readonly isAdjustment: boolean;
     readonly unitPrice: number | null;

@@ -115,6 +115,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                         entryId: entry.entryId,
                         day: entry.day,
                         createdDay: formatUtcDay(entry.createdAt),
+                        createdAt: entry.createdAt.getTime(),
                         units,
                         isAdjustment: entry.transactionType === TransactionTypeEnum.ADJUSTMENT,
                         unitPrice: isDefined(costRate) ? Math.abs((convertFromMicroUnits(entry.baseAmount ?? 0) * costRate) / units) : null,

@@ -9,6 +9,8 @@ import {
     InstrumentRepository,
     InstrumentTypeEnum,
     SyncZoneRoleEnum,
+    TransactionEntryTypeEnum,
+    TransactionTypeEnum,
     TransactionEntryEntityTable,
     TransactionEntryPositionRepository,
     convertToMicroUnits
@@ -323,24 +325,61 @@ describe('market-data/split-adjustment', () => {
             correctLaterSplitAfterOwnAdjustment(ExternalSourceEnum.CSV)
         );
 
-        it.effect('keeps managing its adjustment after the user edits it, and archives it once a statement records the split', () =>
-            Effect.gen(function* () {
-                const accountId = yield* seedSplitHolding;
+        it.effect(
+            'keeps managing its adjustment after the user saves it in the editor, and archives it once a statement records the split',
+            () =>
+                Effect.gen(function* () {
+                    const accountId = yield* seedSplitHolding;
 
-                yield* reconcile(testDb);
-                yield* testDb.$client.unsafe(
-                    `UPDATE transaction_entries SET sync_id = 'edited-split-entry', amount = ? WHERE transaction_id IN
-                    (SELECT id FROM transactions WHERE type = 'ADJUSTMENT' AND title = '')`,
-                    [convertToMicroUnits(20)]
-                );
-                yield* refreshAllBalances(testDb);
-                yield* reconcile(testDb);
+                    yield* reconcile(testDb);
 
-                expect((yield* readSplitAdjustments(testDb)).map(adjustment => adjustment.amount)).toStrictEqual([convertToMicroUnits(30)]);
-                expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(40));
+                    const adjustmentId = yield* readId(testDb, "SELECT id FROM transactions WHERE type = 'ADJUSTMENT' AND title = ''");
+                    const dollarId = yield* readId(testDb, "SELECT id FROM instruments WHERE code = 'USD'");
 
-                yield* expectArchivedByStatement(accountId);
-            })
+                    yield* onSplitDevice(
+                        testDb,
+                        Effect.flatMap(TransactionService, service =>
+                            service.updateById(adjustmentId, {
+                                title: '',
+                                comment: 'Checked',
+                                type: TransactionTypeEnum.ADJUSTMENT,
+                                operatedAt: at(SPLIT_DAY),
+                                fromAccountId: null,
+                                toAccountId: accountId,
+                                exchangeRate: 1,
+                                tagIds: [],
+                                entries: [
+                                    {
+                                        accountId,
+                                        categoryId: null,
+                                        mccCategoryId: null,
+                                        amount: convertToMicroUnits(30),
+                                        type: TransactionEntryTypeEnum.DEBIT,
+                                        externalId: null,
+                                        exchangeRate: 1,
+                                        baseInstrumentId: dollarId,
+                                        baseExchangeRate: 0,
+                                        baseAmount: 0,
+                                        toIban: null
+                                    }
+                                ]
+                            })
+                        )
+                    );
+                    yield* buy(testDb, accountId, 2, '2026-01-20', 200, true);
+                    yield* reconcile(testDb);
+
+                    expect((yield* readSplitAdjustments(testDb)).map(adjustment => adjustment.amount)).toStrictEqual([
+                        convertToMicroUnits(36)
+                    ]);
+                    expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(48));
+
+                    yield* correctByHand(testDb, accountId, SPLIT_DAY, ExternalSourceEnum.CSV, 36);
+                    yield* reconcile(testDb);
+
+                    expect((yield* readSplitAdjustments(testDb)).map(adjustment => adjustment.isDeleted)).toStrictEqual([1]);
+                    expect((yield* readLiveUnits(testDb, accountId)).balance).toBe(convertToMicroUnits(48));
+                })
         );
 
         it.effect('updates the adjustment in place when a buy is backdated before the split', () =>

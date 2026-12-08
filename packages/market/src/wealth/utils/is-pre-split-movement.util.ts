@@ -41,5 +41,9 @@ export const isPreSplitMovement = (movement: SplitMovementInterface, split: Spli
     const basis = findPriceBasis(movement, splits, isRecordedBeforeSplit ? null : movement.createdDay);
     const isPreSplitBasis = isDefined(basis?.basisDay) && basis.basisDay <= split.eventDate;
 
-    return isRecordedBeforeSplit ? !isDefined(basis) || isPreSplitBasis : isPreSplitBasis;
+    if (isDefined(basis)) {
+        return isPreSplitBasis;
+    }
+
+    return isRecordedBeforeSplit || movement.units < 0;
 };
