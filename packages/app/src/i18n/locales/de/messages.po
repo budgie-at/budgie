@@ -1783,7 +1783,7 @@ msgstr "Alle"
 msgid "All {total}"
 msgstr "Alle {total}"
 
-#: src/app/(tabs)/settings/category-icons.tsx
+#: src/category/components/category-icons-list/category-icons-list.tsx
 msgid "All categories have icons"
 msgstr "Alle Kategorien haben Symbole"
 
@@ -7219,7 +7219,7 @@ msgstr "Neues Konto"
 msgid "New borrowed debt"
 msgstr "Neue geliehene Schuld"
 
-#: src/app/(tabs)/settings/category-icons.tsx
+#: src/category/components/category-icons-list/category-icons-list.tsx
 msgid "New categories get an icon from their name automatically."
 msgstr "Neue Kategorien erhalten automatisch ein Symbol passend zu ihrem Namen."
 
@@ -10615,7 +10615,7 @@ msgstr "Tippe auf +, um deine erste Transaktion hinzuzufügen"
 msgid "Tap <0>Register</0>. The key file downloads to Files, in Downloads. Keep it secret."
 msgstr "Tippe auf <0>Register</0>. Die Schlüsseldatei wird in die Dateien-App geladen, in „Downloads“. Halte sie geheim."
 
-#: src/app/(tabs)/settings/category-icons.tsx
+#: src/category/components/category-icons-list/category-icons-list.tsx
 msgid "Tap a suggestion to use it for that category."
 msgstr "Tippe auf einen Vorschlag, um ihn für diese Kategorie zu verwenden."
 
