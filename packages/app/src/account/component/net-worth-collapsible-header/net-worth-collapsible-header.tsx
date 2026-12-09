@@ -40,7 +40,7 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
     const valueLabel = toTrueMinus(formatDigits(netWorth, defaultInstrument.symbol));
     const formattedNetWorthValue = formatDigits(netWorth);
     const loadingIndicatorProps = isFocused ? {} : { loadingIndicator: null };
-    const accessibilityLabel = isAmountProtected ? t`Net worth` : t`Net worth, ${valueLabel}`;
+    const accessibilityLabel = isAmountProtected || isLoading ? t`Net worth` : t`Net worth, ${valueLabel}`;
 
     const runwayPill = isRunwayPillEnabled ? (
         <LoadingContent isLoading={isLoading} loadingIndicator={null} className="flex-row">
