@@ -9,7 +9,7 @@ import * as Option from 'effect/Option';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
-import { emptyFn } from '@rnw-community/shared';
+import { emptyFn, isDefined } from '@rnw-community/shared';
 
 import { AuthService } from '../../auth/service/auth.service';
 import { BROKERAGE_FUNDING_TITLE } from '../../brokerage/constant/brokerage-funding-title.constant';
@@ -25,13 +25,29 @@ import { BackgroundSyncSessionService } from '../../sync/service/background-sync
 import { WidgetSnapshotService } from '../../widget/service/widget-snapshot.service';
 import { appAtomRegistry } from '../constant/app-atom-registry.constant';
 import { splashScreenHiddenAtom } from '../constant/splash-screen-hidden-atom.constant';
+import { DatabaseMaintenanceService } from '../drizzle/service/database-maintenance.service';
 import { appRuntime } from '../runtime/app.runtime';
 import { BackgroundTaskCoordinatorService } from '../service/background-task-coordinator.service';
 import { Workload } from '../service/workload.service';
 import { waitForIdle } from '../utils/wait-for-idle.util';
 
-const SPLASH_HIDE_DELAY_MS = 200;
+const ICON_BACKFILL_DELAY_MS = 10_000;
+const MAINTENANCE_DELAY_MS = 15_000;
 const STARTUP_SERVICE_DELAY_MS = 1_000;
+
+const waitForNextFrame: Effect.Effect<void> = Effect.suspend(() =>
+    isDefined(globalThis.requestAnimationFrame)
+        ? Effect.callback(resume => {
+              const frameHandle = globalThis.requestAnimationFrame(() => {
+                  resume(Effect.void);
+              });
+
+              return Effect.sync(() => {
+                  globalThis.cancelAnimationFrame(frameHandle);
+              });
+          })
+        : Effect.yieldNow
+);
 
 const registerBackgroundTasks = Effect.gen(function* () {
     const authService = yield* AuthService;
@@ -67,6 +83,25 @@ const startCloudServices = Effect.gen(function* () {
     }
 });
 
+const scheduleDeferredStartupTasks = Effect.gen(function* () {
+    const workload = yield* Workload;
+    const categoryIconBackfillService = yield* CategoryIconBackfillService;
+    const databaseMaintenanceService = yield* DatabaseMaintenanceService;
+
+    yield* workload.schedule(
+        'category-icon-backfill',
+        Effect.andThen(Effect.sleep(ICON_BACKFILL_DELAY_MS), workload.run(categoryIconBackfillService.applyConfidentIcons())).pipe(
+            logAndContinue
+        ),
+        { replace: true }
+    );
+    yield* workload.schedule(
+        'database-maintenance-compact',
+        Effect.andThen(Effect.sleep(MAINTENANCE_DELAY_MS), workload.run(databaseMaintenanceService.compact())).pipe(logAndContinue),
+        { replace: true }
+    );
+});
+
 const initializeAppServices = Effect.gen(function* () {
     const widgetSnapshotService = yield* WidgetSnapshotService;
     const workload = yield* Workload;
@@ -97,9 +132,9 @@ const initializeAppServices = Effect.gen(function* () {
                 Effect.flatMap(BrokerageService, service => workload.run(service.reconcileFunding(i18n._(BROKERAGE_FUNDING_TITLE))))
             )
         ],
-        { discard: true }
+        { concurrency: 'unbounded', discard: true }
     );
-    yield* logAndContinue((yield* CategoryIconBackfillService).applyConfidentIcons());
+    yield* scheduleDeferredStartupTasks;
 });
 
 const scheduleAppServicesInitialization = Effect.sleep(STARTUP_SERVICE_DELAY_MS).pipe(
@@ -107,10 +142,15 @@ const scheduleAppServicesInitialization = Effect.sleep(STARTUP_SERVICE_DELAY_MS)
     Effect.andThen(initializeAppServices.pipe(logAndContinue, Effect.forkDetach))
 );
 
-const hideSplashScreen = Effect.sleep(SPLASH_HIDE_DELAY_MS).pipe(
+const hideSplashScreen = Effect.andThen(waitForNextFrame, waitForNextFrame).pipe(
     Effect.andThen(
         Effect.promise(() => SplashScreen.hideAsync()).pipe(
-            Effect.ensuring(Effect.sync(() => void appAtomRegistry.set(splashScreenHiddenAtom, true)))
+            Effect.ensuring(
+                Effect.sync(() => {
+                    appAtomRegistry.set(splashScreenHiddenAtom, true);
+                    performance.mark('budgie:splash-hidden');
+                })
+            )
         )
     )
 );

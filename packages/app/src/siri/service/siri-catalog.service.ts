@@ -16,17 +16,22 @@ import { addDays } from 'date-fns/addDays';
 import { endOfMonth } from 'date-fns/endOfMonth';
 import { format } from 'date-fns/format';
 import { startOfMonth } from 'date-fns/startOfMonth';
+import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
+import * as FiberSet from 'effect/FiberSet';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
 import * as Semaphore from 'effect/Semaphore';
+import * as Stream from 'effect/Stream';
 import * as AppIntents from 'expo-app-intents';
 import { Platform } from 'react-native';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
+import { FINANCIAL_SNAPSHOT_TABLES } from '../../@generic/drizzle/constant/financial-snapshot-tables.constant';
+import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { BUDGET_PACE_STATUS_LABEL } from '../../budget/constant/budget-pace-status-label.constant';
 import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
@@ -55,7 +60,9 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         const balanceQueryService = yield* BalanceQueryService;
         const budgetStatusQueryService = yield* BudgetStatusQueryService;
         const recurringQueryService = yield* RecurringQueryService;
+        const databaseChangeService = yield* DatabaseChangeService;
         const upcomingDays = 7;
+        const minPublishCooldownMs = 30_000;
         const summaryId = 'summary';
         const answerKinds = [SiriCatalogKindEnum.ACCOUNT_ANSWER, SiriCatalogKindEnum.CATEGORY_ANSWER, SiriCatalogKindEnum.SUMMARY];
         const lockedMetadataKeys = new Set<string>([
@@ -67,6 +74,17 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         ]);
         const publishSemaphore = yield* Semaphore.make(1);
         const isLockForced = yield* Ref.make(false);
+        const isDirty = yield* Ref.make(true);
+        const lastPublishedAt = yield* Ref.make<number | null>(null);
+        const forkFiberSet = yield* FiberSet.make();
+        const runFork = yield* FiberSet.runtime(forkFiberSet)();
+
+        runFork(
+            databaseChangeService.changes.pipe(
+                Stream.filter(changedTables => changedTables.some(table => FINANCIAL_SNAPSHOT_TABLES.has(table))),
+                Stream.runForEach(() => Ref.set(isDirty, true))
+            )
+        );
 
         const formatAmount = (microAmount: number, symbol: string, context: SiriAnswerContextInterface): string =>
             formatSymbolAmount(convertFromMicroUnits(microAmount), symbol, absolute => context.numberFormat.format(absolute));
@@ -320,13 +338,33 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
 
         return {
             publish: Effect.fn('SiriCatalogService.publish')(function* () {
-                yield* publishSemaphore.withPermits(1)(publishCatalogs());
+                if (Platform.OS !== 'ios') {
+                    return;
+                }
+
+                yield* publishSemaphore.withPermits(1)(
+                    Effect.gen(function* () {
+                        const dirty = yield* Ref.get(isDirty);
+                        const lastPublished = yield* Ref.get(lastPublishedAt);
+                        const nowMs = yield* Clock.currentTimeMillis;
+                        const isWithinCooldown = isDefined(lastPublished) && nowMs - lastPublished < minPublishCooldownMs;
+
+                        if (!dirty || isWithinCooldown) {
+                            return;
+                        }
+
+                        yield* publishCatalogs();
+                        yield* Ref.set(isDirty, false);
+                        yield* Ref.set(lastPublishedAt, nowMs);
+                    })
+                );
             }),
             refreshWalletAccounts: Effect.fn('SiriCatalogService.refreshWalletAccounts')(function* () {
                 yield* publishSemaphore.withPermits(1)(publishWalletAccounts());
             }),
             mask: Effect.fn('SiriCatalogService.mask')(function* () {
                 yield* Ref.set(isLockForced, true);
+                yield* Ref.set(isDirty, true);
                 yield* publishSemaphore.withPermits(1)(
                     Effect.forEach(
                         answerKinds,
@@ -336,14 +374,30 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
                 );
             }),
             unlock: Effect.fn('SiriCatalogService.unlock')(function* () {
-                yield* publishSemaphore.withPermits(1)(Effect.andThen(Ref.set(isLockForced, false), publishCatalogs()));
+                yield* publishSemaphore.withPermits(1)(
+                    Effect.gen(function* () {
+                        yield* Ref.set(isLockForced, false);
+                        yield* publishCatalogs();
+
+                        if (Platform.OS === 'ios') {
+                            const nowMs = yield* Clock.currentTimeMillis;
+
+                            yield* Ref.set(isDirty, false);
+                            yield* Ref.set(lastPublishedAt, nowMs);
+                        }
+                    })
+                );
             }),
             clear: Effect.fn('SiriCatalogService.clear')(function* () {
                 yield* publishSemaphore.withPermits(1)(
                     Effect.all(
                         Object.values(SiriCatalogKindEnum).map(kind => publishCatalog(kind, [])),
                         { mode: 'result' }
-                    ).pipe(Effect.flatMap(results => Effect.forEach(results, Effect.fromResult, { discard: true })))
+                    ).pipe(
+                        Effect.flatMap(results => Effect.forEach(results, Effect.fromResult, { discard: true })),
+                        Effect.andThen(Ref.set(isDirty, true)),
+                        Effect.andThen(Ref.set(lastPublishedAt, null))
+                    )
                 );
             })
         };
@@ -357,7 +411,8 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             SpendingQueryService.layer,
             BalanceQueryService.layer,
             BudgetStatusQueryService.layer,
-            RecurringQueryService.layer
+            RecurringQueryService.layer,
+            DatabaseChangeService.layer
         ])
     );
 }

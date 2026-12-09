@@ -3,12 +3,13 @@ import { createIntl, createIntlCache } from '@formatjs/intl';
 import { i18n } from '@lingui/core';
 import { I18nProvider as LinguiProvider } from '@lingui/react';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { activatedLanguageAtom } from '../constant/activated-language-atom.constant';
+import { activatedLanguageAtom, targetLanguageAtom } from '../constant/activated-language-atom.constant';
 import { I18nContext, I18nContextInterface } from '../context/i18n.context';
+import { isLanguageLoaded } from '../utils/i18n.util';
 import { languageToLocale } from '../utils/language-to-locale.util';
 
 interface Props {
@@ -16,9 +17,23 @@ interface Props {
 }
 
 const intlCache = createIntlCache();
+let hasMarkedReady = false;
 
 export const I18nProvider = ({ children }: Props) => {
-    const activatedLanguage = AsyncResult.getOrElse(useAtomValue(activatedLanguageAtom), () => null);
+    const targetLanguage = useAtomValue(targetLanguageAtom);
+    const activatedLanguageResult = useAtomValue(activatedLanguageAtom);
+    const activatedLanguage = AsyncResult.getOrElse(activatedLanguageResult, () =>
+        isLanguageLoaded(targetLanguage) ? targetLanguage : null
+    );
+
+    useEffect(() => {
+        if (!isDefined(activatedLanguage) || hasMarkedReady) {
+            return;
+        }
+
+        hasMarkedReady = true;
+        performance.mark('budgie:i18n-ready');
+    }, [activatedLanguage]);
 
     if (!isDefined(activatedLanguage)) {
         return null;

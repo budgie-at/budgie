@@ -4,6 +4,7 @@ import { BudgetPeriodCloseService } from '@budgie/budget';
 import { I18nProvider as LinguiProvider } from '@lingui/react';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import { Stack, type NativeStackNavigationOptions } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -120,8 +121,27 @@ const handleSafeAreaChange: SafeAreaListenerProps['onChange'] = ({ insets }) => 
     Uniwind.updateInsets(insets);
 };
 
+const FOREGROUND_SYNC_COOLDOWN_MS = 60_000;
+let activeAppStateFiber: Fiber.Fiber<void> | null = null;
+let lastForegroundSyncAt = 0;
+
 const handleAppStateChange = (isActive: boolean): void => {
-    appRuntime.runFork(
+    if (isDefined(activeAppStateFiber)) {
+        activeAppStateFiber.interruptUnsafe();
+        activeAppStateFiber = null;
+    }
+
+    if (isActive) {
+        const nowMs = Date.now();
+
+        if (nowMs - lastForegroundSyncAt < FOREGROUND_SYNC_COOLDOWN_MS) {
+            return;
+        }
+
+        lastForegroundSyncAt = nowMs;
+    }
+
+    activeAppStateFiber = appRuntime.runFork(
         Effect.gen(function* () {
             const workload = yield* Workload;
 
