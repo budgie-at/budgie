@@ -59,6 +59,12 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
             return Effect.andThen(reactivity.invalidate(tableNames), PubSub.publish(changes, tableNames));
         });
 
+        const scheduleFlush = (): void => {
+            if (openTransactionCount === 0 && changedTableNames.size > 0) {
+                runFlush(Effect.andThen(Effect.sleep(Duration.millis(50)), flush), { onlyIfMissing: true });
+            }
+        };
+
         return {
             changes: Stream.fromPubSub(changes),
             record: (mutation: DbMutationInterface) =>
@@ -66,7 +72,7 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
                     mutation.tables.forEach(tableName => {
                         addChangedTable(tableName, mutation.type === 'delete');
                     });
-                    runFlush(Effect.andThen(Effect.sleep(Duration.millis(50)), flush), { onlyIfMissing: true });
+                    scheduleFlush();
                 }),
             transactionBoundary: Db.TransactionBoundary.of(effect =>
                 Effect.acquireUseRelease(
@@ -75,12 +81,10 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
                     }),
                     () => effect,
                     () =>
-                        Effect.andThen(
-                            Effect.sync(() => {
-                                openTransactionCount -= 1;
-                            }),
-                            flush
-                        )
+                        Effect.sync(() => {
+                            openTransactionCount -= 1;
+                            scheduleFlush();
+                        })
                 )
             )
         };

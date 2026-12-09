@@ -37,15 +37,9 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         yield* Effect.addFinalizer(exit => Scope.close(scope, exit));
 
         const applyPragmas = (client: SqlClient.SqlClient, pragmas: ReadonlyArray<Effect.Effect<unknown, SqlError>>) =>
-            Effect.all(
-                [
-                    ...pragmas,
-                    client`PRAGMA cache_size = -20000`.raw,
-                    client`PRAGMA mmap_size = 268435456`.raw,
-                    client`PRAGMA temp_store = MEMORY`.raw
-                ],
-                { discard: true }
-            ).pipe(Effect.mapError(cause => DatabaseOpenError.make({ cause })));
+            Effect.all([...pragmas, client`PRAGMA mmap_size = 268435456`.raw, client`PRAGMA temp_store = MEMORY`.raw], {
+                discard: true
+            }).pipe(Effect.mapError(cause => DatabaseOpenError.make({ cause })));
 
         const restoreAsLiveDatabase = (source: File, suffix: string) =>
             Effect.tryPromise({
@@ -90,7 +84,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         const openConnections = (databaseKey: string | null, connectionScope: Scope.Scope) => {
             const openConnection = openSqliteClient(DB_NAME, databaseKey).pipe(Scope.provide(connectionScope));
 
-            return Effect.all([openConnection, openConnection], { concurrency: 'unbounded' });
+            return Effect.all([openConnection, openConnection, openConnection], { concurrency: 'unbounded' });
         };
 
         if (!DATABASE_DIRECTORY.exists) {
@@ -108,7 +102,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
                 ? pendingSwap
                 : null;
         const openWithStoredKey = Effect.flatMap(readDatabaseKey, databaseKey => openConnections(databaseKey, scope));
-        const [writer, reader] = yield* isDefined(finishedSwap)
+        const [writer, readerPrimary, readerSecondary] = yield* isDefined(finishedSwap)
             ? Effect.flatMap(Scope.fork(scope), swapScope =>
                   openConnections(finishedSwap.key, swapScope).pipe(Effect.onError(() => Scope.close(swapScope, Exit.void)))
               ).pipe(
@@ -131,7 +125,8 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         yield* applyPragmas(writer, [
             writer`PRAGMA journal_mode = WAL`.raw,
             writer`PRAGMA foreign_keys = ON`.raw,
-            writer`PRAGMA synchronous = NORMAL`.raw
+            writer`PRAGMA synchronous = NORMAL`.raw,
+            writer`PRAGMA cache_size = -20000`.raw
         ]);
         yield* Effect.forEach(
             vectorTableNames,
@@ -139,13 +134,21 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
             { discard: true }
         ).pipe(Effect.catch(vecError => Effect.logError('sqlite:vec-init-error', { errorMessage: getErrorMessage(vecError) })));
 
-        yield* applyPragmas(reader, [reader`PRAGMA query_only = 1`.raw]);
+        yield* Effect.forEach(
+            [readerPrimary, readerSecondary],
+            reader => applyPragmas(reader, [reader`PRAGMA query_only = 1`.raw, reader`PRAGMA cache_size = -12000`.raw]),
+            { concurrency: 'unbounded', discard: true }
+        );
 
         const primary = yield* makeEffectSqliteClientDatabase(writer, { onMutate: databaseChangeService.record, runQuery: identity });
-        const replica = yield* makeEffectSqliteClientDatabase(reader, { runQuery: SqliteClient.withAsyncQuery });
+        const createReplica = (reader: SqlClient.SqlClient) =>
+            makeEffectSqliteClientDatabase(reader, { runQuery: SqliteClient.withAsyncQuery });
+        const [replicaPrimary, replicaSecondary] = yield* Effect.all([createReplica(readerPrimary), createReplica(readerSecondary)], {
+            concurrency: 'unbounded'
+        });
 
         return {
-            db: withReplicas(primary, [replica]),
+            db: withReplicas(primary, [replicaPrimary, replicaSecondary]),
             close: Scope.close(scope, Exit.void)
         };
     })
