@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.201.1](https://github.com/budgie-at/budgie/compare/v6.201.0...v6.201.1) (2026-12-09)
+
+### Performance Improvements
+
+* **app:** unblock cold startup and throttle background boot storms ([#2365](https://github.com/budgie-at/budgie/issues/2365)) ([0fea481](https://github.com/budgie-at/budgie/commit/0fea48100cc931ea0e340d96912d51e65f63bfc8))
+
+
 # [6.201.0](https://github.com/budgie-at/budgie/compare/v6.200.0...v6.201.0) (2026-12-09)
 
 ### Features
