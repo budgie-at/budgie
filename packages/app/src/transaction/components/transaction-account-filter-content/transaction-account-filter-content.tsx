@@ -1,6 +1,7 @@
 import { AccountTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { useDeferredValue } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
@@ -42,10 +43,11 @@ export const TransactionAccountFilterContent = ({ value, onCommit }: Props) => {
             value,
             result => void onCommit({ kind: TransactionAccountFilterCommitKindEnum.APPLY, value: result.value })
         );
+    const deferredSearch = useDeferredValue(search);
     const commit = useMorphingSheetCommit(onCommit);
-    const { accountsGrouped, total, isLoading } = useSearchAccountsGroupedQuery(search);
+    const { accountsGrouped, total, isLoading } = useSearchAccountsGroupedQuery(deferredSearch);
 
-    const showEmptySearch = isNotEmptyString(search) && isPositiveNumber(total) && !isLoading;
+    const showEmptySearch = isNotEmptyString(deferredSearch) && isPositiveNumber(total) && !isLoading;
     const selectedIds = localValue ?? [];
     const accountGroups = ANALYTICS_ACCOUNT_FILTER_TYPES.map(type => ({ type, accounts: accountsGrouped[type] ?? [] })).filter(group =>
         isNotEmptyArray(group.accounts)

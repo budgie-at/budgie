@@ -28,32 +28,41 @@ interface Props {
 const LIST_BOTTOM_CLEARANCE = 24;
 const INLINE_ONE_OFF_LIMIT = 5;
 
-export const CategorizeInboxList = ({ items, filterSection, onSectionPress }: Props) => {
-    const { chromeHeight } = useBottomChromeInset();
-    const { bottom } = useSafeAreaInsets();
-
+const buildCategorizeInboxData = (items: CategorizeInboxListItemType[], filterSection: CategorizeInboxSectionEnum | null) => {
     const isInFilter = (section: CategorizeInboxSectionEnum): boolean => !isDefined(filterSection) || section === filterSection;
     const hiddenOneOffs = items
         .filter(isCategorizeInboxCluster)
         .filter(cluster => cluster.section === CategorizeInboxSectionEnum.ONE_OFFS)
         .slice(INLINE_ONE_OFF_LIMIT);
-    const data: (CategorizeInboxListItemType | CategorizeInboxOneOffsLinkItemInterface)[] = items.filter(
-        item => isInFilter(item.section) && !hiddenOneOffs.some(cluster => cluster.key === item.key)
+    const hiddenOneOffKeys = new Set(hiddenOneOffs.map(cluster => cluster.key));
+    const filteredData: (CategorizeInboxListItemType | CategorizeInboxOneOffsLinkItemInterface)[] = items.filter(
+        item => isInFilter(item.section) && !hiddenOneOffKeys.has(item.key)
     );
-    const firstOlderIndex = data.findIndex(item => 'section' in item && item.section === CategorizeInboxSectionEnum.OLDER);
-    data.splice(
-        firstOlderIndex < 0 ? data.length : firstOlderIndex,
+    const firstOlderIndex = filteredData.findIndex(item => 'section' in item && item.section === CategorizeInboxSectionEnum.OLDER);
+    filteredData.splice(
+        firstOlderIndex < 0 ? filteredData.length : firstOlderIndex,
         0,
         ...(isNotEmptyArray(hiddenOneOffs) && isInFilter(CategorizeInboxSectionEnum.ONE_OFFS)
             ? [{ key: 'one-offs-link', oneOffs: hiddenOneOffs }]
             : [])
     );
     const isSameCard = (index: number, otherIndex: number): boolean => {
-        const group = index >= 0 ? getCategorizeInboxCardGroup(data.at(index)) : null;
+        const group = index >= 0 ? getCategorizeInboxCardGroup(filteredData.at(index)) : null;
 
-        return isDefined(group) && group === getCategorizeInboxCardGroup(data.at(otherIndex));
+        return isDefined(group) && group === getCategorizeInboxCardGroup(filteredData.at(otherIndex));
     };
-    const positions = data.map((_item, index) => getCategorizeInboxRowPosition(isSameCard(index - 1, index), isSameCard(index, index + 1)));
+
+    return filteredData.map((item, index) =>
+        'rows' in item || 'oneOffs' in item
+            ? { ...item, position: getCategorizeInboxRowPosition(isSameCard(index - 1, index), isSameCard(index, index + 1)) }
+            : item
+    );
+};
+
+export const CategorizeInboxList = ({ items, filterSection, onSectionPress }: Props) => {
+    const { chromeHeight } = useBottomChromeInset();
+    const { bottom } = useSafeAreaInsets();
+    const data = buildCategorizeInboxData(items, filterSection);
 
     const keyExtractor = (item: (typeof data)[number]): string => item.key;
     const getItemType = (item: (typeof data)[number]): string => {
@@ -68,9 +77,9 @@ export const CategorizeInboxList = ({ items, filterSection, onSectionPress }: Pr
         return 'rows' in item ? 'group' : 'header';
     };
 
-    const renderItem = ({ item, index }: LegendListRenderItemProps<(typeof data)[number]>) => {
+    const renderItem = ({ item }: LegendListRenderItemProps<(typeof data)[number]>) => {
         if ('oneOffs' in item) {
-            return <CategorizeInboxOneOffsLink oneOffs={item.oneOffs} position={positions[index]} />;
+            return <CategorizeInboxOneOffsLink oneOffs={item.oneOffs} position={item.position} />;
         }
 
         if ('prefix' in item) {
@@ -81,7 +90,7 @@ export const CategorizeInboxList = ({ items, filterSection, onSectionPress }: Pr
             return <CategorizeInboxSectionHeader section={item.section} rowCount={item.count} />;
         }
 
-        return <CategorizeInboxGroupRow cluster={item} position={positions[index]} />;
+        return <CategorizeInboxGroupRow cluster={item} position={item.position} />;
     };
 
     const handleSectionPress = (section: CategorizeInboxSectionEnum): void =>
@@ -96,7 +105,6 @@ export const CategorizeInboxList = ({ items, filterSection, onSectionPress }: Pr
             keyExtractor={keyExtractor}
             renderItem={renderItem}
             estimatedItemSize={72}
-            extraData={positions}
             getItemType={getItemType}
             drawDistance={600}
             contentContainerStyle={contentContainerStyle}

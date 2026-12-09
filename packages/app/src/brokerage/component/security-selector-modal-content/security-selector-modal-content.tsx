@@ -34,6 +34,7 @@ export const SecuritySelectorModalContent = ({ selectedSymbol, onCommit }: Props
 
     const query = search.trim();
     const sections = [{ title: null, data: listings }];
+    const extraData = { selectedSymbol, query };
     const renderItem = (listing: YahooListingInterface) => (
         <SecurityListingRow listing={listing} isSelected={listing.symbol === selectedSymbol} onSelect={commit} highlight={query} />
     );
@@ -50,6 +51,7 @@ export const SecuritySelectorModalContent = ({ selectedSymbol, onCommit }: Props
             <SearchableSelectorList
                 className="pt-lg"
                 query={query}
+                extraData={extraData}
                 header={
                     <SelectorModalSearchHeader
                         title={t`Choose security`}

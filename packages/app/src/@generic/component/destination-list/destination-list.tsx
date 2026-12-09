@@ -26,6 +26,7 @@ interface Props<T extends IdInterface> {
     readonly onRetryUsage: EmptyFn;
     readonly emptyState: ReactNode;
     readonly renderRow: (item: T) => ReactNode;
+    readonly extraData?: unknown;
 }
 
 const ESTIMATED_ROW_HEIGHT = 64;
@@ -40,7 +41,8 @@ export const DestinationList = <T extends IdInterface>({
     isUsageFailure,
     onRetryUsage,
     emptyState,
-    renderRow
+    renderRow,
+    extraData
 }: Props<T>) => {
     const { bottom } = useSafeAreaInsets();
     const stickySections = useStickyDefinedValue(sections);
@@ -88,6 +90,7 @@ export const DestinationList = <T extends IdInterface>({
                 data={rows}
                 keyExtractor={keyExtractor}
                 renderItem={renderItem}
+                extraData={extraData}
                 estimatedItemSize={ESTIMATED_ROW_HEIGHT}
                 ListHeaderComponent={header}
                 contentContainerStyle={contentContainerStyle}

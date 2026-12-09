@@ -7,6 +7,7 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { resolveDirectOrInverseRate } from '../../@generic/utils/resolve-direct-or-inverse-rate.util';
 import { ExchangeRateRepository } from '../repository/exchange-rate.repository';
+import { applyExchangeRateConversion } from '../utils/apply-exchange-rate-conversion.util';
 
 export class ExchangeRatesService extends Context.Service<ExchangeRatesService>()('@budgie/market/ExchangeRatesService', {
     make: Effect.gen(function* () {
@@ -68,6 +69,7 @@ export class ExchangeRatesService extends Context.Service<ExchangeRatesService>(
 
         return {
             getBaseInstrument,
+            findCurrentConversionRate,
             convert: Effect.fn('ExchangeRatesService.convert')(function* (
                 fromInstrumentId: number,
                 toInstrumentId: number,
@@ -88,14 +90,7 @@ export class ExchangeRatesService extends Context.Service<ExchangeRatesService>(
             ) {
                 const exchangeRate = yield* findCurrentConversionRate(fromInstrumentId, toInstrumentId);
 
-                if (!isDefined(exchangeRate)) {
-                    return null;
-                }
-
-                return {
-                    amount: Math.round(fromAmountInMicroUnits * exchangeRate),
-                    exchangeRate
-                };
+                return isDefined(exchangeRate) ? applyExchangeRateConversion(fromAmountInMicroUnits, exchangeRate) : null;
             })
         };
     })

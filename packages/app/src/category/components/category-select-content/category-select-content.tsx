@@ -63,6 +63,7 @@ export const CategorySelectContent = (props: Props) => {
         estimatedItemSize: largeText ? ACCESSIBILITY_ESTIMATED_ITEM_SIZE : 100,
         ...(!largeText && { columnWrapperStyle: COLUMN_WRAPPER_STYLE }),
         contentContainerStyle,
+        extraData: { selectedCategoryIds, variant },
         ListEmptyComponent: listEmptyComponent
     };
     const selectedIndex = visibleData.findIndex(item => !item.isEmpty && selectedCategoryIds.includes(item.id));

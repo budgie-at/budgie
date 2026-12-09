@@ -62,6 +62,7 @@ export const AccountSelectContent = (props: Props) => {
 
     const listOptions = {
         contentContainerStyle,
+        extraData: { initialAccountId, showDebtTotal, length: data.length },
         ListHeaderComponent: listHeaderComponent,
         ListEmptyComponent: listEmptyComponent
     };

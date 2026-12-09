@@ -44,6 +44,7 @@ export const RuleMccSelectorModalContent = ({ selectedMcc, onCommit }: Props) =>
 
     const listOptions = {
         contentContainerStyle,
+        extraData: { selectedMcc, query, lastIndex },
         ListEmptyComponent: isNotEmptyString(query) ? (
             <SelectorSearchEmptyState query={query} hint={t`Check the spelling or try a code like 5812.`} />
         ) : (

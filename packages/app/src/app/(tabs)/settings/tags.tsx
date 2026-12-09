@@ -8,6 +8,7 @@ import { SearchablePage } from '../../../@generic/component/searchable-page/sear
 import { UsageFailureRow } from '../../../@generic/component/usage-failure-row/usage-failure-row';
 import { useCreateAction } from '../../../@generic/hook/use-create-action.hook';
 import { useOpenModal } from '../../../@generic/hook/use-open-modal/use-open-modal.hook';
+import { buildEntityUsageMap } from '../../../@generic/utils/build-entity-usage-map.util';
 import { goBackToSettings } from '../../../settings/utils/go-back-to-settings.util';
 import { TagCard } from '../../../tag/components/tag-card/tag-card';
 import { TagEmptyState } from '../../../tag/components/tag-empty-state/tag-empty-state';
@@ -35,16 +36,10 @@ export default function Tags() {
 
     const handleClearSearch = () => void setSearch('');
     const handleCreateFromSearch = (defaultTitle: string) => void openTagForm({ defaultTitle });
+    const usageById = buildEntityUsageMap(usage);
 
     const renderCard = (tag: TagEntityInterface, index: number, isLast: boolean) => (
-        <TagCard
-            key={tag.id}
-            onOpen={handleOpenTag}
-            tag={tag}
-            usage={usage?.find(entry => entry.id === tag.id)}
-            isFirst={index === 0}
-            isLast={isLast}
-        />
+        <TagCard key={tag.id} onOpen={handleOpenTag} tag={tag} usage={usageById?.get(tag.id)} isFirst={index === 0} isLast={isLast} />
     );
 
     return (

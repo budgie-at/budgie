@@ -1,6 +1,6 @@
 import { TransactionConsolidationTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { Text } from 'react-native';
 
 import { isDefined, isEmptyArray, isNotEmptyString } from '@rnw-community/shared';
@@ -33,10 +33,10 @@ export const ConvertToRefundContent = ({ refundIncomeTransactionId, onCommit }: 
     const { t } = useLingui();
     const dismiss = useMorphingSheetDismiss();
     const [search, setSearch] = useState('');
+    const deferredSearch = useDeferredValue(search);
     const [selectedCandidate, setSelectedCandidate] = useState<TransactionPickerItemInterface | null>(null);
     const { transaction } = useGetTransactionByIdQuery(refundIncomeTransactionId);
-    const { candidates, errorMessage, isLoading, retry } = useRefundableExpenseCandidatesQuery(refundIncomeTransactionId, search);
-    const canonicalTransactionId = transaction?.consolidationParentTransactionId ?? refundIncomeTransactionId;
+    const { candidates, errorMessage, isLoading, retry } = useRefundableExpenseCandidatesQuery(refundIncomeTransactionId, deferredSearch);
     const showRevert =
         transaction?.consolidationType === TransactionConsolidationTypeEnum.REFUND ||
         isDefined(transaction?.consolidationParentTransactionId);
@@ -46,7 +46,7 @@ export const ConvertToRefundContent = ({ refundIncomeTransactionId, onCommit }: 
         setSelectedCandidate(null);
     };
 
-    const revertRefund = useRevertConsolidation(canonicalTransactionId, dismiss, true);
+    const revertRefund = useRevertConsolidation(transaction?.consolidationParentTransactionId ?? refundIncomeTransactionId, dismiss, true);
     const { convert, isLoading: isConverting } = useConvertToRefundAction(refundIncomeTransactionId, selectedCandidate, onCommit);
     const handleDone = showRevert ? dismiss : convert;
     const isDoneDisabled = isConverting || (!showRevert && !isDefined(selectedCandidate));
