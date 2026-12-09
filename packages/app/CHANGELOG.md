@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.201.3](https://github.com/budgie-at/budgie/compare/v6.201.2...v6.201.3) (2026-12-09)
+
+### Performance Improvements
+
+* **app:** fix LegendList recycling, MoneyText formatting, and O(N^2) UI lists ([#2367](https://github.com/budgie-at/budgie/issues/2367)) ([2d58188](https://github.com/budgie-at/budgie/commit/2d58188ff86e877b884bfdbbc8f9e8cdb8553329))
+
+
 ## [6.201.2](https://github.com/budgie-at/budgie/compare/v6.201.1...v6.201.2) (2026-12-09)
 
 ### Performance Improvements
