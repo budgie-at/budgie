@@ -11,6 +11,7 @@ import { Platform } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { FINANCIAL_SNAPSHOT_TABLES } from '../../@generic/drizzle/constant/financial-snapshot-tables.constant';
 import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
 import { Workload } from '../../@generic/service/workload.service';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
@@ -146,7 +147,12 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
                     return;
                 }
 
-                runFork(Stream.runForEach(databaseChangeService.changes, () => debouncePublish()));
+                runFork(
+                    databaseChangeService.changes.pipe(
+                        Stream.filter(changedTables => changedTables.some(table => FINANCIAL_SNAPSHOT_TABLES.has(table))),
+                        Stream.runForEach(() => debouncePublish())
+                    )
+                );
                 yield* debouncePublish();
             }),
             unlock: (): void => {

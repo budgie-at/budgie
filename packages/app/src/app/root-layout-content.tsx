@@ -2,8 +2,10 @@ import { logAndContinue } from '@budgie/contracts';
 /* eslint-disable react/jsx-max-depth */
 import { BudgetPeriodCloseService } from '@budgie/budget';
 import { I18nProvider as LinguiProvider } from '@lingui/react';
+import * as Clock from 'effect/Clock';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import { Stack, type NativeStackNavigationOptions } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -120,8 +122,21 @@ const handleSafeAreaChange: SafeAreaListenerProps['onChange'] = ({ insets }) => 
     Uniwind.updateInsets(insets);
 };
 
+const FOREGROUND_SYNC_COOLDOWN_MS = 60_000;
+let activeAppStateFiber: Fiber.Fiber<void> | null = null;
+let lastForegroundSyncAt = 0;
+
 const handleAppStateChange = (isActive: boolean): void => {
-    appRuntime.runFork(
+    if (isDefined(activeAppStateFiber)) {
+        activeAppStateFiber.interruptUnsafe();
+        activeAppStateFiber = null;
+    }
+
+    if (isActive && Date.now() - lastForegroundSyncAt < FOREGROUND_SYNC_COOLDOWN_MS) {
+        return;
+    }
+
+    activeAppStateFiber = appRuntime.runFork(
         Effect.gen(function* () {
             const workload = yield* Workload;
 
@@ -143,6 +158,7 @@ const handleAppStateChange = (isActive: boolean): void => {
                 workload.run(
                     Effect.gen(function* () {
                         if (yield* appDataSyncService.sync()) {
+                            lastForegroundSyncAt = yield* Clock.currentTimeMillis;
                             yield* historicalMarketDataDrainerService.enqueueActiveAccounts().pipe(logAndContinue, Effect.forkDetach);
                         }
                     })

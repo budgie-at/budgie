@@ -17,8 +17,12 @@ const languageCatalogLoaders: Record<LanguageEnum, () => Promise<{ readonly mess
     [LanguageEnum.ES]: () => import('../locales/es/messages')
 };
 
+const loadedLanguages = new Set<LanguageEnum>([LanguageEnum.EN]);
+
 i18n.load(LanguageEnum.EN, enMessages);
 i18n.activate(LanguageEnum.EN);
+
+export const isLanguageLoaded = (language: LanguageEnum): boolean => loadedLanguages.has(language);
 
 export const i18nLoadLanguageMessages = (language: LanguageEnum) =>
     Effect.tryPromise({ try: languageCatalogLoaders[language], catch: cause => NativeCallError.make({ cause }) }).pipe(
@@ -26,8 +30,17 @@ export const i18nLoadLanguageMessages = (language: LanguageEnum) =>
     );
 
 export const i18nEnsureLanguageActivated = Effect.fn('i18n.ensureLanguageActivated')(function* (language: LanguageEnum) {
+    if (loadedLanguages.has(language)) {
+        if (!isEnumValue(i18n.locale, LanguageEnum) || i18n.locale !== language) {
+            i18n.activate(language);
+        }
+
+        return;
+    }
+
     const languageMessages = yield* i18nLoadLanguageMessages(language);
     i18n.load(language, languageMessages);
+    loadedLanguages.add(language);
     i18n.activate(language);
 });
 

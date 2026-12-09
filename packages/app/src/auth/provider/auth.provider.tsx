@@ -22,13 +22,18 @@ export const AuthProvider = ({ children }: Props) => {
     const { biometricKind, isSomeAvailable } = useBiometricAvailability();
     const isPinEnabled = useSetting('isPinEnabled');
 
-    const [isUnlocked, setIsUnlocked] = useState(hasFreshSealUnlockGrant);
+    const [hadFreshSealGrant] = useState(hasFreshSealUnlockGrant);
+    const [isUnlocked, setIsUnlocked] = useState(hadFreshSealGrant);
 
     const effectiveIsUnlocked = isUnlocked || (!settingsLoading && !isPinEnabled);
 
     useEffect(() => {
+        if (!hadFreshSealGrant) {
+            return;
+        }
+
         appRuntime.runFork(logAndContinue(Effect.flatMap(AuthService, authService => authService.consumeSealUnlockGrant())));
-    }, []);
+    }, [hadFreshSealGrant]);
 
     useEffect(() => {
         const subscription = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
