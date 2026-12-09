@@ -1,6 +1,5 @@
-import { AccountTypeEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
-import { LegendList } from '@legendapp/list/react-native';
+import { SectionList } from '@legendapp/list/section-list';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,10 +11,9 @@ import { useCollapsibleChromeScroll } from '../../../@generic/hook/use-collapsib
 import { useScreenChromeStickyList } from '../../../@generic/hook/use-screen-chrome-sticky-list.hook';
 import { decimalPlacesAtom, defaultInstrumentIdAtom } from '../../../settings/constants/settings-atoms.constant';
 import { COLLAPSIBLE_NET_WORTH_HEADER_SCROLL_SPACER_MIN_ACCOUNT_COUNT } from '../../constant/collapsible-net-worth-header-scroll-spacer.constant';
-import { HomeListItemKindEnum } from '../../enum/home-list-item-kind.enum';
-import { isAccountTypeSection } from '../../type-guard/is-account-type-section.type-guard';
-import { isCashSection } from '../../type-guard/is-cash-section.type-guard';
-import { isDebtSection } from '../../type-guard/is-debt-section.type-guard';
+import { HomeAccountBalanceInterface } from '../../interface/home-account-balance.interface';
+import { HomeHoldingReturnsInterface } from '../../interface/home-holding-returns.interface';
+import { HomeSectionInterface } from '../../interface/home-section.interface';
 import { isHomeHolding } from '../../type-guard/is-home-holding.type-guard';
 import { isInstitutionGroup } from '../../type-guard/is-institution-group.type-guard';
 import { CollapsibleNetWorthHeaderScrollSpacer } from '../collapsible-net-worth-header-scroll-spacer/collapsible-net-worth-header-scroll-spacer';
@@ -24,103 +22,22 @@ import { HomeSectionFooter } from '../home-section-footer/home-section-footer';
 import { HomeSectionHeader } from '../home-section-header/home-section-header';
 import { HomeSectionRow } from '../home-section-row/home-section-row';
 
-import type { HomeAccountBalanceInterface } from '../../interface/home-account-balance.interface';
-import type { HomeHoldingReturnsInterface } from '../../interface/home-holding-returns.interface';
-import type { HomeSectionInterface } from '../../interface/home-section.interface';
-import type { HomeListItemType } from '../../type/home-list-item.type';
 import type { ReactElement } from 'react';
+import type { SectionListProps, SectionListRenderItem } from 'react-native';
 
-const AnimatedLegendList = Animated.createAnimatedComponent(LegendList<HomeListItemType>);
+const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<HomeSectionInterface['data'][number], HomeSectionInterface>);
 const LIST_HORIZONTAL_PADDING = 16;
 const ESTIMATED_ITEM_SIZE = 64;
+const renderSectionFooter: SectionListProps<HomeSectionInterface['data'][number], HomeSectionInterface>['renderSectionFooter'] = ({
+    section
+}) => <HomeSectionFooter section={section} />;
 
-const keyExtractor = (item: HomeListItemType): string => item.id;
-
-const getItemType = (item: HomeListItemType): HomeListItemKindEnum => item.type;
-
-const getSectionKey = (section: HomeSectionInterface): string =>
-    isAccountTypeSection(section) ? `${section.kind}-${section.type}` : section.kind;
-
-const getRowItemId = (item: HomeSectionInterface['data'][number]): string => {
+const keyExtractor = (item: HomeSectionInterface['data'][number]): string => {
     if (isInstitutionGroup(item)) {
         return `institution-${item.integrationId}`;
     }
 
-    return isHomeHolding(item) ? `holding-${item.instrument.id}` : `account-${item.id}`;
-};
-
-const getRowItemType = (
-    item: HomeSectionInterface['data'][number],
-    section: HomeSectionInterface
-): Exclude<HomeListItemKindEnum, HomeListItemKindEnum.HEADER | HomeListItemKindEnum.FOOTER> => {
-    if (isInstitutionGroup(item) && item.accounts.length === 1 && item.accounts[0].type !== AccountTypeEnum.STOCKS) {
-        return HomeListItemKindEnum.INSTITUTION_ACCOUNT;
-    }
-
-    if (isInstitutionGroup(item)) {
-        return HomeListItemKindEnum.INSTITUTION;
-    }
-
-    if (isHomeHolding(item)) {
-        return HomeListItemKindEnum.HOLDING;
-    }
-
-    if (isCashSection(section) && section.data.length === 1) {
-        return HomeListItemKindEnum.CASH_SINGLE;
-    }
-
-    if (isDebtSection(section)) {
-        return HomeListItemKindEnum.DEBT;
-    }
-
-    return HomeListItemKindEnum.ACCOUNT;
-};
-
-const buildHomeListData = (sections: HomeSectionInterface[]) => {
-    const items: HomeListItemType[] = sections.flatMap(section => {
-        const sectionKey = getSectionKey(section);
-
-        return [
-            { id: `header-${sectionKey}`, type: HomeListItemKindEnum.HEADER, section },
-            ...section.data.map((item, index) => ({
-                id: getRowItemId(item),
-                type: getRowItemType(item, section),
-                item,
-                index,
-                section
-            })),
-            ...(isCashSection(section) ? [{ id: `footer-${sectionKey}`, type: HomeListItemKindEnum.FOOTER as const, section }] : [])
-        ];
-    });
-
-    return {
-        items,
-        stickyHeaderIndices: items.flatMap((item, index) => (item.type === HomeListItemKindEnum.HEADER ? [index] : []))
-    };
-};
-
-const renderHomeListItem = (
-    item: HomeListItemType,
-    balancesByAccountId: ReadonlyMap<number, HomeAccountBalanceInterface>,
-    holdingReturns: HomeHoldingReturnsInterface
-) => {
-    if (item.type === HomeListItemKindEnum.HEADER) {
-        return <HomeSectionHeader section={item.section} holdingReturns={holdingReturns} />;
-    }
-
-    if (item.type === HomeListItemKindEnum.FOOTER) {
-        return <HomeSectionFooter section={item.section} />;
-    }
-
-    return (
-        <HomeSectionRow
-            item={item.item}
-            index={item.index}
-            section={item.section}
-            balancesByAccountId={balancesByAccountId}
-            holdingReturns={holdingReturns}
-        />
-    );
+    return isHomeHolding(item) ? `holding-${item.instrument.id}` : String(item.id);
 };
 
 interface Props {
@@ -163,18 +80,12 @@ export const HomeSectionsList = ({
             <CollapsibleNetWorthHeaderScrollSpacer />
         ) : null;
     const listEmptyComponent = isLoading || activeAccountCount > 0 ? null : HomeEmptyState;
-    const { items: flatItems, stickyHeaderIndices } = buildHomeListData(sections);
-    const extraData = {
-        holdingReturns,
-        balancesByAccountId,
-        settingsKey: `${defaultInstrumentId}-${decimalPlaces}`
-    };
     const { handleListRef, onMetricsChange, publish, stickyHeaderConfig } = useScreenChromeStickyList(
         {
-            indices: stickyHeaderIndices,
+            indices: sections.map((_, index) => sections.slice(0, index).reduce((count, previous) => count + previous.data.length + 2, 0)),
             horizontalInset: LIST_HORIZONTAL_PADDING,
             contentKey: sections,
-            extraContentKey: extraData,
+            extraContentKey: holdingReturns,
             renderHeader: position => {
                 const section = sections.at(position);
 
@@ -184,18 +95,29 @@ export const HomeSectionsList = ({
         config.headerHeight - collapsedHeaderHeight,
         collapsedHeaderHeight
     );
-    const renderItem = ({ item }: { item: HomeListItemType }) => renderHomeListItem(item, balancesByAccountId, holdingReturns);
+    const renderSectionHeader: SectionListProps<HomeSectionInterface['data'][number], HomeSectionInterface>['renderSectionHeader'] = ({
+        section
+    }) => <HomeSectionHeader section={section} holdingReturns={holdingReturns} />;
+    const renderItem: SectionListRenderItem<HomeSectionInterface['data'][number], HomeSectionInterface> = ({ item, index, section }) => (
+        <HomeSectionRow
+            item={item}
+            index={index}
+            section={section}
+            balancesByAccountId={balancesByAccountId}
+            holdingReturns={holdingReturns}
+        />
+    );
 
     return (
-        <AnimatedLegendList
-            data={flatItems}
+        <AnimatedSectionList
+            key={`${defaultInstrumentId}-${decimalPlaces}`}
+            sections={sections}
+            renderSectionHeader={renderSectionHeader}
             renderItem={renderItem}
+            renderSectionFooter={renderSectionFooter}
             keyExtractor={keyExtractor}
-            getItemType={getItemType}
             estimatedItemSize={ESTIMATED_ITEM_SIZE}
-            stickyHeaderIndices={stickyHeaderIndices}
-            extraData={extraData}
-            {...scrollProps}
+            extraData={holdingReturns}
             refScrollView={refScrollView}
             ref={handleListRef}
             onMetricsChange={onMetricsChange}
@@ -203,10 +125,12 @@ export const HomeSectionsList = ({
             onViewableItemsChanged={publish}
             stickyHeaderConfig={stickyHeaderConfig}
             showsVerticalScrollIndicator={false}
+            stickySectionHeadersEnabled
             recycleItems
             ListHeaderComponent={listHeaderComponent}
             ListFooterComponent={listFooterComponent}
             ListEmptyComponent={listEmptyComponent}
+            {...scrollProps}
             onScroll={onScroll}
             style={listStyle}
         />
