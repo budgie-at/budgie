@@ -24,6 +24,8 @@ export const FEATURE_METADATA = {
         'stocks in net worth'
     ],
     relatedFeatureSlugs: [
+        'stock-split-adjustment',
+        'holding-price-history',
         'crypto-investment-tracking',
         'net-worth-tracker',
         'passive-income-tracking',
@@ -32,5 +34,5 @@ export const FEATURE_METADATA = {
     ],
     relatedArticleSlugs: [],
     publishedAt: '2026-12-01',
-    updatedAt: '2026-12-01'
+    updatedAt: '2026-12-08'
 } satisfies FeatureRegistryEntryInterface;

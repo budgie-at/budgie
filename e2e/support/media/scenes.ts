@@ -549,6 +549,24 @@ export const SCENES: Readonly<Record<string, Scene>> = {
             await expect(rx(/^TagStatisticsCard\..+$/)(ctx).first()).toBeVisible({ timeout: 10_000 });
         }
     },
+    'stock-split-adjustment-1': {
+        run: async ctx => {
+            await open(ctx, 'budgie://account/81/details', 'AccountDetails.Balance', 30_000);
+            await b.expectId(ctx, 'TransactionCard.Badge.Adjustment', 120_000);
+            await b.sleep(1_500);
+        }
+    },
+    'holding-price-history-1': {
+        run: async ctx => {
+            await open(ctx, 'budgie://currency/800', 'CurrencyMarket.Header.BGTX', 30_000);
+            await expect(ctx.screen.getByText('20 BGTX', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+            const year = b.byId(ctx.screen, 'CurrencyMarket.Range.YEAR');
+            await expect(year).toBeEnabled({ timeout: 120_000 });
+            await year.tap();
+            await b.sleep(1_500);
+            await b.expectId(ctx, 'CurrencyMarket.Sparkline.BGTX', 10_000);
+        }
+    },
     'stock-etf-tracking-1': {
         run: async (ctx, { cell }) => {
             await st.createBrokeragePosition(ctx, BROKERAGE_NAME[cell.locale] ?? 'Budgie Brokerage');
