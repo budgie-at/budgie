@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.200.0](https://github.com/budgie-at/budgie/compare/v6.199.2...v6.200.0) (2026-12-09)
+
+### Features
+
+* **landing:** add stock split and holding price chart pages ([#2353](https://github.com/budgie-at/budgie/issues/2353)) ([86941e6](https://github.com/budgie-at/budgie/commit/86941e6f3e823e2b871df0c9a9bf84d7f3c3410b))
+
+
 ## [6.198.1](https://github.com/budgie-at/budgie/compare/v6.198.0...v6.198.1) (2026-12-08)
 
 **Note:** Version bump only for package @budgie-at/landing
