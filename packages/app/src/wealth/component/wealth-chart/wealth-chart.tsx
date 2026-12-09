@@ -1,7 +1,7 @@
 import { CurrencyMarketChart } from '../../../market-data/component/currency-market-chart/currency-market-chart';
+import { MIN_CHART_POINTS } from '../../../market-data/constant/min-chart-points.constant';
 import { MarketChartValueKindEnum } from '../../../market-data/enum/market-chart-value-kind.enum';
 import { useMarketChartTimeline } from '../../../market-data/hook/use-market-chart-timeline.hook';
-import { MIN_CHART_POINTS } from '../../constant/min-chart-points.constant';
 import { WealthSelector } from '../../selector/wealth.selector';
 import { WealthChartStatus } from '../wealth-chart-status/wealth-chart-status';
 

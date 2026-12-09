@@ -51,7 +51,7 @@ export const CurrencyMarketPriceHero = ({
     const price = (scrubbedPrice ?? latestPrice)?.price;
     const { changeLabel, changeClassName } = useMarketPriceHeroChange(price, basePrice, fractionDigits, symbol);
     const { stalePriceDate, suffixLabel } = useMarketPriceHeroSuffix(
-        latestPrice?.priceDate,
+        latestPrice?.priceDate ?? null,
         scrubbedPrice?.priceDate,
         rangeLabel,
         rangeStartDate

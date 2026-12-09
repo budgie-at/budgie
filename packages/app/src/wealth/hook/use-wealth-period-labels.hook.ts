@@ -16,7 +16,7 @@ export const useWealthPeriodLabels = (range: WealthRangeEnum, baseDay: string | 
         [WealthRangeEnum.YEAR_TO_DATE]: t`Year to date`,
         [WealthRangeEnum.YEAR]: t`Past year`
     };
-    const day = isDefined(baseDay) ? formatMonthAndDayAndOptionalYear(parseISO(baseDay)).replaceAll(' ', ' ') : '';
+    const day = isDefined(baseDay) ? formatMonthAndDayAndOptionalYear(parseISO(baseDay)).replaceAll(' ', '\u00A0') : '';
     const isPartialRange = isDefined(baseDay) && (!isDefined(rangeStartDay) || baseDay > rangeStartDay);
 
     return range === WealthRangeEnum.ALL || isPartialRange ? t`Since ${day}` : rangeLabels[range];

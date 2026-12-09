@@ -27,7 +27,7 @@ const FOOTNOTE_CLASSNAME = 'text-secondary-foreground text-[13px] leading-[18px]
 
 export const WealthHeroChange = ({ latestPoint, scrubbedPoint, basePoint, periodLabel }: Props) => {
     const { fontScale } = useWindowDimensions();
-    const { suffixLabel } = useMarketPriceHeroSuffix(latestPoint.day, scrubbedPoint?.day, periodLabel, basePoint?.day ?? null);
+    const { suffixLabel } = useMarketPriceHeroSuffix(null, scrubbedPoint?.day, periodLabel, basePoint?.day ?? null);
 
     const { changeLabel, changeClassName, changeSuffix, accessibilityLabel } = useNetWorthHeroChange(
         latestPoint,

@@ -50,6 +50,7 @@ export const WealthSplit = ({ point, latestDay }: Props) => {
                     value={assetsLabel}
                     valueClassName={valueClassName}
                     accessibilityStatus={accessibilityStatus}
+                    maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
                     testID={WealthSelector.Assets}
                 />
                 <CurrencyMarketPositionRow
@@ -57,6 +58,7 @@ export const WealthSplit = ({ point, latestDay }: Props) => {
                     value={liabilitiesLabel}
                     valueClassName={valueClassName}
                     accessibilityStatus={accessibilityStatus}
+                    maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
                     testID={WealthSelector.Liabilities}
                 />
             </GroupedListSection>

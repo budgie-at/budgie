@@ -6,7 +6,7 @@ import { useFormatDate } from '../../i18n/hook/use-format-date.hook';
 import { isMarketPriceStale } from '../utils/is-market-price-stale.util';
 
 export const useMarketPriceHeroSuffix = (
-    latestDate: string | undefined,
+    latestDate: string | null,
     scrubbedDate: string | undefined,
     rangeLabel: string,
     rangeStartDate: string | null

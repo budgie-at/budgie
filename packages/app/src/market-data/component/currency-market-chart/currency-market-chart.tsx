@@ -9,6 +9,7 @@ import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/fo
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { MARKET_CHART_HEIGHTS } from '../../constant/market-chart-heights.constant';
+import { MARKET_CHART_TIMELINE_HEIGHT } from '../../constant/market-chart-timeline-height.constant';
 import { MarketChartValueKindEnum } from '../../enum/market-chart-value-kind.enum';
 import { useMarketChartAccessibility } from '../../hook/use-market-chart-accessibility.hook';
 import { useMarketChartScrub } from '../../hook/use-market-chart-scrub.hook';
@@ -45,19 +46,18 @@ const FILL_URL = `url(#${FILL_ID})`;
 const FUTURE_FILL_URL = `url(#${FUTURE_FILL_ID})`;
 const PAST_CLIP_URL = `url(#${PAST_CLIP_ID})`;
 const FUTURE_CLIP_URL = `url(#${FUTURE_CLIP_ID})`;
-const TIMELINE_HEIGHT = 20;
 const PRICE_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.PRICE];
 const NET_WORTH_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.NET_WORTH];
 const CHART_LAYOUTS = {
     [MarketChartValueKindEnum.PRICE]: {
         chart: { minHeight: PRICE_HEIGHT },
-        plot: { height: PRICE_HEIGHT - TIMELINE_HEIGHT },
+        plot: { height: PRICE_HEIGHT - MARKET_CHART_TIMELINE_HEIGHT },
         minHalfSpanShare: 0,
         timelineMaxFontSizeMultiplier: FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER
     },
     [MarketChartValueKindEnum.NET_WORTH]: {
         chart: { minHeight: NET_WORTH_HEIGHT },
-        plot: { height: NET_WORTH_HEIGHT - TIMELINE_HEIGHT },
+        plot: { height: NET_WORTH_HEIGHT - MARKET_CHART_TIMELINE_HEIGHT },
         minHalfSpanShare: 0.01,
         timelineMaxFontSizeMultiplier: ROW_MAX_FONT_SIZE_MULTIPLIER
     }

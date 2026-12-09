@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { cn } from '../../../@generic/utils/cn.util';
 import { MARKET_CHART_PADDING_X } from '../../../market-data/constant/market-chart-padding-x.constant';
-import { MIN_CHART_POINTS } from '../../constant/min-chart-points.constant';
+import { MIN_CHART_POINTS } from '../../../market-data/constant/min-chart-points.constant';
 
 import type { MarketChartPointInterface } from '../../../market-data/interface/market-chart-point.interface';
 
