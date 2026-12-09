@@ -19,6 +19,8 @@ import { WealthHeroFigure } from '../wealth-hero-figure/wealth-hero-figure';
 import { WealthRangeControl } from '../wealth-range-control/wealth-range-control';
 import { WealthSplit } from '../wealth-split/wealth-split';
 
+import type { WealthScrubIndexesType } from '../../type/wealth-scrub-indexes.type';
+
 const SHOWN_RANGE_PROPS = { pointerEvents: 'auto', accessibilityElementsHidden: false, importantForAccessibility: 'auto' } as const;
 const HIDDEN_RANGE_PROPS = {
     pointerEvents: 'none',
@@ -29,7 +31,7 @@ const HIDDEN_RANGE_PROPS = {
 
 export const WealthOverview = () => {
     const [range, setRange] = useState(WealthRangeEnum.YEAR);
-    const [scrubIndexes, setScrubIndexes] = useState<Partial<Record<WealthRangeEnum, number | null>>>({});
+    const [scrubIndexes, setScrubIndexes] = useState<WealthScrubIndexesType>({});
 
     const { points, latestPoint, shownRange, shownStartDay, historyStatus, isLoading } = useNetWorthSeriesQuery(range);
 
