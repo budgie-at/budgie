@@ -4,6 +4,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withTi
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
+import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { EASE_OUT, MOTION_FAST_DURATION } from '../../../@generic/constant/motion.constant';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 
@@ -64,6 +65,7 @@ export const CurrencyMarketChartDateChip = ({ activeIndex, xs, chartWidth, price
         <Animated.Text
             pointerEvents="none"
             numberOfLines={1}
+            maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
             className="absolute top-[2px] left-0 text-[12px] leading-[16px] font-medium text-secondary-foreground tabular-nums"
             style={style}
             onLayout={handleLayout}

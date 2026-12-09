@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { isDefined } from '@rnw-community/shared';
 
 import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
+import { cn } from '../../../@generic/utils/cn.util';
 import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
 import { useGetInstrumentByIdQuery } from '../../../instrument/query/use-get-instrument-by-id.query';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
@@ -49,7 +50,12 @@ export const CurrencyMarketPriceHero = ({
 
     const price = (scrubbedPrice ?? latestPrice)?.price;
     const { changeLabel, changeClassName } = useMarketPriceHeroChange(price, basePrice, fractionDigits, symbol);
-    const { stalePriceDate, suffixLabel } = useMarketPriceHeroSuffix(latestPrice, scrubbedPrice, rangeLabel, rangeStartDate);
+    const { stalePriceDate, suffixLabel } = useMarketPriceHeroSuffix(
+        latestPrice?.priceDate ?? null,
+        scrubbedPrice?.priceDate,
+        rangeLabel,
+        rangeStartDate
+    );
 
     const handlePriceLayout = (event: LayoutChangeEvent) =>
         void priceBottom.set(event.nativeEvent.layout.y + event.nativeEvent.layout.height);
@@ -90,14 +96,14 @@ export const CurrencyMarketPriceHero = ({
             </Text>
 
             <Text
-                className="text-secondary-foreground text-[15px] leading-[20px] font-semibold tabular-nums"
+                className="text-secondary-foreground text-[15px] leading-[20px] tabular-nums"
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.6}
                 maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
                 testID={CurrencyMarketPageSelector.Change(instrumentCode)}
             >
-                {isDefined(changeLabel) ? <Text className={changeClassName}>{changeLabel}</Text> : null}
+                {isDefined(changeLabel) ? <Text className={cn('font-semibold', changeClassName)}>{changeLabel}</Text> : null}
                 {suffixLabel}
             </Text>
 

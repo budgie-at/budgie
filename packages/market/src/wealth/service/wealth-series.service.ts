@@ -31,6 +31,7 @@ import type { AccountSplitHoldingInterface } from '../interface/account-split-ho
 import type { AccountSplitMovementInterface } from '../interface/account-split-movement.interface';
 import type { DebtDailyChangeInterface } from '../interface/debt-daily-change.interface';
 import type { LedgerUnitEntryInterface } from '../interface/ledger-unit-entry.interface';
+import type { NetWorthPointInterface } from '../interface/net-worth-point.interface';
 import type { RecognisedSplitAdjustmentInterface } from '../interface/recognised-split-adjustment.interface';
 import type { WealthAccountSeriesInterface } from '../interface/wealth-account-series.interface';
 import type { WealthSeriesPointInterface } from '../interface/wealth-series-point.interface';
@@ -211,6 +212,121 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
             }, units);
         };
 
+        const loadFrom = Effect.fn('WealthSeriesService.loadFrom')(function* (
+            baseInstrumentId: number,
+            pickStartDay: (earliestChangeDay: string, todayDay: string) => string
+        ) {
+            const now = yield* DateTime.nowAsDate;
+            const todayDay = formatUtcDay(now);
+            const { accounts, debtChanges, ledgerChanges, splits, unitEntries } = yield* Db.transaction(
+                Effect.gen(function* () {
+                    const netWorthAccounts = yield* accountBalanceRepository.getNetWorthAccountBalances(baseInstrumentId);
+                    const debtAccountIds = netWorthAccounts.filter(isDebt).map(account => account.accountId);
+                    const ledgerAccountIds = netWorthAccounts.filter(account => !isDebt(account)).map(account => account.accountId);
+                    const instrumentSplits = yield* instrumentMarketEventRepository.findSplits(
+                        netWorthAccounts.map(account => account.instrument.id)
+                    );
+                    const splitHolderIds = netWorthAccounts
+                        .filter(account => instrumentSplits.some(split => split.instrumentId === account.instrument.id))
+                        .map(account => account.accountId);
+
+                    return {
+                        accounts: netWorthAccounts,
+                        debtChanges: yield* accountBalanceRepository.getDailyDebtChanges(debtAccountIds),
+                        ledgerChanges: yield* accountBalanceRepository.getDailyLedgerChanges(ledgerAccountIds),
+                        splits: instrumentSplits,
+                        unitEntries: isNotEmptyArray(splitHolderIds)
+                            ? yield* accountBalanceRepository.getLedgerUnitEntries(splitHolderIds)
+                            : []
+                    };
+                })
+            );
+            const debtChangesByAccount = groupByAccount(debtChanges);
+            const ledgerChangesByAccount = groupByAccount(ledgerChanges);
+            const movementsByAccount = new Map(
+                accounts.map(account => [
+                    account.accountId,
+                    isDebt(account)
+                        ? toDebtMovements(account, debtChangesByAccount.get(account.accountId) ?? [])
+                        : (ledgerChangesByAccount.get(account.accountId) ?? []).map(change => ({ day: change.day, units: change.amount }))
+                ])
+            );
+            const startDay = pickStartDay(
+                [...movementsByAccount.values()]
+                    .flat()
+                    .reduce((earliest, movement) => (movement.day < earliest ? movement.day : earliest), todayDay),
+                todayDay
+            );
+            const instruments = [...new Map(accounts.map(account => [account.instrument.id, account.instrument])).values()];
+            const holderIdsOf = (instrumentId: number) =>
+                accounts.filter(account => account.instrument.id === instrumentId).map(account => account.accountId);
+            const firstChangeDay = (instrumentId: number) =>
+                holderIdsOf(instrumentId)
+                    .map(accountId => ledgerChangesByAccount.get(accountId)?.at(0)?.day ?? startDay)
+                    .reduce((earliest, day) => (day < earliest ? day : earliest), startDay);
+            const seriesFromDay = [...new Set(splits.map(split => split.instrumentId))]
+                .map(firstChangeDay)
+                .reduce((earliest, day) => (day < earliest ? day : earliest), startDay);
+            const seriesLoader = yield* dailyValuationService.makeSeriesLoader(baseInstrumentId, seriesFromDay, todayDay);
+
+            return yield* Effect.forEach(
+                instruments,
+                Effect.fnUntraced(function* (instrument) {
+                    const holders = accounts.filter(account => account.instrument.id === instrument.id);
+                    const holderIds = holderIdsOf(instrument.id);
+                    const instrumentSplits = splits.filter(split => split.instrumentId === instrument.id);
+                    const priceFromDay = isDefined(instrumentSplits.at(0)) ? firstChangeDay(instrument.id) : startDay;
+                    const series = yield* seriesLoader.load(instrument);
+                    const prices = yield* resolvePrices(series, priceFromDay, todayDay);
+                    const splitMovements = isDefined(instrumentSplits.at(0))
+                        ? yield* toSplitMovements(
+                              unitEntries.filter(entry => holderIds.includes(entry.accountId)),
+                              prices,
+                              seriesLoader.rateOnDay,
+                              seriesLoader.hasDatedRate
+                          )
+                        : [];
+                    const adjustmentsByAccount = new Map(
+                        [...groupByAccount(splitMovements)].map(([accountId, movements]) => [
+                            accountId,
+                            allocateSplitCorrections(instrumentSplits, movements).settledRecognised
+                        ])
+                    );
+
+                    return holders.map((account): WealthAccountSeriesInterface => {
+                        const movements = movementsByAccount.get(account.accountId) ?? [];
+                        const splitAdjustments = adjustmentsByAccount.get(account.accountId) ?? [];
+                        const points = buildBackwardUnits(movements, account.balance, startDay, todayDay).map(
+                            ({ day, units }): WealthSeriesPointInterface => {
+                                if (day === todayDay) {
+                                    return {
+                                        day,
+                                        units,
+                                        value: isDefined(account.convertedBalance) ? convertFromMicroUnits(account.convertedBalance) : 0,
+                                        isEstimated: units !== 0 && !isDefined(account.convertedBalance)
+                                    };
+                                }
+
+                                const point = prices.get(day);
+                                const basisUnits = toCurrentBasis(splitAdjustments, day, units);
+
+                                return basisUnits === 0 || !isDefined(point)
+                                    ? { day, units, value: 0, isEstimated: basisUnits !== 0 }
+                                    : {
+                                          day,
+                                          units,
+                                          value: basisUnits * (point.price ?? 0),
+                                          isEstimated: point.isEstimated || !isDefined(point.price)
+                                      };
+                            }
+                        );
+
+                        return { accountId: account.accountId, instrumentId: instrument.id, points, splitAdjustments };
+                    });
+                })
+            ).pipe(Effect.map(groups => groups.flat()));
+        });
+
         return {
             loadSplitHoldings: Effect.fn('WealthSeriesService.loadSplitHoldings')(function* (
                 baseInstrumentId: number,
@@ -301,109 +417,31 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                     })
                 ).pipe(Effect.map(groups => groups.flat()));
             }),
-            load: Effect.fn('WealthSeriesService.load')(function* (baseInstrumentId: number, fromDay: string) {
-                const now = yield* DateTime.nowAsDate;
-                const todayDay = formatUtcDay(now);
-                const { accounts, debtChanges, ledgerChanges, splits, unitEntries } = yield* Db.transaction(
-                    Effect.gen(function* () {
-                        const netWorthAccounts = yield* accountBalanceRepository.getNetWorthAccountBalances(baseInstrumentId);
-                        const debtAccountIds = netWorthAccounts.filter(isDebt).map(account => account.accountId);
-                        const ledgerAccountIds = netWorthAccounts.filter(account => !isDebt(account)).map(account => account.accountId);
-                        const instrumentSplits = yield* instrumentMarketEventRepository.findSplits(
-                            netWorthAccounts.map(account => account.instrument.id)
-                        );
-                        const splitHolderIds = netWorthAccounts
-                            .filter(account => instrumentSplits.some(split => split.instrumentId === account.instrument.id))
-                            .map(account => account.accountId);
+            load: (baseInstrumentId: number, fromDay: string | null) =>
+                loadFrom(baseInstrumentId, earliestChangeDay => fromDay ?? earliestChangeDay),
+            loadNetWorth: Effect.fn('WealthSeriesService.loadNetWorth')(function* (baseInstrumentId: number, fromDay: string | null) {
+                const series = yield* loadFrom(baseInstrumentId, (earliestChangeDay, todayDay) => {
+                    const requestedDay = isDefined(fromDay) && fromDay > earliestChangeDay ? fromDay : earliestChangeDay;
 
-                        return {
-                            accounts: netWorthAccounts,
-                            debtChanges: yield* accountBalanceRepository.getDailyDebtChanges(debtAccountIds),
-                            ledgerChanges: yield* accountBalanceRepository.getDailyLedgerChanges(ledgerAccountIds),
-                            splits: instrumentSplits,
-                            unitEntries: isNotEmptyArray(splitHolderIds)
-                                ? yield* accountBalanceRepository.getLedgerUnitEntries(splitHolderIds)
-                                : []
-                        };
-                    })
-                );
-                const debtChangesByAccount = groupByAccount(debtChanges);
-                const ledgerChangesByAccount = groupByAccount(ledgerChanges);
-                const instruments = [...new Map(accounts.map(account => [account.instrument.id, account.instrument])).values()];
-                const holderIdsOf = (instrumentId: number) =>
-                    accounts.filter(account => account.instrument.id === instrumentId).map(account => account.accountId);
-                const firstChangeDay = (instrumentId: number) =>
-                    holderIdsOf(instrumentId)
-                        .map(accountId => ledgerChangesByAccount.get(accountId)?.at(0)?.day ?? fromDay)
-                        .reduce((earliest, day) => (day < earliest ? day : earliest), fromDay);
-                const seriesFromDay = [...new Set(splits.map(split => split.instrumentId))]
-                    .map(firstChangeDay)
-                    .reduce((earliest, day) => (day < earliest ? day : earliest), fromDay);
-                const seriesLoader = yield* dailyValuationService.makeSeriesLoader(baseInstrumentId, seriesFromDay, todayDay);
+                    return requestedDay > todayDay ? todayDay : requestedDay;
+                });
 
-                return yield* Effect.forEach(
-                    instruments,
-                    Effect.fnUntraced(function* (instrument) {
-                        const holders = accounts.filter(account => account.instrument.id === instrument.id);
-                        const holderIds = holderIdsOf(instrument.id);
-                        const instrumentSplits = splits.filter(split => split.instrumentId === instrument.id);
-                        const priceFromDay = isDefined(instrumentSplits.at(0)) ? firstChangeDay(instrument.id) : fromDay;
-                        const series = yield* seriesLoader.load(instrument);
-                        const prices = yield* resolvePrices(series, priceFromDay, todayDay);
-                        const splitMovements = isDefined(instrumentSplits.at(0))
-                            ? yield* toSplitMovements(
-                                  unitEntries.filter(entry => holderIds.includes(entry.accountId)),
-                                  prices,
-                                  seriesLoader.rateOnDay,
-                                  seriesLoader.hasDatedRate
-                              )
-                            : [];
-                        const adjustmentsByAccount = new Map(
-                            [...groupByAccount(splitMovements)].map(([accountId, movements]) => [
-                                accountId,
-                                allocateSplitCorrections(instrumentSplits, movements).settledRecognised
-                            ])
-                        );
+                return [
+                    ...series
+                        .flatMap(account => account.points)
+                        .reduce((totals, point) => {
+                            const total = totals.get(point.day);
 
-                        return holders.map((account): WealthAccountSeriesInterface => {
-                            const movements = isDebt(account)
-                                ? toDebtMovements(account, debtChangesByAccount.get(account.accountId) ?? [])
-                                : (ledgerChangesByAccount.get(account.accountId) ?? []).map(change => ({
-                                      day: change.day,
-                                      units: change.amount
-                                  }));
-                            const splitAdjustments = adjustmentsByAccount.get(account.accountId) ?? [];
-                            const points = buildBackwardUnits(movements, account.balance, fromDay, todayDay).map(
-                                ({ day, units }): WealthSeriesPointInterface => {
-                                    if (day === todayDay) {
-                                        return {
-                                            day,
-                                            units,
-                                            value: isDefined(account.convertedBalance)
-                                                ? convertFromMicroUnits(account.convertedBalance)
-                                                : 0,
-                                            isEstimated: units !== 0 && !isDefined(account.convertedBalance)
-                                        };
-                                    }
-
-                                    const point = prices.get(day);
-                                    const basisUnits = toCurrentBasis(splitAdjustments, day, units);
-
-                                    return basisUnits === 0 || !isDefined(point)
-                                        ? { day, units, value: 0, isEstimated: basisUnits !== 0 }
-                                        : {
-                                              day,
-                                              units,
-                                              value: basisUnits * (point.price ?? 0),
-                                              isEstimated: point.isEstimated || !isDefined(point.price)
-                                          };
-                                }
-                            );
-
-                            return { accountId: account.accountId, instrumentId: instrument.id, points, splitAdjustments };
-                        });
-                    })
-                ).pipe(Effect.map(groups => groups.flat()));
+                            return totals.set(point.day, {
+                                day: point.day,
+                                value: (total?.value ?? 0) + point.value,
+                                assets: (total?.assets ?? 0) + Math.max(point.value, 0),
+                                liabilities: (total?.liabilities ?? 0) + Math.min(point.value, 0),
+                                isEstimated: total?.isEstimated === true || point.isEstimated
+                            });
+                        }, new Map<string, NetWorthPointInterface>())
+                        .values()
+                ];
             })
         };
     })

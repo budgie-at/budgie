@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { defaultInstrumentIdAtom } from '../../../settings/constants/settings-atoms.constant';
+import { MIN_CHART_POINTS } from '../../constant/min-chart-points.constant';
 import { MarketChartRangeEnum } from '../../enum/market-chart-range.enum';
 import { useMarketChartTimeline } from '../../hook/use-market-chart-timeline.hook';
 import { useInstrumentMarketDataProgressQuery } from '../../query/use-instrument-market-data-progress.query';
@@ -33,7 +34,6 @@ const RANGE_DAYS: Record<MarketChartRangeEnum, number> = {
     [MarketChartRangeEnum.THREE_MONTHS]: 90,
     [MarketChartRangeEnum.YEAR]: 365
 };
-const MIN_CHART_POINTS = 2;
 
 export const CurrencyMarketOverview = ({ instrument, prices, priceBottom }: Props) => {
     const { t } = useLingui();

@@ -9,6 +9,7 @@ import { resolveDisplayDecimalPlaces } from '../../../i18n/utils/resolve-display
 import { decimalPlacesAtom } from '../../../settings/constants/settings-atoms.constant';
 import { FOREGROUND_COLOR_PALETTE } from '../../constant/foreground-color-palette.constant';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constant/max-font-size-multiplier.constant';
+import { PROTECTED_AMOUNT_CLASSNAME } from '../../constant/protected-amount-class-name.constant';
 import { PROTECTED_HERO_PLACEHOLDER } from '../../constant/protected-hero-placeholder.constant';
 import { useIsAmountProtected } from '../../hook/use-is-amount-protected.hook';
 import { ColorPaletteVariant } from '../../type/color-palette-variant.type';
@@ -60,9 +61,8 @@ export const HeroFigure = ({
                 numberOfLines={1}
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                 testID={testID}
-                className="text-8xl font-bold tracking-[0.08em] text-secondary-foreground"
+                className={cn('text-8xl font-bold', PROTECTED_AMOUNT_CLASSNAME)}
             >
-                {approximateSign}
                 {PROTECTED_HERO_PLACEHOLDER}
             </Text>
         );

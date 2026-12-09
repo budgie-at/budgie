@@ -4,6 +4,8 @@ import { isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
+import { MISSING_VALUE_LABEL } from '../../../@generic/constant/missing-value-label.constant';
+import { PROTECTED_AMOUNT_CLASSNAME } from '../../../@generic/constant/protected-amount-class-name.constant';
 import { PROTECTED_HERO_PLACEHOLDER } from '../../../@generic/constant/protected-hero-placeholder.constant';
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
@@ -17,28 +19,50 @@ interface Props {
     readonly testID: string;
     readonly subtitle?: string | null;
     readonly subtitleTestID?: string;
+    readonly accessibilityStatus?: string | null;
+    readonly maxFontSizeMultiplier?: number;
 }
 
-const PROTECTED_CLASSNAME = 'text-secondary-foreground';
-
-export const CurrencyMarketPositionRow = ({ label, value, valueClassName, testID, subtitle, subtitleTestID }: Props) => {
+export const CurrencyMarketPositionRow = ({
+    label,
+    value,
+    valueClassName,
+    testID,
+    subtitle,
+    subtitleTestID,
+    accessibilityStatus,
+    maxFontSizeMultiplier = ROW_MAX_FONT_SIZE_MULTIPLIER
+}: Props) => {
     const isAmountProtected = useIsAmountProtected();
 
-    const amountClassName = isAmountProtected ? PROTECTED_CLASSNAME : valueClassName;
+    const isValueMissing = value === MISSING_VALUE_LABEL;
+    const isValueMasked = isAmountProtected && !isValueMissing;
+    const amountClassName = isValueMasked ? PROTECTED_AMOUNT_CLASSNAME : valueClassName;
+    const placeholderText = isValueMissing ? MISSING_VALUE_LABEL : PROTECTED_HERO_PLACEHOLDER;
+    const pressableProps =
+        isNotEmptyString(accessibilityStatus) || isValueMasked
+            ? {
+                  accessible: true,
+                  accessibilityLabel: [label, isValueMasked || isValueMissing ? '' : value, subtitle, accessibilityStatus]
+                      .filter(isNotEmptyString)
+                      .join(', ')
+              }
+            : {};
 
     return (
         <GroupedListRow
             testID={testID}
+            pressableProps={pressableProps}
             title={
                 <View className="min-h-[32px] justify-center gap-y-xxs">
                     <View className="flex-row flex-wrap items-center justify-between gap-x-xl">
-                        <Text className="text-primary text-[17px]" maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}>
+                        <Text className="text-primary text-[17px]" maxFontSizeMultiplier={maxFontSizeMultiplier}>
                             {label}
                         </Text>
                         <ProtectedText
                             className={cn('ml-auto text-right text-[17px] tabular-nums', amountClassName)}
-                            placeholderText={PROTECTED_HERO_PLACEHOLDER}
-                            maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}
+                            placeholderText={placeholderText}
+                            maxFontSizeMultiplier={maxFontSizeMultiplier}
                         >
                             {value}
                         </ProtectedText>

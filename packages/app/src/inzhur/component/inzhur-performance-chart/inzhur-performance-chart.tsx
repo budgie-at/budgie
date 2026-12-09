@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 
 import { testID as testIDProps } from '../../../@generic/utils/test-id.util';
 import { CurrencyMarketChart } from '../../../market-data/component/currency-market-chart/currency-market-chart';
+import { MIN_CHART_POINTS } from '../../../market-data/constant/min-chart-points.constant';
 import { useMarketChartTimeline } from '../../../market-data/hook/use-market-chart-timeline.hook';
 import { useInzhurChartScrub } from '../../hook/use-inzhur-chart-scrub.hook';
 import { useInzhurChartSummary } from '../../hook/use-inzhur-chart-summary.hook';
@@ -20,8 +21,6 @@ interface Props {
     readonly caption: string;
     readonly testID: string;
 }
-
-const MIN_CHART_POINTS = 2;
 
 export const InzhurPerformanceChart = ({ points, gains, subject, caption, testID }: Props) => {
     const { t } = useLingui();

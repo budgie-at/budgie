@@ -11,9 +11,15 @@ interface Props {
     readonly title: string;
     readonly numberOfLines?: number;
     readonly leading?: ReactNode;
+    readonly maxFontSizeMultiplier?: number;
 }
 
-export const GroupedListSectionTitle = ({ title, numberOfLines, leading }: Props) => {
+export const GroupedListSectionTitle = ({
+    title,
+    numberOfLines,
+    leading,
+    maxFontSizeMultiplier = TITLE_MAX_FONT_SIZE_MULTIPLIER
+}: Props) => {
     const hasLeading = isDefined(leading);
     const spacingClassName = hasLeading ? 'shrink' : 'px-3xl pb-md';
     const titleText = (
@@ -23,7 +29,7 @@ export const GroupedListSectionTitle = ({ title, numberOfLines, leading }: Props
             numberOfLines={numberOfLines}
             adjustsFontSizeToFit={isDefined(numberOfLines)}
             minimumFontScale={0.8}
-            maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
         >
             {title}
         </Text>

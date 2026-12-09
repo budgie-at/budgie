@@ -895,6 +895,10 @@ msgstr "{periodLabel} closed {amount} under"
 msgid "{periodLabel}, spent {spentAmount} of {limitAmount}"
 msgstr "{periodLabel}, spent {spentAmount} of {limitAmount}"
 
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "{pointLabel}, estimated"
+msgstr "{pointLabel}, estimated"
+
 #: src/sync/component/enable-banking-bank-step/enable-banking-bank-step.tsx
 msgid "{preselectedBankName} is not available"
 msgstr "{preselectedBankName} is not available"
@@ -1276,6 +1280,7 @@ msgstr "1 day"
 
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "1M"
 msgstr "1M"
@@ -1285,6 +1290,7 @@ msgid "1W"
 msgstr "1W"
 
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "1Y"
 msgstr "1Y"
@@ -1317,6 +1323,7 @@ msgstr "3 days"
 
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "3M"
 msgstr "3M"
@@ -1569,6 +1576,10 @@ msgstr "Add a transaction"
 msgid "Add a value to continue"
 msgstr "Add a value to continue"
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Add account"
+msgstr "Add account"
+
 #: src/account/component/accounts-empty-state/accounts-empty-state.tsx
 msgid "Add Account"
 msgstr "Add Account"
@@ -1764,6 +1775,7 @@ msgstr "AI off"
 
 #: src/@generic/component/filter-sheet/filter-sheet-bulk-toggle/filter-sheet-bulk-toggle.tsx
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "All"
 msgstr "All"
@@ -2167,6 +2179,10 @@ msgstr "Ask Budgie, {modelName}"
 #: src/account/component/net-worth-composition/net-worth-composition.tsx
 msgid "Asset mix"
 msgstr "Asset mix"
+
+#: src/wealth/component/wealth-split/wealth-split.tsx
+msgid "Assets"
+msgstr "Assets"
 
 #: src/sync/component/bank-integration-account-list/bank-integration-account-list.tsx
 msgid "Assets · {accountCount}"
@@ -3145,6 +3161,10 @@ msgstr "Choose a destination account"
 msgid "Choose a different PIN"
 msgstr "Choose a different PIN"
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Choose a longer range to see your history"
+msgstr "Choose a longer range to see your history"
+
 #: src/rule/components/rule-condition-mcc-selector/rule-condition-mcc-selector.tsx
 msgid "Choose a merchant category"
 msgstr "Choose a merchant category"
@@ -4092,6 +4112,10 @@ msgstr "Couldn’t check Monobank for new accounts"
 msgid "Couldn't finish. Try again."
 msgstr "Couldn't finish. Try again."
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Couldn't load history"
+msgstr "Couldn't load history"
+
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Couldn't load iCloud backups"
 msgstr "Couldn't load iCloud backups"
@@ -4317,6 +4341,10 @@ msgstr "Czechia"
 #: src/settings/components/theme-switch/theme-switch.tsx
 msgid "Dark"
 msgstr "Dark"
+
+#: src/wealth/component/wealth-estimate-note/wealth-estimate-note.tsx
+msgid "Dashed line: estimated values"
+msgstr "Dashed line: estimated values"
 
 #: src/app/(tabs)/settings/data.tsx
 #: src/settings/components/device-data-section/device-data-section.tsx
@@ -5163,6 +5191,18 @@ msgstr "Erste Bank"
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Erste Bank (PDF)"
 msgstr "Erste Bank (PDF)"
+
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
+#: src/wealth/component/wealth-split/wealth-split.tsx
+#: src/wealth/hook/use-net-worth-hero-change.hook.ts
+msgid "estimated"
+msgstr "estimated"
+
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
+#: src/wealth/component/wealth-split/wealth-split.tsx
+#: src/wealth/hook/use-net-worth-hero-change.hook.ts
+msgid "Estimated"
+msgstr "Estimated"
 
 #: src/budget/components/budget-period-summary/budget-period-summary.tsx
 msgid "Estimated from your past transactions using your current limits."
@@ -6564,6 +6604,10 @@ msgstr "Less than"
 msgid "Letter case is ignored"
 msgstr "Letter case is ignored"
 
+#: src/wealth/component/wealth-split/wealth-split.tsx
+msgid "Liabilities"
+msgstr "Liabilities"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Liechtenstein"
@@ -7128,6 +7172,9 @@ msgstr "Needs review"
 msgid "Net"
 msgstr "Net"
 
+#: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
+#: src/account/component/net-worth-label/net-worth-label.tsx
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Net worth"
 msgstr "Net worth"
@@ -7135,6 +7182,22 @@ msgstr "Net worth"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Net worth and runway"
 msgstr "Net worth and runway"
+
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "Net worth chart, {rangeLabel}"
+msgstr "Net worth chart, {rangeLabel}"
+
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "Net worth chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
+msgstr "Net worth chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Net worth tracked from today"
+msgstr "Net worth tracked from today"
+
+#: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
+msgid "Net worth, {valueLabel}"
+msgstr "Net worth, {valueLabel}"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -7403,6 +7466,10 @@ msgstr "No matching transactions"
 #: src/rule/components/rule-mcc-selector-modal-content/rule-mcc-selector-modal-content.tsx
 msgid "No MCC codes available"
 msgstr "No MCC codes available"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "No net worth history yet"
+msgstr "No net worth history yet"
 
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "No new transactions"
@@ -8313,10 +8380,12 @@ msgid "Past 24 hours, {spokenChange}"
 msgstr "Past 24 hours, {spokenChange}"
 
 #: src/market-data/component/currency-market-overview/currency-market-overview.tsx
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Past 3 months"
 msgstr "Past 3 months"
 
 #: src/market-data/component/currency-market-overview/currency-market-overview.tsx
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Past month"
 msgstr "Past month"
 
@@ -8345,6 +8414,7 @@ msgid "Past weeks"
 msgstr "Past weeks"
 
 #: src/market-data/component/currency-market-overview/currency-market-overview.tsx
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Past year"
 msgstr "Past year"
 
@@ -9956,6 +10026,10 @@ msgstr "Shows every category"
 msgid "Shows how this is calculated"
 msgstr "Shows how this is calculated"
 
+#: src/account/component/net-worth-wealth-button/net-worth-wealth-button.tsx
+msgid "Shows net worth history"
+msgstr "Shows net worth history"
+
 #: src/household/component/household-account-share-group-row/household-account-share-group-row.tsx
 msgid "Shows or hides its accounts"
 msgstr "Shows or hides its accounts"
@@ -10000,6 +10074,10 @@ msgstr "Similar transactions"
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "since {day}"
 msgstr "since {day}"
+
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
+msgid "Since {day}"
+msgstr "Since {day}"
 
 #: src/i18n/hook/use-format-date-range.hook.ts
 msgid "Since {fromLabel}"
@@ -10635,6 +10713,14 @@ msgstr "The balance before the export was estimated. Export the full history for
 msgid "The bank did not report the deposit currency. Confirm the currency and the receiving amount."
 msgstr "The bank did not report the deposit currency. Confirm the currency and the receiving amount."
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "The chart fills in as you add accounts"
+msgstr "The chart fills in as you add accounts"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "The chart line starts tomorrow"
+msgstr "The chart line starts tomorrow"
+
 #: src/finance-chat/component/finance-chat-model-error-card/finance-chat-model-error-card.tsx
 msgid "The chat model couldn’t start. Close and reopen the app, or switch models."
 msgstr "The chat model couldn’t start. Close and reopen the app, or switch models."
@@ -10921,6 +11007,10 @@ msgstr "This phone only"
 msgid "This phone’s lock"
 msgstr "This phone’s lock"
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "This range starts today"
+msgstr "This range starts today"
+
 #: src/ai/component/ai-embedding-status-card/ai-embedding-status-card.tsx
 msgid "This re-indexes every transaction. Continue?"
 msgstr "This re-indexes every transaction. Continue?"
@@ -11091,6 +11181,7 @@ msgstr "To set aside this period"
 #: src/recurring/hook/use-recurring-due-label.hook.ts
 #: src/transaction/hook/use-transaction-date-label.hook.ts
 #: src/transaction/query/use-get-transaction-sections.query.ts
+#: src/wealth/component/wealth-split/wealth-split.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Today"
 msgstr "Today"
@@ -11136,10 +11227,6 @@ msgstr "Total"
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Total {formattedTotal}"
 msgstr "Total {formattedTotal}"
-
-#: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
-msgid "Total Balance"
-msgstr "Total Balance"
 
 #: src/account/component/account-selector-card-debt-total-subtitle/account-selector-card-debt-total-subtitle.tsx
 #: src/account/hook/use-attach-debt-selector.hook.ts
@@ -11473,6 +11560,8 @@ msgstr "Unassigned {remainingLabel}"
 #: src/market-data/component/currency-market-cost-basis-row/currency-market-cost-basis-row.tsx
 #: src/market-data/component/currency-market-return-row/currency-market-return-row.tsx
 #: src/market-data/component/currency-market-return-rows/currency-market-return-rows.tsx
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
+#: src/wealth/component/wealth-split/wealth-split.tsx
 msgid "Unavailable"
 msgstr "Unavailable"
 
@@ -11897,6 +11986,10 @@ msgstr "We’re still importing transaction history for your Runway accounts. Yo
 msgid "We’re still importing transaction history. Wait for these accounts to finish, or select only accounts whose history is ready."
 msgstr "We’re still importing transaction history. Wait for these accounts to finish, or select only accounts whose history is ready."
 
+#: src/app/(main)/wealth.tsx
+msgid "Wealth"
+msgstr "Wealth"
+
 #: src/budget/components/budget-period-field/budget-period-field.tsx
 msgid "Week"
 msgstr "Week"
@@ -12045,6 +12138,10 @@ msgstr "XLSX export"
 #: src/budget/components/budget-period-field/budget-period-field.tsx
 msgid "Year"
 msgstr "Year"
+
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
+msgid "Year to date"
+msgstr "Year to date"
 
 #: src/recurring/components/recurring-form-repeat-section/recurring-form-repeat-section.tsx
 #: src/recurring/hook/use-recurring-cadence-label.hook.ts
@@ -12299,3 +12396,7 @@ msgstr "Your transactions are not affected."
 #: src/sync/service/background-sync-session.service.ts
 msgid "Your transactions keep importing in the background"
 msgstr "Your transactions keep importing in the background"
+
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
+msgid "YTD"
+msgstr "YTD"

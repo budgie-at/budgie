@@ -78,6 +78,7 @@ import {
     HistoricalExchangeRateRepository,
     InstrumentDailyMarketPriceRepository,
     InstrumentMarketDataJobRepository,
+    WealthSeriesService,
     YahooMarketDataService,
     YieldService
 } from '@budgie/market';
@@ -277,6 +278,7 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     ExchangeRateBackgroundService.layer,
     HistoricalMarketDataDrainerService.layer,
     YahooMarketDataService.layer,
+    WealthSeriesService.layer,
     BrokerageService.layer,
     TransferConsolidationService.layer,
     UnpairedOwnCardTransferRepairService.layer,

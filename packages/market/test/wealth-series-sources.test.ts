@@ -52,6 +52,24 @@ const seedLentDebt = Effect.fnUntraced(function* (createdAt: Date) {
     return { dollar, account };
 });
 
+const seedPartlyClosedLegacyDebt = Effect.gen(function* () {
+    const { dollar, account } = yield* seedLentDebt(at('2026-01-10'));
+
+    yield* setToday(TODAY);
+    yield* testDb.insert(DebtEventEntityTable).values({
+        debtAccountId: account.id,
+        direction: DebtEventDirectionEnum.CLOSE,
+        source: DebtEventSourceEnum.MANUAL,
+        amount: convertToMicroUnits(300),
+        operatedAt: at('2026-02-10')
+    });
+    yield* Effect.flatMap(AccountBalanceRepository, balances =>
+        balances.upsert({ accountId: account.id, amount: convertToMicroUnits(700) })
+    );
+
+    return dollar;
+});
+
 const seedGapStock = Effect.fnUntraced(function* (firstDay: string, lastPricedDay: string) {
     const dollar = yield* requireInstrumentByCode('USD');
     const stock = yield* seedStock('GAP', 'USD');
@@ -215,25 +233,24 @@ describe('wealth valuation sources', () => {
 
     it.effect('starts a legacy debt without an OPEN event at its target balance from the account start', () =>
         Effect.gen(function* () {
-            const { dollar, account } = yield* seedLentDebt(at('2026-01-10'));
-
-            yield* setToday(TODAY);
-            yield* testDb.insert(DebtEventEntityTable).values({
-                debtAccountId: account.id,
-                direction: DebtEventDirectionEnum.CLOSE,
-                source: DebtEventSourceEnum.MANUAL,
-                amount: convertToMicroUnits(300),
-                operatedAt: at('2026-02-10')
-            });
-            yield* Effect.flatMap(AccountBalanceRepository, balances =>
-                balances.upsert({ accountId: account.id, amount: convertToMicroUnits(700) })
-            );
+            const dollar = yield* seedPartlyClosedLegacyDebt;
             const { points } = yield* loadOnlySeries(dollar.id, '2026-01-01');
 
             expect((yield* pointOn(points, '2026-01-09')).units).toBe(0);
             expect((yield* pointOn(points, '2026-01-10')).units).toBe(1000);
             expect((yield* pointOn(points, '2026-02-09')).units).toBe(1000);
             expect((yield* pointOn(points, '2026-02-10')).units).toBe(700);
+        }).pipe(Effect.provide(SeriesLayer))
+    );
+
+    it.effect('starts the all-time net worth at a legacy debt opening that has no OPEN event', () =>
+        Effect.gen(function* () {
+            const dollar = yield* seedPartlyClosedLegacyDebt;
+            const netWorth = yield* Effect.flatMap(WealthSeriesService, service => service.loadNetWorth(dollar.id, null));
+
+            expect(netWorth.at(0)).toMatchObject({ day: '2026-01-10', value: 1000 });
+            expect(netWorth.find(point => point.day === '2026-02-09')?.value).toBe(1000);
+            expect(netWorth.find(point => point.day === '2026-02-10')?.value).toBe(700);
         }).pipe(Effect.provide(SeriesLayer))
     );
 

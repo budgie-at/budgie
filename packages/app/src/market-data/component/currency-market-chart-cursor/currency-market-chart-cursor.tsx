@@ -33,7 +33,7 @@ export const CurrencyMarketChartCursor = ({ activeIndex, xs, ys, dotClassName }:
         <>
             <Animated.View
                 pointerEvents="none"
-                className="absolute top-[22px] bottom-0 left-0 w-px bg-secondary-foreground"
+                className="absolute top-[22px] bottom-[22px] left-0 w-px bg-secondary-foreground"
                 style={lineStyle}
             />
             <Animated.View

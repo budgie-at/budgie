@@ -11,9 +11,9 @@ const dailyPoints = (fromDay: string, toDay: string, estimatedDays: readonly str
 
 describe('chart point sampling', () => {
     it('keeps every day of a range up to one year', () => {
-        const points = dailyPoints('2025-03-31', '2026-03-31', []);
+        const points = dailyPoints('2025-03-31', '2026-03-31', ['2025-06-04']);
 
-        expect(sampleChartPoints(points)).toStrictEqual(points);
+        expect(sampleChartPoints(points)).toStrictEqual(points.map(point => ({ ...point, isSpanEstimated: point.isEstimated })));
     });
 
     it('keeps the first day, the last day of each ISO week and today for a two year range', () => {
@@ -27,10 +27,13 @@ describe('chart point sampling', () => {
         expect(sampled.at(-1)?.day).toBe('2026-03-31');
     });
 
-    it('flags a sampled week as estimated only when its kept day is estimated', () => {
+    it('flags a sampled week span as estimated when any day it represents is estimated and keeps the day flag', () => {
         const sampled = sampleChartPoints(dailyPoints('2024-04-02', '2026-03-31', ['2025-06-04', '2025-06-15']));
+        const flags = (day: string) => sampled.filter(point => point.day === day).map(point => [point.isEstimated, point.isSpanEstimated]);
 
-        expect(sampled.find(point => point.day === '2025-06-08')?.isEstimated).toBe(false);
-        expect(sampled.find(point => point.day === '2025-06-15')?.isEstimated).toBe(true);
+        expect(flags('2025-06-01')).toStrictEqual([[false, false]]);
+        expect(flags('2025-06-08')).toStrictEqual([[false, true]]);
+        expect(flags('2025-06-15')).toStrictEqual([[true, true]]);
+        expect(flags('2025-06-22')).toStrictEqual([[false, false]]);
     });
 });
