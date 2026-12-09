@@ -1,20 +1,20 @@
-import { UserIconNameEnum } from '@budgie/contracts';
-import { Trans, useLingui } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react/macro';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { BottomChromeInsetProvider, CollapsibleHeaderBackdrop, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
-import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
+import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { GoBackButton } from '../../../@generic/component/go-back-button/go-back-button';
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
-import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
-import { MenuSpacer } from '../../../@generic/component/menu-spacer/menu-spacer';
-import { SearchablePageEmptyState } from '../../../@generic/component/searchable-page-empty-state/searchable-page-empty-state';
-import { SearchablePageErrorState } from '../../../@generic/component/searchable-page-error-state/searchable-page-error-state';
+import { CHROME_TITLE_TEXT_PROPS } from '../../../@generic/constant/chrome-title-text-props.constant';
+import { TestIDPartEnum } from '../../../@generic/enum/test-id-part.enum';
 import { useIconSearchCatalog } from '../../../@generic/hook/use-icon-search-catalog.hook';
+import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
 import { goBackOrReplace } from '../../../@generic/utils/go-back-or-replace.util';
-import { CategoryIconFixRow } from '../../../category/components/category-icon-fix-row/category-icon-fix-row';
+import { testID as testIDProps } from '../../../@generic/utils/test-id.util';
+import { CategoryIconsList } from '../../../category/components/category-icons-list/category-icons-list';
 import { useSearchCategoriesQuery } from '../../../category/query/use-search-categories.query';
 import { needsIconChoice } from '../../../category/utils/needs-icon-choice.util';
 
@@ -42,42 +42,50 @@ export default function CategoryIconsPage() {
         }
     }, [isAllFixed]);
 
-    const doneState = isAllFixed ? null : (
-        <LoadingContent isLoading={!isRead}>
-            <SearchablePageEmptyState
-                icon={UserIconNameEnum.Sparkles}
-                title={t`All categories have icons`}
-                description={t`New categories get an icon from their name automatically.`}
-            />
-        </LoadingContent>
-    );
     const handleRetry = () => {
         retry();
         catalog.retry();
     };
-    const fallback = isFailure || catalog.isFailure ? <SearchablePageErrorState onRetry={handleRetry} /> : doneState;
+    const isAnyFailure = isFailure || catalog.isFailure;
+    const title = t`Category icons`;
 
     return (
         <GroupedSurface>
-            <CollapsibleChromePage
-                title={t`Category icons`}
-                leading={<GoBackButton onPress={handleGoBack} />}
-                testID={CategoryIconsPageSelector.Container}
-            >
-                {isNotEmptyArray(categoriesWithDefaultIcon) ? (
-                    <View className="gap-y-7xl">
-                        <Text className="px-[16px] text-[13px] leading-[18px] text-secondary-foreground">
-                            <Trans>Tap a suggestion to use it for that category.</Trans>
-                        </Text>
-                        {categoriesWithDefaultIcon.map(category => (
-                            <CategoryIconFixRow key={category.id} category={category} />
-                        ))}
-                        <MenuSpacer />
-                    </View>
-                ) : (
-                    fallback
-                )}
-            </CollapsibleChromePage>
+            <ScreenChromeThemeProvider>
+                <BottomChromeInsetProvider>
+                    <ScreenChromeFrame>
+                        <CategoryIconsList
+                            categories={categoriesWithDefaultIcon}
+                            isRead={isRead}
+                            isFailure={isAnyFailure}
+                            isAllFixed={isAllFixed}
+                            onRetry={handleRetry}
+                            testID={CategoryIconsPageSelector.Container}
+                        />
+
+                        <CollapsibleHeaderBackdrop />
+
+                        <CollapsibleChromeHeader
+                            {...testIDProps(CategoryIconsPageSelector.Container, TestIDPartEnum.HEADER)}
+                            leading={<GoBackButton onPress={handleGoBack} />}
+                            expandedTitle={
+                                <View className="gap-y-xs">
+                                    <Text className="text-primary font-medium text-3xl" {...CHROME_TITLE_TEXT_PROPS}>
+                                        {title}
+                                    </Text>
+                                </View>
+                            }
+                            collapsedTitle={
+                                <View className="items-center">
+                                    <Text className="text-primary text-lg font-semibold text-center" {...CHROME_TITLE_TEXT_PROPS}>
+                                        {title}
+                                    </Text>
+                                </View>
+                            }
+                        />
+                    </ScreenChromeFrame>
+                </BottomChromeInsetProvider>
+            </ScreenChromeThemeProvider>
         </GroupedSurface>
     );
 }

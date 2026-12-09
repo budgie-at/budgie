@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ENTRANCE_MAX_STEP, ENTRANCE_STAGGER } from '../../../@generic/constant/entrance-motion.constant';
-import { EASE_OUT, MOTION_BASE_DURATION, MOTION_LAYOUT } from '../../../@generic/constant/motion.constant';
+import { EASE_OUT, MOTION_BASE_DURATION } from '../../../@generic/constant/motion.constant';
 import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { InstitutionSelector } from '../../../app/(main)/institution/institution.selector';
 import { SettingsGroup } from '../../../settings/components/settings-group/settings-group';
@@ -37,11 +37,10 @@ export const InstitutionAccounts = ({ institution, balancesByAccountId }: Props)
     const title = institution.accounts.every(account => account.type === AccountTypeEnum.CRYPTO_SYNC)
         ? t`Assets · ${accountsCount}`
         : t`Accounts · ${accountsCount}`;
-    const layoutProps = reducedMotion ? {} : { layout: MOTION_LAYOUT };
     const handleShowAll = () => void setShowAll(true);
 
     return (
-        <Animated.View {...layoutProps} testID={InstitutionSelector.Accounts}>
+        <View testID={InstitutionSelector.Accounts}>
             <SettingsGroup title={title}>
                 <View>
                     {visibleAccounts.map((account, index) => {
@@ -79,6 +78,6 @@ export const InstitutionAccounts = ({ institution, balancesByAccountId }: Props)
                     ) : null}
                 </View>
             </SettingsGroup>
-        </Animated.View>
+        </View>
     );
 };

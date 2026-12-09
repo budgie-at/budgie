@@ -1,13 +1,14 @@
-import { useCSSVariable, useUniwind } from 'uniwind';
+import { useUniwind } from 'uniwind';
 
-import { isNumber, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isNumber, isPositiveNumber } from '@rnw-community/shared';
 
 import { MarketChartToneEnum } from '../enum/market-chart-tone.enum';
 import { getMarketChartTone } from '../utils/get-market-chart-tone.util';
 
 import type { MarketChartPointInterface } from '../interface/market-chart-point.interface';
+import type { MarketChartToneStyleInterface } from '../interface/market-chart-tone-style.interface';
 
-const TONE_STYLES = {
+const TONE_STYLES: Record<MarketChartToneEnum, MarketChartToneStyleInterface> = {
     [MarketChartToneEnum.POSITIVE]: {
         colorVariable: '--color-positive-strong',
         strokeClassName: 'accent-positive-strong',
@@ -23,14 +24,18 @@ const TONE_STYLES = {
         strokeClassName: 'accent-secondary-foreground',
         dotClassName: 'bg-secondary-foreground'
     }
-} as const;
+};
+const EMPTY_VALUES: readonly number[] = [];
 const LIGHT_FUTURE_OPACITY = 0.7;
 const DARK_FUTURE_OPACITY = 0.55;
 
 export const useMarketChartTone = (prices: readonly MarketChartPointInterface[], selectedIndex: number | null, isNeutral: boolean) => {
-    const values = prices.map(price => price.price);
-    const activeValues = isNumber(selectedIndex) ? values.slice(0, selectedIndex + 1) : values;
-    const rangeTone = isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(values);
+    const firstPrice = prices.at(0)?.price;
+    const lastPrice = prices.at(-1)?.price;
+    const activeEndPrice = isNumber(selectedIndex) ? prices.at(selectedIndex)?.price : lastPrice;
+    const rangeValues = isDefined(firstPrice) && isDefined(lastPrice) ? [firstPrice, lastPrice] : EMPTY_VALUES;
+    const activeValues = isDefined(firstPrice) && isDefined(activeEndPrice) ? [firstPrice, activeEndPrice] : EMPTY_VALUES;
+    const rangeTone = isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(rangeValues);
     const activeTone = TONE_STYLES[isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(activeValues)];
     const futureTone = TONE_STYLES[isPositiveNumber(selectedIndex) ? MarketChartToneEnum.NEUTRAL : rangeTone];
     const { theme } = useUniwind();
@@ -40,8 +45,6 @@ export const useMarketChartTone = (prices: readonly MarketChartPointInterface[],
         activeTone,
         futureTone,
         isRangeNeutral: rangeTone === MarketChartToneEnum.NEUTRAL,
-        futureOpacity: selectedIndex === 0 ? 1 : dimmedOpacity,
-        activeColor: useCSSVariable(activeTone.colorVariable),
-        futureColor: useCSSVariable(futureTone.colorVariable)
+        futureOpacity: selectedIndex === 0 ? 1 : dimmedOpacity
     };
 };

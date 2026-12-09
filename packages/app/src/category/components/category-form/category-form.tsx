@@ -3,12 +3,11 @@ import {
     CategoryCreateEntityInterface,
     CategoryEntityInterface,
     CategoryIconSourceEnum,
-    UserIconNameEnum,
-    UserIconType
+    UserIconNameEnum
 } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
@@ -65,8 +64,9 @@ export const CategoryForm = (props: Props) => {
     const [hasPickedIcon, setHasPickedIcon] = useState(false);
     const iconSource = hasPickedIcon ? CategoryIconSourceEnum.USER : (category?.iconSource ?? CategoryIconSourceEnum.AUTO);
     const isIconChosen = iconSource === CategoryIconSourceEnum.USER;
+    const deferredTitle = useDeferredValue(title);
 
-    const autoIcon = suggestCategoryIcon(iconSearchEntries, category, title);
+    const autoIcon = suggestCategoryIcon(iconSearchEntries, category, deferredTitle);
     const resolvedIcon = isIconChosen ? icon : autoIcon.icon;
     const triggerIcon = hasPickedIcon || !isDefined(category) ? resolvedIcon : getCategoryDisplayIcon({ ...category, icon: resolvedIcon });
 
@@ -102,8 +102,9 @@ export const CategoryForm = (props: Props) => {
         setValue('title', value);
     };
 
-    const submitCategory = (values: CategoryCreateEntityInterface, submittedIcon: UserIconType) =>
+    const submitCategory = (values: CategoryCreateEntityInterface) =>
         Effect.gen(function* () {
+            const submittedIcon = isIconChosen ? values.icon : suggestCategoryIcon(iconSearchEntries, category, values.title).icon;
             const input = { ...values, icon: submittedIcon, iconSource };
 
             if (isDefined(category) && !isChanged) {
@@ -120,7 +121,7 @@ export const CategoryForm = (props: Props) => {
         }).pipe(toastOnFailure(isEditing ? t`Could not save category` : t`Could not create category`, t`Please try again later`));
 
     const handleDelete = () => void form.startDelete(deleteCategory);
-    const handleFormSubmit = handleSubmit(values => form.runSave(submitCategory(values, resolvedIcon)));
+    const handleFormSubmit = handleSubmit(values => form.runSave(submitCategory(values)));
 
     return (
         <EntityFormStatusContext value={form.status}>
