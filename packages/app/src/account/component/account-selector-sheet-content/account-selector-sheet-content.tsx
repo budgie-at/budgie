@@ -1,7 +1,7 @@
 import { logAndContinue } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import Animated from 'react-native-reanimated';
 
 import { getErrorMessage, isDefined } from '@rnw-community/shared';
@@ -31,11 +31,12 @@ interface Props {
 export const AccountSelectorSheetContent = ({ params, onSelect, onBack, className, isSearchAutoFocused }: Props) => {
     const { t } = useLingui();
     const [search, setSearch] = useState('');
+    const deferredSearch = useDeferredValue(search);
     const isSettled = useSurfaceSettled();
 
     const { createAction } = params;
 
-    const { accounts } = useSearchAccountsSortedQuery(search, {
+    const { accounts } = useSearchAccountsSortedQuery(deferredSearch, {
         debtType: params.debtType,
         excludeAccountId: params.excludeAccountId,
         excludeTypes: params.excludeAccountTypes,
@@ -84,7 +85,7 @@ export const AccountSelectorSheetContent = ({ params, onSelect, onBack, classNam
                     <AccountSelectContent
                         data={selectableAccounts}
                         initialAccountId={params.initialAccountId ?? null}
-                        search={search}
+                        search={deferredSearch}
                         onSelect={onSelect}
                         emptyStateDescription={params.emptyStateDescription}
                         showDebtTotal={params.showDebtTotal ?? false}

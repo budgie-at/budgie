@@ -9,6 +9,7 @@ import { SearchablePage } from '../../../@generic/component/searchable-page/sear
 import { UsageFailureRow } from '../../../@generic/component/usage-failure-row/usage-failure-row';
 import { useCreateAction } from '../../../@generic/hook/use-create-action.hook';
 import { useOpenModal } from '../../../@generic/hook/use-open-modal/use-open-modal.hook';
+import { buildEntityUsageMap } from '../../../@generic/utils/build-entity-usage-map.util';
 import { CategoryCard } from '../../../category/components/category-card/category-card';
 import { CategoryEmptyState } from '../../../category/components/category-empty-state/category-empty-state';
 import { CategoryFamilySection } from '../../../category/components/category-family-section/category-family-section';
@@ -42,9 +43,10 @@ export default function Categories() {
 
     const handleClearSearch = () => void setSearch('');
     const handleCreateFromSearch = (defaultTitle: string) => void openCategoryForm({ defaultTitle });
+    const usageById = buildEntityUsageMap(usage);
 
     const renderCard = (category: CategoryEntityInterface, index: number, isLast: boolean) => {
-        const categoryUsage = isDefined(usage) ? (usage.find(entry => entry.id === category.id) ?? UNUSED) : void 0;
+        const categoryUsage = isDefined(usageById) ? (usageById.get(category.id) ?? UNUSED) : void 0;
 
         return (
             <CategoryCard

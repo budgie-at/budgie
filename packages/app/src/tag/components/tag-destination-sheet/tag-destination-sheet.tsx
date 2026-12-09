@@ -9,6 +9,7 @@ import { DestinationSheet } from '../../../@generic/component/destination-sheet/
 import { SelectorCreateButton } from '../../../@generic/component/selector-create-button/selector-create-button';
 import { useDestinationSelection } from '../../../@generic/hook/use-destination-selection.hook';
 import { useFormatEntityUsage } from '../../../@generic/hook/use-format-entity-usage.hook';
+import { buildEntityUsageMap } from '../../../@generic/utils/build-entity-usage-map.util';
 import { TagsSelectorModalSelector } from '../../../app/tags-selector-modal.selector';
 import { useTagsWithUsageQuery } from '../../query/use-tags-with-usage.query';
 import { TagEmptyState } from '../tag-empty-state/tag-empty-state';
@@ -40,6 +41,8 @@ export const TagDestinationSheet = (props: Props) => {
     const { selected, isPending, handleRowSelect, handleCommit } = useDestinationSelection(destinations, selection, onCommit);
     const sections = isDefined(destinations) ? [{ title: t`Your tags`, data: destinations }] : null;
     const commitCopy = isDefined(selected) ? getCommitCopy(selected.title) : null;
+    const usageById = buildEntityUsageMap(usage);
+    const listExtraData = { selectedId: selected?.id ?? null, isPending, usageById };
 
     const handleClearSearch = () => void onSearchChange('');
 
@@ -49,7 +52,7 @@ export const TagDestinationSheet = (props: Props) => {
         <DestinationRow
             id={tag.id}
             title={tag.title}
-            subtitle={formatUsage(usage?.find(entry => entry.id === tag.id))}
+            subtitle={formatUsage(usageById?.get(tag.id))}
             left={<TagMonogram title={tag.title} />}
             isSelected={selected?.id === tag.id}
             isDisabled={isPending}
@@ -81,6 +84,7 @@ export const TagDestinationSheet = (props: Props) => {
                 isUsageFailure={isUsageFailure}
                 onRetryUsage={retryUsage}
                 renderRow={renderRow}
+                extraData={listExtraData}
                 emptyState={<TagEmptyState search={search} onClearSearch={handleClearSearch} onCreate={onCreate} />}
             />
             <DestinationSheetFooter

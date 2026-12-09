@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListSectionTitle } from '../../../@generic/component/grouped-list-section-title/grouped-list-section-title';
+import { buildEntityUsageMap } from '../../../@generic/utils/build-entity-usage-map.util';
 import { useHousehold } from '../../../household/hook/use-household.hook';
 import { useCategoriesWithUsageQuery } from '../../query/use-categories-with-usage.query';
 import { CategoryCard } from '../category-card/category-card';
@@ -27,11 +28,13 @@ export const CategoryFamilySection = ({ search, onOpen }: Props) => {
         return null;
     }
 
+    const usageById = buildEntityUsageMap(usage);
+
     return (
         <>
             <GroupedListSectionTitle title={t`Shared with family`} />
             {categories.map((category, index) => {
-                const categoryUsage = isDefined(usage) ? (usage.find(entry => entry.id === category.id) ?? UNUSED) : void 0;
+                const categoryUsage = isDefined(usageById) ? (usageById.get(category.id) ?? UNUSED) : void 0;
 
                 return (
                     <CategoryCard

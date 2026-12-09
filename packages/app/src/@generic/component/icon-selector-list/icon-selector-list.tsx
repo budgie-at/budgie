@@ -38,6 +38,7 @@ export const IconSelectorList = ({ listRef, rows, selectedIcon, onSelect, emptyS
         stickyHeaderConfig,
         estimatedItemSize: ESTIMATED_ROW_HEIGHT,
         contentContainerStyle,
+        extraData: selectedIcon,
         ListEmptyComponent: emptyState
     };
 

@@ -93,6 +93,7 @@ export const TransactionSectionsList = ({
 
     const { handleListRef, publishHeaderOffsets } = useTransactionListHeaderOffsets(sections, headerIndices, headerOffsets);
 
+    const accountIdsKey = accountIds?.join(',') ?? null;
     const contentContainerStyle = {
         paddingBottom:
             footerSpacerMultiplier * (FLOATING_TAB_BAR_HEIGHT + FLOATING_TAB_BAR_MARGIN) +
@@ -110,6 +111,7 @@ export const TransactionSectionsList = ({
                     data={flatData}
                     keyExtractor={keyExtractor}
                     renderItem={renderItem}
+                    extraData={accountIdsKey}
                     estimatedItemSize={64}
                     onEndReached={onEndReached}
                     onEndReachedThreshold={0.3}

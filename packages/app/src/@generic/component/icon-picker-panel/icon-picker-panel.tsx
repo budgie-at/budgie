@@ -46,9 +46,8 @@ export const IconPickerPanel = ({ selectedIcon, keywords = [], excludedIcons, on
     ]
         .filter(isDefined)
         .slice(0, ICON_SELECTOR_COLUMNS);
-    const matches = isSearching
-        ? iconSearchService.rank(entries, [deferredQuery])
-        : entries.filter(entry => !popularEntries.includes(entry));
+    const popularEntrySet = new Set(popularEntries);
+    const matches = isSearching ? iconSearchService.rank(entries, [deferredQuery]) : entries.filter(entry => !popularEntrySet.has(entry));
     const rows = buildIconSelectorRows([
         { id: IconSelectorSectionEnum.POPULAR, title: t`Popular`, entries: isSearching ? [] : popularEntries },
         { id: IconSelectorSectionEnum.ICONS, title: t`Icons`, entries: matches.filter(({ icon }) => !isEmojiIcon(icon)) },

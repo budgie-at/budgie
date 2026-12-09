@@ -29,6 +29,7 @@ interface Props<T> {
     readonly renderItem: (item: T) => ReactElement;
     readonly emptyState: ReactElement;
     readonly query: string;
+    readonly extraData?: unknown;
     readonly className?: string;
 }
 
@@ -40,7 +41,16 @@ const rowKeyExtractor = <T,>(row: SelectorListRowInterface<T>) => row.key;
 
 const getRowType = <T,>(row: SelectorListRowInterface<T>) => (isDefined(row.item) ? SelectorRowKindEnum.ITEM : SelectorRowKindEnum.TITLE);
 
-export const SearchableSelectorList = <T,>({ header, sections, keyExtractor, renderItem, emptyState, query, className }: Props<T>) => {
+export const SearchableSelectorList = <T,>({
+    header,
+    sections,
+    keyExtractor,
+    renderItem,
+    emptyState,
+    query,
+    extraData,
+    className
+}: Props<T>) => {
     const contentContainerStyle = useFormsheetListContentStyle();
     const isSettled = useSurfaceSettled();
     const rows = flattenSelectorSections(sections, keyExtractor);
@@ -65,6 +75,7 @@ export const SearchableSelectorList = <T,>({ header, sections, keyExtractor, ren
         getItemType: getRowType,
         estimatedItemSize: ESTIMATED_ROW_HEIGHT,
         contentContainerStyle: listContentStyle,
+        extraData,
         onViewableItemsChanged: handleViewableItemsChanged,
         ListEmptyComponent: emptyState
     };

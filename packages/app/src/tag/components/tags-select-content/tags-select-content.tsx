@@ -50,6 +50,7 @@ export const TagsSelectContent = (props: Props) => {
     ) : null;
     const listOptions = {
         contentContainerStyle: listContentStyle,
+        extraData: { selectedTagIds, primaryTagId, length: data.length },
         ListEmptyComponent: emptyState,
         ListHeaderComponent: props.header,
         ListFooterComponent: hint

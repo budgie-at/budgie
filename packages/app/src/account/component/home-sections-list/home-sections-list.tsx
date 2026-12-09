@@ -27,6 +27,7 @@ import type { SectionListProps, SectionListRenderItem } from 'react-native';
 
 const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<HomeSectionInterface['data'][number], HomeSectionInterface>);
 const LIST_HORIZONTAL_PADDING = 16;
+const ESTIMATED_ITEM_SIZE = 64;
 const renderSectionFooter: SectionListProps<HomeSectionInterface['data'][number], HomeSectionInterface>['renderSectionFooter'] = ({
     section
 }) => <HomeSectionFooter section={section} />;
@@ -115,6 +116,7 @@ export const HomeSectionsList = ({
             renderItem={renderItem}
             renderSectionFooter={renderSectionFooter}
             keyExtractor={keyExtractor}
+            estimatedItemSize={ESTIMATED_ITEM_SIZE}
             extraData={holdingReturns}
             refScrollView={refScrollView}
             ref={handleListRef}

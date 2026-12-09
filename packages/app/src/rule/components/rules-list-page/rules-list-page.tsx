@@ -1,6 +1,6 @@
 import { RuleWithActionsRelationsEntityInterface } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { Text } from 'react-native';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
@@ -27,11 +27,12 @@ const RULES_LIST_SIZING: LegendListSizingInterface<RuleWithActionsRelationsEntit
 export const RulesListPage = ({ matchingRuleIds = [], onGoBack }: Props) => {
     const { t } = useLingui();
     const [search, setSearch] = useState('');
+    const deferredSearch = useDeferredValue(search);
     const { rules, handleDeleteRule, handleOpenRule, handleToggleRule } = useRulesListPageActions();
     const isMatchingRulesFilterActive = isNotEmptyArray(matchingRuleIds);
     const visibleRules = isMatchingRulesFilterActive && isDefined(rules) ? rules.filter(rule => matchingRuleIds.includes(rule.id)) : rules;
     const overlappingRuleIds = getOverlappingRuleIds(rules ?? []);
-    const searchedRules = searchRules(visibleRules, search);
+    const searchedRules = searchRules(visibleRules, deferredSearch);
     const deleteConfirmation = { title: t`Delete this rule?`, description: t`Payments it already changed stay as they are.` };
     const getDeleteConfirmation = () => deleteConfirmation;
     const handleClearSearch = () => void setSearch('');
@@ -59,7 +60,7 @@ export const RulesListPage = ({ matchingRuleIds = [], onGoBack }: Props) => {
         >
             <SearchablePageList
                 data={searchedRules}
-                emptyState={<RuleEmptyState search={search} onClearSearch={handleClearSearch} />}
+                emptyState={<RuleEmptyState search={deferredSearch} onClearSearch={handleClearSearch} />}
                 onDelete={handleDeleteRule}
                 getDeleteConfirmation={getDeleteConfirmation}
                 renderCard={renderCard}

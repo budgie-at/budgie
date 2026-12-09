@@ -29,11 +29,10 @@ interface Props {
 export const CurrencySelectorModalContent = ({ instrumentType, selectedInstrumentId, onCommit, isSearchAutoFocused }: Props) => {
     const { t } = useLingui();
     const [search, setSearch] = useState('');
-    const deferredSearch = useDeferredValue(search);
     const commit = useMorphingSheetCommit(onCommit);
     const { instruments, isLoading } = useGetInstrumentsByTypeQuery(instrumentType);
 
-    const query = deferredSearch.trim();
+    const query = useDeferredValue(search).trim();
     const isCrypto = instrumentType === InstrumentTypeEnum.CRYPTO;
     const title = isCrypto ? t`Crypto` : t`Currency`;
     const emptyHint = isCrypto ? t`Check the spelling or try a ticker like BTC.` : t`Check the spelling or try a code like EUR.`;
@@ -56,6 +55,7 @@ export const CurrencySelectorModalContent = ({ instrumentType, selectedInstrumen
         <CurrencySelectorCard instrument={item} isSelected={item.id === selectedInstrumentId} onSelect={commit} highlight={query} />
     );
 
+    const extraData = { selectedInstrumentId, query };
     const emptyState = isNotEmptyString(query) ? (
         <SelectorSearchEmptyState query={query} hint={emptyHint} />
     ) : (
@@ -66,6 +66,7 @@ export const CurrencySelectorModalContent = ({ instrumentType, selectedInstrumen
         <SearchableSelectorList
             className="pt-lg"
             query={query}
+            extraData={extraData}
             header={
                 <SelectorModalSearchHeader
                     title={title}

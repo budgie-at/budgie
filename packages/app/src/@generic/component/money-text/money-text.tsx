@@ -8,9 +8,10 @@ import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
 import { resolveDisplayDecimalPlaces } from '../../../i18n/utils/resolve-display-decimal-places.util';
 import { decimalPlacesAtom } from '../../../settings/constants/settings-atoms.constant';
 import { FOREGROUND_COLOR_PALETTE } from '../../constant/foreground-color-palette.constant';
+import { PROTECTED_AMOUNT_PLACEHOLDER } from '../../constant/protected-amount-placeholder.constant';
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/row-max-font-size-multiplier.constant';
 import { MoneyTextVariantEnum } from '../../enum/money-text-variant.enum';
-import { useProtectedAmountLabel } from '../../hook/use-protected-amount-label.hook';
+import { useIsAmountProtected } from '../../hook/use-is-amount-protected.hook';
 import { ColorPaletteVariant } from '../../type/color-palette-variant.type';
 import { cn } from '../../utils/cn.util';
 import { toTrueMinus } from '../../utils/to-true-minus.util';
@@ -60,15 +61,27 @@ export const MoneyText = ({
     decimalPlaces: decimalPlacesOverride
 }: Props) => {
     const settingsDecimalPlaces = useAtomValue(decimalPlacesAtom);
-    const decimalPlaces = decimalPlacesOverride ?? resolveDisplayDecimalPlaces(amount, settingsDecimalPlaces);
+    const displayDecimalPlaces = resolveDisplayDecimalPlaces(amount, settingsDecimalPlaces);
+    const decimalPlaces = decimalPlacesOverride ?? displayDecimalPlaces;
     const formatDigits = useFormatDigits(decimalPlaces);
-    const protectAmount = useProtectedAmountLabel();
+    const formatDisplayDigits = useFormatDigits(displayDecimalPlaces);
+    const isAmountProtected = useIsAmountProtected();
 
-    const isZero = formatDigits(Math.abs(amount)) === formatDigits(0);
-    const formatted = isZero ? formatDigits(0, instrumentSymbol) : toTrueMinus(formatDigits(amount, instrumentSymbol));
+    const isZero = Math.abs(amount) < 0.5 / 10 ** decimalPlaces;
+    const rawFormatted = isZero ? formatDigits(0, instrumentSymbol) : formatDigits(amount, instrumentSymbol);
+    const formatted = isZero ? rawFormatted : toTrueMinus(rawFormatted);
     const fractionStart =
         isPositiveNumber(decimalPlaces) && Math.abs(amount) >= 1 ? formatted.length - decimalPlaces - 1 : formatted.length;
-    const accessibilityLabel = `${prefix}${protectAmount(amount, instrumentSymbol)}`;
+    const formatAccessibilityAmount = () => {
+        if (decimalPlaces === displayDecimalPlaces) {
+            return rawFormatted;
+        }
+
+        const isDisplayZero = Math.abs(amount) < 0.5 / 10 ** displayDecimalPlaces;
+
+        return formatDisplayDigits(isDisplayZero ? 0 : amount, instrumentSymbol);
+    };
+    const accessibilityLabel = `${prefix}${isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : formatAccessibilityAmount()}`;
     const isSignTone = variant !== MoneyTextVariantEnum.CAPTION && !isDefined(tone);
     const toneClassName = cn(
         isDefined(tone) && FOREGROUND_COLOR_PALETTE[tone],

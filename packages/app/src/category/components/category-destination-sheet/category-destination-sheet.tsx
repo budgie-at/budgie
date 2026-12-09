@@ -8,6 +8,7 @@ import { DestinationSheet } from '../../../@generic/component/destination-sheet/
 import { SelectorCreateButton } from '../../../@generic/component/selector-create-button/selector-create-button';
 import { useDestinationSelection } from '../../../@generic/hook/use-destination-selection.hook';
 import { useFormatEntityUsage } from '../../../@generic/hook/use-format-entity-usage.hook';
+import { buildEntityUsageMap } from '../../../@generic/utils/build-entity-usage-map.util';
 import { CategorySelectorModalSelector } from '../../../app/category-selector-modal.selector';
 import { useCategoriesWithUsageQuery } from '../../query/use-categories-with-usage.query';
 import { CategoryDestinationRow } from '../category-destination-row/category-destination-row';
@@ -25,8 +26,12 @@ interface Props {
 }
 
 export const CategoryDestinationSheet = (props: Props) => {
-    const { params, selection, onCommit, onCreate } = props;
-    const { title, description, excludeCategoryIds, syncZone, commitLabel, getCommitCopy } = params;
+    const {
+        params: { title, description, excludeCategoryIds, syncZone, commitLabel, getCommitCopy },
+        selection,
+        onCommit,
+        onCreate
+    } = props;
     const { t } = useLingui();
     const { search, onSearchChange } = selection;
     const formatUsage = useFormatEntityUsage();
@@ -41,6 +46,8 @@ export const CategoryDestinationSheet = (props: Props) => {
           ]
         : null;
     const commitCopy = isDefined(selected) ? getCommitCopy(selected.title) : null;
+    const usageById = buildEntityUsageMap(usage);
+    const listExtraData = { selectedId: selected?.id ?? null, isPending, usageById };
 
     const handleCreateFromSearch = () => void onCreate(search.trim());
 
@@ -49,7 +56,7 @@ export const CategoryDestinationSheet = (props: Props) => {
     const renderRow = (category: CategoryEntityInterface) => (
         <CategoryDestinationRow
             category={category}
-            subtitle={formatUsage(usage?.find(entry => entry.id === category.id))}
+            subtitle={formatUsage(usageById?.get(category.id))}
             isSelected={selected?.id === category.id}
             isDisabled={isPending}
             onSelect={handleRowSelect}
@@ -79,6 +86,7 @@ export const CategoryDestinationSheet = (props: Props) => {
                 isUsageFailure={isUsageFailure}
                 onRetryUsage={retryUsage}
                 renderRow={renderRow}
+                extraData={listExtraData}
                 emptyState={<CategoryEmptyState search={search} onClearSearch={handleClearSearch} onCreate={onCreate} />}
             />
             <DestinationSheetFooter
