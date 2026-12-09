@@ -894,6 +894,10 @@ msgstr "{periodLabel} завершено з {amount} під лімітом"
 msgid "{periodLabel}, spent {spentAmount} of {limitAmount}"
 msgstr "{periodLabel}, витрачено {spentAmount} із {limitAmount}"
 
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "{pointLabel}, estimated"
+msgstr "{pointLabel}, оцінка"
+
 #: src/sync/component/enable-banking-bank-step/enable-banking-bank-step.tsx
 msgid "{preselectedBankName} is not available"
 msgstr "{preselectedBankName} недоступний"
@@ -1275,6 +1279,7 @@ msgstr "1 день"
 
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "1M"
 msgstr "1 міс."
@@ -1284,6 +1289,7 @@ msgid "1W"
 msgstr "1 тиж."
 
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "1Y"
 msgstr "1 р."
@@ -1316,6 +1322,7 @@ msgstr "3 дні"
 
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "3M"
 msgstr "3 міс."
@@ -1568,6 +1575,10 @@ msgstr "Додати транзакцію"
 msgid "Add a value to continue"
 msgstr "Додайте значення, щоб продовжити"
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Add account"
+msgstr "Додати рахунок"
+
 #: src/account/component/accounts-empty-state/accounts-empty-state.tsx
 msgid "Add Account"
 msgstr "Додати рахунок"
@@ -1763,6 +1774,7 @@ msgstr "ШІ вимкнено"
 
 #: src/@generic/component/filter-sheet/filter-sheet-bulk-toggle/filter-sheet-bulk-toggle.tsx
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "All"
 msgstr "Усі"
@@ -2166,6 +2178,10 @@ msgstr "Запитати Budgie, {modelName}"
 #: src/account/component/net-worth-composition/net-worth-composition.tsx
 msgid "Asset mix"
 msgstr "Структура активів"
+
+#: src/wealth/component/wealth-split/wealth-split.tsx
+msgid "Assets"
+msgstr "Активи"
 
 #: src/sync/component/bank-integration-account-list/bank-integration-account-list.tsx
 msgid "Assets · {accountCount}"
@@ -3143,6 +3159,10 @@ msgstr "Виберіть рахунок отримувача"
 #: src/onboarding/component/onboarding-seal-footer/onboarding-seal-footer.tsx
 msgid "Choose a different PIN"
 msgstr "Вибрати інший PIN‑код"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Choose a longer range to see your history"
+msgstr "Оберіть довший період, щоб побачити історію"
 
 #: src/rule/components/rule-condition-mcc-selector/rule-condition-mcc-selector.tsx
 msgid "Choose a merchant category"
@@ -4321,6 +4341,10 @@ msgstr "Чехія"
 msgid "Dark"
 msgstr "Темна"
 
+#: src/wealth/component/wealth-estimate-note/wealth-estimate-note.tsx
+msgid "Dashed line: estimated values"
+msgstr "Пунктирна лінія: орієнтовні значення"
+
 #: src/app/(tabs)/settings/data.tsx
 #: src/settings/components/device-data-section/device-data-section.tsx
 msgid "Data tools"
@@ -5166,6 +5190,18 @@ msgstr "Erste Bank"
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Erste Bank (PDF)"
 msgstr "Erste Bank (PDF)"
+
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
+#: src/wealth/component/wealth-split/wealth-split.tsx
+#: src/wealth/hook/use-net-worth-hero-change.hook.ts
+msgid "estimated"
+msgstr "оцінка"
+
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
+#: src/wealth/component/wealth-split/wealth-split.tsx
+#: src/wealth/hook/use-net-worth-hero-change.hook.ts
+msgid "Estimated"
+msgstr "Оцінка"
 
 #: src/budget/components/budget-period-summary/budget-period-summary.tsx
 msgid "Estimated from your past transactions using your current limits."
@@ -6567,6 +6603,10 @@ msgstr "Менше ніж"
 msgid "Letter case is ignored"
 msgstr "Регістр не враховується"
 
+#: src/wealth/component/wealth-split/wealth-split.tsx
+msgid "Liabilities"
+msgstr "Зобовʼязання"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Liechtenstein"
@@ -7131,6 +7171,9 @@ msgstr "Потребують перевірки"
 msgid "Net"
 msgstr "Чистий"
 
+#: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
+#: src/account/component/net-worth-label/net-worth-label.tsx
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Net worth"
 msgstr "Чисті активи"
@@ -7138,6 +7181,22 @@ msgstr "Чисті активи"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Net worth and runway"
 msgstr "Чистий капітал і запас часу"
+
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "Net worth chart, {rangeLabel}"
+msgstr "Графік чистих активів, {rangeLabel}"
+
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "Net worth chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
+msgstr "Графік чистих активів, {rangeLabel}, від {fromLabel} до {toLabel}, максимум {highLabel}, мінімум {lowLabel}"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Net worth tracked from today"
+msgstr "Чисті активи відстежуються від сьогодні"
+
+#: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
+msgid "Net worth, {valueLabel}"
+msgstr "Чисті активи, {valueLabel}"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -7406,6 +7465,10 @@ msgstr "Немає відповідних транзакцій"
 #: src/rule/components/rule-mcc-selector-modal-content/rule-mcc-selector-modal-content.tsx
 msgid "No MCC codes available"
 msgstr "Немає доступних MCC-кодів"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "No net worth history yet"
+msgstr "Історії чистих активів ще немає"
 
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "No new transactions"
@@ -8316,10 +8379,12 @@ msgid "Past 24 hours, {spokenChange}"
 msgstr "За 24 години: {spokenChange}"
 
 #: src/market-data/component/currency-market-overview/currency-market-overview.tsx
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Past 3 months"
 msgstr "Останні 3 місяці"
 
 #: src/market-data/component/currency-market-overview/currency-market-overview.tsx
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Past month"
 msgstr "Останній місяць"
 
@@ -8348,6 +8413,7 @@ msgid "Past weeks"
 msgstr "Минулі тижні"
 
 #: src/market-data/component/currency-market-overview/currency-market-overview.tsx
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Past year"
 msgstr "Останній рік"
 
@@ -9959,6 +10025,10 @@ msgstr "Показує всі категорії"
 msgid "Shows how this is calculated"
 msgstr "Показує, як це розраховано"
 
+#: src/account/component/net-worth-wealth-button/net-worth-wealth-button.tsx
+msgid "Shows net worth history"
+msgstr "Показує історію чистих активів"
+
 #: src/household/component/household-account-share-group-row/household-account-share-group-row.tsx
 msgid "Shows or hides its accounts"
 msgstr "Показує або приховує рахунки"
@@ -10642,6 +10712,14 @@ msgstr "Баланс до експорту оцінено. Експортуйт�
 msgid "The bank did not report the deposit currency. Confirm the currency and the receiving amount."
 msgstr "Банк не передав валюту депозиту. Підтвердіть валюту та суму зарахування."
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "The chart fills in as you add accounts"
+msgstr "Графік заповнюється, коли ви додаєте рахунки"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "The chart line starts tomorrow"
+msgstr "Лінія графіка з’явиться завтра"
+
 #: src/finance-chat/component/finance-chat-model-error-card/finance-chat-model-error-card.tsx
 msgid "The chat model couldn’t start. Close and reopen the app, or switch models."
 msgstr "Не вдалося запустити модель чату. Закрийте й знову відкрийте застосунок або змініть модель."
@@ -10928,6 +11006,10 @@ msgstr "Лише цей телефон"
 msgid "This phone’s lock"
 msgstr "Код цього телефону"
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "This range starts today"
+msgstr "Цей період починається сьогодні"
+
 #: src/ai/component/ai-embedding-status-card/ai-embedding-status-card.tsx
 msgid "This re-indexes every transaction. Continue?"
 msgstr "Це переіндексує всі транзакції. Продовжити?"
@@ -11098,6 +11180,7 @@ msgstr "Відкласти в цьому періоді"
 #: src/recurring/hook/use-recurring-due-label.hook.ts
 #: src/transaction/hook/use-transaction-date-label.hook.ts
 #: src/transaction/query/use-get-transaction-sections.query.ts
+#: src/wealth/component/wealth-split/wealth-split.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Today"
 msgstr "Сьогодні"
@@ -11143,10 +11226,6 @@ msgstr "Загалом"
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Total {formattedTotal}"
 msgstr "Разом {formattedTotal}"
-
-#: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
-msgid "Total Balance"
-msgstr "Загальний баланс"
 
 #: src/account/component/account-selector-card-debt-total-subtitle/account-selector-card-debt-total-subtitle.tsx
 #: src/account/hook/use-attach-debt-selector.hook.ts
@@ -11906,6 +11985,10 @@ msgstr "Ми ще імпортуємо історію транзакцій ра�
 msgid "We’re still importing transaction history. Wait for these accounts to finish, or select only accounts whose history is ready."
 msgstr "Ми ще імпортуємо історію транзакцій. Дочекайтеся завершення імпорту цих рахунків або виберіть лише рахунки, історію яких уже завантажено."
 
+#: src/app/(main)/wealth.tsx
+msgid "Wealth"
+msgstr "Статки"
+
 #: src/budget/components/budget-period-field/budget-period-field.tsx
 msgid "Week"
 msgstr "Тиждень"
@@ -12054,6 +12137,10 @@ msgstr "XLSX-експорт"
 #: src/budget/components/budget-period-field/budget-period-field.tsx
 msgid "Year"
 msgstr "Рік"
+
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
+msgid "Year to date"
+msgstr "З початку року"
 
 #: src/recurring/components/recurring-form-repeat-section/recurring-form-repeat-section.tsx
 #: src/recurring/hook/use-recurring-cadence-label.hook.ts
@@ -12308,3 +12395,7 @@ msgstr "Це не впливає на ваші транзакції."
 #: src/sync/service/background-sync-session.service.ts
 msgid "Your transactions keep importing in the background"
 msgstr "Ваші транзакції й далі імпортуються у фоновому режимі"
+
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
+msgid "YTD"
+msgstr "YTD"

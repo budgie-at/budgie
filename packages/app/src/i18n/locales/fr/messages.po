@@ -894,6 +894,10 @@ msgstr "{periodLabel} clôturé avec {amount} en dessous"
 msgid "{periodLabel}, spent {spentAmount} of {limitAmount}"
 msgstr "{periodLabel}, {spentAmount} dépensés sur {limitAmount}"
 
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "{pointLabel}, estimated"
+msgstr "{pointLabel}, estimé"
+
 #: src/sync/component/enable-banking-bank-step/enable-banking-bank-step.tsx
 msgid "{preselectedBankName} is not available"
 msgstr "{preselectedBankName} n'est pas disponible"
@@ -1275,6 +1279,7 @@ msgstr "1 jour"
 
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "1M"
 msgstr "1M"
@@ -1284,6 +1289,7 @@ msgid "1W"
 msgstr "1S"
 
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "1Y"
 msgstr "1A"
@@ -1316,6 +1322,7 @@ msgstr "3 jours"
 
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "3M"
 msgstr "3M"
@@ -1767,6 +1774,7 @@ msgstr "IA désactivée"
 
 #: src/@generic/component/filter-sheet/filter-sheet-bulk-toggle/filter-sheet-bulk-toggle.tsx
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
 #: src/yield/constant/yield-range-label.constant.ts
 msgid "All"
 msgstr "Tous"
@@ -2170,6 +2178,10 @@ msgstr "Demander à Budgie, {modelName}"
 #: src/account/component/net-worth-composition/net-worth-composition.tsx
 msgid "Asset mix"
 msgstr "Répartition des actifs"
+
+#: src/wealth/component/wealth-split/wealth-split.tsx
+msgid "Assets"
+msgstr "Actifs"
 
 #: src/sync/component/bank-integration-account-list/bank-integration-account-list.tsx
 msgid "Assets · {accountCount}"
@@ -3147,6 +3159,10 @@ msgstr "Choisir un compte destinataire"
 #: src/onboarding/component/onboarding-seal-footer/onboarding-seal-footer.tsx
 msgid "Choose a different PIN"
 msgstr "Choisir un autre code PIN"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Choose a longer range to see your history"
+msgstr "Choisissez une période plus longue pour voir votre historique"
 
 #: src/rule/components/rule-condition-mcc-selector/rule-condition-mcc-selector.tsx
 msgid "Choose a merchant category"
@@ -4325,6 +4341,10 @@ msgstr "Tchéquie"
 msgid "Dark"
 msgstr "Sombre"
 
+#: src/wealth/component/wealth-estimate-note/wealth-estimate-note.tsx
+msgid "Dashed line: estimated values"
+msgstr "Ligne pointillée : valeurs estimées"
+
 #: src/app/(tabs)/settings/data.tsx
 #: src/settings/components/device-data-section/device-data-section.tsx
 msgid "Data tools"
@@ -5170,6 +5190,18 @@ msgstr "Erste Bank"
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Erste Bank (PDF)"
 msgstr "Erste Bank (PDF)"
+
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
+#: src/wealth/component/wealth-split/wealth-split.tsx
+#: src/wealth/hook/use-net-worth-hero-change.hook.ts
+msgid "estimated"
+msgstr "estimé"
+
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
+#: src/wealth/component/wealth-split/wealth-split.tsx
+#: src/wealth/hook/use-net-worth-hero-change.hook.ts
+msgid "Estimated"
+msgstr "Estimé"
 
 #: src/budget/components/budget-period-summary/budget-period-summary.tsx
 msgid "Estimated from your past transactions using your current limits."
@@ -6571,6 +6603,10 @@ msgstr "Inférieur à"
 msgid "Letter case is ignored"
 msgstr "La casse est ignorée"
 
+#: src/wealth/component/wealth-split/wealth-split.tsx
+msgid "Liabilities"
+msgstr "Passifs"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Liechtenstein"
@@ -7135,6 +7171,9 @@ msgstr "À vérifier"
 msgid "Net"
 msgstr "Net"
 
+#: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
+#: src/account/component/net-worth-label/net-worth-label.tsx
+#: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Net worth"
 msgstr "Patrimoine net"
@@ -7142,6 +7181,22 @@ msgstr "Patrimoine net"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Net worth and runway"
 msgstr "Patrimoine net et autonomie"
+
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "Net worth chart, {rangeLabel}"
+msgstr "Graphique du patrimoine net, {rangeLabel}"
+
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "Net worth chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
+msgstr "Graphique du patrimoine net, {rangeLabel}, de {fromLabel} à {toLabel}, plus haut {highLabel}, plus bas {lowLabel}"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "Net worth tracked from today"
+msgstr "Patrimoine net suivi à partir d’aujourd’hui"
+
+#: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
+msgid "Net worth, {valueLabel}"
+msgstr "Patrimoine net, {valueLabel}"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -7410,6 +7465,10 @@ msgstr "Aucune transaction correspondante"
 #: src/rule/components/rule-mcc-selector-modal-content/rule-mcc-selector-modal-content.tsx
 msgid "No MCC codes available"
 msgstr "Aucun code MCC disponible"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "No net worth history yet"
+msgstr "Pas encore d’historique du patrimoine net"
 
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "No new transactions"
@@ -8320,10 +8379,12 @@ msgid "Past 24 hours, {spokenChange}"
 msgstr "Dernières 24 heures : {spokenChange}"
 
 #: src/market-data/component/currency-market-overview/currency-market-overview.tsx
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Past 3 months"
 msgstr "3 derniers mois"
 
 #: src/market-data/component/currency-market-overview/currency-market-overview.tsx
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Past month"
 msgstr "Dernier mois"
 
@@ -8352,6 +8413,7 @@ msgid "Past weeks"
 msgstr "Semaines passées"
 
 #: src/market-data/component/currency-market-overview/currency-market-overview.tsx
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Past year"
 msgstr "Dernière année"
 
@@ -9963,6 +10025,10 @@ msgstr "Affiche toutes les catégories"
 msgid "Shows how this is calculated"
 msgstr "Montre comment c’est calculé"
 
+#: src/account/component/net-worth-wealth-button/net-worth-wealth-button.tsx
+msgid "Shows net worth history"
+msgstr "Affiche l’historique du patrimoine net"
+
 #: src/household/component/household-account-share-group-row/household-account-share-group-row.tsx
 msgid "Shows or hides its accounts"
 msgstr "Affiche ou masque ses comptes"
@@ -10646,6 +10712,14 @@ msgstr "Le solde avant l’export a été estimé. Exportez tout l’historique 
 msgid "The bank did not report the deposit currency. Confirm the currency and the receiving amount."
 msgstr "La banque n’a pas indiqué la devise du dépôt. Confirmez la devise et le montant reçu."
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "The chart fills in as you add accounts"
+msgstr "Le graphique se remplit à mesure que vous ajoutez des comptes"
+
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "The chart line starts tomorrow"
+msgstr "La courbe du graphique commence demain"
+
 #: src/finance-chat/component/finance-chat-model-error-card/finance-chat-model-error-card.tsx
 msgid "The chat model couldn’t start. Close and reopen the app, or switch models."
 msgstr "Le modèle de discussion n’a pas pu démarrer. Fermez et rouvrez l’app, ou changez de modèle."
@@ -10932,6 +11006,10 @@ msgstr "Ce téléphone uniquement"
 msgid "This phone’s lock"
 msgstr "Le verrouillage de ce téléphone"
 
+#: src/wealth/component/wealth-chart-status/wealth-chart-status.tsx
+msgid "This range starts today"
+msgstr "Cette période commence aujourd’hui"
+
 #: src/ai/component/ai-embedding-status-card/ai-embedding-status-card.tsx
 msgid "This re-indexes every transaction. Continue?"
 msgstr "Cela réindexe chaque transaction. Continuer ?"
@@ -11102,6 +11180,7 @@ msgstr "À mettre de côté sur cette période"
 #: src/recurring/hook/use-recurring-due-label.hook.ts
 #: src/transaction/hook/use-transaction-date-label.hook.ts
 #: src/transaction/query/use-get-transaction-sections.query.ts
+#: src/wealth/component/wealth-split/wealth-split.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Today"
 msgstr "Aujourd'hui"
@@ -11147,10 +11226,6 @@ msgstr "Total"
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Total {formattedTotal}"
 msgstr "Total {formattedTotal}"
-
-#: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
-msgid "Total Balance"
-msgstr "Solde total"
 
 #: src/account/component/account-selector-card-debt-total-subtitle/account-selector-card-debt-total-subtitle.tsx
 #: src/account/hook/use-attach-debt-selector.hook.ts
@@ -11910,6 +11985,10 @@ msgstr "Nous importons encore l’historique des transactions de vos comptes uti
 msgid "We’re still importing transaction history. Wait for these accounts to finish, or select only accounts whose history is ready."
 msgstr "Nous importons encore l’historique des transactions. Attendez la fin de l’importation de ces comptes ou sélectionnez uniquement des comptes dont l’historique est complet."
 
+#: src/app/(main)/wealth.tsx
+msgid "Wealth"
+msgstr "Patrimoine"
+
 #: src/budget/components/budget-period-field/budget-period-field.tsx
 msgid "Week"
 msgstr "Semaine"
@@ -12058,6 +12137,10 @@ msgstr "Export XLSX"
 #: src/budget/components/budget-period-field/budget-period-field.tsx
 msgid "Year"
 msgstr "Année"
+
+#: src/wealth/hook/use-wealth-period-labels.hook.ts
+msgid "Year to date"
+msgstr "Depuis le début de l’année"
 
 #: src/recurring/components/recurring-form-repeat-section/recurring-form-repeat-section.tsx
 #: src/recurring/hook/use-recurring-cadence-label.hook.ts
@@ -12312,3 +12395,7 @@ msgstr "Vos transactions ne sont pas affectées."
 #: src/sync/service/background-sync-session.service.ts
 msgid "Your transactions keep importing in the background"
 msgstr "Vos transactions continuent d’être importées en arrière-plan"
+
+#: src/wealth/component/wealth-range-control/wealth-range-control.tsx
+msgid "YTD"
+msgstr "YTD"
