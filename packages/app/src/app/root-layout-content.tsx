@@ -2,6 +2,7 @@ import { logAndContinue } from '@budgie/contracts';
 /* eslint-disable react/jsx-max-depth */
 import { BudgetPeriodCloseService } from '@budgie/budget';
 import { I18nProvider as LinguiProvider } from '@lingui/react';
+import * as Clock from 'effect/Clock';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
@@ -131,14 +132,8 @@ const handleAppStateChange = (isActive: boolean): void => {
         activeAppStateFiber = null;
     }
 
-    if (isActive) {
-        const nowMs = Date.now();
-
-        if (nowMs - lastForegroundSyncAt < FOREGROUND_SYNC_COOLDOWN_MS) {
-            return;
-        }
-
-        lastForegroundSyncAt = nowMs;
+    if (isActive && Date.now() - lastForegroundSyncAt < FOREGROUND_SYNC_COOLDOWN_MS) {
+        return;
     }
 
     activeAppStateFiber = appRuntime.runFork(
@@ -163,6 +158,7 @@ const handleAppStateChange = (isActive: boolean): void => {
                 workload.run(
                     Effect.gen(function* () {
                         if (yield* appDataSyncService.sync()) {
+                            lastForegroundSyncAt = yield* Clock.currentTimeMillis;
                             yield* historicalMarketDataDrainerService.enqueueActiveAccounts().pipe(logAndContinue, Effect.forkDetach);
                         }
                     })

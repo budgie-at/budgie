@@ -16,7 +16,6 @@ import { addDays } from 'date-fns/addDays';
 import { endOfMonth } from 'date-fns/endOfMonth';
 import { format } from 'date-fns/format';
 import { startOfMonth } from 'date-fns/startOfMonth';
-import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -74,17 +73,25 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         ]);
         const publishSemaphore = yield* Semaphore.make(1);
         const isLockForced = yield* Ref.make(false);
-        const isDirty = yield* Ref.make(true);
+        const dirtyVersion = yield* Ref.make(1);
+        const publishedVersion = yield* Ref.make(0);
         const lastPublishedAt = yield* Ref.make<number | null>(null);
+        const lastPublishedDateKey = yield* Ref.make<string | null>(null);
         const forkFiberSet = yield* FiberSet.make();
         const runFork = yield* FiberSet.runtime(forkFiberSet)();
 
         runFork(
             databaseChangeService.changes.pipe(
                 Stream.filter(changedTables => changedTables.some(table => FINANCIAL_SNAPSHOT_TABLES.has(table))),
-                Stream.runForEach(() => Ref.set(isDirty, true))
+                Stream.runForEach(() => Ref.update(dirtyVersion, version => version + 1))
             )
         );
+
+        const markPublished = Effect.fnUntraced(function* (version: number, now: Date) {
+            yield* Ref.set(publishedVersion, version);
+            yield* Ref.set(lastPublishedAt, now.getTime());
+            yield* Ref.set(lastPublishedDateKey, format(now, 'yyyy-MM-dd'));
+        });
 
         const formatAmount = (microAmount: number, symbol: string, context: SiriAnswerContextInterface): string =>
             formatSymbolAmount(convertFromMicroUnits(microAmount), symbol, absolute => context.numberFormat.format(absolute));
@@ -344,18 +351,20 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
 
                 yield* publishSemaphore.withPermits(1)(
                     Effect.gen(function* () {
-                        const dirty = yield* Ref.get(isDirty);
+                        const currentVersion = yield* Ref.get(dirtyVersion);
+                        const lastVersion = yield* Ref.get(publishedVersion);
                         const lastPublished = yield* Ref.get(lastPublishedAt);
-                        const nowMs = yield* Clock.currentTimeMillis;
-                        const isWithinCooldown = isDefined(lastPublished) && nowMs - lastPublished < minPublishCooldownMs;
+                        const lastDateKey = yield* Ref.get(lastPublishedDateKey);
+                        const now = yield* DateTime.nowAsDate;
+                        const isDateChanged = lastDateKey !== format(now, 'yyyy-MM-dd');
+                        const isWithinCooldown = isDefined(lastPublished) && now.getTime() - lastPublished < minPublishCooldownMs;
 
-                        if (!dirty || isWithinCooldown) {
+                        if (!isDateChanged && (currentVersion === lastVersion || isWithinCooldown)) {
                             return;
                         }
 
                         yield* publishCatalogs();
-                        yield* Ref.set(isDirty, false);
-                        yield* Ref.set(lastPublishedAt, nowMs);
+                        yield* markPublished(currentVersion, now);
                     })
                 );
             }),
@@ -364,7 +373,7 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             }),
             mask: Effect.fn('SiriCatalogService.mask')(function* () {
                 yield* Ref.set(isLockForced, true);
-                yield* Ref.set(isDirty, true);
+                yield* Ref.update(dirtyVersion, version => version + 1);
                 yield* publishSemaphore.withPermits(1)(
                     Effect.forEach(
                         answerKinds,
@@ -376,14 +385,15 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             unlock: Effect.fn('SiriCatalogService.unlock')(function* () {
                 yield* publishSemaphore.withPermits(1)(
                     Effect.gen(function* () {
+                        const currentVersion = yield* Ref.get(dirtyVersion);
+
                         yield* Ref.set(isLockForced, false);
                         yield* publishCatalogs();
 
                         if (Platform.OS === 'ios') {
-                            const nowMs = yield* Clock.currentTimeMillis;
+                            const now = yield* DateTime.nowAsDate;
 
-                            yield* Ref.set(isDirty, false);
-                            yield* Ref.set(lastPublishedAt, nowMs);
+                            yield* markPublished(currentVersion, now);
                         }
                     })
                 );
@@ -395,8 +405,9 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
                         { mode: 'result' }
                     ).pipe(
                         Effect.flatMap(results => Effect.forEach(results, Effect.fromResult, { discard: true })),
-                        Effect.andThen(Ref.set(isDirty, true)),
-                        Effect.andThen(Ref.set(lastPublishedAt, null))
+                        Effect.andThen(Ref.update(dirtyVersion, version => version + 1)),
+                        Effect.andThen(Ref.set(lastPublishedAt, null)),
+                        Effect.andThen(Ref.set(lastPublishedDateKey, null))
                     )
                 );
             })

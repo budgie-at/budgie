@@ -1,5 +1,6 @@
 /* oxlint-disable lingui/no-unlocalized-strings */
 import { Db } from '@budgie/contracts';
+import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -75,7 +76,7 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
                 yield* withFileTempStore(vacuumWhenFragmented());
                 yield* $primary.$client.unsafe('PRAGMA optimize').raw;
                 yield* vectorExit;
-            })
+            }, SqliteClient.withAsyncQuery)
         };
     })
 }) {
