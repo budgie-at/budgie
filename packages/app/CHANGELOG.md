@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.201.2](https://github.com/budgie-at/budgie/compare/v6.201.1...v6.201.2) (2026-12-09)
+
+### Performance Improvements
+
+* **app:** add atom idle TTL, optimize useLiveAtomValue, and parallelize WAL reads ([#2366](https://github.com/budgie-at/budgie/issues/2366)) ([f476ecb](https://github.com/budgie-at/budgie/commit/f476ecba90a5d88cff9f66865198374c2d1293d3))
+
+
 ## [6.201.1](https://github.com/budgie-at/budgie/compare/v6.201.0...v6.201.1) (2026-12-09)
 
 ### Performance Improvements
