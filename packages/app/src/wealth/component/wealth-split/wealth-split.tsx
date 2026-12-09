@@ -7,8 +7,8 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListSectionTitle } from '../../../@generic/component/grouped-list-section-title/grouped-list-section-title';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
-import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { MISSING_VALUE_LABEL } from '../../../@generic/constant/missing-value-label.constant';
+import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { CurrencyMarketPositionRow } from '../../../market-data/component/currency-market-position-row/currency-market-position-row';
@@ -43,7 +43,7 @@ export const WealthSplit = ({ point, latestDay }: Props) => {
 
     return (
         <View>
-            <GroupedListSectionTitle title={title} numberOfLines={1} maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER} />
+            <GroupedListSectionTitle title={title} numberOfLines={1} maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} />
             <GroupedListSection>
                 <CurrencyMarketPositionRow
                     label={t`Assets`}
