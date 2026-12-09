@@ -1737,8 +1737,8 @@ msgid "A \"matching rules\" pill on a transaction shows which rules apply to it"
 msgstr "A \"matching rules\" pill on a transaction shows which rules apply to it"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A $0.00 Balance Adjustment records any split. Your past buys and sells stay untouched"
-msgstr "A $0.00 Balance Adjustment records any split. Your past buys and sells stay untouched"
+msgid "A $0.00 Balance Adjustment records each split you have not already fixed. Your past buys and sells stay untouched"
+msgstr "A $0.00 Balance Adjustment records each split you have not already fixed. Your past buys and sells stay untouched"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
@@ -23821,13 +23821,13 @@ msgstr "Yes. Each account picks the method that fits its bank — live sync, a o
 msgid "Yes. Each consolidation run rescans recent entries against existing ones, so transfers and refunds can match retroactively when enough matching info arrives."
 msgstr "Yes. Each consolidation run rescans recent entries against existing ones, so transfers and refunds can match retroactively when enough matching info arrives."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Yes. Each split gets its own row on its own day, starting from the share count after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match."
-msgstr "Yes. Each split gets its own row on its own day, starting from the share count after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match."
-
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Yes. Each split row keeps its own tags and comment, fully independent of the others."
 msgstr "Yes. Each split row keeps its own tags and comment, fully independent of the others."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Yes. Each split that still needs a correction gets its own row on its own day, starting from the share count after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match."
+msgstr "Yes. Each split that still needs a correction gets its own row on its own day, starting from the share count after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match."
 
 #: src/app/[lang]/features/primary-tag/page.tsx
 msgid "Yes. Editing a transaction keeps its primary tag unless you pick a different one in the tag picker."

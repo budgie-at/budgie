@@ -84,7 +84,9 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
 
             <FeatureBenefits>
                 <FeatureBenefits.Benefit icon={ReceiptText} title={<Trans>One row on the split day</Trans>}>
-                    <Trans>A $0.00 Balance Adjustment records any split. Your past buys and sells stay untouched</Trans>
+                    <Trans>
+                        A $0.00 Balance Adjustment records each split you have not already fixed. Your past buys and sells stay untouched
+                    </Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={CalendarTick} title={<Trans>Older splits count too</Trans>}>
                     <Trans>Budgie looks for splits back to your earliest trade, so even a split from years ago is applied</Trans>
@@ -132,9 +134,9 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                     question={<Trans>Does it handle several splits over time, including reverse splits?</Trans>}
                     answer={
                         <Trans>
-                            Yes. Each split gets its own row on its own day, starting from the share count after the one before. Reverse
-                            splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to
-                            match.
+                            Yes. Each split that still needs a correction gets its own row on its own day, starting from the share count
+                            after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your
+                            cost per share rises to match.
                         </Trans>
                     }
                 />

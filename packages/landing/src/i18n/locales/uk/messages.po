@@ -1738,8 +1738,8 @@ msgid "A \"matching rules\" pill on a transaction shows which rules apply to it"
 msgstr "Пігулка «застосовані правила» на транзакції показує, які правила до неї застосовуються"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A $0.00 Balance Adjustment records any split. Your past buys and sells stay untouched"
-msgstr "«Коригування балансу» на 0 ₴ фіксує будь-який спліт. Минулі угоди не змінюються"
+msgid "A $0.00 Balance Adjustment records each split you have not already fixed. Your past buys and sells stay untouched"
+msgstr "«Коригування балансу» на 0 ₴ фіксує кожен спліт, який ви ще не виправили вручну. Минулі угоди не змінюються"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
@@ -23008,7 +23008,7 @@ msgstr "Поки ви витрачаєте, лічильник показує м
 
 #: src/app/[lang]/features/holding-price-history/page.tsx
 msgid "While you hold a day on the chart, the change under the price runs from the first day of the range to that day, not to today, with both dates beside it."
-msgstr "Поки ви утримуєте палець на дні графіка, зміна під ціною рахується від першого дня періоду до цього дня, а не до сьогодні, з обома датами поруч."
+msgstr "Поки ви утримуєте палець на графіку, зміна під ціною рахується від першого дня періоду до вибраного дня, а не до сьогодні, з обома датами поруч."
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "Who has access to it"
@@ -23822,13 +23822,13 @@ msgstr "Так. Кожен рахунок обирає метод, що підх
 msgid "Yes. Each consolidation run rescans recent entries against existing ones, so transfers and refunds can match retroactively when enough matching info arrives."
 msgstr "Так. Кожна консолідація повторно перевіряє нещодавні записи з наявними, тому перекази й повернення можуть збігатися ретроспективно, коли з’являється достатньо даних."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Yes. Each split gets its own row on its own day, starting from the share count after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match."
-msgstr "Так. Кожен спліт отримує власний рядок у свій день і рахується від кількості акцій після попереднього. Зворотні спліти працюють так само: при зворотному спліті 1 до 10 з 10 акцій стає 1, а собівартість однієї акції відповідно зростає."
-
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Yes. Each split row keeps its own tags and comment, fully independent of the others."
 msgstr "Так. Кожен рядок розбивки зберігає власні теги та коментар, повністю незалежно від інших."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Yes. Each split that still needs a correction gets its own row on its own day, starting from the share count after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match."
+msgstr "Так. Кожен спліт, який ще потребує виправлення, отримує власний рядок у свій день і рахується від кількості акцій після попереднього. Зворотні спліти працюють так само: при зворотному спліті 1 до 10 з 10 акцій стає 1, а собівартість однієї акції відповідно зростає."
 
 #: src/app/[lang]/features/primary-tag/page.tsx
 msgid "Yes. Editing a transaction keeps its primary tag unless you pick a different one in the tag picker."

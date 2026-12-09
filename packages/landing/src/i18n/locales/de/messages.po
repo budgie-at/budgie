@@ -1738,8 +1738,8 @@ msgid "A \"matching rules\" pill on a transaction shows which rules apply to it"
 msgstr "Eine „passende Regeln“-Kennzeichnung an einer Transaktion zeigt, welche Regeln für sie gelten"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "A $0.00 Balance Adjustment records any split. Your past buys and sells stay untouched"
-msgstr "Eine Saldoanpassung über 0,00 € erfasst den Split. Käufe und Verkäufe bleiben unberührt"
+msgid "A $0.00 Balance Adjustment records each split you have not already fixed. Your past buys and sells stay untouched"
+msgstr "Eine Saldoanpassung über 0,00 € erfasst jeden Split, den du nicht schon korrigiert hast. Käufe und Verkäufe bleiben unberührt"
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "A 20% gain, not a 40% loss"
@@ -23822,13 +23822,13 @@ msgstr "Ja. Jedes Konto wählt die passende Methode für seine Bank — Live-Syn
 msgid "Yes. Each consolidation run rescans recent entries against existing ones, so transfers and refunds can match retroactively when enough matching info arrives."
 msgstr "Ja. Jeder Konsolidierungslauf scannt aktuelle Einträge erneut gegen bestehende, sodass Überweisungen und Rückerstattungen rückwirkend zugeordnet werden können, wenn genügend passende Informationen vorliegen."
 
-#: src/app/[lang]/features/stock-split-adjustment/page.tsx
-msgid "Yes. Each split gets its own row on its own day, starting from the share count after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match."
-msgstr "Ja. Jeder Split bekommt eine eigene Zeile an seinem Tag und baut auf der Aktienanzahl nach dem vorherigen auf. Reverse‑Splits funktionieren genauso: Bei einem Reverse‑Split 1:10 hast du statt 10 Aktien nur noch 1, und deine Kosten pro Aktie steigen entsprechend."
-
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Yes. Each split row keeps its own tags and comment, fully independent of the others."
 msgstr "Ja. Jede Aufteilungszeile behält ihre eigenen Tags und Kommentare, vollständig unabhängig von den anderen."
+
+#: src/app/[lang]/features/stock-split-adjustment/page.tsx
+msgid "Yes. Each split that still needs a correction gets its own row on its own day, starting from the share count after the one before. Reverse splits work the same way: in a 1-for-10 reverse split, 10 shares become 1 and your cost per share rises to match."
+msgstr "Ja. Jeder Split, der noch eine Korrektur braucht, bekommt eine eigene Zeile an seinem Tag und baut auf der Aktienanzahl nach dem vorherigen auf. Reverse‑Splits funktionieren genauso: Bei einem Reverse‑Split 1:10 hast du statt 10 Aktien nur noch 1, und deine Kosten pro Aktie steigen entsprechend."
 
 #: src/app/[lang]/features/primary-tag/page.tsx
 msgid "Yes. Editing a transaction keeps its primary tag unless you pick a different one in the tag picker."
