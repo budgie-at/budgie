@@ -1,5 +1,6 @@
 import { isPositiveNumber } from '@rnw-community/shared';
 
+import { MARKET_CHART_ESTIMATED_DASH } from '../constant/market-chart-estimated-dash.constant';
 import { MARKET_CHART_PADDING_X } from '../constant/market-chart-padding-x.constant';
 
 import type { MarketChartGeometryInterface } from '../interface/market-chart-geometry.interface';
@@ -10,6 +11,7 @@ const MIDDLE = 0.5;
 const FLAT_RELATIVE_SPAN = 0.01;
 const MIN_RELATIVE_HALF_SPAN = 0.005;
 const FLAT_SPAN_PADDING = 1.1;
+const ESTIMATED_DASH_PERIOD = MARKET_CHART_ESTIMATED_DASH.reduce((total, length) => total + length, 0);
 
 const toCommand = (command: string, x: number, y: number): string => `${command}${x},${y}`;
 
@@ -38,8 +40,12 @@ export const buildMarketChartGeometry = (
     const ys = values.map(toY);
     const linePath = xs.map((x, index) => toCommand(index === 0 ? 'M' : 'L', x, ys[index] ?? 0)).join(' ');
     const isEstimatedSegment = (index: number) => prices.at(index)?.isEstimated === true || prices.at(index - 1)?.isEstimated === true;
-    const isSteepSegment = (index: number) =>
-        index > 0 && Math.abs((ys[index] ?? 0) - (ys[index - 1] ?? 0)) > Math.abs((xs[index] ?? 0) - (xs[index - 1] ?? 0));
+    const isDashBreakSegment = (index: number) => {
+        const width = Math.abs((xs[index] ?? 0) - (xs[index - 1] ?? 0));
+        const height = Math.abs((ys[index] ?? 0) - (ys[index - 1] ?? 0));
+
+        return index > 0 && height > width && Math.hypot(width, height) > ESTIMATED_DASH_PERIOD;
+    };
     const buildSegmentsPath = (isEstimated: boolean) =>
         xs
             .flatMap((x, index) => {
@@ -47,7 +53,7 @@ export const buildMarketChartGeometry = (
                     return [];
                 }
 
-                const isDashRestart = isEstimated && (isSteepSegment(index) || isSteepSegment(index - 1));
+                const isDashRestart = isEstimated && (isDashBreakSegment(index) || isDashBreakSegment(index - 1));
                 const move =
                     index === 1 || isEstimatedSegment(index - 1) !== isEstimated || isDashRestart
                         ? [toCommand('M', xs[index - 1] ?? 0, ys[index - 1] ?? 0)]

@@ -29,10 +29,11 @@ const HIDDEN_RANGE_PROPS = {
 
 export const WealthOverview = () => {
     const [range, setRange] = useState(WealthRangeEnum.YEAR);
-    const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+    const [scrubIndexes, setScrubIndexes] = useState<Partial<Record<WealthRangeEnum, number | null>>>({});
 
     const { points, latestPoint, shownRange, shownStartDay, historyStatus, isLoading } = useNetWorthSeriesQuery(range);
 
+    const scrubIndex = scrubIndexes[shownRange] ?? null;
     const rangePoints = sampleChartPoints(points);
     const chartPoints = rangePoints.map(point => ({
         price: roundHalfExpand(point.value, DEFAULT_DECIMAL_PLACES),
@@ -40,11 +41,12 @@ export const WealthOverview = () => {
         isEstimated: point.isSpanEstimated
     }));
     const scrubbedPoint = isDefined(scrubIndex) ? (rangePoints.at(scrubIndex) ?? null) : null;
-    const selectedPoint = scrubbedPoint ?? latestPoint;
-    const shownPoint = historyStatus === WealthHistoryStatusEnum.UNAVAILABLE ? null : selectedPoint;
+    const shownPoint = historyStatus === WealthHistoryStatusEnum.UNAVAILABLE ? null : (scrubbedPoint ?? latestPoint);
     const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;
-    const isRangeSelectable = historyStatus === WealthHistoryStatusEnum.AVAILABLE || historyStatus === WealthHistoryStatusEnum.UNAVAILABLE;
-    const rangeProps = !isLoading && isRangeSelectable ? SHOWN_RANGE_PROPS : HIDDEN_RANGE_PROPS;
+    const rangeProps =
+        !isLoading && (historyStatus === WealthHistoryStatusEnum.AVAILABLE || historyStatus === WealthHistoryStatusEnum.UNAVAILABLE)
+            ? SHOWN_RANGE_PROPS
+            : HIDDEN_RANGE_PROPS;
     const split =
         !isLoading && historyStatus === WealthHistoryStatusEnum.NONE ? null : (
             <LoadingContent isLoading={isLoading} loadingIndicator={null} containerClassName="mt-[28px]">
@@ -54,8 +56,12 @@ export const WealthOverview = () => {
     const periodLabel = useWealthPeriodLabels(shownRange, basePoint?.day ?? null, shownStartDay);
 
     const handleRangeChange = (nextRange: WealthRangeEnum) => {
-        setScrubIndex(null);
+        setScrubIndexes({});
         setRange(nextRange);
+    };
+
+    const handleScrub = (index: number | null) => {
+        setScrubIndexes({ [shownRange]: index });
     };
 
     return (
@@ -77,7 +83,7 @@ export const WealthOverview = () => {
                         selectedIndex={scrubIndex}
                         rangeLabel={periodLabel}
                         historyStatus={historyStatus}
-                        onScrub={setScrubIndex}
+                        onScrub={handleScrub}
                     />
                     <WealthEstimateNote points={chartPoints} />
                 </View>

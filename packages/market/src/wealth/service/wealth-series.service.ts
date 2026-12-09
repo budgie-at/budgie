@@ -241,12 +241,22 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                     };
                 })
             );
-            const startDay = pickStartDay(
-                [...ledgerChanges, ...debtChanges].reduce((earliest, change) => (change.day < earliest ? change.day : earliest), todayDay),
-                todayDay
-            );
             const debtChangesByAccount = groupByAccount(debtChanges);
             const ledgerChangesByAccount = groupByAccount(ledgerChanges);
+            const movementsByAccount = new Map(
+                accounts.map(account => [
+                    account.accountId,
+                    isDebt(account)
+                        ? toDebtMovements(account, debtChangesByAccount.get(account.accountId) ?? [])
+                        : (ledgerChangesByAccount.get(account.accountId) ?? []).map(change => ({ day: change.day, units: change.amount }))
+                ])
+            );
+            const startDay = pickStartDay(
+                [...movementsByAccount.values()]
+                    .flat()
+                    .reduce((earliest, movement) => (movement.day < earliest ? movement.day : earliest), todayDay),
+                todayDay
+            );
             const instruments = [...new Map(accounts.map(account => [account.instrument.id, account.instrument])).values()];
             const holderIdsOf = (instrumentId: number) =>
                 accounts.filter(account => account.instrument.id === instrumentId).map(account => account.accountId);
@@ -284,12 +294,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                     );
 
                     return holders.map((account): WealthAccountSeriesInterface => {
-                        const movements = isDebt(account)
-                            ? toDebtMovements(account, debtChangesByAccount.get(account.accountId) ?? [])
-                            : (ledgerChangesByAccount.get(account.accountId) ?? []).map(change => ({
-                                  day: change.day,
-                                  units: change.amount
-                              }));
+                        const movements = movementsByAccount.get(account.accountId) ?? [];
                         const splitAdjustments = adjustmentsByAccount.get(account.accountId) ?? [];
                         const points = buildBackwardUnits(movements, account.balance, startDay, todayDay).map(
                             ({ day, units }): WealthSeriesPointInterface => {

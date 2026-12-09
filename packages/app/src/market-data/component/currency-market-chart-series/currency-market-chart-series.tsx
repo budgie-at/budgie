@@ -3,6 +3,7 @@ import { G, Path } from 'react-native-svg';
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { StyledPath } from '../../../@generic/component/styled-path/styled-path';
+import { MARKET_CHART_ESTIMATED_DASH } from '../../constant/market-chart-estimated-dash.constant';
 
 interface Props {
     readonly clipPath: string;
@@ -14,8 +15,6 @@ interface Props {
     readonly strokeWidth: number;
     readonly opacity: number;
 }
-
-const ESTIMATED_DASH = '6 4';
 
 export const CurrencyMarketChartSeries = (props: Props) => {
     const { clipPath, linePath, estimatedLinePath, areaPath, fill, strokeClassName, strokeWidth, opacity } = props;
@@ -39,7 +38,7 @@ export const CurrencyMarketChartSeries = (props: Props) => {
                     fill="none"
                     strokeClassName={strokeClassName}
                     strokeWidth={strokeWidth}
-                    strokeDasharray={ESTIMATED_DASH}
+                    strokeDasharray={MARKET_CHART_ESTIMATED_DASH}
                     strokeLinejoin="round"
                 />
             ) : null}
