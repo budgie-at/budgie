@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.201.0](https://github.com/budgie-at/budgie/compare/v6.200.0...v6.201.0) (2026-12-09)
+
+### Features
+
+* **app:** add net worth history screen ([#2357](https://github.com/budgie-at/budgie/issues/2357)) ([8989c35](https://github.com/budgie-at/budgie/commit/8989c3548d1153f15a3035171378a27c08edb48b)), closes [#2316](https://github.com/budgie-at/budgie/issues/2316)
+
+
 # [6.200.0](https://github.com/budgie-at/budgie/compare/v6.199.2...v6.200.0) (2026-12-09)
 
 ### Features
