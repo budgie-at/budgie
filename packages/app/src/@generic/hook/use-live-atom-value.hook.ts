@@ -1,9 +1,9 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as Predicate from 'effect/Predicate';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
-import { useEffectEvent, useLayoutEffect, useState } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef } from 'react';
 
-import { emptyFn } from '@rnw-community/shared';
+import { emptyFn, isDefined } from '@rnw-community/shared';
 
 import { useRevealGateTrack } from '../context/reveal-gate.context';
 
@@ -100,17 +100,40 @@ const areLiveResultsEqual = <A, E>(previous: AsyncResult.AsyncResult<A, E>, next
     return false;
 };
 
-export const useLiveAtomValue = <A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>): AsyncResult.AsyncResult<A, E> => {
-    const result = useAtomValue(atom);
-    const [settledResult, setSettledResult] = useState(result);
-    const trackPendingRead = useRevealGateTrack();
-    const trackRead = useEffectEvent(() => trackPendingRead());
-
-    if (!AsyncResult.isInitial(result) && !areLiveResultsEqual(settledResult, result)) {
-        setSettledResult(result);
+export const resolveNextLiveResult = <A, E>(
+    settled: AsyncResult.AsyncResult<A, E> | null,
+    next: AsyncResult.AsyncResult<A, E>
+): AsyncResult.AsyncResult<A, E> => {
+    if (!isDefined(settled)) {
+        return next;
     }
 
-    const liveResult = AsyncResult.isInitial(result) || areLiveResultsEqual(settledResult, result) ? settledResult : result;
+    if (AsyncResult.isInitial(next)) {
+        return settled;
+    }
+
+    if (Object.is(settled, next)) {
+        return settled;
+    }
+
+    if (AsyncResult.isSuccess(settled) && AsyncResult.isSuccess(next) && Object.is(settled.value, next.value)) {
+        return settled;
+    }
+
+    return areLiveResultsEqual(settled, next) ? settled : next;
+};
+
+export const useLiveAtomValue = <A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>): AsyncResult.AsyncResult<A, E> => {
+    const settledRef = useRef<AsyncResult.AsyncResult<A, E> | null>(null);
+    const selectLiveResult = (next: AsyncResult.AsyncResult<A, E>) => {
+        const resolved = resolveNextLiveResult(settledRef.current, next);
+        settledRef.current = resolved;
+
+        return resolved;
+    };
+    const liveResult = useAtomValue(atom, selectLiveResult);
+    const trackPendingRead = useRevealGateTrack();
+    const trackRead = useEffectEvent(() => trackPendingRead());
     const isPending = AsyncResult.isInitial(liveResult);
 
     useLayoutEffect(() => (isPending ? trackRead() : emptyFn), [isPending]);

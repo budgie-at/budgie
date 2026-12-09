@@ -24,6 +24,7 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 import type { CloudSyncStateInterface } from '@budgie/cloud-sync';
 
 const closeWrites = vi.hoisted(() => new Map<string, string>());
+const capturedStatements = vi.hoisted<{ current: string[][] | null }>(() => ({ current: null }));
 
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('expo-secure-store', () => import('./fixture/expo-secure-store-fake'));
@@ -57,16 +58,25 @@ vi.mock('../src/auth/service/auth.service', async () => {
 });
 vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
     const Effect = await import('effect/Effect');
-    const { openSqliteFileClient } = await import('./fixture/inert-sql-client');
+    const { makeInertSqlClient, openSqliteFileClient } = await import('./fixture/inert-sql-client');
     const { storage: files } = await import('./fixture/expo-file-system-fake');
     const { DatabaseOpenError } = await import('../src/@generic/drizzle/error/database-open.error');
 
     return {
-        openSqliteClient: vi.fn((filename: string, key: string | null) =>
-            (files.files.get(`documents/SQLite/${filename}`)?.split('@').at(1) ?? null) === key
+        openSqliteClient: vi.fn((filename: string, key: string | null) => {
+            if (capturedStatements.current !== null) {
+                return Effect.suspend(() => {
+                    const clientStatements: string[] = [];
+                    capturedStatements.current?.push(clientStatements);
+
+                    return makeInertSqlClient(sql => clientStatements.push(sql));
+                });
+            }
+
+            return (files.files.get(`documents/SQLite/${filename}`)?.split('@').at(1) ?? null) === key
                 ? openSqliteFileClient(filename)
-                : Effect.fail(DatabaseOpenError.make({ cause: 'wrong key' }))
-        )
+                : Effect.fail(DatabaseOpenError.make({ cause: 'wrong key' }));
+        })
     };
 });
 
@@ -161,6 +171,7 @@ describe('connection startup recovery', () => {
     beforeEach(() => {
         resetStorage();
         secrets.clear();
+        capturedStatements.current = null;
         vi.mocked(openSqliteClient).mockClear();
     });
 
@@ -372,6 +383,24 @@ describe('connection startup recovery', () => {
             expect(openSqliteClient).toHaveBeenCalled();
             expect(storage.files.get('documents/SQLite/budgie.db')).toBe('original');
             expect(storage.files.has('documents/SQLite/budgie.db.replaced-1700000000000')).toBe(false);
+        })
+    );
+
+    it.effect('opens a writer and two read-only WAL replicas with configured cache sizes', () =>
+        Effect.gen(function* () {
+            const statements: string[][] = [];
+            capturedStatements.current = statements;
+
+            const connection = yield* startup;
+            capturedStatements.current = null;
+
+            expect(statements).toHaveLength(3);
+            expect(connection.db.$replicas).toHaveLength(2);
+            expect(statements[0]).toContain('PRAGMA cache_size = -20000');
+            expect(statements[1]).toContain('PRAGMA query_only = 1');
+            expect(statements[1]).toContain('PRAGMA cache_size = -12000');
+            expect(statements[2]).toContain('PRAGMA query_only = 1');
+            expect(statements[2]).toContain('PRAGMA cache_size = -12000');
         })
     );
 });
