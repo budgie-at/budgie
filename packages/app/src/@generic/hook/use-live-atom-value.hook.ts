@@ -1,7 +1,7 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as Predicate from 'effect/Predicate';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
-import { useCallback, useEffectEvent, useLayoutEffect, useRef } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef } from 'react';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
 
@@ -125,12 +125,12 @@ export const resolveNextLiveResult = <A, E>(
 
 export const useLiveAtomValue = <A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>): AsyncResult.AsyncResult<A, E> => {
     const settledRef = useRef<AsyncResult.AsyncResult<A, E> | null>(null);
-    const selectLiveResult = useCallback((next: AsyncResult.AsyncResult<A, E>) => {
+    const selectLiveResult = (next: AsyncResult.AsyncResult<A, E>) => {
         const resolved = resolveNextLiveResult(settledRef.current, next);
         settledRef.current = resolved;
 
         return resolved;
-    }, []);
+    };
     const liveResult = useAtomValue(atom, selectLiveResult);
     const trackPendingRead = useRevealGateTrack();
     const trackRead = useEffectEvent(() => trackPendingRead());

@@ -7,7 +7,7 @@ import { vi } from 'vitest';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
 
-interface HookState {
+const hookState = vi.hoisted<{
     renderCount: number;
     hookIndex: number;
     refs: Map<number, { current: unknown }>;
@@ -27,12 +27,10 @@ interface HookState {
         }
     >;
     pendingEffects: Array<() => void>;
-    scheduleRender: () => void;
+    scheduleRender: (() => void) | null;
     trackPendingReadCount: number;
     registry: AtomRegistry.AtomRegistry | null;
-}
-
-const hookState = vi.hoisted<HookState>(() => ({
+}>(() => ({
     renderCount: 0,
     hookIndex: 0,
     refs: new Map(),
@@ -41,7 +39,7 @@ const hookState = vi.hoisted<HookState>(() => ({
     effects: new Map(),
     stores: new Map(),
     pendingEffects: [],
-    scheduleRender: () => void 0,
+    scheduleRender: null,
     trackPendingReadCount: 0,
     registry: null
 }));
@@ -52,7 +50,7 @@ vi.mock('react', () => {
         if (
             isDefined(hookState.registry) &&
             typeof context._currentValue === 'object' &&
-            context._currentValue !== null &&
+            isDefined(context._currentValue) &&
             'subscribe' in context._currentValue
         ) {
             return hookState.registry;
@@ -146,7 +144,7 @@ vi.mock('react', () => {
                     const nextSnapshot = existing.getSnapshot();
                     if (!Object.is(existing.snapshot, nextSnapshot)) {
                         existing.snapshot = nextSnapshot;
-                        hookState.scheduleRender();
+                        hookState.scheduleRender?.();
                     }
                 });
             }
@@ -161,7 +159,7 @@ vi.mock('react', () => {
                 const nextSnapshot = slot.getSnapshot();
                 if (!Object.is(slot.snapshot, nextSnapshot)) {
                     slot.snapshot = nextSnapshot;
-                    hookState.scheduleRender();
+                    hookState.scheduleRender?.();
                 }
             });
             hookState.stores.set(index, slot);
