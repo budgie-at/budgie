@@ -8,11 +8,11 @@ import { rgb } from '../src/theme/utils/rgb.util';
 
 describe('theme color math', () => {
     it('builds opaque colors by default', () => {
-        expect(rgb(1, 2, 3)).toEqual({ r: 1, g: 2, b: 3, a: 1 });
+        expect(rgb(1, 2, 3)).toEqual({ red: 1, green: 2, blue: 3, alpha: 1 });
     });
 
     it('mixes channels and alpha linearly toward the target', () => {
-        expect(mixColors(rgb(0, 0, 0), rgb(255, 255, 255, 0), 0.5)).toEqual({ r: 127.5, g: 127.5, b: 127.5, a: 0.5 });
+        expect(mixColors(rgb(0, 0, 0), rgb(255, 255, 255, 0), 0.5)).toEqual({ red: 127.5, green: 127.5, blue: 127.5, alpha: 0.5 });
     });
 
     it('measures WCAG luminance at the extremes', () => {

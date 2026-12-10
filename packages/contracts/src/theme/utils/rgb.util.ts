@@ -1,3 +1,3 @@
 import type { RgbaColorInterface } from '../interface/rgba-color.interface';
 
-export const rgb = (r: number, g: number, b: number, a = 1): RgbaColorInterface => ({ r, g, b, a });
+export const rgb = (red: number, green: number, blue: number, alpha = 1): RgbaColorInterface => ({ red, green, blue, alpha });

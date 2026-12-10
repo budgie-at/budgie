@@ -1,6 +1,6 @@
 export interface RgbaColorInterface {
-    readonly r: number;
-    readonly g: number;
-    readonly b: number;
-    readonly a: number;
+    readonly red: number;
+    readonly green: number;
+    readonly blue: number;
+    readonly alpha: number;
 }
