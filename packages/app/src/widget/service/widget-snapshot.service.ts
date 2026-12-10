@@ -15,9 +15,6 @@ import { FINANCIAL_SNAPSHOT_TABLES } from '../../@generic/drizzle/constant/finan
 import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
 import { Workload } from '../../@generic/service/workload.service';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
-import BudgetWidget from '../widget/budget.widget';
-import NetWorthWidget from '../widget/net-worth.widget';
-import QuickAddWidget from '../widget/quick-add.widget';
 
 import { WidgetSnapshotBuilderService } from './widget-snapshot-builder.service';
 
@@ -79,8 +76,34 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
         const forkFiberSet = yield* FiberSet.make();
         const runFork = yield* FiberSet.runtime(forkFiberSet)();
 
-        const pushToWidgets = (snapshot: WidgetSnapshotInterface): void => {
-            NetWorthWidget.updateSnapshot({
+        const loadWidgets = Effect.fnUntraced(function* () {
+            const [netWorthModule, budgetModule, quickAddModule] = yield* Effect.all(
+                [
+                    Effect.promise(() => import('../widget/net-worth.widget')),
+                    Effect.promise(() => import('../widget/budget.widget')),
+                    Effect.promise(() => import('../widget/quick-add.widget'))
+                ],
+                { concurrency: 'unbounded' }
+            );
+
+            return {
+                netWorth: netWorthModule.default,
+                budget: budgetModule.default,
+                quickAdd: quickAddModule.default
+            };
+        });
+        let loadedWidgets: Effect.Success<ReturnType<typeof loadWidgets>> | null = null;
+
+        const pushToWidgets = Effect.fnUntraced(function* (snapshot: WidgetSnapshotInterface) {
+            if (Platform.OS !== 'ios') {
+                return;
+            }
+
+            if (!isDefined(loadedWidgets)) {
+                loadedWidgets = yield* loadWidgets();
+            }
+
+            loadedWidgets.netWorth.updateSnapshot({
                 isEmpty: !isDefined(snapshot.netWorth),
                 netWorth: snapshot.netWorth ?? emptyNetWorth,
                 strings: snapshot.strings,
@@ -88,18 +111,24 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
             });
 
             if (isDefined(snapshot.budget)) {
-                BudgetWidget.updateTimeline(
+                loadedWidgets.budget.updateTimeline(
                     snapshot.budget.map(entry => ({
                         date: entry.date,
                         props: { isEmpty: false, budget: entry.budget, strings: snapshot.strings, budgetUrl, createBudgetUrl }
                     }))
                 );
             } else {
-                BudgetWidget.updateSnapshot({ isEmpty: true, budget: emptyBudget, strings: snapshot.strings, budgetUrl, createBudgetUrl });
+                loadedWidgets.budget.updateSnapshot({
+                    isEmpty: true,
+                    budget: emptyBudget,
+                    strings: snapshot.strings,
+                    budgetUrl,
+                    createBudgetUrl
+                });
             }
 
-            QuickAddWidget.updateSnapshot({ strings: snapshot.strings, links });
-        };
+            loadedWidgets.quickAdd.updateSnapshot({ strings: snapshot.strings, links });
+        });
 
         const write = Effect.fn('WidgetSnapshotService.write')(function* (isMaskForced: boolean) {
             const snapshot = yield* widgetSnapshotBuilderService.buildSnapshot(isMaskForced);
@@ -109,7 +138,7 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
                 return false;
             }
 
-            pushToWidgets(snapshot);
+            yield* pushToWidgets(snapshot);
             yield* Ref.set(publishedSnapshotKey, snapshotKey);
 
             return true;

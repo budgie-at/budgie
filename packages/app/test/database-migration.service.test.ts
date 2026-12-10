@@ -12,6 +12,7 @@ import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Semaphore from 'effect/Semaphore';
 import * as SqlClient from 'effect/sql/SqlClient';
+import { SqlError, classifySqliteError } from 'effect/sql/SqlError';
 import * as Statement from 'effect/sql/Statement';
 import * as Stream from 'effect/Stream';
 import { beforeEach, vi } from 'vitest';
@@ -49,16 +50,22 @@ const makeMemoryDbLayer = (seed?: (sqlite: DatabaseSync) => void) =>
             const sqlite = new DatabaseSync(':memory:');
             seed?.(sqlite);
             const runSql = (sql: string, params: ReadonlyArray<unknown> = []) =>
-                Effect.sync(() => {
-                    const stmt = sqlite.prepare(sql);
-                    const bindable = params.filter(isBindableParam);
+                Effect.try({
+                    try: () => {
+                        const stmt = sqlite.prepare(sql);
+                        const bindable = params.filter(isBindableParam);
 
-                    if (isNotEmptyArray(stmt.columns())) {
-                        return stmt.all(...bindable);
-                    }
-                    stmt.run(...bindable);
+                        if (isNotEmptyArray(stmt.columns())) {
+                            return stmt.all(...bindable);
+                        }
+                        stmt.run(...bindable);
 
-                    return [];
+                        return [];
+                    },
+                    catch: cause =>
+                        SqlError.make({
+                            reason: classifySqliteError(cause, { message: 'Failed to execute statement', operation: 'execute' })
+                        })
                 });
             const conn: Connection = {
                 execute: (sql, params) => runSql(sql, params),
@@ -162,6 +169,30 @@ describe('DatabaseMigrationService', () => {
                 })
             ),
             Effect.provide(makeMemoryDbLayer())
+        )
+    );
+
+    it.effect('falls back to baseline migration on a legacy database without the name column', () =>
+        migrateAndAssertLoads(1).pipe(
+            Effect.andThen(Db),
+            Effect.flatMap(
+                db =>
+                    db.$client<{
+                        readonly name: string | null;
+                    }>`SELECT name FROM __drizzle_migrations WHERE name IS NOT NULL ORDER BY created_at ASC`
+            ),
+            Effect.tap(applied =>
+                Effect.sync(() => {
+                    expect(applied.map(row => row.name)).toEqual(['20261001084501_baseline', '20261210005147_perf_query_indexes']);
+                })
+            ),
+            Effect.provide(
+                makeMemoryDbLayer(sqlite => {
+                    sqlite.exec('CREATE TABLE sample_items (id INTEGER PRIMARY KEY)');
+                    sqlite.exec('CREATE TABLE __drizzle_migrations (id INTEGER PRIMARY KEY, hash text NOT NULL, created_at numeric)');
+                    sqlite.exec("INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('legacy', 1790707597573)");
+                })
+            )
         )
     );
 });

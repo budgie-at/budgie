@@ -397,6 +397,9 @@ describe('connection startup recovery', () => {
             expect(statements).toHaveLength(3);
             expect(connection.db.$replicas).toHaveLength(2);
             expect(statements[0]).toContain('PRAGMA cache_size = -20000');
+            expect(statements[0].some(sql => sql.includes('merchant_embedding_vec'))).toBe(true);
+            expect(statements[0].some(sql => sql.includes('comment_embedding_vec'))).toBe(true);
+            expect(statements[0].some(sql => sql.includes('title_embedding_vec'))).toBe(false);
             expect(statements[1]).toContain('PRAGMA query_only = 1');
             expect(statements[1]).toContain('PRAGMA cache_size = -12000');
             expect(statements[2]).toContain('PRAGMA query_only = 1');

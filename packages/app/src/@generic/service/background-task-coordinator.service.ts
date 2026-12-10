@@ -15,7 +15,7 @@ import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { BackgroundSyncModule } from '../../../modules/background-sync';
 import { BudgetAlertMonitorService } from '../../budget/service/budget-alert-monitor.service';
@@ -66,6 +66,7 @@ export class BackgroundTaskCoordinatorService extends Context.Service<Background
             const widgetSnapshotIntervalMs = millisecondsInHour;
             const cloudBackupIntervalMs = millisecondsInDay;
             const accountBalanceIntervalMs = 7 * millisecondsInDay;
+            const legacyTasksPrunedKey = 'legacyTasksPruned';
             const legacyTaskNames = [
                 'ACCOUNT_BALANCE_INCREMENTAL_TASK',
                 'BUDGET_ALERT_MONITOR_TASK',
@@ -165,30 +166,57 @@ export class BackgroundTaskCoordinatorService extends Context.Service<Background
 
             return {
                 register: Effect.fn('BackgroundTaskCoordinatorService.register')(function* () {
-                    let hadLegacyTasks = false;
-                    for (const legacyTaskName of legacyTaskNames) {
-                        const isRegistered = yield* Effect.promise(() => TaskManager.isTaskRegisteredAsync(legacyTaskName));
-                        if (isRegistered) {
-                            hadLegacyTasks = true;
-                            yield* Effect.promise(() => BackgroundTask.unregisterTaskAsync(legacyTaskName));
+                    const [isLegacyPruned, options] = yield* Effect.all(
+                        [
+                            Effect.tryPromise({
+                                try: () => getScheduleStorage().getItem(legacyTasksPrunedKey),
+                                catch: cause => NativeCallError.make({ cause })
+                            }).pipe(
+                                Effect.map(value => value === '1'),
+                                Effect.orElseSucceed(() => false)
+                            ),
+                            Effect.promise(() =>
+                                TaskManager.getTaskOptionsAsync<BackgroundTask.BackgroundTaskOptions | null>(APP_BACKGROUND_TASK)
+                            )
+                        ],
+                        { concurrency: 'unbounded' }
+                    );
+
+                    const registeredLegacyTasks = isLegacyPruned
+                        ? []
+                        : yield* Effect.forEach(
+                              legacyTaskNames,
+                              legacyTaskName =>
+                                  Effect.promise(() => TaskManager.isTaskRegisteredAsync(legacyTaskName)).pipe(
+                                      Effect.map(isRegistered => (isRegistered ? legacyTaskName : null))
+                                  ),
+                              { concurrency: 'unbounded' }
+                          ).pipe(Effect.map(names => names.filter(isDefined)));
+
+                    yield* Effect.forEach(
+                        registeredLegacyTasks,
+                        legacyTaskName => Effect.promise(() => BackgroundTask.unregisterTaskAsync(legacyTaskName)),
+                        { discard: true }
+                    );
+
+                    const hadLegacyTasks = isNotEmptyArray(registeredLegacyTasks);
+
+                    if (hadLegacyTasks || options?.minimumInterval !== minimumIntervalMinutes) {
+                        if (isDefined(options)) {
+                            yield* Effect.promise(() => BackgroundTask.unregisterTaskAsync(APP_BACKGROUND_TASK));
                         }
+
+                        yield* Effect.promise(() =>
+                            BackgroundTask.registerTaskAsync(APP_BACKGROUND_TASK, { minimumInterval: minimumIntervalMinutes })
+                        );
                     }
 
-                    const options = yield* Effect.promise(() =>
-                        TaskManager.getTaskOptionsAsync<BackgroundTask.BackgroundTaskOptions | null>(APP_BACKGROUND_TASK)
-                    );
-
-                    if (!hadLegacyTasks && options?.minimumInterval === minimumIntervalMinutes) {
-                        return;
+                    if (!isLegacyPruned) {
+                        yield* Effect.tryPromise({
+                            try: () => getScheduleStorage().setItem(legacyTasksPrunedKey, '1'),
+                            catch: cause => NativeCallError.make({ cause })
+                        }).pipe(logAndContinue);
                     }
-
-                    if (isDefined(options)) {
-                        yield* Effect.promise(() => BackgroundTask.unregisterTaskAsync(APP_BACKGROUND_TASK));
-                    }
-
-                    yield* Effect.promise(() =>
-                        BackgroundTask.registerTaskAsync(APP_BACKGROUND_TASK, { minimumInterval: minimumIntervalMinutes })
-                    );
                 }),
                 run: Effect.fn('BackgroundTaskCoordinatorService.run')(function* () {
                     return yield* withAndroidTimerKeepAlive(

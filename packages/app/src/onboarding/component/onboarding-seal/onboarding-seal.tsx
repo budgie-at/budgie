@@ -13,8 +13,8 @@ import { GroupedListSwitchRow } from '../../../@generic/component/grouped-list-s
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { BIOMETRIC_KIND_ICON } from '../../../auth/constant/biometric-kind-icon.constant';
-import { useAuthContext } from '../../../auth/context/auth.context';
 import { BiometricKindEnum } from '../../../auth/enum/biometric-kind.enum';
+import { useBiometricAvailability } from '../../../auth/hook/use-biometric-availability.hook';
 import { useBiometricEnableLabel } from '../../../auth/hook/use-biometric-enable-label.hook';
 import { AuthService } from '../../../auth/service/auth.service';
 import { ONBOARDING_STEP_ORDER } from '../../constant/onboarding-step-order.constant';
@@ -38,7 +38,7 @@ export const OnboardingSeal = () => {
 
     const { pin } = useOnboardingPinContext();
     const { goBack } = useOnboardingNavigation();
-    const { isSomeAvailable, biometricKind } = useAuthContext();
+    const { isSomeAvailable, biometricKind } = useBiometricAvailability();
     const biometricLabel = useBiometricEnableLabel();
 
     const handleBiometricChange = (isEnabled: boolean) => {

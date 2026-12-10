@@ -14,6 +14,7 @@ import { AiModelDownloadService } from '../src/ai/service/ai-model-download.serv
 
 const mockState = vi.hoisted(() => ({
     aiEnabled: true,
+    isCellular: false,
     fileReads: 0,
     networkCurrentCalls: 0,
     networkChangesCalls: 0,
@@ -94,7 +95,7 @@ const networkLayer = Layer.mock(NetworkService)({
     current: Effect.sync(() => {
         mockState.networkCurrentCalls += 1;
 
-        return NetworkTypeEnum.WIFI;
+        return mockState.isCellular ? NetworkTypeEnum.CELLULAR : NetworkTypeEnum.WIFI;
     }),
     changes: Stream.unwrap(
         Effect.sync(() => {
@@ -114,6 +115,7 @@ const expectNoStartupIo = () => {
 describe('AiModelDownloadService lazy initialization', () => {
     beforeEach(() => {
         mockState.aiEnabled = true;
+        mockState.isCellular = false;
         mockState.fileReads = 0;
         mockState.networkCurrentCalls = 0;
         mockState.networkChangesCalls = 0;
@@ -146,6 +148,26 @@ describe('AiModelDownloadService lazy initialization', () => {
         }).pipe(Effect.provide(downloadLayer))
     );
 
+    it.effect('stores wifiOnly without initializing and honors it once initialized', () =>
+        Effect.gen(function* () {
+            mockState.isCellular = true;
+            const service = yield* AiModelDownloadService;
+
+            yield* service.setWifiOnly(false);
+            expectNoStartupIo();
+
+            yield* service.setWifiOnly(true);
+            expectNoStartupIo();
+
+            yield* service.start(new Set([AiSubsystemNameEnum.CHAT]));
+            yield* Effect.yieldNow;
+
+            expect(mockState.networkCurrentCalls).toBe(1);
+            expect(mockState.networkChangesCalls).toBe(1);
+            expect(appAtomRegistry.get(aiModelDownloadSnapshotAtom).status).toBe(AiModelDownloadStatusEnum.WAITING_FOR_WIFI);
+        }).pipe(Effect.provide(downloadLayer))
+    );
+
     it.effect('initializes lazily once under concurrent public calls when AI is enabled', () =>
         Effect.gen(function* () {
             const stateUri = 'documents/ai-model-download.json';
@@ -154,7 +176,7 @@ describe('AiModelDownloadService lazy initialization', () => {
 
             expectNoStartupIo();
 
-            yield* Effect.all([service.setWifiOnly(true), service.suspend()], { concurrency: 'unbounded' });
+            yield* Effect.all([service.start(new Set([AiSubsystemNameEnum.CHAT])), service.suspend()], { concurrency: 'unbounded' });
             yield* Effect.yieldNow;
 
             expect(mockState.networkCurrentCalls).toBe(1);

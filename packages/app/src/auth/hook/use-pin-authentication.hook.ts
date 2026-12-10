@@ -17,6 +17,7 @@ import { PinAuthenticationActionInterface } from '../interface/pin-authenticatio
 import { PinAuthenticationStateInterface } from '../interface/pin-authentication-state.interface';
 
 import { useAuthAttempt } from './use-auth-attempt.hook';
+import { useBiometricAvailability } from './use-biometric-availability.hook';
 import { usePinError } from './use-pin-error.hook';
 
 const reducer = (state: PinAuthenticationStateInterface, action: PinAuthenticationActionInterface): PinAuthenticationStateInterface => {
@@ -73,7 +74,8 @@ const useAutomaticBiometric = (canStart: boolean, hasAttempted: boolean, attempt
 };
 
 export const usePinAuthentication = () => {
-    const { biometricKind, isSomeAvailable, setIsUnlocked } = useAuthContext();
+    const { setIsUnlocked } = useAuthContext();
+    const { biometricKind, isSomeAvailable } = useBiometricAvailability();
     const isBiometricEnabled = useSetting('isBiometricEnabled');
     const [{ input, isLoading }, dispatch] = useReducer(reducer, { input: '', isLoading: false });
     const { invalidate, startBiometricAttempt, startPinAttempt } = useAuthAttempt();
@@ -128,15 +130,14 @@ export const usePinAuthentication = () => {
             startPinAttempt(nextInput, acceptAttempt(true));
         }
     };
-    const deleteDigit = () => {
-        dispatch({ type: PinAuthenticationActionTypeEnum.DIGIT_DELETED });
-        clearError();
-    };
 
     return {
         addDigit,
         canUseBiometric: isBiometricEnabled && isSomeAvailable,
-        deleteDigit,
+        deleteDigit: () => {
+            dispatch({ type: PinAuthenticationActionTypeEnum.DIGIT_DELETED });
+            clearError();
+        },
         error,
         handleBiometricAuth: startBiometric,
         input,

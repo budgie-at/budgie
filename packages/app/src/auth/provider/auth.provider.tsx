@@ -9,7 +9,6 @@ import { isSettingsLoadingAtom } from '../../settings/constants/settings-atoms.c
 import { useSetting } from '../../settings/hook/use-setting.hook';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { AuthContext, AuthContextInterface } from '../context/auth.context';
-import { useBiometricAvailability } from '../hook/use-biometric-availability.hook';
 import { AuthService } from '../service/auth.service';
 import { hasFreshSealUnlockGrant } from '../utils/has-fresh-seal-unlock-grant.util';
 
@@ -19,7 +18,6 @@ interface Props {
 
 export const AuthProvider = ({ children }: Props) => {
     const settingsLoading = useAtomValue(isSettingsLoadingAtom);
-    const { biometricKind, isSomeAvailable } = useBiometricAvailability();
     const isPinEnabled = useSetting('isPinEnabled');
 
     const [hadFreshSealGrant] = useState(hasFreshSealUnlockGrant);
@@ -54,8 +52,6 @@ export const AuthProvider = ({ children }: Props) => {
     const value: AuthContextInterface = {
         isUnlocked: effectiveIsUnlocked,
         setIsUnlocked,
-        biometricKind,
-        isSomeAvailable,
         isPinEnabled
     };
 

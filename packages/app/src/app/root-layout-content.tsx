@@ -2,7 +2,6 @@ import { logAndContinue } from '@budgie/contracts';
 /* eslint-disable react/jsx-max-depth */
 import { BudgetPeriodCloseService } from '@budgie/budget';
 import { I18nProvider as LinguiProvider } from '@lingui/react';
-import * as Clock from 'effect/Clock';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
@@ -24,7 +23,8 @@ import { ErrorBoundary } from '../@generic/component/error-boundary/error-bounda
 import { NotificationLaunchHandler } from '../@generic/component/notification-launch-handler/notification-launch-handler';
 import { ScreenLayout } from '../@generic/component/screen-layout/screen-layout';
 import { ScreenshotProtectionController } from '../@generic/component/screenshot-protection-controller/screenshot-protection-controller';
-import { DATABASE_RESTORE_I18N } from '../@generic/constant/database-restore-i18n.constant';
+import { appAtomRegistry } from '../@generic/constant/app-atom-registry.constant';
+import { databaseRestoreI18nAtom } from '../@generic/constant/database-restore-i18n.constant';
 import { DEFAULT_STACK_OPTIONS } from '../@generic/constant/default-stack-options.constant';
 import { DatabaseMigrationStatusEnum } from '../@generic/drizzle/enum/database-migration-status.enum';
 import { useDatabaseMigration } from '../@generic/drizzle/hook/use-database-migration.hook';
@@ -122,18 +122,12 @@ const handleSafeAreaChange: SafeAreaListenerProps['onChange'] = ({ insets }) => 
     Uniwind.updateInsets(insets);
 };
 
-const FOREGROUND_SYNC_COOLDOWN_MS = 60_000;
 let activeAppStateFiber: Fiber.Fiber<void> | null = null;
-let lastForegroundSyncAt = 0;
 
 const handleAppStateChange = (isActive: boolean): void => {
     if (isDefined(activeAppStateFiber)) {
         activeAppStateFiber.interruptUnsafe();
         activeAppStateFiber = null;
-    }
-
-    if (isActive && Date.now() - lastForegroundSyncAt < FOREGROUND_SYNC_COOLDOWN_MS) {
-        return;
     }
 
     activeAppStateFiber = appRuntime.runFork(
@@ -151,6 +145,11 @@ const handleAppStateChange = (isActive: boolean): void => {
             }
 
             const appDataSyncService = yield* AppDataSyncService;
+
+            if (yield* appDataSyncService.isWithinForegroundCooldown) {
+                return;
+            }
+
             const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
             const budgetPeriodCloseService = yield* BudgetPeriodCloseService;
 
@@ -158,7 +157,6 @@ const handleAppStateChange = (isActive: boolean): void => {
                 workload.run(
                     Effect.gen(function* () {
                         if (yield* appDataSyncService.sync()) {
-                            lastForegroundSyncAt = yield* Clock.currentTimeMillis;
                             yield* historicalMarketDataDrainerService.enqueueActiveAccounts().pipe(logAndContinue, Effect.forkDetach);
                         }
                     })
@@ -181,7 +179,7 @@ export const RootLayoutContent = () => {
     if (databaseMigrationStatus === DatabaseMigrationStatusEnum.UNOPENABLE) {
         return (
             <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-                <LinguiProvider i18n={DATABASE_RESTORE_I18N}>
+                <LinguiProvider i18n={appAtomRegistry.get(databaseRestoreI18nAtom)}>
                     <DatabaseRestoreScreen />
                 </LinguiProvider>
             </SafeAreaProvider>
