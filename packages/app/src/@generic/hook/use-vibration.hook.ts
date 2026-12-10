@@ -1,31 +1,32 @@
 import { ImpactFeedbackStyle, NotificationFeedbackType, impactAsync, notificationAsync, selectionAsync } from 'expo-haptics';
 
-import { useSetting } from '../../settings/hook/use-setting.hook';
+import { settingsAtom } from '../../settings/constants/settings-atoms.constant';
+import { appAtomRegistry } from '../constant/app-atom-registry.constant';
 
-export const useVibration = (): [
+const isVibrationEnabled = (): boolean => appAtomRegistry.get(settingsAtom).isVibrationEnabled;
+
+const triggerHapticNotification = (type: NotificationFeedbackType = NotificationFeedbackType.Success): void => {
+    if (isVibrationEnabled()) {
+        void notificationAsync(type);
+    }
+};
+
+export const triggerHapticImpact = (style: ImpactFeedbackStyle = ImpactFeedbackStyle.Medium): void => {
+    if (isVibrationEnabled()) {
+        void impactAsync(style);
+    }
+};
+
+export const triggerHapticSelection = (): void => {
+    if (isVibrationEnabled()) {
+        void selectionAsync();
+    }
+};
+
+const VIBRATION_HANDLERS = [triggerHapticNotification, triggerHapticImpact, triggerHapticSelection] as const;
+
+export const useVibration = (): readonly [
     notification: (type?: NotificationFeedbackType) => void,
     impact: (style: ImpactFeedbackStyle) => void,
     selection: () => void
-] => {
-    const isVibrationEnabled = useSetting('isVibrationEnabled');
-
-    const hapticNotification = (type: NotificationFeedbackType = NotificationFeedbackType.Success) => {
-        if (isVibrationEnabled) {
-            void notificationAsync(type);
-        }
-    };
-
-    const hapticImpact = (style: ImpactFeedbackStyle = ImpactFeedbackStyle.Medium) => {
-        if (isVibrationEnabled) {
-            void impactAsync(style);
-        }
-    };
-
-    const hapticSelection = () => {
-        if (isVibrationEnabled) {
-            void selectionAsync();
-        }
-    };
-
-    return [hapticNotification, hapticImpact, hapticSelection] as const;
-};
+] => VIBRATION_HANDLERS;

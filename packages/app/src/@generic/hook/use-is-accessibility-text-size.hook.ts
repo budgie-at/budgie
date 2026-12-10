@@ -1,5 +1,5 @@
-import { useWindowDimensions } from 'react-native';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 
-const ACCESSIBILITY_FONT_SCALE = 1.6;
+import { isAccessibilityTextSizeAtom } from '../constant/font-scale-atom.constant';
 
-export const useIsAccessibilityTextSize = (): boolean => useWindowDimensions().fontScale >= ACCESSIBILITY_FONT_SCALE;
+export const useIsAccessibilityTextSize = (): boolean => useAtomValue(isAccessibilityTextSizeAtom);

@@ -1,4 +1,4 @@
-import { Activity } from 'react';
+import { Activity, useState } from 'react';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
@@ -17,10 +17,14 @@ interface Props {
 }
 
 export const TransactionsPageContent = ({ activeTab, tabs, onChangeTab }: Props) => {
+    const [hasVisitedRecurring, setHasVisitedRecurring] = useState(activeTab === 'recurring');
     const [, , hapticSelection] = useVibration();
     const swipeGesture = tabSwipeGesture({ tabs, activeTab, onChangeTab, onSwipeChange: hapticSelection });
 
     const isTransactionsTab = activeTab === 'transactions';
+    if (!isTransactionsTab && !hasVisitedRecurring) {
+        setHasVisitedRecurring(true);
+    }
     const transactionsActivityMode = isTransactionsTab ? 'visible' : 'hidden';
     const recurringActivityMode = isTransactionsTab ? 'hidden' : 'visible';
 
@@ -33,11 +37,13 @@ export const TransactionsPageContent = ({ activeTab, tabs, onChangeTab }: Props)
                     </TransactionsPageChrome>
                 </Activity>
 
-                <Activity mode={recurringActivityMode}>
-                    <TransactionsPageChrome activeTab={activeTab} onChangeTab={onChangeTab}>
-                        <RecurringPane />
-                    </TransactionsPageChrome>
-                </Activity>
+                {hasVisitedRecurring ? (
+                    <Activity mode={recurringActivityMode}>
+                        <TransactionsPageChrome activeTab={activeTab} onChangeTab={onChangeTab}>
+                            <RecurringPane />
+                        </TransactionsPageChrome>
+                    </Activity>
+                ) : null}
             </View>
         </GestureDetector>
     );

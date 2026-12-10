@@ -40,7 +40,8 @@ export default function AccountDetails() {
 
     const { account, isLoading } = useGetAccountByIdQuery(id);
     const { balance } = useAccountBalanceQuery(id);
-    const debtProgressSummary = useDebtAccountProgressSummaryQuery(id);
+    const isDebt = account?.type === AccountTypeEnum.DEBT;
+    const debtProgressSummary = useDebtAccountProgressSummaryQuery(id, isDebt);
     const isStaticHeader = useIsStaticAccountDetailsHeader();
 
     if (!isDefined(account)) {
@@ -56,42 +57,40 @@ export default function AccountDetails() {
     const instrumentSymbol = account.instrument.symbol;
     const headerTrailing = isUntrackedOwnAccount(account) ? null : <AccountActionsMenu account={account} />;
 
-    const accountSummary =
-        account.type === AccountTypeEnum.DEBT ? (
-            <CollapsibleChromeScrollFade>
-                <View className="gap-y-md">
-                    <DebtAccountBalance
-                        accountId={id}
-                        debtType={account.debtType}
-                        instrumentSymbol={instrumentSymbol}
-                        summary={debtProgressSummary}
-                    />
+    const accountSummary = isDebt ? (
+        <CollapsibleChromeScrollFade>
+            <View className="gap-y-md">
+                <DebtAccountBalance
+                    accountId={id}
+                    debtType={account.debtType}
+                    instrumentSymbol={instrumentSymbol}
+                    summary={debtProgressSummary}
+                />
 
-                    {account.debtType === AccountDebtTypeEnum.INSTALLMENT ? (
-                        <InstallmentPlanScheduleSummary accountId={id} instrumentSymbol={instrumentSymbol} />
-                    ) : null}
-                </View>
-            </CollapsibleChromeScrollFade>
-        ) : (
-            <View className="gap-y-4xl">
-                <AccountDetailsHero account={account} balance={balance} />
-
-                {account.type === AccountTypeEnum.DEPOSIT ? (
-                    <CollapsibleChromeScrollFade>
-                        <DepositDetailsCard
-                            balance={balance}
-                            instrumentSymbol={instrumentSymbol}
-                            interestRate={account.interestRate}
-                            deadline={account.deadline}
-                        />
-                    </CollapsibleChromeScrollFade>
+                {account.debtType === AccountDebtTypeEnum.INSTALLMENT ? (
+                    <InstallmentPlanScheduleSummary accountId={id} instrumentSymbol={instrumentSymbol} />
                 ) : null}
-
-                <AccountDetailsYieldEntry accountId={id} />
             </View>
-        );
+        </CollapsibleChromeScrollFade>
+    ) : (
+        <View className="gap-y-4xl">
+            <AccountDetailsHero account={account} balance={balance} />
 
-    const isDebt = account.type === AccountTypeEnum.DEBT;
+            {account.type === AccountTypeEnum.DEPOSIT ? (
+                <CollapsibleChromeScrollFade>
+                    <DepositDetailsCard
+                        balance={balance}
+                        instrumentSymbol={instrumentSymbol}
+                        interestRate={account.interestRate}
+                        deadline={account.deadline}
+                    />
+                </CollapsibleChromeScrollFade>
+            ) : null}
+
+            <AccountDetailsYieldEntry accountId={id} />
+        </View>
+    );
+
     const animatedTitle = (
         <>
             <AccountDetailsTitle title={getAccountDisplayTitle(account)} />

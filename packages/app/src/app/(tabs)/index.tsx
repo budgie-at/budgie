@@ -58,7 +58,12 @@ export default function HomePage() {
         <ScreenChromeThemeProvider config={HOME_SCREEN_CHROME_CONFIG}>
             <GroupedSurface>
                 <ScreenChromeStickyHeadersProvider>
-                    <NetWorthCollapsibleHeader netWorth={balanceSummary.netWorth} isLoading={isLoading} />
+                    <NetWorthCollapsibleHeader
+                        netWorth={balanceSummary.netWorth}
+                        liquidBalanceMicroUnits={balanceSummary.liquidBalanceMicroUnits}
+                        cryptoLiquidBalanceMicroUnits={balanceSummary.cryptoLiquidBalanceMicroUnits}
+                        isLoading={isLoading}
+                    />
 
                     <HomeSectionsList
                         sections={sections}
