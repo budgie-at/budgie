@@ -87,6 +87,21 @@ export class DebtEventRepository extends Context.Service<DebtEventRepository>()(
                     where: { debtAccountId: accountId, source, deletedAt: { isNull: true } }
                 })
             ),
+        findByAccountIdsAndSource: (accountIds: readonly number[], source: DebtEventSourceEnum) =>
+            isNotEmptyArray(accountIds)
+                ? Db.query(db =>
+                      db
+                          .select()
+                          .from(DebtEventEntityTable)
+                          .where(
+                              and(
+                                  inArray(DebtEventEntityTable.debtAccountId, [...accountIds]),
+                                  eq(DebtEventEntityTable.source, source),
+                                  isNull(DebtEventEntityTable.deletedAt)
+                              )
+                          )
+                  )
+                : Effect.succeed([]),
         updateById: (
             id: number,
             input: Partial<

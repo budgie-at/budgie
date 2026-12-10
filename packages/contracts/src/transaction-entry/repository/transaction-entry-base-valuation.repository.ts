@@ -1,10 +1,11 @@
 import { and, asc, between, count, eq, gt, gte, lte, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
 import { AccountTypeEnum } from '../../account/enum/account-type.enum';
@@ -27,6 +28,7 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
     '@budgie/contracts/TransactionEntryBaseValuationRepository',
     {
         make: Effect.sync(() => {
+            const baseValuationUpdateBatchSize = 200;
             const originalTransaction = alias(TransactionEntityTable, 'original_transaction');
             const liveEntries = (db: DB) =>
                 db
@@ -229,19 +231,33 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                             )
                     ).pipe(Effect.map(rows => rows.map(row => row.id))),
                 updateEntryBaseValuations: (updates: readonly EntryBaseValuationUpdateInterface[]) =>
-                    Db.mutation(
-                        { type: 'update', tables: ['transaction_entries'] },
-                        Effect.forEach(
-                            updates,
-                            update =>
-                                Db.query(db =>
-                                    db.run(
-                                        sql`UPDATE transaction_entries SET base_instrument_id = ${update.baseInstrumentId}, base_exchange_rate = ${update.baseExchangeRate}, base_amount = ${update.baseAmount} WHERE id = ${update.id}`
-                                    )
-                                ),
-                            { discard: true }
-                        )
-                    ),
+                    isNotEmptyArray(updates)
+                        ? Db.mutation(
+                              { type: 'update', tables: ['transaction_entries'] },
+                              Effect.forEach(
+                                  Arr.chunksOf(updates, baseValuationUpdateBatchSize),
+                                  batch => {
+                                      const whenId = (pickValue: (update: EntryBaseValuationUpdateInterface) => number | null) =>
+                                          sql.join(
+                                              batch.map(update => sql`WHEN ${update.id} THEN ${pickValue(update)}`),
+                                              sql` `
+                                          );
+                                      const ids = batch.map(update => update.id);
+
+                                      return Db.query(db =>
+                                          db.run(sql`
+                                              UPDATE transaction_entries
+                                              SET base_instrument_id = CASE id ${whenId(update => update.baseInstrumentId)} END,
+                                                  base_exchange_rate = CASE id ${whenId(update => update.baseExchangeRate)} END,
+                                                  base_amount = CASE id ${whenId(update => update.baseAmount)} END
+                                              WHERE ${inArray(TransactionEntryEntityTable.id, ids)}
+                                          `)
+                                      );
+                                  },
+                                  { discard: true }
+                              )
+                          )
+                        : Effect.void,
                 updateBaseValuationBucket: (input: BaseValuationBucketUpdateInterface) =>
                     updateBucketEntries(
                         input.rateDate,

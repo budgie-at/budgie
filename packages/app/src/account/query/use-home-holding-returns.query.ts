@@ -5,7 +5,8 @@ import {
     InstrumentEntityTable,
     TransactionEntityTable,
     TransactionEntryEntityTable,
-    TransactionEntryPositionRepository
+    TransactionEntryPositionRepository,
+    convertFromMicroUnits
 } from '@budgie/contracts';
 import { InstrumentDailyMarketPriceRepository, calculateInstrumentPosition } from '@budgie/market';
 import { useAtomValue } from '@effect/atom-react/Hooks';
@@ -46,19 +47,28 @@ const homePortfolioEntriesAtom = databaseQueryFamily(
             readonly (readonly [number, readonly number[]])[],
             number
         ]
-    ) =>
-        Effect.all({
-            positions: Effect.forEach(instrumentIds, instrumentId =>
-                repository
-                    .findInstrumentPositionEntries(instrumentId, baseInstrumentId)
-                    .pipe(Effect.map(entries => [instrumentId, entries] as const))
-            ),
-            cashReturns: Effect.forEach(providerCashAccountIds, ([integrationId, cashAccountIds]) =>
-                repository.findCashReturn(cashAccountIds, baseInstrumentId).pipe(Effect.map(amount => [integrationId, amount] as const))
-            ),
-            cashKey: Effect.succeed(getCashKey(providerCashAccountIds)),
-            baseInstrumentId: Effect.succeed(baseInstrumentId)
-        })
+    ) => {
+        const allCashAccountIds = [...new Set(providerCashAccountIds.flatMap(([, cashAccountIds]) => cashAccountIds))];
+
+        return Effect.all(
+            {
+                positionsByInstrumentId: repository.findInstrumentPositionEntriesByIds(instrumentIds, baseInstrumentId),
+                cashMicrosByAccountId: repository.findCashReturnMicrosByAccountIds(allCashAccountIds, baseInstrumentId)
+            },
+            { concurrency: 'unbounded' }
+        ).pipe(
+            Effect.map(({ positionsByInstrumentId, cashMicrosByAccountId }) => ({
+                positions: [...positionsByInstrumentId.entries()],
+                cashReturns: providerCashAccountIds.map(([integrationId, cashAccountIds]) => {
+                    const totalMicros = cashAccountIds.reduce((sum, accountId) => sum + (cashMicrosByAccountId.get(accountId) ?? 0), 0);
+
+                    return [integrationId, convertFromMicroUnits(totalMicros)] as const;
+                }),
+                cashKey: getCashKey(providerCashAccountIds),
+                baseInstrumentId
+            }))
+        );
+    }
 );
 
 const getDailyChangeKey = ([instrumentId, quoteInstrumentId]: readonly [number, number]): string => `${instrumentId}:${quoteInstrumentId}`;
@@ -67,18 +77,21 @@ const homeDailyChangesAtom = databaseQueryFamily(
     [InstrumentDailyMarketPriceEntityTable],
     InstrumentDailyMarketPriceRepository,
     (repository, pairs: readonly (readonly [number, number])[]) =>
-        Effect.forEach(pairs, ([instrumentId, quoteInstrumentId]) =>
-            repository
-                .findRecent(instrumentId, quoteInstrumentId, 2)
-                .pipe(
-                    Effect.map(
-                        prices =>
-                            [
-                                getDailyChangeKey([instrumentId, quoteInstrumentId]),
-                                { change: getMarketDailyChange(prices.at(0), prices.at(1)), priceDate: prices.at(0)?.priceDate ?? null }
-                            ] as const
-                    )
-                )
+        Effect.forEach(
+            pairs,
+            ([instrumentId, quoteInstrumentId]) =>
+                repository
+                    .findRecent(instrumentId, quoteInstrumentId, 2)
+                    .pipe(
+                        Effect.map(
+                            prices =>
+                                [
+                                    getDailyChangeKey([instrumentId, quoteInstrumentId]),
+                                    { change: getMarketDailyChange(prices.at(0), prices.at(1)), priceDate: prices.at(0)?.priceDate ?? null }
+                                ] as const
+                        )
+                    ),
+            { concurrency: 'unbounded' }
         )
 );
 

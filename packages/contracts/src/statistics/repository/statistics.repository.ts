@@ -30,9 +30,12 @@ import { TransactionConsolidationTypeEnum } from '../../transaction/enum/transac
 import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
 import { TransactionFilterInterface } from '../../transaction/interface/transaction-filter.interface';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
+import { StatisticsDrillDownKindEnum } from '../enum/statistics-drill-down-kind.enum';
 import { StatisticsFilterInterface } from '../interface/statistics-filter.interface';
 
 import type { DB } from '../../@generic/type/db.type';
+import type { StatisticsDrillDownQueryInterface } from '../interface/statistics-drill-down-query.interface';
+import type { StatisticsDrillDownTrendQueryInterface } from '../interface/statistics-drill-down-trend-query.interface';
 import type { TransactionTitleSearchQueryInterface } from '../interface/transaction-title-search-query.interface';
 import type { SQLiteColumn, SelectedFields } from 'drizzle-orm/sqlite-core';
 
@@ -253,6 +256,52 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 transactionFilters.buildNonDebtAccountCondition(),
                 extraCondition
             );
+
+        const buildDrillDownWhere = (
+            db: DB,
+            { kind, entityId, type, filters }: Pick<StatisticsDrillDownQueryInterface, 'kind' | 'entityId' | 'type' | 'filters'>
+        ) => {
+            const isIncome = type === TransactionTypeEnum.INCOME;
+            const isCategory = kind === StatisticsDrillDownKindEnum.CATEGORY;
+            const baseFilters: TransactionFilterInterface = isCategory ? { ...filters, categoryIds: null } : { ...filters, tagIds: null };
+
+            if (isIncome) {
+                const incomeWhere = buildIncomeBreakdownWhere(db, baseFilters);
+
+                return isCategory ? and(incomeWhere, eq(TransactionEntryEntityTable.categoryId, entityId)) : incomeWhere;
+            }
+
+            return isCategory
+                ? buildExpenseBreakdownWhere(baseFilters, eq(TransactionEntryEntityTable.categoryId, entityId))
+                : buildExpenseBreakdownWhere(
+                      baseFilters,
+                      or(ne(TransactionEntityTable.type, TransactionTypeEnum.TRANSFER), isNotNull(TransactionTagsEntityTable.tagId))
+                  );
+        };
+
+        const buildDrillDownQuery = <TSelection extends SelectedFields>(
+            db: DB,
+            selectFields: TSelection,
+            query: StatisticsDrillDownQueryInterface,
+            bucketSql: SQL<number> | null
+        ) => {
+            const amountSql = buildRefundAwareBaseAmountSql(query.defaultInstrumentId);
+            const where = buildDrillDownWhere(db, query);
+            const base = buildBreakdownQuery(db, selectFields, amountSql).$dynamic();
+            const joined =
+                query.kind === StatisticsDrillDownKindEnum.TAG
+                    ? base.innerJoin(
+                          TransactionTagsEntityTable,
+                          and(
+                              eq(TransactionEntityTable.id, TransactionTagsEntityTable.transactionId),
+                              eq(TransactionTagsEntityTable.tagId, query.entityId)
+                          )
+                      )
+                    : base;
+            const filtered = joined.where(where);
+
+            return (isDefined(bucketSql) ? filtered.groupBy(bucketSql) : filtered).having(ne(amountSql, 0));
+        };
 
         const buildVisibleNonDebtEntryCondition = (type: TransactionEntryTypeEnum) =>
             sql`
@@ -481,6 +530,35 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
             getExpenseByAccountQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db => buildAccountBreakdownQuery(db, defaultInstrumentId, buildExpenseBreakdownWhere(filters))),
+
+            getDrillDownSummaryQuery: (query: StatisticsDrillDownQueryInterface) =>
+                Db.query(db => buildDrillDownQuery(db, {}, query, null)),
+
+            getDrillDownTrendQuery: (query: StatisticsDrillDownTrendQueryInterface) => {
+                if (!isNotEmptyArray(query.buckets)) {
+                    return Effect.succeed([]);
+                }
+
+                const [firstBucket] = query.buckets;
+                const from = query.buckets.reduce(
+                    (earliest, bucket) => (bucket.from.getTime() < earliest.getTime() ? bucket.from : earliest),
+                    firstBucket.from
+                );
+                const to = query.buckets.reduce(
+                    (latest, bucket) => (bucket.to.getTime() > latest.getTime() ? bucket.to : latest),
+                    firstBucket.to
+                );
+                const bucketSql = sql<number>`CASE ${sql.join(
+                    query.buckets.map(
+                        (bucket, index) =>
+                            sql`WHEN ${and(gte(TransactionEntityTable.operatedAt, bucket.from), lte(TransactionEntityTable.operatedAt, bucket.to))} THEN ${index}`
+                    ),
+                    sql` `
+                )} ELSE -1 END`;
+                const trendQuery: StatisticsDrillDownQueryInterface = { ...query, filters: { ...query.filters, date: { from, to } } };
+
+                return Db.query(db => buildDrillDownQuery(db, { bucket: bucketSql.as('bucket') }, trendQuery, bucketSql));
+            },
 
             findTransactionsByTitleQuery: Effect.fn('StatisticsRepository.findTransactionsByTitleQuery')(function* ({
                 filters,

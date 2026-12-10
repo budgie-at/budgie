@@ -44,6 +44,7 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
         const exchangeRateApiUrl = 'https://api.exchangerate-api.com/v4/latest';
         const cryptoRateSyncBatchSize = 40;
         const fetchTimeoutMs = 5000;
+        const httpFetchConcurrency = 4;
         const syncCooldownMs = 5 * 60 * 1000;
         const exchangeRateApiResponseSchema = Schema.Struct({
             base: Schema.String,
@@ -126,14 +127,14 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
             );
         });
 
-        const syncCryptoRateBatch = Effect.fn('ExchangeRatesSyncService.syncCryptoRateBatch')(function* (
+        const fetchCryptoRateBatch = Effect.fn('ExchangeRatesSyncService.fetchCryptoRateBatch')(function* (
             baseInstrument: InstrumentEntityInterface,
             instruments: InstrumentEntityInterface[]
         ) {
             const providerInstrumentIds = [...new Set(instruments.map(instrument => instrument.providerInstrumentId).filter(isDefined))];
 
             if (!isNotEmptyArray(providerInstrumentIds)) {
-                return;
+                return [];
             }
 
             const quoteCode = baseInstrument.code.toLowerCase();
@@ -141,13 +142,12 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                 ids: providerInstrumentIds.join(','),
                 vs_currencies: quoteCode
             }).pipe(Effect.orElseSucceed((): Record<string, Record<string, number>> => ({})));
-            const inputs = instruments.flatMap(instrument => {
+
+            return instruments.flatMap(instrument => {
                 const price = isDefined(instrument.providerInstrumentId) ? prices[instrument.providerInstrumentId]?.[quoteCode] : null;
 
                 return isPositiveNumber(price) ? buildRatePairInputs(instrument.id, baseInstrument.id, price, 'coingecko.com') : [];
             });
-
-            yield* Db.transaction(exchangeRateRepository.bulkUpsert(inputs));
         });
 
         const syncCryptoRates = Effect.fn('ExchangeRatesSyncService.syncCryptoRates')(function* (
@@ -157,12 +157,13 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                 InstrumentTypeEnum.CRYPTO,
                 InstrumentPriceProviderEnum.COINGECKO
             );
-
-            yield* Effect.forEach(
+            const batches = yield* Effect.forEach(
                 Arr.chunksOf(instruments, cryptoRateSyncBatchSize),
-                batch => syncCryptoRateBatch(baseInstrument, batch).pipe(Effect.andThen(Effect.sleep(1))),
-                { discard: true }
+                batch => fetchCryptoRateBatch(baseInstrument, batch).pipe(Effect.tap(() => Effect.sleep(1))),
+                { concurrency: httpFetchConcurrency }
             );
+
+            yield* exchangeRateRepository.bulkUpsert(batches.flat());
         });
 
         const syncYahooRates = Effect.fnUntraced(function* () {
@@ -173,7 +174,7 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                     isDefined(instrument.quoteInstrumentId) &&
                     accounts.some(account => account.instrumentId === instrument.id)
             );
-            yield* Effect.forEach(
+            const fetched = yield* Effect.forEach(
                 instruments,
                 Effect.fnUntraced(function* (instrument) {
                     const now = yield* DateTime.nowAsDate;
@@ -181,14 +182,17 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                         .chart(instrument.providerInstrumentId ?? instrument.code, subDays(now, 7), now)
                         .pipe(Effect.orElseSucceed(() => null));
                     const price = data?.meta.regularMarketPrice;
+
                     if (!isPositiveNumber(price) || !isDefined(instrument.quoteInstrumentId)) {
-                        return;
+                        return [];
                     }
-                    const inputs = buildRatePairInputs(instrument.id, instrument.quoteInstrumentId, price, 'yahoo.com');
-                    yield* Db.transaction(exchangeRateRepository.bulkUpsert(inputs));
+
+                    return buildRatePairInputs(instrument.id, instrument.quoteInstrumentId, price, 'yahoo.com');
                 }),
-                { discard: true }
+                { concurrency: httpFetchConcurrency }
             );
+
+            yield* exchangeRateRepository.bulkUpsert(fetched.flat());
         });
 
         return {
