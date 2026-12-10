@@ -5,14 +5,14 @@ Budgie es un registro de gastos y planificador de presupuesto que prioriza el us
 NOVEDAD: PRESUPUESTA EN FAMILIA
 • Elige qué cuentas y presupuestos compartir con tu pareja o familia a través de iCloud. Podrán ver y editar lo que compartas.
 • Tu iPhone y tu iPad se sincronizan solos, incluso tras días sin conexión.
-• Copias automáticas en iCloud, con tus datos financieros cifrados en tu dispositivo antes de salir de él.
+• Copias automáticas en iCloud: tus datos financieros se cifran en el dispositivo antes de salir.
 
 NOVEDAD: ESCANEA UN RECIBO Y LISTO
 • Apunta la cámara a un recibo o elige uno desde Fotos o Archivos. El reconocimiento de texto se ejecuta en tu iPhone, crea un gasto listo para guardar y aplica tus reglas.
 • Registra los pagos con Apple Pay automáticamente con una automatización de Atajos.
 
 NOVEDAD: SINCRONIZACIÓN BANCARIA EN LA UE, DIRECTO A TU TELÉFONO
-• Conecta bancos de la UE como N26 y Trade Republic mediante tu propia app de Enable Banking. Los movimientos llegan a tu teléfono a través de Enable Banking y nunca pasan por un servidor de Budgie.
+• Conecta bancos de la UE como N26 y Trade Republic mediante tu propia app de Enable Banking: llegan directo a tu teléfono y nunca pasan por un servidor de Budgie.
 • También se sincronizan Monobank y Binance, incluidas las compras con tarjeta de Binance, las recompensas de Earn y el staking.
 • Importa archivos CSV con las columnas emparejadas automáticamente, extractos PDF de Erste, exportaciones de PrivatBank y extractos de fondos de Inzhur.
 
@@ -33,7 +33,7 @@ NO TE PIERDAS NINGÚN CARGO RECURRENTE
 MENOS TECLEAR, MÁS CONTROL
 • Clasifica los gastos sin categoría en una bandeja agrupada, con unos pocos toques por grupo.
 • Sugerencias de tu historial, reglas, divisiones, reembolsos y compras a plazos.
-• IA opcional en el dispositivo para sugerir categorías y etiquetas y para introducir datos por voz. El reconocimiento de voz y la IA funcionan de forma local tras descargar los modelos.
+• IA opcional en el dispositivo para sugerir categorías y etiquetas y dictar por voz: funciona en local tras descargar los modelos.
 
 UNA VISTA, TODAS LAS MONEDAS
 • Efectivo, tarjetas, cuentas bancarias, criptomonedas, depósitos, fondos de inversión y deudas en un único patrimonio neto, en tu moneda base.
@@ -41,7 +41,7 @@ UNA VISTA, TODAS LAS MONEDAS
 • Widgets en la pantalla de inicio para tu presupuesto y tu patrimonio neto.
 
 PRIVADO POR DISEÑO
-Configura un PIN y tu base de datos se cifra con SQLCipher. Añade Face ID, protección de capturas de pantalla y un modo de privacidad que oculta los importes. Exporta a CSV o conserva un archivo de copia de seguridad completo que controlas tú.
+Configura un PIN y tu base de datos se cifra en tu dispositivo: ese PIN es la clave de cifrado. Añade Face ID, protección de capturas de pantalla y un modo de privacidad que oculta los importes. Exporta a CSV o conserva un archivo de copia de seguridad completo que controlas tú.
 
 El registro diario, los presupuestos y las estadísticas funcionan sin conexión. iCloud, la sincronización bancaria, los tipos de cambio y la descarga de modelos de IA necesitan internet. La IA es opcional y requiere espacio para sus modelos.
 

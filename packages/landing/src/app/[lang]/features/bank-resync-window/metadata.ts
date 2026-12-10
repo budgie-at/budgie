@@ -22,7 +22,7 @@ export const FEATURE_METADATA = {
         'bank statement diff'
     ],
     relatedFeatureSlugs: ['sync-data-repairs', 'monobank-sync', 'csv-import', 'account-transfers', 'transfer-pair-detection'],
-    relatedArticleSlugs: ['mint-shutdown-private-alternative', 'cloud-budgeting-privacy-risks'],
+    relatedArticleSlugs: ['monobank-api-token', 'monobank-expense-tracking'],
     publishedAt: '2026-05-02',
-    updatedAt: '2026-10-14'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

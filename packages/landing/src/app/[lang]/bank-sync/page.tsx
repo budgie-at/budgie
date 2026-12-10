@@ -64,7 +64,7 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                         href={`/${lang}/features/monobank-sync`}
                         index={0}
                         tagline={<Trans>Direct API. No aggregator. Full transaction history to your device.</Trans>}
-                        title={<Trans>Monobank Expense Tracker — Direct API Sync, No Plaid</Trans>}
+                        title={<Trans>Monobank Expense Tracker — Direct API Sync, No Aggregator</Trans>}
                     />
                     <PillarHubFeatureGrid.Item
                         href={`/${lang}/features/eu-bank-sync`}

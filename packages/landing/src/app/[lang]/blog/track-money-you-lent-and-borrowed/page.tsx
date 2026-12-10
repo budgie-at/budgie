@@ -12,6 +12,7 @@ import { BlogArticleMeta } from '../../../../blog/component/blog-article-meta/bl
 import { BlogArticlePageShell } from '../../../../blog/component/blog-article-page-shell/blog-article-page-shell';
 import { BlogArticleProse } from '../../../../blog/component/blog-article-prose/blog-article-prose';
 import { BlogArticleSection } from '../../../../blog/component/blog-article-section/blog-article-section';
+import { BlogArticleSubheading } from '../../../../blog/component/blog-article-subheading/blog-article-subheading';
 import { BlogBreadcrumbCurrent } from '../../../../blog/component/blog-breadcrumb-current/blog-breadcrumb-current';
 import { BlogBreadcrumbLink } from '../../../../blog/component/blog-breadcrumb-link/blog-breadcrumb-link';
 import { BlogBreadcrumbs } from '../../../../blog/component/blog-breadcrumbs/blog-breadcrumbs';
@@ -52,9 +53,8 @@ export default async function TrackMoneyYouLentAndBorrowedArticle(props: PageLan
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        You lent a friend money for a ticket, borrowed from your parents for a deposit, and a month later nobody remembers
-                        the exact amounts. This guide shows how to keep track of debts in Budgie: who owes you, whom you owe, how much has
-                        already come back, and what is still left.
+                        Budgie gives every personal loan its own debt account—showing who owes you, whom you owe, partial repayments as bank
+                        transfers arrive, and clean totals on Home without muddying your everyday spending analytics.
                     </Trans>
                 </p>
 
@@ -81,92 +81,138 @@ export default async function TrackMoneyYouLentAndBorrowedArticle(props: PageLan
 
             <BlogArticleContent>
                 <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Why debts between people get lost</Trans>
-                    </BlogArticleHeading>
                     <BlogArticleProse>
                         <Trans>
-                            Money you lend to friends rarely comes back in one piece. It returns in parts, by card transfer, in cash,
-                            sometimes with a little extra. A note on your phone does not add up those parts, and your bank statement shows
-                            only a transfer to a person, not what it was for. To know who owes you, every loan and every repayment has to
-                            land in one place.
+                            Personal IOUs almost never settle cleanly in one shot. You cover a friend&apos;s concert ticket, borrow cash
+                            from family for an apartment deposit, or spot someone at dinner—and weeks later repayments arrive in fragments
+                            across bank cards and cash. A plain text note quickly falls out of date, while a bank statement records only the
+                            transfer amount, not the agreement behind it.
                         </Trans>
                     </BlogArticleProse>
+
                     <BlogArticleProse>
                         <Trans>
-                            In Budgie that place is a debt account. It works in both directions: money you lent and money you borrowed. The
-                            money itself still moves through your real accounts, while the debt keeps the score: how much in total, how much
-                            has been returned, and how much is left.
+                            In Budgie,{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/debt-tracking`}>
+                                debt and loan tracking
+                            </Link>{' '}
+                            solves this by treating each personal loan as its own account. Your cash continues flowing through real wallets
+                            and cards, while the debt account tracks the target balance, direction, contact, due date, and every linked
+                            repayment.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 1: create a debt and choose its direction</Trans>
+                        <Trans>Key takeaways</Trans>
                     </BlogArticleHeading>
-                    <BlogArticleList ordered>
-                        <BlogArticleListItem>
-                            <Trans>Tap the plus button, choose &ldquo;Account&rdquo; and then &ldquo;Debt Account&rdquo;.</Trans>
-                        </BlogArticleListItem>
+
+                    <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                Pick the direction: &ldquo;Lent&rdquo; when you gave money, &ldquo;Borrowed&rdquo; when you received it.
+                                <strong>Two-way debt accounts:</strong> Create separate balances for money you lent (Owed to you) and money
+                                you borrowed (You owe), each in its own currency.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Name the debt, choose its currency and enter the amount in &ldquo;Target balance&rdquo;.</Trans>
+                            <Trans>
+                                <strong>Zero duplicate entry for repayments:</strong> Long-press any synced card transfer or cash income and
+                                choose Attach debt to update the remainder immediately.
+                            </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Optionally pick a person from your phone contacts and set an expected return date.</Trans>
+                            <Trans>
+                                <strong>Clean everyday spending stats:</strong> Loan movements automatically file under Lending or Borrowing
+                                so coffee and groceries charts stay honest.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Optional net worth integration:</strong> Toggle Include in Net Worth per debt so receivable loans
+                                add to your worth and unpaid debts subtract until settled.
+                            </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Step 1: create a debt for money lent or borrowed</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleList ordered>
+                        <BlogArticleListItem>
+                            <Trans>Tap the plus button, select Account, and pick Debt Account.</Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                Choose the direction: Lent when money left your pocket and someone owes you back, or Borrowed when someone
+                                covered you and you plan to repay them.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>Give the debt a clear title, select its currency, and type the full amount in Target balance.</Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                Optionally attach a person from your phone contacts (strictly for your own label—nothing is messaged or
+                                shared) and set an expected return date.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+
                     <BlogArticleProse>
                         <Trans>
-                            If part of an older debt has already been paid back, enter that part in the &ldquo;Already returned&rdquo; field
-                            (&ldquo;Already repaid&rdquo; for money you borrowed) and Budgie starts from the real remainder.
+                            Logging an older arrangement that is already half settled? Fill in the Already returned field (or Already repaid
+                            for money you borrowed) so Budgie starts counting from the true remaining balance.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 2: show where the money came from</Trans>
+                        <Trans>Step 2: connect the starting wallet or bank card</Trans>
                     </BlogArticleHeading>
+
                     <BlogArticleProse>
                         <Trans>
-                            The same form has a &ldquo;From account&rdquo; field (&ldquo;To account&rdquo; for a borrowed debt). Choose the
-                            card or cash wallet the money actually left or arrived in, and Budgie records a real expense or income on it,
-                            filed under the Lending or Borrowing category. Your balance stays correct, and that month&rsquo;s statistics
-                            show exactly where the money went.
+                            Right inside the creation sheet, the From account field (or To account for borrowed money) lets you link the
+                            card or cash wallet where the funds moved. Picking that account records a real expense or income filed under
+                            Lending or Borrowing, keeping your card balance accurate from the first second.
                         </Trans>
                     </BlogArticleProse>
+
                     <BlogArticleProse>
                         <Trans>
-                            Leave the field empty and the debt stays a plain record with no transaction behind it. That suits old debts
-                            whose money moved before you started using the app.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            Already received a loan and it shows up as an ordinary income? Long-press that income in the transaction list,
-                            choose &ldquo;Attach debt&rdquo; and then &ldquo;New borrowed debt&rdquo;. Budgie creates the debt for that
-                            amount and links the income to it in one step.
+                            Leave the source account blank if the money changed hands before you started using Budgie—the debt opens as a
+                            clean balance without creating backdated card entries. On the other hand, if a synced bank deposit is actually a
+                            loan you just received, long-press that incoming row, choose Attach debt, and tap New borrowed debt to open and
+                            link the debt in one move.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 3: attach repayments as they arrive</Trans>
+                        <Trans>Step 3: attach partial repayments as transfers arrive</Trans>
                     </BlogArticleHeading>
+
                     <BlogArticleProse>
                         <Trans>
-                            When a friend sends part of the money back, it lands in your account as ordinary income. You do not need to
-                            enter it twice: long-press that transaction in the list and choose &ldquo;Attach debt&rdquo;, then pick the debt
-                            it belongs to.
+                            When a friend pays back half in cash and sends the rest weeks later by card, those payments show up normally in
+                            your accounts. Rather than logging a duplicate entry, press and hold any repayment in the transaction list to
+                            open the{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/transaction-long-press-menu`}
+                            >
+                                transaction long-press menu
+                            </Link>
+                            , tap Attach debt, and pick the matching loan.
                         </Trans>
                     </BlogArticleProse>
+
                     <FeaturePageMedia>
                         <AppShot
                             alt={t(
@@ -178,12 +224,14 @@ export default async function TrackMoneyYouLentAndBorrowedArticle(props: PageLan
                             slug="transaction-long-press-menu"
                         />
                     </FeaturePageMedia>
+
                     <BlogArticleProse>
                         <Trans>
-                            The same action sits in the menu on the transaction&rsquo;s own screen. The picker lists only your debts, each
-                            with its total, so it is hard to pick the wrong one.
+                            You can also open the transaction screen directly and pick from your open debts, each listed with its running
+                            total so nothing gets mixed up.
                         </Trans>
                     </BlogArticleProse>
+
                     <FeaturePageMedia>
                         <AppShot
                             alt={t(i18n)`Budgie income transaction screen with a debt picker listing a lent debt and a borrowed debt`}
@@ -193,42 +241,48 @@ export default async function TrackMoneyYouLentAndBorrowedArticle(props: PageLan
                             slug="debt-tracking"
                         />
                     </FeaturePageMedia>
+
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                For money you lent, an attached income is a repayment, and an attached expense means you lent a bit more.
+                                <strong>Money you lent:</strong> Attaching an incoming transfer counts as a repayment reducing what is owed;
+                                attaching a second expense adds to what they owe you.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                For money you borrowed it is the other way round: an expense is a repayment, an income means you borrowed
-                                more.
+                                <strong>Money you borrowed:</strong> Attaching an expense reduces your debt; attaching another incoming
+                                deposit increases the borrowed balance.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                A transaction without a category gets Lending or Borrowing automatically; a category you already chose
-                                stays.
+                                <strong>Smart category defaults:</strong> Uncategorized rows automatically take Lending or Borrowing,
+                                whereas any category you already assigned stays untouched.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Attached the wrong one? Choose &ldquo;Detach debt&rdquo; on the transaction screen.</Trans>
+                            <Trans>
+                                <strong>Quick undo:</strong> Linked the wrong transfer? Open the transaction and tap Detach debt anytime.
+                            </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 4: see how much is left</Trans>
+                        <Trans>Step 4: monitor progress, due dates, and overpayments</Trans>
                     </BlogArticleHeading>
+
                     <BlogArticleProse>
                         <Trans>
-                            Open a debt and the big number at the top is what is still due: &ldquo;To receive&rdquo; for money you lent,
-                            &ldquo;To repay&rdquo; for money you borrowed. Next to it is the share already settled in percent, and below are
-                            two lines: how much has come back and how much was lent or borrowed in total. Underneath you see every
-                            transaction linked to this debt.
+                            Open any debt account to see the exact remainder at the top—To receive for loans you gave out, or To repay for
+                            money you owe—alongside completion percentage, total repaid, target total, and the full timeline of linked
+                            transactions. If someone sends back slightly more than borrowed, the balance stops cleanly at zero and labels
+                            the extra under Overpaid so settling the difference is unambiguous.
                         </Trans>
                     </BlogArticleProse>
+
                     <FeaturePageMedia>
                         <AppShot
                             alt={t(
@@ -240,25 +294,19 @@ export default async function TrackMoneyYouLentAndBorrowedArticle(props: PageLan
                             slug="debt-tracking"
                         />
                     </FeaturePageMedia>
-                    <BlogArticleProse>
-                        <Trans>
-                            If more comes back than was owed, the debt does not go negative. The remainder stops at zero and a separate
-                            &ldquo;Overpaid&rdquo; line shows the extra, so you can settle up with a clear figure.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
 
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Who owes whom, right on Home</Trans>
-                    </BlogArticleHeading>
                     <BlogArticleProse>
                         <Trans>
-                            Home groups debts into two sections: &ldquo;You owe&rdquo; and &ldquo;Owed to you&rdquo;, each with its own
-                            subtotal. Every card shows the remainder out of the total, a progress bar and the percent settled. When a return
-                            date is less than a month away, the card counts down the days, and an overdue debt turns red.
+                            Back on Home, Budgie separates active obligations into two clear groups—You owe and Owed to you—with subtotals
+                            and progress bars. Any return date within a month counts down the days automatically, and overdue balances turn
+                            red so nothing slips quietly off your radar. Bank store{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/blog/pay-in-parts-purchases`}>
+                                pay-in-parts purchase plans
+                            </Link>{' '}
+                            sit cleanly alongside personal debts under You owe as well.
                         </Trans>
                     </BlogArticleProse>
+
                     <FeaturePageMedia>
                         <AppShot
                             alt={t(
@@ -270,60 +318,90 @@ export default async function TrackMoneyYouLentAndBorrowedArticle(props: PageLan
                             slug="debt-tracking"
                         />
                     </FeaturePageMedia>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Splitting group bills, transfers, and family accounts</Trans>
+                    </BlogArticleHeading>
+
                     <BlogArticleProse>
                         <Trans>
-                            Purchases you pay off in parts also appear under &ldquo;You owe&rdquo;. They have their own payment schedule,
-                            covered in{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/installment-tracking`}>
-                                installment tracking
+                            Not every shared payment starts as a standalone loan. Knowing when to use each tool keeps your ledger tidy:
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Covering a shared dinner or group receipt</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Suppose you pay a €90 restaurant bill where €30 was your meal and €60 belongs to two friends paying you back
+                            later. Use{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/split-transactions`}>
+                                split transactions
+                            </Link>{' '}
+                            to file your €30 share under Dining while assigning the €60 remainder under Lending—then attach their €60
+                            repayment transfers to a Lent debt so your Dining report reflects only what you personally ate.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Moving money between your own cards vs lending</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Moving funds between two accounts you own is never a loan. Record self-transfers using{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/account-transfers`}>
+                                account transfers
+                            </Link>{' '}
+                            so neither side looks like lending or spending, reserving debt accounts strictly for money owed to or by other
+                            people.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Managing recurring household expenses with a partner</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            If you and a partner split rent and groceries every week, tracking dozens of micro-IOUs gets tiring. With{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/family-sharing`}>
+                                family sharing
                             </Link>
-                            .
+                            , you can share specific joint accounts and budgets over iCloud while keeping private accounts separate, saving
+                            debt accounts for true one-off loans.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>When the debt is paid off</Trans>
+                        <Trans>Keeping spending reports clean and net worth accurate</Trans>
                     </BlogArticleHeading>
+
                     <BlogArticleProse>
                         <Trans>
-                            Once the last repayment is attached, the debt screen switches to a paid-off view: a green check,
-                            &ldquo;Returned&rdquo; or &ldquo;Repaid&rdquo; as the headline, the amount paid back and the total. The debt
-                            then disappears from Home on its own, so settled loans do not clutter the list.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            The same screen has an &ldquo;Archive&rdquo; button. An archived debt also drops out of account pickers and
-                            totals, keeps its history, and waits under Settings &rarr; Archived Accounts, where you can restore it. More on
-                            this in{' '}
+                            Loan disbursements and repayments use the dedicated Lending and Borrowing categories rather than Groceries or
+                            Travel, making it effortless to filter them out when reviewing real lifestyle costs. Once a debt reaches zero,
+                            Budgie marks it settled and clears it off Home automatically; you can also archive old records anytime under
+                            account settings via{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/account-management`}>
                                 account management
                             </Link>
                             .
                         </Trans>
                     </BlogArticleProse>
-                </BlogArticleSection>
 
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Debts and your net worth</Trans>
-                    </BlogArticleHeading>
                     <BlogArticleProse>
                         <Trans>
-                            A new debt is left out of your net worth by default. Turn on &ldquo;Include in Net Worth&rdquo; on the debt and
-                            the remainder counts: money owed to you adds to it, money you owe subtracts from it. As repayments come in, the
-                            effect shrinks until it reaches zero.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            Everything else about debts, from contacts to debts in another currency, is on the{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/debt-tracking`}>
-                                debt and loan tracking
+                            New debts stay excluded from your{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/net-worth-tracker`}>
+                                net worth tracker
                             </Link>{' '}
-                            page.
+                            by default so speculative IOUs never inflate your wealth. Flip Include in Net Worth on for reliable debts: money
+                            owed to you adds to your total, money you owe subtracts, and every attached repayment moves that impact smoothly
+                            toward zero.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
@@ -334,39 +412,39 @@ export default async function TrackMoneyYouLentAndBorrowedArticle(props: PageLan
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Does the person who owes me need Budgie too?</Trans>}>
+                        <BlogFaqItem question={<Trans>Does the person who owes me need to install Budgie?</Trans>}>
                             <Trans>
-                                No. A debt is your own record. The contact you pick is just a name from your phone so you can see who the
-                                debt is with; nothing is sent to that person.
+                                No. Debt accounts live privately in your own ledger. Selecting a contact simply attaches a friendly name on
+                                your device and never sends invitations or messages.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Do lending and repayments distort my monthly spending?</Trans>}>
+                        <BlogFaqItem question={<Trans>Do loans and repayments distort my monthly spending categories?</Trans>}>
                             <Trans>
-                                They count as real money movements: lending is an expense in the month you gave the money, a repayment is
-                                income in the month it came back. Both are filed under Lending or Borrowing, so you can tell them apart from
-                                everyday spending.
+                                Lending and Borrowing categories separate loan cashflows from groceries, rent, and dining. Pairing split
+                                transactions with debt accounts ensures only your own share of a group bill hits everyday spending charts.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Can I track a debt from years ago?</Trans>}>
+                        <BlogFaqItem question={<Trans>How do I log partial repayments that arrive weeks apart?</Trans>}>
                             <Trans>
-                                Yes. Create the debt without choosing an account: enter the total and what has already come back, and Budgie
-                                tracks only the remainder, without inventing past transactions.
+                                Long-press each incoming bank transfer or cash entry as it arrives and tap Attach debt. Every attached row
+                                updates the remaining balance and percent repaid automatically.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Will the app remind me about the return date?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I track an older debt in a foreign currency?</Trans>}>
                             <Trans>
-                                There are no push reminders. The date shows on the debt card instead: within the last month it counts down
-                                the days, and once it passes the card shows how many days the debt is overdue.
+                                Yes. Create the debt in the exact currency you agreed upon, leave the source account blank if the money
+                                moved before you started using Budgie, and enter any amount already returned so only the true remainder is
+                                tracked.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>What happens if they return more than they owed?</Trans>}>
+                        <BlogFaqItem question={<Trans>Should I include personal debts in my net worth?</Trans>}>
                             <Trans>
-                                The remainder stops at zero, the debt counts as settled, and a separate &ldquo;Overpaid&rdquo; line shows
-                                the extra amount.
+                                Enable Include in Net Worth on money you owe and on loans you reliably expect back. Keep uncertain IOUs
+                                toggled off so your headline net worth reflects dependable funds.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

@@ -6,9 +6,8 @@ import localFont from 'next/font/local';
 import { Footer } from '../../generic/component/footer/footer';
 import { Header } from '../../generic/component/header/header';
 import { JsonLd } from '../../generic/component/json-ld/json-ld';
-import { APP_STORE_ID } from '../../generic/constant/app-store.constant';
+import { APP_STORE_ID, APP_STORE_URL } from '../../generic/constant/app-store.constant';
 import { BASE_URL, OG_LOCALE_MAP, ORGANIZATION_ID, WEBSITE_ID } from '../../generic/constant/seo.constant';
-import { buildAlternates } from '../../generic/utils/build-alternates.util';
 import { clientMessages, getI18nInstance } from '../../i18n/app-router-i18n';
 import { PageLangParam, initLingui } from '../../i18n/init-lingui';
 import { LinguiClientProvider } from '../../i18n/lingui-client.provider';
@@ -84,15 +83,11 @@ export async function generateMetadata(props: Props) {
         description: i18n._(
             msg`Track expenses, sync banks, and manage crypto with full privacy. Multi-currency, debt tracking, and on-device AI insights — stored on your device and, on iOS, synced through your own iCloud.`
         ),
-        keywords: i18n._(
-            msg`expense tracker, budget app, bank sync, crypto tracking, privacy, offline-first, multi-currency, debt tracking, financial management`
-        ),
         authors: [{ name: i18n._(msg`Budgie Team`) }],
         creator: i18n._(msg`Budgie`),
         publisher: i18n._(msg`Budgie`),
         // oxlint-disable-next-line lingui/no-unlocalized-strings
         robots: 'index, follow',
-        alternates: buildAlternates(lang, ''),
         itunes: { appId: APP_STORE_ID },
         icons: {
             icon: [
@@ -138,7 +133,17 @@ export default async function RootLayout({ params, children }: Props) {
         url: BASE_URL,
         description: i18n._(msg`Developer of Budgie, a privacy-first offline expense tracker for iOS and Android.`),
         logo: { '@type': 'ImageObject', url: `${BASE_URL}/logo/black-on-white.svg`, width: 200, height: 60 },
-        sameAs: ['https://github.com/budgie-at/budgie', 'https://x.com/budgie_at']
+        knowsAbout: [
+            'Personal finance software',
+            'Offline-first expense tracking',
+            'Privacy-first budgeting',
+            'Multi-currency net worth tracking',
+            'Direct bank sync and statement import',
+            'EU Open Banking via Enable Banking',
+            'Monobank personal API integration',
+            'On-device AI transaction categorization'
+        ],
+        sameAs: ['https://github.com/budgie-at/budgie', 'https://x.com/budgie_at', APP_STORE_URL]
     };
 
     const websiteData = {
@@ -147,7 +152,8 @@ export default async function RootLayout({ params, children }: Props) {
         '@type': 'WebSite',
         name: 'Budgie',
         url: BASE_URL,
-        inLanguage: lang
+        inLanguage: lang,
+        publisher: { '@id': ORGANIZATION_ID }
     };
     /* oxlint-enable lingui/no-unlocalized-strings */
 

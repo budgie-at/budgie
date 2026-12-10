@@ -41,7 +41,7 @@ ONE VIEW, EVERY CURRENCY
 • Home Screen widgets for your budget and net worth.
 
 PRIVATE BY DESIGN
-Set a PIN and your database is encrypted with SQLCipher. Add Face ID, screenshot protection and a privacy mode that masks amounts. Export to CSV or keep a full backup file you control.
+Set a PIN and your database is encrypted on your device — that PIN is the encryption key. Add Face ID, screenshot protection and a privacy mode that masks amounts. Export to CSV or keep a full backup file you control.
 
 Everyday tracking, budgets and analytics work offline. iCloud sync, bank sync, exchange rates and AI model downloads need internet access. AI is optional and needs device storage for its models.
 

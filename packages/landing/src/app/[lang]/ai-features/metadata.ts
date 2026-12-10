@@ -18,6 +18,7 @@ export const AI_FEATURES_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
         msg`offline AI finance app`,
         msg`on-device AI budget app`
     ],
+    relatedArticleSlugs: ['on-device-ai-budget-app-explainer', 'apple-pay-shortcuts-instructions', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-05-07',
-    updatedAt: '2026-11-12'
+    updatedAt: '2026-12-10'
 };

@@ -223,7 +223,7 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     <FeaturePageComparisonTable.Row
                         budgie={<Trans>Your device and your own iCloud on iOS</Trans>}
                         concern={<Trans>Data location</Trans>}
-                        rival={<Trans>Vendor servers + Plaid</Trans>}
+                        rival={<Trans>Vendor servers + data aggregators</Trans>}
                     />
                     <FeaturePageComparisonTable.Row
                         budgie={<Trans>Yes, fully</Trans>}

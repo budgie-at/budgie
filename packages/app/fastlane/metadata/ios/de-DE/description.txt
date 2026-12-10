@@ -1,18 +1,18 @@
 Dein Geld ist privat. Jetzt entscheidest du, wer es mitverwalten darf.
 
-Budgie ist ein Offline-first-Ausgabentracker und Budgetplaner. Kein Budgie-Konto, kein Abo und kein Budgie-Server, der deine Buchungen speichert. Dein Haushaltsbuch liegt auf deinem iPhone und folgt dir über dein eigenes iCloud auf deine anderen Geräte und zu den Menschen, mit denen du teilst.
+Budgie ist ein Offline-first-Ausgabentracker und Budgetplaner. Kein Budgie-Konto, kein Abo und kein Budgie-Server, der deine Buchungen speichert. Dein Haushaltsbuch bleibt auf deinem iPhone und folgt dir über dein eigenes iCloud auf weitere Geräte und zu deiner Familie.
 
 NEU: GEMEINSAM MIT DER FAMILIE PLANEN
 • Wähle aus, welche Konten und Budgets du über iCloud mit deinem Partner oder deiner Familie teilst. Sie können ansehen und bearbeiten, was du freigibst.
 • Dein eigenes iPhone und iPad bleiben automatisch synchron, auch nach Tagen ohne Internet.
-• Automatische iCloud-Backups, bei denen deine Finanzdaten auf deinem Gerät verschlüsselt werden, bevor sie es verlassen.
+• Automatische iCloud-Backups: Finanzdaten werden auf dem Gerät verschlüsselt, bevor sie es verlassen.
 
 NEU: BELEG SCANNEN, FERTIG
 • Richte die Kamera auf einen Kassenzettel oder wähle ihn aus Fotos oder Dateien. Die Texterkennung läuft auf deinem iPhone, erstellt eine fertige Ausgabe zum Speichern und wendet deine Regeln an.
 • Erfasse Apple-Pay-Zahlungen automatisch mit einer Automation in der Kurzbefehle-App.
 
 NEU: EU-BANKSYNC DIREKT AUF DEIN TELEFON
-• Verbinde EU-Banken wie N26 und Trade Republic über deine eigene Enable-Banking-App. Die Buchungen kommen über Enable Banking auf dein Telefon und laufen nie über einen Budgie-Server.
+• Verbinde EU-Banken wie N26 und Trade Republic über deine eigene Enable-Banking-App – direkt aufs Telefon, nie über einen Budgie-Server.
 • Auch Monobank und Binance werden synchronisiert, einschließlich Binance-Kartenkäufen, Earn-Erträgen und Staking.
 • Importiere CSV-Dateien mit automatisch zugeordneten Spalten, PDF-Auszüge von Erste, Exporte der PrivatBank und Auszüge von Inzhur-Fonds.
 
@@ -33,7 +33,7 @@ KEINE WIEDERKEHRENDE ABBUCHUNG VERPASSEN
 WENIGER TIPPEN, MEHR ÜBERBLICK
 • Bearbeite nicht kategorisierte Ausgaben in einem gruppierten Eingang, mit wenigen Taps pro Gruppe.
 • Vorschläge aus deinem Verlauf, Regeln, Aufteilungen, Erstattungen und Käufe in Raten.
-• Optionale KI auf deinem Gerät für Kategorie- und Tag-Vorschläge sowie Spracheingabe. Spracherkennung und KI laufen lokal, sobald die Modelle geladen sind.
+• Optionale KI auf dem Gerät für Kategorie- und Tag-Vorschläge sowie Spracheingabe – nach Modell-Download komplett lokal.
 
 EINE ANSICHT, ALLE WÄHRUNGEN
 • Bargeld, Karten, Bankkonten, Krypto, Einlagen, Anlagefonds und Schulden in einem Nettovermögen, in deiner Basiswährung.
@@ -41,7 +41,7 @@ EINE ANSICHT, ALLE WÄHRUNGEN
 • Widgets für den Home-Bildschirm zu Budget und Nettovermögen.
 
 PRIVAT VON GRUND AUF
-Lege eine PIN fest, und deine Datenbank wird mit SQLCipher verschlüsselt. Ergänze Face ID, Screenshot-Schutz und einen Privatmodus, der Beträge ausblendet. Exportiere als CSV oder behalte eine vollständige Sicherungsdatei, die du selbst kontrollierst.
+Lege eine PIN fest, und deine Datenbank wird auf deinem Gerät verschlüsselt – diese PIN ist der Schlüssel. Ergänze Face ID, Screenshot-Schutz und einen Privatmodus, der Beträge ausblendet. Exportiere als CSV oder behalte eine vollständige Sicherungsdatei, die du selbst kontrollierst.
 
 Tägliche Erfassung, Budgets und Auswertungen funktionieren offline. iCloud-Sync, Banksynchronisierung, Wechselkurse und KI-Modelldownloads benötigen Internet. Die KI ist optional und braucht Speicherplatz für ihre Modelle.
 

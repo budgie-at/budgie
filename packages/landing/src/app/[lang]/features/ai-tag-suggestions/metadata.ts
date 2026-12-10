@@ -22,7 +22,7 @@ export const FEATURE_METADATA = {
         'offline tag suggestions'
     ],
     relatedFeatureSlugs: ['transaction-tags', 'tag-analytics', 'ai-auto-categorization', 'ai-transaction-suggestions', 'primary-tag'],
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
+    relatedArticleSlugs: ['on-device-ai-budget-app-explainer', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-05-07',
-    updatedAt: '2026-09-16'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

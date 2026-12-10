@@ -24,11 +24,12 @@ const robots = (): MetadataRoute.Robots => ({
         {
             userAgent: '*',
             allow: '/',
-            disallow: ['/api/']
+            disallow: ['/api/', '/enable-banking/', '/beta', '/*/beta']
         },
         {
             userAgent: AI_CRAWLERS,
-            allow: '/'
+            allow: '/',
+            disallow: ['/api/', '/enable-banking/', '/beta', '/*/beta']
         }
     ],
     sitemap: `${BASE_URL}/sitemap.xml`

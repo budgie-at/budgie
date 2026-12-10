@@ -5,7 +5,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { BreadcrumbsJsonLd } from '../../../generic/component/breadcrumbs-json-ld/breadcrumbs-json-ld';
 import { JsonLd } from '../../../generic/component/json-ld/json-ld';
-import { BASE_URL, ORGANIZATION_ID } from '../../../generic/constant/seo.constant';
+import { BASE_URL, ORGANIZATION_ID, SOFTWARE_APPLICATION_ID, WEBSITE_ID } from '../../../generic/constant/seo.constant';
 import { getI18nInstance } from '../../../i18n/app-router-i18n';
 
 interface Props {
@@ -21,6 +21,7 @@ interface Props {
 
 export const BlogPostingJsonLd = ({ title, description, date, dateModified, image, locale, slug, keywords }: Props) => {
     const articleUrl = `${BASE_URL}/${locale}/blog/${slug}`;
+    const resolvedImage = isDefined(image) ? `${BASE_URL}${image}` : `${articleUrl}/opengraph-image`;
     const organization = { '@id': ORGANIZATION_ID };
     const data = {
         '@context': 'https://schema.org',
@@ -33,9 +34,11 @@ export const BlogPostingJsonLd = ({ title, description, date, dateModified, imag
         dateModified: dateModified ?? date,
         author: organization,
         publisher: organization,
+        isPartOf: { '@id': WEBSITE_ID },
+        about: { '@id': SOFTWARE_APPLICATION_ID },
         url: articleUrl,
-        mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
-        ...(isDefined(image) && { image: `${BASE_URL}${image}` }),
+        mainEntityOfPage: { '@type': 'WebPage', '@id': `${articleUrl}#webpage` },
+        image: resolvedImage,
         keywords
     };
 

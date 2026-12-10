@@ -1,33 +1,44 @@
-Budgie is an expense tracker that works the way your money actually moves: offline, instantly, and without asking anyone's permission. Open it on the platform, in the queue, on a plane — every expense lands in under five seconds, and nothing waits for a signal. No account to create, no bank credentials to hand over, no subscription clock ticking in the background.
+Budgie is an offline-first expense tracker and budget planner built around privacy: free to use, no Budgie account, no subscription, no ads, and no Budgie server holding your transactions. Log an expense in under five seconds — on the train, at checkout, or in airplane mode — and everything stays on your phone.
 
-WORKS WITHOUT A CONNECTION
-Every transaction lives on your phone. Add expenses, browse your history, and review your analytics with no internet connection at all — nothing has to reach a server first.
+WORKS OFFLINE BY DEFAULT
+• Every transaction lives locally on your device. Add expenses, browse history, and check budgets and analytics with zero internet connection.
+• No account sign-up and no ads tracking what you spend.
 
-EVERY EXPENSE IN SECONDS
-Say an expense out loud or type it, and Budgie fills in the category on its own, right there on your device. Split a purchase across categories in the same flow.
+SCAN RECEIPTS ON DEVICE
+• Point your camera at a receipt or pick an image or file from your gallery or files.
+• On-device text recognition extracts the details, prepares a ready-to-save expense, and applies your categorization rules automatically.
 
-SEE WHERE THE MONEY GOES
-Spending analytics break down every category and tag, so a pattern shows up before it becomes a problem. Track your net worth across every account, card, and currency in one place.
+EU BANK SYNC & STATEMENT IMPORTS
+• Connect EU banks such as N26 and Trade Republic through your own Enable Banking app. Transactions arrive directly on your phone via Enable Banking and never pass through a Budgie server.
+• Sync Monobank directly via API and Binance read-only, including Binance card purchases, Earn rewards, and staking.
+• Import CSV files with automatic column matching, Erste PDF statements, PrivatBank Excel exports, and Inzhur fund statements.
 
-BUDGETS AND RUNWAY
-Set a budget that matches your payday, not the calendar month, and watch your runway update as you spend, so you always know how far your money will stretch.
+FLEXIBLE BUDGETS & FINANCIAL RUNWAY
+• Weekly, biweekly, monthly, yearly, or payday-aligned budgets with category limits and rollover for what you did not spend.
+• Safe to spend: a daily figure that updates as you spend, plus a pace forecast that warns before a category runs over.
+• Sinking funds for annual bills (suggested from recurring charges), separate trip and event budgets, income-based budgets, and auto-tuned limits.
+• Financial runway shows how long your money can stretch based on your real spending.
 
-ACCOUNTS, CARDS AND CRYPTO
-Track cash, cards, and crypto holdings side by side in whatever currency they're actually in — Budgie converts on the fly. Where your bank supports it, import statements directly instead of typing every line by hand.
+RECURRING PAYMENTS & SUBSCRIPTION CALENDAR
+• Subscriptions, bills, and recurring income are detected automatically and shown in a clear list or calendar view.
+• Add your own recurring charges and Budgie matches future transactions as they land.
 
-DEBTS AND SHARED MONEY
-Keep a running ledger of who owes who, log repayments, and see the real remaining balance at a glance.
+LESS TYPING WITH ON-DEVICE AI & SMART TOOLS
+• Clear uncategorized transactions fast in a grouped inbox — a few taps per group.
+• Optional on-device AI for category suggestions, tag suggestions, and voice entry. Speech recognition and AI run locally on your phone after models download.
+• History-based suggestions, custom categorization rules, split transactions across multiple categories, refunds, and pay-in-parts installments.
 
-LOCKED DOWN
-Unlock with a PIN, your face, or your fingerprint, and hide your balances from the app switcher and screenshots. Back up your data on your own terms, protected the whole time.
+MULTI-CURRENCY NET WORTH, INVESTMENTS & DEBTS
+• Track cash, cards, bank accounts, stocks and ETFs, crypto, deposits, investment funds, and debts in one net worth view in your base currency.
+• Automatic multi-currency conversion and spending charts by category and tag.
+• Keep a running ledger of money lent or borrowed, log repayments, and see the true remaining balance.
 
-EVERYTHING ELSE YOU'D WANT
-• Multi-currency accounts and automatic conversion
-• Recurring payments calendar so nothing sneaks up on you
-• Import bank statements as CSV or PDF, where supported
-• Tags for spending you track your own way
-• Voice entry when typing isn't convenient
-• PIN, biometric lock, and screenshot protection
-• No account, no bank login, no subscription
+ENCRYPTED & UNDER YOUR CONTROL
+• Set a PIN and your database is encrypted on your device — that PIN is the encryption key.
+• Add biometric unlock (fingerprint or face), screenshot protection, and privacy mode to hide balances from the app switcher.
+• Export to CSV anytime or keep a full local backup file you control completely.
 
+Everyday tracking, budgets, and analytics work offline. Bank sync, exchange rates, and AI model downloads require internet access. AI features are optional and use device storage for models.
+
+Free to use. No Budgie account. No subscription. No ads.
 Learn more at budgie.at.

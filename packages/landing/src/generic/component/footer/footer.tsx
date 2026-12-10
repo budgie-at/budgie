@@ -81,13 +81,28 @@ export const Footer = async ({ lang }: Props) => {
 
                         <ul className="space-y-2 text-sm">
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}#features`}>
-                                    <Trans>Features</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/eu-bank-sync`}>
+                                    <Trans>EU Bank Sync</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}#faq`}>
-                                    <Trans>FAQ</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/family-sharing`}>
+                                    <Trans>Family Sharing</Trans>
+                                </Link>
+                            </li>
+                            <li>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/receipt-scanning`}>
+                                    <Trans>Receipt Scanning</Trans>
+                                </Link>
+                            </li>
+                            <li>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/budget-planning`}>
+                                    <Trans>Budget Planning</Trans>
+                                </Link>
+                            </li>
+                            <li>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/net-worth-tracker`}>
+                                    <Trans>Net Worth</Trans>
                                 </Link>
                             </li>
                             <li>
@@ -105,28 +120,33 @@ export const Footer = async ({ lang }: Props) => {
 
                         <ul className="space-y-2 text-sm">
                             <li>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/privacy`}>
+                                    <Trans>Privacy Architecture</Trans>
+                                </Link>
+                            </li>
+                            <li>
                                 <Link prefetch={false} className={linkClassName} href={`/${lang}/offline-first`}>
                                     <Trans>Offline-First</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/monobank-sync`}>
-                                    <Trans>Bank Sync</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/bank-sync`}>
+                                    <Trans>Bank Sync &amp; Imports</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/ai-auto-categorization`}>
-                                    <Trans>AI Categorization</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/ai-features`}>
+                                    <Trans>On-Device AI</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/voice-transaction-entry`}>
-                                    <Trans>Voice Entry</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/security`}>
+                                    <Trans>Security &amp; Encryption</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/net-worth-tracker`}>
-                                    <Trans>Net Worth</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/open-source`}>
+                                    <Trans>Source-Available</Trans>
                                 </Link>
                             </li>
                             <li>

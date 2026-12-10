@@ -35,8 +35,8 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                 locale={lang}
                 tagline={
                     <Trans>
-                        No account. No Budgie server. No telemetry. Six features that make Budgie the most private expense tracker on iOS
-                        and Android.
+                        No account. No Budgie server. No telemetry. Eight privacy controls that keep your financial history on your device
+                        on iOS and Android.
                     </Trans>
                 }
                 updatedAt={PRIVACY_PILLAR_HUB_METADATA.updatedAt}
@@ -69,7 +69,7 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                         href={`/${lang}/features/monobank-sync`}
                         index={0}
                         tagline={<Trans>Direct API. No aggregator. Full transaction history to your device.</Trans>}
-                        title={<Trans>Monobank Expense Tracker — Direct API Sync, No Plaid</Trans>}
+                        title={<Trans>Monobank Expense Tracker — Direct API Sync, No Aggregator</Trans>}
                     />
                     <PillarHubFeatureGrid.Item
                         href={`/${lang}/features/pin-app-lock`}

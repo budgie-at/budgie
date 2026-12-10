@@ -28,7 +28,7 @@ export const FEATURE_METADATA = {
         'erste-bank-pdf-import',
         'privatbank-import'
     ],
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
+    relatedArticleSlugs: ['monobank-api-token', 'monobank-expense-tracking', 'uah-eur-budget-ukrainians-in-eu'],
     publishedAt: '2025-12-25',
-    updatedAt: '2026-10-14'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

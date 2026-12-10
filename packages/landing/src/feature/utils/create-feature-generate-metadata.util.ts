@@ -16,7 +16,6 @@ export const createFeatureGenerateMetadata =
             path: `/features/${meta.slug}`,
             title: i18n._(meta.metaTitle),
             description: i18n._(meta.metaDescription),
-            keywords: meta.seoKeywords.join(', '),
             publishedAt: meta.publishedAt,
             updatedAt: meta.updatedAt
         });

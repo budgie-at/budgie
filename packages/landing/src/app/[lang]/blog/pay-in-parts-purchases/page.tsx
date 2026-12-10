@@ -47,14 +47,13 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
                 </BlogBreadcrumbs>
 
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-                    <Trans>How to keep track of pay-in-parts purchases from Monobank and PrivatBank</Trans>
+                    <Trans>How to Track Pay-in-Parts Purchases from Monobank and PrivatBank</Trans>
                 </h1>
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        A phone bought in parts shows up in your statement one payment at a time, and the rest of the debt is easy to
-                        forget. Turn the purchase into a plan in Budgie once, and you always see how many payments are left and when the
-                        next one is due.
+                        Convert the first card charge into an installment plan in Budgie once, and every future monthly part attaches itself
+                        automatically—so you always see what remains owed without double-counting your monthly budget.
                     </Trans>
                 </p>
 
@@ -84,40 +83,95 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
 
             <BlogArticleContent>
                 <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>How paying in parts works at the bank</Trans>
-                    </BlogArticleHeading>
                     <BlogArticleProse>
                         <Trans>
-                            With Monobank Pay in parts, the store splits the price into up to 24 payments. The first payment is taken right
-                            away when you buy, and the rest are taken from your card automatically on the same date every month. If you keep
-                            the number of payments the store offers, there is no fee; adding more payments costs extra.
+                            Buying a laptop, appliance, or phone in parts creates an awkward blind spot in normal expense tracking. Your
+                            bank statement shows only the installment charged today, while the remaining commitment stays hidden until next
+                            month&apos;s billing date hits your card.
                         </Trans>
                     </BlogArticleProse>
+
                     <BlogArticleProse>
                         <Trans>
-                            With PrivatBank Pay in parts, the store sets the number of payments as well. For online purchases at the
-                            bank&rsquo;s partner stores you can stretch the term yourself, up to twice the number of payments the store
-                            offers and no more than 25, for a fee for every extra month.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            Either way, your statement only ever shows the payment that has just been taken. How much is still left, how
-                            many payments remain and when the last one is due stay out of sight, unless you keep track of them somewhere.
+                            Recording the full sticker price upfront breaks this month&apos;s category limits; logging only individual parts
+                            leaves you guessing how many months remain. Budgie&apos;s{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/installment-tracking`}>
+                                installment tracking
+                            </Link>{' '}
+                            solves both problems by pairing a remaining debt plan with your real monthly card charges.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>One thing to know first: you create the plan yourself</Trans>
+                        <Trans>Key takeaways</Trans>
                     </BlogArticleHeading>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Convert the first payment once:</strong> Long-press the initial charge and tap Pay in parts to pick
+                                the installment count, total, and optional fee.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Monthly cashflow stays accurate:</strong> Each card charge counts in your monthly budget on the date
+                                it actually leaves your account, never as one giant day-one spike.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Automatic Monobank matching:</strong> Subsequent Monobank Pay in Parts charges, plus early
+                                repayments and refunds, match back to the open plan after each sync.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Clear balance visibility:</strong> Open installment plans sit under You owe on Home with progress,
+                                remaining balance, and the next payment date.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Full sticker price vs monthly cashflow impact</Trans>
+                    </BlogArticleHeading>
+
                     <BlogArticleProse>
                         <Trans>
-                            Budgie does not recognise pay-in-parts purchases by itself. Your bank&rsquo;s first payment arrives as an
-                            ordinary expense, and it stays one until you turn it into a plan. You do that once per purchase, by hand, and it
-                            takes a few taps. From then on Budgie follows the monthly payments for you.
+                            With Monobank Pay in Parts, a store splits the purchase into up to 24 scheduled charges: the first part is
+                            deducted at checkout, and the remaining parts pull automatically on the same day each month. Keeping the
+                            merchant&apos;s base term carries no extra fee, while extending the schedule adds bank interest. PrivatBank Pay
+                            in Parts follows a similar pattern, allowing online partner checkouts to extend up to twice the store term and
+                            up to 25 payments for a monthly fee.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            When managing a household budget, mixing up total obligation with monthly cashflow causes two mistakes. If you
+                            enter the full 12-month phone price as one October expense, your Electronics budget looks blown for a single
+                            month even though only one-twelfth left your card. Conversely, if you ignore the unpaid parts, your free cash
+                            looks artificially high. Keeping the remaining obligation in a debt plan while letting each installment sit in
+                            the month it actually clears keeps both views honest.
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>One rule first: turn the purchase into a plan by hand once</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Budgie does not guess whether a brand-new purchase is a one-off buy or an installment contract. The very first
+                            charge arrives like any regular expense. Once you convert that first charge into a plan—a quick five-step
+                            flow—the app takes over tracking future installments as they land.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
@@ -132,16 +186,15 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
                     </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
-                            Open your transactions and find the expense for the first payment, dated the day you made the purchase. It can
-                            come from{' '}
+                            Open your transaction list and locate the initial installment dated on purchase day. It may have arrived through{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/monobank-sync`}>
                                 Monobank sync
                             </Link>
-                            , from an imported{' '}
+                            , an imported{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/privatbank-import`}>
                                 PrivatBank statement
-                            </Link>{' '}
-                            or from an entry you added yourself.
+                            </Link>
+                            , or a manual entry.
                         </Trans>
                     </BlogArticleProse>
 
@@ -150,15 +203,15 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
                     </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
-                            Press and hold the expense in the list to open the{' '}
+                            Press and hold the row to open the{' '}
                             <Link
                                 className="font-semibold underline underline-offset-4"
                                 href={`/${lang}/features/transaction-long-press-menu`}
                             >
-                                long-press menu
+                                transaction long-press menu
                             </Link>{' '}
-                            and choose Pay in parts. The same option is in the menu at the top of the transaction screen. It appears for an
-                            expense with a single category that is not yet linked to a debt and not merged into another transaction.
+                            and pick Pay in parts (also available in the top menu on the transaction screen). The option appears for any
+                            single-category expense not already tied to a debt or merged transaction.
                         </Trans>
                     </BlogArticleProse>
 
@@ -167,9 +220,8 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
                     </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
-                            Choose 2, 3, 4, 6, 10, 12 or 24 payments; three are selected to begin with. Budgie treats your expense as one
-                            payment and multiplies it, so the plan total and the size of each payment update as you tap. Under the choice, a
-                            timeline shows the month of the first and the last payment.
+                            Select 2, 3, 4, 6, 10, 12, or 24 payments (three are highlighted initially). Budgie multiplies your first charge
+                            to preview the plan total and displays a timeline showing the first and final payment months.
                         </Trans>
                     </BlogArticleProse>
 
@@ -187,14 +239,13 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
                     </figure>
 
                     <BlogArticleSubheading>
-                        <Trans>4. Check the total and the fee</Trans>
+                        <Trans>4. Check the total and any bank fee</Trans>
                     </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
-                            If the bank quoted a different total, for example because you added payments for a fee, tap the total and type
-                            the amount from the bank. Budgie then shows the approximate size of each payment. Tap Fee 0% and enter the
-                            bank&rsquo;s fee in percent to see how much of that total is the fee. The plan always follows the total you
-                            entered.
+                            If your bank quoted a higher total because you stretched the term or added a commission, tap the total and enter
+                            the exact contract sum. You can also tap Fee 0% and enter the bank&apos;s percentage fee to view the fee share
+                            explicitly; the plan always anchors to the total you confirmed.
                         </Trans>
                     </BlogArticleProse>
 
@@ -203,21 +254,21 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
                     </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
-                            The plan takes the name of the purchase; tap it to rename the plan, for example to the item you bought. Tap
-                            Create plan, and Budgie opens the new plan straight away.
+                            The plan defaults to the merchant or purchase title, which you can rename to the exact item—such as &ldquo;Work
+                            Laptop&rdquo; or &ldquo;Winter Tires.&rdquo; Tap Create plan to open your live schedule immediately.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>What you see after that</Trans>
+                        <Trans>What you see on the plan and Home screen</Trans>
                     </BlogArticleHeading>
                     <BlogArticleProse>
                         <Trans>
-                            The plan screen shows what is left to pay, how much you have already paid, the total and the share already
-                            repaid. Below it, a line such as 2 of 3 paid gives the amount and date of the next payment, followed by every
-                            payment attached to the plan.
+                            Inside the plan view, you see the balance left to pay, how much you have already settled, the contract total,
+                            and completion percentage. Beneath that summary, a line such as 2 of 3 paid highlights the next due date and
+                            expected amount alongside every linked installment row.
                         </Trans>
                     </BlogArticleProse>
 
@@ -238,11 +289,11 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
 
                     <BlogArticleProse>
                         <Trans>
-                            On Home, every open plan sits under You owe, next to your other{' '}
+                            On Home, every open installment plan sits under You owe alongside your other{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/debt-tracking`}>
                                 debts
                             </Link>
-                            . The card shows the next payment with its date and how much is left out of the total.
+                            . Each card shows the remaining balance out of the total plus the upcoming payment amount and date at a glance.
                         </Trans>
                     </BlogArticleProse>
 
@@ -262,47 +313,52 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>How the monthly payments find their plan</Trans>
+                        <Trans>Monobank auto-matching and edge cases</Trans>
                     </BlogArticleHeading>
                     <BlogArticleProse>
                         <Trans>
-                            After each Monobank sync or statement import, Budgie checks every open plan. The next payment is due on the same
-                            day of the month as the first one. Budgie looks on the same account for an expense within three days of that
-                            date, with the amount of the next payment and the same name as the first one; for Monobank, Budgie recognises
-                            the bank&rsquo;s own monthly payment entries. When exactly one expense fits, it is added to the plan. When
-                            several could fit, Budgie leaves them alone rather than guess.
+                            After every Monobank sync or statement import, Budgie scans open installment plans. Using the day of the month
+                            from your first payment, it checks the same account within a three-day window for a matching amount and
+                            title—and for Monobank Pay in Parts, recognizes the bank&apos;s own monthly installment entries directly. When a
+                            single unambiguous match exists, it attaches automatically; if multiple identical amounts appear on the same
+                            day, Budgie leaves them untouched instead of guessing. Read more on how synced card flows work in{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/blog/monobank-expense-tracking`}>
+                                tracking Monobank spending automatically
+                            </Link>
+                            .
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>A payment was not picked up.</strong> Long-press it, choose Attach debt and select the plan. Do the
-                                same for payments you add by hand.
+                                <strong>Manual or missed payments:</strong> Long-press any unlinked charge, tap Attach debt, and pick the
+                                plan to connect it immediately.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>You created the plan late.</strong> If you convert a later payment, Budgie looks back for the
-                                earlier ones on the same account, a month apart and with the same amount, and adds them to the plan too.
+                                <strong>Starting a plan mid-way:</strong> If you convert a later installment instead of the first one,
+                                Budgie checks back on that account a month at a time for matching earlier charges and pulls them into the
+                                plan.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>You paid it off early in Monobank.</strong> The bank&rsquo;s early repayment for the remaining
-                                amount is attached to the plan, and the plan is paid off.
+                                <strong>Early payoff in Monobank:</strong> When you clear the remaining installments ahead of schedule,
+                                Monobank&apos;s early repayment transaction attaches to the plan and marks it paid off.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>You returned the item.</strong> Once the refund is linked to the purchase, Budgie closes the plan at
-                                what you have already paid.
+                                <strong>Item return or cancellation:</strong> Link the incoming refund to the purchase and Budgie closes the
+                                plan cleanly at the amount actually paid.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>The terms changed.</strong> Edit the plan to change its name, total or number of payments; the
-                                number cannot drop below the payments already made plus one.
+                                <strong>Updated bank terms:</strong> Edit the plan anytime to adjust its name, total, or payment count down
+                                to one more than the payments already recorded.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -310,24 +366,39 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>How budgets and analytics count a plan</Trans>
+                        <Trans>Avoiding double-counting in budgets, calendar, and net worth</Trans>
                     </BlogArticleHeading>
                     <BlogArticleProse>
                         <Trans>
-                            Creating a plan does not add the full price as one big expense. Each payment stays an ordinary expense in its
-                            category, on the day it left your card. So your{' '}
+                            Creating a plan never injects a duplicate expense for the full sticker price. Each monthly payment remains an
+                            ordinary expense in its chosen category on the day it cleared, so your{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/budget-planning`}>
-                                budget
+                                monthly budget planning
                             </Link>{' '}
-                            and spending statistics show what you really paid each month, not the whole phone in the month you bought it.
+                            and{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/recurring-payments-calendar`}
+                            >
+                                recurring payments calendar
+                            </Link>{' '}
+                            reflect real monthly cash outflows rather than inflated totals.
                         </Trans>
                     </BlogArticleProse>
                     <BlogArticleProse>
                         <Trans>
-                            The plan itself is a debt: it shows what you still owe and is not counted as spending. For more on how plans
-                            work, see{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/installment-tracking`}>
-                                installment tracking
+                            Meanwhile, the plan itself works like a structured liability under You owe. If you opt to include debts inside
+                            your{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/net-worth-tracker`}>
+                                net worth tracker
+                            </Link>
+                            , only the unpaid remainder reduces your net worth—shrinking automatically with every monthly installment until
+                            it reaches zero. For loans between friends or family rather than bank store plans, see our companion guide on{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/track-money-you-lent-and-borrowed`}
+                            >
+                                tracking money you lent and borrowed
                             </Link>
                             .
                         </Trans>
@@ -340,38 +411,38 @@ export default async function PayInPartsPurchasesArticle(props: PageLangParam) {
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Does Budgie detect pay-in-parts purchases automatically?</Trans>}>
+                        <BlogFaqItem question={<Trans>Does Budgie detect pay-in-parts purchases automatically from day one?</Trans>}>
                             <Trans>
-                                No. You turn the purchase into a plan yourself with Pay in parts. After that, Budgie attaches the monthly
-                                payments that match the plan.
+                                No. You convert the first payment into a plan once with Pay in parts. From that point forward, Budgie
+                                matches and attaches subsequent monthly installments automatically on sync or import.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Which expense should I turn into a plan?</Trans>}>
+                        <BlogFaqItem question={<Trans>Which transaction should I convert into the installment plan?</Trans>}>
                             <Trans>
-                                The first payment, the one taken on the day you bought the item. Budgie counts it as the first of the
-                                payments and works out the total from it.
+                                Choose the first installment charged on the day you bought the item. If you only start tracking mid-plan,
+                                you can also convert a newer payment and let Budgie sweep matching prior months from the same account.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>What if the bank charges a fee?</Trans>}>
+                        <BlogFaqItem question={<Trans>Will converting a purchase count the full price twice in my budget?</Trans>}>
                             <Trans>
-                                Type in the total the bank shows, fee included. Enter the fee in percent to see how much of the total it is;
-                                the plan follows the total.
+                                No. Only the individual card charges count toward your monthly category spending as they clear. The plan
+                                card tracks the remaining payoff balance without adding extra expenses.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Will the full price land in my budget at once?</Trans>}>
+                        <BlogFaqItem question={<Trans>How do I record a Monobank or PrivatBank installment that charges a fee?</Trans>}>
                             <Trans>
-                                No. Each payment counts in its category in the month it is paid. The plan only keeps score of what is paid
-                                and what is left.
+                                Enter the full bank contract total (principal plus fees) in the Pay in parts sheet and optionally input the
+                                percentage fee under Fee 0%. The plan follows the exact total you typed.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Does this work with other banks and stores?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I track installment plans from other banks or stores too?</Trans>}>
                             <Trans>
-                                Yes. Any expense with a single category that is not already linked to a debt can become a plan, whether it
-                                came from a bank or you entered it yourself.
+                                Yes. Any single-category expense not already tied to a debt—whether synced, imported from a statement, or
+                                logged manually—can become an installment plan.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

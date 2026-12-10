@@ -43,18 +43,19 @@ export default async function UahEurBudgetUkrainiansInEuArticle(props: PageLangP
                         <Trans>Blog</Trans>
                     </BlogBreadcrumbLink>
                     <BlogBreadcrumbCurrent position={3}>
-                        <Trans>UAH and EUR Accounts in One Budget App</Trans>
+                        <Trans>UAH &amp; EUR Budgeting in the EU</Trans>
                     </BlogBreadcrumbCurrent>
                 </BlogBreadcrumbs>
 
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-                    <Trans>UAH and EUR Accounts in One Budget App: A Guide for Ukrainians in the EU</Trans>
+                    <Trans>UAH and EUR Accounts in One Budget App: 2026 Guide for Ukrainians in the EU</Trans>
                 </h1>
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        Your salary arrives in euros, your Monobank card still pays in hryvnia, and there is cash in both currencies in your
-                        wallet. Here is how to keep all of it in one budget and see one honest total.
+                        Combine live Monobank sync, Privat24 Excel imports, Austrian Erste George PDFs, and live EU banks like N26 and Trade
+                        Republic into one private UAH and EUR budget—with historical FX rates, iCloud family sharing, sinking funds, and
+                        runway.
                     </Trans>
                 </p>
 
@@ -89,39 +90,78 @@ export default async function UahEurBudgetUkrainiansInEuArticle(props: PageLangP
                 <BlogArticleSection>
                     <BlogArticleProse>
                         <Trans>
-                            Many Ukrainians who moved to the EU live in two currencies at once. Rent, groceries and the salary are in euros
-                            at a local bank. The Monobank card stays active for family transfers, subscriptions and payments back home. And
-                            there is always some cash: euros in the wallet, hryvnia in a drawer.
+                            Living across two financial systems means earning rent and salaries in euros while supporting family,
+                            subscriptions, and savings in hryvnia. Budgie solves cross-border budgeting by keeping every account in its
+                            native currency inside one private mobile app: Monobank and European banks like N26 or Trade Republic sync
+                            automatically, while Privat24 Excel spreadsheets and Erste Bank George PDFs import locally in seconds—all rolled
+                            up into one net worth and monthly budget in EUR or UAH.
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleProse>
                         <Trans>
-                            Two banking apps and a spreadsheet cannot answer the simple questions: how much do I have in total, and how much
-                            did I spend this month? Budgie puts every account in one app, keeps each one in its own currency, and shows
-                            totals in the currency you choose.
+                            Instead of juggling four banking apps and stale spreadsheets, you get accurate historical exchange conversion,
+                            optional iCloud sharing with your partner, sinking funds for big trips home, and a live runway calculation
+                            across both currencies.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 1. Bring in every account</Trans>
+                        <Trans>Key Takeaways for Cross-Border Households</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Ukrainian + EU banks side by side:</strong> Pair direct Monobank sync and Privat24 Excel imports
+                                with Austrian Erste George PDFs and live Enable Banking connections for N26, Trade Republic, and Wise.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Historical FX rates built in:</strong> Past hryvnia expenses convert at the rate of the day they
+                                occurred so currency swings never distort older analytics.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Selective iCloud family sharing:</strong> Share chosen euro household accounts or budgets with your
+                                partner on iPhone and iPad while keeping private accounts separate.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Sinking funds &amp; financial runway:</strong> Set aside monthly reserves for annual permits or
+                                trips home and monitor how many months your total savings last.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Connecting All Four Corners of Your Cross-Border Wallet</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleSubheading>
-                        <Trans>Monobank: automatic sync</Trans>
+                        <Trans>Ukrainian Banks: Live Monobank Sync &amp; Privat24 Excel Imports</Trans>
                     </BlogArticleSubheading>
-
                     <BlogArticleProse>
                         <Trans>
-                            Connect Monobank with your personal token, choose the cards and jars you want to follow, and Budgie keeps
-                            pulling new transactions on its own. Each card keeps its own currency, so a hryvnia card stays in hryvnia.
-                            Details are on the{' '}
+                            For Monobank, paste your personal token once and select your UAH, EUR, and USD cards alongside savings jars via{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/monobank-sync`}>
                                 Monobank sync
+                            </Link>
+                            . For PrivatBank, export your Universal or Payout card statements as Excel spreadsheets and follow our{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/privat24-statement-excel-import`}
+                            >
+                                Privat24 Excel statement import guide
                             </Link>{' '}
-                            page.
+                            to preserve PrivatBank categories, foreign-card rates, and commissions.
                         </Trans>
                     </BlogArticleProse>
 
@@ -136,88 +176,87 @@ export default async function UahEurBudgetUkrainiansInEuArticle(props: PageLangP
                     </FeaturePageMedia>
 
                     <BlogArticleSubheading>
-                        <Trans>Your EU bank: statement import</Trans>
+                        <Trans>European Banks: Direct Enable Banking Sync &amp; Erste George PDFs</Trans>
                     </BlogArticleSubheading>
-
                     <BlogArticleProse>
                         <Trans>
-                            If you bank with Erste Bank, import the PDF statement straight from your phone with{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/erste-bank-pdf-import`}>
-                                Erste Bank PDF import
+                            Across the EU, banks such as N26, Trade Republic, and Wise connect live through your own Enable Banking
+                            application using{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/eu-bank-sync`}>
+                                EU bank sync
                             </Link>
-                            : you see a preview of every transaction before anything is saved. For other banks, export a CSV statement and
-                            match its columns once with{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/csv-import`}>
-                                CSV import
-                            </Link>
-                            , including the currency of each row.
+                            —talking straight from your phone to your bank with zero Budgie server in the loop. If you bank in Austria with
+                            Erste Bank or Sparkasse, follow our{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/erste-george-pdf-statement-import`}
+                            >
+                                Erste George PDF statement import guide
+                            </Link>{' '}
+                            to pull EUR <em>Kontoauszüge</em> directly from your phone&apos;s files.
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleSubheading>
-                        <Trans>Cash in both currencies</Trans>
+                        <Trans>Physical Cash Wallets in Both Currencies</Trans>
                     </BlogArticleSubheading>
-
                     <BlogArticleProse>
                         <Trans>
-                            Create a cash account for euros and another one for hryvnia. Every account has its own currency, so you record
-                            spending in the money you actually paid with and nothing gets converted behind your back.
+                            Keep separate cash accounts for EUR and UAH. Recording cash groceries or market stalls in the currency actually
+                            handed over prevents silent rounding mistakes and lets Austrian ATM withdrawals map straight into EUR cash.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Any Other European or Ukrainian Bank via CSV</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            If another local bank is not yet listed under Enable Banking or dedicated importers, export its spreadsheet and
+                            match columns once with{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/csv-import`}>
+                                CSV import
+                            </Link>
+                            , or browse every supported connection on our{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/bank-sync`}>
+                                bank sync hub
+                            </Link>
+                            .
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 2. Pick the currency for your totals</Trans>
+                        <Trans>Unified Net Worth &amp; Historical Exchange Valuation</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            In Settings, choose your main currency. Most people living in the EU pick the euro, but you can keep the hryvnia
-                            if that is how you think about money. Your total balance, net worth and spending reports are shown in that
-                            currency, and you can switch it at any time.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            The{' '}
+                            Set your primary reporting currency—typically EUR once settled in Europe, or UAH if you still measure savings in
+                            hryvnia—inside Settings. Each card continues showing its exact native balance, while the{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/net-worth-tracker`}>
                                 net worth tracker
                             </Link>{' '}
-                            adds up every account you include, converted at current exchange rates, while each account card still shows its
-                            balance in its own currency.
+                            sums every asset and liability into one live headline figure.
                         </Trans>
                     </BlogArticleProse>
 
                     <FeaturePageMedia>
                         <AppShot
-                            alt={t(i18n)`Budgie home screen with one total balance across accounts in different currencies`}
+                            alt={t(i18n)`Budgie home screen showing one total net worth across UAH and EUR accounts`}
                             locale={lang}
                             scene="net-worth-tracker-1"
                             sizes="(min-width: 768px) 19rem, 17rem"
                             slug="net-worth-tracker"
                         />
                     </FeaturePageMedia>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Step 3. Past spending at past exchange rates</Trans>
-                    </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            The hryvnia-to-euro rate has moved a lot over the years. If last year’s spending were converted at today’s rate,
-                            your reports would quietly rewrite your history. Budgie ships with years of daily exchange rates, so
-                            transactions you import from past years are valued at the rate of the day they happened.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            The original amount in the account currency never changes. The value in your main currency is kept next to it
-                            for reports. Why this matters is explained in{' '}
+                            Crucially, Budgie stores years of daily exchange rates offline. Whenever UAH/EUR moves sharply, last year&apos;s
+                            expenses keep the rate from the day you paid rather than rewriting old spending charts at today&apos;s rate.
+                            Learn how date-accurate valuation protects long-term comparisons in{' '}
                             <Link
                                 className="font-semibold underline underline-offset-4"
                                 href={`/${lang}/blog/historical-exchange-rates-budget-analytics`}
@@ -231,31 +270,24 @@ export default async function UahEurBudgetUkrainiansInEuArticle(props: PageLangP
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 4. Transfers between hryvnia and euro</Trans>
+                        <Trans>Cross-Currency Transfers Without Inflating Spending</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            When you move money from your euro account to your Monobank card, record it as a transfer, not as an expense.
-                            Budgie suggests the current exchange rate, and you can type the amount that actually arrived. The transfer keeps
-                            both amounts and the rate, so both balances stay correct and the move does not inflate your spending.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            If a synced or imported payment turns out to be such a move, convert it to a transfer from the transaction
-                            itself and pick the other account. Learn more about{' '}
+                            Sending euros from N26 or Erste Bank to your Monobank card—or converting between Wise EUR and UAH
+                            accounts—should adjust balances without inflating monthly expenses. Record or convert those payments into a{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/multi-currency`}>
-                                multi-currency accounts
-                            </Link>
-                            .
+                                multi-currency transfer
+                            </Link>{' '}
+                            and enter the exact amount received on the other side. Budgie retains both currencies and the applied conversion
+                            rate while excluding the transfer from budget consumption.
                         </Trans>
                     </BlogArticleProse>
 
                     <FeaturePageMedia>
                         <AppShot
-                            alt={t(i18n)`Accounts in several currencies on the Budgie home screen`}
+                            alt={t(i18n)`Multi-currency accounts in EUR and UAH displayed together inside Budgie`}
                             locale={lang}
                             scene="multi-currency-1"
                             sizes="(min-width: 768px) 19rem, 17rem"
@@ -266,48 +298,88 @@ export default async function UahEurBudgetUkrainiansInEuArticle(props: PageLangP
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 5. Budgets and reports in one currency</Trans>
+                        <Trans>Shared Family Budgets, Sinking Funds &amp; Runway</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            A monthly budget has one currency, and spending from every account counts towards it, converted automatically.
-                            Pay for groceries with your euro card and for a subscription with your hryvnia card, and both land in the same
-                            category limit.
+                            Managing life abroad often goes beyond tracking one person&apos;s cards. Budgie packs three planning tools built
+                            for households navigating two countries:
                         </Trans>
                     </BlogArticleProse>
 
-                    <BlogArticleProse>
-                        <Trans>
-                            Spending reports by category and tag are shown in your main currency too, so you finally see what life costs you
-                            per month, whichever card you used.
-                        </Trans>
-                    </BlogArticleProse>
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Selective iCloud family sharing:</strong> On iPhone and iPad,{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/family-sharing`}>
+                                    family sharing
+                                </Link>{' '}
+                                lets you share joint EUR rent accounts, grocery budgets, or UAH support funds with your partner via iCloud
+                                while keeping personal cards completely private.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Sinking funds &amp; trip budgets:</strong> Use{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/sinking-funds`}>
+                                    sinking funds
+                                </Link>{' '}
+                                to set aside money every month toward annual car insurance, residence permit fees, or holiday trips back to
+                                Ukraine without blowing up one month&apos;s safe-to-spend limit.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Combined currency runway:</strong>{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/runway`}>
+                                    Runway
+                                </Link>{' '}
+                                compares your combined EUR and UAH liquid balances against typical monthly spending so you know right on
+                                Home how many months of cushion your household holds—or how much you add each month.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+
+                    <FeaturePageMedia>
+                        <AppShot
+                            alt={t(i18n)`Budgie Runway view comparing monthly expenses against total liquid savings`}
+                            locale={lang}
+                            scene="runway-1"
+                            sizes="(min-width: 768px) 19rem, 17rem"
+                            slug="runway"
+                        />
+                    </FeaturePageMedia>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>A quick setup checklist</Trans>
+                        <Trans>A Practical Monthly Routine Across Two Currencies</Trans>
                     </BlogArticleHeading>
 
-                    <BlogArticleList>
+                    <BlogArticleList ordered>
                         <BlogArticleListItem>
-                            <Trans>Connect Monobank and choose the cards and jars to follow.</Trans>
+                            <Trans>
+                                Let Monobank and Enable Banking EU accounts (such as N26 or Trade Republic) refresh automatically when you
+                                open Budgie.
+                            </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Import your EU bank statement: an Erste Bank PDF or a CSV from another bank.</Trans>
+                            <Trans>
+                                Once a month, long-press your Privat24 and Erste Bank cards on Home to merge fresh Excel or George PDF
+                                statements without duplicating prior entries.
+                            </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Add cash accounts in euros and in hryvnia.</Trans>
+                            <Trans>
+                                Clear the Categorize inbox in bulk, convert cross-border transfers between your EUR and UAH accounts, and
+                                confirm your shared iCloud household budget stays on track.
+                            </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Choose your main currency in Settings.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Record moves between your own accounts as transfers.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Set a monthly budget in the currency you live in.</Trans>
+                            <Trans>
+                                Review sinking fund reserves and Runway on Home so you always know how long your combined savings last.
+                            </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
                 </BlogArticleSection>
@@ -318,31 +390,38 @@ export default async function UahEurBudgetUkrainiansInEuArticle(props: PageLangP
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Do I have to convert hryvnia to euro by hand?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I mix live bank sync and file imports in the same budget?</Trans>}>
                             <Trans>
-                                No. Each account stays in its own currency, and Budgie converts totals, budgets and reports into your main
-                                currency for you.
+                                Yes. Many Ukrainians run live Monobank and N26 or Trade Republic syncs alongside periodic Privat24 Excel
+                                spreadsheets and Erste George PDFs. Every account feeds into one unified monthly budget and net worth.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Which main currency should I choose?</Trans>}>
+                        <BlogFaqItem question={<Trans>Will exchange rate fluctuations rewrite my past UAH spending?</Trans>}>
                             <Trans>
-                                The one you earn and spend most in. For most Ukrainians in the EU that is the euro. You can change it later
-                                in Settings, and the totals follow.
+                                No. Original amounts stay frozen in each account&apos;s currency, and historical transactions convert using
+                                the daily rate from the date they took place.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>My EU bank is not Erste Bank. Can I still use Budgie?</Trans>}>
+                        <BlogFaqItem question={<Trans>How does family sharing handle personal vs joint accounts?</Trans>}>
                             <Trans>
-                                Yes. If your bank lets you export a CSV statement, map its columns once in CSV import. You can also add
-                                transactions by hand.
+                                You pick which individual accounts and budgets to share through iCloud on iPhone and iPad. Any Ukrainian or
+                                European account you leave unshared never leaves your personal devices.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Does a change in the exchange rate change my past spending?</Trans>}>
+                        <BlogFaqItem question={<Trans>Should I set EUR or UAH as my main currency?</Trans>}>
                             <Trans>
-                                No. Your original amounts stay as they were. Past spending keeps the value of the day it happened, and only
-                                your current balances follow today’s rates.
+                                Choose whichever currency governs your monthly rent, groceries, and salary—usually EUR while living in the
+                                EU. You can switch main currency anytime in Settings and totals update instantly.
+                            </Trans>
+                        </BlogFaqItem>
+
+                        <BlogFaqItem question={<Trans>Can I track Wise balances alongside Monobank and Erste?</Trans>}>
+                            <Trans>
+                                Yes. Wise connects through your own Enable Banking app inside EU bank sync, placing each currency balance as
+                                its own account beside Monobank, Privat24, and Erste.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

@@ -16,7 +16,6 @@ export const createPillarHubGenerateMetadata =
             path: `/${meta.slug}`,
             title: i18n._(meta.metaTitle),
             description: i18n._(meta.metaDescription),
-            keywords: meta.seoKeywords.map(keyword => i18n._(keyword)).join(', '),
             publishedAt: meta.publishedAt,
             updatedAt: meta.updatedAt
         });

@@ -1,5 +1,6 @@
 import { msg } from '@lingui/core/macro';
 
+import { RelatedArticles } from '../../../blog/component/related-articles/related-articles';
 import { BreadcrumbsJsonLd } from '../../../generic/component/breadcrumbs-json-ld/breadcrumbs-json-ld';
 import { WebPageJsonLd } from '../../../generic/component/web-page-json-ld/web-page-json-ld';
 import { getI18nInstance } from '../../../i18n/app-router-i18n';
@@ -33,6 +34,7 @@ export const PillarHubPageShell = ({ lang, meta, children }: Props) => {
                 updatedAt={meta.updatedAt}
             />
             {children}
+            <RelatedArticles locale={lang} slugs={meta.relatedArticleSlugs} />
         </main>
     );
 };

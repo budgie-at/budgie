@@ -1,33 +1,44 @@
-Budgie ist das Haushaltsbuch für Leute, die nicht erst eine Bank verbinden wollen, um zu sehen, wohin ihr Geld geht. Ausgabe eintippen oder einsprechen, fertig — in unter fünf Sekunden, an der Kasse, in der U-Bahn, auch ganz ohne Empfang. Kein Konto, keine Bankzugangsdaten, kein Abo.
+Budgie ist ein Offline-first-Haushaltsbuch und Budgetplaner mit echtem Datenschutz: kostenlos nutzbar, ohne Budgie-Konto, ohne Abo, ohne Werbung und ohne Budgie-Server für deine Buchungen. Erfasse jede Ausgabe in unter fünf Sekunden – in der Bahn, an der Kasse oder im Flugmodus – alles bleibt auf deinem Handy.
 
-FUNKTIONIERT OHNE NETZ
-Jede Buchung bleibt auf deinem Handy. Ausgaben erfassen, den Verlauf durchsehen und Auswertungen ansehen – alles ganz ohne Internetverbindung.
+STANDARDMÄSSIG OFFLINE
+• Jede Buchung liegt lokal auf deinem Gerät. Ausgaben eintragen, Verlauf prüfen und Budgets sowie Auswertungen ansehen – ganz ohne Internet.
+• Keine Registrierung, keine Tracker, keine Werbung.
 
-JEDE AUSGABE IN SEKUNDEN
-Sag eine Ausgabe einfach an oder tippe sie ein, Budgie ordnet sie direkt auf dem Gerät der passenden Kategorie zu. Eine Ausgabe lässt sich in einem Schritt auf mehrere Kategorien aufteilen.
+BELEGE DIREKT AUF DEM GERÄT SCANNEN
+• Richte die Kamera auf einen Kassenzettel oder wähle ein Bild bzw. eine Datei aus Galerie oder Dateien.
+• Die Texterkennung läuft direkt auf deinem Gerät, erstellt eine fertige Ausgabe und wendet automatisch deine Regeln an.
 
-WO DAS GELD HINGEHT
-Auswertungen nach Kategorie und Tag zeigen ein Muster, bevor es zum Problem wird. Dein Vermögen über alle Konten, Karten und Währungen hinweg auf einen Blick.
+EU-BANKSYNC & KONTOAUSZUG-IMPORT
+• Verbinde EU-Banken wie N26 und Trade Republic über deine eigene Enable-Banking-App – direkt aufs Telefon, nie über einen Budgie-Server.
+• Synchronisiere Monobank direkt per API und Binance per Lesezugriff, inklusive Binance-Kartenkäufen, Earn-Erträgen und Staking.
+• Importiere CSV-Dateien mit automatischer Spaltenzuordnung, PDF-Auszüge von Erste, Excel-Exporte der PrivatBank und Auszüge von Inzhur-Fonds.
 
-BUDGETS UND REICHWEITE
-Ein Budget, das sich nach deinem Gehaltseingang statt nach dem Kalendermonat richtet, und eine Reichweite, die sich mit jeder Ausgabe aktualisiert.
+FLEXIBLE BUDGETS & FINANZIELLE REICHWEITE
+• Wöchentliche, zweiwöchentliche, monatliche, jährliche oder am Gehaltstag ausgerichtete Budgets mit Kategorienlimits und Übertrag für ungenutzte Beträge.
+• Sicher ausgebbar: ein Tageswert, der sich laufend anpasst, plus Tempo-Prognose, die vor Überziehungen warnt.
+• Rücklagen für jährliche Rechnungen (vorgeschlagen aus wiederkehrenden Zahlungen), eigene Reise- und Anlassbudgets, einkommensbasierte Budgets und automatisch angepasste Limits.
+• Die Reichweite zeigt, wie lange dein Geld bei deinem aktuellen Ausgabeverhalten reicht.
 
-KONTEN, KARTEN UND KRYPTO
-Bargeld, Karten und Kryptowerte nebeneinander, jeweils in der tatsächlichen Währung – Budgie rechnet automatisch um. Wo deine Bank es unterstützt, etwa per Erste-Kontoauszug, lassen sich Umsätze direkt importieren statt sie von Hand einzutippen.
+WIEDERKEHRENDE ZAHLUNGEN & ABO-KALENDER
+• Abos, Rechnungen und regelmäßige Einnahmen werden automatisch erkannt und als Liste oder Kalender dargestellt.
+• Lege eigene wiederkehrende Zahlungen an – Budgie ordnet künftige Abbuchungen automatisch zu.
 
-SCHULDEN UND GELIEHENES
-Eine laufende Liste, wer wem was schuldet, mit Rückzahlungen und dem tatsächlich verbleibenden Betrag auf einen Blick.
+WENIGER TIPPEN MIT LOKALER KI & SMARTEN HELFERN
+• Sortiere nicht kategorisierte Buchungen schnell im gruppierten Eingang – wenige Taps pro Gruppe.
+• Optionale KI auf deinem Gerät für Kategorie- und Tag-Vorschläge sowie Spracheingabe. Nach dem Modell-Download läuft alles lokal.
+• Vorschläge aus deinem Verlauf, eigene Kategorisierungsregeln, Aufteilung auf mehrere Kategorien, Erstattungen und Ratenzahlungen.
 
-ABGESICHERT
-Entsperren per PIN, Gesicht oder Fingerabdruck, Salden vor Screenshots und der App-Übersicht verborgen. Backups bleiben durchgehend geschützt.
+MEHRWÄHRUNGS-VERMÖGEN, INVESTMENTS & SCHULDEN
+• Bargeld, Karten, Bankkonten, Aktien/ETFs, Krypto, Einlagen, Anlagefonds und Schulden in einem Nettovermögen in deiner Basiswährung.
+• Automatische Währungsumrechnung und Ausgabendiagramme nach Kategorie und Tag.
+• Überblick über Geliehenes und Verliehenes mit Rückzahlungen und tatsächlichem Restbetrag.
 
-AUSSERDEM
-• Mehrwährungskonten mit automatischer Umrechnung
-• Kalender für wiederkehrende Zahlungen
-• Kontoauszüge als CSV oder PDF importieren, wo unterstützt
-• Eigene Tags für alles, was du im Blick behalten willst
-• Spracheingabe, wenn Tippen gerade unpraktisch ist
-• PIN, biometrische Sperre und Schutz vor Screenshots
-• Kein Konto, kein Bank-Login, kein Abo
+VERSCHLÜSSELT & UNTER DEINER KONTROLLE
+• Lege eine PIN fest, und deine Datenbank wird auf deinem Gerät verschlüsselt – diese PIN ist der Schlüssel.
+• Biometrische Sperre (Fingerabdruck oder Gesicht), Screenshot-Schutz und Privatmodus verbergen Beträge in der App-Übersicht.
+• Exportiere jederzeit als CSV oder sichere alles in einer vollständigen lokalen Backup-Datei.
 
+Alltägliche Erfassung, Budgets und Auswertungen laufen offline. Banksynchronisierung, Wechselkurse und KI-Modelldownloads benötigen Internet. KI ist optional und braucht Gerätespeicher für Modelle.
+
+Kostenlos. Ohne Konto. Ohne Abo. Ohne Werbung.
 Mehr unter budgie.at.

@@ -16,19 +16,18 @@ export const buildPageMetadata = ({
     path,
     title,
     description,
-    keywords,
     publishedAt,
     updatedAt,
     author
 }: PageMetadataInputInterface): Metadata => {
-    const fittedTitle = fitText(title, MAX_RENDERED_TITLE_CHARS - TITLE_TEMPLATE_SUFFIX.length);
-    const fittedDescription = fitText(description, MAX_DESCRIPTION_CHARS);
     const isArticle = isDefined(author);
+    const titleBudget = isArticle ? MAX_RENDERED_TITLE_CHARS - TITLE_TEMPLATE_SUFFIX.length : MAX_RENDERED_TITLE_CHARS;
+    const fittedTitle = fitText(title, titleBudget);
+    const fittedDescription = fitText(description, MAX_DESCRIPTION_CHARS);
 
     return {
         title: isArticle ? fittedTitle : { absolute: fittedTitle },
         description: fittedDescription,
-        keywords,
         ...(isDefined(author) && { authors: [{ name: author }] }),
         alternates: buildAlternates(locale, path),
         openGraph: {
@@ -45,9 +44,6 @@ export const buildPageMetadata = ({
             description: fittedDescription,
             site: '@budgie_at',
             creator: '@budgie_at'
-        },
-        ...(!isArticle &&
-            isDefined(updatedAt) &&
-            isDefined(publishedAt) && { other: { 'article:published_time': publishedAt, 'article:modified_time': updatedAt } })
+        }
     };
 };

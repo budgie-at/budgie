@@ -30,7 +30,6 @@ export const FeaturePageShell = ({ children, lang, meta }: Props) => {
             </BreadcrumbsJsonLd>
             <WebPageJsonLd
                 description={i18n._(meta.metaDescription)}
-                featureName={featureName}
                 locale={lang}
                 path={`/features/${meta.slug}`}
                 publishedAt={meta.publishedAt}

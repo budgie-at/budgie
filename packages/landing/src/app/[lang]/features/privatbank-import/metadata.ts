@@ -22,7 +22,7 @@ export const FEATURE_METADATA = {
         'PrivatBank statement import'
     ],
     relatedFeatureSlugs: ['csv-import', 'erste-bank-pdf-import', 'monobank-sync', 'bank-integration-management', 'mcc-auto-category'],
-    relatedArticleSlugs: ['mint-shutdown-private-alternative', 'cloud-budgeting-privacy-risks'],
+    relatedArticleSlugs: ['privat24-statement-excel-import', 'uah-eur-budget-ukrainians-in-eu', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-02-02',
-    updatedAt: '2026-10-14'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

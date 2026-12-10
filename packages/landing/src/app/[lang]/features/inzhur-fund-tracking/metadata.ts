@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Inzhur Fund Tracking`,
     tagline: msg`Import your Inzhur operations export and see holdings, value and return on what you paid.`,
     metaTitle: msg`Inzhur Fund Tracking — Budgie`,
-    metaDescription: msg`Import your Inzhur operations export into Budgie. Buys, sells, dividends and tax land in your cash account, and each fund page shows holdings, value and return on what you paid. Stays on your device.`,
+    metaDescription: msg`Import your Inzhur operations export on-device to track buys, sells, dividends, taxes, current fund value, and return on what you paid.`,
     seoKeywords: [
         'inzhur tracker',
         'inzhur certificates',
@@ -32,5 +32,5 @@ export const FEATURE_METADATA = {
     ],
     relatedArticleSlugs: ['uah-eur-budget-ukrainians-in-eu', 'monobank-expense-tracking'],
     publishedAt: '2026-11-12',
-    updatedAt: '2026-12-01'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

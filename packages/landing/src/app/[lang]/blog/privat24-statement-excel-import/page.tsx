@@ -1,4 +1,5 @@
 /* eslint-disable max-lines, max-lines-per-function */
+import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 
@@ -17,6 +18,7 @@ import { BlogBreadcrumbs } from '../../../../blog/component/blog-breadcrumbs/blo
 import { BlogFaqItem } from '../../../../blog/component/blog-faq-item/blog-faq-item';
 import { BlogFaqSection } from '../../../../blog/component/blog-faq-section/blog-faq-section';
 import { createBlogGenerateMetadata } from '../../../../blog/utils/create-blog-generate-metadata.util';
+import { AppShot } from '../../../../generic/component/app-shot/app-shot';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 import { Badge } from '../../../../ui/badge';
 
@@ -26,7 +28,7 @@ export const generateMetadata = createBlogGenerateMetadata(ARTICLE_METADATA);
 
 export default async function Privat24StatementExcelImportPage(props: PageLangParam) {
     const { lang } = await props.params;
-    initLingui(lang);
+    const i18n = initLingui(lang);
 
     return (
         <BlogArticlePageShell article={ARTICLE_METADATA} lang={lang}>
@@ -39,18 +41,18 @@ export default async function Privat24StatementExcelImportPage(props: PageLangPa
                         <Trans>Blog</Trans>
                     </BlogBreadcrumbLink>
                     <BlogBreadcrumbCurrent position={3}>
-                        <Trans>Privat24 Statement in Excel: Export and Import</Trans>
+                        <Trans>Privat24 Excel Export &amp; Import</Trans>
                     </BlogBreadcrumbCurrent>
                 </BlogBreadcrumbs>
 
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-                    <Trans>Privat24 Statement in Excel: Export and Import</Trans>
+                    <Trans>Privat24 Statement in Excel: Export &amp; Budgie Import Guide</Trans>
                 </h1>
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        How to export a Privat24 card statement to Excel and import it into Budgie: the steps in Privat24, what carries
-                        over, and how to add new operations later.
+                        Move Universal and Payout card history across UAH, USD, and EUR from Privat24 spreadsheets straight into Budgie—with
+                        bank categories, foreign conversion rates, and commissions kept intact on your device.
                     </Trans>
                 </p>
 
@@ -82,237 +84,127 @@ export default async function Privat24StatementExcelImportPage(props: PageLangPa
                 <BlogArticleSection>
                     <BlogArticleProse>
                         <Trans>
-                            Privat24 does not pass your transactions to budgeting apps on its own, but it lets you save a card statement as
-                            an Excel file. Budgie reads that file on your phone and turns it into an account with every operation, its date,
-                            category and amount. Below is the whole route: exporting the statement from Privat24, importing it into Budgie,
-                            and topping it up later.
+                            PrivatBank has no personal open API for everyday budgeting apps, so importing your card history starts with an
+                            Excel export (<code>.xls</code> or <code>.xlsx</code>) from Privat24. Unlike PDFs or CSVs, PrivatBank&apos;s
+                            spreadsheet retains card metadata, exact timestamps, Privat24 categories, foreign-currency amounts, and bank
+                            commissions—everything Budgie needs to build an accurate offline ledger on your phone.
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleProse>
                         <Trans>
-                            This is a one-off import, not a live connection to the bank. When you want newer operations, export a fresh
-                            statement and import it the same way: anything already in Budgie is skipped. The feature itself is described on
-                            the{' '}
+                            Each card—whether a UAH Universal card, a Payout salary card, or a currency card in USD or EUR—imports into its
+                            own account, and refreshing later takes a single long-press without creating duplicate entries. Full details
+                            live on the{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/privatbank-import`}>
                                 PrivatBank import
                             </Link>{' '}
-                            page.
+                            feature page.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>What you need</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>The Privat24 app or website, signed in to your account.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Budgie on your phone. You do not need a Budgie account, and Budgie never asks for your Privat24 login.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Step 1. Export the statement from Privat24 to Excel</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleList ordered>
-                        <BlogArticleListItem>
-                            <Trans>Open Privat24 and choose the card or account you want to bring into Budgie.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Open its statement. PrivatBank&apos;s own help places it under My accounts, then Card statements.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Set the period. For the first import, start from the card&apos;s earliest operation: Budgie builds the
-                                account balance from the operations it imports, so a shorter period leaves a balance that does not match the
-                                bank.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Choose Excel as the format. Budgie accepts only the Excel statement from PrivatBank; the PDF and CSV
-                                versions will not import.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Save the file to your phone. If Privat24 sends the statement to your email instead, open the email and save
-                                the attachment to your files.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            One statement covers one card. If you have several PrivatBank cards, export a statement for each and import them
-                            one after another. If Privat24 will not give you the whole period in one file, export consecutive periods:
-                            overlapping dates are fine, because Budgie skips operations it already has.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Step 2. Import the file into Budgie</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleList ordered>
-                        <BlogArticleListItem>
-                            <Trans>In Budgie, tap the + button in the tab bar and choose Account.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Under Account Sync, choose Privatbank. Budgie shows the same export steps as a short reminder.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Tap Select File and pick the Excel statement you saved.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Budgie lists the cards it found in the file. Switch on the ones you want, or tap Select all.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Tap Import. Budgie creates an account named after the bank and the last four digits of the card, fills it
-                                with the operations and takes you back to the home screen.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            The file is read on your phone. The statement is not uploaded anywhere, and the operations stay in the database
-                            on your device, backed up to your own iCloud on iOS.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>What Budgie takes from the statement</Trans>
+                        <Trans>At a Glance: PrivatBank Imports in Budgie</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Date and time</strong> of every operation.
+                                <strong>Excel-only format:</strong> Budgie reads Privat24 <code>.xls</code> and <code>.xlsx</code>{' '}
+                                spreadsheets directly; PrivatBank PDF and CSV exports are not accepted.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Description</strong>, which becomes the transaction title.
+                                <strong>Multi-card &amp; multi-currency ready:</strong> Import UAH, USD, and EUR Universal or Payout cards
+                                one by one, each named with the last four digits.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Amount</strong>, recorded as an expense or as income depending on its sign.
+                                <strong>Privat24 category mapping:</strong> Built-in PrivatBank categories map automatically to Budgie
+                                categories, leaving only unrecognized rows for bulk review.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Category</strong>: Privat24&apos;s category is matched to a Budgie category. Operations whose
-                                category has no match stay uncategorized, ready for you to sort.
+                                <strong>FX rates &amp; fee separation:</strong> Foreign-currency swipes keep both original and card amounts,
+                                while same-currency bank commissions split into separate fee entries.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Card</strong>: operations are grouped by card, so each card becomes its own account.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Currency</strong>: the account takes the card&apos;s currency, and a purchase in another currency
-                                keeps the rate between the original and the charged amount.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Bank fees</strong>: when the card was charged more than the purchase itself in the same currency,
-                                the difference is recorded as a separate bank fee.
+                                <strong>Zero server exposure:</strong> Spreadsheets stay strictly inside your phone&apos;s{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/offline-first`}>
+                                    offline-first storage
+                                </Link>{' '}
+                                without ever leaving your device or requiring Privat24 credentials.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Why Excel Spreadsheets Beat Privat24 PDFs</Trans>
+                    </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            The statement carries no counterparty details, so Budgie knows who you paid only from the description. Your own
-                            categorization rules also run on the new operations. If you hold PrivatBank cards in different currencies, each
-                            becomes a separate account, and{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/multi-currency`}>
-                                multi-currency tracking
+                            Privat24 lets you generate PDFs, CSVs, and Excel files, yet only the Excel export preserves every structured
+                            column Budgie relies on. A PrivatBank PDF drops machine-readable card identifiers and mixes fee math into visual
+                            tables, whereas the Excel spreadsheet separates date and time, Privat24 category, masked card number, operation
+                            description, card-currency amount, original purchase currency and amount, and post-operation balance.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            That richer column structure is why Budgie enforces Excel selection for PrivatBank. If you ever need to bring in
+                            statements from a completely different bank that only outputs plain text tables, use{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/csv-import`}>
+                                CSV import
                             </Link>{' '}
-                            brings them together in your main currency.
+                            to map columns yourself.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Adding new operations later</Trans>
+                        <Trans>Downloading Card History in Privat24</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            Once the card is in Budgie, you do not need to repeat the setup. Export a fresh statement from Privat24, then
-                            long-press the PrivatBank account card on Budgie&apos;s home screen. The file picker opens straight away: pick
-                            the new file and Budgie imports it in the background.
+                            PrivatBank exports cover one card per file. If your wallet includes a UAH Universal card (<em>Універсальна</em>
+                            ), a Payout card (<em>Картка для виплат</em>), and a euro or dollar card, repeat the export for each card you
+                            want tracked.
                         </Trans>
                     </BlogArticleProse>
 
-                    <BlogArticleProse>
-                        <Trans>
-                            When it finishes, Budgie shows how many operations were new, how many were already imported and how many it
-                            checked. Nothing is doubled, so the new statement can safely overlap the previous one.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            The shortcut only adds operations to cards you have already set up. A statement for a new card goes through Step
-                            2 once.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>If the import does not work</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleList>
+                    <BlogArticleList ordered>
+                        <BlogArticleListItem>
+                            <Trans>Sign in to the Privat24 mobile app or web portal and select the target card.</Trans>
+                        </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>The file cannot be selected.</strong> Make sure you saved the Excel version of the statement, not
-                                the PDF or CSV one.
+                                Navigate to <strong>My accounts → Card statements</strong> (the standard path in Privat24 help).
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>The balance differs from the bank.</strong> The statement most likely starts after the card&apos;s
-                                first operation. Import the earlier period as well; operations you already have are skipped.
+                                Select the broadest available date range starting from the card&apos;s opening operations so Budgie
+                                reconstructs an accurate balance. Long spans can be split across sequential spreadsheets—overlapping dates
+                                deduplicate cleanly.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>The long-press reports no matching accounts.</strong> The file belongs to a card you have not added
-                                yet. Add it once through Step 2.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>A statement from another bank.</strong> Use{' '}
-                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/csv-import`}>
-                                    CSV import
-                                </Link>
-                                , where you match the file&apos;s columns to Budgie fields yourself.
+                                Pick <strong>Excel</strong> as the output format. When Privat24 emails large exports instead of downloading
+                                immediately, save the spreadsheet attachment onto your phone&apos;s storage.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -320,40 +212,210 @@ export default async function Privat24StatementExcelImportPage(props: PageLangPa
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Frequently Asked Questions</Trans>
+                        <Trans>Loading the Spreadsheet on Your Phone</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleList ordered>
+                        <BlogArticleListItem>
+                            <Trans>Launch Budgie, tap + on the bottom bar, and pick Account.</Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>Choose Privatbank inside Account Sync and tap Select File.</Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>Select the saved Excel file from Files or Downloads.</Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                Review the detected card ending shown on screen, toggle it on (or tap Select all), and tap Start Sync.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+
+                    <figure className="mx-auto my-4 w-full max-w-[18rem]">
+                        <AppShot
+                            alt={t(i18n)`Budgie Privatbank import screen showing the detected card ending toggled on and ready to sync`}
+                            locale={lang}
+                            scene="privatbank-import-2"
+                            sizes="18rem"
+                            slug="privatbank-import"
+                        />
+                        <figcaption className="mt-3 text-center text-sm text-muted-foreground">
+                            <Trans>Budgie previews the masked card found inside your Privat24 spreadsheet before importing.</Trans>
+                        </figcaption>
+                    </figure>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Budgie creates a dedicated card account labeled with PrivatBank and its final four digits, backed up only to
+                            your personal iCloud if you use iOS. Whenever you want fresh operations weeks later, export a newer Excel file
+                            and long-press that PrivatBank card on Home—the file picker opens immediately for that card and merges only new
+                            operations.
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Categories, Foreign Card Swipes, and Bank Commissions</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>Once read on your device, Privat24 spreadsheets populate far more than raw dates and titles:</Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Mapped Privat24 categories:</strong> Familiar PrivatBank labels translate straight into Budgie
+                                categories on arrival. Any unmapped label queues up by merchant for one-tap sorting via{' '}
+                                <Link
+                                    className="font-semibold underline underline-offset-4"
+                                    href={`/${lang}/features/bulk-categorize-transactions`}
+                                >
+                                    bulk categorization
+                                </Link>
+                                , alongside any custom rules you have saved.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Foreign-currency purchases:</strong> Paying in EUR, PLN, or USD with a UAH card preserves both the
+                                charged hryvnia sum and the original purchase currency and amount, capturing the exact conversion rate the
+                                bank applied.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Split bank fees:</strong> Whenever a same-currency charge deducts more from your card than the
+                                purchase amount itself, Budgie isolates that extra commission inside{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/bank-fee-tracking`}>
+                                    bank fee tracking
+                                </Link>{' '}
+                                so you see true merchant cost versus banking fees.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Own-card transfers:</strong> Moving money between your own Universal and Payout cards is detected by
+                                description and paired cleanly without inflating monthly spending.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Pairing PrivatBank with Monobank and EU Accounts</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Most people keep PrivatBank alongside other active accounts rather than in isolation. Inside Budgie, your
+                            Privat24 cards sit right beside automated{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/monobank-sync`}>
+                                Monobank sync
+                            </Link>{' '}
+                            and European accounts inside a single{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/multi-currency`}>
+                                multi-currency net worth view
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Living abroad while still using Ukrainian cards? Read our complete playbook on{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/uah-eur-budget-ukrainians-in-eu`}
+                            >
+                                managing UAH and EUR budgets in the EU
+                            </Link>
+                            , or see how Austrian residents combine Privat24 with{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/erste-george-pdf-statement-import`}
+                            >
+                                Erste George PDF statement imports
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Solving Privat24 Export &amp; Balance Mismatches</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Spreadsheet greyed out in file picker:</strong> Check that Privat24 exported an <code>.xls</code> or{' '}
+                                <code>.xlsx</code> spreadsheet—PDFs and CSV downloads will not open here.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Ending balance disagrees with Privat24:</strong> Your first export started partway through the
+                                card&apos;s lifetime. Export the earlier months and import them via long-press; duplicates are ignored.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Reissued card shows as a second account:</strong> A replaced card with new last four digits appears
+                                as its own card identifier until you run Add Account once for the new card.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Long-press finds no matching card:</strong> That file belongs to a different PrivatBank card you
+                                have not added yet—import it once through Add Account → Privatbank.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Questions About Privat24 Imports</Trans>
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Can Budgie import a PDF statement from Privat24?</Trans>}>
+                        <BlogFaqItem question={<Trans>Why does Budgie require Excel instead of PDF or CSV for PrivatBank?</Trans>}>
                             <Trans>
-                                No. For PrivatBank, Budgie accepts only the Excel statement, so choose Excel as the format when you export
-                                it.
+                                Privat24&apos;s Excel format preserves masked card endings, exact operation timestamps, bank categories, and
+                                dual-currency purchase columns that PDFs strip out. Only Excel exports import under Privatbank.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Will importing the same statement twice create duplicates?</Trans>}>
+                        <BlogFaqItem question={<Trans>Do Universal and Payout cards in UAH, USD, or EUR all work?</Trans>}>
                             <Trans>
-                                No. Budgie recognizes operations it has already imported and skips them, so overlapping periods are safe.
+                                Yes. Export each Universal, Payout, or foreign-currency card separately from Privat24 and Budgie creates an
+                                account matching that card&apos;s currency and last four digits.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Is my statement sent to a server?</Trans>}>
+                        <BlogFaqItem question={<Trans>How does Budgie handle foreign-currency purchases on a UAH card?</Trans>}>
                             <Trans>
-                                No. Budgie reads the file on your phone and keeps the operations there. The statement is never uploaded.
+                                Both the charged hryvnia total and the original purchase currency and amount from the spreadsheet are saved,
+                                preserving the exact card exchange rate without manual recalculation.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Does Budgie sync with PrivatBank automatically?</Trans>}>
+                        <BlogFaqItem question={<Trans>What happens if I re-import overlapping date ranges?</Trans>}>
                             <Trans>
-                                No. PrivatBank import works from a statement file. To add new operations, export a fresh statement and
-                                long-press the account card in Budgie.
+                                Every operation is checked locally against existing records. Previously imported rows are skipped
+                                automatically, so overlapping weekly or monthly exports never duplicate transactions.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Can I import several PrivatBank cards?</Trans>}>
+                        <BlogFaqItem question={<Trans>Are Privat24 files processed on an external server?</Trans>}>
                             <Trans>
-                                Yes. Export a statement for each card and import them one after another. Each card becomes its own account
-                                in Budgie.
+                                No. Parsing runs completely offline inside Budgie on your phone. Your spreadsheets and Privat24 history
+                                never touch a Budgie server.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

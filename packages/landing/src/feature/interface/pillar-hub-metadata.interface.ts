@@ -8,6 +8,7 @@ export interface PillarHubMetadataInterface {
     readonly metaTitle: MessageDescriptor;
     readonly metaDescription: MessageDescriptor;
     readonly seoKeywords: readonly MessageDescriptor[];
+    readonly relatedArticleSlugs: readonly string[];
     readonly publishedAt: string;
     readonly updatedAt: string;
 }
