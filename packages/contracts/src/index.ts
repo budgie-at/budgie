@@ -522,3 +522,6 @@ export { ThemeContrastError } from './theme/error/theme-contrast.error';
 export { selectActivePalette } from './theme/utils/select-active-palette.util';
 export type { ActiveThemeInterface } from './theme/interface/active-theme.interface';
 export type { ThemeUndoInterface } from './theme/interface/theme-undo.interface';
+export { isCustomThemeSelection } from './ui-theme/type-guard/is-custom-theme-selection.type-guard';
+export { mixColors } from './theme/utils/mix-colors.util';
+export { relativeLuminance } from './theme/utils/relative-luminance.util';
