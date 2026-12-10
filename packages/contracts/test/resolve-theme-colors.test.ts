@@ -8,11 +8,7 @@ import { contrastRatio } from '../src/theme/utils/contrast-ratio.util';
 import { resolveThemeColors } from '../src/theme/utils/resolve-theme-colors.util';
 import { rgb } from '../src/theme/utils/rgb.util';
 
-const parseRgb = (value: string | undefined) => {
-    const [red = 0, green = 0, blue = 0] = (value ?? '').match(/[\d.]+/gu)?.map(Number) ?? [];
-
-    return rgb(red, green, blue);
-};
+import { parseRgb } from './support/parse-rgb.util';
 
 describe('resolveThemeColors', () => {
     it('emits one --color variable per token', () => {
