@@ -16,17 +16,17 @@ import type { ColorSourceType } from '../type/color-source.type';
 const BLACK = rgb(0, 0, 0);
 const WHITE = rgb(255, 255, 255);
 const READABLE_STEP = 0.05;
-const ALPHA_DECIMALS = 3;
+const DARK_LUMINANCE_THRESHOLD = 0.5;
 
 const formatColor = ({ red, green, blue, alpha }: RgbaColorInterface): string => {
     const channels = `${Math.round(red)}, ${Math.round(green)}, ${Math.round(blue)}`;
 
-    return alpha >= 1 ? `rgb(${channels})` : `rgba(${channels}, ${Number(alpha.toFixed(ALPHA_DECIMALS))})`;
+    return alpha >= 1 ? `rgb(${channels})` : `rgba(${channels}, ${Number(alpha.toFixed(3))})`;
 };
 
 const makeReadable = (color: RgbaColorInterface, against: RgbaColorInterface, minimumRatio: number): RgbaColorInterface => {
     const opaque = { ...color, alpha: 1 };
-    const towards = relativeLuminance(against) > 0.5 ? BLACK : WHITE;
+    const towards = relativeLuminance(against) > DARK_LUMINANCE_THRESHOLD ? BLACK : WHITE;
     const steps = Array.from({ length: Math.round(1 / READABLE_STEP) + 1 }, (_, index) =>
         mixColors(opaque, towards, index * READABLE_STEP)
     );
@@ -35,7 +35,7 @@ const makeReadable = (color: RgbaColorInterface, against: RgbaColorInterface, mi
 };
 
 export const resolveThemeColors = (palette: ThemePaletteInterface): Record<string, string> => {
-    const isDark = relativeLuminance(palette.roles[ColorRoleEnum.BACKGROUND]) < 0.5;
+    const isDark = relativeLuminance(palette.roles[ColorRoleEnum.BACKGROUND]) < DARK_LUMINANCE_THRESHOLD;
 
     const evaluate = (source: ColorSourceType): RgbaColorInterface => {
         if (isString(source)) {

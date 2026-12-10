@@ -56,6 +56,22 @@ describe('resolveThemeColors', () => {
         expect(resolveThemeColors(DEFAULT_LIGHT_PALETTE)['--color-positive-action-foreground']).toBe('rgb(255, 255, 255)');
         expect(resolveThemeColors(DEFAULT_DARK_PALETTE)['--color-positive-action-foreground']).toBe('rgb(0, 0, 0)');
     });
+
+    it('emits a well-formed color for every token in both modes', () => {
+        for (const palette of [DEFAULT_LIGHT_PALETTE, DEFAULT_DARK_PALETTE]) {
+            const colors = resolveThemeColors(palette);
+
+            for (const name of Object.keys(THEME_COLOR_TOKENS)) {
+                expect(colors[`--color-${name}`]).toMatch(/^rgba?\(\d+, \d+, \d+(, [\d.]+)?\)$/u);
+            }
+        }
+    });
+
+    it('lets an override beat a BY_SCHEME token', () => {
+        const colors = resolveThemeColors({ ...DEFAULT_DARK_PALETTE, overrides: { 'grouped-surface-row': rgb(9, 8, 7) } });
+
+        expect(colors['--color-grouped-surface-row']).toBe('rgb(9, 8, 7)');
+    });
 });
 
 describe('resolveThemeScales', () => {

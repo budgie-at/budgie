@@ -1,31 +1,32 @@
 import { ColorRoleEnum } from '../enum/color-role.enum';
+import { rgb } from '../utils/rgb.util';
 
 import type { ThemePaletteInterface } from '../interface/theme-palette.interface';
 
 export const DEFAULT_DARK_PALETTE: ThemePaletteInterface = {
     roles: {
-        [ColorRoleEnum.TEXT]: { red: 255, green: 255, blue: 255, alpha: 1 },
-        [ColorRoleEnum.TEXT_SECONDARY]: { red: 152, green: 152, blue: 159, alpha: 1 },
-        [ColorRoleEnum.BACKGROUND]: { red: 0, green: 0, blue: 0, alpha: 1 },
-        [ColorRoleEnum.GROUPED_BACKGROUND]: { red: 0, green: 0, blue: 0, alpha: 1 },
-        [ColorRoleEnum.ELEVATED_SURFACE]: { red: 28, green: 28, blue: 30, alpha: 1 },
-        [ColorRoleEnum.SEPARATOR]: { red: 56, green: 56, blue: 58, alpha: 1 },
-        [ColorRoleEnum.BORDER]: { red: 34, green: 34, blue: 34, alpha: 1 },
-        [ColorRoleEnum.FILL]: { red: 118, green: 118, blue: 128, alpha: 0.24 },
-        [ColorRoleEnum.ACCENT]: { red: 43, green: 127, blue: 255, alpha: 1 },
-        [ColorRoleEnum.POSITIVE]: { red: 0, green: 255, blue: 136, alpha: 1 },
-        [ColorRoleEnum.NEGATIVE]: { red: 255, green: 68, blue: 68, alpha: 1 },
-        [ColorRoleEnum.WARNING]: { red: 240, green: 177, blue: 0, alpha: 1 },
-        [ColorRoleEnum.ORANGE]: { red: 255, green: 105, blue: 0, alpha: 1 },
-        [ColorRoleEnum.CYAN]: { red: 34, green: 211, blue: 238, alpha: 1 },
-        [ColorRoleEnum.VIOLET]: { red: 167, green: 139, blue: 250, alpha: 1 },
-        [ColorRoleEnum.PINK]: { red: 246, green: 51, blue: 154, alpha: 1 },
-        [ColorRoleEnum.CHART_1]: { red: 74, green: 149, blue: 238, alpha: 1 },
-        [ColorRoleEnum.CHART_2]: { red: 239, green: 109, blue: 57, alpha: 1 },
-        [ColorRoleEnum.CHART_3]: { red: 43, green: 179, blue: 214, alpha: 1 },
-        [ColorRoleEnum.CHART_4]: { red: 224, green: 160, blue: 32, alpha: 1 },
-        [ColorRoleEnum.CHART_5]: { red: 227, green: 103, blue: 154, alpha: 1 },
-        [ColorRoleEnum.CHART_6]: { red: 157, green: 147, blue: 240, alpha: 1 }
+        [ColorRoleEnum.TEXT]: rgb(255, 255, 255),
+        [ColorRoleEnum.TEXT_SECONDARY]: rgb(152, 152, 159),
+        [ColorRoleEnum.BACKGROUND]: rgb(0, 0, 0),
+        [ColorRoleEnum.GROUPED_BACKGROUND]: rgb(0, 0, 0),
+        [ColorRoleEnum.ELEVATED_SURFACE]: rgb(28, 28, 30),
+        [ColorRoleEnum.SEPARATOR]: rgb(56, 56, 58),
+        [ColorRoleEnum.BORDER]: rgb(34, 34, 34),
+        [ColorRoleEnum.FILL]: rgb(118, 118, 128, 0.24),
+        [ColorRoleEnum.ACCENT]: rgb(43, 127, 255),
+        [ColorRoleEnum.POSITIVE]: rgb(0, 255, 136),
+        [ColorRoleEnum.NEGATIVE]: rgb(255, 68, 68),
+        [ColorRoleEnum.WARNING]: rgb(240, 177, 0),
+        [ColorRoleEnum.ORANGE]: rgb(255, 105, 0),
+        [ColorRoleEnum.CYAN]: rgb(34, 211, 238),
+        [ColorRoleEnum.VIOLET]: rgb(167, 139, 250),
+        [ColorRoleEnum.PINK]: rgb(246, 51, 154),
+        [ColorRoleEnum.CHART_1]: rgb(74, 149, 238),
+        [ColorRoleEnum.CHART_2]: rgb(239, 109, 57),
+        [ColorRoleEnum.CHART_3]: rgb(43, 179, 214),
+        [ColorRoleEnum.CHART_4]: rgb(224, 160, 32),
+        [ColorRoleEnum.CHART_5]: rgb(227, 103, 154),
+        [ColorRoleEnum.CHART_6]: rgb(157, 147, 240)
     },
     overrides: {}
 };

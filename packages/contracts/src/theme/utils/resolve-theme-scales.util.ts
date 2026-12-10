@@ -1,6 +1,4 @@
 const ROOT_FONT_SIZE_PX = 14;
-const STROKE_25_PX = 2.1875;
-const REM_DECIMALS = 3;
 
 const SPACING_PX = {
     xxs: 2,
@@ -38,7 +36,7 @@ const TEXT_PX = {
 
 const RADIUS_PX = { xxs: 2, xs: 4, sm: 6, md: 8, lg: 10, xl: 12, '2xl': 14, '3xl': 16, '4xl': 18, '5xl': 20, '6xl': 22, '7xl': 24 };
 
-const toRem = (px: number): string => `${Number((px / ROOT_FONT_SIZE_PX).toFixed(REM_DECIMALS))}rem`;
+const toRem = (px: number): string => `${Number((px / ROOT_FONT_SIZE_PX).toFixed(3))}rem`;
 
 const scaleVariables = (namespace: string, scale: Readonly<Record<string, number>>): [string, string][] =>
     Object.entries(scale).map(([step, px]) => [`--${namespace}-${step}`, toRem(px)]);
@@ -50,5 +48,5 @@ export const resolveThemeScales = (): Record<string, string> =>
         ...scaleVariables('gap', SPACING_PX),
         ...scaleVariables('text', TEXT_PX),
         ...scaleVariables('radius', RADIUS_PX),
-        ['--stroke-25', toRem(STROKE_25_PX)]
+        ['--stroke-25', toRem(2.1875)]
     ]);
