@@ -20,6 +20,7 @@ import { InzhurPendingTopUpService } from '../../inzhur/service/inzhur-pending-t
 import { InzhurStatementReminderService } from '../../inzhur/service/inzhur-statement-reminder.service';
 import { HistoricalMarketDataDrainerService } from '../../market-data/service/historical-market-data-drainer.service';
 import { OnboardingService } from '../../onboarding/service/onboarding.service';
+import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { AppDataSyncService } from '../../sync/service/app-data-sync.service';
 import { BackgroundSyncSessionService } from '../../sync/service/background-sync-session.service';
 import { WidgetSnapshotService } from '../../widget/service/widget-snapshot.service';
@@ -103,16 +104,15 @@ const scheduleDeferredStartupTasks = Effect.gen(function* () {
 });
 
 const initializeAppServices = Effect.gen(function* () {
-    const widgetSnapshotService = yield* WidgetSnapshotService;
     const workload = yield* Workload;
     const appDataSyncService = yield* AppDataSyncService;
     const onboardingService = yield* OnboardingService;
-    const backgroundSyncSessionService = yield* BackgroundSyncSessionService;
 
     yield* Effect.forkDetach(appDataSyncService.drainWalletCapturesOnInvocation);
     yield* registerBackgroundTasks;
-    yield* widgetSnapshotService.start();
-    yield* backgroundSyncSessionService.start();
+    yield* Effect.flatMap(WidgetSnapshotService, service => service.start());
+    yield* Effect.flatMap(SiriCatalogService, service => service.start());
+    yield* Effect.flatMap(BackgroundSyncSessionService, service => service.start());
     yield* startCloudServices;
 
     yield* logAndContinue(Effect.flatMap(EnableBankingTitleRepairService, service => workload.run(service.runOnce()))).pipe(

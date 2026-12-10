@@ -1,11 +1,13 @@
 import { AccountEntityTable, AccountRepository } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
+import * as Atom from 'effect/reactivity/Atom';
 
 import { isPositiveNumber } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
+import { settingsAtom } from '../../settings/constants/settings-atoms.constant';
 import { useSetting } from '../../settings/hook/use-setting.hook';
 
 export const accountCountAtom = databaseQueryAtom(
@@ -13,10 +15,16 @@ export const accountCountAtom = databaseQueryAtom(
     Effect.flatMap(AccountRepository, accountRepository => accountRepository.count)
 );
 
+const COMPLETED_ACCOUNT_COUNT_RESULT: Atom.Type<typeof accountCountAtom> = AsyncResult.success([]);
+
+export const onboardingAccountCountAtom = Atom.make(get =>
+    get(settingsAtom).isOnboardingCompleted ? COMPLETED_ACCOUNT_COUNT_RESULT : get(accountCountAtom)
+);
+
 export const useIsOnboardingActive = (): boolean => {
     const isOnboardingCompleted = useSetting('isOnboardingCompleted');
     const onboardingStep = useSetting('onboardingStep');
-    const result = useLiveAtomValue(accountCountAtom);
+    const result = useLiveAtomValue(onboardingAccountCountAtom);
 
     if (AsyncResult.isInitial(result) || isOnboardingCompleted) {
         return false;
@@ -29,7 +37,7 @@ export const useIsOnboardingActive = (): boolean => {
 
 export const useIsOnboardingPending = (): boolean => {
     const isOnboardingCompleted = useSetting('isOnboardingCompleted');
-    const result = useLiveAtomValue(accountCountAtom);
+    const result = useLiveAtomValue(onboardingAccountCountAtom);
 
     return !isOnboardingCompleted && AsyncResult.isInitial(result);
 };

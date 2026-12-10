@@ -31,7 +31,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
     make: Effect.gen(function* () {
         const databaseChangeService = yield* DatabaseChangeService;
         const databaseSwapService = yield* DatabaseSwapService;
-        const vectorTableNames = ['title_embedding_vec', 'merchant_embedding_vec', 'comment_embedding_vec'];
+        const vectorTableNames = ['merchant_embedding_vec', 'comment_embedding_vec'];
         const scope = yield* Scope.make();
 
         yield* Effect.addFinalizer(exit => Scope.close(scope, exit));
@@ -92,7 +92,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         }
 
         const isLiveBeforeRecovery = new File(DATABASE_DIRECTORY, DB_NAME).exists;
-        const pendingSwap = yield* databaseSwapService.read;
+        const [pendingSwap, storedKey] = yield* Effect.all([databaseSwapService.read, readDatabaseKey], { concurrency: 'unbounded' });
 
         yield* recoverInterruptedRestore.pipe(Effect.catchDefect(defect => Effect.logError(defect)));
         yield* recoverMissingDatabase(pendingSwap?.backupName ?? null);
@@ -101,7 +101,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
             isLiveBeforeRecovery && isDefined(pendingSwap) && new File(DATABASE_DIRECTORY, pendingSwap.backupName).exists
                 ? pendingSwap
                 : null;
-        const openWithStoredKey = Effect.flatMap(readDatabaseKey, databaseKey => openConnections(databaseKey, scope));
+        const openWithStoredKey = openConnections(storedKey, scope);
         const [writer, readerPrimary, readerSecondary] = yield* isDefined(finishedSwap)
             ? Effect.flatMap(Scope.fork(scope), swapScope =>
                   openConnections(finishedSwap.key, swapScope).pipe(Effect.onError(() => Scope.close(swapScope, Exit.void)))
@@ -128,15 +128,19 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
             writer`PRAGMA synchronous = NORMAL`.raw,
             writer`PRAGMA cache_size = -20000`.raw
         ]);
-        yield* Effect.forEach(
-            vectorTableNames,
-            tableName => writer`CREATE VIRTUAL TABLE IF NOT EXISTS ${writer(tableName)} USING vec0(embedding float[768])`.raw,
-            { discard: true }
-        ).pipe(Effect.catch(vecError => Effect.logError('sqlite:vec-init-error', { errorMessage: getErrorMessage(vecError) })));
-
-        yield* Effect.forEach(
-            [readerPrimary, readerSecondary],
-            reader => applyPragmas(reader, [reader`PRAGMA query_only = 1`.raw, reader`PRAGMA cache_size = -12000`.raw]),
+        yield* Effect.all(
+            [
+                Effect.forEach(
+                    vectorTableNames,
+                    tableName => writer`CREATE VIRTUAL TABLE IF NOT EXISTS ${writer(tableName)} USING vec0(embedding float[768])`.raw,
+                    { discard: true }
+                ).pipe(Effect.catch(vecError => Effect.logError('sqlite:vec-init-error', { errorMessage: getErrorMessage(vecError) }))),
+                Effect.forEach(
+                    [readerPrimary, readerSecondary],
+                    reader => applyPragmas(reader, [reader`PRAGMA query_only = 1`.raw, reader`PRAGMA cache_size = -12000`.raw]),
+                    { concurrency: 'unbounded', discard: true }
+                )
+            ],
             { concurrency: 'unbounded', discard: true }
         );
 

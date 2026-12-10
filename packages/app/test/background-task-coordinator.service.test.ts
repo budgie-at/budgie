@@ -221,6 +221,13 @@ describe('BackgroundTaskCoordinatorService', () => {
 
             expect(backgroundTaskMocks.unregisterTaskAsync).not.toHaveBeenCalled();
             expect(backgroundTaskMocks.registerTaskAsync).not.toHaveBeenCalled();
+
+            taskManagerMocks.isTaskRegisteredAsync.mockClear();
+            yield* coordinator.register();
+
+            expect(taskManagerMocks.isTaskRegisteredAsync).not.toHaveBeenCalled();
+            expect(backgroundTaskMocks.unregisterTaskAsync).not.toHaveBeenCalled();
+            expect(backgroundTaskMocks.registerTaskAsync).not.toHaveBeenCalled();
         }).pipe(Effect.provide(makeCoordinatorLayer(createState())))
     );
 

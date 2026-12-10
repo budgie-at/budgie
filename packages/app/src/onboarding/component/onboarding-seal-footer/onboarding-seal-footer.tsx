@@ -7,20 +7,23 @@ import { OnboardingSealSelector } from '../onboarding-seal/onboarding-seal.selec
 
 interface Props {
     readonly isSealing: boolean;
+    readonly isPending: boolean;
     readonly onSeal: () => void;
     readonly onBack: () => void;
 }
 
-export const OnboardingSealFooter = ({ isSealing, onSeal, onBack }: Props) => {
+export const OnboardingSealFooter = ({ isSealing, isPending, onSeal, onBack }: Props) => {
     const { t } = useLingui();
     useProcessingHaptic(isSealing);
+
+    const isHoldDisabled = isSealing || isPending;
 
     return (
         <>
             <OnboardingHoldToSealButton
                 testID={OnboardingSealSelector.HoldButton}
                 label={t`Hold to seal with this PIN`}
-                isDisabled={isSealing}
+                isDisabled={isHoldDisabled}
                 onComplete={onSeal}
             />
             <OnboardingFooterAction

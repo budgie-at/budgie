@@ -2,7 +2,7 @@ import * as Clock from 'effect/Clock';
 import * as Effect from 'effect/Effect';
 import { File } from 'expo-file-system';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { DATABASE_DIRECTORY } from '../../@generic/drizzle/constant/database-directory.constant';
 import { DB_NAME } from '../../@generic/drizzle/constant/db-name.constant';
@@ -14,13 +14,30 @@ import { RESTORE_SAFETY_FILES } from '../constant/restore-safety-files.constant'
 import { discardRestoreSafetyCopy } from './discard-restore-safety-copy.util';
 
 export const recoverInterruptedRestore = Effect.gen(function* () {
+    if (!DATABASE_DIRECTORY.exists) {
+        return;
+    }
+
+    const existingNames = new Set(DATABASE_DIRECTORY.list().map(entry => entry.name));
+    const hasPending = existingNames.has(RESTORE_SAFETY_FILES.pending);
+    const hasSafetyCopy = existingNames.has(RESTORE_SAFETY_FILES.copy);
+    const cleanupNames = [
+        RESTORE_SAFETY_FILES.pending,
+        RESTORE_SAFETY_FILES.source,
+        RESTORE_SAFETY_FILES.target,
+        RESTORE_SAFETY_FILES.partial
+    ].filter(name => existingNames.has(name));
+
+    if (!hasPending && !hasSafetyCopy && isEmptyArray(cleanupNames)) {
+        return;
+    }
+
     const safetyCopy = yield* Effect.gen(function* () {
         const database = new File(DATABASE_DIRECTORY, DB_NAME);
         const recoverySafetyCopy = new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.copy);
-        const recovering = new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.recovering);
-        const pending = new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.pending);
 
-        if (pending.exists && !database.exists && recoverySafetyCopy.exists) {
+        if (hasPending && !database.exists && hasSafetyCopy) {
+            const recovering = new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.recovering);
             [recovering, new File(DATABASE_DIRECTORY, `${DB_NAME}-wal`), new File(DATABASE_DIRECTORY, `${DB_NAME}-shm`)].forEach(
                 deleteIfExists
             );
@@ -31,16 +48,18 @@ export const recoverInterruptedRestore = Effect.gen(function* () {
         return recoverySafetyCopy;
     }).pipe(Effect.catchDefect(cause => Effect.fail(DatabaseOpenError.make({ cause }))));
 
-    deleteIfExists(new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.pending));
-    deleteIfExists(new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.source));
-    deleteIfExists(new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.target));
-    deleteIfExists(new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.partial));
+    cleanupNames.forEach(name => {
+        deleteIfExists(new File(DATABASE_DIRECTORY, name));
+    });
+
+    if (!hasSafetyCopy) {
+        return;
+    }
 
     const { lastModified } = safetyCopy;
-
     const now = yield* Clock.currentTimeMillis;
 
-    if (safetyCopy.exists && isDefined(lastModified) && now - lastModified > RESTORE_SAFETY_COPY_LIFETIME_MILLISECONDS) {
+    if (isDefined(lastModified) && now - lastModified > RESTORE_SAFETY_COPY_LIFETIME_MILLISECONDS) {
         discardRestoreSafetyCopy();
     }
 });

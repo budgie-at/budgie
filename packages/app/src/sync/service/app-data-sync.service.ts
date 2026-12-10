@@ -2,11 +2,15 @@ import { logAndContinue } from '@budgie/contracts';
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { RecurringRefreshService } from '@budgie/recurring';
 import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService } from '@budgie/sync';
+import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Ref from 'effect/Ref';
 import * as Stream from 'effect/Stream';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { Workload } from '../../@generic/service/workload.service';
 import { ExchangeRateBackgroundService } from '../../exchange-rate/service/exchange-rate-background.service';
@@ -29,6 +33,8 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
         const walletCaptureNativeService = yield* WalletCaptureNativeService;
         const walletCaptureImportService = yield* WalletCaptureImportService;
         const siriCatalogService = yield* SiriCatalogService;
+        const foregroundSyncCooldownMs = 60_000;
+        const lastCompletedSyncAt = yield* Ref.make<number | null>(null);
 
         const syncSources = Effect.fnUntraced(function* () {
             yield* logAndContinue(accountBalanceIncrementalService.updateAllBalances(false));
@@ -54,28 +60,41 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
         });
 
         return {
-            sync: Effect.fn('AppDataSyncService.sync')(
-                function* () {
-                    const isComplete = yield* syncSources();
+            isWithinForegroundCooldown: Effect.gen(function* () {
+                const lastSyncAt = yield* Ref.get(lastCompletedSyncAt);
 
-                    yield* logAndContinue(siriCatalogService.publish());
+                if (!isDefined(lastSyncAt)) {
+                    return false;
+                }
 
-                    return isComplete;
-                },
-                Effect.tap(() =>
-                    logAndContinue(
-                        DateTime.nowAsDate.pipe(
-                            Effect.flatMap(now =>
-                                workload.schedule(
-                                    `recurring-refresh-${RecurringRefreshModeEnum.FULL}`,
-                                    recurringRefreshService.refresh(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))),
-                                    { replace: true }
-                                )
+                const now = yield* Clock.currentTimeMillis;
+
+                return now >= lastSyncAt && now - lastSyncAt < foregroundSyncCooldownMs;
+            }),
+            sync: Effect.fn('AppDataSyncService.sync')(function* () {
+                const isComplete = yield* syncSources();
+
+                yield* logAndContinue(siriCatalogService.publish());
+                yield* logAndContinue(
+                    DateTime.nowAsDate.pipe(
+                        Effect.flatMap(now =>
+                            workload.schedule(
+                                `recurring-refresh-${RecurringRefreshModeEnum.FULL}`,
+                                recurringRefreshService.refresh(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))),
+                                { replace: true }
                             )
                         )
                     )
-                )
-            ),
+                );
+
+                if (isComplete) {
+                    const completedAt = yield* Clock.currentTimeMillis;
+
+                    yield* Ref.set(lastCompletedSyncAt, completedAt);
+                }
+
+                return isComplete;
+            }),
             drainWalletCapturesOnInvocation: Stream.runForEach(walletCaptureNativeService.captureInvocations, () =>
                 logAndContinue(walletCaptureImportService.drain())
             )

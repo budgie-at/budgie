@@ -7,7 +7,6 @@ import { useReducer, useState } from 'react';
 import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { PIN_LENGTH } from '../constant/pin-length.constant';
-import { useAuthContext } from '../context/auth.context';
 import { BiometricKindEnum } from '../enum/biometric-kind.enum';
 import { PinSetupActionTypeEnum } from '../enum/pin-setup-action-type.enum';
 import { PinSetupModeEnum } from '../enum/pin-setup-mode.enum';
@@ -16,6 +15,7 @@ import { PinSetupActionInterface } from '../interface/pin-setup-action.interface
 import { PinSetupStateInterface } from '../interface/pin-setup-state.interface';
 import { AuthService } from '../service/auth.service';
 
+import { useBiometricAvailability } from './use-biometric-availability.hook';
 import { usePinError } from './use-pin-error.hook';
 
 const ACCEPTED_PIN_BEAT_MS = 260;
@@ -47,7 +47,7 @@ const reducer = (state: PinSetupStateInterface, action: PinSetupActionInterface)
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration hook with multiple state fields and handlers
 export const usePinSetup = (mode: PinSetupModeEnum) => {
     const { t } = useLingui();
-    const { biometricKind, isSomeAvailable } = useAuthContext();
+    const { biometricKind, isSomeAvailable } = useBiometricAvailability();
     const { clearError, error: pinError, isLockedOut, reportIncorrectPin } = usePinError();
     const [hapticNotification] = useVibration();
 

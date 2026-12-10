@@ -33,10 +33,14 @@ export const AiProvider = ({ children }: Props) => {
     ].join();
 
     useEffect(() => {
+        if (!isAiEnabled) {
+            return;
+        }
+
         appRuntime.runFork(
             Effect.flatMap(AiModelDownloadService, aiModelDownloadService => aiModelDownloadService.setWifiOnly(isAiWifiOnly))
         );
-    }, [isAiWifiOnly]);
+    }, [isAiEnabled, isAiWifiOnly]);
 
     useEffect(() => {
         if (!isSplashScreenHidden) {

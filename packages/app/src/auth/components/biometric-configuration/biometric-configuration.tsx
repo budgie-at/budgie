@@ -11,9 +11,9 @@ import { Card } from '../../../@generic/component/card/card';
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
 import { EASE_OUT } from '../../../@generic/constant/motion.constant';
 import { PIN_ERROR_FADE_DURATION_MS, PIN_STEP_FADE_DURATION_MS } from '../../constant/pin-motion.constant';
-import { useAuthContext } from '../../context/auth.context';
 import { PinSetupModeEnum } from '../../enum/pin-setup-mode.enum';
 import { PinSetupStepEnum } from '../../enum/pin-setup-step.enum';
+import { useBiometricAvailability } from '../../hook/use-biometric-availability.hook';
 import { useBiometricEnableLabel } from '../../hook/use-biometric-enable-label.hook';
 import { getPinSetupMeta } from '../../utils/get-pin-setup-meta.util';
 import { BiometricBenefitRow } from '../biometric-benefit-row/biometric-benefit-row';
@@ -31,7 +31,7 @@ const ERROR_ENTERING = FadeIn.duration(PIN_ERROR_FADE_DURATION_MS).easing(EASE_O
 
 export const BiometricConfiguration = ({ isLoading, error, onSubmit }: Props) => {
     const { t } = useLingui();
-    const { biometricKind } = useAuthContext();
+    const { biometricKind } = useBiometricAvailability();
     const { title, description, icon, iconVariant } = getPinSetupMeta(PinSetupModeEnum.CREATE, PinSetupStepEnum.BIOMETRIC, biometricKind);
     const enableLabel = useBiometricEnableLabel();
 

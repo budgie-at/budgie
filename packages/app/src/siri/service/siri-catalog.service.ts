@@ -77,15 +77,22 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         const publishedVersion = yield* Ref.make(0);
         const lastPublishedAt = yield* Ref.make<number | null>(null);
         const lastPublishedDateKey = yield* Ref.make<string | null>(null);
+        const isStarted = yield* Ref.make(false);
         const forkFiberSet = yield* FiberSet.make();
         const runFork = yield* FiberSet.runtime(forkFiberSet)();
 
-        runFork(
-            databaseChangeService.changes.pipe(
-                Stream.filter(changedTables => changedTables.some(table => FINANCIAL_SNAPSHOT_TABLES.has(table))),
-                Stream.runForEach(() => Ref.update(dirtyVersion, version => version + 1))
-            )
-        );
+        const ensureStarted = Effect.fnUntraced(function* () {
+            if (Platform.OS !== 'ios' || (yield* Ref.getAndSet(isStarted, true))) {
+                return;
+            }
+
+            runFork(
+                databaseChangeService.changes.pipe(
+                    Stream.filter(changedTables => changedTables.some(table => FINANCIAL_SNAPSHOT_TABLES.has(table))),
+                    Stream.runForEach(() => Ref.update(dirtyVersion, version => version + 1))
+                )
+            );
+        });
 
         const markPublished = Effect.fnUntraced(function* (version: number, now: Date) {
             yield* Ref.set(publishedVersion, version);
@@ -344,10 +351,13 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         });
 
         return {
+            start: Effect.fn('SiriCatalogService.start')(() => ensureStarted()),
             publish: Effect.fn('SiriCatalogService.publish')(function* () {
                 if (Platform.OS !== 'ios') {
                     return;
                 }
+
+                yield* ensureStarted();
 
                 yield* publishSemaphore.withPermits(1)(
                     Effect.gen(function* () {
@@ -383,6 +393,8 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
                 );
             }),
             unlock: Effect.fn('SiriCatalogService.unlock')(function* () {
+                yield* ensureStarted();
+
                 yield* publishSemaphore.withPermits(1)(
                     Effect.gen(function* () {
                         const currentVersion = yield* Ref.get(dirtyVersion);

@@ -47,6 +47,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
         const job = yield* FiberHandle.make();
         const control = yield* Semaphore.make(1);
         const initialized = yield* Ref.make(false);
+        const wifiOnly = yield* Ref.make(true);
         const completions = yield* PubSub.unbounded<AiSubsystemNameEnum>();
         const progressPatchStepBytes = 1_000_000;
         const throughputSampleCount = 10;
@@ -93,11 +94,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             const { directory: directoryName, filename } = AI_MODEL_FILES[name];
             const directory = isDefined(directoryName) ? new Directory(Paths.document, directoryName) : Paths.document;
 
-            return {
-                directory,
-                modelFile: new File(directory, filename),
-                tempFile: new File(directory, `${filename}.download`)
-            };
+            return { directory, modelFile: new File(directory, filename), tempFile: new File(directory, `${filename}.download`) };
         };
 
         const isModelComplete = (name: AiSubsystemNameEnum): boolean => {
@@ -415,6 +412,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                 return;
             }
 
+            isWifiOnly = yield* Ref.get(wifiOnly);
             networkType = yield* networkService.current;
             yield* logAndContinue(
                 Effect.try({
@@ -541,10 +539,13 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             }),
             setWifiOnly: Effect.fn('AiModelDownloadService.setWifiOnly')(
                 function* (value: boolean) {
+                    yield* Ref.set(wifiOnly, value);
                     isWifiOnly = value;
-                    yield* applyNetwork();
+                    if (isAiEnabled() && (yield* Ref.get(initialized))) {
+                        yield* applyNetwork();
+                    }
                 },
-                effect => withControl(effect)
+                effect => control.withPermit(effect)
             ),
             markDamaged: Effect.fn('AiModelDownloadService.markDamaged')(
                 function* (name: AiSubsystemNameEnum) {
