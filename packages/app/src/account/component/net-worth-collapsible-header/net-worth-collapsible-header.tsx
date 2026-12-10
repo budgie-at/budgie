@@ -16,6 +16,8 @@ import { HomePageSelector } from '../../../app/(tabs)/home-page.selector';
 import { SecurityLockButton } from '../../../auth/components/security-lock-button/security-lock-button';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
 import { RunwayPill } from '../../../runway/component/runway-pill/runway-pill';
+import { RUNWAY_MINIMUM_MONTHS } from '../../../runway/constant/runway-minimum-months.constant';
+import { useRunwaySummaryQuery } from '../../../runway/query/use-runway.query';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { NetWorthCollapsedValue } from '../net-worth-collapsed-value/net-worth-collapsed-value';
@@ -24,17 +26,19 @@ import { NetWorthWealthButton } from '../net-worth-wealth-button/net-worth-wealt
 
 interface Props {
     readonly netWorth: number;
+    readonly liquidBalanceMicroUnits: number;
+    readonly cryptoLiquidBalanceMicroUnits: number;
     readonly isLoading: boolean;
 }
 
-export const NetWorthCollapsibleHeader = (props: Props) => {
-    const { netWorth, isLoading } = props;
+export const NetWorthCollapsibleHeader = ({ netWorth, liquidBalanceMicroUnits, cryptoLiquidBalanceMicroUnits, isLoading }: Props) => {
     const { t } = useLingui();
     const isFocused = useIsFocused();
     const isAmountProtected = useIsAmountProtected();
 
     const defaultInstrument = useAtomValue(defaultInstrumentAtom);
     const isRunwayPillEnabled = useSetting('isRunwayPillEnabled');
+    const runwayComputation = useRunwaySummaryQuery(liquidBalanceMicroUnits, cryptoLiquidBalanceMicroUnits, isRunwayPillEnabled);
     const formatDigits = useDisplayFormatDigits();
 
     const valueLabel = toTrueMinus(formatDigits(netWorth, defaultInstrument.symbol));
@@ -42,11 +46,16 @@ export const NetWorthCollapsibleHeader = (props: Props) => {
     const loadingIndicatorProps = isFocused ? {} : { loadingIndicator: null };
     const accessibilityLabel = isAmountProtected || isLoading ? t`Net worth` : t`Net worth, ${valueLabel}`;
 
-    const runwayPill = isRunwayPillEnabled ? (
-        <LoadingContent isLoading={isLoading} loadingIndicator={null} className="flex-row">
-            <RunwayPill />
-        </LoadingContent>
-    ) : null;
+    const runwayPill =
+        isRunwayPillEnabled && runwayComputation.monthsUsed >= RUNWAY_MINIMUM_MONTHS ? (
+            <LoadingContent isLoading={isLoading} loadingIndicator={null} className="flex-row">
+                <RunwayPill
+                    computation={runwayComputation}
+                    currencySymbol={defaultInstrument.symbol}
+                    isAmountProtected={isAmountProtected}
+                />
+            </LoadingContent>
+        ) : null;
 
     const expandedContent = (
         <View className="flex-1 justify-end gap-y-sm pt-sm pr-[12px] pb-lg pl-[16px]" pointerEvents="box-none">

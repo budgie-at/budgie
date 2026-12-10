@@ -1,6 +1,6 @@
 import { AccountWithSyncEntityInterface, InstrumentTypeEnum } from '@budgie/contracts';
+import { Text } from 'react-native';
 
-import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
 import { PROTECTED_AMOUNT_PLACEHOLDER } from '../../../@generic/constant/protected-amount-placeholder.constant';
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
@@ -25,7 +25,7 @@ export const CryptoAccountCard = ({ account, balance, convertedBalance }: Props)
 
     return (
         <AccountCardBase account={account} balance={balance} convertedBalance={convertedBalance} amountLabel={amountLabel}>
-            <ProtectedText
+            <Text
                 testID={AccountCardBaseSelector.Balance(account.title, formattedBalance)}
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -33,8 +33,8 @@ export const CryptoAccountCard = ({ account, balance, convertedBalance }: Props)
                 maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}
                 className={cn('text-[17px] font-semibold tracking-tight tabular-nums', toneClassName)}
             >
-                {formattedBalance}
-            </ProtectedText>
+                {amountLabel}
+            </Text>
         </AccountCardBase>
     );
 };

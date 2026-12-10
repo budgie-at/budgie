@@ -15,7 +15,6 @@ import { useIsAmountProtected } from '../../hook/use-is-amount-protected.hook';
 import { ColorPaletteVariant } from '../../type/color-palette-variant.type';
 import { cn } from '../../utils/cn.util';
 import { toTrueMinus } from '../../utils/to-true-minus.util';
-import { ProtectedText } from '../protected-text/protected-text';
 
 interface Props {
     readonly amount: number;
@@ -60,8 +59,7 @@ export const MoneyText = ({
     maxFontSizeMultiplier = ROW_MAX_FONT_SIZE_MULTIPLIER,
     decimalPlaces: decimalPlacesOverride
 }: Props) => {
-    const settingsDecimalPlaces = useAtomValue(decimalPlacesAtom);
-    const displayDecimalPlaces = resolveDisplayDecimalPlaces(amount, settingsDecimalPlaces);
+    const displayDecimalPlaces = resolveDisplayDecimalPlaces(amount, useAtomValue(decimalPlacesAtom));
     const decimalPlaces = decimalPlacesOverride ?? displayDecimalPlaces;
     const formatDigits = useFormatDigits(decimalPlaces);
     const formatDisplayDigits = useFormatDigits(displayDecimalPlaces);
@@ -89,9 +87,10 @@ export const MoneyText = ({
         isSignTone && !isZero && amount < 0 && 'text-destructive-foreground',
         isSignTone && !isZero && amount > 0 && 'text-primary'
     );
+    const wholeText = isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : `${prefix}${formatted.slice(0, fractionStart)}`;
 
     return (
-        <ProtectedText
+        <Text
             testID={testID}
             accessibilityLabel={accessibilityLabel}
             numberOfLines={1}
@@ -100,8 +99,8 @@ export const MoneyText = ({
             minimumFontScale={0.6}
             className={cn(wholeVariants({ variant }), toneClassName)}
         >
-            {`${prefix}${formatted.slice(0, fractionStart)}`}
-            <Text className={fractionVariants({ variant })}>{formatted.slice(fractionStart)}</Text>
-        </ProtectedText>
+            {wholeText}
+            {isAmountProtected ? null : <Text className={fractionVariants({ variant })}>{formatted.slice(fractionStart)}</Text>}
+        </Text>
     );
 };

@@ -26,9 +26,13 @@ interface Props {
 
 export const AccountDetailsMenuControls = ({ account, children }: Props) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [hasOpenedMenu, setHasOpenedMenu] = useState(false);
     const triggerRef = useRef<View>(null);
 
-    const handleOpenMenu = () => void setIsMenuOpen(true);
+    const handleOpenMenu = () => {
+        setHasOpenedMenu(true);
+        setIsMenuOpen(true);
+    };
     const handleCloseMenu = () => void setIsMenuOpen(false);
     const handleBuy = () =>
         void router.push({
@@ -63,13 +67,15 @@ export const AccountDetailsMenuControls = ({ account, children }: Props) => {
             </View>
             <AccountFab ref={triggerRef} isMenuOpen={isMenuOpen} onPress={handleOpenMenu} />
             <AnimatedBackdrop isVisible={isMenuOpen} onClose={handleCloseMenu} />
-            <CreateTransactionMenu
-                isOpen={isMenuOpen}
-                onClose={handleCloseMenu}
-                triggerRef={triggerRef}
-                accountId={account.id}
-                accountType={account.type}
-            />
+            {hasOpenedMenu ? (
+                <CreateTransactionMenu
+                    isOpen={isMenuOpen}
+                    onClose={handleCloseMenu}
+                    triggerRef={triggerRef}
+                    accountId={account.id}
+                    accountType={account.type}
+                />
+            ) : null}
         </GroupedSurface>
     );
 };

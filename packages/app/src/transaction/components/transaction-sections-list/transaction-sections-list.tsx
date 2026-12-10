@@ -1,19 +1,20 @@
 import { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useRouter } from 'expo-router';
 import { ComponentType, ReactElement, RefCallback, useRef } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { BudgieLegendList } from '../../../@generic/component/budgie-legend-list/budgie-legend-list';
-import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
 import { PopoverMenuAnchor } from '../../../@generic/component/popover-menu/popover-menu';
 import {
     FLOATING_TAB_BAR_HEIGHT,
     FLOATING_TAB_BAR_MARGIN,
     FLOATING_TAB_BAR_MIN_BOTTOM_INSET
 } from '../../../@generic/constant/floating-tab-bar.constant';
+import { fontScaleAtom } from '../../../@generic/constant/font-scale-atom.constant';
 import { LegendListPositionSourceInterface } from '../../../@generic/interface/legend-list-position-source.interface';
 import { TransactionListItemKindEnum } from '../../enum/transaction-list-item-kind.enum';
 import { useTransactionListHeaderOffsets } from '../../hook/use-transaction-list-header-offsets.hook';
@@ -60,7 +61,7 @@ export const TransactionSectionsList = ({
     headerOffsets
 }: Props) => {
     const router = useRouter();
-    const { fontScale } = useWindowDimensions();
+    const fontScale = useAtomValue(fontScaleAtom);
     const { bottom } = useSafeAreaInsets();
 
     const menuRef = useRef<TransactionListContextMenuRefInterface>(null);
@@ -104,27 +105,25 @@ export const TransactionSectionsList = ({
 
     return (
         <>
-            <GroupedSurface>
-                <ListComponent
-                    key={fontScale}
-                    style={LIST_STYLE}
-                    data={flatData}
-                    keyExtractor={keyExtractor}
-                    renderItem={renderItem}
-                    extraData={accountIdsKey}
-                    estimatedItemSize={64}
-                    onEndReached={onEndReached}
-                    onEndReachedThreshold={0.3}
-                    contentContainerStyle={contentContainerStyle}
-                    ListHeaderComponent={listHeader}
-                    ListEmptyComponent={listEmptyState}
-                    getItemType={getItemType}
-                    onItemSizeChanged={publishHeaderOffsets}
-                    onViewableItemsChanged={publishHeaderOffsets}
-                    ref={handleListRef}
-                    stickyHeaderIndices={stickyHeaderIndices}
-                />
-            </GroupedSurface>
+            <ListComponent
+                key={fontScale}
+                style={LIST_STYLE}
+                data={flatData}
+                keyExtractor={keyExtractor}
+                renderItem={renderItem}
+                extraData={accountIdsKey}
+                estimatedItemSize={64}
+                onEndReached={onEndReached}
+                onEndReachedThreshold={0.3}
+                contentContainerStyle={contentContainerStyle}
+                ListHeaderComponent={listHeader}
+                ListEmptyComponent={listEmptyState}
+                getItemType={getItemType}
+                onItemSizeChanged={publishHeaderOffsets}
+                onViewableItemsChanged={publishHeaderOffsets}
+                ref={handleListRef}
+                stickyHeaderIndices={stickyHeaderIndices}
+            />
             <TransactionListContextMenu ref={menuRef} />
         </>
     );

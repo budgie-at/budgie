@@ -25,8 +25,21 @@ const detailVariants = cva('text-[13px] leading-[18px] text-secondary-foreground
 export const ListRowDetail = ({ segments, className, testID }: Props) => {
     const [layout, setLayout] = useState<{ readonly text: string; readonly lines: readonly string[] } | null>(null);
 
-    const text = joinWithMiddot(segments.map(segment => segment.replaceAll(' ', NO_BREAK_SPACE))).replaceAll(SEPARATOR, NO_BREAK_SEPARATOR);
     const textClassName = cn(detailVariants(), className);
+
+    if (segments.length <= 1) {
+        const singleText = segments.at(0) ?? '';
+
+        return (
+            <View accessible accessibilityLabel={singleText} testID={testID}>
+                <Text className={textClassName} accessible={false} maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}>
+                    {singleText}
+                </Text>
+            </View>
+        );
+    }
+
+    const text = joinWithMiddot(segments.map(segment => segment.replaceAll(' ', NO_BREAK_SPACE))).replaceAll(SEPARATOR, NO_BREAK_SEPARATOR);
     const brokenLines = layout?.text === text && layout.lines.length > 1 ? layout.lines : null;
 
     const handleTextLayout = (event: NativeSyntheticEvent<TextLayoutEventData>) => {

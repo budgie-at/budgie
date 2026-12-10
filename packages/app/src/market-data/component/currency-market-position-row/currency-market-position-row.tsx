@@ -3,7 +3,6 @@ import { Text, View } from 'react-native';
 import { isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
-import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
 import { MISSING_VALUE_LABEL } from '../../../@generic/constant/missing-value-label.constant';
 import { PROTECTED_AMOUNT_CLASSNAME } from '../../../@generic/constant/protected-amount-class-name.constant';
 import { PROTECTED_HERO_PLACEHOLDER } from '../../../@generic/constant/protected-hero-placeholder.constant';
@@ -38,7 +37,7 @@ export const CurrencyMarketPositionRow = ({
     const isValueMissing = value === MISSING_VALUE_LABEL;
     const isValueMasked = isAmountProtected && !isValueMissing;
     const amountClassName = isValueMasked ? PROTECTED_AMOUNT_CLASSNAME : valueClassName;
-    const placeholderText = isValueMissing ? MISSING_VALUE_LABEL : PROTECTED_HERO_PLACEHOLDER;
+    const displayValue = isValueMasked ? PROTECTED_HERO_PLACEHOLDER : value;
     const pressableProps =
         isNotEmptyString(accessibilityStatus) || isValueMasked
             ? {
@@ -59,13 +58,12 @@ export const CurrencyMarketPositionRow = ({
                         <Text className="text-primary text-[17px]" maxFontSizeMultiplier={maxFontSizeMultiplier}>
                             {label}
                         </Text>
-                        <ProtectedText
+                        <Text
                             className={cn('ml-auto text-right text-[17px] tabular-nums', amountClassName)}
-                            placeholderText={placeholderText}
                             maxFontSizeMultiplier={maxFontSizeMultiplier}
                         >
-                            {value}
-                        </ProtectedText>
+                            {displayValue}
+                        </Text>
                     </View>
                     {isNotEmptyString(subtitle) ? (
                         <Text

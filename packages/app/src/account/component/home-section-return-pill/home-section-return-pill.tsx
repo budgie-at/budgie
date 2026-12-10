@@ -4,8 +4,8 @@ import { Text, View } from 'react-native';
 import { isDefined } from '@rnw-community/shared';
 
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
-import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
+import { PROTECTED_AMOUNT_PLACEHOLDER } from '../../../@generic/constant/protected-amount-placeholder.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { cn } from '../../../@generic/utils/cn.util';
 import { RETURN_ARROW_BY_DIRECTION } from '../../../brokerage/constant/return-arrow-by-direction.constant';
@@ -52,7 +52,6 @@ export const HomeSectionReturnPill = ({ sectionReturn, todayReturn, isLoading, t
     const change = formatGainPercent(percent ?? PLACEHOLDER_PERCENT);
     const spokenChange = isPending ? t`loading` : { [-1]: t`down ${change}`, 0: t`unchanged`, 1: t`up ${change}` }[direction];
     const spokenLabel = isToday ? t`Past 24 hours, ${spokenChange}` : t`Total return, ${spokenChange}`;
-    const arrow = RETURN_ARROW_BY_DIRECTION[isPending ? 1 : direction];
     const todaySuffix = isToday ? (
         <Text
             numberOfLines={1}
@@ -63,6 +62,10 @@ export const HomeSectionReturnPill = ({ sectionReturn, todayReturn, isLoading, t
         </Text>
     ) : null;
 
+    const displayLabel = isAmountProtected
+        ? PROTECTED_AMOUNT_PLACEHOLDER
+        : `${RETURN_ARROW_BY_DIRECTION[isPending ? 1 : direction]}${change}`;
+
     return (
         <View
             accessible={!isAmountProtected}
@@ -71,15 +74,14 @@ export const HomeSectionReturnPill = ({ sectionReturn, todayReturn, isLoading, t
             style={continuousBorder}
         >
             <LoadingContent isLoading={isPending} loadingIndicator={null} className="flex-row items-center gap-x-[3px]">
-                <ProtectedText
+                <Text
                     numberOfLines={1}
                     maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
                     className={cn('text-[13px] font-semibold tabular-nums', LABEL_CLASS_BY_DIRECTION[direction])}
                     testID={testID}
                 >
-                    {arrow}
-                    {change}
-                </ProtectedText>
+                    {displayLabel}
+                </Text>
                 {todaySuffix}
             </LoadingContent>
         </View>

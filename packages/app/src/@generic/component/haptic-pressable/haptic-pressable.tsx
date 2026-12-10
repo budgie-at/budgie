@@ -6,7 +6,7 @@ import { emptyFn, isDefined } from '@rnw-community/shared';
 
 import { PRESSED_SCALE } from '../../constant/motion.constant';
 import { HapticPressFeedbackEnum } from '../../enum/haptic-press-feedback.enum';
-import { useVibration } from '../../hook/use-vibration.hook';
+import { triggerHapticImpact, triggerHapticSelection } from '../../hook/use-vibration.hook';
 import { ScaledHapticPressable } from '../scaled-haptic-pressable/scaled-haptic-pressable';
 
 import type { Ref } from 'react';
@@ -19,6 +19,14 @@ interface Props extends Omit<PressableProps, 'style'> {
     readonly ref?: Ref<View>;
 }
 
+const FEEDBACK_HANDLERS: Record<HapticPressFeedbackEnum, () => void> = {
+    [HapticPressFeedbackEnum.IMPACT]: () => void triggerHapticImpact(ImpactFeedbackStyle.Light),
+    [HapticPressFeedbackEnum.SELECTION]: triggerHapticSelection,
+    [HapticPressFeedbackEnum.COMMIT]: () => void triggerHapticImpact(ImpactFeedbackStyle.Medium),
+    [HapticPressFeedbackEnum.DESTRUCTIVE]: () => void triggerHapticImpact(ImpactFeedbackStyle.Heavy),
+    [HapticPressFeedbackEnum.NONE]: emptyFn
+};
+
 export const HapticPressable = ({
     onLongPress,
     onPress,
@@ -30,16 +38,7 @@ export const HapticPressable = ({
     pressFeedback = HapticPressFeedbackEnum.IMPACT,
     ...rest
 }: Props) => {
-    const [, hapticImpact, hapticSelection] = useVibration();
     const isLongPressActiveRef = useRef(false);
-
-    const feedbackHandlers: Record<HapticPressFeedbackEnum, () => void> = {
-        [HapticPressFeedbackEnum.IMPACT]: () => void hapticImpact(ImpactFeedbackStyle.Light),
-        [HapticPressFeedbackEnum.SELECTION]: () => void hapticSelection(),
-        [HapticPressFeedbackEnum.COMMIT]: () => void hapticImpact(ImpactFeedbackStyle.Medium),
-        [HapticPressFeedbackEnum.DESTRUCTIVE]: () => void hapticImpact(ImpactFeedbackStyle.Heavy),
-        [HapticPressFeedbackEnum.NONE]: emptyFn
-    };
 
     const handlePress = (event: GestureResponderEvent) => {
         if (disabled) {
@@ -52,7 +51,7 @@ export const HapticPressable = ({
             return;
         }
 
-        feedbackHandlers[pressFeedback]();
+        FEEDBACK_HANDLERS[pressFeedback]();
         if (Keyboard.isVisible()) {
             Keyboard.dismiss();
         }

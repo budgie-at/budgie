@@ -7,13 +7,30 @@ import { isDefined } from '@rnw-community/shared';
 
 import { StickySectionHeaderBackdrop } from '../component/sticky-section-header-backdrop/sticky-section-header-backdrop';
 import { ScreenChromeStickyHeadersContext } from '../context/screen-chrome-sticky-headers.context';
+import { areNumberArraysEqual } from '../utils/are-number-arrays-equal.util';
 import { getScreenChromeStickyLine } from '../utils/get-screen-chrome-sticky-line.util';
 
+import type { ScreenChromeStickyHeaderMetricInterface } from '../interface/screen-chrome-sticky-header-metric.interface';
 import type { ScreenChromeStickyHeaderSourceInterface } from '../interface/screen-chrome-sticky-header-source.interface';
+import type { ScreenChromeStickyHeadersContextInterface } from '../interface/screen-chrome-sticky-headers-context.interface';
 import type { LegendListMetrics, LegendListRef } from '@legendapp/list/react-native';
 
-const areNumberArraysEqual = (left: readonly number[], right: readonly number[]) =>
-    left.length === right.length && left.every((value, index) => value === right[index]);
+export const areStickyHeaderMetricsEqual = (
+    left: readonly ScreenChromeStickyHeaderMetricInterface[],
+    right: readonly ScreenChromeStickyHeaderMetricInterface[]
+): boolean =>
+    left.length === right.length &&
+    left.every((metric, index) => metric.offset === right[index].offset && metric.height === right[index].height);
+
+const isSameStickyHeaderSource = (
+    previous: Pick<ScreenChromeStickyHeaderSourceInterface, 'indices' | 'horizontalInset' | 'contentKey' | 'extraContentKey'> | null,
+    source: ScreenChromeStickyHeaderSourceInterface
+): boolean =>
+    isDefined(previous) &&
+    previous.horizontalInset === source.horizontalInset &&
+    previous.contentKey === source.contentKey &&
+    previous.extraContentKey === source.extraContentKey &&
+    areNumberArraysEqual(previous.indices, source.indices);
 
 export const useScreenChromeStickyList = (
     source: ScreenChromeStickyHeaderSourceInterface,
@@ -29,16 +46,29 @@ export const useScreenChromeStickyList = (
         ScreenChromeStickyHeaderSourceInterface,
         'indices' | 'horizontalInset' | 'contentKey' | 'extraContentKey'
     > | null>(null);
+    const lastMetricsRef = useRef<{
+        readonly context: ScreenChromeStickyHeadersContextInterface;
+        readonly metrics: readonly ScreenChromeStickyHeaderMetricInterface[];
+    } | null>(null);
 
     const publish = () => {
-        const state = listRef.current?.getState();
+        if (!isDefined(context)) {
+            return;
+        }
 
-        context?.metrics.set(
-            source.indices.map(index => ({
-                offset: (state?.positionAtIndex(index) ?? Number.POSITIVE_INFINITY) + headerHeight.get() + contentInsetTop,
-                height: state?.sizeAtIndex(index) ?? 0
-            }))
-        );
+        const state = listRef.current?.getState();
+        const nextMetrics: readonly ScreenChromeStickyHeaderMetricInterface[] = source.indices.map(index => ({
+            offset: (state?.positionAtIndex(index) ?? Number.POSITIVE_INFINITY) + headerHeight.get() + contentInsetTop,
+            height: state?.sizeAtIndex(index) ?? 0
+        }));
+        const previous = lastMetricsRef.current;
+
+        if (isDefined(previous) && previous.context === context && areStickyHeaderMetricsEqual(previous.metrics, nextMetrics)) {
+            return;
+        }
+
+        lastMetricsRef.current = { context, metrics: nextMetrics };
+        context.metrics.set(nextMetrics);
     };
     const handleListRef = (list: Pick<LegendListRef, 'getState'> | null) => {
         listRef.current = list;
@@ -49,15 +79,8 @@ export const useScreenChromeStickyList = (
     };
     const syncSource = useEffectEvent(() => {
         context?.viewportTop.set(top + headerHeightAboveList);
-        const previous = lastPublishedRef.current;
-        const isSameSource =
-            isDefined(previous) &&
-            previous.horizontalInset === source.horizontalInset &&
-            previous.contentKey === source.contentKey &&
-            previous.extraContentKey === source.extraContentKey &&
-            areNumberArraysEqual(previous.indices, source.indices);
 
-        if (!isSameSource) {
+        if (!isSameStickyHeaderSource(lastPublishedRef.current, source)) {
             lastPublishedRef.current = {
                 indices: source.indices,
                 horizontalInset: source.horizontalInset,
@@ -84,6 +107,7 @@ export const useScreenChromeStickyList = (
 
     const handleUnmount = useEffectEvent(() => {
         lastPublishedRef.current = null;
+        lastMetricsRef.current = null;
         context?.setSource(null);
         context?.metrics.set([]);
     });
