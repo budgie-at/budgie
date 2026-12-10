@@ -8,6 +8,7 @@ import { Db } from '../../@generic/service/db.service';
 import { SettingsRepository } from '../../settings/repository/settings.repository';
 import { THEME_PRESET_NAMES } from '../../theme/constant/theme-preset-names.constant';
 import { applyPalettePatch } from '../../theme/utils/apply-palette-patch.util';
+import { buildThemeRestorePatch } from '../../theme/utils/build-theme-restore-patch.util';
 import { decodeStoredPalette } from '../../theme/utils/decode-stored-palette.util';
 import { encodeStoredPalette } from '../../theme/utils/encode-stored-palette.util';
 import { resolvePresetMode } from '../../theme/utils/resolve-preset-mode.util';
@@ -18,6 +19,7 @@ import { isCustomThemeSelection } from '../type-guard/is-custom-theme-selection.
 
 import type { ThemeModeEnum } from '../../theme/enum/theme-mode.enum';
 import type { ThemePalettePatchInterface } from '../../theme/interface/theme-palette-patch.interface';
+import type { ThemeUndoInterface } from '../../theme/interface/theme-undo.interface';
 import type { ThemeSelectionType } from '../type/theme-selection.type';
 
 export class UiThemeService extends Context.Service<UiThemeService>()('@budgie/contracts/UiThemeService', {
@@ -119,13 +121,46 @@ export class UiThemeService extends Context.Service<UiThemeService>()('@budgie/c
             );
         });
 
+        const restore = Effect.fn('UiThemeService.restore')(function* (undo: ThemeUndoInterface) {
+            yield* Db.transaction(
+                Effect.gen(function* () {
+                    if (isDefined(undo.createdCustomThemeId)) {
+                        yield* remove(undo.createdCustomThemeId);
+                    }
+
+                    if (!isCustomThemeSelection(undo.previousSelection)) {
+                        yield* select(undo.previousSelection);
+
+                        return;
+                    }
+
+                    const customTheme = yield* uiThemeRepository.findById(undo.previousSelection.customThemeId);
+
+                    if (!isDefined(customTheme)) {
+                        return;
+                    }
+
+                    yield* updatePalette(
+                        undo.previousSelection,
+                        buildThemeRestorePatch(
+                            decodeStoredPalette(customTheme.palette, customTheme.basePresetKey, customTheme.mode),
+                            undo.previousPalette
+                        ),
+                        customTheme.mode
+                    );
+                    yield* select(undo.previousSelection);
+                })
+            );
+        });
+
         return {
             select,
             updatePalette,
             resetToBase,
             rename: (customThemeId: number, name: string) => uiThemeRepository.update(customThemeId, { name }).pipe(Effect.asVoid),
             duplicate,
-            delete: remove
+            delete: remove,
+            restore
         };
     })
 }) {
