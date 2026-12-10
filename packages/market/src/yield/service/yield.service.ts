@@ -358,23 +358,28 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
                 ).values()
             ].slice(0, ESTIMATE_CAUSE_LIMIT);
 
+            if (!isNotEmptyArray(estimated)) {
+                return [];
+            }
+
             const fromDay =
                 estimated
                     .map(fact => fact.priceDay)
                     .sort()
                     .at(0) ?? toYieldPriceDay(todayDay);
+            const seriesLoader = yield* yieldPriceService.makeSeriesLoader(baseInstrumentId, fromDay, toYieldPriceDay(todayDay));
             const loadedSeries = yield* Effect.forEach(
                 [...new Map(estimated.map(fact => [fact.landingInstrumentId, fact])).values()],
                 fact =>
                     Effect.map(
-                        yieldPriceService.loadSeries(
-                            { id: fact.landingInstrumentId, code: fact.landingInstrumentCode, type: fact.landingInstrumentType },
-                            baseInstrumentId,
-                            fromDay,
-                            toYieldPriceDay(todayDay)
-                        ),
+                        seriesLoader.loadUnbridged({
+                            id: fact.landingInstrumentId,
+                            code: fact.landingInstrumentCode,
+                            type: fact.landingInstrumentType
+                        }),
                         series => [fact.landingInstrumentId, series] as const
-                    )
+                    ),
+                { concurrency: 'unbounded' }
             );
             const seriesByInstrument = new Map(loadedSeries);
 

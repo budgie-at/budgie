@@ -220,17 +220,10 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
         const buildSelectedCategoryEntryCondition = (filters: TransactionFilterInterface) =>
             and(...(isNotEmptyArray(filters.categoryIds) ? [inArray(TransactionEntryEntityTable.categoryId, filters.categoryIds)] : []));
 
-        const buildIncomeBreakdownWhere = (db: DB, filters: TransactionFilterInterface) =>
+        const buildIncomeBreakdownWhere = (filters: TransactionFilterInterface) =>
             and(
-                inArray(
-                    TransactionEntityTable.id,
-                    db
-                        .selectDistinct({ transactionId: TransactionEntityTable.id })
-                        .from(TransactionEntityTable)
-                        .where(
-                            and(transactionFilters.buildFilterWhere(filters), eq(TransactionEntityTable.type, TransactionTypeEnum.INCOME))
-                        )
-                ),
+                transactionFilters.buildFilterWhere(filters),
+                eq(TransactionEntityTable.type, TransactionTypeEnum.INCOME),
                 transactionFilters.buildPrimaryLedgerEntryCondition(),
                 transactionFilters.buildNonDebtAccountCondition(),
                 buildSpendingEntryCondition(),
@@ -257,16 +250,18 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 extraCondition
             );
 
-        const buildDrillDownWhere = (
-            db: DB,
-            { kind, entityId, type, filters }: Pick<StatisticsDrillDownQueryInterface, 'kind' | 'entityId' | 'type' | 'filters'>
-        ) => {
+        const buildDrillDownWhere = ({
+            kind,
+            entityId,
+            type,
+            filters
+        }: Pick<StatisticsDrillDownQueryInterface, 'kind' | 'entityId' | 'type' | 'filters'>) => {
             const isIncome = type === TransactionTypeEnum.INCOME;
             const isCategory = kind === StatisticsDrillDownKindEnum.CATEGORY;
             const baseFilters: TransactionFilterInterface = isCategory ? { ...filters, categoryIds: null } : { ...filters, tagIds: null };
 
             if (isIncome) {
-                const incomeWhere = buildIncomeBreakdownWhere(db, baseFilters);
+                const incomeWhere = buildIncomeBreakdownWhere(baseFilters);
 
                 return isCategory ? and(incomeWhere, eq(TransactionEntryEntityTable.categoryId, entityId)) : incomeWhere;
             }
@@ -286,7 +281,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             bucketSql: SQL<number> | null
         ) => {
             const amountSql = buildRefundAwareBaseAmountSql(query.defaultInstrumentId);
-            const where = buildDrillDownWhere(db, query);
+            const where = buildDrillDownWhere(query);
             const base = buildBreakdownQuery(db, selectFields, amountSql).$dynamic();
             const joined =
                 query.kind === StatisticsDrillDownKindEnum.TAG
@@ -499,13 +494,13 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 ),
 
             getIncomeByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum) =>
-                Db.query(db => buildCategoryBreakdownQuery(db, defaultInstrumentId, language, buildIncomeBreakdownWhere(db, filters))),
+                Db.query(db => buildCategoryBreakdownQuery(db, defaultInstrumentId, language, buildIncomeBreakdownWhere(filters))),
 
             getExpenseByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum) =>
                 Db.query(db => buildCategoryBreakdownQuery(db, defaultInstrumentId, language, buildExpenseBreakdownWhere(filters))),
 
             getIncomeByTagQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
-                Db.query(db => buildTagBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(db, filters))),
+                Db.query(db => buildTagBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(filters))),
 
             getExpenseByTagQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db =>
@@ -520,13 +515,13 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 ),
 
             getIncomeByMerchantQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
-                Db.query(db => buildMerchantBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(db, filters))),
+                Db.query(db => buildMerchantBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(filters))),
 
             getExpenseByMerchantQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db => buildMerchantBreakdownQuery(db, defaultInstrumentId, buildExpenseBreakdownWhere(filters))),
 
             getIncomeByAccountQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
-                Db.query(db => buildAccountBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(db, filters))),
+                Db.query(db => buildAccountBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(filters))),
 
             getExpenseByAccountQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db => buildAccountBreakdownQuery(db, defaultInstrumentId, buildExpenseBreakdownWhere(filters))),

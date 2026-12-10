@@ -250,8 +250,10 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                 links.filter(link => link.isExcluded && !liveByTransaction.has(link.transactionId)).map(link => link.transactionId)
             );
             const since = subMonths(now, RECURRING_HISTORY_MONTHS);
-            const charges = (yield* Effect.forEach(RECURRING_TRACKED_KINDS, kind =>
-                recurringRepository.findCharges(defaultInstrumentId, since, kind)
+            const charges = (yield* Effect.forEach(
+                RECURRING_TRACKED_KINDS,
+                kind => recurringRepository.findCharges(defaultInstrumentId, since, kind),
+                { concurrency: 'unbounded' }
             ))
                 .flat()
                 .filter(charge => !excludedOnly.has(charge.transactionId));
@@ -294,8 +296,10 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             const zeroLinkRowIds = new Set(adoptableRows.filter(row => !linkedSeriesIds.has(row.id)).map(row => row.id));
             const historicalCharges =
                 zeroLinkRowIds.size > 0
-                    ? (yield* Effect.forEach(RECURRING_TRACKED_KINDS, kind =>
-                          recurringRepository.findHistoricalCharges(defaultInstrumentId, since, kind)
+                    ? (yield* Effect.forEach(
+                          RECURRING_TRACKED_KINDS,
+                          kind => recurringRepository.findHistoricalCharges(defaultInstrumentId, since, kind),
+                          { concurrency: 'unbounded' }
                       )).flat()
                     : [];
             const unresolvedIndexes = detected.map((_, index) => index).filter(index => !resolved.has(index));
@@ -411,8 +415,10 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             const links = yield* recurringRepository.findLinks;
             const linkedCharges = yield* loadLinkedCharges(defaultInstrumentId);
             const linkedTransactions = new Set(links.filter(link => !link.isExcluded).map(link => link.transactionId));
-            const candidates = (yield* Effect.forEach(RECURRING_TRACKED_KINDS, kind =>
-                recurringRepository.findHistoricalCharges(defaultInstrumentId, since, kind)
+            const candidates = (yield* Effect.forEach(
+                RECURRING_TRACKED_KINDS,
+                kind => recurringRepository.findHistoricalCharges(defaultInstrumentId, since, kind),
+                { concurrency: 'unbounded' }
             ))
                 .flat()
                 .filter(charge => !linkedTransactions.has(charge.transactionId));

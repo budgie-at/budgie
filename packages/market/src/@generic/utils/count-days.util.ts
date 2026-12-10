@@ -1,4 +1,3 @@
-import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
-import { parseISO } from 'date-fns/parseISO';
+import { dayToEpochDay } from './day-to-epoch-day.util';
 
-export const countDays = (fromDay: string, lastDay: string) => differenceInCalendarDays(parseISO(lastDay), parseISO(fromDay)) + 1;
+export const countDays = (fromDay: string, lastDay: string) => dayToEpochDay(lastDay) - dayToEpochDay(fromDay) + 1;

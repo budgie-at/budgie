@@ -34,7 +34,7 @@ export const StatisticsSpendingHero = ({ filters, children }: Props) => {
 
     const previousRange = shiftDateRange(filters.date, -1);
     const { expense, income, isLoading } = useGetTotalIncomeAndExpensesQuery(filters);
-    const previous = useGetTotalIncomeAndExpensesQuery({ ...filters, date: previousRange ?? filters.date });
+    const previous = useGetTotalIncomeAndExpensesQuery({ ...filters, date: previousRange }, isDefined(previousRange));
 
     const hasComparison = isDefined(previousRange) && isPositiveNumber(previous.expense) && isPositiveNumber(expense) && !isAmountProtected;
     const hasCashFlow = isPositiveNumber(income) || isPositiveNumber(expense);

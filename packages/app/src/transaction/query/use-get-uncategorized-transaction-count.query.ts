@@ -2,14 +2,17 @@ import { TransactionFilterInterface, TransactionViewRepository } from '@budgie/c
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
-import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { TRANSACTION_FILTER_TABLES } from '../constant/transaction-filter-tables.constant';
+import { transactionFilterQueryFamily } from '../utils/transaction-filter-query-family.util';
 
-export const uncategorizedTransactionCountAtom = databaseQueryFamily(
+const uncategorizedTransactionCountFamily = transactionFilterQueryFamily(
     TRANSACTION_FILTER_TABLES,
     TransactionViewRepository,
-    (transactionViewRepository, filters: TransactionFilterInterface) => transactionViewRepository.countUncategorized(filters)
+    (transactionViewRepository, filters) => transactionViewRepository.countUncategorized(filters)
 );
+
+export const uncategorizedTransactionCountAtom = (filters: TransactionFilterInterface) =>
+    uncategorizedTransactionCountFamily(filters, null);
 
 export const useGetUncategorizedTransactionCountQuery = (filters: TransactionFilterInterface) => {
     const result = useLiveAtomValue(uncategorizedTransactionCountAtom(filters));

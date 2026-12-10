@@ -21,10 +21,6 @@ vi.mock('../src/@generic/runtime/app.runtime', async () => {
 
     return createTestAtomRuntime(({ Contracts, Effect: EffectModule, Layer: LayerModule }) =>
         LayerModule.mergeAll(
-            LayerModule.mock(Contracts.SettingsRepository)({
-                find: EffectModule.succeed(Contracts.DEFAULT_SETTINGS),
-                findDefaultInstrument: EffectModule.succeed(null)
-            }),
             LayerModule.mock(Contracts.StatisticsRepository)({
                 getRunwaySeriesQuery: () =>
                     EffectModule.sync(() => {
@@ -63,19 +59,11 @@ vi.mock('../src/@generic/runtime/app.runtime', async () => {
     );
 });
 
-import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
+import { readTestAtom } from './fixture/create-test-atom-runtime';
 
-vi.mock('@effect/atom-react/Hooks', () => ({
-    useAtomValue: <A, B = A>(atom: Parameters<typeof appAtomRegistry.get<A>>[0], selector?: (value: A) => B) => {
-        const value = appAtomRegistry.get(atom);
+vi.mock('@effect/atom-react/Hooks', () => ({ useAtomValue: readTestAtom }));
 
-        return selector ? selector(value) : value;
-    }
-}));
-
-vi.mock('../src/@generic/hook/use-live-atom-value.hook', () => ({
-    useLiveAtomValue: <A>(atom: Parameters<typeof appAtomRegistry.get<A>>[0]) => appAtomRegistry.get(atom)
-}));
+vi.mock('../src/@generic/hook/use-live-atom-value.hook', () => ({ useLiveAtomValue: readTestAtom }));
 
 import { useDebtAccountProgressSummaryQuery } from '../src/account/query/use-debt-account-progress-summary.query';
 import { useRunwaySummaryQuery } from '../src/runway/query/use-runway.query';

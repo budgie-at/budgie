@@ -1,8 +1,4 @@
 import { CurrencyEnum, InstrumentRepository, InstrumentTypeEnum } from '@budgie/contracts';
-import { addDays } from 'date-fns/addDays';
-import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
-import { format } from 'date-fns/format';
-import { parseISO } from 'date-fns/parseISO';
 import * as Cache from 'effect/Cache';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -11,10 +7,9 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { USDT_INSTRUMENT_CODE } from '../../@generic/constant/usdt-instrument-code.constant';
-import { countDays } from '../../@generic/utils/count-days.util';
+import { dayToEpochDay } from '../../@generic/utils/day-to-epoch-day.util';
 import { findLastIndexOnOrBefore } from '../../@generic/utils/find-last-index-on-or-before.util';
-import { formatLocalDay } from '../../@generic/utils/format-local-day.util';
-import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
+import { formatUtcDay } from '../../@generic/utils/format-utc-day.util';
 import { ExchangeRateRepository } from '../../exchange-rate/repository/exchange-rate.repository';
 import { InstrumentDailyMarketPriceRepository } from '../../market-data/repository/instrument-daily-market-price.repository';
 import { CRYPTO_PRICE_CARRY_DAYS, FUND_PRICE_CARRY_DAYS } from '../constant/price-carry-days.constant';
@@ -36,7 +31,8 @@ export class DailyValuationService extends Context.Service<DailyValuationService
         const exchangeRateRepository = yield* ExchangeRateRepository;
         const instrumentRepository = yield* InstrumentRepository;
         const entryBaseValuationService = yield* EntryBaseValuationService;
-        const DAY_FORMAT = 'yyyy-MM-dd';
+        const MS_PER_DAY = 86_400_000;
+        const MAX_DAY_RANGE_CACHE = 16;
         const FAR_ESTIMATE_DAYS = 30;
         const NO_SAMPLES: readonly PriceSampleInterface[] = [];
         const IDENTITY_RATE: PriceLookupType = () => Effect.succeed(1);
@@ -44,9 +40,37 @@ export class DailyValuationService extends Context.Service<DailyValuationService
         const BASE_PRICE: LatestPriceInterface = { price: 1, isEstimated: false };
         const ALWAYS_DATED: PriceSeriesInterface['hasDatedRate'] = () => Effect.succeed(true);
         const NO_BRIDGE_DAY: PriceSeriesInterface['lastBridgeDay'] = () => Effect.succeed(null);
+        const dayRangeCache = new Map<string, readonly string[]>();
 
-        const gapInDays = (laterDay: string, earlierDay: string) => differenceInCalendarDays(parseISO(laterDay), parseISO(earlierDay));
-        const shiftDay = (day: string, days: number) => format(addDays(parseISO(day), days), DAY_FORMAT);
+        const epochDayToDay = (epochDay: number): string => formatUtcDay(new Date(epochDay * MS_PER_DAY));
+        const gapInDays = (laterDay: string, earlierDay: string) => dayToEpochDay(laterDay) - dayToEpochDay(earlierDay);
+        const shiftDay = (day: string, days: number) => epochDayToDay(dayToEpochDay(day) + days);
+
+        const buildDayRange = (fromDay: string, toDay: string): readonly string[] => {
+            const cacheKey = `${fromDay}:${toDay}`;
+            const cached = dayRangeCache.get(cacheKey);
+
+            if (isDefined(cached)) {
+                return cached;
+            }
+
+            const startEpochDay = dayToEpochDay(fromDay);
+            const endEpochDay = dayToEpochDay(toDay);
+            const length = endEpochDay - startEpochDay + 1;
+            const days = isPositiveNumber(length) ? Array.from({ length }, (_, index) => epochDayToDay(startEpochDay + index)) : [];
+
+            if (dayRangeCache.size >= MAX_DAY_RANGE_CACHE) {
+                const oldestKey = dayRangeCache.keys().next().value;
+
+                if (isDefined(oldestKey)) {
+                    dayRangeCache.delete(oldestKey);
+                }
+            }
+
+            dayRangeCache.set(cacheKey, days);
+
+            return days;
+        };
 
         const memoize = (lookup: PriceLookupType) =>
             Effect.map(Cache.make({ capacity: Number.MAX_SAFE_INTEGER, lookup }), cache => {
@@ -224,21 +248,35 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 return bridged;
             });
 
+            const loadRaw = (instrument: PricedInstrumentType) => {
+                if (instrument.id === baseInstrumentId || instrument.type === InstrumentTypeEnum.FIAT) {
+                    return buildSeries(
+                        NO_SAMPLES,
+                        { carryDays: 0, isNearest: false, isEstimable: false, isPegged: false },
+                        { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrument.id) },
+                        hasDatedRateOf(instrument.id)
+                    );
+                }
+
+                return instrument.type === InstrumentTypeEnum.FUND ? loadFundSeries(instrument.id) : loadMarketSeries(instrument);
+            };
+            const seriesByInstrument = yield* Cache.make({
+                capacity: Number.MAX_SAFE_INTEGER,
+                lookup: loadRaw
+            });
+            const load = (instrument: PricedInstrumentType) => Cache.get(seriesByInstrument, instrument);
+            const loadUnbridged = (instrument: PricedInstrumentType) =>
+                Effect.map(load(instrument), (series): PriceSeriesInterface => ({
+                    ...series,
+                    bridgePrice: MISSING_RATE,
+                    lastBridgeDay: NO_BRIDGE_DAY
+                }));
+
             return {
                 rateOnDay,
                 hasDatedRate: hasDatedRateOf,
-                load: (instrument: PricedInstrumentType) => {
-                    if (instrument.id === baseInstrumentId || instrument.type === InstrumentTypeEnum.FIAT) {
-                        return buildSeries(
-                            NO_SAMPLES,
-                            { carryDays: 0, isNearest: false, isEstimable: false, isPegged: false },
-                            { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrument.id) },
-                            hasDatedRateOf(instrument.id)
-                        );
-                    }
-
-                    return instrument.type === InstrumentTypeEnum.FUND ? loadFundSeries(instrument.id) : loadMarketSeries(instrument);
-                }
+                load,
+                loadUnbridged
             };
         });
 
@@ -275,20 +313,24 @@ export class DailyValuationService extends Context.Service<DailyValuationService
         });
 
         return {
+            buildDayRange,
+
             buildDailyUnits: (movements: readonly DailyUnitsInterface[], fromDay: string, toDay: string) => {
-                const deltas = movements
-                    .filter(movement => movement.day >= fromDay && movement.day <= toDay)
-                    .reduce(
-                        (byDay, movement) => byDay.set(movement.day, (byDay.get(movement.day) ?? 0) + movement.units),
-                        new Map<string, number>()
-                    );
-                const origin = parseISO(fromDay);
+                const deltas = new Map<string, number>();
+                let units = 0;
+
+                for (const movement of movements) {
+                    if (movement.day < fromDay) {
+                        units += movement.units;
+                    } else if (movement.day <= toDay) {
+                        deltas.set(movement.day, (deltas.get(movement.day) ?? 0) + movement.units);
+                    }
+                }
+
+                const days = buildDayRange(fromDay, toDay);
                 const daily: DailyUnitsInterface[] = [];
-                let units = sumNumbers(movements.filter(movement => movement.day < fromDay).map(movement => movement.units));
 
-                for (let index = 0; index < countDays(fromDay, toDay); index += 1) {
-                    const day = formatLocalDay(addDays(origin, index));
-
+                for (const day of days) {
                     units += deltas.get(day) ?? 0;
                     daily.push({ day, units });
                 }
@@ -311,10 +353,8 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 toDay: string
             ) {
                 const seriesLoader = yield* makeSeriesLoader(baseInstrumentId, fromDay, toDay);
-                const series = yield* seriesLoader.load(instrument);
-                const unbridged: PriceSeriesInterface = { ...series, bridgePrice: MISSING_RATE, lastBridgeDay: NO_BRIDGE_DAY };
 
-                return unbridged;
+                return yield* seriesLoader.loadUnbridged(instrument);
             }),
 
             findLatestPrice: Effect.fn('DailyValuationService.findLatestPrice')(function* (
