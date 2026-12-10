@@ -515,6 +515,11 @@ export class RuleMatcherService extends Context.Service<RuleMatcherService>()('@
             return isDefined(allAsciiWhere) ? (and(allAsciiWhere, sqlWhere) ?? sqlWhere) : sqlWhere;
         };
 
+        const mergeUniqueIds = (primaryIds: number[], secondaryIds: readonly number[], tertiaryIds: readonly number[] = []): number[] =>
+            isNotEmptyArray(secondaryIds) || isNotEmptyArray(tertiaryIds)
+                ? Array.from(new Set([...primaryIds, ...secondaryIds, ...tertiaryIds]))
+                : primaryIds;
+
         const findMatchingIdsFromPlan = Effect.fnUntraced(function* (
             rule: Pick<RuleCreateInputInterface, 'conditions' | 'conditionMatchType'>,
             plan: ReturnType<typeof buildRuleConditionsWhere>
@@ -526,7 +531,7 @@ export class RuleMatcherService extends Context.Service<RuleMatcherService>()('@
                 const asciiMatchedIds = yield* transactionRuleRepository.findIdsByRuleConditions(asciiWhere);
                 const { matchedIds: nonAsciiMatchedIds } = yield* findNonAsciiMatches(nonAsciiCandidateWhere, rule);
 
-                return [...asciiMatchedIds, ...nonAsciiMatchedIds];
+                return mergeUniqueIds(asciiMatchedIds, nonAsciiMatchedIds);
             }
 
             if (isDefined(asciiWhere) && rule.conditionMatchType === RuleConditionMatchTypeEnum.ALL) {
@@ -539,7 +544,7 @@ export class RuleMatcherService extends Context.Service<RuleMatcherService>()('@
                     : [];
                 const { matchedIds: nonAsciiMatchedIds } = yield* findNonAsciiMatches(nonAsciiCandidateWhere, rule);
 
-                return [...asciiMatchedIds, ...nonAsciiMatchedIds];
+                return mergeUniqueIds(asciiMatchedIds, nonAsciiMatchedIds);
             }
 
             if (isDefined(asciiWhere) && rule.conditionMatchType === RuleConditionMatchTypeEnum.ANY) {
@@ -553,7 +558,7 @@ export class RuleMatcherService extends Context.Service<RuleMatcherService>()('@
                     new Set([...asciiMatchedIds, ...nonAsciiCandidateIds])
                 );
 
-                return [...asciiMatchedIds, ...nonAsciiMatchedIds, ...fallbackMatchedIds];
+                return mergeUniqueIds(asciiMatchedIds, nonAsciiMatchedIds, fallbackMatchedIds);
             }
 
             return yield* scanMatchingIds(rule);

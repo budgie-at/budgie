@@ -160,10 +160,9 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
             deleteById: (id: number) => Db.query(db => db.delete(AccountEntityTable).where(eq(AccountEntityTable.id, id))),
             getAllActiveAccounts: Db.query(db => db.select().from(AccountEntityTable).where(isNull(AccountEntityTable.deletedAt))),
             findActiveInstallmentAccounts: Db.query(db =>
-                db
-                    .select()
-                    .from(AccountEntityTable)
-                    .where(and(isNull(AccountEntityTable.deletedAt), eq(AccountEntityTable.debtType, AccountDebtTypeEnum.INSTALLMENT)))
+                db.query.AccountEntityTable.findMany({
+                    where: { deletedAt: { isNull: true }, debtType: AccountDebtTypeEnum.INSTALLMENT }
+                })
             ),
             getAllActiveAccountsExceptBankAuthoritative: Db.query(db =>
                 db
