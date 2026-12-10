@@ -8,5 +8,6 @@ export const AppearancePageSelector = {
     RenameInput: (themeId: number) => `AppearancePage.RenameInput.${themeId}` as const,
     MenuRename: 'AppearancePage.Menu.Rename',
     MenuDuplicate: 'AppearancePage.Menu.Duplicate',
-    MenuDelete: 'AppearancePage.Menu.Delete'
+    MenuDelete: 'AppearancePage.Menu.Delete',
+    CustomizeCard: 'AppearancePage.CustomizeCard'
 } as const;

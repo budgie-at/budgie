@@ -9,6 +9,7 @@ import { GoBackButton } from '../../../../@generic/component/go-back-button/go-b
 import { GroupedSurface } from '../../../../@generic/component/grouped-surface/grouped-surface';
 import { useSetting } from '../../../../settings/hook/use-setting.hook';
 import { goBackToSettings } from '../../../../settings/utils/go-back-to-settings.util';
+import { CustomizeThemeSection } from '../../../../theme/component/customize-theme-section/customize-theme-section';
 import { MyThemesSection } from '../../../../theme/component/my-themes-section/my-themes-section';
 import { ThemePresetSection } from '../../../../theme/component/theme-preset-section/theme-preset-section';
 
@@ -39,6 +40,7 @@ export default function AppearancePage() {
                 testID={AppearancePageSelector.Container}
             >
                 <View className="gap-y-5xl pb-5xl">
+                    <CustomizeThemeSection />
                     <ThemePresetSection title={t`Default`} presetKeys={DEFAULT_THEME_PRESET_KEYS} selectedKey={selectedPresetKey} />
                     <ThemePresetSection title={t`Templates`} presetKeys={TEMPLATE_THEME_PRESET_KEYS} selectedKey={selectedPresetKey} />
                     <MyThemesSection selectedThemeId={activeCustomThemeId} />
