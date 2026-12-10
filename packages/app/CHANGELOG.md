@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.1](https://github.com/budgie-at/budgie/compare/v6.202.0...v6.202.1) (2026-12-10)
+
+### Bug Fixes
+
+* **app:** run onboarding keyboard dismiss through the app runtime ([#2373](https://github.com/budgie-at/budgie/issues/2373)) ([58d0b7a](https://github.com/budgie-at/budgie/commit/58d0b7a769d33050815a3f0229cea15f48f9c9ef))
+
+
 # [6.202.0](https://github.com/budgie-at/budgie/compare/v6.201.7...v6.202.0) (2026-12-10)
 
 ### Features
