@@ -13,15 +13,6 @@ export const SCREEN_CHROME_CONFIG: ScreenChromeConfigOverridesInterface = {
     headerBackdropHeight: 118,
     intensity: 23,
     maxBlurIntensity: 23,
-    colors: IS_ANDROID
-        ? {
-              light: { solid: 'rgba(255,255,255,0.94)', wash: 'rgba(255,255,255,0.94)' },
-              dark: { solid: 'rgba(0,0,0,0.92)', wash: 'rgba(0,0,0,0.92)' }
-          }
-        : {
-              light: { solid: 'rgba(255,255,255,0.45)', wash: 'rgba(255,255,255,0.05)' },
-              dark: { solid: 'rgba(0,0,0,0.3)', wash: 'rgba(0,0,0,0.05)' }
-          },
     ...(IS_ANDROID && {
         maskStops: {
             top: {

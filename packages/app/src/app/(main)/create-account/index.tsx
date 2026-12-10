@@ -15,6 +15,7 @@ import { StackedLargeTitle } from '../../../@generic/component/stacked-large-tit
 import { StackedSmallTitle } from '../../../@generic/component/stacked-small-title/stacked-small-title';
 import { READABLE_CONTENT_CLASSNAME } from '../../../@generic/constant/readable-content-classname.constant';
 import { STACKED_TITLE_CHROME_CONFIG } from '../../../@generic/constant/stacked-title-chrome-config.constant';
+import { useGroupedSurfaceChromeConfig } from '../../../@generic/hook/use-grouped-surface-chrome-config.hook';
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
 import { CollapsibleChromeSearchProvider } from '../../../@generic/provider/collapsible-chrome-search.provider';
 import { cn } from '../../../@generic/utils/cn.util';
@@ -38,10 +39,6 @@ const GROUPED_STACKED_TITLE_CHROME_CONFIG = {
     collapseEnd: 28,
     topFadeHeight: 68,
     headerBackdropHeight: 68,
-    colors: {
-        light: { solid: 'rgb(242,242,247)', wash: 'rgb(242,242,247)' },
-        dark: { solid: 'rgb(0,0,0)', wash: 'rgb(0,0,0)' }
-    },
     maskStops: {
         top: {
             0: { color: '#000000' },
@@ -153,17 +150,17 @@ export default function Index() {
             ))}
         </GroupedListSection>
     ) : null;
-    const manualTypes =
-        isSearching || isAccessibilityTextSize ? (
-            <CreateAccountManualRows options={manualOptions} />
-        ) : (
-            <CreateAccountManualTiles options={manualOptions} />
-        );
     const manualSection = isNotEmptyArray(manualOptions) ? (
         <GroupedListSection title={t`Add manually`} footer={footers.manual}>
-            {manualTypes}
+            {isSearching || isAccessibilityTextSize ? (
+                <CreateAccountManualRows options={manualOptions} />
+            ) : (
+                <CreateAccountManualTiles options={manualOptions} />
+            )}
         </GroupedListSection>
     ) : null;
+
+    const chromeConfig = useGroupedSurfaceChromeConfig(GROUPED_STACKED_TITLE_CHROME_CONFIG);
 
     return (
         <GroupedSurface>
@@ -173,7 +170,7 @@ export default function Index() {
                     smallTitle={<StackedSmallTitle title={t`New Account`} />}
                     leading={<HeaderBackButton />}
                     contentClassName={cn('gap-y-[20px] pt-[20px]', READABLE_CONTENT_CLASSNAME)}
-                    chromeConfig={GROUPED_STACKED_TITLE_CHROME_CONFIG}
+                    chromeConfig={chromeConfig}
                 >
                     {isSearching ? (
                         <CreateBankSearchResults query={normalizedQuery}>
