@@ -1,5 +1,7 @@
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
+import { CSS_NAMED_COLORS } from '../constant/css-named-colors.constant';
+
 import { rgb } from './rgb.util';
 
 import type { RgbaColorInterface } from '../interface/rgba-color.interface';
@@ -10,6 +12,7 @@ const MAX_CHANNEL = 255;
 const ALPHA_PRECISION = 3;
 const SHORT_HEX_LENGTH = 3;
 const FULL_HEX_ALPHA_LENGTH = 8;
+const NAME_SEPARATOR_PATTERN = /[\s_-]+/gu;
 
 const expandHexDigits = (digits: string): string =>
     digits.length === SHORT_HEX_LENGTH ? Array.from(digits, digit => `${digit}${digit}`).join('') : digits;
@@ -45,8 +48,14 @@ const parseRgbFunction = (text: string): RgbaColorInterface | null => {
     return isInRange ? rgb(red, green, blue, alpha) : null;
 };
 
+const parseNamed = (text: string): RgbaColorInterface | null => {
+    const nameKey = text.replaceAll(NAME_SEPARATOR_PATTERN, '');
+
+    return Object.hasOwn(CSS_NAMED_COLORS, nameKey) ? parseHex(CSS_NAMED_COLORS[nameKey] ?? '') : null;
+};
+
 export const parseColor = (value: string): RgbaColorInterface | null => {
     const text = value.trim().toLowerCase();
 
-    return parseHex(text) ?? parseRgbFunction(text);
+    return parseHex(text) ?? parseRgbFunction(text) ?? parseNamed(text);
 };

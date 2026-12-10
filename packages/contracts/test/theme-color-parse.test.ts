@@ -1,6 +1,7 @@
 import { describe, it } from '@effect/vitest';
 import { expect } from 'vitest';
 
+import { CSS_NAMED_COLORS } from '../src/theme/constant/css-named-colors.constant';
 import { parseColor } from '../src/theme/utils/parse-color.util';
 import { rgb } from '../src/theme/utils/rgb.util';
 import { rgbaToHex } from '../src/theme/utils/rgba-to-hex.util';
@@ -29,7 +30,7 @@ describe('parseColor', () => {
     });
 
     it('returns null for anything else', () => {
-        for (const value of ['', '#12', '#f008', 'ff00', '#gggggg', 'rgb(300, 0, 0)', 'rgba(0, 0, 0, 2)', 'rgb(1, 2)', 'red']) {
+        for (const value of ['', '#12', '#f008', 'ff00', '#gggggg', 'rgb(300, 0, 0)', 'rgba(0, 0, 0, 2)', 'rgb(1, 2)', 'notacolor']) {
             expect(parseColor(value)).toBeNull();
         }
     });
@@ -43,5 +44,28 @@ describe('rgbaToHex', () => {
 
     it('round-trips through parseColor', () => {
         expect(parseColor(rgbaToHex(rgb(43, 127, 255)))).toEqual(rgb(43, 127, 255));
+    });
+});
+
+describe('parseColor named colors', () => {
+    it('parses named colors ignoring case, spaces, dashes and underscores', () => {
+        expect(parseColor('Teal')).toEqual(rgb(0, 128, 128));
+        expect(parseColor('rebeccapurple')).toEqual(rgb(102, 51, 153));
+        expect(parseColor('Light Blue')).toEqual(rgb(173, 216, 230));
+        expect(parseColor('dark-slate_gray')).toEqual(rgb(47, 79, 79));
+    });
+
+    it('does not read object prototype keys as colors', () => {
+        for (const value of ['toString', 'constructor', '__proto__', 'notacolor']) {
+            expect(parseColor(value)).toBeNull();
+        }
+    });
+
+    it('ships exactly the 148 CSS color names, each a valid opaque hex', () => {
+        const names = Object.keys(CSS_NAMED_COLORS);
+
+        expect(names).toHaveLength(148);
+        expect(names.every(name => parseColor(name)?.alpha === 1)).toBe(true);
+        expect(parseColor('grey')).toEqual(parseColor('gray'));
     });
 });
