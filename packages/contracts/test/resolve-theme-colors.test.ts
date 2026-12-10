@@ -6,17 +6,20 @@ import { DEFAULT_LIGHT_PALETTE } from '../src/theme/constant/default-light-palet
 import { THEME_COLOR_TOKENS } from '../src/theme/constant/theme-color-tokens.constant';
 import { contrastRatio } from '../src/theme/utils/contrast-ratio.util';
 import { resolveThemeColors } from '../src/theme/utils/resolve-theme-colors.util';
+import { resolveThemeScales } from '../src/theme/utils/resolve-theme-scales.util';
 import { rgb } from '../src/theme/utils/rgb.util';
 
 const parseRgb = (value: string | undefined) => {
-    const [r = 0, g = 0, b = 0] = (value ?? '').match(/[\d.]+/gu)?.map(Number) ?? [];
+    const [red = 0, green = 0, blue = 0] = (value ?? '').match(/[\d.]+/gu)?.map(Number) ?? [];
 
-    return rgb(r, g, b);
+    return rgb(red, green, blue);
 };
 
 describe('resolveThemeColors', () => {
     it('emits one --color variable per token', () => {
-        expect(Object.keys(resolveThemeColors(DEFAULT_LIGHT_PALETTE))).toEqual(Object.keys(THEME_COLOR_TOKENS).map(name => `--color-${name}`));
+        expect(Object.keys(resolveThemeColors(DEFAULT_LIGHT_PALETTE))).toEqual(
+            Object.keys(THEME_COLOR_TOKENS).map(name => `--color-${name}`)
+        );
     });
 
     it('formats roles as rgb and translucent values as rgba', () => {
@@ -52,5 +55,18 @@ describe('resolveThemeColors', () => {
     it('chooses black or white text on an action color', () => {
         expect(resolveThemeColors(DEFAULT_LIGHT_PALETTE)['--color-positive-action-foreground']).toBe('rgb(255, 255, 255)');
         expect(resolveThemeColors(DEFAULT_DARK_PALETTE)['--color-positive-action-foreground']).toBe('rgb(0, 0, 0)');
+    });
+});
+
+describe('resolveThemeScales', () => {
+    it('emits the spacing scale to padding, margin and gap in rem at 14px', () => {
+        const scales = resolveThemeScales();
+
+        expect(scales['--padding-md']).toBe('0.571rem');
+        expect(scales['--margin-8xl']).toBe('2rem');
+        expect(scales['--gap-xxs']).toBe('0.143rem');
+        expect(scales['--text-4_5xl']).toBe('2.143rem');
+        expect(scales['--radius-7xl']).toBe('1.714rem');
+        expect(scales['--stroke-25']).toBe('0.156rem');
     });
 });
