@@ -22,6 +22,12 @@ const HIDDEN_RANGE_PROPS = {
 
 export const WealthOverview = () => {
     const [range, setRange] = useState(WealthRangeEnum.YEAR);
+    const [rangeVersion, setRangeVersion] = useState(0);
+
+    const handleRangeChange = (nextRange: WealthRangeEnum) => {
+        setRange(nextRange);
+        setRangeVersion(previous => previous + 1);
+    };
 
     const { points, latestPoint, shownRange, shownStartDay, historyStatus, isLoading } = useNetWorthSeriesQuery(range);
 
@@ -43,14 +49,14 @@ export const WealthOverview = () => {
             rangePoints={rangePoints}
             chartPoints={chartPoints}
             latestPoint={latestPoint}
-            shownRange={shownRange}
+            rangeVersion={rangeVersion}
             periodLabel={periodLabel}
             historyStatus={historyStatus}
             isLoading={isLoading}
         >
             <View className="mt-xl">
                 <View {...rangeProps}>
-                    <WealthRangeControl value={range} onChange={setRange} />
+                    <WealthRangeControl value={range} onChange={handleRangeChange} />
                 </View>
             </View>
         </WealthScrubDisplay>

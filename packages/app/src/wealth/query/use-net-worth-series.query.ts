@@ -1,5 +1,5 @@
 import { DebtEventEntityTable, InstrumentMarketEventEntityTable } from '@budgie/contracts';
-import { WealthSeriesService } from '@budgie/market';
+import { WealthSeriesService, formatUtcDay } from '@budgie/market';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as Option from 'effect/Option';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
@@ -7,6 +7,7 @@ import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
+import { useToday } from '../../@generic/hook/use-today.hook';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { ACCOUNT_CONVERTED_BALANCE_TABLES } from '../../account/constant/account-balance-tables.constant';
 import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
@@ -41,13 +42,14 @@ const sliceNetWorthSeries = (points: readonly NetWorthPointInterface[], fromDay:
 const netWorthSeriesAtom = databaseQueryFamily(
     [...ACCOUNT_CONVERTED_BALANCE_TABLES, DebtEventEntityTable, InstrumentMarketEventEntityTable],
     WealthSeriesService,
-    (wealthSeriesService, baseInstrumentId: number) => wealthSeriesService.loadNetWorth(baseInstrumentId, null)
+    (wealthSeriesService, [baseInstrumentId]: readonly [number, string]) => wealthSeriesService.loadNetWorth(baseInstrumentId, null)
 );
 
 export const useNetWorthSeriesQuery = (range: WealthRangeEnum) => {
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
+    const utcToday = formatUtcDay(useToday());
     const rangeStartDay = useWealthRangeStartDay(range);
-    const result = useLiveAtomValue(netWorthSeriesAtom(defaultInstrumentId));
+    const result = useLiveAtomValue(netWorthSeriesAtom([defaultInstrumentId, utcToday]));
 
     const allPoints = AsyncResult.getOrElse(result, () => []);
     const points = sliceNetWorthSeries(allPoints, rangeStartDay);

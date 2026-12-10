@@ -11,14 +11,13 @@ import { CurrencyMarketChart } from '../currency-market-chart/currency-market-ch
 import { CurrencyMarketPageSelector } from '../currency-market-page/currency-market-page.selector';
 import { CurrencyMarketPriceHero } from '../currency-market-price-hero/currency-market-price-hero';
 
-import type { MarketChartRangeEnum } from '../../enum/market-chart-range.enum';
 import type { useInstrumentMarketDataProgressQuery } from '../../query/use-instrument-market-data-progress.query';
 import type { InstrumentDailyMarketPriceEntityInterface } from '@budgie/contracts';
 import type { SharedValue } from 'react-native-reanimated';
 
 interface Props {
     readonly instrumentCode: string;
-    readonly range: MarketChartRangeEnum;
+    readonly rangeVersion: number;
     readonly rangeLabel: string;
     readonly rangePrices: readonly InstrumentDailyMarketPriceEntityInterface[];
     readonly latestPrice: InstrumentDailyMarketPriceEntityInterface | undefined;
@@ -28,22 +27,24 @@ interface Props {
 
 export const CurrencyMarketScrubDisplay = ({
     instrumentCode,
-    range,
+    rangeVersion,
     rangeLabel,
     rangePrices,
     latestPrice,
     priceBottom,
     progress
 }: Props) => {
-    const [scrubIndexes, setScrubIndexes] = useState<Partial<Record<MarketChartRangeEnum, number | null>>>({});
+    const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+    const [selectedVersion, setSelectedVersion] = useState(rangeVersion);
 
-    const scrubIndex = scrubIndexes[range] ?? null;
+    const scrubIndex = selectedVersion === rangeVersion ? selectedIndex : null;
     const scrubbedPrice = isDefined(scrubIndex) ? (rangePrices.at(scrubIndex) ?? null) : null;
     const sparklineTestID = CurrencyMarketPageSelector.Sparkline(instrumentCode);
     const { startLabel, endLabel } = useMarketChartTimeline(rangePrices.at(0), latestPrice);
 
     const handleScrub = (index: number | null) => {
-        setScrubIndexes({ [range]: index });
+        setSelectedVersion(rangeVersion);
+        setSelectedIndex(index);
     };
 
     return (

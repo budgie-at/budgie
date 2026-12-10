@@ -36,6 +36,12 @@ export const CurrencyMarketOverview = ({ instrument, prices, priceBottom }: Prop
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
     const progress = useInstrumentMarketDataProgressQuery(instrument.id, instrument.quoteInstrumentId ?? defaultInstrumentId);
     const [range, setRange] = useState(MarketChartRangeEnum.MONTH);
+    const [rangeVersion, setRangeVersion] = useState(0);
+
+    const handleRangeChange = (nextRange: MarketChartRangeEnum) => {
+        setRange(nextRange);
+        setRangeVersion(previous => previous + 1);
+    };
 
     const latestPrice = prices.at(-1);
     const cutoffDate = isDefined(latestPrice) ? format(subDays(parseISO(latestPrice.priceDate), RANGE_DAYS[range]), DAY_FORMAT) : null;
@@ -52,7 +58,7 @@ export const CurrencyMarketOverview = ({ instrument, prices, priceBottom }: Prop
         <View>
             <CurrencyMarketScrubDisplay
                 instrumentCode={instrument.code}
-                range={range}
+                rangeVersion={rangeVersion}
                 rangeLabel={rangeLabels[range]}
                 rangePrices={rangePrices}
                 latestPrice={latestPrice}
@@ -61,7 +67,7 @@ export const CurrencyMarketOverview = ({ instrument, prices, priceBottom }: Prop
             />
 
             <View className="mt-xl">
-                <CurrencyMarketRangeControl value={range} disabled={!hasPriceHistory} onChange={setRange} />
+                <CurrencyMarketRangeControl value={range} disabled={!hasPriceHistory} onChange={handleRangeChange} />
             </View>
         </View>
     );

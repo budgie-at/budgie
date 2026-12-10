@@ -13,8 +13,6 @@ import { WealthHeroFigure } from '../wealth-hero-figure/wealth-hero-figure';
 import { WealthSplit } from '../wealth-split/wealth-split';
 
 import type { MarketChartPointInterface } from '../../../market-data/interface/market-chart-point.interface';
-import type { WealthRangeEnum } from '../../enum/wealth-range.enum';
-import type { WealthScrubIndexesType } from '../../type/wealth-scrub-indexes.type';
 import type { NetWorthPointInterface } from '@budgie/market';
 import type { ReactNode } from 'react';
 
@@ -22,7 +20,7 @@ interface Props {
     readonly rangePoints: readonly NetWorthPointInterface[];
     readonly chartPoints: readonly MarketChartPointInterface[];
     readonly latestPoint: NetWorthPointInterface;
-    readonly shownRange: WealthRangeEnum;
+    readonly rangeVersion: number;
     readonly periodLabel: string;
     readonly historyStatus: WealthHistoryStatusEnum;
     readonly isLoading: boolean;
@@ -33,15 +31,16 @@ export const WealthScrubDisplay = ({
     rangePoints,
     chartPoints,
     latestPoint,
-    shownRange,
+    rangeVersion,
     periodLabel,
     historyStatus,
     isLoading,
     children
 }: Props) => {
-    const [scrubIndexes, setScrubIndexes] = useState<WealthScrubIndexesType>({});
+    const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+    const [selectedVersion, setSelectedVersion] = useState(rangeVersion);
 
-    const scrubIndex = scrubIndexes[shownRange] ?? null;
+    const scrubIndex = selectedVersion === rangeVersion ? selectedIndex : null;
     const scrubbedPoint = isDefined(scrubIndex) ? (rangePoints.at(scrubIndex) ?? null) : null;
     const shownPoint = historyStatus === WealthHistoryStatusEnum.UNAVAILABLE ? null : (scrubbedPoint ?? latestPoint);
     const basePoint = rangePoints.length >= MIN_CHART_POINTS ? (rangePoints.at(0) ?? null) : null;
@@ -53,7 +52,8 @@ export const WealthScrubDisplay = ({
         );
 
     const handleScrub = (index: number | null) => {
-        setScrubIndexes({ [shownRange]: index });
+        setSelectedVersion(rangeVersion);
+        setSelectedIndex(index);
     };
 
     return (
