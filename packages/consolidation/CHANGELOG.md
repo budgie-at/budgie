@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.2](https://github.com/budgie-at/budgie/compare/v6.202.1...v6.202.2) (2026-12-10)
+
+### Performance Improvements
+
+* route unsafe SQLite reads to async replicas, add composite indexes, and optimize batch queries ([#2372](https://github.com/budgie-at/budgie/issues/2372)) ([2f722d6](https://github.com/budgie-at/budgie/commit/2f722d6fb73c52a9fca1238c881f2174f8345ff0))
+
+
 ## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
 
 **Note:** Version bump only for package @budgie/consolidation
