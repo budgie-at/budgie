@@ -400,7 +400,7 @@ const handleClose = () => void ref.current?.close();
 
 ### Uniwind
 
-- `src/global.css` is the Uniwind entry (`polyfills.rem: 14` in `metro.config.js`, so `1rem` is 14px). Size tokens live in `@theme`; theme colours live only there, in `@layer theme { :root { @variant light {} @variant dark {} } }`, with every colour in both variants. Never mirror them in JS.
+- `src/global.css` is the Uniwind entry (`polyfills.rem: 14` in `metro.config.js`, so `1rem` is 14px). The `@theme` and `@layer theme` token blocks are generated from `@budgie/contracts` (`src/theme`: roles, Default palettes, `THEME_COLOR_TOKENS`, `resolveThemeColors`, `resolveThemeScales`). Change tokens there, run `pnpm --filter @budgie-at/app theme:css`, and commit both; CI fails on drift (`theme:check`). Never edit those blocks by hand.
 - `ThemeProvider` applies the theme setting with `Uniwind.setTheme`; `ScopedTheme theme="light"` pins the AI record button and hold ring to the light palette.
 - Only React Native core and Reanimated components take `className`; wrap anything else once at module level with `withUniwind`. SVG colours use `StyledCircle`/`AnimatedStyledCircle`/`StyledLine`/`StyledSvgText` (or `withUniwind(Primitive, SVG_COLOR_CLASS_NAME_MAPPING)`) with `strokeClassName`/`fillClassName`.
 - Colour props take `*ColorClassName` with an `accent-*` class (`placeholderTextColorClassName="accent-primary/50"`); a raw value for a non-Uniwind API comes from `useResolveClassNames`.
