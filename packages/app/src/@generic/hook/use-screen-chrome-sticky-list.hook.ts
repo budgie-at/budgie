@@ -22,6 +22,23 @@ export const areStickyHeaderMetricsEqual = (
     left.length === right.length &&
     left.every((metric, index) => metric.offset === right[index].offset && metric.height === right[index].height);
 
+const buildStickyHeaderMetrics = (
+    indices: readonly number[],
+    state: ReturnType<LegendListRef['getState']> | undefined,
+    offsetBase: number
+): readonly ScreenChromeStickyHeaderMetricInterface[] =>
+    indices.map(index => ({
+        offset: (state?.positionAtIndex(index) ?? Number.POSITIVE_INFINITY) + offsetBase,
+        height: state?.sizeAtIndex(index) ?? 0
+    }));
+
+const pickStickyHeaderSource = (source: ScreenChromeStickyHeaderSourceInterface) => ({
+    indices: source.indices,
+    horizontalInset: source.horizontalInset,
+    contentKey: source.contentKey,
+    extraContentKey: source.extraContentKey
+});
+
 const isSameStickyHeaderSource = (
     previous: Pick<ScreenChromeStickyHeaderSourceInterface, 'indices' | 'horizontalInset' | 'contentKey' | 'extraContentKey'> | null,
     source: ScreenChromeStickyHeaderSourceInterface
@@ -46,32 +63,28 @@ export const useScreenChromeStickyList = (
         ScreenChromeStickyHeaderSourceInterface,
         'indices' | 'horizontalInset' | 'contentKey' | 'extraContentKey'
     > | null>(null);
-    const lastMetricsRef = useRef<{
-        readonly context: ScreenChromeStickyHeadersContextInterface;
-        readonly metrics: readonly ScreenChromeStickyHeaderMetricInterface[];
-    } | null>(null);
+    const lastMetricsContextRef = useRef<ScreenChromeStickyHeadersContextInterface | null>(null);
+    const lastMetricsRef = useRef<readonly ScreenChromeStickyHeaderMetricInterface[] | null>(null);
 
     const publish = () => {
         if (!isDefined(context)) {
             return;
         }
 
-        const state = listRef.current?.getState();
-        const nextMetrics: readonly ScreenChromeStickyHeaderMetricInterface[] = source.indices.map(index => ({
-            offset: (state?.positionAtIndex(index) ?? Number.POSITIVE_INFINITY) + headerHeight.get() + contentInsetTop,
-            height: state?.sizeAtIndex(index) ?? 0
-        }));
-        const previous = lastMetricsRef.current;
+        const nextMetrics = buildStickyHeaderMetrics(source.indices, listRef.current?.getState(), headerHeight.get() + contentInsetTop);
+        const previousMetrics = lastMetricsRef.current;
 
-        if (isDefined(previous) && previous.context === context && areStickyHeaderMetricsEqual(previous.metrics, nextMetrics)) {
+        if (
+            lastMetricsContextRef.current === context &&
+            isDefined(previousMetrics) &&
+            areStickyHeaderMetricsEqual(previousMetrics, nextMetrics)
+        ) {
             return;
         }
 
-        lastMetricsRef.current = { context, metrics: nextMetrics };
+        lastMetricsContextRef.current = context;
+        lastMetricsRef.current = nextMetrics;
         context.metrics.set(nextMetrics);
-    };
-    const handleListRef = (list: Pick<LegendListRef, 'getState'> | null) => {
-        listRef.current = list;
     };
     const onMetricsChange = (metrics: LegendListMetrics) => {
         headerHeight.set(metrics.headerSize);
@@ -81,12 +94,7 @@ export const useScreenChromeStickyList = (
         context?.viewportTop.set(top + headerHeightAboveList);
 
         if (!isSameStickyHeaderSource(lastPublishedRef.current, source)) {
-            lastPublishedRef.current = {
-                indices: source.indices,
-                horizontalInset: source.horizontalInset,
-                contentKey: source.contentKey,
-                extraContentKey: source.extraContentKey
-            };
+            lastPublishedRef.current = pickStickyHeaderSource(source);
             context?.setSource(source);
             publish();
         }
@@ -107,6 +115,7 @@ export const useScreenChromeStickyList = (
 
     const handleUnmount = useEffectEvent(() => {
         lastPublishedRef.current = null;
+        lastMetricsContextRef.current = null;
         lastMetricsRef.current = null;
         context?.setSource(null);
         context?.metrics.set([]);
@@ -114,7 +123,9 @@ export const useScreenChromeStickyList = (
     useEffect(() => () => void handleUnmount(), []);
 
     return {
-        handleListRef,
+        handleListRef: (list: Pick<LegendListRef, 'getState'> | null) => {
+            listRef.current = list;
+        },
         onMetricsChange,
         publish,
         stickyHeaderConfig: {

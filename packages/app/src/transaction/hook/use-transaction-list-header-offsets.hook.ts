@@ -14,10 +14,8 @@ export const useTransactionListHeaderOffsets = (
     headerOffsets: SharedValue<number[]> | undefined
 ) => {
     const listRef = useRef<LegendListPositionSourceInterface | null>(null);
-    const lastPublishedRef = useRef<{
-        readonly target: SharedValue<number[]>;
-        readonly offsets: readonly number[];
-    } | null>(null);
+    const lastTargetRef = useRef<SharedValue<number[]> | null>(null);
+    const lastOffsetsRef = useRef<readonly number[] | null>(null);
 
     const handleListRef = (list: LegendListPositionSourceInterface | null) => {
         listRef.current = list;
@@ -35,13 +33,14 @@ export const useTransactionListHeaderOffsets = (
         }
 
         const nextOffsets = headerIndices.map(index => state.positionAtIndex(index));
-        const previous = lastPublishedRef.current;
+        const previousOffsets = lastOffsetsRef.current;
 
-        if (isDefined(previous) && previous.target === headerOffsets && areNumberArraysEqual(previous.offsets, nextOffsets)) {
+        if (lastTargetRef.current === headerOffsets && isDefined(previousOffsets) && areNumberArraysEqual(previousOffsets, nextOffsets)) {
             return;
         }
 
-        lastPublishedRef.current = { target: headerOffsets, offsets: nextOffsets };
+        lastTargetRef.current = headerOffsets;
+        lastOffsetsRef.current = nextOffsets;
         headerOffsets.set(nextOffsets);
     };
 
