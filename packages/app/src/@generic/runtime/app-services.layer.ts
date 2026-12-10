@@ -168,6 +168,7 @@ import { BackgroundSyncSessionService } from '../../sync/service/background-sync
 import { EnableBankingConnectionService } from '../../sync/service/enable-banking-connection.service';
 import { TagService } from '../../tag/service/tag.service';
 import { ThemeBootCacheService } from '../../theme/service/theme-boot-cache.service';
+import { ThemeEditorCommitService } from '../../theme/service/theme-editor-commit.service';
 import { RepeatedTransactionService } from '../../transaction/service/repeated-transaction.service';
 import { WalletCaptureImportService } from '../../wallet-capture/service/wallet-capture-import.service';
 import { WalletCaptureNativeService } from '../../wallet-capture/service/wallet-capture-native.service';
@@ -196,6 +197,7 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     UiThemeRepository.layer,
     UiThemeService.layer,
     ThemeBootCacheService.layer,
+    ThemeEditorCommitService.layer,
     BudgetRepository.layer,
     BudgetCategoryLimitRepository.layer,
     BudgetService.layer,
