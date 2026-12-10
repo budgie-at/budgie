@@ -2,331 +2,317 @@
 @import 'uniwind';
 
 @theme {
-    --padding-xxs: 0.143rem; /* 2px  */
-    --padding-xs: 0.286rem; /* 4px  */
-    --padding-sm: 0.429rem; /* 6px  */
-    --padding-md: 0.571rem; /* 8px  */
-    --padding-lg: 0.714rem; /* 10px */
-    --padding-xl: 0.857rem; /* 12px */
-    --padding-2xl: 1rem; /* 14px */
-    --padding-3xl: 1.143rem; /* 16px */
-    --padding-4xl: 1.286rem; /* 18px */
-    --padding-5xl: 1.429rem; /* 20px */
-    --padding-6xl: 1.571rem; /* 22px */
-    --padding-7xl: 1.714rem; /* 24px */
-    --margin-xxs: 0.143rem; /* 2px  */
-    --margin-xs: 0.286rem; /* 4px  */
-    --margin-sm: 0.429rem; /* 6px  */
-    --margin-md: 0.571rem; /* 8px  */
-    --margin-lg: 0.714rem; /* 10px */
-    --margin-xl: 0.857rem; /* 12px */
-    --margin-2xl: 1rem; /* 14px */
-    --margin-3xl: 1.143rem; /* 16px */
-    --margin-4xl: 1.286rem; /* 18px */
-    --margin-5xl: 1.429rem; /* 20px */
-    --margin-6xl: 1.571rem; /* 22px */
-    --margin-7xl: 1.714rem; /* 24px */
-    --margin-8xl: 2rem; /* 28px */
-    --gap-xxs: 0.143rem; /* 2px  */
-    --gap-xs: 0.286rem; /* 4px  */
-    --gap-sm: 0.429rem; /* 6px  */
-    --gap-md: 0.571rem; /* 8px  */
-    --gap-lg: 0.714rem; /* 10px */
-    --gap-xl: 0.857rem; /* 12px */
-    --gap-2xl: 1rem; /* 14px */
-    --gap-3xl: 1.143rem; /* 16px */
-    --gap-4xl: 1.286rem; /* 18px */
-    --gap-5xl: 1.429rem; /* 20px */
-    --gap-6xl: 1.571rem; /* 22px */
-    --gap-7xl: 1.714rem; /* 24px */
-    --text-xxxs: 0.571rem; /* 8px */
-    --text-xxs: 0.786rem; /* 11px */
-    --text-xs: 0.857rem; /* 12px */
-    --text-sm: 1rem; /* 14px */
-    --text-md: 1.143rem; /* 16px */
-    --text-lg: 1.286rem; /* 18px */
-    --text-xl: 1.429rem; /* 20px */
-    --text-2xl: 1.571rem; /* 22px */
-    --text-3xl: 1.714rem; /* 24px */
-    --text-4xl: 2rem; /* 28px */
-    --text-4_5xl: 2.143rem; /* 30px */
-    --text-5xl: 2.286rem; /* 32px */
-    --text-6xl: 2.571rem; /* 36px */
-    --text-7xl: 3.429rem; /* 48px */
-    --text-8xl: 4.286rem; /* 60px */
-    --radius-xxs: 0.143rem; /* 2px  */
-    --radius-xs: 0.286rem; /* 4px  */
-    --radius-sm: 0.429rem; /* 6px  */
-    --radius-md: 0.571rem; /* 8px  */
-    --radius-lg: 0.714rem; /* 10px */
-    --radius-xl: 0.857rem; /* 12px */
-    --radius-2xl: 1rem; /* 14px */
-    --radius-3xl: 1.143rem; /* 16px */
-    --radius-4xl: 1.286rem; /* 18px */
-    --radius-5xl: 1.429rem; /* 20px */
-    --radius-6xl: 1.571rem; /* 22px */
-    --radius-7xl: 1.714rem; /* 24px */
+    --padding-xxs: 0.143rem;
+    --padding-xs: 0.286rem;
+    --padding-sm: 0.429rem;
+    --padding-md: 0.571rem;
+    --padding-lg: 0.714rem;
+    --padding-xl: 0.857rem;
+    --padding-2xl: 1rem;
+    --padding-3xl: 1.143rem;
+    --padding-4xl: 1.286rem;
+    --padding-5xl: 1.429rem;
+    --padding-6xl: 1.571rem;
+    --padding-7xl: 1.714rem;
+    --padding-8xl: 2rem;
+    --margin-xxs: 0.143rem;
+    --margin-xs: 0.286rem;
+    --margin-sm: 0.429rem;
+    --margin-md: 0.571rem;
+    --margin-lg: 0.714rem;
+    --margin-xl: 0.857rem;
+    --margin-2xl: 1rem;
+    --margin-3xl: 1.143rem;
+    --margin-4xl: 1.286rem;
+    --margin-5xl: 1.429rem;
+    --margin-6xl: 1.571rem;
+    --margin-7xl: 1.714rem;
+    --margin-8xl: 2rem;
+    --gap-xxs: 0.143rem;
+    --gap-xs: 0.286rem;
+    --gap-sm: 0.429rem;
+    --gap-md: 0.571rem;
+    --gap-lg: 0.714rem;
+    --gap-xl: 0.857rem;
+    --gap-2xl: 1rem;
+    --gap-3xl: 1.143rem;
+    --gap-4xl: 1.286rem;
+    --gap-5xl: 1.429rem;
+    --gap-6xl: 1.571rem;
+    --gap-7xl: 1.714rem;
+    --gap-8xl: 2rem;
+    --text-xxxs: 0.571rem;
+    --text-xxs: 0.786rem;
+    --text-xs: 0.857rem;
+    --text-sm: 1rem;
+    --text-md: 1.143rem;
+    --text-lg: 1.286rem;
+    --text-xl: 1.429rem;
+    --text-2xl: 1.571rem;
+    --text-3xl: 1.714rem;
+    --text-4xl: 2rem;
+    --text-4_5xl: 2.143rem;
+    --text-5xl: 2.286rem;
+    --text-6xl: 2.571rem;
+    --text-7xl: 3.429rem;
+    --text-8xl: 4.286rem;
+    --radius-xxs: 0.143rem;
+    --radius-xs: 0.286rem;
+    --radius-sm: 0.429rem;
+    --radius-md: 0.571rem;
+    --radius-lg: 0.714rem;
+    --radius-xl: 0.857rem;
+    --radius-2xl: 1rem;
+    --radius-3xl: 1.143rem;
+    --radius-4xl: 1.286rem;
+    --radius-5xl: 1.429rem;
+    --radius-6xl: 1.571rem;
+    --radius-7xl: 1.714rem;
     --stroke-25: 0.156rem;
 }
 
 @layer theme {
     :root {
         @variant light {
-            --color-positive-strong: rgb(0, 122, 82);
-            --color-destructive-strong: rgb(196, 38, 45);
-            --color-warning-strong: rgb(170, 77, 8);
-            --color-transaction-detail-row: rgb(255, 255, 255);
-            --color-transaction-detail-bar: rgb(249, 249, 249);
-            --color-transaction-detail-bar-separator: rgba(60, 60, 67, 0.29);
-            --color-popover-surface: rgb(255, 255, 255);
-            --color-popover-border: rgba(60, 60, 67, 0.18);
-            --color-popover-secondary: rgb(82, 82, 87);
-            --color-transaction-detail-secondary: rgba(107, 107, 107, 1);
             --color-primary: rgb(0, 0, 0);
-            --color-primary-reverse: rgb(255, 255, 255);
-
-            --color-cta-foreground: rgb(255, 255, 255);
-            --color-cta-background: rgb(0, 0, 0);
-            --color-cta-disabled-background: rgb(229, 229, 234);
-            --color-cta-disabled-foreground: rgb(60, 60, 67);
-            --color-cta-corner: rgb(0, 0, 0);
-
-            --color-seal-background: rgb(15, 110, 77);
-
             --color-secondary-foreground: rgb(106, 106, 112);
-            --color-secondary-corner: rgba(229, 229, 229, 1);
-            --color-secondary-background: rgba(248, 248, 248, 1);
-
-            --color-secondary-reverse-foreground: rgba(136, 136, 136, 1);
-            --color-secondary-reverse-corner: rgba(34, 34, 34, 1);
-            --color-secondary-reverse-background: rgba(10, 10, 10, 1);
-
-            --color-positive-foreground: rgb(0, 122, 82);
-            --color-positive-fill: rgba(16, 185, 129, 1);
-            --color-positive-corner: rgba(16, 185, 129, 0.2);
-            --color-positive-background: rgba(16, 185, 129, 0.1);
-            --color-positive-action: rgb(30, 122, 60);
-            --color-positive-action-foreground: rgb(255, 255, 255);
-            --color-positive-tonal: rgb(221, 243, 228);
-            --color-cash-action: rgb(0, 94, 160);
-            --color-cash-action-foreground: rgb(255, 255, 255);
-            --color-cash-tonal: rgb(222, 239, 251);
-
-            --color-destructive-foreground: rgba(206, 32, 32, 1);
-            --color-destructive-fill: rgba(239, 68, 68, 1);
-            --color-destructive-action: rgb(196, 38, 45);
-            --color-destructive-corner: rgba(239, 68, 68, 0.2);
-            --color-destructive-background: rgba(239, 68, 68, 0.1);
-
-            --color-warning-foreground: rgba(240, 177, 0, 1);
-            --color-warning-fill: rgba(240, 177, 0, 1);
-            --color-warning-corner: rgba(240, 177, 0, 0.2);
-            --color-warning-background: rgba(240, 177, 0, 0.1);
-            --color-attention-foreground: rgba(146, 64, 14, 1);
-            --color-attention-background: rgba(254, 243, 199, 1);
-
-            --color-dark-warning-foreground: rgba(255, 105, 0, 1);
-            --color-dark-warning-corner: rgba(255, 105, 0, 0.2);
-            --color-dark-warning-background: rgba(255, 105, 0, 0.1);
-
-            --color-default-foreground: rgba(43, 127, 255, 1);
-            --color-default-corner: rgba(43, 127, 255, 0.2);
-            --color-default-background: rgba(43, 127, 255, 0.1);
-
-            --color-ghost-foreground: rgba(0, 0, 0, 1);
-            --color-ghost-corner: rgba(0, 0, 0, 0.2);
-            --color-ghost-background: rgba(10, 10, 10, 0.05);
-
             --color-surface: rgb(255, 255, 255);
-            --color-sheet-surface: rgb(255, 255, 255);
-            --color-surface-row: rgba(10, 10, 10, 0.05);
-            --color-surface-row-opaque: rgb(242, 242, 242);
             --color-grouped-surface: rgb(242, 242, 247);
-            --color-grouped-surface-row: rgb(255, 255, 255);
-            --color-transaction-form-row: var(--color-grouped-surface-row);
-            --color-surface-fill: rgba(118, 118, 128, 0.12);
-            --color-segmented-track: rgba(118, 118, 128, 0.2);
-            --color-grouped-surface-fill: rgb(255, 255, 255);
-            --color-surface-disc: rgba(107, 107, 107, 0.15);
+            --color-sheet-surface: rgb(255, 255, 255);
             --color-surface-separator: rgba(60, 60, 67, 0.29);
-            --color-sheet-grouped-surface: var(--color-grouped-surface);
-            --color-sheet-grouped-row: var(--color-grouped-surface-row);
-            --color-sheet-grouped-disc: var(--color-surface-fill);
-            --color-sheet-grouped-separator: var(--color-surface-separator);
-            --color-sheet-grouped-secondary: var(--color-secondary-foreground);
-
-            --color-pink-foreground: rgba(246, 51, 154, 0.7);
-            --color-pink-corner: rgba(246, 51, 154, 0.2);
-            --color-pink-background: rgba(246, 51, 154, 0.1);
-
-            --color-violet-foreground: rgba(109, 40, 217, 1);
-            --color-violet-corner: rgba(109, 40, 217, 0.2);
-            --color-violet-background: rgba(109, 40, 217, 0.1);
-
-            --color-cyan-foreground: rgba(8, 105, 130, 1);
-            --color-cyan-corner: rgba(8, 105, 130, 0.2);
-            --color-cyan-background: rgba(8, 105, 130, 0.1);
-
-            --color-corner: rgba(229, 229, 229, 1);
-
+            --color-corner: rgb(229, 229, 229);
+            --color-surface-fill: rgba(118, 118, 128, 0.12);
+            --color-primary-reverse: rgb(255, 255, 255);
+            --color-secondary-background: rgb(247, 247, 247);
+            --color-surface-row: rgba(0, 0, 0, 0.05);
+            --color-surface-row-opaque: rgb(242, 242, 242);
+            --color-surface-disc: rgba(106, 106, 112, 0.15);
+            --color-grouped-surface-row: rgb(255, 255, 255);
+            --color-grouped-surface-fill: rgb(255, 255, 255);
+            --color-transaction-form-row: rgb(255, 255, 255);
+            --color-transaction-detail-bar: rgb(247, 247, 247);
+            --color-sheet-grouped-surface: rgb(242, 242, 247);
+            --color-sheet-grouped-row: rgb(255, 255, 255);
+            --color-sheet-grouped-disc: rgba(118, 118, 128, 0.12);
+            --color-sheet-grouped-separator: rgba(60, 60, 67, 0.29);
+            --color-sheet-grouped-secondary: rgb(106, 106, 112);
+            --color-popover-surface: rgb(255, 255, 255);
+            --color-popover-secondary: rgb(80, 80, 84);
+            --color-popover-border: rgba(0, 0, 0, 0.17);
             --color-menu-scrim: rgba(242, 242, 247, 0.92);
+            --color-ghost-foreground: rgb(0, 0, 0);
+            --color-ghost-corner: rgba(0, 0, 0, 0.2);
+            --color-cta-background: rgb(0, 0, 0);
+            --color-cta-foreground: rgb(255, 255, 255);
+            --color-cta-corner: rgb(0, 0, 0);
+            --color-cta-disabled-background: rgb(230, 230, 230);
+            --color-cta-disabled-foreground: rgb(64, 64, 67);
             --color-tile-foreground: rgb(255, 255, 255);
-            --color-destructive-tile: rgb(203, 50, 56);
-            --color-positive-tile: rgb(18, 124, 66);
-            --color-violet-tile: rgb(116, 69, 245);
-            --color-cyan-tile: rgb(8, 116, 146);
-            --color-default-tile: rgb(28, 104, 226);
-            --color-destructive-tile-deep: rgb(168, 31, 38);
-            --color-positive-tile-deep: rgb(11, 99, 52);
-            --color-violet-tile-deep: rgb(76, 31, 176);
-            --color-cyan-tile-deep: rgb(6, 90, 112);
-            --color-default-tile-deep: rgb(20, 80, 184);
-
-            --color-chart-1: #1f6bc7;
-            --color-chart-2: #d1531c;
-            --color-chart-3: #0b87a6;
-            --color-chart-4: #b37400;
-            --color-chart-5: #c8487f;
-            --color-chart-6: #5a45cf;
-            --color-yield-staking: #1f6bc7;
-            --color-yield-staking-contrast: #1a5aa8;
-            --color-yield-interest: #c8487f;
-            --color-yield-interest-contrast: #a83a6a;
-            --color-yield-dividends: #0b87a6;
-            --color-yield-dividends-contrast: #00739a;
-            --color-yield-distributions: #b37400;
-            --color-yield-distributions-contrast: #966100;
-            --color-yield-tax: #7c7c80;
-            --color-yield-tax-contrast: #6c6c70;
+            --color-default-fill: rgb(43, 127, 255);
+            --color-default-foreground: rgb(39, 114, 230);
+            --color-default-background: rgba(43, 127, 255, 0.1);
+            --color-default-corner: rgba(43, 127, 255, 0.2);
+            --color-default-tonal: rgb(223, 236, 255);
+            --color-default-tile: rgb(32, 95, 191);
+            --color-default-tile-deep: rgb(24, 70, 140);
+            --color-default-action: rgb(39, 114, 230);
+            --color-default-action-foreground: rgb(0, 0, 0);
+            --color-positive-fill: rgb(16, 185, 129);
+            --color-positive-foreground: rgb(11, 130, 90);
+            --color-positive-background: rgba(16, 185, 129, 0.1);
+            --color-positive-corner: rgba(16, 185, 129, 0.2);
+            --color-positive-tonal: rgb(219, 245, 236);
+            --color-positive-tile: rgb(12, 139, 97);
+            --color-positive-tile-deep: rgb(9, 102, 71);
+            --color-positive-action: rgb(11, 130, 90);
+            --color-positive-action-foreground: rgb(255, 255, 255);
+            --color-destructive-fill: rgb(239, 68, 68);
+            --color-destructive-foreground: rgb(215, 61, 61);
+            --color-destructive-background: rgba(239, 68, 68, 0.1);
+            --color-destructive-corner: rgba(239, 68, 68, 0.2);
+            --color-destructive-tonal: rgb(253, 227, 227);
+            --color-destructive-tile: rgb(179, 51, 51);
+            --color-destructive-tile-deep: rgb(131, 37, 37);
+            --color-destructive-action: rgb(215, 61, 61);
+            --color-destructive-action-foreground: rgb(0, 0, 0);
+            --color-warning-fill: rgb(240, 177, 0);
+            --color-warning-foreground: rgb(144, 106, 0);
+            --color-warning-background: rgba(240, 177, 0, 0.1);
+            --color-warning-corner: rgba(240, 177, 0, 0.2);
+            --color-warning-tonal: rgb(253, 243, 217);
+            --color-warning-tile: rgb(180, 133, 0);
+            --color-warning-tile-deep: rgb(132, 97, 0);
+            --color-warning-action: rgb(144, 106, 0);
+            --color-warning-action-foreground: rgb(255, 255, 255);
+            --color-dark-warning-fill: rgb(255, 105, 0);
+            --color-dark-warning-foreground: rgb(191, 79, 0);
+            --color-dark-warning-background: rgba(255, 105, 0, 0.1);
+            --color-dark-warning-corner: rgba(255, 105, 0, 0.2);
+            --color-dark-warning-tonal: rgb(255, 233, 217);
+            --color-dark-warning-tile: rgb(191, 79, 0);
+            --color-dark-warning-tile-deep: rgb(140, 58, 0);
+            --color-dark-warning-action: rgb(191, 79, 0);
+            --color-dark-warning-action-foreground: rgb(255, 255, 255);
+            --color-cyan-fill: rgb(8, 116, 146);
+            --color-cyan-foreground: rgb(8, 116, 146);
+            --color-cyan-background: rgba(8, 116, 146, 0.1);
+            --color-cyan-corner: rgba(8, 116, 146, 0.2);
+            --color-cyan-tonal: rgb(218, 234, 239);
+            --color-cyan-tile: rgb(6, 87, 110);
+            --color-cyan-tile-deep: rgb(4, 64, 80);
+            --color-cyan-action: rgb(8, 116, 146);
+            --color-cyan-action-foreground: rgb(255, 255, 255);
+            --color-violet-fill: rgb(109, 40, 217);
+            --color-violet-foreground: rgb(109, 40, 217);
+            --color-violet-background: rgba(109, 40, 217, 0.1);
+            --color-violet-corner: rgba(109, 40, 217, 0.2);
+            --color-violet-tonal: rgb(233, 223, 249);
+            --color-violet-tile: rgb(82, 30, 163);
+            --color-violet-tile-deep: rgb(60, 22, 119);
+            --color-violet-action: rgb(109, 40, 217);
+            --color-violet-action-foreground: rgb(255, 255, 255);
+            --color-pink-fill: rgb(246, 51, 154);
+            --color-pink-foreground: rgb(209, 43, 131);
+            --color-pink-background: rgba(246, 51, 154, 0.1);
+            --color-pink-corner: rgba(246, 51, 154, 0.2);
+            --color-pink-tonal: rgb(254, 224, 240);
+            --color-pink-tile: rgb(185, 38, 116);
+            --color-pink-tile-deep: rgb(135, 28, 85);
+            --color-pink-action: rgb(209, 43, 131);
+            --color-pink-action-foreground: rgb(255, 255, 255);
+            --color-chart-1: rgb(31, 107, 199);
+            --color-chart-1-foreground: rgb(31, 107, 199);
+            --color-chart-2: rgb(209, 83, 28);
+            --color-chart-2-foreground: rgb(199, 79, 27);
+            --color-chart-3: rgb(11, 135, 166);
+            --color-chart-3-foreground: rgb(10, 128, 158);
+            --color-chart-4: rgb(179, 116, 0);
+            --color-chart-4-foreground: rgb(161, 104, 0);
+            --color-chart-5: rgb(200, 72, 127);
+            --color-chart-5-foreground: rgb(190, 68, 121);
+            --color-chart-6: rgb(90, 69, 207);
+            --color-chart-6-foreground: rgb(90, 69, 207);
         }
 
         @variant dark {
-            --color-positive-strong: rgb(0, 255, 136);
-            --color-destructive-strong: rgb(255, 68, 68);
-            --color-warning-strong: rgba(240, 177, 0, 1);
-            --color-transaction-detail-row: rgb(28, 28, 30);
-            --color-transaction-detail-bar: rgb(22, 22, 24);
-            --color-transaction-detail-bar-separator: rgba(84, 84, 88, 0.6);
-            --color-popover-surface: rgb(44, 44, 46);
-            --color-popover-border: rgba(255, 255, 255, 0.16);
-            --color-popover-secondary: rgb(204, 204, 212);
-            --color-transaction-detail-secondary: rgba(178, 178, 186, 1);
             --color-primary: rgb(255, 255, 255);
-            --color-primary-reverse: rgb(0, 0, 0);
-
-            --color-cta-foreground: rgb(0, 0, 0);
-            --color-cta-background: rgb(255, 255, 255);
-            --color-cta-disabled-background: rgb(44, 44, 46);
-            --color-cta-disabled-foreground: rgb(174, 174, 178);
-            --color-cta-corner: rgb(255, 255, 255);
-
-            --color-seal-background: rgb(12, 80, 57);
-
             --color-secondary-foreground: rgb(152, 152, 159);
-            --color-secondary-corner: rgba(34, 34, 34, 1);
-            --color-secondary-background: rgba(10, 10, 10, 1);
-
-            --color-secondary-reverse-foreground: rgba(115, 115, 115, 1);
-            --color-secondary-reverse-corner: rgba(229, 229, 229, 1);
-            --color-secondary-reverse-background: rgba(248, 248, 248, 1);
-
-            --color-positive-foreground: rgba(0, 255, 136, 1);
-            --color-positive-fill: rgba(0, 255, 136, 1);
-            --color-positive-corner: rgba(1, 255, 136, 0.2);
-            --color-positive-background: rgba(1, 255, 136, 0.1);
-            --color-positive-action: rgb(48, 209, 88);
-            --color-positive-action-foreground: rgb(0, 0, 0);
-            --color-positive-tonal: rgba(48, 209, 88, 0.15);
-            --color-cash-action: rgb(100, 210, 255);
-            --color-cash-action-foreground: rgb(0, 0, 0);
-            --color-cash-tonal: rgba(100, 210, 255, 0.16);
-
-            --color-destructive-foreground: rgba(255, 68, 68, 1);
-            --color-destructive-fill: rgba(255, 68, 68, 1);
-            --color-destructive-action: rgb(196, 38, 45);
-            --color-destructive-corner: rgba(255, 107, 107, 0.2);
-            --color-destructive-background: rgba(255, 68, 68, 0.2);
-
-            --color-warning-foreground: rgba(240, 177, 0, 1);
-            --color-warning-fill: rgba(240, 177, 0, 1);
-            --color-warning-corner: rgba(240, 177, 0, 0.2);
-            --color-warning-background: rgba(240, 177, 0, 0.1);
-            --color-attention-foreground: rgba(240, 180, 60, 1);
-            --color-attention-background: rgba(224, 165, 38, 0.16);
-
-            --color-dark-warning-foreground: rgba(255, 105, 0, 1);
-            --color-dark-warning-corner: rgba(255, 105, 0, 0.2);
-            --color-dark-warning-background: rgba(255, 105, 0, 0.1);
-
-            --color-default-foreground: rgba(43, 127, 255, 1);
-            --color-default-corner: rgba(43, 127, 255, 0.2);
-            --color-default-background: rgba(43, 127, 255, 0.1);
-
-            --color-ghost-foreground: rgba(255, 255, 255, 1);
-            --color-ghost-corner: rgba(255, 255, 255, 0.2);
-            --color-ghost-background: rgba(255, 255, 255, 0.05);
-
             --color-surface: rgb(0, 0, 0);
+            --color-grouped-surface: rgb(0, 0, 0);
             --color-sheet-surface: rgb(28, 28, 30);
+            --color-surface-separator: rgb(56, 56, 58);
+            --color-corner: rgb(34, 34, 34);
+            --color-surface-fill: rgba(118, 118, 128, 0.24);
+            --color-primary-reverse: rgb(0, 0, 0);
+            --color-secondary-background: rgb(8, 8, 8);
             --color-surface-row: rgba(255, 255, 255, 0.05);
             --color-surface-row-opaque: rgb(13, 13, 13);
-            --color-grouped-surface: rgb(0, 0, 0);
+            --color-surface-disc: rgb(43, 43, 43);
             --color-grouped-surface-row: rgb(13, 13, 13);
-            --color-transaction-form-row: rgb(21, 21, 23);
-            --color-surface-fill: rgba(118, 118, 128, 0.24);
-            --color-segmented-track: rgba(118, 118, 128, 0.24);
             --color-grouped-surface-fill: rgba(118, 118, 128, 0.24);
-            --color-surface-disc: rgb(44, 44, 46);
-            --color-surface-separator: rgba(56, 56, 58, 1);
+            --color-transaction-form-row: rgb(20, 20, 20);
+            --color-transaction-detail-bar: rgb(22, 22, 24);
             --color-sheet-grouped-surface: rgb(28, 28, 30);
-            --color-sheet-grouped-row: var(--color-surface-disc);
-            --color-sheet-grouped-disc: rgb(58, 58, 60);
-            --color-sheet-grouped-separator: rgb(72, 72, 75);
-            --color-sheet-grouped-secondary: rgb(162, 162, 168);
-
-            --color-pink-foreground: rgba(246, 51, 154, 0.7);
-            --color-pink-corner: rgba(246, 51, 154, 0.2);
-            --color-pink-background: rgba(246, 51, 154, 0.1);
-
-            --color-violet-foreground: rgba(167, 139, 250, 1);
-            --color-violet-corner: rgba(167, 139, 250, 0.2);
-            --color-violet-background: rgba(167, 139, 250, 0.1);
-
-            --color-cyan-foreground: rgba(34, 211, 238, 1);
-            --color-cyan-corner: rgba(34, 211, 238, 0.2);
-            --color-cyan-background: rgba(34, 211, 238, 0.1);
-
-            --color-corner: rgba(34, 34, 34, 1);
-
+            --color-sheet-grouped-row: rgb(43, 43, 43);
+            --color-sheet-grouped-disc: rgb(55, 55, 57);
+            --color-sheet-grouped-separator: rgb(67, 67, 68);
+            --color-sheet-grouped-secondary: rgb(162, 162, 169);
+            --color-popover-surface: rgb(43, 43, 43);
+            --color-popover-secondary: rgb(204, 204, 207);
+            --color-popover-border: rgba(255, 255, 255, 0.17);
             --color-menu-scrim: rgba(0, 0, 0, 0.85);
+            --color-ghost-foreground: rgb(255, 255, 255);
+            --color-ghost-corner: rgba(255, 255, 255, 0.2);
+            --color-cta-background: rgb(255, 255, 255);
+            --color-cta-foreground: rgb(0, 0, 0);
+            --color-cta-corner: rgb(255, 255, 255);
+            --color-cta-disabled-background: rgb(43, 43, 43);
+            --color-cta-disabled-foreground: rgb(173, 173, 178);
             --color-tile-foreground: rgb(255, 255, 255);
-            --color-destructive-tile: rgb(203, 50, 56);
-            --color-positive-tile: rgb(18, 124, 66);
-            --color-violet-tile: rgb(116, 69, 245);
-            --color-cyan-tile: rgb(8, 116, 146);
-            --color-default-tile: rgb(28, 104, 226);
-            --color-destructive-tile-deep: rgb(175, 43, 48);
-            --color-positive-tile-deep: rgb(15, 107, 57);
-            --color-violet-tile-deep: rgb(100, 59, 211);
-            --color-cyan-tile-deep: rgb(7, 100, 126);
-            --color-default-tile-deep: rgb(24, 89, 194);
-
-            --color-chart-1: #4a95ee;
-            --color-chart-2: #ef6d39;
-            --color-chart-3: #2bb3d6;
-            --color-chart-4: #e0a020;
-            --color-chart-5: #e3679a;
-            --color-chart-6: #9d93f0;
-            --color-yield-staking: #4a8fe6;
-            --color-yield-staking-contrast: #5596ea;
-            --color-yield-interest: #cc5487;
-            --color-yield-interest-contrast: #d45c8f;
-            --color-yield-dividends: #1a98b6;
-            --color-yield-dividends-contrast: #1fa0bf;
-            --color-yield-distributions: #c08410;
-            --color-yield-distributions-contrast: #c48612;
-            --color-yield-tax: #98989d;
-            --color-yield-tax-contrast: #aeaeb2;
+            --color-default-fill: rgb(43, 127, 255);
+            --color-default-foreground: rgb(43, 127, 255);
+            --color-default-background: rgba(43, 127, 255, 0.1);
+            --color-default-corner: rgba(43, 127, 255, 0.2);
+            --color-default-tonal: rgb(6, 19, 38);
+            --color-default-tile: rgb(32, 95, 191);
+            --color-default-tile-deep: rgb(24, 70, 140);
+            --color-default-action: rgb(43, 127, 255);
+            --color-default-action-foreground: rgb(0, 0, 0);
+            --color-positive-fill: rgb(0, 255, 136);
+            --color-positive-foreground: rgb(0, 255, 136);
+            --color-positive-background: rgba(0, 255, 136, 0.1);
+            --color-positive-corner: rgba(0, 255, 136, 0.2);
+            --color-positive-tonal: rgb(0, 38, 20);
+            --color-positive-tile: rgb(0, 191, 102);
+            --color-positive-tile-deep: rgb(0, 140, 75);
+            --color-positive-action: rgb(0, 255, 136);
+            --color-positive-action-foreground: rgb(0, 0, 0);
+            --color-destructive-fill: rgb(255, 68, 68);
+            --color-destructive-foreground: rgb(255, 68, 68);
+            --color-destructive-background: rgba(255, 68, 68, 0.1);
+            --color-destructive-corner: rgba(255, 68, 68, 0.2);
+            --color-destructive-tonal: rgb(38, 10, 10);
+            --color-destructive-tile: rgb(191, 51, 51);
+            --color-destructive-tile-deep: rgb(140, 37, 37);
+            --color-destructive-action: rgb(255, 68, 68);
+            --color-destructive-action-foreground: rgb(0, 0, 0);
+            --color-warning-fill: rgb(240, 177, 0);
+            --color-warning-foreground: rgb(240, 177, 0);
+            --color-warning-background: rgba(240, 177, 0, 0.1);
+            --color-warning-corner: rgba(240, 177, 0, 0.2);
+            --color-warning-tonal: rgb(36, 27, 0);
+            --color-warning-tile: rgb(180, 133, 0);
+            --color-warning-tile-deep: rgb(132, 97, 0);
+            --color-warning-action: rgb(240, 177, 0);
+            --color-warning-action-foreground: rgb(0, 0, 0);
+            --color-dark-warning-fill: rgb(255, 105, 0);
+            --color-dark-warning-foreground: rgb(255, 105, 0);
+            --color-dark-warning-background: rgba(255, 105, 0, 0.1);
+            --color-dark-warning-corner: rgba(255, 105, 0, 0.2);
+            --color-dark-warning-tonal: rgb(38, 16, 0);
+            --color-dark-warning-tile: rgb(191, 79, 0);
+            --color-dark-warning-tile-deep: rgb(140, 58, 0);
+            --color-dark-warning-action: rgb(255, 105, 0);
+            --color-dark-warning-action-foreground: rgb(0, 0, 0);
+            --color-cyan-fill: rgb(34, 211, 238);
+            --color-cyan-foreground: rgb(34, 211, 238);
+            --color-cyan-background: rgba(34, 211, 238, 0.1);
+            --color-cyan-corner: rgba(34, 211, 238, 0.2);
+            --color-cyan-tonal: rgb(5, 32, 36);
+            --color-cyan-tile: rgb(26, 158, 179);
+            --color-cyan-tile-deep: rgb(19, 116, 131);
+            --color-cyan-action: rgb(34, 211, 238);
+            --color-cyan-action-foreground: rgb(0, 0, 0);
+            --color-violet-fill: rgb(167, 139, 250);
+            --color-violet-foreground: rgb(167, 139, 250);
+            --color-violet-background: rgba(167, 139, 250, 0.1);
+            --color-violet-corner: rgba(167, 139, 250, 0.2);
+            --color-violet-tonal: rgb(25, 21, 38);
+            --color-violet-tile: rgb(125, 104, 188);
+            --color-violet-tile-deep: rgb(92, 76, 138);
+            --color-violet-action: rgb(167, 139, 250);
+            --color-violet-action-foreground: rgb(0, 0, 0);
+            --color-pink-fill: rgb(246, 51, 154);
+            --color-pink-foreground: rgb(246, 51, 154);
+            --color-pink-background: rgba(246, 51, 154, 0.1);
+            --color-pink-corner: rgba(246, 51, 154, 0.2);
+            --color-pink-tonal: rgb(37, 8, 23);
+            --color-pink-tile: rgb(185, 38, 116);
+            --color-pink-tile-deep: rgb(135, 28, 85);
+            --color-pink-action: rgb(246, 51, 154);
+            --color-pink-action-foreground: rgb(0, 0, 0);
+            --color-chart-1: rgb(74, 149, 238);
+            --color-chart-1-foreground: rgb(74, 149, 238);
+            --color-chart-2: rgb(239, 109, 57);
+            --color-chart-2-foreground: rgb(239, 109, 57);
+            --color-chart-3: rgb(43, 179, 214);
+            --color-chart-3-foreground: rgb(43, 179, 214);
+            --color-chart-4: rgb(224, 160, 32);
+            --color-chart-4-foreground: rgb(224, 160, 32);
+            --color-chart-5: rgb(227, 103, 154);
+            --color-chart-5-foreground: rgb(227, 103, 154);
+            --color-chart-6: rgb(157, 147, 240);
+            --color-chart-6-foreground: rgb(157, 147, 240);
         }
     }
 }
