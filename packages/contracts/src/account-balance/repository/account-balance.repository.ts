@@ -5,7 +5,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { CURRENT_TIMESTAMP } from '../../@generic/constant/current-timestamp.constant';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
@@ -600,6 +600,27 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                     .where(eq(AccountEntityTable.id, accountId))
                     .limit(1)
             ),
+        getDebtAccountProgressByAccountIds: (accountIds: readonly number[]) =>
+            isNotEmptyArray(accountIds)
+                ? Db.query(db =>
+                      db
+                          .select({
+                              accountId: AccountEntityTable.id,
+                              ...buildDebtProgressFromTotals(
+                                  getDebtEventDirectionSumSql(DebtEventDirectionEnum.OPEN),
+                                  getDebtEventDirectionSumSql(DebtEventDirectionEnum.CLOSE),
+                                  AccountEntityTable.targetBalance
+                              )
+                          })
+                          .from(AccountEntityTable)
+                          .leftJoin(
+                              DebtEventEntityTable,
+                              and(eq(DebtEventEntityTable.debtAccountId, AccountEntityTable.id), isNull(DebtEventEntityTable.deletedAt))
+                          )
+                          .where(inArray(AccountEntityTable.id, [...accountIds]))
+                          .groupBy(AccountEntityTable.id)
+                  )
+                : Effect.succeed([]),
         getArchivedAccountBalance: (accountId: number) => {
             const totalBalanceSql = sql<number>`
                 COALESCE((

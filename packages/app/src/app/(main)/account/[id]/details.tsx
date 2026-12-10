@@ -99,6 +99,7 @@ export default function AccountDetails() {
             {isDebt ? <AccountDetailsNavBalance balance={balance} instrumentSymbol={instrumentSymbol} /> : null}
         </>
     );
+    const accountIds = [id];
     const headerTitle = isStaticHeader ? (
         <AccountDetailsStaticTitle title={getAccountDisplayTitle(account)} balance={balance} account={account} />
     ) : (
@@ -111,7 +112,7 @@ export default function AccountDetails() {
                 <ScreenChromeThemeProvider config={ACCOUNT_DETAILS_SCREEN_CHROME_CONFIG}>
                     <ScreenChromeFrame>
                         <View className="flex-1">
-                            <CollapsibleChromeTransactionList accountIds={Array.of(id)}>{accountSummary}</CollapsibleChromeTransactionList>
+                            <CollapsibleChromeTransactionList accountIds={accountIds}>{accountSummary}</CollapsibleChromeTransactionList>
                         </View>
 
                         <AccountDetailsHeaderBackdrop />

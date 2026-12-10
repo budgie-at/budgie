@@ -338,6 +338,10 @@ export type { YieldPositionMovementRowInterface } from './yield/interface/yield-
 export type { YieldPayoutQueryInterface } from './yield/interface/yield-payout-query.interface';
 export type { LedgerMovementInterface } from './investment-return/interface/ledger-movement.interface';
 
+export { StatisticsDrillDownKindEnum } from './statistics/enum/statistics-drill-down-kind.enum';
+export type { StatisticsDrillDownBucketInterface } from './statistics/interface/statistics-drill-down-bucket.interface';
+export type { StatisticsDrillDownQueryInterface } from './statistics/interface/statistics-drill-down-query.interface';
+export type { StatisticsDrillDownTrendQueryInterface } from './statistics/interface/statistics-drill-down-trend-query.interface';
 export type { StatisticsFilterInterface } from './statistics/interface/statistics-filter.interface';
 export type { TransactionTitleSearchQueryInterface } from './statistics/interface/transaction-title-search-query.interface';
 

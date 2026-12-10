@@ -108,6 +108,9 @@ export const TransactionEntryEntityTable = sqliteTable(
             ),
         index('transaction_entries_live_non_unit_rate_idx')
             .on(table.transactionId)
-            .where(sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL AND ${table.exchangeRate} != 1`)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL AND ${table.exchangeRate} != 1`),
+        index('transaction_entries_mcc_category_idx')
+            .on(table.mccCategoryId)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.mccCategoryId} IS NOT NULL`)
     ]
 );

@@ -84,14 +84,14 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
         ) =>
             Effect.fnUntraced(function* (window: BudgetPeriodWindowInterface, funds: readonly BudgetFundMatchInterface[]) {
                 if (isReconstructed) {
-                    const rows = yield* budgetRepository.findBudgetSpentEntries(
+                    const spent = yield* budgetRepository.findBudgetSpentByCategory(
                         window.periodStart,
                         window.nextPeriodStart,
                         budget.instrumentId,
                         budget.syncZone
                     );
 
-                    return { spent: computeSpent(rows, budget.instrumentId), fundCovered: NO_FUND_COVERED, draws: [] };
+                    return { spent, fundCovered: NO_FUND_COVERED, draws: [] };
                 }
 
                 const { entries, draws } = yield* budgetFundSpendService.findSpentWithDrawsAgainst(

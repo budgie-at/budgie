@@ -1,6 +1,5 @@
 import {
     AccountBalanceRepository,
-    Db,
     InstrumentRepository,
     AccountTypeEnum,
     TransactionTypeEnum,
@@ -218,29 +217,24 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
         ) {
             const now = yield* DateTime.nowAsDate;
             const todayDay = formatUtcDay(now);
-            const { accounts, debtChanges, ledgerChanges, splits, unitEntries } = yield* Db.transaction(
-                Effect.gen(function* () {
-                    const netWorthAccounts = yield* accountBalanceRepository.getNetWorthAccountBalances(baseInstrumentId);
-                    const debtAccountIds = netWorthAccounts.filter(isDebt).map(account => account.accountId);
-                    const ledgerAccountIds = netWorthAccounts.filter(account => !isDebt(account)).map(account => account.accountId);
-                    const instrumentSplits = yield* instrumentMarketEventRepository.findSplits(
-                        netWorthAccounts.map(account => account.instrument.id)
-                    );
-                    const splitHolderIds = netWorthAccounts
-                        .filter(account => instrumentSplits.some(split => split.instrumentId === account.instrument.id))
-                        .map(account => account.accountId);
-
-                    return {
-                        accounts: netWorthAccounts,
-                        debtChanges: yield* accountBalanceRepository.getDailyDebtChanges(debtAccountIds),
-                        ledgerChanges: yield* accountBalanceRepository.getDailyLedgerChanges(ledgerAccountIds),
-                        splits: instrumentSplits,
-                        unitEntries: isNotEmptyArray(splitHolderIds)
-                            ? yield* accountBalanceRepository.getLedgerUnitEntries(splitHolderIds)
-                            : []
-                    };
-                })
+            const accounts = yield* accountBalanceRepository.getNetWorthAccountBalances(baseInstrumentId);
+            const debtAccountIds = accounts.filter(isDebt).map(account => account.accountId);
+            const ledgerAccountIds = accounts.filter(account => !isDebt(account)).map(account => account.accountId);
+            const { debtChanges, ledgerChanges, splits } = yield* Effect.all(
+                {
+                    debtChanges: isNotEmptyArray(debtAccountIds)
+                        ? accountBalanceRepository.getDailyDebtChanges(debtAccountIds)
+                        : Effect.succeed([]),
+                    ledgerChanges: isNotEmptyArray(ledgerAccountIds)
+                        ? accountBalanceRepository.getDailyLedgerChanges(ledgerAccountIds)
+                        : Effect.succeed([]),
+                    splits: instrumentMarketEventRepository.findSplits(accounts.map(account => account.instrument.id))
+                },
+                { concurrency: 'unbounded' }
             );
+            const splitHolderIds = accounts
+                .filter(account => splits.some(split => split.instrumentId === account.instrument.id))
+                .map(account => account.accountId);
             const debtChangesByAccount = groupByAccount(debtChanges);
             const ledgerChangesByAccount = groupByAccount(ledgerChanges);
             const movementsByAccount = new Map(
@@ -267,7 +261,15 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
             const seriesFromDay = [...new Set(splits.map(split => split.instrumentId))]
                 .map(firstChangeDay)
                 .reduce((earliest, day) => (day < earliest ? day : earliest), startDay);
-            const seriesLoader = yield* dailyValuationService.makeSeriesLoader(baseInstrumentId, seriesFromDay, todayDay);
+            const { unitEntries, seriesLoader } = yield* Effect.all(
+                {
+                    unitEntries: isNotEmptyArray(splitHolderIds)
+                        ? accountBalanceRepository.getLedgerUnitEntries(splitHolderIds)
+                        : Effect.succeed([]),
+                    seriesLoader: dailyValuationService.makeSeriesLoader(baseInstrumentId, seriesFromDay, todayDay)
+                },
+                { concurrency: 'unbounded' }
+            );
 
             return yield* Effect.forEach(
                 instruments,
@@ -323,7 +325,8 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
 
                         return { accountId: account.accountId, instrumentId: instrument.id, points, splitAdjustments };
                     });
-                })
+                }),
+                { concurrency: 'unbounded' }
             ).pipe(Effect.map(groups => groups.flat()));
         });
 
@@ -414,7 +417,8 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                                 .map(movement => (isRefetchPending(movement.day) ? { ...movement, isPriceSettled: false } : movement)),
                             coveredUntil
                         }));
-                    })
+                    }),
+                    { concurrency: 'unbounded' }
                 ).pipe(Effect.map(groups => groups.flat()));
             }),
             load: (baseInstrumentId: number, fromDay: string | null) =>

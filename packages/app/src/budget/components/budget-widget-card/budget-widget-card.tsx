@@ -10,9 +10,7 @@ import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { useGetInstrumentByIdQuery } from '../../../instrument/query/use-get-instrument-by-id.query';
 import { BudgetSelector } from '../../budget.selector';
 import { BUDGET_PERIOD_TITLE_LABEL } from '../../constant/budget-period-title-label.constant';
-import { useGetBudgetEffectiveLimitsQuery } from '../../query/use-get-budget-effective-limits.query';
 import { useGetBudgetProjectionQuery } from '../../query/use-get-budget-projection.query';
-import { useGetBudgetSpentQuery } from '../../query/use-get-budget-spent.query';
 import { formatBudgetPeriodLabel } from '../../utils/format-budget-period-label.util';
 import { resolveBudgetDisplayStatus } from '../../utils/resolve-budget-display-status.util';
 import { BudgetPaceTrack } from '../budget-pace-track/budget-pace-track';
@@ -29,12 +27,19 @@ interface Props {
 export const BudgetWidgetCard = ({ budget }: Props) => {
     const { t } = useLingui();
     const { projection, isLoading } = useGetBudgetProjectionQuery(budget);
-    const { spent } = useGetBudgetSpentQuery(budget);
     const { instrument } = useGetInstrumentByIdQuery(budget.instrumentId);
-    const effectiveLimits = useGetBudgetEffectiveLimitsQuery(budget);
     const { formatMonthAndDay } = useFormatDate();
     const currencySymbol = isDefined(instrument) ? instrument.symbol : '';
     const displayStatus = resolveBudgetDisplayStatus(projection, budget.limitSource);
+    const categoryLimits = projection.categories.map(category => ({
+        categoryId: category.categoryId,
+        limitAmount: category.limit,
+        carriedAmount: 0
+    }));
+    const spentByCategory = projection.categories.map(category => ({
+        categoryId: category.categoryId,
+        spent: category.spent
+    }));
 
     const handleNavigate = () => void router.push('/budget');
 
@@ -53,7 +58,7 @@ export const BudgetWidgetCard = ({ budget }: Props) => {
                 <BudgetWidgetFooterRow projection={projection} currencySymbol={currencySymbol} />
             </LoadingContent>
 
-            <BudgetWidgetCategoryList categoryLimits={effectiveLimits.categoryLimits} spentByCategory={spent.spentByCategory} />
+            <BudgetWidgetCategoryList categoryLimits={categoryLimits} spentByCategory={spentByCategory} />
         </Card>
     );
 };

@@ -30,8 +30,9 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined } from '@rnw-community/shared';
 
-import type { BudgetEntityInterface, BudgetCreateEntityInterface, BudgetUpdateEntityInterface } from '@budgie/contracts';
+import type { BudgetEntityInterface, BudgetCreateEntityInterface, BudgetUpdateEntityInterface, DB } from '@budgie/contracts';
 import type { SQL } from 'drizzle-orm';
+import type { SelectedFields } from 'drizzle-orm/sqlite-core';
 
 export class BudgetRepository extends Context.Service<BudgetRepository>()('@budgie/budget/BudgetRepository', {
     make: Effect.sync(() => {
@@ -105,6 +106,27 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                 ? [eq(AccountEntityTable.syncZone, HOUSEHOLD_SYNC_ZONE)]
                 : [buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)];
 
+        const buildEntryQuery = <TSelection extends SelectedFields>(
+            db: DB,
+            selectFields: TSelection,
+            where: SQL | undefined,
+            baseInstrumentId: number
+        ) =>
+            db
+                .select({ ...selectFields, categoryId: TransactionEntryEntityTable.categoryId })
+                .from(TransactionEntryEntityTable)
+                .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
+                .leftJoin(
+                    ExchangeRateEntityTable,
+                    and(
+                        eq(ExchangeRateEntityTable.baseInstrumentId, AccountEntityTable.instrumentId),
+                        eq(ExchangeRateEntityTable.quoteInstrumentId, baseInstrumentId),
+                        isNull(ExchangeRateEntityTable.deletedAt)
+                    )
+                )
+                .where(where);
+
         const findEntries = (
             amountSql: SQL<number>,
             where: SQL | undefined,
@@ -112,28 +134,19 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
             budgetSyncZone = PERSONAL_SYNC_ZONE
         ) =>
             Db.query(db =>
-                db
-                    .select({
+                buildEntryQuery(
+                    db,
+                    {
                         amount: amountSql,
-                        categoryId: TransactionEntryEntityTable.categoryId,
                         instrumentId: AccountEntityTable.instrumentId,
                         rate: ExchangeRateEntityTable.rate,
                         operatedAt: TransactionEntityTable.operatedAt,
                         transactionId: TransactionEntityTable.id,
                         entryId: TransactionEntryEntityTable.id
-                    })
-                    .from(TransactionEntryEntityTable)
-                    .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
-                    .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
-                    .leftJoin(
-                        ExchangeRateEntityTable,
-                        and(
-                            eq(ExchangeRateEntityTable.baseInstrumentId, AccountEntityTable.instrumentId),
-                            eq(ExchangeRateEntityTable.quoteInstrumentId, baseInstrumentId),
-                            isNull(ExchangeRateEntityTable.deletedAt)
-                        )
-                    )
-                    .where(and(where, ...buildBudgetScopeConditions(budgetSyncZone)))
+                    },
+                    and(where, ...buildBudgetScopeConditions(budgetSyncZone)),
+                    baseInstrumentId
+                )
             );
 
         return {
@@ -201,6 +214,35 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                     baseInstrumentId,
                     budgetSyncZone
                 ),
+            findBudgetSpentByCategory: (
+                periodStart: Date,
+                nextPeriodStart: Date,
+                baseInstrumentId: number,
+                budgetSyncZone = PERSONAL_SYNC_ZONE
+            ) => {
+                const amountSql = buildRefundAdjustedAmountSql();
+                const convertedAmountSql = sql<number>`CASE
+                    WHEN ${AccountEntityTable.instrumentId} = ${baseInstrumentId} OR ${ExchangeRateEntityTable.rate} IS NULL
+                    THEN ${amountSql}
+                    ELSE CAST(ROUND((${amountSql}) * ${ExchangeRateEntityTable.rate}) AS INTEGER)
+                END`;
+
+                return Db.query(db =>
+                    buildEntryQuery(
+                        db,
+                        { spent: sql<number>`COALESCE(SUM(${convertedAmountSql}), 0)`.as('spent') },
+                        and(buildSpentWhere(periodStart, nextPeriodStart), ...buildBudgetScopeConditions(budgetSyncZone)),
+                        baseInstrumentId
+                    ).groupBy(TransactionEntryEntityTable.categoryId)
+                ).pipe(
+                    Effect.map(rows => ({
+                        spentOverall: rows.reduce((total, row) => total + row.spent, 0),
+                        spentByCategory: rows.flatMap(row =>
+                            isDefined(row.categoryId) ? [{ categoryId: row.categoryId, spent: row.spent }] : []
+                        )
+                    }))
+                );
+            },
             findIncomeReceivedEntries: (
                 periodStart: Date,
                 nextPeriodStart: Date,

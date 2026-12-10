@@ -53,9 +53,14 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
 
         const loadModels = Effect.fnUntraced(function* () {
             const { defaultInstrumentId, language } = yield* settingsRepository.getSettings();
-            const rows = yield* recurringRepository.findSeriesRows(defaultInstrumentId, language);
-            const links = yield* recurringRepository.findLinks;
-            const charges = yield* recurringRepository.findLinkedCharges(defaultInstrumentId);
+            const { rows, links, charges } = yield* Effect.all(
+                {
+                    rows: recurringRepository.findSeriesRows(defaultInstrumentId, language),
+                    links: recurringRepository.findLinks,
+                    charges: recurringRepository.findLinkedCharges(defaultInstrumentId)
+                },
+                { concurrency: 'unbounded' }
+            );
             const chargeByKey = new Map(charges.map(charge => [chargeKey(charge.kind, charge.transactionId), charge]));
             const linksBySeriesId = new Map<number, (typeof links)[number][]>();
             for (const link of links) {
@@ -90,18 +95,30 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
             return yield* loadModels();
         });
 
+        const projectCalendarMonthsByKind = Effect.fnUntraced(function* (
+            months: readonly { readonly year: number; readonly month: number }[],
+            now: Date,
+            kinds: readonly RecurringSeriesKindEnum[]
+        ) {
+            if (isEmptyArray(months)) {
+                return new Map(kinds.map(kind => [kind, []]));
+            }
+
+            const { models } = yield* loadReadyModels(now);
+
+            return new Map(
+                kinds.map(kind => [kind, months.map(({ year, month }) => projectRecurringMonth(models, year, month, now, kind))])
+            );
+        });
+
         const projectCalendarMonths = Effect.fnUntraced(function* (
             months: readonly { readonly year: number; readonly month: number }[],
             now: Date,
             kind: RecurringSeriesKindEnum
         ) {
-            if (isEmptyArray(months)) {
-                return [];
-            }
+            const byKind = yield* projectCalendarMonthsByKind(months, now, [kind]);
 
-            const { models } = yield* loadReadyModels(now);
-
-            return months.map(({ year, month }) => projectRecurringMonth(models, year, month, now, kind));
+            return byKind.get(kind) ?? [];
         });
 
         const upcomingDates = (model: RecurringReadModelInterface, now: Date, count: number): Date[] =>
@@ -242,6 +259,13 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
                 now: Date
             ) {
                 return yield* projectCalendarMonths(months, now, RecurringSeriesKindEnum.INCOME);
+            }),
+            calendarMonthsByKind: Effect.fn('RecurringService.calendarMonthsByKind')(function* (
+                months: readonly { readonly year: number; readonly month: number }[],
+                now: Date,
+                kinds: readonly RecurringSeriesKindEnum[]
+            ) {
+                return yield* projectCalendarMonthsByKind(months, now, kinds);
             }),
             listSeries: Effect.fn('RecurringService.listSeries')(function* (now: Date) {
                 const { models, defaultInstrumentId } = yield* loadReadyModels(now);
