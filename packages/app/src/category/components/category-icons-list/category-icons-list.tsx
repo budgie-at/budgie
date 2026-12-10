@@ -26,7 +26,7 @@ const ESTIMATED_ROW_HEIGHT = 200;
 const keyExtractor = (category: CategoryEntityInterface) => category.id.toString();
 const renderCategoryRow = ({ item }: { item: CategoryEntityInterface }) => (
     <View className="pb-7xl">
-        <CategoryIconFixRow category={item} />
+        <CategoryIconFixRow key={item.id} category={item} />
     </View>
 );
 

@@ -32,7 +32,7 @@ const DARK_FUTURE_OPACITY = 0.55;
 export const useMarketChartTone = (prices: readonly MarketChartPointInterface[], selectedIndex: number | null, isNeutral: boolean) => {
     const firstPrice = prices.at(0)?.price;
     const lastPrice = prices.at(-1)?.price;
-    const activeEndPrice = isNumber(selectedIndex) ? prices.at(selectedIndex)?.price : lastPrice;
+    const activeEndPrice = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.price ?? lastPrice) : lastPrice;
     const rangeValues = isDefined(firstPrice) && isDefined(lastPrice) ? [firstPrice, lastPrice] : EMPTY_VALUES;
     const activeValues = isDefined(firstPrice) && isDefined(activeEndPrice) ? [firstPrice, activeEndPrice] : EMPTY_VALUES;
     const rangeTone = isNeutral ? MarketChartToneEnum.NEUTRAL : getMarketChartTone(rangeValues);
