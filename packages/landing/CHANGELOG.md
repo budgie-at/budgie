@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.202.0](https://github.com/budgie-at/budgie/compare/v6.201.7...v6.202.0) (2026-12-10)
+
+### Features
+
+* harden SEO/GEO/ASO, fix PO corruption, and rewrite all blog guides ([#2374](https://github.com/budgie-at/budgie/issues/2374)) ([08a812b](https://github.com/budgie-at/budgie/commit/08a812b1c269591d8b09fd241f226cb8fe6aaab6))
+
+
 # [6.200.0](https://github.com/budgie-at/budgie/compare/v6.199.2...v6.200.0) (2026-12-09)
 
 ### Features
