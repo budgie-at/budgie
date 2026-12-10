@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
 ## [6.201.3](https://github.com/budgie-at/budgie/compare/v6.201.2...v6.201.3) (2026-12-09)
 
 **Note:** Version bump only for package @budgie/rules

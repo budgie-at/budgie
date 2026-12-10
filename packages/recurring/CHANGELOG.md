@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
+
+### Performance Improvements
+
+* optimize SQLite indexes, domain queries, and batch updates ([#2369](https://github.com/budgie-at/budgie/issues/2369)) ([d3acfd4](https://github.com/budgie-at/budgie/commit/d3acfd4bd038690a66d7b3425e31deb84ff738e0))
+
+
 # [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
 
 **Note:** Version bump only for package @budgie/recurring
