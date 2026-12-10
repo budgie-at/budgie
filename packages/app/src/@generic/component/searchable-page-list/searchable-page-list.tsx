@@ -1,6 +1,5 @@
 import { logAndContinue } from '@budgie/contracts';
 import { AnimatedLegendList } from '@legendapp/list/reanimated';
-import * as Effect from 'effect/Effect';
 import { ReactElement, ReactNode } from 'react';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,19 +23,17 @@ import { LoadingContent } from '../loading-content/loading-content';
 import { SEARCH_LIST_BOTTOM_CLEARANCE } from '../searchable-page/searchable-page.constant';
 
 import type { LegendListSizingInterface } from '../../interface/legend-list-sizing.interface';
-import type { AppServices } from '../../runtime/app.runtime';
-import type { DeleteConfirmation } from '../deletable-row/deletable-row';
-import type * as Cause from 'effect/Cause';
+import type { SearchablePageListDeletionInterface } from '../../interface/searchable-page-list-deletion.interface';
 
 interface Props<T extends IdInterface> {
-    data: T[] | null;
-    emptyState: ReactNode;
-    onDelete?: (id: number) => Effect.Effect<unknown, Cause.YieldableError, AppServices>;
-    renderCard: (item: T, index: number, isLast: boolean) => ReactNode;
-    getDeleteConfirmation?: (item: T) => DeleteConfirmation | undefined;
-    listHeader?: ReactElement | null;
-    listFooter?: ReactElement | null;
-    sizing?: LegendListSizingInterface<T>;
+    readonly data: T[] | null;
+    readonly emptyState: ReactNode;
+    readonly renderCard: (item: T, index: number, isLast: boolean) => ReactNode;
+    readonly deletion?: SearchablePageListDeletionInterface<T>;
+    readonly listHeader?: ReactElement | null;
+    readonly listFooter?: ReactElement | null;
+    readonly sizing?: LegendListSizingInterface<T>;
+    readonly extraData?: unknown;
 }
 
 const MAINTAIN_VISIBLE_CONTENT_POSITION = { data: false, size: true };
@@ -46,12 +43,12 @@ const PENDING_LIST_PROPS = { style: { ...LEGEND_LIST_STYLE, opacity: 0.5 }, acce
 export const SearchablePageList = <T extends IdInterface>({
     data,
     emptyState,
-    onDelete,
     renderCard,
-    getDeleteConfirmation,
+    deletion,
     listHeader: customListHeader,
     listFooter,
-    sizing
+    sizing,
+    extraData
 }: Props<T>) => {
     const { scrollY } = useCollapsibleHeaderScroll();
     const insets = useSafeAreaInsets();
@@ -77,20 +74,20 @@ export const SearchablePageList = <T extends IdInterface>({
     const contentContainerStyle = { gap: sizing?.gap ?? LEGEND_LIST_CONTENT_GAP, paddingTop, paddingBottom };
 
     const handleDeleteItem = (id: number) => {
-        if (!isDefined(onDelete)) {
+        if (!isDefined(deletion)) {
             return;
         }
 
-        appRuntime.runFork(logAndContinue(onDelete(id)));
+        appRuntime.runFork(logAndContinue(deletion.onDelete(id)));
     };
 
     const renderItem = ({ item, index }: { item: T; index: number }) => {
         const card = renderCard(item, index, index === items.length - 1);
-        if (!isDefined(onDelete)) {
+        if (!isDefined(deletion)) {
             return card;
         }
 
-        const confirmation = getDeleteConfirmation?.(item);
+        const confirmation = deletion.getConfirmation?.(item);
 
         return (
             <DeletableRow id={item.id} onDelete={handleDeleteItem} {...(isDefined(confirmation) && { confirmation })}>
@@ -110,7 +107,7 @@ export const SearchablePageList = <T extends IdInterface>({
             ListHeaderComponent={customListHeader}
             estimatedHeaderSize={LEGEND_LIST_HEADER_HEIGHT}
             renderItem={renderItem}
-            extraData={renderCard}
+            extraData={extraData}
             keyExtractor={legendListKeyExtractor}
             estimatedItemSize={sizing?.estimatedItemSize}
             getItemType={sizing?.getItemType}

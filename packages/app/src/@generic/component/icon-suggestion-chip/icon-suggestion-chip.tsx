@@ -26,6 +26,7 @@ export const IconSuggestionChip = ({ icon, label, isSelected, onSelect, testID }
     return (
         <HapticPressable
             onPress={handlePress}
+            pressedScale={1}
             accessibilityRole="button"
             accessibilityLabel={getIconChoiceLabel(icon, label, t)}
             accessibilityState={accessibilityState}

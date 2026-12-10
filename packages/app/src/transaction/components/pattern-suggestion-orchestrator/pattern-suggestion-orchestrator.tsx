@@ -1,5 +1,6 @@
 import { SuggestionStatus } from '@budgie/ai';
-import { UserIconNameEnum } from '@budgie/contracts';
+import { TransactionCreateInputInterface, UserIconNameEnum } from '@budgie/contracts';
+import { useFormContext, useWatch } from 'react-hook-form';
 
 import { isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
@@ -27,13 +28,15 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
         categoryId,
         comment,
         accountId,
-        amount,
         hasTagsSelected,
         onSelectCategory,
         onSelectTag,
         onSelectComment,
         onFillPatternAmount
     } = props;
+
+    const { control } = useFormContext<TransactionCreateInputInterface>();
+    const amount = useWatch({ control, name: 'amount' });
 
     const safeCategoryId = categoryId ?? 0;
     const hasCategorySelected = isPositiveNumber(safeCategoryId);

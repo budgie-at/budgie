@@ -3,20 +3,20 @@ import { ExchangeRatesService, applyExchangeRateConversion } from '@budgie/marke
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 
 import type { ConvertedAmountInterface } from '../interface/converted-amount.interface';
 
-const conversionRateAtom = databaseQueryFamily(
+export const conversionRateAtom = databaseQueryFamily(
     [ExchangeRateEntityTable, InstrumentEntityTable, SettingsEntityTable],
     ExchangeRatesService,
     (exchangeRatesService, key: string) => {
         const [fromInstrumentId, toInstrumentId] = key.split(':').map(Number);
 
-        return fromInstrumentId === toInstrumentId
+        return fromInstrumentId === toInstrumentId || !isPositiveNumber(fromInstrumentId) || !isPositiveNumber(toInstrumentId)
             ? Effect.succeed(null)
             : exchangeRatesService.findCurrentConversionRate(fromInstrumentId, toInstrumentId);
     }

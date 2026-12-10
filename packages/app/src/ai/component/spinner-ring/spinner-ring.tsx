@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { RING_CIRCUMFERENCE, RING_SIZE } from '../../constant/animated-record-button.constant';
@@ -19,6 +19,7 @@ export const SpinnerRing = () => {
 
     useEffect(() => {
         if (reducedMotion) {
+            cancelAnimation(rotation);
             rotation.set(0);
             pulseOpacity.set(
                 withRepeat(
@@ -27,12 +28,16 @@ export const SpinnerRing = () => {
                     true
                 )
             );
-
-            return;
+        } else {
+            cancelAnimation(pulseOpacity);
+            pulseOpacity.set(1);
+            rotation.set(withRepeat(withTiming(360, { duration: ROTATION_DURATION, easing: Easing.linear }), -1, false));
         }
 
-        pulseOpacity.set(1);
-        rotation.set(withRepeat(withTiming(360, { duration: ROTATION_DURATION, easing: Easing.linear }), -1, false));
+        return () => {
+            cancelAnimation(rotation);
+            cancelAnimation(pulseOpacity);
+        };
     }, [pulseOpacity, reducedMotion, rotation]);
 
     const animatedStyle = useAnimatedStyle(() => ({

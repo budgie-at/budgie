@@ -75,6 +75,7 @@ export default function Categories() {
                 onRetry={retry}
                 emptyState={<CategoryEmptyState search={search} onClearSearch={handleClearSearch} onCreate={handleCreateFromSearch} />}
                 renderCard={renderCard}
+                extraData={usage}
                 listHeader={<CategoryListHeader>{isUsageFailure ? <UsageFailureRow onRetry={retryUsage} /> : null}</CategoryListHeader>}
                 listFooter={<CategoryFamilySection search={search} onOpen={handleOpenCategory} />}
             />

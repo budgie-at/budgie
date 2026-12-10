@@ -34,7 +34,7 @@ export const RulesListPage = ({ matchingRuleIds = [], onGoBack }: Props) => {
     const overlappingRuleIds = getOverlappingRuleIds(rules ?? []);
     const searchedRules = searchRules(visibleRules, deferredSearch);
     const deleteConfirmation = { title: t`Delete this rule?`, description: t`Payments it already changed stay as they are.` };
-    const getDeleteConfirmation = () => deleteConfirmation;
+    const deletion = { onDelete: handleDeleteRule, getConfirmation: () => deleteConfirmation };
     const handleClearSearch = () => void setSearch('');
 
     const renderCard = (rule: RuleWithActionsRelationsEntityInterface, index: number, isLast: boolean) => (
@@ -61,9 +61,9 @@ export const RulesListPage = ({ matchingRuleIds = [], onGoBack }: Props) => {
             <SearchablePageList
                 data={searchedRules}
                 emptyState={<RuleEmptyState search={deferredSearch} onClearSearch={handleClearSearch} />}
-                onDelete={handleDeleteRule}
-                getDeleteConfirmation={getDeleteConfirmation}
+                deletion={deletion}
                 renderCard={renderCard}
+                extraData={rules}
                 listHeader={<RulesListHeader rules={searchedRules ?? []} matchingRulesCount={matchingRuleIds.length} />}
                 listFooter={
                     <Text className="text-secondary-foreground px-3xl pt-md text-[13px] leading-[18px]">

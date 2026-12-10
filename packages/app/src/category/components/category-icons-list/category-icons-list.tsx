@@ -1,8 +1,9 @@
 import { CategoryEntityInterface, UserIconNameEnum } from '@budgie/contracts';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
+import { useCSSVariable } from 'uniwind';
 
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { CollapsibleChromeLegendList } from '../../../@generic/component/collapsible-chrome-legend-list/collapsible-chrome-legend-list';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
@@ -24,14 +25,18 @@ interface Props {
 const ESTIMATED_ROW_HEIGHT = 200;
 
 const keyExtractor = (category: CategoryEntityInterface) => category.id.toString();
-const renderCategoryRow = ({ item }: { item: CategoryEntityInterface }) => (
-    <View className="pb-7xl">
-        <CategoryIconFixRow key={item.id} category={item} />
-    </View>
-);
 
 export const CategoryIconsList = ({ categories, isRead, isFailure, isAllFixed, onRetry, testID }: Props) => {
     const { t } = useLingui();
+    const primaryForeground = useCSSVariable('--color-primary');
+    const suggestionVariables = {
+        ...(isDefined(primaryForeground) && { '--color-secondary-foreground': primaryForeground })
+    };
+    const renderCategoryRow = ({ item }: { item: CategoryEntityInterface }) => (
+        <View className="pb-7xl">
+            <CategoryIconFixRow key={item.id} category={item} suggestionVariables={suggestionVariables} />
+        </View>
+    );
     const hasCategories = isNotEmptyArray(categories);
     const doneState = isAllFixed ? null : (
         <LoadingContent isLoading={!isRead}>
@@ -56,6 +61,7 @@ export const CategoryIconsList = ({ categories, isRead, isFailure, isAllFixed, o
             data={categories}
             keyExtractor={keyExtractor}
             renderItem={renderCategoryRow}
+            extraData={suggestionVariables}
             estimatedItemSize={ESTIMATED_ROW_HEIGHT}
             ListHeaderComponent={listHeader}
             ListEmptyComponent={fallback}

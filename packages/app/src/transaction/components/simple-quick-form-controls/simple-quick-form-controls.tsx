@@ -79,11 +79,7 @@ export const SimpleQuickFormControls = ({
                 <TransactionNoteFieldIcon />
             </TransactionFieldIcons>
 
-            <TransactionSplitFieldIcon
-                splitEntryCount={formState.splitEntryCount}
-                isAmountPositive={formState.isAmountPositive}
-                onPress={handleSplitIconPress}
-            />
+            <TransactionSplitFieldIcon splitEntryCount={formState.splitEntryCount} onPress={handleSplitIconPress} />
         </View>,
         handleConfirm
     );

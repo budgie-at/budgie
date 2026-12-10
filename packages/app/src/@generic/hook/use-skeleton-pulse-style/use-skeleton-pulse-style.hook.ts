@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { useReducedMotion } from '../use-reduced-motion.hook';
 
@@ -18,6 +18,8 @@ export const useSkeletonPulseStyle = () => {
                 ? STATIC_OPACITY
                 : withRepeat(withTiming(MIN_OPACITY, { duration: PULSE_DURATION, easing: Easing.inOut(Easing.sin) }), -1, true)
         );
+
+        return () => void cancelAnimation(opacity);
     }, [opacity, reducedMotion]);
 
     return useAnimatedStyle(() => ({ opacity: opacity.get() }));

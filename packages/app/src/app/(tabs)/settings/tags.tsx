@@ -63,6 +63,7 @@ export default function Tags() {
                     </>
                 }
                 renderCard={renderCard}
+                extraData={usage}
             />
         </SearchablePage>
     );

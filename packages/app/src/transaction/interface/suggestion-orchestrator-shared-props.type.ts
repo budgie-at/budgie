@@ -10,7 +10,6 @@ export interface SuggestionOrchestratorSharedProps {
     readonly comment: string;
     readonly aiContext: string;
     readonly accountId: number;
-    readonly amount: number;
     readonly hasTagsSelected: boolean;
     readonly onSelectCategory: (categoryId: number) => void;
     readonly onSelectTag: (tagId: number) => void;

@@ -22,6 +22,7 @@ import { FinanceChatFooterContent } from '../finance-chat-footer-content/finance
 import { FinanceChatMessageRow } from '../finance-chat-message-row/finance-chat-message-row';
 import { FinanceChatMessageText } from '../finance-chat-message-text/finance-chat-message-text';
 import { FinanceChatQuickReplies } from '../finance-chat-quick-replies/finance-chat-quick-replies';
+import { FinanceChatStylesProvider } from '../finance-chat-styles-provider/finance-chat-styles-provider';
 import { FinanceChatSystemMessage } from '../finance-chat-system-message/finance-chat-system-message';
 
 import type { FinanceGiftedMessageInterface } from '../../interface/finance-gifted-message.interface';
@@ -98,28 +99,30 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
     };
 
     return (
-        <GiftedChat<FinanceGiftedMessageInterface>
-            messages={giftedMessages}
-            user={USER_CHAT_ACTOR}
-            colorScheme={theme}
-            messagesContainerRef={messagesContainerRef}
-            disableKeyboardProvider
-            isAlignedTop
-            isDayAnimationEnabled={false}
-            isCustomViewBottom
-            keyboardAvoidingViewProps={keyboardAvoidingViewProps}
-            listProps={LIST_PROPS}
-            onQuickReply={handleQuickReply}
-            onSend={handleSend}
-            renderAvatar={null}
-            renderMessage={renderMessage}
-            renderBubble={renderBubble}
-            renderSystemMessage={renderSystemMessage}
-            renderMessageText={renderMessageText}
-            renderQuickReplies={renderQuickReplies}
-            renderCustomView={renderCustomView}
-            renderChatEmpty={renderChatEmpty}
-            renderInputToolbar={renderInputToolbar}
-        />
+        <FinanceChatStylesProvider>
+            <GiftedChat<FinanceGiftedMessageInterface>
+                messages={giftedMessages}
+                user={USER_CHAT_ACTOR}
+                colorScheme={theme}
+                messagesContainerRef={messagesContainerRef}
+                disableKeyboardProvider
+                isAlignedTop
+                isDayAnimationEnabled={false}
+                isCustomViewBottom
+                keyboardAvoidingViewProps={keyboardAvoidingViewProps}
+                listProps={LIST_PROPS}
+                onQuickReply={handleQuickReply}
+                onSend={handleSend}
+                renderAvatar={null}
+                renderMessage={renderMessage}
+                renderBubble={renderBubble}
+                renderSystemMessage={renderSystemMessage}
+                renderMessageText={renderMessageText}
+                renderQuickReplies={renderQuickReplies}
+                renderCustomView={renderCustomView}
+                renderChatEmpty={renderChatEmpty}
+                renderInputToolbar={renderInputToolbar}
+            />
+        </FinanceChatStylesProvider>
     );
 };
