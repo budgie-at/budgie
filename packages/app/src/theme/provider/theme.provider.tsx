@@ -1,14 +1,19 @@
-import { ThemeEnum } from '@budgie/contracts';
+import { logAndContinue } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
+import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SystemUI from 'expo-system-ui';
 import { useLayoutEffect } from 'react';
-import { Appearance, StatusBar, View } from 'react-native';
-import { Uniwind, useResolveClassNames, useUniwind } from 'uniwind';
+import { StatusBar, View } from 'react-native';
+import { useResolveClassNames, useUniwind } from 'uniwind';
 
+import { isDefined } from '@rnw-community/shared';
+
+import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { appRuntime } from '../../@generic/runtime/app.runtime';
-import { useSetting } from '../../settings/hook/use-setting.hook';
-import { ColorSchemaEnum } from '../enum/color-schema.enum';
+import { activeThemeResultAtom } from '../constant/active-theme-atom.constant';
+import { ThemeBootCacheService } from '../service/theme-boot-cache.service';
+import { applyResolvedTheme } from '../utils/apply-resolved-theme.util';
 
 import type { ReactNode } from 'react';
 
@@ -17,13 +22,10 @@ interface Props {
 }
 
 export const ThemeProvider = ({ children }: Props) => {
-    const theme = useSetting('theme');
+    const resolvedTheme = AsyncResult.getOrElse(useLiveAtomValue(activeThemeResultAtom), () => null);
     const { theme: activeTheme } = useUniwind();
     const { backgroundColor } = useResolveClassNames('bg-primary-reverse');
 
-    const manualColorScheme = theme === ThemeEnum.DARK ? ColorSchemaEnum.Dark : ColorSchemaEnum.Light;
-    const uniwindTheme = theme === ThemeEnum.SYSTEM ? 'system' : manualColorScheme;
-    const nativeColorScheme = theme === ThemeEnum.SYSTEM ? 'unspecified' : manualColorScheme;
     const isDark = activeTheme === 'dark';
     const barStyle = isDark ? 'light-content' : 'dark-content';
     const baseNavigationTheme = isDark ? DarkTheme : DefaultTheme;
@@ -34,9 +36,13 @@ export const ThemeProvider = ({ children }: Props) => {
     };
 
     useLayoutEffect(() => {
-        Uniwind.setTheme(uniwindTheme);
-        Appearance.setColorScheme(nativeColorScheme);
-    }, [uniwindTheme, nativeColorScheme]);
+        if (isDefined(resolvedTheme)) {
+            applyResolvedTheme(resolvedTheme);
+            appRuntime.runFork(
+                logAndContinue(Effect.flatMap(ThemeBootCacheService, themeBootCacheService => themeBootCacheService.write(resolvedTheme)))
+            );
+        }
+    }, [resolvedTheme]);
 
     useLayoutEffect(() => {
         appRuntime.runFork(Effect.promise(() => SystemUI.setBackgroundColorAsync(background)));

@@ -50,7 +50,9 @@ import { HistoricalMarketDataDrainerService } from '../market-data/service/histo
 import { ReceiptLaunchHandler } from '../receipt/components/receipt-launch-handler/receipt-launch-handler';
 import { AppDataSyncService } from '../sync/service/app-data-sync.service';
 import { BackgroundSyncSessionService } from '../sync/service/background-sync-session.service';
+import { BOOT_THEME } from '../theme/constant/boot-theme.constant';
 import { ThemeProvider } from '../theme/provider/theme.provider';
+import { applyResolvedTheme } from '../theme/utils/apply-resolved-theme.util';
 
 const MODAL_OPTIONS: NativeStackNavigationOptions = { presentation: 'modal', headerShown: false };
 
@@ -76,6 +78,10 @@ void SplashScreen.preventAutoHideAsync();
 
 if (isDefined(initialWindowMetrics)) {
     Uniwind.updateInsets(initialWindowMetrics.insets);
+}
+
+if (isDefined(BOOT_THEME)) {
+    applyResolvedTheme(BOOT_THEME);
 }
 
 const MORPHING_SHEET_ROUTES = [

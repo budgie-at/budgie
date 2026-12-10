@@ -12,7 +12,9 @@ describe('toUniwindVariables', () => {
     });
 
     it('passes colors through untouched', () => {
-        expect(toUniwindVariables({ '--color-surface': 'rgb(255, 255, 255)', '--color-surface-fill': 'rgba(118, 118, 128, 0.12)' })).toEqual({
+        expect(
+            toUniwindVariables({ '--color-surface': 'rgb(255, 255, 255)', '--color-surface-fill': 'rgba(118, 118, 128, 0.12)' })
+        ).toEqual({
             '--color-surface': 'rgb(255, 255, 255)',
             '--color-surface-fill': 'rgba(118, 118, 128, 0.12)'
         });

@@ -1,5 +1,6 @@
-import { ThemeEnum, UserIconNameEnum } from '@budgie/contracts';
+import { ThemePresetEnum, UiThemeService, UserIconNameEnum, logAndContinue } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
+import * as Effect from 'effect/Effect';
 import { View } from 'react-native';
 
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
@@ -8,8 +9,9 @@ import { RadioOptionRow } from '../../../@generic/component/radio-option-row/rad
 import { SegmentedTabs } from '../../../@generic/component/segmented-tabs/segmented-tabs';
 import { TONAL_DISC_BACKGROUND } from '../../../@generic/constant/tonal-disc-background.constant';
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
+import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useSetting } from '../../hook/use-setting.hook';
-import { runSettingsUpdate } from '../../utils/run-settings-update.util';
 
 interface Props {
     readonly testID: string;
@@ -17,26 +19,37 @@ interface Props {
 
 export const ThemeSwitch = ({ testID }: Props) => {
     const { t } = useLingui();
-    const theme = useSetting('theme');
+    const activeThemeKey = useSetting('activeThemeKey');
     const isAccessibilityTextSize = useIsAccessibilityTextSize();
 
     const options = [
-        { value: ThemeEnum.SYSTEM, label: t`Automatic` },
-        { value: ThemeEnum.LIGHT, label: t`Light` },
-        { value: ThemeEnum.DARK, label: t`Dark` }
+        { value: ThemePresetEnum.DEFAULT_SYSTEM, label: t`Automatic` },
+        { value: ThemePresetEnum.DEFAULT_LIGHT, label: t`Light` },
+        { value: ThemePresetEnum.DEFAULT_DARK, label: t`Dark` }
     ];
-    const handleChange = (next: ThemeEnum) => void runSettingsUpdate({ theme: next });
-    const handleSystemPress = () => void handleChange(ThemeEnum.SYSTEM);
-    const handleLightPress = () => void handleChange(ThemeEnum.LIGHT);
-    const handleDarkPress = () => void handleChange(ThemeEnum.DARK);
+    const handleChange = (next: ThemePresetEnum) =>
+        void appRuntime.runFork(
+            logAndContinue(
+                Effect.flatMap(UiThemeService, uiThemeService => uiThemeService.select({ presetKey: next })).pipe(
+                    toastOnFailure(t`Could not update settings`)
+                )
+            )
+        );
+    const handleSystemPress = () => void handleChange(ThemePresetEnum.DEFAULT_SYSTEM);
+    const handleLightPress = () => void handleChange(ThemePresetEnum.DEFAULT_LIGHT);
+    const handleDarkPress = () => void handleChange(ThemePresetEnum.DEFAULT_DARK);
     const radioRows = (
         <>
-            <RadioOptionRow label={t`Automatic`} isSelected={theme === ThemeEnum.SYSTEM} onPress={handleSystemPress} />
-            <RadioOptionRow label={t`Light`} isSelected={theme === ThemeEnum.LIGHT} onPress={handleLightPress} />
-            <RadioOptionRow label={t`Dark`} isSelected={theme === ThemeEnum.DARK} onPress={handleDarkPress} />
+            <RadioOptionRow
+                label={t`Automatic`}
+                isSelected={activeThemeKey === ThemePresetEnum.DEFAULT_SYSTEM}
+                onPress={handleSystemPress}
+            />
+            <RadioOptionRow label={t`Light`} isSelected={activeThemeKey === ThemePresetEnum.DEFAULT_LIGHT} onPress={handleLightPress} />
+            <RadioOptionRow label={t`Dark`} isSelected={activeThemeKey === ThemePresetEnum.DEFAULT_DARK} onPress={handleDarkPress} />
         </>
     );
-    const picker = isAccessibilityTextSize ? radioRows : <SegmentedTabs options={options} value={theme} onChange={handleChange} />;
+    const picker = isAccessibilityTextSize ? radioRows : <SegmentedTabs options={options} value={activeThemeKey} onChange={handleChange} />;
 
     return (
         <GroupedListRow
