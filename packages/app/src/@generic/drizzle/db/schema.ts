@@ -19,6 +19,7 @@ export {
     InstrumentMarketEventEntityTable,
     InstrumentEntityTable,
     SettingsEntityTable,
+    UiThemeEntityTable,
     MccGroupEntityTable,
     MccCategoryEntityTable,
     MerchantEmbeddingEntityTable,

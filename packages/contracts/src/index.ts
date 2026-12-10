@@ -495,3 +495,7 @@ export { SYNC_MOVED_TO_MARKER_PREFIX, SYNC_MOVED_FROM_MARKER_PREFIX } from './cl
 export { ResolvedThemeJsonSchema } from './theme/schema/resolved-theme.schema';
 export { decodeStoredPalette } from './theme/utils/decode-stored-palette.util';
 export type { ResolvedThemeInterface } from './theme/interface/resolved-theme.interface';
+export { UiThemeEntityTable } from './ui-theme/table/ui-theme-entity.table';
+export type { UiThemeEntityInterface } from './ui-theme/entity/ui-theme-entity.interface';
+export type { UiThemeCreateEntityInterface } from './ui-theme/entity/ui-theme-create-entity.interface';
+export type { UiThemeUpdateEntityInterface } from './ui-theme/entity/ui-theme-update-entity.interface';

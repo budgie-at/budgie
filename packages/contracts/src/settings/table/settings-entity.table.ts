@@ -6,6 +6,8 @@ import { convertEnumToDrizzleEnum } from '../../@generic/utils/convert-enum-to-d
 import { withBaseEntityTableColumns } from '../../@generic/utils/with-base-entity-table-columns.util';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
+import { ThemePresetEnum } from '../../theme/enum/theme-preset.enum';
+import { UiThemeEntityTable } from '../../ui-theme/table/ui-theme-entity.table';
 import { AiLanguageModelEnum } from '../enum/ai-language-model.enum';
 
 export const SettingsEntityTable = sqliteTable(
@@ -21,6 +23,13 @@ export const SettingsEntityTable = sqliteTable(
             .notNull()
             .default(ThemeEnum.SYSTEM)
             .$type<ThemeEnum>(),
+        activeThemeKey: text('active_theme_key', { enum: convertEnumToDrizzleEnum(ThemePresetEnum) })
+            .notNull()
+            .default(ThemePresetEnum.DEFAULT_SYSTEM)
+            .$type<ThemePresetEnum>(),
+        activeCustomThemeId: int('active_custom_theme_id', { mode: 'number' }).references(() => UiThemeEntityTable.id, {
+            onDelete: 'set null'
+        }),
         isPinEnabled: int('is_pin_enabled', { mode: 'boolean' }).notNull().default(false),
         isBiometricEnabled: int('is_biometric_enabled', { mode: 'boolean' }).notNull().default(false),
         showCents: int('show_cents', { mode: 'boolean' }).notNull().default(true),
