@@ -69,7 +69,7 @@ const next = `${current.slice(0, start)}${generatedBlocks}${current.slice(end)}`
 
 if (process.argv.includes('--check')) {
     if (next !== current) {
-        process.stderr.write('global.css theme tokens are stale: run pnpm --filter @budgie/app theme:css\n');
+        process.stderr.write('global.css theme tokens are stale: run pnpm --filter @budgie-at/app theme:css\n');
         process.exitCode = 1;
     }
 } else {
