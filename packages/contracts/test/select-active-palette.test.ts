@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 
 import { DEFAULT_DARK_PALETTE } from '../src/theme/constant/default-dark-palette.constant';
 import { DEFAULT_LIGHT_PALETTE } from '../src/theme/constant/default-light-palette.constant';
+import { THEME_PRESET_NAMES } from '../src/theme/constant/theme-preset-names.constant';
 import { ColorRoleEnum } from '../src/theme/enum/color-role.enum';
 import { ThemeModeEnum } from '../src/theme/enum/theme-mode.enum';
 import { ThemePresetEnum } from '../src/theme/enum/theme-preset.enum';
@@ -27,7 +28,7 @@ describe('selectActivePalette', () => {
 
         expect(light).toEqual({
             selection: { presetKey: ThemePresetEnum.DEFAULT_SYSTEM },
-            name: 'Default',
+            name: THEME_PRESET_NAMES[ThemePresetEnum.DEFAULT_SYSTEM],
             mode: ThemeModeEnum.LIGHT,
             palette: DEFAULT_LIGHT_PALETTE
         });

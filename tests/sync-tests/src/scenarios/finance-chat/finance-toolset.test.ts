@@ -39,7 +39,7 @@ const toolsetTestLayer = financeToolTestLayer(financeToolsetLayer);
 describe('financeToolsetLayer', () => {
     freezeDateClock(FINANCE_NOW);
 
-    it.effect('provides the seven tools under their enum names with closed object schemas', () =>
+    it.effect('provides every finance tool under their enum names with closed object schemas', () =>
         Effect.gen(function* () {
             const toolset = yield* FinanceToolset;
 
@@ -47,7 +47,7 @@ describe('financeToolsetLayer', () => {
         }).pipe(Effect.provide(toolsetTestLayer))
     );
 
-    it.effect('hands the model seven closed tool specs and runs a real tool through the chat service', () =>
+    it.effect('hands the model closed tool specs and runs a real tool through the chat service', () =>
         Effect.gen(function* () {
             requests.length = 0;
             outputs.length = 0;
