@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { SettingsPageSelector } from '../../../app/(tabs)/settings/settings-page.selector';
 import { THEME_PRESET_TITLE } from '../../../theme/constant/theme-preset-title.constant';
 import { useCustomThemesQuery } from '../../../theme/query/use-custom-themes.query';
@@ -19,11 +21,13 @@ export const AppearanceRow = () => {
     const customThemes = useCustomThemesQuery();
 
     const activeCustomTheme = customThemes.find(theme => theme.id === activeCustomThemeId);
-    const themeName = activeCustomTheme?.name ?? t(THEME_PRESET_TITLE[activeThemeKey]);
+    const isCustomThemeLoading = isDefined(activeCustomThemeId) && !isDefined(activeCustomTheme);
+    const themeName = isDefined(activeCustomTheme) ? activeCustomTheme.name : t(THEME_PRESET_TITLE[activeThemeKey]);
+    const valueProps = isCustomThemeLoading ? {} : { value: themeName };
     const accessory = (
         <View className="shrink flex-row items-center gap-x-md">
             <View className="h-[18px] w-[18px] rounded-full border border-corner bg-default-fill" />
-            <SettingsRowAccessory value={themeName} testID={SettingsPageSelector.AppearanceValue} />
+            <SettingsRowAccessory {...valueProps} isLoading={isCustomThemeLoading} testID={SettingsPageSelector.AppearanceValue} />
         </View>
     );
 

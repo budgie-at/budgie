@@ -5,17 +5,15 @@ import { ActionsMenuItem } from '../../../@generic/component/actions-menu-item/a
 import { AppearancePageSelector } from '../../../app/(tabs)/settings/appearance/appearance-page.selector';
 import { runUiThemeAction } from '../../utils/run-ui-theme-action.util';
 
-import type { UiThemeEntityInterface } from '@budgie/contracts';
-
 interface Props {
-    readonly theme: Pick<UiThemeEntityInterface, 'id'>;
+    readonly themeId: number;
 }
 
-export const ThemeDeleteMenuItem = ({ theme }: Props) => {
+export const ThemeDeleteMenuItem = ({ themeId }: Props) => {
     const { t } = useLingui();
 
     const handlePress = () => {
-        runUiThemeAction(uiThemeService => uiThemeService.delete(theme.id), t`Could not delete theme`);
+        runUiThemeAction(uiThemeService => uiThemeService.delete(themeId), t`Could not delete theme`);
     };
 
     return (

@@ -22,6 +22,7 @@ interface Props {
 
 export const CustomThemeCard = ({ theme, isSelected }: Props) => {
     const { t } = useLingui();
+    const { name: themeName } = theme;
     const [isRenaming, setIsRenaming] = useState(false);
     const resolved = resolveActiveTheme({ activeThemeKey: theme.basePresetKey, activeCustomThemeId: theme.id }, theme);
 
@@ -34,13 +35,13 @@ export const CustomThemeCard = ({ theme, isSelected }: Props) => {
     const title = isRenaming ? <ThemeNameInput theme={theme} onDone={handleRenameDone} /> : <ThemeCardTitle title={theme.name} />;
     const menu = (
         <ActionsMenu
-            accessibilityLabel={t`Theme options`}
+            accessibilityLabel={t`Options for ${themeName}`}
             trigger={<Icon icon={UserIconNameEnum.Ellipsis} size={18} className="text-secondary-foreground" />}
             triggerTestID={AppearancePageSelector.CustomThemeMenu(theme.id)}
         >
             <ThemeRenameMenuItem onRename={handleRename} />
             <ThemeDuplicateMenuItem themeId={theme.id} />
-            <ThemeDeleteMenuItem theme={theme} />
+            <ThemeDeleteMenuItem themeId={theme.id} />
         </ActionsMenu>
     );
 
