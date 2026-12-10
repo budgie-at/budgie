@@ -20,4 +20,4 @@ if (!isDefined(latestName)) {
 
 const createdAt = formatToMillis(latestName.slice(0, 14));
 
-writeFileSync(LATEST_MIGRATION_FILE, `${JSON.stringify({ name: latestName, createdAt }, null, 4)}\n`);
+writeFileSync(LATEST_MIGRATION_FILE, `${JSON.stringify({ name: latestName, createdAt, names }, null, 4)}\n`);

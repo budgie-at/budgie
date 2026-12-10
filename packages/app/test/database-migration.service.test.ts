@@ -26,18 +26,18 @@ import type { SQLInputValue } from 'node:sqlite';
 
 const migrationLoader = vi.hoisted(() => ({ count: 0 }));
 
-vi.mock('../drizzle/migrations', () => {
-    migrationLoader.count += 1;
+vi.mock('../drizzle/migrations', () => ({
+    default: {
+        get migrations() {
+            migrationLoader.count += 1;
 
-    return {
-        default: {
-            migrations: {
+            return {
                 '20261001084501_baseline': () => ['CREATE TABLE IF NOT EXISTS sample_items (id INTEGER PRIMARY KEY)'],
                 '20261210005147_perf_query_indexes': () => ['CREATE INDEX IF NOT EXISTS sample_items_idx ON sample_items (id)']
-            }
+            };
         }
-    };
-});
+    }
+}));
 
 const isBindableParam = (value: unknown): value is SQLInputValue =>
     value === null || isNumber(value) || typeof value === 'bigint' || isString(value) || ArrayBuffer.isView(value);
@@ -95,7 +95,21 @@ describe('DatabaseMigrationService', () => {
 
         expect(latestMigration.name).toBe(expectedName);
         expect(latestMigration.createdAt).toBe(formatToMillis(expectedName.slice(0, 14)));
+        expect(latestMigration.names).toEqual(names);
     });
+
+    const seedAppliedMigrations = (sqlite: DatabaseSync, names: readonly string[]) => {
+        sqlite.exec(
+            'CREATE TABLE __drizzle_migrations (id INTEGER PRIMARY KEY, hash text NOT NULL, created_at numeric, name text, applied_at TEXT)'
+        );
+        const insert = sqlite.prepare(
+            "INSERT INTO __drizzle_migrations (hash, created_at, name, applied_at) VALUES ('', ?, ?, '2026-12-10T00:00:00.000Z')"
+        );
+
+        for (const name of names) {
+            insert.run(formatToMillis(name.slice(0, 14)), name);
+        }
+    };
 
     const migrateAndAssertLoads = (expectedLoads: number) =>
         Effect.gen(function* () {
@@ -106,15 +120,32 @@ describe('DatabaseMigrationService', () => {
             expect(migrationLoader.count).toBe(expectedLoads);
         });
 
-    it.effect('skips loading bundled migrations when database is already up to date', () =>
+    it.effect('skips loading bundled migrations when all migration names are present in database', () =>
         migrateAndAssertLoads(0).pipe(
             Effect.provide(
                 makeMemoryDbLayer(sqlite => {
-                    sqlite.exec(
-                        'CREATE TABLE __drizzle_migrations (id INTEGER PRIMARY KEY, hash text NOT NULL, created_at numeric, name text, applied_at TEXT)'
-                    );
-                    sqlite.exec(
-                        `INSERT INTO __drizzle_migrations (hash, created_at, name, applied_at) VALUES ('', ${latestMigration.createdAt}, '${latestMigration.name}', '2026-12-10T00:00:00.000Z')`
+                    seedAppliedMigrations(sqlite, latestMigration.names);
+                })
+            )
+        )
+    );
+
+    it.effect('loads and executes bundled migrations when an older migration name is missing despite latest timestamp present', () =>
+        migrateAndAssertLoads(1).pipe(
+            Effect.andThen(Db),
+            Effect.flatMap(
+                db => db.$client<{ readonly name: string }>`SELECT name FROM __drizzle_migrations WHERE name = '20261001084501_baseline'`
+            ),
+            Effect.tap(applied =>
+                Effect.sync(() => {
+                    expect(applied.map(row => row.name)).toEqual(['20261001084501_baseline']);
+                })
+            ),
+            Effect.provide(
+                makeMemoryDbLayer(sqlite => {
+                    seedAppliedMigrations(
+                        sqlite,
+                        latestMigration.names.filter(name => name !== '20261001084501_baseline')
                     );
                 })
             )

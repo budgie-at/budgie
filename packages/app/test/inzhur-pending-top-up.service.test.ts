@@ -1,6 +1,7 @@
 import { InzhurManualPurchaseService } from '@budgie/sync';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import { vi } from 'vitest';
 
@@ -15,6 +16,7 @@ const storageState = vi.hoisted(() => ({
     getCount: 0,
     setCount: 0,
     pendingTopUpsCount: 0,
+    failNextReads: 0,
     data: new Map<string, string>()
 }));
 
@@ -36,6 +38,12 @@ vi.mock('@op-engineering/op-sqlite', () => ({
 
         getItem(key: string) {
             storageState.getCount += 1;
+
+            if (storageState.failNextReads > 0) {
+                storageState.failNextReads -= 1;
+
+                return Promise.reject(new Error('storage read failed'));
+            }
 
             return Promise.resolve(storageState.data.get(key) ?? null);
         }
@@ -81,6 +89,7 @@ describe('InzhurPendingTopUpService lazy storage', () => {
         storageState.getCount = 0;
         storageState.setCount = 0;
         storageState.pendingTopUpsCount = 0;
+        storageState.failNextReads = 0;
         storageState.data.clear();
         appAtomRegistry.set(inzhurDismissedTopUpsAtom, []);
     });
@@ -116,6 +125,33 @@ describe('InzhurPendingTopUpService lazy storage', () => {
             expect(storageState.openCount).toBe(1);
             expect(storageState.setCount).toBe(1);
             expect(appAtomRegistry.get(inzhurDismissedTopUpsAtom)).toEqual(['ext-0', 'ext-1']);
+        }).pipe(Effect.provide(serviceLayer))
+    );
+
+    it.effect('does not cache failed dismissal read as loaded and preserves stored IDs on retry', () =>
+        Effect.gen(function* () {
+            storageState.data.set('@budgie:inzhur-dismissed-top-ups', '["ext-0"]');
+            storageState.failNextReads = 2;
+            const service = yield* InzhurPendingTopUpService;
+
+            expect(yield* service.ensureDismissedLoaded()).toEqual([]);
+            expect(storageState.getCount).toBe(1);
+
+            const failedDismiss = yield* Effect.exit(service.dismiss('ext-1'));
+
+            expect(Exit.isFailure(failedDismiss)).toBe(true);
+            expect(storageState.getCount).toBe(2);
+            expect(storageState.setCount).toBe(0);
+            expect(storageState.data.get('@budgie:inzhur-dismissed-top-ups')).toBe('["ext-0"]');
+
+            expect(yield* service.ensureDismissedLoaded()).toEqual(['ext-0']);
+            expect(storageState.getCount).toBe(3);
+
+            yield* service.dismiss('ext-1');
+
+            expect(storageState.setCount).toBe(1);
+            expect(appAtomRegistry.get(inzhurDismissedTopUpsAtom)).toEqual(['ext-0', 'ext-1']);
+            expect(storageState.data.get('@budgie:inzhur-dismissed-top-ups')).toBe('["ext-0","ext-1"]');
         }).pipe(Effect.provide(serviceLayer))
     );
 });

@@ -53,7 +53,7 @@ export class InzhurPendingTopUpService extends Context.Service<InzhurPendingTopU
         const findDismissed = readIds(dismissedKey);
 
         const syncDismissed = Effect.fnUntraced(function* () {
-            const dismissed = yield* findDismissed.pipe(Effect.orElseSucceed((): readonly string[] => []));
+            const dismissed = yield* findDismissed;
             isDismissedLoaded = true;
             appAtomRegistry.set(inzhurDismissedTopUpsAtom, dismissed);
 
@@ -117,7 +117,7 @@ export class InzhurPendingTopUpService extends Context.Service<InzhurPendingTopU
                         return appAtomRegistry.get(inzhurDismissedTopUpsAtom);
                     }
 
-                    return yield* syncDismissed();
+                    return yield* syncDismissed().pipe(Effect.orElseSucceed(() => appAtomRegistry.get(inzhurDismissedTopUpsAtom)));
                 },
                 effect => permit.withPermit(effect)
             ),
