@@ -13,7 +13,11 @@ export const FINANCE_TOOL_DESCRIPTION = {
         'List all active subscriptions and recurring bills with their monthly total. Use it for which subscriptions or bills the user has and what they cost, not to find payments to one named shop.',
     [FinanceChatToolEnum.ACCOUNT_BALANCES]: 'Show the balance of each account and the total net worth.',
     [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]:
-        'Show net worth and how many months the money lasts at the current spending. Use it for how long the money will last, runway and savings.'
+        'Show net worth and how many months the money lasts at the current spending. Use it for how long the money will last, runway and savings.',
+    [FinanceChatToolEnum.DESCRIBE_THEME]:
+        'Show the current app theme: its name, light or dark mode, main colors, corner roundness, spacing and text size. Use it when the user asks how the app looks or which colors it uses.',
+    [FinanceChatToolEnum.UPDATE_THEME]:
+        'Change how the app looks: pick a built-in theme, set the accent color, background or text color, corner roundness, spacing or text size. Use it when the user asks to change the theme, the colors or the style. It applies at once.'
 } as const satisfies Record<FinanceChatToolEnum, string>;
 
 export const FINANCE_TOOL_ARGUMENT = {
@@ -24,7 +28,17 @@ export const FINANCE_TOOL_ARGUMENT = {
     COMPARE_FILTER: 'Optional name of one category, tag or account the user named. Leave it out to compare all spending.',
     QUERY: 'A word from the transaction title, such as a shop name.',
     LIMIT: 'How many transactions to return, 1 to 8. Default 5.',
-    BUDGET: 'Optional name of a budget the user named. Leave it out for the main budget; monthly or this month is not a name.'
+    BUDGET: 'Optional name of a budget the user named. Leave it out for the main budget; monthly or this month is not a name.',
+    THEME_PRESET: 'Built-in theme. DEFAULT_DARK is dark mode, DEFAULT_LIGHT is light mode, DEFAULT_SYSTEM follows the phone.',
+    THEME_ACCENT: 'Main color of the app, a hex code or a color name, such as #2b7fff or teal.',
+    THEME_BACKGROUND: 'Screen background color, a hex code or a color name.',
+    THEME_TEXT: 'Main text color, a hex code or a color name.',
+    THEME_POSITIVE: 'Color for income and gains, a hex code or a color name.',
+    THEME_NEGATIVE: 'Color for expenses and losses, a hex code or a color name.',
+    THEME_WARNING: 'Color for warnings, a hex code or a color name.',
+    THEME_RADIUS: 'Roundness of corners. SHARP, DEFAULT or ROUND.',
+    THEME_DENSITY: 'Spacing between elements. COMPACT, DEFAULT or COMFORTABLE.',
+    THEME_TEXT_SIZE: 'Size of the text. SMALL, DEFAULT or LARGE.'
 } as const;
 
 export const FINANCE_TOOL_NOTE = {
@@ -39,7 +53,10 @@ export const FINANCE_TOOL_NOTE = {
     NO_ACCOUNTS: 'NO_ACCOUNTS_FOUND',
     RUNWAY_NEEDS_HISTORY: 'INSUFFICIENT_HISTORY_FOR_RUNWAY',
     RUNWAY_NOT_FINITE: 'INCOME_COVERS_SPENDING_INFINITE_RUNWAY',
-    AVERAGED_BILLS: 'AVERAGED_FROM_PAST_PAYMENTS'
+    AVERAGED_BILLS: 'AVERAGED_FROM_PAST_PAYMENTS',
+    NO_THEME_CHANGE: 'NO_THEME_CHANGE_REQUESTED',
+    INVALID_COLOR: 'COLOR_NOT_RECOGNIZED_ASK_FOR_HEX_OR_NAME',
+    THEME_UNREADABLE: 'THEME_NOT_APPLIED_TEXT_WOULD_BE_UNREADABLE'
 } as const;
 
 export const FINANCE_TOOL_UNTITLED = {

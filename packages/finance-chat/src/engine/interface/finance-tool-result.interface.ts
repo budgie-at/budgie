@@ -1,5 +1,5 @@
 import type { FinanceToolFieldInterface } from './finance-tool-field.interface';
-import type { DateRangeInterface } from '@budgie/contracts';
+import type { DateRangeInterface, ThemeUndoInterface } from '@budgie/contracts';
 
 export interface FinanceToolResultInterface {
     readonly summary: readonly FinanceToolFieldInterface[];
@@ -8,4 +8,5 @@ export interface FinanceToolResultInterface {
     readonly periods: readonly DateRangeInterface[];
     readonly resolvedNames: readonly string[];
     readonly note: string | null;
+    readonly themeUndo?: ThemeUndoInterface;
 }
