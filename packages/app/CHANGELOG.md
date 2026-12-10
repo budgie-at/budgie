@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.201.4](https://github.com/budgie-at/budgie/compare/v6.201.3...v6.201.4) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** optimize scroll worklets, chart scrubbing, and form inputs ([#2368](https://github.com/budgie-at/budgie/issues/2368)) ([18a1852](https://github.com/budgie-at/budgie/commit/18a1852f6719d220b912f03895831c5370d1e9da))
+
+
 ## [6.201.3](https://github.com/budgie-at/budgie/compare/v6.201.2...v6.201.3) (2026-12-09)
 
 ### Performance Improvements
