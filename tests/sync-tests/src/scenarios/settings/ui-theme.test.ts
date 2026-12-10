@@ -15,6 +15,10 @@ import { TestLayer } from '../../harness';
 
 const ACCENT_PATCH = { roles: { [ColorRoleEnum.ACCENT]: rgb(10, 20, 30) } };
 
+const editLightPreset = Effect.flatMap(UiThemeService, uiThemeService =>
+    uiThemeService.updatePalette({ presetKey: ThemePresetEnum.DEFAULT_LIGHT }, ACCENT_PATCH, ThemeModeEnum.LIGHT)
+);
+
 const selectedSettings = Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.getSettings());
 
 describe('settings/ui-theme', () => {
@@ -60,11 +64,7 @@ describe('settings/ui-theme', () => {
             const uiThemeService = yield* UiThemeService;
             const uiThemeRepository = yield* UiThemeRepository;
 
-            const customThemeId = yield* uiThemeService.updatePalette(
-                { presetKey: ThemePresetEnum.DEFAULT_LIGHT },
-                ACCENT_PATCH,
-                ThemeModeEnum.LIGHT
-            );
+            const customThemeId = yield* editLightPreset;
             const editedAgainId = yield* uiThemeService.updatePalette({ customThemeId }, { scales: { radius: 0.5 } }, ThemeModeEnum.LIGHT);
             const themes = yield* uiThemeRepository.findAll;
             const theme = yield* uiThemeRepository.findById(customThemeId);
@@ -82,11 +82,7 @@ describe('settings/ui-theme', () => {
             const uiThemeService = yield* UiThemeService;
             const uiThemeRepository = yield* UiThemeRepository;
 
-            const customThemeId = yield* uiThemeService.updatePalette(
-                { presetKey: ThemePresetEnum.DEFAULT_LIGHT },
-                ACCENT_PATCH,
-                ThemeModeEnum.LIGHT
-            );
+            const customThemeId = yield* editLightPreset;
             yield* uiThemeService.resetToBase(customThemeId);
             const theme = yield* uiThemeRepository.findById(customThemeId);
 
@@ -101,11 +97,7 @@ describe('settings/ui-theme', () => {
             const uiThemeService = yield* UiThemeService;
             const uiThemeRepository = yield* UiThemeRepository;
 
-            const customThemeId = yield* uiThemeService.updatePalette(
-                { presetKey: ThemePresetEnum.DEFAULT_LIGHT },
-                ACCENT_PATCH,
-                ThemeModeEnum.LIGHT
-            );
+            const customThemeId = yield* editLightPreset;
             yield* uiThemeService.rename(customThemeId, 'Ocean');
             const copyId = yield* uiThemeService.duplicate(customThemeId);
             const copy = yield* uiThemeRepository.findById(copyId);

@@ -4059,6 +4059,7 @@ msgid "Could not update setting"
 msgstr "Einstellung konnte nicht aktualisiert werden"
 
 #: src/settings/components/language-selector/language-selector.tsx
+#: src/settings/components/theme-switch/theme-switch.tsx
 #: src/settings/utils/run-settings-update.util.ts
 msgid "Could not update settings"
 msgstr "Einstellungen konnten nicht aktualisiert werden"
