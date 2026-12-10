@@ -11,6 +11,8 @@ import * as PubSub from 'effect/PubSub';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Stream from 'effect/Stream';
 
+import { isDefined } from '@rnw-community/shared';
+
 import type { DbMutationInterface } from '@budgie/contracts';
 
 export class DatabaseChangeService extends Context.Service<DatabaseChangeService>()('@budgie/app/DatabaseChangeService', {
@@ -22,17 +24,29 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
         let openTransactionCount = 0;
         const fiberHandle = yield* FiberHandle.make();
         const runFlush = yield* FiberHandle.runtime(fiberHandle)();
-        const deleteDependents = new Map<string, string[]>();
+        let deleteDependents: Map<string, string[]> | null = null;
 
-        Object.values(schema).forEach(table => {
-            getTableConfig(table)
-                .foreignKeys.filter(foreignKey => foreignKey.onDelete === 'cascade' || foreignKey.onDelete === 'set null')
-                .forEach(foreignKey => {
-                    const parentTableName = getTableName(foreignKey.reference().foreignTable);
+        const getDeleteDependents = (): Map<string, string[]> => {
+            if (isDefined(deleteDependents)) {
+                return deleteDependents;
+            }
 
-                    deleteDependents.set(parentTableName, [...(deleteDependents.get(parentTableName) ?? []), getTableName(table)]);
-                });
-        });
+            const dependents = new Map<string, string[]>();
+
+            Object.values(schema).forEach(table => {
+                getTableConfig(table)
+                    .foreignKeys.filter(foreignKey => foreignKey.onDelete === 'cascade' || foreignKey.onDelete === 'set null')
+                    .forEach(foreignKey => {
+                        const parentTableName = getTableName(foreignKey.reference().foreignTable);
+
+                        dependents.set(parentTableName, [...(dependents.get(parentTableName) ?? []), getTableName(table)]);
+                    });
+            });
+
+            deleteDependents = dependents;
+
+            return dependents;
+        };
 
         const addChangedTable = (tableName: string, isDelete: boolean): void => {
             changedTableNames.add(tableName);
@@ -42,9 +56,11 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
             }
 
             deletedTableNames.add(tableName);
-            deleteDependents.get(tableName)?.forEach(dependentTableName => {
-                addChangedTable(dependentTableName, isDelete);
-            });
+            getDeleteDependents()
+                .get(tableName)
+                ?.forEach(dependentTableName => {
+                    addChangedTable(dependentTableName, isDelete);
+                });
         };
 
         const flush = Effect.suspend(() => {

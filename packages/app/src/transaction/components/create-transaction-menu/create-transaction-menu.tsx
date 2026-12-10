@@ -2,7 +2,7 @@ import { AccountTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
-import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
     Easing,
@@ -21,7 +21,6 @@ import { isDefined } from '@rnw-community/shared';
 import { ReceiptScannerModule } from '../../../../modules/receipt-scanner';
 import { CircularActionButton } from '../../../@generic/component/circular-action-button/circular-action-button';
 import { EASE_OUT, MOTION_FAST_DURATION, SPRING_SETTLE } from '../../../@generic/constant/motion.constant';
-import { splashScreenHiddenAtom } from '../../../@generic/constant/splash-screen-hidden-atom.constant';
 import { useCreateActionContext } from '../../../@generic/context/create-action.context';
 import { aiSystemStatusAtom } from '../../../ai/constant/ai-system-status-atom.constant';
 import { useVoiceInputContext } from '../../../ai/context/voice-input.context';
@@ -58,13 +57,14 @@ interface Props {
 // eslint-disable-next-line max-lines-per-function, max-statements
 export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, accountType }: Props) => {
     const { t } = useLingui();
-    const { createAction } = useCreateActionContext();
+    const createAction = useCreateActionContext();
     const { open: openVoiceInput } = useVoiceInputContext();
     const { fontScale } = useWindowDimensions();
     const firstTileRef = useRef<View>(null);
     const shouldRestoreFocusRef = useRef(false);
     const isOpenRef = useRef(isOpen);
     const [isPresented, setIsPresented] = useState(isOpen);
+    const [hasOpened, setHasOpened] = useState(isOpen);
 
     const isVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
     const isAskBudgieAvailable = useIsAskBudgieAvailable();
@@ -72,11 +72,10 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
     const isAiAvailable = useAtomValue(aiSystemStatusAtom).state !== AiSystemStateEnum.DISABLED;
     const isReducedMotion = useReducedMotion();
     const progress = useSharedValue(0);
-    const isSplashScreenHidden = useAtomValue(splashScreenHiddenAtom);
-    const isMounted = useDeferredValue(isSplashScreenHidden, false) || isPresented;
 
-    if (isOpen && !isPresented) {
+    if (isOpen && (!isPresented || !hasOpened)) {
         setIsPresented(true);
+        setHasOpened(true);
     }
 
     const handleDismiss = () => {
@@ -194,7 +193,7 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
 
     const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
 
-    if (!isMounted) {
+    if (!hasOpened && !isPresented) {
         return null;
     }
 

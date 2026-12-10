@@ -26,6 +26,7 @@ export class InzhurPendingTopUpService extends Context.Service<InzhurPendingTopU
         const notifiedKey = '@budgie:inzhur-notified-top-ups';
         const ExternalIdsSchema = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
         const getStorage = yield* makeLazyStorage('inzhur-pending-top-ups.sqlite');
+        let isDismissedLoaded = false;
 
         const readIds = Effect.fnUntraced(function* (key: string) {
             const stored = yield* Effect.tryPromise({
@@ -50,9 +51,14 @@ export class InzhurPendingTopUpService extends Context.Service<InzhurPendingTopU
         });
 
         const findDismissed = readIds(dismissedKey);
-        const initialDismissed = yield* findDismissed.pipe(Effect.orElseSucceed((): readonly string[] => []));
 
-        appAtomRegistry.set(inzhurDismissedTopUpsAtom, initialDismissed);
+        const syncDismissed = Effect.fnUntraced(function* () {
+            const dismissed = yield* findDismissed.pipe(Effect.orElseSucceed((): readonly string[] => []));
+            isDismissedLoaded = true;
+            appAtomRegistry.set(inzhurDismissedTopUpsAtom, dismissed);
+
+            return dismissed;
+        });
 
         const remind = Effect.fn('InzhurPendingTopUpService.remind')(
             function* () {
@@ -62,7 +68,7 @@ export class InzhurPendingTopUpService extends Context.Service<InzhurPendingTopU
                     return;
                 }
 
-                const dismissed = yield* findDismissed;
+                const dismissed = yield* syncDismissed();
                 const notified = yield* readIds(notifiedKey);
                 const unnotifiedTopUps = pendingTopUps.filter(
                     topUp => !dismissed.includes(topUp.externalId) && !notified.includes(topUp.externalId)
@@ -105,9 +111,19 @@ export class InzhurPendingTopUpService extends Context.Service<InzhurPendingTopU
 
         return {
             remind,
+            ensureDismissedLoaded: Effect.fn('InzhurPendingTopUpService.ensureDismissedLoaded')(
+                function* () {
+                    if (isDismissedLoaded) {
+                        return appAtomRegistry.get(inzhurDismissedTopUpsAtom);
+                    }
+
+                    return yield* syncDismissed();
+                },
+                effect => permit.withPermit(effect)
+            ),
             dismiss: Effect.fn('InzhurPendingTopUpService.dismiss')(
                 function* (topUpExternalId: string) {
-                    const dismissed = yield* findDismissed;
+                    const dismissed = isDismissedLoaded ? appAtomRegistry.get(inzhurDismissedTopUpsAtom) : yield* syncDismissed();
 
                     if (dismissed.includes(topUpExternalId)) {
                         return;

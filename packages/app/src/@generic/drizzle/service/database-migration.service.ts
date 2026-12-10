@@ -10,7 +10,7 @@ import * as Semaphore from 'effect/Semaphore';
 
 import { isDefined } from '@rnw-community/shared';
 
-import bundledMigrations from '../../../../drizzle/migrations';
+import latestMigration from '../../../../drizzle/latest-migration.json';
 import { DatabaseOpenError } from '../error/database-open.error';
 import { isSupportedMigrationCreatedAt } from '../utils/is-supported-migration-created-at.util';
 import { readLastMigrationCreatedAt } from '../utils/read-last-migration-created-at.util';
@@ -22,25 +22,29 @@ export class DatabaseMigrationService extends Context.Service<DatabaseMigrationS
     make: Effect.gen(function* () {
         const migrationSemaphore = yield* Semaphore.make(1);
         const isMigrated = yield* Ref.make(false);
-        const migrations: Readonly<Record<string, () => string[]>> = bundledMigrations.migrations;
-        const localMigrations: MigrationMeta[] = Object.keys(migrations)
-            .sort()
-            .map(name => ({
-                name,
-                get sql() {
-                    return migrations[name]();
-                },
-                bps: true,
-                folderMillis: formatToMillis(name.slice(0, 14)),
-                hash: ''
-            }));
-        const [baselineMigration] = localMigrations;
+
+        const loadLocalMigrations = Effect.fn('DatabaseMigrationService.loadLocalMigrations')(function* () {
+            const { default: bundledMigrations } = yield* Effect.promise(() => import('../../../../drizzle/migrations'));
+            const migrations: Readonly<Record<string, () => string[]>> = bundledMigrations.migrations;
+
+            return Object.keys(migrations)
+                .sort()
+                .map((name): MigrationMeta => ({
+                    name,
+                    get sql() {
+                        return migrations[name]();
+                    },
+                    bps: true,
+                    folderMillis: formatToMillis(name.slice(0, 14)),
+                    hash: ''
+                }));
+        });
 
         const recordBaselineOnLatestLegacyDatabase = Effect.fn('DatabaseMigrationService.recordBaselineOnLatestLegacyDatabase')(function* (
-            client: SqlClient.SqlClient
+            client: SqlClient.SqlClient,
+            lastCreatedAt: number | null,
+            baselineMigration: MigrationMeta
         ) {
-            const lastCreatedAt = yield* readLastMigrationCreatedAt(client);
-
             if (!isDefined(lastCreatedAt) || lastCreatedAt >= baselineMigration.folderMillis) {
                 return;
             }
@@ -72,8 +76,18 @@ export class DatabaseMigrationService extends Context.Service<DatabaseMigrationS
                         }
 
                         const db = yield* Db;
+                        const lastCreatedAt = yield* readLastMigrationCreatedAt(db.$client);
 
-                        yield* recordBaselineOnLatestLegacyDatabase(db.$client);
+                        if (isDefined(lastCreatedAt) && lastCreatedAt >= latestMigration.createdAt) {
+                            yield* Ref.set(isMigrated, true);
+
+                            return;
+                        }
+
+                        const localMigrations = yield* loadLocalMigrations();
+                        const [baselineMigration] = localMigrations;
+
+                        yield* recordBaselineOnLatestLegacyDatabase(db.$client, lastCreatedAt, baselineMigration);
                         yield* migrate(localMigrations, db.$primary._.session);
                         yield* Ref.set(isMigrated, true);
                     })

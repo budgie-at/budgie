@@ -5,7 +5,7 @@ import { AnimatedBackdrop } from '../../@generic/component/animated-backdrop/ani
 import { FloatingTabBarSurface } from '../../@generic/component/floating-tab-bar-surface/floating-tab-bar-surface';
 import { TabButtons } from '../../@generic/component/tab-buttons/tab-buttons';
 import { FLOATING_TAB_BAR_HEIGHT, FLOATING_TAB_BAR_MARGIN } from '../../@generic/constant/floating-tab-bar.constant';
-import { useCreateActionContext } from '../../@generic/context/create-action.context';
+import { useCreateActionMenuContext } from '../../@generic/context/create-action-menu.context';
 import { TabBarBackdropContext } from '../../@generic/context/tab-bar-backdrop.context';
 import { TabBarClearanceContext } from '../../@generic/context/tab-bar-clearance.context';
 import { TabBarBackdropEnum } from '../../@generic/enum/tab-bar-backdrop.enum';
@@ -20,26 +20,22 @@ const TAB_BAR_CLEARANCE = FLOATING_TAB_BAR_HEIGHT + FLOATING_TAB_BAR_MARGIN - 15
 
 export default function TabsLayout() {
     const [tabBarBackdrop, setTabBarBackdrop] = useState(TabBarBackdropEnum.FADE);
-    const { isMenuOpen, openMenu, setIsMenuOpen } = useCreateActionContext();
+    const [hasOpenedMenu, setHasOpenedMenu] = useState(false);
+    const { isMenuOpen, openMenu, closeMenu } = useCreateActionMenuContext();
     const { isOpen: isVoiceInputOpen, close: closeVoiceInput } = useVoiceInputContext();
     const isOnboardingActive = useIsOnboardingActive();
     const isOnboardingPending = useIsOnboardingPending();
     const triggerRef = useRef<View>(null);
 
-    const handleCloseMenu = () => void setIsMenuOpen(false);
-
     const isTransactionMenuOpen = isMenuOpen && !isVoiceInputOpen;
+    if (isTransactionMenuOpen && !hasOpenedMenu) {
+        setHasOpenedMenu(true);
+    }
     const isBackdropVisible = isMenuOpen || isVoiceInputOpen;
     const isTabBarVisible = !isOnboardingActive && !isOnboardingPending && !isBackdropVisible;
     const tabsAccessibility = isTransactionMenuOpen ? 'no-hide-descendants' : 'auto';
 
-    const handleBackdropClose = () => {
-        if (isVoiceInputOpen) {
-            closeVoiceInput();
-        } else if (isMenuOpen) {
-            handleCloseMenu();
-        }
-    };
+    const handleBackdropClose = () => void (isVoiceInputOpen ? closeVoiceInput : closeMenu)();
 
     return (
         <>
@@ -66,7 +62,7 @@ export default function TabsLayout() {
             </Tabs>
 
             <AnimatedBackdrop isVisible={isBackdropVisible} onClose={handleBackdropClose} />
-            <CreateTransactionMenu isOpen={isTransactionMenuOpen} onClose={handleCloseMenu} triggerRef={triggerRef} />
+            {hasOpenedMenu ? <CreateTransactionMenu isOpen={isTransactionMenuOpen} onClose={closeMenu} triggerRef={triggerRef} /> : null}
         </>
     );
 }

@@ -20,7 +20,7 @@ const LABEL_MAX_FONT_SIZE_MULTIPLIER = 1.3;
 
 export const AskBudgieMenuButton = ({ onClose }: Props) => {
     const { t } = useLingui();
-    const { createAction } = useCreateActionContext();
+    const createAction = useCreateActionContext();
     const isVisible = isAiEnabled() && !isDefined(createAction);
 
     const handlePress = () => {

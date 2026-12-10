@@ -1,0 +1,136 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+import { Db, makeEffectSqliteClientDatabase } from '@budgie/contracts';
+import { describe, expect, it } from '@effect/vitest';
+import { formatToMillis } from 'drizzle-orm/migrator.utils';
+import { withReplicas } from 'drizzle-orm/sqlite-core/effect';
+import * as Effect from 'effect/Effect';
+import { identity } from 'effect/Function';
+import * as Layer from 'effect/Layer';
+import * as Reactivity from 'effect/reactivity/Reactivity';
+import * as Semaphore from 'effect/Semaphore';
+import * as SqlClient from 'effect/sql/SqlClient';
+import * as Statement from 'effect/sql/Statement';
+import * as Stream from 'effect/Stream';
+import { beforeEach, vi } from 'vitest';
+
+import { isNotEmptyArray, isNumber, isString } from '@rnw-community/shared';
+
+import latestMigration from '../drizzle/latest-migration.json';
+import { DatabaseMigrationService } from '../src/@generic/drizzle/service/database-migration.service';
+
+import type { Connection } from 'effect/sql/SqlConnection';
+import type { SQLInputValue } from 'node:sqlite';
+
+const migrationLoader = vi.hoisted(() => ({ count: 0 }));
+
+vi.mock('../drizzle/migrations', () => {
+    migrationLoader.count += 1;
+
+    return {
+        default: {
+            migrations: {
+                '20261001084501_baseline': () => ['CREATE TABLE IF NOT EXISTS sample_items (id INTEGER PRIMARY KEY)'],
+                '20261210005147_perf_query_indexes': () => ['CREATE INDEX IF NOT EXISTS sample_items_idx ON sample_items (id)']
+            }
+        }
+    };
+});
+
+const isBindableParam = (value: unknown): value is SQLInputValue =>
+    value === null || isNumber(value) || typeof value === 'bigint' || isString(value) || ArrayBuffer.isView(value);
+
+const makeMemoryDbLayer = (seed?: (sqlite: DatabaseSync) => void) =>
+    Layer.effect(
+        Db,
+        Effect.gen(function* () {
+            const sqlite = new DatabaseSync(':memory:');
+            seed?.(sqlite);
+            const runSql = (sql: string, params: ReadonlyArray<unknown> = []) =>
+                Effect.sync(() => {
+                    const stmt = sqlite.prepare(sql);
+                    const bindable = params.filter(isBindableParam);
+
+                    if (isNotEmptyArray(stmt.columns())) {
+                        return stmt.all(...bindable);
+                    }
+                    stmt.run(...bindable);
+
+                    return [];
+                });
+            const conn: Connection = {
+                execute: (sql, params) => runSql(sql, params),
+                executeRaw: (sql, params) => runSql(sql, params),
+                executeStream: () => Stream.empty,
+                executeValues: () => Effect.succeed([]),
+                executeValuesUnprepared: () => Effect.succeed([]),
+                executeUnprepared: (sql, params) => runSql(sql, params)
+            };
+            const acquirers = SqlClient.makeSqliteAcquirers({ connection: Effect.succeed(conn), semaphore: yield* Semaphore.make(1) });
+            const client = yield* SqlClient.make({
+                ...acquirers,
+                compiler: Statement.makeCompilerSqlite(),
+                driver: 'node-memory',
+                spanAttributes: []
+            });
+            const database = yield* makeEffectSqliteClientDatabase(client, { runQuery: identity });
+
+            return withReplicas(database, [database]);
+        })
+    ).pipe(Layer.provide(Reactivity.layer));
+
+describe('DatabaseMigrationService', () => {
+    beforeEach(() => {
+        migrationLoader.count = 0;
+    });
+
+    it('keeps latest-migration.json synchronized with drizzle/migrations.js', () => {
+        const drizzleRoot = join(import.meta.dirname, '../drizzle');
+        const names = [...readFileSync(join(drizzleRoot, 'migrations.js'), 'utf8').matchAll(/"(\d{14}_[^"]+)"\s*:/gu)]
+            .map(match => match[1])
+            .sort();
+        const expectedName = names.at(-1) ?? '';
+
+        expect(latestMigration.name).toBe(expectedName);
+        expect(latestMigration.createdAt).toBe(formatToMillis(expectedName.slice(0, 14)));
+    });
+
+    const migrateAndAssertLoads = (expectedLoads: number) =>
+        Effect.gen(function* () {
+            const service = yield* DatabaseMigrationService.make;
+
+            expect(migrationLoader.count).toBe(0);
+            yield* service.migrate();
+            expect(migrationLoader.count).toBe(expectedLoads);
+        });
+
+    it.effect('skips loading bundled migrations when database is already up to date', () =>
+        migrateAndAssertLoads(0).pipe(
+            Effect.provide(
+                makeMemoryDbLayer(sqlite => {
+                    sqlite.exec(
+                        'CREATE TABLE __drizzle_migrations (id INTEGER PRIMARY KEY, hash text NOT NULL, created_at numeric, name text, applied_at TEXT)'
+                    );
+                    sqlite.exec(
+                        `INSERT INTO __drizzle_migrations (hash, created_at, name, applied_at) VALUES ('', ${latestMigration.createdAt}, '${latestMigration.name}', '2026-12-10T00:00:00.000Z')`
+                    );
+                })
+            )
+        )
+    );
+
+    it.effect('loads bundled migrations dynamically on a fresh database', () =>
+        migrateAndAssertLoads(1).pipe(
+            Effect.andThen(Db),
+            Effect.flatMap(db => db.$client<{ readonly name: string }>`SELECT name FROM __drizzle_migrations ORDER BY created_at ASC`),
+            Effect.tap(applied =>
+                Effect.sync(() => {
+                    expect(applied.map(row => row.name)).toEqual(['20261001084501_baseline', '20261210005147_perf_query_indexes']);
+                })
+            ),
+            Effect.provide(makeMemoryDbLayer())
+        )
+    );
+});

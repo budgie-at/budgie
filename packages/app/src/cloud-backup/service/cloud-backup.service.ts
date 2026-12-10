@@ -52,26 +52,37 @@ export class CloudBackupService extends Context.Service<CloudBackupService>()('@
         const appVersion = Constants.expoConfig?.version ?? '1.0.0';
         const deviceName = Constants.deviceName ?? Platform.OS;
         const deviceModel = Platform.OS === 'ios' ? Platform.constants.interfaceIdiom : Platform.OS;
-        const userDataTableNames = new Set(SYNC_IDENTITY_TABLES.map(table => table.name));
-        const timestampColumnNames = new Set(['created_at', 'updated_at', 'deleted_at']);
         const LastChangedRowsSchema = Schema.NonEmptyArray(
             Schema.Struct({ lastChangedAt: Schema.NullOr(Schema.Finite), rowCount: Schema.Finite })
         );
-        const lastChangedAtSql = String.raw`SELECT MAX(lastChangedAt) AS lastChangedAt, SUM(rowCount) AS rowCount FROM (${Object.values(
-            schema
-        )
-            .map(table => getTableConfig(table))
-            .flatMap(config =>
-                userDataTableNames.has(config.name)
-                    ? [
-                          String.raw`SELECT NULL AS lastChangedAt, COUNT(*) AS rowCount FROM ${config.name}`,
-                          ...config.columns
-                              .filter(column => timestampColumnNames.has(column.name))
-                              .map(column => String.raw`SELECT MAX(${column.name}) AS lastChangedAt, 0 AS rowCount FROM ${config.name}`)
-                      ]
-                    : []
+        let lastChangedAtSql: string | null = null;
+
+        const getLastChangedAtSql = (): string => {
+            if (isDefined(lastChangedAtSql)) {
+                return lastChangedAtSql;
+            }
+
+            const userDataTableNames = new Set(SYNC_IDENTITY_TABLES.map(table => table.name));
+            const timestampColumnNames = new Set(['created_at', 'updated_at', 'deleted_at']);
+
+            lastChangedAtSql = String.raw`SELECT MAX(lastChangedAt) AS lastChangedAt, SUM(rowCount) AS rowCount FROM (${Object.values(
+                schema
             )
-            .join(String.raw` UNION ALL `)})`;
+                .map(table => getTableConfig(table))
+                .flatMap(config =>
+                    userDataTableNames.has(config.name)
+                        ? [
+                              String.raw`SELECT NULL AS lastChangedAt, COUNT(*) AS rowCount FROM ${config.name}`,
+                              ...config.columns
+                                  .filter(column => timestampColumnNames.has(column.name))
+                                  .map(column => String.raw`SELECT MAX(${column.name}) AS lastChangedAt, 0 AS rowCount FROM ${config.name}`)
+                          ]
+                        : []
+                )
+                .join(String.raw` UNION ALL `)})`;
+
+            return lastChangedAtSql;
+        };
 
         const selectBackupsToDelete = (backups: readonly ICloudBackupMetadata[], installId: string, now: number): readonly string[] => {
             const datedBackups = backups
@@ -162,7 +173,7 @@ export class CloudBackupService extends Context.Service<CloudBackupService>()('@
                 return null;
             }
 
-            const rows = yield* Db.query(db => db.$client.unsafe(lastChangedAtSql));
+            const rows = yield* Db.query(db => db.$client.unsafe(getLastChangedAtSql()));
             const [{ lastChangedAt, rowCount }] = yield* Schema.decodeUnknownEffect(LastChangedRowsSchema)(rows);
             const hasTimestampChanged =
                 isDefined(lastChangedAt) && lastChangedAt >= Math.floor((settings.lastCloudBackupAt?.getTime() ?? 0) / 1000);
