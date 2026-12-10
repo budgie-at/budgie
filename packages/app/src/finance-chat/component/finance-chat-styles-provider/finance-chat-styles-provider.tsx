@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useResolveClassNames } from 'uniwind';
 
 import { FinanceChatStylesContext } from '../../context/finance-chat-styles.context';
@@ -30,30 +29,18 @@ export const FinanceChatStylesProvider = ({ children }: Props) => {
     const userBubbleWrapperStyle = useResolveClassNames(BUBBLE_USER_WRAPPER_CLASSNAME);
     const bubbleBottomContainerStyle = useResolveClassNames(BUBBLE_BOTTOM_CONTAINER_CLASSNAME);
 
-    const styles = useMemo<FinanceChatStylesInterface>(() => {
-        const gutterStyle = { marginLeft: gutter, marginRight: gutter };
-
-        return {
-            message: {
-                assistant: { left: [assistantMessageStyle, gutterStyle], right: [userMessageStyle, gutterStyle] },
-                partial: { left: [partialMessageStyle, gutterStyle], right: [userMessageStyle, gutterStyle] }
-            },
-            bubble: {
-                container: { left: assistantBubbleContainerStyle, right: EMPTY_STYLE },
-                wrapper: { left: assistantBubbleWrapperStyle, right: userBubbleWrapperStyle },
-                bottom: { left: bubbleBottomContainerStyle, right: bubbleBottomContainerStyle }
-            }
-        };
-    }, [
-        assistantMessageStyle,
-        partialMessageStyle,
-        userMessageStyle,
-        gutter,
-        assistantBubbleContainerStyle,
-        assistantBubbleWrapperStyle,
-        userBubbleWrapperStyle,
-        bubbleBottomContainerStyle
-    ]);
+    const gutterStyle = { marginLeft: gutter, marginRight: gutter };
+    const styles: FinanceChatStylesInterface = {
+        message: {
+            assistant: { left: [assistantMessageStyle, gutterStyle], right: [userMessageStyle, gutterStyle] },
+            partial: { left: [partialMessageStyle, gutterStyle], right: [userMessageStyle, gutterStyle] }
+        },
+        bubble: {
+            container: { left: assistantBubbleContainerStyle, right: EMPTY_STYLE },
+            wrapper: { left: assistantBubbleWrapperStyle, right: userBubbleWrapperStyle },
+            bottom: { left: bubbleBottomContainerStyle, right: bubbleBottomContainerStyle }
+        }
+    };
 
     return <FinanceChatStylesContext value={styles}>{children}</FinanceChatStylesContext>;
 };

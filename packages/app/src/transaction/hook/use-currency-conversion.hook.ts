@@ -1,10 +1,9 @@
 import { convertFromMicroUnits, convertToMicroUnits } from '@budgie/contracts';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { useState } from 'react';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
-
-import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 
 import { conversionRateAtom } from './use-converted-amount.hook';
 
@@ -46,10 +45,10 @@ const resolveConversionSnapshot = (
     }
 
     if (isDefined(activeManualOverride)) {
-        const destinationAmount =
-            currentSourceAmount === activeManualOverride.sourceAmount
-                ? activeManualOverride.destinationAmount
-                : computeTransferDestinationAmount(currentSourceAmount, activeManualOverride.exchangeRate);
+        const isExactOverride = isPositiveNumber(currentSourceAmount) && currentSourceAmount === activeManualOverride.sourceAmount;
+        const destinationAmount = isExactOverride
+            ? activeManualOverride.destinationAmount
+            : computeTransferDestinationAmount(currentSourceAmount, activeManualOverride.exchangeRate);
 
         return {
             isCrossCurrency: true,
@@ -83,7 +82,7 @@ export const useCurrencyConversion = (
         [currentSourceInstrumentId, currentDestinationInstrumentId].every(isPositiveNumber);
     const pairKey = `${currentSourceInstrumentId}:${currentDestinationInstrumentId}`;
     const rateAtomKey = isCrossCurrency ? `${currentDestinationInstrumentId}:${currentSourceInstrumentId}` : SAME_CURRENCY_ATOM_KEY;
-    const rateResult = useLiveAtomValue(conversionRateAtom(rateAtomKey));
+    const rateResult = useAtomValue(conversionRateAtom(rateAtomKey));
     const activeManualOverride = isDefined(manualOverride) && manualOverride.pairKey === pairKey ? manualOverride : null;
 
     const convert = (_sourceAmount: number, sourceInstrumentId: number, destinationInstrumentId: number) => {

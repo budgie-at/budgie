@@ -1,6 +1,5 @@
 import { CategoryEntityInterface, UserIconNameEnum } from '@budgie/contracts';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { useCSSVariable } from 'uniwind';
 
@@ -30,10 +29,9 @@ const keyExtractor = (category: CategoryEntityInterface) => category.id.toString
 export const CategoryIconsList = ({ categories, isRead, isFailure, isAllFixed, onRetry, testID }: Props) => {
     const { t } = useLingui();
     const primaryForeground = useCSSVariable('--color-primary');
-    const suggestionVariables = useMemo(
-        () => ({ ...(isDefined(primaryForeground) && { '--color-secondary-foreground': primaryForeground }) }),
-        [primaryForeground]
-    );
+    const suggestionVariables = {
+        ...(isDefined(primaryForeground) && { '--color-secondary-foreground': primaryForeground })
+    };
     const renderCategoryRow = ({ item }: { item: CategoryEntityInterface }) => (
         <View className="pb-7xl">
             <CategoryIconFixRow key={item.id} category={item} suggestionVariables={suggestionVariables} />

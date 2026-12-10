@@ -21,6 +21,8 @@ const conversionState = vi.hoisted((): CurrencyConversionTestState => ({
 }));
 
 vi.mock('react', () => ({
+    createContext: vi.fn(),
+    use: vi.fn(),
     useState: (initial: ManualConversionOverrideInterface | null) => {
         const setState = (next: SetStateAction<ManualConversionOverrideInterface | null>) => {
             conversionState.manualOverride = isStateUpdater(next) ? next(conversionState.manualOverride) : next;
@@ -51,8 +53,8 @@ vi.mock('../src/@generic/runtime/app.runtime', async () => {
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 
-vi.mock('../src/@generic/hook/use-live-atom-value.hook', () => ({
-    useLiveAtomValue: <A>(atom: Parameters<typeof appAtomRegistry.get<A>>[0]) => appAtomRegistry.get(atom)
+vi.mock('@effect/atom-react/Hooks', () => ({
+    useAtomValue: <A>(atom: Parameters<typeof appAtomRegistry.get<A>>[0]) => appAtomRegistry.get(atom)
 }));
 
 import { computeTransferDestinationAmount, useCurrencyConversion } from '../src/transaction/hook/use-currency-conversion.hook';
@@ -166,6 +168,17 @@ describe('useCurrencyConversion', () => {
             afterPairChange.reset();
             const afterReset = useCurrencyConversion(1, 2, 100);
             expect(afterReset.isManualRate).toBe(false);
+        })
+    );
+
+    it.effect('keeps zero-source manual override at zero destination amount', () =>
+        Effect.sync(() => {
+            const initial = useCurrencyConversion(1, 2, 0);
+            initial.setManualDestinationAmount(0, 5);
+
+            const afterClear = useCurrencyConversion(1, 2, 0);
+            expect(afterClear.destinationAmount).toBe(0);
+            expect(afterClear.isManualRate).toBe(true);
         })
     );
 
