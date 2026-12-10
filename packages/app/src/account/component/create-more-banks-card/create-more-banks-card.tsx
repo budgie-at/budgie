@@ -23,7 +23,7 @@ export const CreateMoreBanksCard = ({ title, subtitle }: Props) => {
                     iconSize={20}
                     radius={10}
                     border={false}
-                    className="bg-[#007AFF] dark:bg-[#0A84FF]"
+                    className="bg-default-fill"
                     iconClassName="text-white"
                 />
             }
