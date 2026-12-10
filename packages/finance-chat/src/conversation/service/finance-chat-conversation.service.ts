@@ -192,7 +192,8 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                             id,
                             text: event.text,
                             sources: event.sources,
-                            isPartial: false
+                            isPartial: false,
+                            ...(isDefined(event.themeUndo) && { themeUndo: event.themeUndo })
                         }));
 
                         return;
@@ -313,6 +314,30 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 stop: Effect.fn('FinanceChatConversationService.stop')(function* () {
                     yield* interruptAnswer(FinanceChatFailureEnum.STOPPED);
                 }, serialized),
+                takeThemeUndo: serialized(
+                    Effect.sync(() => {
+                        const current = readMessages();
+                        const index = current.findLastIndex(
+                            message => message.kind === FinanceChatMessageKindEnum.ASSISTANT && isDefined(message.themeUndo)
+                        );
+
+                        if (index === -1) {
+                            return null;
+                        }
+
+                        const target = current[index];
+
+                        if (target.kind !== FinanceChatMessageKindEnum.ASSISTANT || !isDefined(target.themeUndo)) {
+                            return null;
+                        }
+
+                        const { themeUndo, ...answerWithoutUndo } = target;
+
+                        writeMessages(current.map((message, position) => (position === index ? answerWithoutUndo : message)));
+
+                        return themeUndo;
+                    })
+                ),
                 reset: serialized(resetSession),
                 switchModelAndRetry: Effect.fn('FinanceChatConversationService.switchModelAndRetry')(function* (
                     model: AiLanguageModelEnum

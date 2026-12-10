@@ -15,11 +15,13 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { DescribeThemeTool } from '../src/tool/service/describe-theme-tool.service';
 import { FinanceChatSystemMode } from '../src/tool/service/finance-chat-system-mode.service';
 import { FinanceThemeReader } from '../src/tool/service/finance-theme-reader.service';
 import { UpdateThemeTool } from '../src/tool/service/update-theme-tool.service';
 
+import { makeScriptedModel, makeToolCallingRespond, runAsk } from './harness/finance-chat-harness';
 import { TestDbLayer } from './test-context';
 
 import type { FinanceToolResultInterface } from '../src/engine/interface/finance-tool-result.interface';
@@ -222,6 +224,31 @@ layer(TestDbLayer)('theme tools', it => {
                 { key: 'text_size', value: 'default' }
             ]);
             expect(result.themeUndo).toBeUndefined();
+        }).pipe(Effect.provide(toolsLayer))
+    );
+
+    it.effect('runs through the chat engine: the update carries themeUndo and adds no source', () =>
+        Effect.gen(function* () {
+            const update = yield* UpdateThemeTool;
+            const describeTool = yield* DescribeThemeTool;
+            const service = yield* UiThemeService;
+
+            yield* service.select({ presetKey: ThemePresetEnum.DEFAULT_SYSTEM });
+
+            const outputs: string[] = [];
+            const scripted = makeScriptedModel(
+                makeToolCallingRespond([{ name: 'UPDATE_THEME', argumentsJson: '{"color":"Teal","corners":"rounded"}' }], 'Done.', outputs)
+            );
+            const events = yield* runAsk(scripted, [update, describeTool]);
+            const done = events.at(-1);
+
+            expect(outputs[0]).toContain('applied: accent, radius');
+            expect(done).toMatchObject({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: 'Done.',
+                sources: [],
+                themeUndo: { previousSelection: { presetKey: ThemePresetEnum.DEFAULT_SYSTEM } }
+            });
         }).pipe(Effect.provide(toolsLayer))
     );
 });
