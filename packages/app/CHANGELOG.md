@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.3](https://github.com/budgie-at/budgie/compare/v6.202.2...v6.202.3) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** eliminate Home, Transactions, and Account Details waterfalls and scroll churn ([#2375](https://github.com/budgie-at/budgie/issues/2375)) ([c62eefc](https://github.com/budgie-at/budgie/commit/c62eefc38e1e7e1ef292bedbcbfe86d7bdc64335))
+
+
 ## [6.202.2](https://github.com/budgie-at/budgie/compare/v6.202.1...v6.202.2) (2026-12-10)
 
 ### Performance Improvements
