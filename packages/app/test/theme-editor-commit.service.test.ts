@@ -41,7 +41,8 @@ const dependenciesLayer = (customThemeId: Ref.Ref<number | null>, calls: Ref.Ref
             resetToBase: () => unused,
             rename: () => unused,
             duplicate: () => unused,
-            delete: () => unused
+            delete: () => unused,
+            restore: () => unused
         })
     );
 

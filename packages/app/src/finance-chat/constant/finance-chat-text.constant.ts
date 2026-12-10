@@ -10,7 +10,9 @@ export const FINANCE_CHAT_TOOL_LABEL: Record<FinanceChatToolEnum, MessageDescrip
     [FinanceChatToolEnum.BUDGET_STATUS]: msg`Budgets`,
     [FinanceChatToolEnum.RECURRING_CHARGES]: msg`Recurring charges`,
     [FinanceChatToolEnum.ACCOUNT_BALANCES]: msg`Account balances`,
-    [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]: msg`Net worth and runway`
+    [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]: msg`Net worth and runway`,
+    [FinanceChatToolEnum.DESCRIBE_THEME]: msg`Theme`,
+    [FinanceChatToolEnum.UPDATE_THEME]: msg`Theme change`
 };
 
 export const FINANCE_CHAT_TOOL_PROGRESS: Record<FinanceChatToolEnum, MessageDescriptor> = {
@@ -20,7 +22,9 @@ export const FINANCE_CHAT_TOOL_PROGRESS: Record<FinanceChatToolEnum, MessageDesc
     [FinanceChatToolEnum.BUDGET_STATUS]: msg`Checking your budgets…`,
     [FinanceChatToolEnum.RECURRING_CHARGES]: msg`Looking at recurring charges…`,
     [FinanceChatToolEnum.ACCOUNT_BALANCES]: msg`Checking your balances…`,
-    [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]: msg`Calculating your net worth…`
+    [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]: msg`Calculating your net worth…`,
+    [FinanceChatToolEnum.DESCRIBE_THEME]: msg`Checking your theme…`,
+    [FinanceChatToolEnum.UPDATE_THEME]: msg`Changing your theme…`
 };
 
 export const FINANCE_CHAT_FAILURE_MESSAGE: Record<FinanceChatFailureEnum, MessageDescriptor> = {
@@ -49,6 +53,8 @@ export const FINANCE_CHAT_STILL_THINKING_LITE_MESSAGE: MessageDescriptor = msg`S
 export const FINANCE_CHAT_RETRY_LABEL: MessageDescriptor = msg`Try again`;
 
 export const FINANCE_CHAT_NEW_CHAT_LABEL: MessageDescriptor = msg`New chat`;
+
+export const FINANCE_CHAT_UNDO_THEME_LABEL: MessageDescriptor = msg`Undo theme change`;
 
 export const FINANCE_CHAT_SWITCH_TO_LITE_LABEL: MessageDescriptor = msg`Switch to Budgie Lite`;
 

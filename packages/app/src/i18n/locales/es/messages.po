@@ -3074,6 +3074,10 @@ msgstr "Cambiar PIN"
 msgid "Changes not uploaded"
 msgstr "Cambios sin subir"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Changing your theme…"
+msgstr "Cambiando tu tema…"
+
 #: src/theme/constant/color-role-label.constant.ts
 msgid "Chart 1"
 msgstr "Gráfico 1"
@@ -3196,6 +3200,10 @@ msgstr "Revisando tus presupuestos…"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your spending…"
 msgstr "Revisando tus gastos…"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Checking your theme…"
+msgstr "Revisando tu tema…"
 
 #: src/budget/components/budget-event-tag-field/budget-event-tag-field.tsx
 #: src/budget/components/budget-fund-category-field/budget-fund-category-field.tsx
@@ -11101,6 +11109,14 @@ msgstr "El texto aparece en cualquier parte"
 msgid "The text appears nowhere"
 msgstr "El texto no aparece en ninguna parte"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme"
+msgstr "Tema"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme change"
+msgstr "Cambio de tema"
+
 #: src/theme/component/theme-name-input/theme-name-input.tsx
 msgid "Theme name"
 msgstr "Nombre del tema"
@@ -11917,6 +11933,10 @@ msgstr "Deshacer reembolso"
 #: src/transaction/hook/use-revert-consolidation.hook.ts
 msgid "Undo refund?"
 msgstr "¿Deshacer reembolso?"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Undo theme change"
+msgstr "Deshacer el cambio de tema"
 
 #: src/account/component/account-details-hidden-pill/account-details-hidden-pill.tsx
 #: src/account/component/inactive-account-card/inactive-account-card.tsx

@@ -3075,6 +3075,10 @@ msgstr "Change PIN"
 msgid "Changes not uploaded"
 msgstr "Changes not uploaded"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Changing your theme…"
+msgstr "Changing your theme…"
+
 #: src/theme/constant/color-role-label.constant.ts
 msgid "Chart 1"
 msgstr "Chart 1"
@@ -3197,6 +3201,10 @@ msgstr "Checking your budgets…"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your spending…"
 msgstr "Checking your spending…"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Checking your theme…"
+msgstr "Checking your theme…"
 
 #: src/budget/components/budget-event-tag-field/budget-event-tag-field.tsx
 #: src/budget/components/budget-fund-category-field/budget-fund-category-field.tsx
@@ -11102,6 +11110,14 @@ msgstr "The text appears anywhere"
 msgid "The text appears nowhere"
 msgstr "The text appears nowhere"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme"
+msgstr "Theme"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme change"
+msgstr "Theme change"
+
 #: src/theme/component/theme-name-input/theme-name-input.tsx
 msgid "Theme name"
 msgstr "Theme name"
@@ -11918,6 +11934,10 @@ msgstr "Undo Refund"
 #: src/transaction/hook/use-revert-consolidation.hook.ts
 msgid "Undo refund?"
 msgstr "Undo refund?"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Undo theme change"
+msgstr "Undo theme change"
 
 #: src/account/component/account-details-hidden-pill/account-details-hidden-pill.tsx
 #: src/account/component/inactive-account-card/inactive-account-card.tsx

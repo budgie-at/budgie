@@ -3074,6 +3074,10 @@ msgstr "Modifier le code PIN"
 msgid "Changes not uploaded"
 msgstr "Modifications non envoyées"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Changing your theme…"
+msgstr "Modification de votre thème…"
+
 #: src/theme/constant/color-role-label.constant.ts
 msgid "Chart 1"
 msgstr "Graphique 1"
@@ -3196,6 +3200,10 @@ msgstr "Vérification de vos budgets…"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your spending…"
 msgstr "Vérification de vos dépenses…"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Checking your theme…"
+msgstr "Vérification de votre thème…"
 
 #: src/budget/components/budget-event-tag-field/budget-event-tag-field.tsx
 #: src/budget/components/budget-fund-category-field/budget-fund-category-field.tsx
@@ -11101,6 +11109,14 @@ msgstr "Le texte apparaît n’importe où"
 msgid "The text appears nowhere"
 msgstr "Le texte n’apparaît nulle part"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme"
+msgstr "Thème"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme change"
+msgstr "Changement de thème"
+
 #: src/theme/component/theme-name-input/theme-name-input.tsx
 msgid "Theme name"
 msgstr "Nom du thème"
@@ -11917,6 +11933,10 @@ msgstr "Annuler le remboursement"
 #: src/transaction/hook/use-revert-consolidation.hook.ts
 msgid "Undo refund?"
 msgstr "Annuler le remboursement ?"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Undo theme change"
+msgstr "Annuler le changement de thème"
 
 #: src/account/component/account-details-hidden-pill/account-details-hidden-pill.tsx
 #: src/account/component/inactive-account-card/inactive-account-card.tsx

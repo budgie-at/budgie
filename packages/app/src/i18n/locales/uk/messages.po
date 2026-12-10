@@ -3074,6 +3074,10 @@ msgstr "Змінити PIN‑код"
 msgid "Changes not uploaded"
 msgstr "Зміни не вивантажено"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Changing your theme…"
+msgstr "Змінюю вашу тему…"
+
 #: src/theme/constant/color-role-label.constant.ts
 msgid "Chart 1"
 msgstr "Діаграма 1"
@@ -3196,6 +3200,10 @@ msgstr "Перевіряю ваші бюджети…"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your spending…"
 msgstr "Перевіряю ваші витрати…"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Checking your theme…"
+msgstr "Перевіряю вашу тему…"
 
 #: src/budget/components/budget-event-tag-field/budget-event-tag-field.tsx
 #: src/budget/components/budget-fund-category-field/budget-fund-category-field.tsx
@@ -11101,6 +11109,14 @@ msgstr "Текст трапляється будь-де"
 msgid "The text appears nowhere"
 msgstr "Текст ніде не трапляється"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme"
+msgstr "Тема"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme change"
+msgstr "Зміна теми"
+
 #: src/theme/component/theme-name-input/theme-name-input.tsx
 msgid "Theme name"
 msgstr "Назва теми"
@@ -11917,6 +11933,10 @@ msgstr "Скасувати повернення"
 #: src/transaction/hook/use-revert-consolidation.hook.ts
 msgid "Undo refund?"
 msgstr "Скасувати повернення?"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Undo theme change"
+msgstr "Скасувати зміну теми"
 
 #: src/account/component/account-details-hidden-pill/account-details-hidden-pill.tsx
 #: src/account/component/inactive-account-card/inactive-account-card.tsx

@@ -1,7 +1,7 @@
 import { AiLanguageModelEnum } from '@budgie/contracts';
 import { FinanceChatFailureEnum, FinanceChatMessageKindEnum } from '@budgie/finance-chat';
 
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { AI_LANGUAGE_MODEL_NAME } from '../../ai/constant/ai-language-model-text.constant';
 import { ASSISTANT_CHAT_ACTOR, USER_CHAT_ACTOR } from '../constant/finance-chat-actor.constant';
@@ -12,6 +12,7 @@ import {
     FINANCE_CHAT_SUGGESTIONS,
     FINANCE_CHAT_SWITCH_TO_LITE_LABEL,
     FINANCE_CHAT_THINKING_MESSAGE,
+    FINANCE_CHAT_UNDO_THEME_LABEL,
     FINANCE_CHAT_UNSUPPORTED_LANGUAGE_MESSAGE,
     getFinanceChatModelSwitchMessage,
     getFinanceChatSwitchModelLabel
@@ -119,7 +120,12 @@ const mapMessage = (
                 testID: FinanceChatSelector.AssistantRow,
                 sources: financeMessage.sources,
                 isAmountText: true,
-                isPartial: financeMessage.isPartial
+                isPartial: financeMessage.isPartial,
+                ...toQuickReplies(
+                    isDefined(financeMessage.themeUndo)
+                        ? [{ title: translate(FINANCE_CHAT_UNDO_THEME_LABEL), value: FinanceChatQuickReplyEnum.UNDO_THEME }]
+                        : []
+                )
             };
         }
         case FinanceChatMessageKindEnum.FALLBACK: {
