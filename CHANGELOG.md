@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.201.6](https://github.com/budgie-at/budgie/compare/v6.201.5...v6.201.6) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** lazy-load heavy boot assets, defer migration SQL, and optimize boot services ([#2370](https://github.com/budgie-at/budgie/issues/2370)) ([9a94911](https://github.com/budgie-at/budgie/commit/9a94911dbdcf1cea69e18232ed12efe475037724))
+
+
 ## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
 
 ### Performance Improvements
