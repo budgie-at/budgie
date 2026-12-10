@@ -29,6 +29,15 @@ describe('parseColor', () => {
         expect(parseColor('rgb(43 127 255 / 0.5)')).toEqual(rgb(43, 127, 255, 0.5));
     });
 
+    it('rejects pathological whitespace quickly', () => {
+        const started = performance.now();
+
+        expect(parseColor(`rgb(${'\t'.repeat(10_000)}1)`)).toBeNull();
+        expect(parseColor(`rgb(1,${' '.repeat(10_000)}2,3)`)).toBeNull();
+        expect(parseColor('a'.repeat(10_000))).toBeNull();
+        expect(performance.now() - started).toBeLessThan(100);
+    });
+
     it('returns null for anything else', () => {
         for (const value of ['', '#12', '#f008', 'ff00', '#gggggg', 'rgb(300, 0, 0)', 'rgba(0, 0, 0, 2)', 'rgb(1, 2)', 'notacolor']) {
             expect(parseColor(value)).toBeNull();
