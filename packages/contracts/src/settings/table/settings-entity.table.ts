@@ -1,7 +1,6 @@
 import { int, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import { LanguageEnum } from '../../@generic/enum/language.enum';
-import { ThemeEnum } from '../../@generic/enum/theme.enum';
 import { convertEnumToDrizzleEnum } from '../../@generic/utils/convert-enum-to-drizzle-enum.util';
 import { withBaseEntityTableColumns } from '../../@generic/utils/with-base-entity-table-columns.util';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
@@ -19,10 +18,6 @@ export const SettingsEntityTable = sqliteTable(
             .$type<LanguageEnum>(),
         defaultAccountId: int('default_account_id', { mode: 'number' }).references(() => AccountEntityTable.id),
         defaultInstrumentId: int('default_instrument_id', { mode: 'number' }).references(() => InstrumentEntityTable.id),
-        theme: text('theme', { enum: convertEnumToDrizzleEnum(ThemeEnum) })
-            .notNull()
-            .default(ThemeEnum.SYSTEM)
-            .$type<ThemeEnum>(),
         activeThemeKey: text('active_theme_key', { enum: convertEnumToDrizzleEnum(ThemePresetEnum) })
             .notNull()
             .default(ThemePresetEnum.DEFAULT_SYSTEM)

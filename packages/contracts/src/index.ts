@@ -9,7 +9,6 @@ export { convertToMicroUnits } from './@generic/utils/convert-to-micro-units.uti
 export { makeLoggerLayer } from './@generic/utils/make-logger-layer.util';
 export { logAndContinue } from './@generic/utils/log-and-continue.util';
 
-export { ThemeEnum } from './@generic/enum/theme.enum';
 export { DEFAULT_LIGHT_PALETTE } from './theme/constant/default-light-palette.constant';
 export { DEFAULT_DARK_PALETTE } from './theme/constant/default-dark-palette.constant';
 export { resolveThemeColors } from './theme/utils/resolve-theme-colors.util';
