@@ -499,6 +499,18 @@ export type { UiThemeEntityInterface } from './ui-theme/entity/ui-theme-entity.i
 export type { UiThemeCreateEntityInterface } from './ui-theme/entity/ui-theme-create-entity.interface';
 export type { UiThemeUpdateEntityInterface } from './ui-theme/entity/ui-theme-update-entity.interface';
 export { applyPalettePatch } from './theme/utils/apply-palette-patch.util';
+export { ColorRuleKindEnum } from './theme/enum/color-rule-kind.enum';
+export { THEME_COLOR_TOKENS } from './theme/constant/theme-color-tokens.constant';
+export { contrastRatio } from './theme/utils/contrast-ratio.util';
+export { parseColor } from './theme/utils/parse-color.util';
+export { rgbaToHex } from './theme/utils/rgba-to-hex.util';
+export { resolvePresetMode } from './theme/utils/resolve-preset-mode.util';
+export { resolvePresetPalette } from './theme/utils/resolve-preset-palette.util';
+export type { RgbaColorInterface } from './theme/interface/rgba-color.interface';
+export type { ThemePaletteInterface } from './theme/interface/theme-palette.interface';
+export type { ThemeScalesInterface } from './theme/interface/theme-scales.interface';
+export type { ColorSourceType } from './theme/type/color-source.type';
+export type { ThemeSelectionType } from './ui-theme/type/theme-selection.type';
 export { resolveActiveTheme } from './theme/utils/resolve-active-theme.util';
 export type { ThemePalettePatchInterface } from './theme/interface/theme-palette-patch.interface';
 export { UiThemeRepository } from './ui-theme/repository/ui-theme.repository';
