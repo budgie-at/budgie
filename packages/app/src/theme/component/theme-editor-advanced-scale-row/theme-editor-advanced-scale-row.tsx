@@ -1,8 +1,8 @@
 import { useLingui } from '@lingui/react/macro';
-import { use } from 'react';
+import { use, useState } from 'react';
 import { View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { Input } from '../../../@generic/component/input/input';
@@ -22,22 +22,30 @@ interface Props {
 export const ThemeEditorAdvancedScaleRow = ({ name }: Props) => {
     const { t } = useLingui();
     const { palette, commit } = use(ThemeEditorContext);
+    const [revision, setRevision] = useState(0);
     const override = palette.scales.overrides[name];
     const sliderTitle = t(THEME_SCALE_SLIDERS[resolveScaleStepKey(name)].title);
     const autoLabel = t`Auto (from ${sliderTitle})`;
     const subtitle = isDefined(override) ? t`${override} px` : autoLabel;
     const defaultValue = isDefined(override) ? String(override) : '';
 
-    const handleEndEditing = (event: NativeSyntheticEvent<TextInputEndEditingEventData>) => {
-        const pixels = parseScaleStepInput(event.nativeEvent.text);
-
-        if (isDefined(pixels) && pixels !== override) {
-            commit({ scales: { overrides: { ...palette.scales.overrides, [name]: pixels } } });
-        }
-    };
-
     const handleReset = () => {
         commit({ scales: { overrides: Object.fromEntries(Object.entries(palette.scales.overrides).filter(([step]) => step !== name)) } });
+    };
+
+    const handleEndEditing = (event: NativeSyntheticEvent<TextInputEndEditingEventData>) => {
+        const { text } = event.nativeEvent;
+        const pixels = parseScaleStepInput(text);
+
+        if (isDefined(pixels)) {
+            if (pixels !== override) {
+                commit({ scales: { overrides: { ...palette.scales.overrides, [name]: pixels } } });
+            }
+        } else if (isNotEmptyString(text.trim())) {
+            setRevision(current => current + 1);
+        } else if (isDefined(override)) {
+            handleReset();
+        }
     };
 
     const resetButton = isDefined(override) ? (
@@ -46,7 +54,7 @@ export const ThemeEditorAdvancedScaleRow = ({ name }: Props) => {
     const accessory = (
         <View className="flex-row items-center gap-x-xl">
             <Input
-                key={override ?? 'auto'}
+                key={`${override ?? 'auto'}:${revision}`}
                 defaultValue={defaultValue}
                 onEndEditing={handleEndEditing}
                 keyboardType="decimal-pad"

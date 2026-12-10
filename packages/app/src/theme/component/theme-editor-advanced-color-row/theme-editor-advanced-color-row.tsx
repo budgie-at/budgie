@@ -9,9 +9,11 @@ import { useOpenModal } from '../../../@generic/hook/use-open-modal/use-open-mod
 import { COLOR_ROLE_LABEL } from '../../constant/color-role-label.constant';
 import { DEFAULT_THEME_PICKER_COLOR } from '../../constant/default-theme-picker-color.constant';
 import { ThemeEditorContext } from '../../context/theme-editor.context';
+import { useThemeResetAccessibility } from '../../hook/use-theme-reset-accessibility.hook';
 import { resolveTokenAutoSource } from '../../utils/resolve-token-auto-source.util';
 import { ThemeColorSwatch } from '../theme-color-swatch/theme-color-swatch';
 import { ThemeEditorResetButton } from '../theme-editor-reset-button/theme-editor-reset-button';
+import { ThemeEditorResettableRow } from '../theme-editor-resettable-row/theme-editor-resettable-row';
 import { ThemeEditorSelector } from '../theme-editor-screen/theme-editor.selector';
 
 interface Props {
@@ -45,14 +47,18 @@ export const ThemeEditorAdvancedColorRow = ({ name }: Props) => {
         <ThemeEditorResetButton label={name} onPress={handleReset} testID={ThemeEditorSelector.AdvancedRowReset(name)} />
     ) : null;
 
+    const resetAccessibility = useThemeResetAccessibility(name, isDefined(override), handleReset);
+
     return (
-        <GroupedListRow
-            title={name}
-            subtitle={subtitle}
-            left={<ThemeColorSwatch color={swatchColor} />}
-            right={resetButton}
-            onPress={handlePress}
-            testID={ThemeEditorSelector.AdvancedColorRow(name)}
-        />
+        <ThemeEditorResettableRow resetButton={resetButton}>
+            <GroupedListRow
+                title={name}
+                subtitle={subtitle}
+                left={<ThemeColorSwatch color={swatchColor} />}
+                onPress={handlePress}
+                testID={ThemeEditorSelector.AdvancedColorRow(name)}
+                pressableProps={resetAccessibility}
+            />
+        </ThemeEditorResettableRow>
     );
 };

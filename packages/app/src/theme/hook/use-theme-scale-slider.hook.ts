@@ -19,14 +19,14 @@ export const useThemeScaleSlider = ({ key, minimum, maximum, step }: ThemeScaleS
     const { palette, preview, commit } = use(ThemeEditorContext);
     const value = palette.scales[key];
     const trackWidth = useSharedValue(0);
-    const progress = useSharedValue(sliderRatio(value, minimum, maximum));
+    const progress = useSharedValue(Math.min(1, Math.max(0, sliderRatio(value, minimum, maximum))));
     const lastValue = useSharedValue(value);
     const baseValue = useSharedValue(value);
     const isDragging = useSharedValue(false);
 
     useEffect(() => {
         if (!isDragging.get()) {
-            progress.set(sliderRatio(value, minimum, maximum));
+            progress.set(Math.min(1, Math.max(0, sliderRatio(value, minimum, maximum))));
             lastValue.set(value);
         }
     }, [value, minimum, maximum, progress, lastValue, isDragging]);
@@ -71,7 +71,11 @@ export const useThemeScaleSlider = ({ key, minimum, maximum, step }: ThemeScaleS
         });
 
     const fillStyle = useAnimatedStyle(() => ({ width: progress.get() * trackWidth.get() }));
-    const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: progress.get() * trackWidth.get() - THUMB_SIZE / 2 }] }));
+    const thumbStyle = useAnimatedStyle(() => ({
+        width: THUMB_SIZE,
+        height: THUMB_SIZE,
+        transform: [{ translateX: progress.get() * trackWidth.get() - THUMB_SIZE / 2 }, { translateY: -THUMB_SIZE / 2 }]
+    }));
 
     const handleLayout = (event: LayoutChangeEvent) => {
         trackWidth.set(event.nativeEvent.layout.width);

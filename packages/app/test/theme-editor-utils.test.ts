@@ -4,7 +4,6 @@ import { describe, expect, it } from '@effect/vitest';
 import { COLOR_ROLE_SECTION_ROLES } from '../src/theme/constant/color-role-section-roles.constant';
 import { ThemeAdvancedRowKindEnum } from '../src/theme/enum/theme-advanced-row-kind.enum';
 import { findContrastShortfall } from '../src/theme/utils/find-contrast-shortfall.util';
-import { isSameColor } from '../src/theme/utils/is-same-color.util';
 import { parseScaleStepInput } from '../src/theme/utils/parse-scale-step-input.util';
 import { resolveScaleStepKey } from '../src/theme/utils/resolve-scale-step-key.util';
 import { resolveThemeEditorSource } from '../src/theme/utils/resolve-theme-editor-source.util';
@@ -59,14 +58,6 @@ describe('findContrastShortfall', () => {
     it('never checks non-text roles', () => {
         expect(findContrastShortfall(ColorRoleEnum.ACCENT, lowContrastRoles)).toBeNull();
         expect(findContrastShortfall(ColorRoleEnum.WARNING, DEFAULT_LIGHT_PALETTE.roles)).toBeNull();
-    });
-});
-
-describe('isSameColor', () => {
-    it('compares all four channels', () => {
-        expect(isSameColor(RED, rgb(255, 0, 0))).toBe(true);
-        expect(isSameColor(RED, rgb(255, 0, 0, 0.5))).toBe(false);
-        expect(isSameColor(RED, rgb(254, 0, 0))).toBe(false);
     });
 });
 

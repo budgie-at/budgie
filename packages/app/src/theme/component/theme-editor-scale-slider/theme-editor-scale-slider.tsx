@@ -53,10 +53,7 @@ export const ThemeEditorScaleSlider = ({ config }: Props) => {
                     <View className="h-[6px] overflow-hidden rounded-full bg-surface-fill">
                         <Animated.View className="h-full bg-default-fill" style={fillStyle} />
                     </View>
-                    <Animated.View
-                        className="absolute top-[8px] left-0 size-[28px] rounded-full border border-corner bg-surface"
-                        style={thumbStyle}
-                    />
+                    <Animated.View className="absolute top-1/2 left-0 rounded-full border border-corner bg-surface" style={thumbStyle} />
                 </Animated.View>
             </GestureDetector>
             <View className="flex-row justify-between">

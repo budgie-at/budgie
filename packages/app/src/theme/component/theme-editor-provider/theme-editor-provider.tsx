@@ -22,7 +22,9 @@ interface Props {
 
 export const ThemeEditorProvider = ({ source, children }: Props) => {
     const { t } = useLingui();
-    const selectionKey = isDefined(source.customThemeId) ? `custom:${source.customThemeId}` : `preset:${source.basePresetKey}`;
+    const selectionKey = isDefined(source.customThemeId)
+        ? `custom:${source.customThemeId}`
+        : `preset:${source.basePresetKey}:${source.mode}`;
     const draftAtom = themeEditorDraftAtom(selectionKey);
     const draft = useAtomValue(draftAtom);
     const setDraft = useAtomSet(draftAtom);
@@ -41,6 +43,11 @@ export const ThemeEditorProvider = ({ source, children }: Props) => {
         void appRuntime.runPromise(
             logAndContinue(
                 Effect.flatMap(ThemeEditorCommitService, service => service.commit(patch, source.mode)).pipe(
+                    Effect.tapError(() =>
+                        Effect.sync(() => {
+                            setDraft(null);
+                        })
+                    ),
                     toastOnFailure(t`Could not save theme`)
                 )
             )

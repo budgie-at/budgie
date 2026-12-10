@@ -9505,6 +9505,7 @@ msgid "Reset"
 msgstr "Réinitialiser"
 
 #: src/theme/component/theme-editor-reset-button/theme-editor-reset-button.tsx
+#: src/theme/hook/use-theme-reset-accessibility.hook.ts
 msgid "Reset {label}"
 msgstr "Réinitialiser {label}"
 
