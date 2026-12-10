@@ -516,3 +516,9 @@ export type { ThemePalettePatchInterface } from './theme/interface/theme-palette
 export { UiThemeRepository } from './ui-theme/repository/ui-theme.repository';
 export { UiThemeNotFoundError } from './ui-theme/error/ui-theme-not-found.error';
 export { UiThemeService } from './ui-theme/service/ui-theme.service';
+export { generatePaletteFromAccent } from './theme/utils/generate-palette-from-accent.util';
+export { repairContrast } from './theme/utils/repair-contrast.util';
+export { ThemeContrastError } from './theme/error/theme-contrast.error';
+export { selectActivePalette } from './theme/utils/select-active-palette.util';
+export type { ActiveThemeInterface } from './theme/interface/active-theme.interface';
+export type { ThemeUndoInterface } from './theme/interface/theme-undo.interface';
