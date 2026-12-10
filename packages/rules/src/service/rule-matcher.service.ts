@@ -1,6 +1,5 @@
 import {
     transactionFilters,
-    Db,
     MccCategoryEntityTable,
     RuleConditionFieldEnum,
     RuleConditionMatchTypeEnum,
@@ -516,6 +515,11 @@ export class RuleMatcherService extends Context.Service<RuleMatcherService>()('@
             return isDefined(allAsciiWhere) ? (and(allAsciiWhere, sqlWhere) ?? sqlWhere) : sqlWhere;
         };
 
+        const mergeUniqueIds = (primaryIds: number[], secondaryIds: readonly number[], tertiaryIds: readonly number[] = []): number[] =>
+            isNotEmptyArray(secondaryIds) || isNotEmptyArray(tertiaryIds)
+                ? Array.from(new Set([...primaryIds, ...secondaryIds, ...tertiaryIds]))
+                : primaryIds;
+
         const findMatchingIdsFromPlan = Effect.fnUntraced(function* (
             rule: Pick<RuleCreateInputInterface, 'conditions' | 'conditionMatchType'>,
             plan: ReturnType<typeof buildRuleConditionsWhere>
@@ -527,7 +531,7 @@ export class RuleMatcherService extends Context.Service<RuleMatcherService>()('@
                 const asciiMatchedIds = yield* transactionRuleRepository.findIdsByRuleConditions(asciiWhere);
                 const { matchedIds: nonAsciiMatchedIds } = yield* findNonAsciiMatches(nonAsciiCandidateWhere, rule);
 
-                return [...asciiMatchedIds, ...nonAsciiMatchedIds];
+                return mergeUniqueIds(asciiMatchedIds, nonAsciiMatchedIds);
             }
 
             if (isDefined(asciiWhere) && rule.conditionMatchType === RuleConditionMatchTypeEnum.ALL) {
@@ -540,7 +544,7 @@ export class RuleMatcherService extends Context.Service<RuleMatcherService>()('@
                     : [];
                 const { matchedIds: nonAsciiMatchedIds } = yield* findNonAsciiMatches(nonAsciiCandidateWhere, rule);
 
-                return [...asciiMatchedIds, ...nonAsciiMatchedIds];
+                return mergeUniqueIds(asciiMatchedIds, nonAsciiMatchedIds);
             }
 
             if (isDefined(asciiWhere) && rule.conditionMatchType === RuleConditionMatchTypeEnum.ANY) {
@@ -554,49 +558,47 @@ export class RuleMatcherService extends Context.Service<RuleMatcherService>()('@
                     new Set([...asciiMatchedIds, ...nonAsciiCandidateIds])
                 );
 
-                return [...asciiMatchedIds, ...nonAsciiMatchedIds, ...fallbackMatchedIds];
+                return mergeUniqueIds(asciiMatchedIds, nonAsciiMatchedIds, fallbackMatchedIds);
             }
 
             return yield* scanMatchingIds(rule);
         });
 
-        const countMatchingTransactions = Effect.fn('RuleMatcherService.countMatchingTransactions')(
-            function* (params: Pick<RuleCreateInputInterface, 'conditions' | 'conditionMatchType'>) {
-                const { conditions, conditionMatchType } = params;
+        const countMatchingTransactions = Effect.fn('RuleMatcherService.countMatchingTransactions')(function* (
+            params: Pick<RuleCreateInputInterface, 'conditions' | 'conditionMatchType'>
+        ) {
+            const { conditions, conditionMatchType } = params;
 
-                if (!isNotEmptyArray(conditions)) {
-                    return 0;
-                }
+            if (!isNotEmptyArray(conditions)) {
+                return 0;
+            }
 
-                const plan = buildRuleConditionsWhere(conditions, conditionMatchType);
-                const asciiWhere = buildAsciiWhere(plan.sqlWhere, plan.allAsciiWhere);
+            const plan = buildRuleConditionsWhere(conditions, conditionMatchType);
+            const asciiWhere = buildAsciiWhere(plan.sqlWhere, plan.allAsciiWhere);
 
-                if (!isNotEmptyArray(plan.fallbackConditions) && isDefined(asciiWhere)) {
-                    const asciiCount = yield* transactionRuleRepository.countByRuleConditions(asciiWhere);
-                    const { matchedIds: nonAsciiMatchedIds } = yield* findNonAsciiMatches(plan.nonAsciiCandidateWhere, params);
+            if (!isNotEmptyArray(plan.fallbackConditions) && isDefined(asciiWhere)) {
+                const asciiCount = yield* transactionRuleRepository.countByRuleConditions(asciiWhere);
+                const { matchedIds: nonAsciiMatchedIds } = yield* findNonAsciiMatches(plan.nonAsciiCandidateWhere, params);
 
-                    return asciiCount + nonAsciiMatchedIds.length;
-                }
+                return asciiCount + nonAsciiMatchedIds.length;
+            }
 
-                const matchingIds = yield* findMatchingIdsFromPlan(params, plan);
+            const matchingIds = yield* findMatchingIdsFromPlan(params, plan);
 
-                return matchingIds.length;
-            },
-            effect => Db.transaction(effect)
-        );
+            return matchingIds.length;
+        });
 
-        const collectMatchingTransactionIds = Effect.fn('RuleMatcherService.collectMatchingTransactionIds')(
-            function* (rule: RuleWithRelationsEntityInterface) {
-                if (!isNotEmptyArray(rule.conditions)) {
-                    return [];
-                }
+        const collectMatchingTransactionIds = Effect.fn('RuleMatcherService.collectMatchingTransactionIds')(function* (
+            rule: RuleWithRelationsEntityInterface
+        ) {
+            if (!isNotEmptyArray(rule.conditions)) {
+                return [];
+            }
 
-                const plan = buildRuleConditionsWhere(rule.conditions, rule.conditionMatchType);
+            const plan = buildRuleConditionsWhere(rule.conditions, rule.conditionMatchType);
 
-                return yield* findMatchingIdsFromPlan(rule, plan);
-            },
-            effect => Db.transaction(effect)
-        );
+            return yield* findMatchingIdsFromPlan(rule, plan);
+        });
 
         return {
             countMatchingTransactions,

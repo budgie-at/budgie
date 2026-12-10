@@ -72,7 +72,7 @@ export class ConsolidationCandidateRepository extends Context.Service<Consolidat
                     (SELECT COUNT(*) FROM (SELECT 1 FROM accounts WHERE deleted_at IS NULL AND is_active = 1 LIMIT 2)) >= 2 AS hasMultipleActiveAccounts
             `;
 
-            const find = <T extends object>(candidateSql: string) => Db.query(db => db.$client.unsafe<T>(candidateSql));
+            const find = <T extends object>(candidateSql: string) => Db.unsafeRead<T>(candidateSql);
 
             const findGated = <T extends object>(
                 isEligible: (capabilities: ConsolidationRunCapabilities) => boolean,

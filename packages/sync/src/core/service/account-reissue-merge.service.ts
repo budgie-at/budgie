@@ -381,10 +381,10 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
             effect => Db.transaction(effect)
         );
 
-        const findArchivedDuplicates = Db.query(db => db.$client.unsafe<ArchivedAccountDuplicateCandidateInterface>(archivedDuplicatesSql));
+        const findArchivedDuplicates = Db.unsafeRead<ArchivedAccountDuplicateCandidateInterface>(archivedDuplicatesSql);
 
         const findUnambiguousCandidates = Effect.fnUntraced(function* () {
-            const candidates = yield* Db.query(db => db.$client.unsafe<AccountReissueCandidateInterface>(candidatesSql));
+            const candidates = yield* Db.unsafeRead<AccountReissueCandidateInterface>(candidatesSql);
             const isUnambiguous = (candidate: AccountReissueCandidateInterface): boolean =>
                 candidates.filter(other => other.successorAccountId === candidate.successorAccountId).length === 1 &&
                 !candidates.some(

@@ -53,6 +53,9 @@ export const DebtEventEntityTable = sqliteTable(
             .where(sql`${table.deletedAt} IS NULL`),
         index('debt_events_account_operated_idx')
             .on(table.debtAccountId, table.operatedAt)
+            .where(sql`${table.deletedAt} IS NULL`),
+        index('debt_events_direction_account_tx_idx')
+            .on(table.direction, table.debtAccountId, table.transactionId)
             .where(sql`${table.deletedAt} IS NULL`)
     ]
 );

@@ -1,0 +1,8 @@
+CREATE INDEX `debt_events_direction_account_tx_idx` ON `debt_events` (`direction`,`debt_account_id`,`transaction_id`) WHERE "debt_events"."deleted_at" IS NULL;--> statement-breakpoint
+CREATE INDEX `sync_pending_missing_sync_id_idx` ON `sync_pending` (`missing_sync_id`,`missing_record_type`);--> statement-breakpoint
+CREATE INDEX `sync_pending_missing_record_type_idx` ON `sync_pending` (`missing_record_type`);--> statement-breakpoint
+CREATE INDEX `transactions_sync_id_idx` ON `transactions` (`sync_id`) WHERE "transactions"."sync_id" IS NOT NULL;--> statement-breakpoint
+CREATE INDEX `transactions_pattern_match_idx` ON `transactions` (`type`,`operated_weekday`,`operated_minute_of_day`) WHERE "transactions"."deleted_at" IS NULL AND "transactions"."consolidation_parent_transaction_id" IS NULL;--> statement-breakpoint
+CREATE INDEX `transaction_entries_uncategorized_primary_idx` ON `transaction_entries` (`transaction_id`,`account_id`) WHERE "transaction_entries"."category_id" IS NULL AND "transaction_entries"."deleted_at" IS NULL AND "transaction_entries"."original_transaction_id" IS NULL AND "transaction_entries"."kind" = 'PRIMARY' AND "transaction_entries"."type" != 'FEE';--> statement-breakpoint
+CREATE INDEX `transaction_entries_category_live_idx` ON `transaction_entries` (`category_id`,`transaction_id`) WHERE "transaction_entries"."deleted_at" IS NULL AND "transaction_entries"."category_id" IS NOT NULL;--> statement-breakpoint
+CREATE INDEX `transaction_entries_account_base_instrument_idx` ON `transaction_entries` (`account_id`,`base_instrument_id`,`transaction_id`,`type`,`base_amount`) WHERE "transaction_entries"."deleted_at" IS NULL AND "transaction_entries"."original_transaction_id" IS NULL;

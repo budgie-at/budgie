@@ -130,27 +130,23 @@ export class MerchantEmbeddingRepository extends Context.Service<MerchantEmbeddi
                 queryEmbedding: Uint8Array,
                 { vecLimit, distanceThreshold, categoryId, commentLimit }: SimilarCommentsParamsInterface
             ) =>
-                Db.query(db =>
-                    db.$client.unsafe<CommentDistanceResultInterface>(SIMILAR_COMMENTS_QUERY, [
-                        convertEmbeddingToJson(queryEmbedding),
-                        vecLimit,
-                        distanceThreshold,
-                        categoryId,
-                        commentLimit
-                    ])
-                ),
+                Db.unsafeRead<CommentDistanceResultInterface>(SIMILAR_COMMENTS_QUERY, [
+                    convertEmbeddingToJson(queryEmbedding),
+                    vecLimit,
+                    distanceThreshold,
+                    categoryId,
+                    commentLimit
+                ]),
             findPendingMerchantContexts: Effect.fn('MerchantEmbeddingRepository.findPendingMerchantContexts')(function* (limit: number) {
-                const rows = yield* Db.query(db =>
-                    db.$client.unsafe<{
-                        title: string;
-                        mccDescription: string;
-                        categoryId: number;
-                        comment: string | null;
-                        transactionIdsCsv: string;
-                        tagIdsCsv: string | null;
-                        existingEmbeddingId: number | null;
-                    }>(PENDING_MERCHANT_CONTEXTS_QUERY, [limit])
-                );
+                const rows = yield* Db.unsafeRead<{
+                    title: string;
+                    mccDescription: string;
+                    categoryId: number;
+                    comment: string | null;
+                    transactionIdsCsv: string;
+                    tagIdsCsv: string | null;
+                    existingEmbeddingId: number | null;
+                }>(PENDING_MERCHANT_CONTEXTS_QUERY, [limit]);
 
                 return rows.map(row => ({
                     title: row.title,
@@ -159,8 +155,9 @@ export class MerchantEmbeddingRepository extends Context.Service<MerchantEmbeddi
                     ...parsePendingContextBaseFields(row)
                 }));
             }),
-            countPendingMerchantContexts: Db.query(db =>
-                db.$client.unsafe<{ count: number }>(`SELECT COUNT(*) AS count FROM (${PENDING_MERCHANT_CONTEXTS_BASE})`, [])
+            countPendingMerchantContexts: Db.unsafeRead<{ count: number }>(
+                `SELECT COUNT(*) AS count FROM (${PENDING_MERCHANT_CONTEXTS_BASE})`,
+                []
             ).pipe(Effect.map(([row]) => row.count))
         })
     }

@@ -158,8 +158,9 @@ export class TransactionViewRepository extends Context.Service<TransactionViewRe
                     return null;
                 }
 
-                const rows = yield* Db.query(db =>
-                    db.$client.unsafe<SimilarTransactionMonthRowInterface>(buildSimilarStatsSql(query), buildSimilarStatsParams(query))
+                const rows = yield* Db.unsafeRead<SimilarTransactionMonthRowInterface>(
+                    buildSimilarStatsSql(query),
+                    buildSimilarStatsParams(query)
                 );
 
                 if (isEmptyArray(rows)) {

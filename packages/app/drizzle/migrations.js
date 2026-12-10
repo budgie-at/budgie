@@ -41,6 +41,7 @@ import m0037 from './20261126184849_consolidation_perf_indexes/migration.sql';
 import m0038 from './20261207172605_instrument_market_events/migration.sql';
 import m0039 from './20261208000239_finance_chat_settings/migration.sql';
 import m0040 from './20261210005147_perf_query_indexes/migration.sql';
+import m0041 from './20261210071802_perf_wave2_query_indexes/migration.sql';
 
   export default {
     migrations: {
@@ -84,7 +85,8 @@ import m0040 from './20261210005147_perf_query_indexes/migration.sql';
 "20261126184849_consolidation_perf_indexes": m0037,
 "20261207172605_instrument_market_events": m0038,
 "20261208000239_finance_chat_settings": m0039,
-"20261210005147_perf_query_indexes": m0040
+"20261210005147_perf_query_indexes": m0040,
+"20261210071802_perf_wave2_query_indexes": m0041
 }
   }
   

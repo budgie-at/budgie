@@ -17,6 +17,8 @@ export const SyncPendingEntityTable = sqliteTable(
     },
     table => [
         uniqueIndex('sync_pending_record_unq').on(table.syncZone, table.syncId),
-        index('sync_pending_missing_idx').on(table.syncZone, table.missingSyncId)
+        index('sync_pending_missing_idx').on(table.syncZone, table.missingSyncId),
+        index('sync_pending_missing_sync_id_idx').on(table.missingSyncId, table.missingRecordType),
+        index('sync_pending_missing_record_type_idx').on(table.missingRecordType)
     ]
 );

@@ -40,25 +40,21 @@ export const makeEmbeddingRepository = <TUpsert extends { readonly dimensions: n
     config: EmbeddingQueryConfigInterface<TUpsert>
 ) => ({
     findSimilarTags: (queryEmbedding: Uint8Array, { vecLimit, distanceThreshold, categoryId, tagLimit }: SimilarTagsParamsInterface) =>
-        Db.query(db =>
-            db.$client.unsafe<TagScoreResultInterface>(config.similarTagsQuery, [
-                convertEmbeddingToJson(queryEmbedding),
-                vecLimit,
-                distanceThreshold,
-                categoryId,
-                categoryId,
-                tagLimit
-            ])
-        ),
+        Db.unsafeRead<TagScoreResultInterface>(config.similarTagsQuery, [
+            convertEmbeddingToJson(queryEmbedding),
+            vecLimit,
+            distanceThreshold,
+            categoryId,
+            categoryId,
+            tagLimit
+        ]),
     findSimilarCategories: (queryEmbedding: Uint8Array, vecLimit: number, distanceThreshold: number, categoryLimit: number) =>
-        Db.query(db =>
-            db.$client.unsafe<CategoryScoreResultInterface>(config.similarCategoriesQuery, [
-                convertEmbeddingToJson(queryEmbedding),
-                vecLimit,
-                distanceThreshold,
-                categoryLimit
-            ])
-        ),
+        Db.unsafeRead<CategoryScoreResultInterface>(config.similarCategoriesQuery, [
+            convertEmbeddingToJson(queryEmbedding),
+            vecLimit,
+            distanceThreshold,
+            categoryLimit
+        ]),
     upsert: Effect.fn('EmbeddingRepository.upsert')(function* (params: TUpsert) {
         if (params.dimensions !== EMBEDDING_DIMENSIONS) {
             return null;
