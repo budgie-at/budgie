@@ -21,47 +21,35 @@ const SAVEPOINT = 'sync_apply_unit';
 export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()('@budgie/cloud-sync/SyncApplyRepository', {
     make: Effect.succeed({
         hasEntryInZone: (transactionId: number, zone: string) =>
-            Db.query(db =>
-                db.$client.unsafe<{ readonly id: number }>(
-                    'SELECT e.id FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id WHERE e.transaction_id = ? AND a.sync_zone = ? LIMIT 1',
-                    [transactionId, zone]
-                )
+            Db.unsafeRead<{ readonly id: number }>(
+                'SELECT e.id FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id WHERE e.transaction_id = ? AND a.sync_zone = ? LIMIT 1',
+                [transactionId, zone]
             ).pipe(Effect.map(isNotEmptyArray)),
         isAccountInZone: (accountLocalId: number, zone: string) =>
-            Db.query(db =>
-                db.$client.unsafe<{ readonly id: number }>(
-                    'SELECT rowid AS id FROM accounts WHERE rowid = ? AND sync_zone = ? AND deleted_at IS NULL LIMIT 1',
-                    [accountLocalId, zone]
-                )
+            Db.unsafeRead<{ readonly id: number }>(
+                'SELECT rowid AS id FROM accounts WHERE rowid = ? AND sync_zone = ? AND deleted_at IS NULL LIMIT 1',
+                [accountLocalId, zone]
             ).pipe(Effect.map(isNotEmptyArray)),
         findRow: (tableName: string, syncZone: string, syncId: string) =>
-            Db.query(db =>
-                db.$client.unsafe<SyncLocalRowInterface>(
-                    `SELECT rowid AS localRowId, * FROM "${tableName}" WHERE sync_zone = ? AND sync_id = ? LIMIT 1`,
-                    [syncZone, syncId]
-                )
+            Db.unsafeRead<SyncLocalRowInterface>(
+                `SELECT rowid AS localRowId, * FROM "${tableName}" WHERE sync_zone = ? AND sync_id = ? LIMIT 1`,
+                [syncZone, syncId]
             ).pipe(Effect.map(rows => rows.at(0) ?? null)),
         findChildren: (tableName: string, parentColumn: string, parentLocalId: number) =>
-            Db.query(db =>
-                db.$client.unsafe<SyncLocalRowInterface>(`SELECT rowid AS localRowId, * FROM "${tableName}" WHERE "${parentColumn}" = ?`, [
-                    parentLocalId
-                ])
-            ),
+            Db.unsafeRead<SyncLocalRowInterface>(`SELECT rowid AS localRowId, * FROM "${tableName}" WHERE "${parentColumn}" = ?`, [
+                parentLocalId
+            ]),
         findLocalId: (tableName: string, preferredZone: string, syncId: string) =>
-            Db.query(db =>
-                db.$client.unsafe<SyncLocalIdInterface>(
-                    `SELECT rowid AS localId FROM "${tableName}" WHERE sync_zone = ? AND sync_id = ? LIMIT 1`,
-                    [preferredZone, syncId]
-                )
-            ).pipe(
+            Db.unsafeRead<SyncLocalIdInterface>(`SELECT rowid AS localId FROM "${tableName}" WHERE sync_zone = ? AND sync_id = ? LIMIT 1`, [
+                preferredZone,
+                syncId
+            ]).pipe(
                 Effect.flatMap(rows =>
                     isNotEmptyArray(rows)
                         ? Effect.succeed(rows[0].localId)
-                        : Db.query(db =>
-                              db.$client.unsafe<SyncLocalIdInterface>(
-                                  `SELECT rowid AS localId FROM "${tableName}" WHERE sync_id = ? ORDER BY rowid LIMIT 1`,
-                                  [syncId]
-                              )
+                        : Db.unsafeRead<SyncLocalIdInterface>(
+                              `SELECT rowid AS localId FROM "${tableName}" WHERE sync_id = ? ORDER BY rowid LIMIT 1`,
+                              [syncId]
                           ).pipe(Effect.map(fallbackRows => fallbackRows.at(0)?.localId ?? null))
                 )
             ),
@@ -98,18 +86,14 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
             return created.id;
         }),
         findNaturalKeyId: (tableName: string, keyColumn: string, key: string) =>
-            Db.query(db =>
-                db.$client.unsafe<SyncLocalIdInterface>(
-                    `SELECT rowid AS localId FROM "${tableName}" WHERE "${keyColumn}" = ? ORDER BY rowid LIMIT 1`,
-                    [key]
-                )
+            Db.unsafeRead<SyncLocalIdInterface>(
+                `SELECT rowid AS localId FROM "${tableName}" WHERE "${keyColumn}" = ? ORDER BY rowid LIMIT 1`,
+                [key]
             ).pipe(Effect.map(rows => rows.at(0)?.localId ?? null)),
         findEntryAccountIds: (transactionLocalId: number) =>
-            Db.query(db =>
-                db.$client.unsafe<{ readonly accountId: number }>(
-                    `SELECT DISTINCT account_id AS accountId FROM transaction_entries WHERE transaction_id = ?`,
-                    [transactionLocalId]
-                )
+            Db.unsafeRead<{ readonly accountId: number }>(
+                `SELECT DISTINCT account_id AS accountId FROM transaction_entries WHERE transaction_id = ?`,
+                [transactionLocalId]
             ).pipe(Effect.map(rows => rows.map(({ accountId }) => accountId))),
         insertRow: (tableName: string, columns: Readonly<Record<string, SyncCellType>>) => {
             const names = Object.keys(columns);
@@ -152,23 +136,21 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
         findFamilyRecords: (linkId: string) => {
             const pattern = `%"linkId":"${linkId}"%`;
 
-            return Db.query(db =>
-                db.$client.unsafe<SyncFamilyRecordInterface>(
-                    `SELECT sync_zone AS syncZone, sync_id AS syncId, payload, system_fields AS systemFields, 0 AS isPending
+            return Db.unsafeRead<SyncFamilyRecordInterface>(
+                `SELECT sync_zone AS syncZone, sync_id AS syncId, payload, system_fields AS systemFields, 0 AS isPending
                     FROM sync_record WHERE record_type IN (?, ?) AND payload LIKE ?
                     UNION ALL
                     SELECT sync_zone, sync_id, payload, system_fields, 1
                     FROM sync_pending WHERE record_type IN (?, ?) AND missing_record_type <> ? AND payload LIKE ?`,
-                    [
-                        SyncRecordTypeEnum.TRANSACTION,
-                        SyncRecordTypeEnum.TRANSACTION_LEG,
-                        pattern,
-                        SyncRecordTypeEnum.TRANSACTION,
-                        SyncRecordTypeEnum.TRANSACTION_LEG,
-                        SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE,
-                        pattern
-                    ]
-                )
+                [
+                    SyncRecordTypeEnum.TRANSACTION,
+                    SyncRecordTypeEnum.TRANSACTION_LEG,
+                    pattern,
+                    SyncRecordTypeEnum.TRANSACTION,
+                    SyncRecordTypeEnum.TRANSACTION_LEG,
+                    SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE,
+                    pattern
+                ]
             );
         },
         findOutbox: (syncZone: string, syncId: string) =>
@@ -238,20 +220,17 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                 .where(eq(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE))
                 .orderBy(SyncPendingEntityTable.id)
         ),
-        countPending: Db.query(db =>
-            db.$client.unsafe<{ readonly total: number }>(`SELECT COUNT(*) AS total FROM sync_pending WHERE missing_record_type <> ?`, [
-                SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE
-            ])
+        countPending: Db.unsafeRead<{ readonly total: number }>(
+            `SELECT COUNT(*) AS total FROM sync_pending WHERE missing_record_type <> ?`,
+            [SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE]
         ).pipe(Effect.map(rows => rows[0].total)),
         findPausedZones: (supportedVersion: number) =>
-            Db.query(db =>
-                db.$client.unsafe<SyncPausedZoneInterface>(
-                    `SELECT sync_zone AS syncZone, MAX(json_extract(payload, '$.schemaVersion')) AS requiredSchemaVersion
+            Db.unsafeRead<SyncPausedZoneInterface>(
+                `SELECT sync_zone AS syncZone, MAX(json_extract(payload, '$.schemaVersion')) AS requiredSchemaVersion
                     FROM sync_pending WHERE missing_record_type = ?
                     GROUP BY sync_zone HAVING MAX(json_extract(payload, '$.schemaVersion')) > ?
                     ORDER BY sync_zone`,
-                    [SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE, supportedVersion]
-                )
+                [SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE, supportedVersion]
             ),
         savepoint: Db.query(db => db.$client.unsafe(`SAVEPOINT ${SAVEPOINT}`)),
         releaseSavepoint: Db.query(db => db.$client.unsafe(`RELEASE ${SAVEPOINT}`)),

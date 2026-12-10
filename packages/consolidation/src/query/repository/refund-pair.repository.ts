@@ -68,18 +68,16 @@ export class RefundPairRepository extends Context.Service<RefundPairRepository>(
         const findEdges = (scope: ConsolidationScanScopeInterface | null, includeReview: boolean) => {
             const lookbackSeconds = includeReview ? REFUND_MANUAL_REVIEW_TIME_WINDOW_SECONDS : 2 * REFUND_TIME_WINDOW_SECONDS;
 
-            return Db.query(db =>
-                db.$client.unsafe<RefundEdgeRowInterface>(
-                    buildRefundEdgeSql(
-                        isDefined(scope)
-                            ? {
-                                  ...scope,
-                                  operatedAtFrom: new Date(scope.operatedAtFrom.getTime() - lookbackSeconds * 1000),
-                                  operatedAtTo: new Date(scope.operatedAtTo.getTime() + REFUND_TIME_WINDOW_SECONDS * 1000)
-                              }
-                            : null,
-                        includeReview
-                    )
+            return Db.unsafeRead<RefundEdgeRowInterface>(
+                buildRefundEdgeSql(
+                    isDefined(scope)
+                        ? {
+                              ...scope,
+                              operatedAtFrom: new Date(scope.operatedAtFrom.getTime() - lookbackSeconds * 1000),
+                              operatedAtTo: new Date(scope.operatedAtTo.getTime() + REFUND_TIME_WINDOW_SECONDS * 1000)
+                          }
+                        : null,
+                    includeReview
                 )
             );
         };
@@ -165,11 +163,9 @@ export class RefundPairRepository extends Context.Service<RefundPairRepository>(
                 const trimmedSearch = search.trim();
 
                 if (!isNotEmptyString(trimmedSearch)) {
-                    const rows = yield* Db.query(db =>
-                        db.$client.unsafe<RefundableExpenseCandidateRowInterface>(
-                            REFUNDABLE_EXPENSE_CANDIDATES_UNFILTERED_SQL,
-                            buildRefundableExpenseCandidateUnfilteredParams(refundIncomeTransactionId, language)
-                        )
+                    const rows = yield* Db.unsafeRead<RefundableExpenseCandidateRowInterface>(
+                        REFUNDABLE_EXPENSE_CANDIDATES_UNFILTERED_SQL,
+                        buildRefundableExpenseCandidateUnfilteredParams(refundIncomeTransactionId, language)
                     );
 
                     return rows.map(row => mapRefundableExpenseCandidateRow(row));
@@ -179,21 +175,17 @@ export class RefundPairRepository extends Context.Service<RefundPairRepository>(
 
                 if (isAsciiOnly(trimmedSearch)) {
                     const escapedAsciiSearchPattern = `%${escapeLikePattern(normalizedSearch)}%`;
-                    const rows = yield* Db.query(db =>
-                        db.$client.unsafe<RefundableExpenseCandidateRowInterface>(
-                            refundableExpenseCandidatesAsciiSearchSql,
-                            buildRefundableExpenseCandidateSearchParams(refundIncomeTransactionId, language, escapedAsciiSearchPattern)
-                        )
+                    const rows = yield* Db.unsafeRead<RefundableExpenseCandidateRowInterface>(
+                        refundableExpenseCandidatesAsciiSearchSql,
+                        buildRefundableExpenseCandidateSearchParams(refundIncomeTransactionId, language, escapedAsciiSearchPattern)
                     );
 
                     return rows.map(row => mapRefundableExpenseCandidateRow(row));
                 }
 
-                const rows = yield* Db.query(db =>
-                    db.$client.unsafe<RefundableExpenseCandidateRowInterface>(
-                        refundableExpenseCandidatesUnicodeSearchSql,
-                        buildRefundableExpenseCandidateSearchParams(refundIncomeTransactionId, language, null)
-                    )
+                const rows = yield* Db.unsafeRead<RefundableExpenseCandidateRowInterface>(
+                    refundableExpenseCandidatesUnicodeSearchSql,
+                    buildRefundableExpenseCandidateSearchParams(refundIncomeTransactionId, language, null)
                 );
 
                 return rows

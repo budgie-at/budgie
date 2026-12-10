@@ -92,6 +92,7 @@ export const makeEffectSqliteClientDatabase = Effect.fnUntraced(function* (
 
     return Object.assign(new SQLiteEffectDatabase(dialect, session, relations), {
         $client: client,
-        $onMutate: onMutate
+        $onMutate: onMutate,
+        $runQuery: options.runQuery
     }) satisfies DbConnectionType;
 });

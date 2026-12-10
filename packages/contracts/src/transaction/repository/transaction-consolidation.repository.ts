@@ -147,9 +147,8 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                 }),
 
                 findConsolidationSources: (canonicalTransactionId: number, language: LanguageEnum) =>
-                    Db.query(db =>
-                        db.$client.unsafe<ConsolidationSourceRowInterface>(
-                            `SELECT
+                    Db.unsafeRead<ConsolidationSourceRowInterface>(
+                        `SELECT
                 moved.transaction_id AS canonicalTransactionId,
                 moved.original_transaction_id AS sourceTransactionId,
                 source.type AS sourceType,
@@ -202,8 +201,7 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
               AND moved.original_transaction_id IS NOT NULL
               AND moved.deleted_at IS NULL
             ORDER BY source.operated_at ASC, source.id ASC, moved.id ASC`,
-                            [language, canonicalTransactionId]
-                        )
+                        [language, canonicalTransactionId]
                     ),
 
                 setConsolidationType: (transactionId: number, type: TransactionConsolidationTypeEnum | null) =>

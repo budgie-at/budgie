@@ -180,11 +180,9 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 return rows;
             }),
             isForeignTransferLeg: (id: number) =>
-                Db.query(db =>
-                    db.$client.unsafe<{ readonly id: number }>(
-                        `SELECT t.id FROM transactions t INNER JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id WHERE t.id = ? AND r.record_type = ? LIMIT 1`,
-                        [id, SyncRecordTypeEnum.TRANSACTION_LEG]
-                    )
+                Db.unsafeRead<{ readonly id: number }>(
+                    `SELECT t.id FROM transactions t INNER JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id WHERE t.id = ? AND r.record_type = ? LIMIT 1`,
+                    [id, SyncRecordTypeEnum.TRANSACTION_LEG]
                 ).pipe(Effect.map(isNotEmptyArray)),
             bulkCreate,
             findClaimedPersonalSyncIds: Effect.fn('TransactionRepository.findClaimedPersonalSyncIds')(function* (
@@ -560,9 +558,8 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             }),
 
             findMccCategorySuggestions: (mccCategoryId: number, limit: number) =>
-                Db.query(db =>
-                    db.$client.unsafe<{ categoryId: number; count: number }>(
-                        `WITH signals AS (
+                Db.unsafeRead<{ categoryId: number; count: number }>(
+                    `WITH signals AS (
                 SELECT me.category_id AS category_id
                 FROM merchant_embeddings me
                 INNER JOIN mcc_categories mcc ON mcc.full_description = me.mcc_description
@@ -582,8 +579,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             GROUP BY category_id
             ORDER BY COUNT(*) DESC
             LIMIT ?`,
-                        [mccCategoryId, mccCategoryId, limit]
-                    )
+                    [mccCategoryId, mccCategoryId, limit]
                 ),
 
             findDeletedExternalIdsByExternalSource: Effect.fn('TransactionRepository.findDeletedExternalIdsByExternalSource')(function* (

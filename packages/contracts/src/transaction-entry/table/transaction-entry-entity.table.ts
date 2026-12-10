@@ -111,6 +111,17 @@ export const TransactionEntryEntityTable = sqliteTable(
             .where(sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL AND ${table.exchangeRate} != 1`),
         index('transaction_entries_mcc_category_idx')
             .on(table.mccCategoryId)
-            .where(sql`${table.deletedAt} IS NULL AND ${table.mccCategoryId} IS NOT NULL`)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.mccCategoryId} IS NOT NULL`),
+        index('transaction_entries_uncategorized_primary_idx')
+            .on(table.transactionId, table.accountId)
+            .where(
+                sql`${table.categoryId} IS NULL AND ${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL AND ${table.kind} = 'PRIMARY' AND ${table.type} != 'FEE'`
+            ),
+        index('transaction_entries_category_live_idx')
+            .on(table.categoryId, table.transactionId)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.categoryId} IS NOT NULL`),
+        index('transaction_entries_account_base_instrument_idx')
+            .on(table.accountId, table.baseInstrumentId, table.transactionId, table.type, table.baseAmount)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL`)
     ]
 );

@@ -10,6 +10,7 @@ import { BANK_AUTHORITATIVE_ACCOUNT_TYPES } from '../constant/bank-authoritative
 import { AccountCreateEntityInterface } from '../entity/account-create-entity.interface';
 import { AccountUpdateEntityInterface } from '../entity/account-update-entity.interface';
 import { AccountAssociationEnum } from '../enum/account-association.enum';
+import { AccountDebtTypeEnum } from '../enum/account-debt-type.enum';
 import { AccountTypeEnum } from '../enum/account-type.enum';
 import { ExternalSourceEnum } from '../enum/external-source.enum';
 import { AccountFilterInterface } from '../interface/account-filter.interface';
@@ -158,6 +159,12 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
             findExternal: Db.query(db => db.query.AccountEntityTable.findMany({ where: { isExternal: true } })),
             deleteById: (id: number) => Db.query(db => db.delete(AccountEntityTable).where(eq(AccountEntityTable.id, id))),
             getAllActiveAccounts: Db.query(db => db.select().from(AccountEntityTable).where(isNull(AccountEntityTable.deletedAt))),
+            findActiveInstallmentAccounts: Db.query(db =>
+                db
+                    .select()
+                    .from(AccountEntityTable)
+                    .where(and(isNull(AccountEntityTable.deletedAt), eq(AccountEntityTable.debtType, AccountDebtTypeEnum.INSTALLMENT)))
+            ),
             getAllActiveAccountsExceptBankAuthoritative: Db.query(db =>
                 db
                     .select()

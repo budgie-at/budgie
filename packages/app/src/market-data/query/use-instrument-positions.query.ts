@@ -16,8 +16,9 @@ export const instrumentPositionEntriesAtom = databaseQueryFamily(
     [TransactionEntryEntityTable, TransactionEntityTable, AccountEntityTable, InstrumentEntityTable],
     TransactionEntryPositionRepository,
     (transactionEntryPositionRepository, [instrumentIds, baseInstrumentId]: readonly [readonly number[], number]) =>
-        Effect.forEach(instrumentIds, instrumentId =>
-            transactionEntryPositionRepository.findInstrumentPositionEntries(instrumentId, baseInstrumentId)
+        Effect.map(
+            transactionEntryPositionRepository.findInstrumentPositionEntriesByIds(instrumentIds, baseInstrumentId),
+            entriesByInstrumentId => instrumentIds.map(instrumentId => entriesByInstrumentId.get(instrumentId) ?? [])
         )
 );
 

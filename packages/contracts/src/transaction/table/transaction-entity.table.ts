@@ -125,6 +125,12 @@ export const TransactionEntityTable = sqliteTable(
             .on(table.externalSource, table.type, table.operatedAt)
             .where(
                 sql`${table.deletedAt} IS NULL AND ${table.consolidationParentTransactionId} IS NULL AND ${table.externalSource} IS NOT NULL`
-            )
+            ),
+        index('transactions_sync_id_idx')
+            .on(table.syncId)
+            .where(sql`${table.syncId} IS NOT NULL`),
+        index('transactions_pattern_match_idx')
+            .on(table.type, table.operatedWeekday, table.operatedMinuteOfDay)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.consolidationParentTransactionId} IS NULL`)
     ]
 );

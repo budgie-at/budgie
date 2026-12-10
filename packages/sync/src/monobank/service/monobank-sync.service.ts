@@ -233,7 +233,7 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
             if (isNotEmptyArray(existingTransactions)) {
                 const mappedTransactions = yield* mapBankTransactions(existingTransactions, accountId);
                 yield* transactionService.bulkUpdateImported(mappedTransactions);
-                yield* accountBalanceIncrementalService.updateAllBalances(true);
+                yield* accountBalanceIncrementalService.updateBalancesByAccountIds([accountId]);
             }
 
             return [...createdTransactions, ...buildExistingTransactionScopeSeeds(existingTransactions, existingTransactionIdMap)];

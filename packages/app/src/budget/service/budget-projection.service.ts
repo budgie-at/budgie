@@ -120,7 +120,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
         });
 
         const loadInstallmentCharges = Effect.fnUntraced(function* (budgetInstrumentId: number) {
-            const accounts = yield* accountRepository.getAllActiveAccounts;
+            const accounts = yield* accountRepository.findActiveInstallmentAccounts;
             const schedulesByAccountId = yield* installmentPlanRepository.getSchedulesForAccounts(accounts);
             const activePlans = accounts.flatMap(account => {
                 const schedule = schedulesByAccountId.get(account.id);
@@ -199,17 +199,15 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
             const {
                 categoryLimits,
                 recentSnapshots,
-                funds,
                 receivedEntries,
                 installmentPayments,
                 installmentCharges,
-                eventSpentEntries,
+                spentContext,
                 recurringContext
             } = yield* Effect.all(
                 {
                     categoryLimits: budgetCategoryLimitRepository.getByBudget(budget.id),
                     recentSnapshots: isEvent ? Effect.succeed([]) : budgetPeriodSnapshotRepository.findRecent(budget.id, 1),
-                    funds: isEvent ? Effect.succeed([]) : budgetSinkingFundRepository.getByBudget(budget.id),
                     receivedEntries:
                         budget.limitSource === BudgetLimitSourceEnum.FIXED
                             ? Effect.succeed([])
@@ -223,20 +221,33 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                         ? Effect.succeed([])
                         : budgetRepository.findInstallmentPayments(window.periodStart, window.nextPeriodStart, budget.syncZone),
                     installmentCharges: isEvent ? Effect.succeed([]) : loadInstallmentCharges(budget.instrumentId),
-                    eventSpentEntries: isEvent
-                        ? budgetRepository.findEventSpentEntries(window.periodStart, window.nextPeriodStart, budget)
-                        : Effect.succeed([]),
+                    spentContext: isEvent
+                        ? budgetRepository.findEventSpentEntries(window.periodStart, window.nextPeriodStart, budget).pipe(
+                              Effect.map(rows => ({
+                                  funds: [],
+                                  entries: toBudgetCurrencyEntries(rows, budget.instrumentId),
+                                  grossEntries: []
+                              }))
+                          )
+                        : budgetSinkingFundRepository.getByBudget(budget.id).pipe(
+                              Effect.flatMap(loadedFunds =>
+                                  budgetFundSpendService
+                                      .findSpentWithDrawsAgainst(budget, loadedFunds, window.periodStart, window.nextPeriodStart)
+                                      .pipe(
+                                          Effect.map(({ entries, draws }) => ({
+                                              funds: loadedFunds,
+                                              entries: applyFundDraws(entries, draws),
+                                              grossEntries: entries
+                                          }))
+                                      )
+                              )
+                          ),
                     recurringContext: loadRecurringContext(window, now, budget.instrumentId, recurringKinds)
                 },
                 { concurrency: 'unbounded' }
             );
 
-            const { entries: spentEntries, grossEntries } = isEvent
-                ? { entries: toBudgetCurrencyEntries(eventSpentEntries, budget.instrumentId), grossEntries: [] }
-                : yield* Effect.map(
-                      budgetFundSpendService.findSpentWithDrawsAgainst(budget, funds, window.periodStart, window.nextPeriodStart),
-                      ({ entries, draws }) => ({ entries: applyFundDraws(entries, draws), grossEntries: entries })
-                  );
+            const { funds, entries: spentEntries, grossEntries } = spentContext;
 
             const received =
                 budget.limitSource === BudgetLimitSourceEnum.FIXED ? 0 : computeIncomeReceived(receivedEntries, budget.instrumentId);
