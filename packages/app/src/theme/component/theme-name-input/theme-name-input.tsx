@@ -1,6 +1,4 @@
-import { UiThemeService } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 import { useState } from 'react';
 
 import { isNotEmptyString } from '@rnw-community/shared';
@@ -25,10 +23,7 @@ export const ThemeNameInput = ({ theme, onDone }: Props) => {
         const nextName = name.trim();
 
         if (isNotEmptyString(nextName) && nextName !== theme.name) {
-            runUiThemeAction(
-                Effect.flatMap(UiThemeService, uiThemeService => uiThemeService.rename(theme.id, nextName)),
-                t`Could not rename theme`
-            );
+            runUiThemeAction(uiThemeService => uiThemeService.rename(theme.id, nextName), t`Could not rename theme`);
         }
 
         onDone();

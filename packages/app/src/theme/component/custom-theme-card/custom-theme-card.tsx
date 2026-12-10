@@ -1,6 +1,5 @@
-import { UiThemeService, UserIconNameEnum, resolveActiveTheme } from '@budgie/contracts';
+import { UserIconNameEnum, resolveActiveTheme } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 import { useState } from 'react';
 
 import { ActionsMenu } from '../../../@generic/component/actions-menu/actions-menu';
@@ -27,10 +26,7 @@ export const CustomThemeCard = ({ theme, isSelected }: Props) => {
     const resolved = resolveActiveTheme({ activeThemeKey: theme.basePresetKey, activeCustomThemeId: theme.id }, theme);
 
     const handlePress = () => {
-        runUiThemeAction(
-            Effect.flatMap(UiThemeService, uiThemeService => uiThemeService.select({ customThemeId: theme.id })),
-            t`Could not change theme`
-        );
+        runUiThemeAction(uiThemeService => uiThemeService.select({ customThemeId: theme.id }), t`Could not change theme`);
     };
     const handleRename = () => void setIsRenaming(true);
     const handleRenameDone = () => void setIsRenaming(false);
@@ -44,7 +40,7 @@ export const CustomThemeCard = ({ theme, isSelected }: Props) => {
         >
             <ThemeRenameMenuItem onRename={handleRename} />
             <ThemeDuplicateMenuItem themeId={theme.id} />
-            <ThemeDeleteMenuItem themeId={theme.id} />
+            <ThemeDeleteMenuItem theme={theme} />
         </ActionsMenu>
     );
 

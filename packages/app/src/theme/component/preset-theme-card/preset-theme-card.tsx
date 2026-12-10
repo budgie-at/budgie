@@ -1,6 +1,5 @@
-import { UiThemeService, resolveActiveTheme } from '@budgie/contracts';
+import { resolveActiveTheme } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 
 import { AppearancePageSelector } from '../../../app/(tabs)/settings/appearance/appearance-page.selector';
 import { THEME_PRESET_TITLE } from '../../constant/theme-preset-title.constant';
@@ -21,10 +20,7 @@ export const PresetThemeCard = ({ presetKey, isSelected }: Props) => {
     const resolved = resolveActiveTheme({ activeThemeKey: presetKey, activeCustomThemeId: null }, null);
 
     const handlePress = () => {
-        runUiThemeAction(
-            Effect.flatMap(UiThemeService, uiThemeService => uiThemeService.select({ presetKey })),
-            t`Could not change theme`
-        );
+        runUiThemeAction(uiThemeService => uiThemeService.select({ presetKey }), t`Could not change theme`);
     };
 
     return (
