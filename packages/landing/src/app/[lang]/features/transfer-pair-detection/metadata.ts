@@ -22,8 +22,8 @@ export const FEATURE_METADATA = {
         'IBAN match transfer',
         'cross-currency transfer detection'
     ],
-    relatedFeatureSlugs: ['sync-data-repairs', 'account-transfers', 'transaction-long-press-menu', 'bank-resync-window'],
+    relatedFeatureSlugs: ['sync-data-repairs', 'account-transfers', 'transaction-long-press-menu', 'bank-resync-window', 'refund-matching'],
     relatedArticleSlugs: ['mint-shutdown-private-alternative', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-05-01',
-    updatedAt: '2026-09-16'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

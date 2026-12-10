@@ -9,7 +9,7 @@ export const PRIVACY_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
     pillar: PillarEnum.PRIVACY,
     title: msg`Private Expense Tracker — On Your Device`,
     metaTitle: msg`Private Expense Tracker — On-Device — Budgie`,
-    metaDescription: msg`Budgie is a private expense tracker by architecture: encrypted on-device storage, no account, no Budgie server, biometric lock, screenshot protection, and encrypted iCloud sync and backups on iOS.`,
+    metaDescription: msg`Private expense tracker with PIN-encrypted local storage, no account, no Budgie server, biometric lock, screenshot blur, and encrypted iCloud sync.`,
     seoKeywords: [
         msg`private expense tracker`,
         msg`no account budget app`,
@@ -19,6 +19,12 @@ export const PRIVACY_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
         msg`private alternative cloud budget app`,
         msg`budget app without bank login`
     ],
+    relatedArticleSlugs: [
+        'cloud-budgeting-privacy-risks',
+        'ynab-alternatives-privacy',
+        'mint-shutdown-private-alternative',
+        'open-source-budgeting-transparency'
+    ],
     publishedAt: '2026-05-07',
-    updatedAt: '2026-11-12'
+    updatedAt: '2026-12-10'
 };

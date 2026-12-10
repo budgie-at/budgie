@@ -1,1 +1,1 @@
-ausgaben,kassenzettel,scanner,planer,paar,geteilt,sync,bank,offline,abo,rechnungen,sparen,krypto
+ausgaben,beleg,scanner,planer,paar,geteilt,sync,bank,offline,abo,rechnungen,sparen,krypto,finanzen

@@ -24,7 +24,7 @@ export const FEATURE_METADATA = {
         'attach receipt to transaction'
     ],
     relatedFeatureSlugs: ['expense-tracking', 'categorization-rules', 'home-screen-widgets', 'eu-bank-sync'],
-    relatedArticleSlugs: ['apple-pay-shortcuts-instructions', 'cloud-budgeting-privacy-risks'],
+    relatedArticleSlugs: ['on-device-ai-budget-app-explainer', 'apple-pay-shortcuts-instructions', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-11-12',
-    updatedAt: '2026-12-01'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

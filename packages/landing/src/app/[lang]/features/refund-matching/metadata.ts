@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Automatic Refund Matching`,
     tagline: msg`A refund can find the purchase it reverses, so matched refunds stop counting as income and spending stays net.`,
     metaTitle: msg`Automatic Refund Matching — Budgie`,
-    metaDescription: msg`Budgie pairs bank refunds with the original expense when the match is clear, supports partial refunds and fee refunds, and nets matched refunds out of spending and budgets.`,
+    metaDescription: msg`Automatically match bank refunds—including partial and fee refunds—to the original purchase so refunds stop inflating income and budgets.`,
     seoKeywords: [
         'automatic refund matching',
         'refund tracking',
@@ -31,5 +31,5 @@ export const FEATURE_METADATA = {
     ],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks'],
     publishedAt: '2026-12-01',
-    updatedAt: '2026-12-01'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

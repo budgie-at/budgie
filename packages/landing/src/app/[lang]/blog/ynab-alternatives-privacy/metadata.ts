@@ -7,16 +7,21 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'ynab-alternatives-privacy',
     date: '2025-02-03',
-    dateModified: '2026-10-14',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
-    readingTimeMinutes: 17,
-    title: msg`Best YNAB Alternatives for Privacy-Conscious Users`,
-    description: msg`Comprehensive comparison of privacy-focused YNAB alternatives. Detailed reviews of Budgie, Actual Budget, Firefly III, and more with migration guide.`,
+    readingTimeMinutes: 6,
+    title: msg`Best YNAB Alternatives for Privacy in 2026`,
+    description: msg`An honest 2026 comparison of private YNAB replacements—covering storage models, bank sync, mobile support, and step-by-step migration.`,
     tags: ['ynab', 'alternatives', 'privacy', 'comparison', 'budgeting', 'offline-first', 'source-available'],
-    seoKeywords: ['YNAB alternatives', 'privacy budget app', 'YNAB replacement'],
-    seoDescription: msg`Best YNAB alternatives for privacy-conscious users in 2026. Compare privacy-focused, offline-first budget apps, with a YNAB migration guide.`,
-    relatedArticleSlugs: ['mint-shutdown-private-alternative', 'cloud-budgeting-privacy-risks'],
-    relatedFeatureSlugs: ['expense-tracking', 'custom-categories', 'transaction-tags', 'recurring-payments-calendar']
+    seoKeywords: ['YNAB alternatives', 'private budget app', 'YNAB replacement 2026', 'offline YNAB alternative'],
+    seoDescription: msg`Compare the best privacy-focused YNAB alternatives in 2026: Budgie, Actual Budget, Firefly III, Copilot, Monarch, and Lunch Money, plus migration steps.`,
+    relatedArticleSlugs: [
+        'mint-shutdown-private-alternative',
+        'cloud-budgeting-privacy-risks',
+        'open-source-budgeting-transparency',
+        'local-first-movement-developers'
+    ],
+    relatedFeatureSlugs: ['budget-planning', 'sinking-funds', 'recurring-payments-calendar', 'csv-import']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

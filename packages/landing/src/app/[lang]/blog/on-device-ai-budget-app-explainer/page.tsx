@@ -1,5 +1,6 @@
 /* eslint-disable max-lines, max-lines-per-function */
 import { Trans } from '@lingui/react/macro';
+import Link from 'next/link';
 
 import { BlogArticleContent } from '../../../../blog/component/blog-article-content/blog-article-content';
 import { BlogArticleHeading } from '../../../../blog/component/blog-article-heading/blog-article-heading';
@@ -39,7 +40,7 @@ export default async function OnDeviceAiBudgetAppExplainerPage(props: PageLangPa
                         <Trans>Blog</Trans>
                     </BlogBreadcrumbLink>
                     <BlogBreadcrumbCurrent position={3}>
-                        <Trans>On-Device AI in Your Budget App: How It Works and Why It Matters</Trans>
+                        <Trans>On-Device AI in Your Budget App: How It Works</Trans>
                     </BlogBreadcrumbCurrent>
                 </BlogBreadcrumbs>
 
@@ -49,8 +50,9 @@ export default async function OnDeviceAiBudgetAppExplainerPage(props: PageLangPa
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        Cloud AI assistants process your spending data on remote servers. Budgie&apos;s AI works on your phone instead. Here
-                        is what that means for your privacy, what it costs you in storage and battery, and what it can and cannot do.
+                        Budgie&apos;s AI runs directly on your phone instead of a remote cloud server. After an optional one-time download,
+                        category suggestions, tag pills, transaction suggestions, non-Latin script translation, offline voice entry, and
+                        receipt scanning all work locally with zero transactions ever sent to an AI cloud.
                     </Trans>
                 </p>
 
@@ -85,107 +87,58 @@ export default async function OnDeviceAiBudgetAppExplainerPage(props: PageLangPa
                 <BlogArticleSection>
                     <BlogArticleProse>
                         <Trans>
-                            AI features have become standard in personal finance apps. Auto-categorization, spending insights, budget
-                            suggestions — the question is no longer whether your app uses AI, but where that AI runs. For most apps, the
-                            answer is: on a remote server, with your transaction data sent over the network to get there.
+                            Most finance apps that advertise smart sorting send your merchant names, amounts, and notes across the internet
+                            to a cloud provider. You get convenience, while a remote service receives an intimate map of where you shop,
+                            eat, travel, and seek care.
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleProse>
                         <Trans>
-                            Budgie takes a different approach. Every AI feature — category suggestions, tag suggestions, merchant name
-                            clean-up, and voice transaction entry — runs entirely on your device. Your spending data is never sent to a
-                            remote service to be processed.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            This article explains what that actually means: what happens on the phone, what is never sent to a provider,
-                            what it costs in storage and battery, what the AI can and cannot do, and how your corrections make it better.
+                            Budgie keeps all intelligence inside the handset. Across the full{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/ai-features`}>
+                                on-device AI suite
+                            </Link>
+                            , every suggestion, spoken note, translated label, and scanned receipt stays on your phone, works without an
+                            internet connection, and leaves you with the final tap before anything saves.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>What Is On-Device AI?</Trans>
+                        <Trans>Key takeaways</Trans>
                     </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            On-device AI means the work happens on the phone in your hand rather than on somebody else&apos;s computer. When
-                            Budgie suggests a category, your transaction is read and answered on the device, without a single network call.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Cloud AI vs On-Device AI: The Key Difference</Trans>
-                    </BlogArticleSubheading>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Cloud AI assistants</strong> — Your transaction description, merchant name, and amount are sent to a
-                                remote service. The work happens on the provider&apos;s machines, an answer comes back, and your data is
-                                typically logged there for quality and safety monitoring.
+                                <strong>Zero cloud exposure:</strong> No transaction descriptions, voice clips, or receipt photos are sent
+                                to an external AI server.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>On-device AI</strong> — Everything the app needs is downloaded once, then stays on your phone. Every
-                                request is answered locally. No network call, no server log, no third party ever sees the input.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            The tradeoff is capability. A cloud service can throw a warehouse of computers at a question; a phone has a
-                            battery and a few gigabytes of memory. For open-ended writing or research, the cloud still wins. For the narrow
-                            job of reading a merchant name and picking the right category, a phone is now more than enough — which is
-                            exactly why Budgie does it there.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Why Financial Data Is the Worst Thing to Send to the Cloud</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Your transaction stream is one of the most revealing datasets about you. It discloses where you live, where you
-                            work, what medical conditions you may have, which political causes you support, and what your relationships look
-                            like. Sending it to a remote AI service for processing has concrete risks:
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Inference logging</strong> — Most cloud AI providers log inputs for model improvement, safety
-                                review, and abuse detection. Your transaction descriptions become training data.
+                                <strong>Six local capabilities:</strong> Category suggestions, tag suggestions, transaction prefill pills,
+                                non-Latin script translation, offline voice entry, and receipt scanning all happen on your device.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Retention policies</strong> — Even with privacy guarantees, data is retained for some period.
-                                Policies change. Acquisitions happen. What is private today may not be private tomorrow.
+                                <strong>Opt-in download:</strong> On-device AI starts off on fresh installs. Turning it on downloads about
+                                1.6 GB for categorization and suggestions, plus about 0.9 GB if you enable voice entry (~2.5 GB total).
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Aggregated profiling</strong> — When millions of users send similar financial data to the same
-                                service, the aggregate reveals behavioral patterns that can be monetized in ways that individual consent
-                                forms do not clearly cover.
+                                <strong>On-demand battery use:</strong> Processing starts only when you open an entry sheet or tap the mic
+                                and releases shortly after, never running silently in the background.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Breach surface</strong> — Every server that holds user data is a potential breach target. On-device
-                                processing eliminates this surface entirely for the AI component.
+                                <strong>Human confirmation always wins:</strong> Suggestions appear as tappable pills or editable review
+                                rows rather than overwriting your ledger automatically.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -193,215 +146,188 @@ export default async function OnDeviceAiBudgetAppExplainerPage(props: PageLangPa
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>What It Costs You: Download, Storage, and Battery</Trans>
+                        <Trans>Cloud AI vs On-Device AI for Personal Finance</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            AI on your phone is not free — it trades network round-trips for space on the device. Budgie is explicit about
-                            the bill, and none of it is charged until you ask for it.
+                            A spending ledger is far more personal than a web search. Over months of use, card charges reveal your medical
+                            appointments, daily commute, household routines, donations, and travel plans. Moving that stream onto remote AI
+                            servers creates unnecessary risks:
                         </Trans>
                     </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>A one-time download, only if you want it</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Nothing downloads until you switch On-device AI on in Settings. Categorization and suggestions come to about 1.6
-                            GB; voice entry adds a further 0.9 GB, for roughly 2.5 GB if you use everything. That happens once. Afterwards
-                            it stays on the device and normal use needs no further download.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Battery: only when you ask</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Nothing runs in the background. Budgie gets ready when you open a form or tap the mic, stays ready for about
-                            half a minute after you finish, and lets go when the app goes to the background. That is why the first
-                            suggestion after a pause waits a moment and the ones after it feel instant — and why the cumulative cost of
-                            normal daily use is negligible.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>You can turn it all off</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            One switch in Settings controls the whole thing. Turn it off and nothing downloads, nothing loads, and no
-                            suggestion runs — categorization falls back to your own rules and the merchant codes your bank already sends.
-                            New installs start with the switch off.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>How a Suggestion Actually Gets Made</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Every suggestion Budgie makes comes from your own data. Nothing is invented, and there is no shared model of
-                            other people&apos;s spending involved.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Merchants you have seen before</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Most of what you spend money on, you have spent money on before. Budgie compares a new transaction against the
-                            ones you have already categorized and matches them by meaning rather than spelling, so a shop still resolves
-                            when two banks write its name differently. This is the path that answers most of the time.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Spending that repeats</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Rent, the commute, the weekly shop — Budgie tracks what repeats weekly and monthly and offers the usual category
-                            and amount for it, so confirming a familiar expense is one tap. The code your bank sends with each card payment
-                            adds a further hint for merchants your history has nothing to say about.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Your corrections are the training</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Nothing is applied until you accept it, and every accept or edit counts immediately. There is no re-training
-                            step and no model update to wait for: the next similar transaction simply lands closer. The longer you use
-                            Budgie, the more its suggestions look like your own habits.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Voice Entry: Speak It, Budgie Logs It</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Tap the mic and say what you spent. Your speech becomes text on the phone, and the audio is never sent anywhere.
-                            One sentence can produce several transactions — &ldquo;twelve for coffee, forty for the taxi, and eight euros
-                            for parking&rdquo; comes back as three separate rows, each with its own amount and category.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Why This Matters for Privacy</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Cloud speech recognition receives raw audio. That audio can contain far more than the expense you meant to
-                            record — background conversations, ambient sound, other people. Providers routinely keep samples to improve
-                            their systems.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Budgie never sends the audio anywhere. The recording becomes text on the device and is then discarded. No audio
-                            file, no upload, no third party involved.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>How the Voice Flow Works</Trans>
-                    </BlogArticleSubheading>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                You tap the mic in the quick-entry sheet and speak naturally — amounts, what they were for, and optional
-                                notes.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Your speech is transcribed on the phone.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Budgie splits the sentence into one row per expense and fills in the amount, a category, and the account
-                                matching the currency you said.
+                                <strong>Server logs and retention</strong> — Cloud providers often log prompts for abuse checks or model
+                                tuning, keeping sensitive merchant histories outside your control even when policies change later.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                A review sheet shows every row before anything is saved. Fix a row, fix the whole batch at once, or
-                                re-record and try again.
+                                <strong>Breach targets</strong> — Centralizing millions of spending streams creates an attractive target.
+                                Keeping inference on the handset removes that AI server target completely.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Connection dependence</strong> — Cloud features stall on flights, underground trains, or low-signal
+                                trips. Local processing keeps working offline at the same speed.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
 
                     <BlogArticleProse>
                         <Trans>
-                            The whole flow works in airplane mode and with no signal. English, Ukrainian, German, French, and Spanish are
-                            the primary languages, with dozens more covered.
+                            Phones have less memory than data centers, so an on-device app should not try to write essays or offer generic
+                            investing commentary. Sorting transactions, matching familiar merchants, reading paper receipts, and
+                            transcribing short spending phrases are compact tasks where local execution excels. You can read more about how
+                            Budgie isolates user data on the{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/privacy`}>
+                                privacy architecture page
+                            </Link>
+                            .
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>What It Can and Cannot Do</Trans>
+                        <Trans>Every On-Device AI Feature Inside Budgie</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleSubheading>
+                        <Trans>Category, tag, and transaction suggestions</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Open a new expense and{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/ai-auto-categorization`}>
+                                AI auto-categorization
+                            </Link>{' '}
+                            proposes likely categories as tappable pills before you finish typing. When two banks spell the same store
+                            differently, Budgie compares meaning against transactions you already sorted rather than relying only on exact
+                            text matches.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Once a category is chosen,{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/ai-tag-suggestions`}>
+                                AI tag suggestions
+                            </Link>{' '}
+                            surface up to three tags you normally pair with similar purchases, while{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/ai-transaction-suggestions`}
+                            >
+                                transaction suggestions
+                            </Link>{' '}
+                            can also reuse a familiar comment and typical amount for repeating merchants. Your edits act as immediate
+                            feedback: there is no cloud retraining queue to wait for.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Category translation for non-Latin scripts</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            If you track expenses across languages using Cyrillic, Greek, or Arabic names,{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/ai-category-translation`}>
+                                AI category translation
+                            </Link>{' '}
+                            generates an editable English form and search keywords right below your original label. Your chosen category
+                            title stays untouched, while search and matching work smoothly regardless of which script you type.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Offline voice transaction entry</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            With{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/voice-transaction-entry`}>
+                                voice transaction entry
+                            </Link>
+                            , tapping the microphone in the quick-entry sheet lets you speak naturally — even multiple items at once, such
+                            as coffee, a taxi ride, and parking in different currencies. Speech turns into text on your phone, splits into
+                            individual review rows with suggested categories and matching currency accounts, and discards the audio without
+                            uploading anything.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>On-device receipt scanning</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Paper bills and digital invoices work the same way. Through{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/receipt-scanning`}>
+                                on-device receipt scanning
+                            </Link>
+                            , you can snap a photo with the camera, pick an image from Photos or Files, or share a receipt directly into
+                            Budgie. Text recognition runs locally on your phone, extracts the total, date, and store, and checks whether a
+                            matching bank purchase arrived within a day before to five days after the receipt so nothing gets
+                            double-counted.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Read-only Siri budget questions on iPhone</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Need a quick check with your hands full?{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/siri-budget-questions`}>
+                                Siri budget questions
+                            </Link>{' '}
+                            let you ask about category totals, account balances, net worth, or charges due in the next seven days. Answers
+                            are prepared locally on your iPhone, stay strictly read-only, and hide all numbers whenever your PIN lock is
+                            active.
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Storage, Battery, and Full User Control</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            Being honest about the limits is part of the point. Budgie&apos;s AI is built for a narrow job and does not
-                            pretend to be an assistant.
+                            Local intelligence trades a small slice of device storage for complete independence from remote servers. New
+                            Budgie installs keep On-device AI switched off until you decide to enable it in Settings.
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>It can</strong> suggest a category, propose up to three tags, reuse a comment you wrote before,
-                                offer the usual amount for a familiar merchant, rewrite a non-Latin category name into something readable
-                                and searchable, and turn one spoken sentence into several transactions.
+                                <strong>Optional one-time download:</strong> Enabling categorization and suggestions downloads roughly 1.6
+                                GB once; adding offline voice entry brings the full bundle to around 2.5 GB. Recommended over Wi-Fi, with no
+                                recurring downloads during daily budgeting.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>It cannot</strong> invent data it has never seen — every suggested value comes from transactions you
-                                already logged or imported. It does not read receipts, it is not a chat assistant, it gives no financial
-                                advice, and it never saves anything on your behalf: nothing is written until you tap.
+                                <strong>Active only while you log:</strong> Budgie prepares local AI when you open a transaction form or tap
+                                the microphone, stays warm for roughly half a minute after you finish, and releases memory once the app
+                                leaves the foreground.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>It is slower on the very first request</strong> after a pause, because it has to get ready first. On
-                                older phones that pause is longer, which is why suggestions also have a faster path that answers from your
-                                history while the rest warms up.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>It needs some history first.</strong> On a brand-new install there is nothing to match against, so
-                                suggestions get noticeably better over the first few weeks.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>It gets things wrong sometimes</strong>, and the interface assumes that. Everything is a proposal
-                                you can accept, edit, or ignore — and correcting it is how it improves.
+                                <strong>Easy fallback anytime:</strong> Flip the Settings switch off and no AI downloads or suggestions run.
+                                Sorting smoothly falls back to your deterministic rules and the merchant category codes sent by your bank.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -409,48 +335,55 @@ export default async function OnDeviceAiBudgetAppExplainerPage(props: PageLangPa
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Privacy Guarantees You Can Verify in Source</Trans>
+                        <Trans>Honest Limits of Local AI</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            Budgie is source-available. The privacy claims in this article are not policy statements — they are facts you
-                            can check in the code yourself. You can verify:
+                            Budgie builds narrow tools instead of pretending to be an all-knowing financial advisor. Understanding the
+                            boundaries makes the workflow faster and safer:
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>No outbound network calls when a suggestion is made</strong> — Suggestions are produced from files
-                                and data already on the device. There are no calls to an external AI service, and no API key anywhere.
+                                <strong>No invented categories or accounts:</strong> Suggestions come exclusively from the categories, tags,
+                                and spending history inside your own ledger, never from crowdsourced profiles.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>No audio data leaves the device</strong> — Voice entry transcribes from an on-device file. The audio
-                                is processed in memory and discarded once it has become text.
+                                <strong>Warm-up pause on older phones:</strong> The first suggestion after a long break takes a brief moment
+                                to prepare, while instant history-based pills step in right away so typing never blocks.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>The learned index lives with your data</strong> — What Budgie learns from your history is stored on
-                                the device alongside your transactions, encrypted once you set a PIN, included in your encrypted iCloud
-                                backup when it is on, and never sent to an AI service.
+                                <strong>Better after your first few weeks:</strong> A brand-new ledger has little personal pattern to match
+                                against yet. Importing history or confirming a couple weeks of expenses makes pills noticeably sharper.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>No telemetry on AI usage</strong> — Budgie does not collect analytics on which AI features you use,
-                                how often you accept suggestions, or which categories your transactions fall into.
+                                <strong>No silent edits:</strong> Budgie never writes, deletes, or recategorizes a transaction behind your
+                                back. Every voice row, scanned receipt, or category pill waits for your confirmation.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Source-Available Privacy You Can Inspect</Trans>
+                    </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            If you want to audit these claims yourself, the source is publicly available. You do not have to take our word
-                            for it.
+                            Privacy claims mean far more when anyone can inspect the app itself. Budgie is source-available, so technically
+                            curious readers can confirm directly that local suggestion calls stay offline, voice audio is processed in
+                            memory and discarded once transcribed, learned history remains encrypted alongside your ledger when a PIN is
+                            set, and zero usage analytics track which categories or AI buttons you tap.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
@@ -461,44 +394,38 @@ export default async function OnDeviceAiBudgetAppExplainerPage(props: PageLangPa
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Does running on my phone make the suggestions worse?</Trans>}>
+                        <BlogFaqItem question={<Trans>Does Budgie send any transactions or receipts to a cloud AI?</Trans>}>
                             <Trans>
-                                Not for this job. Sorting your own expenses is a narrow task: the vocabulary is small, and your own history
-                                is a far stronger signal than anything a general model could add. A cloud service would be guessing from
-                                other people&apos;s data; Budgie is matching against yours.
+                                No. Categorization pills, tag suggestions, script translations, voice transcription, and receipt text
+                                recognition all run locally on your phone. Nothing leaves the device for AI processing.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>How much storage do the AI models use?</Trans>}>
+                        <BlogFaqItem question={<Trans>How much storage does on-device AI require?</Trans>}>
                             <Trans>
-                                Categorization and suggestions take about 1.6 GB of storage. Adding voice entry brings the total to about
-                                2.5 GB. All of it is optional: nothing downloads until you switch On-device AI on in Settings, and then each
-                                part arrives the first time you use the feature that needs it. It downloads once — normal use afterwards
-                                needs no further download.
+                                Categorization and suggestion models take roughly 1.6 GB, and adding offline voice entry brings the combined
+                                download to about 2.5 GB. Everything is opt-in in Settings and downloads only once.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Does the AI drain my battery?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I scan receipts and dictate expenses without internet access?</Trans>}>
                             <Trans>
-                                Budgie only does this work when you add or edit a transaction — never continuously in the background. It
-                                gets ready when the feature that needs it starts and lets go about half a minute after you finish, so the
-                                first request after a pause pays for that and the ones after it are quick. The cumulative battery impact of
-                                normal daily use is negligible.
+                                Yes. Once the optional voice and AI files are downloaded, voice entry, receipt scanning, category
+                                suggestions, and tag suggestions all work identically in airplane mode or off the grid.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Can I use voice entry in languages other than English?</Trans>}>
+                        <BlogFaqItem question={<Trans>Will local AI drain my battery in the background?</Trans>}>
                             <Trans>
-                                Yes. English, Ukrainian, German, French, and Spanish are the primary languages, with dozens more covered.
-                                Budgie follows your phone&apos;s language, so there is nothing to configure.
+                                No. Budgie never runs AI jobs in the background. It wakes only while you create or edit a transaction or use
+                                voice entry, then releases memory shortly after you close the sheet.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>What happens to AI suggestions if I am offline?</Trans>}>
+                        <BlogFaqItem question={<Trans>What happens if I leave On-device AI turned off?</Trans>}>
                             <Trans>
-                                Nothing changes. Once the one-time download is done, every AI feature works identically with or without a
-                                connection — in airplane mode, on a plane, or with no signal at all. That is the whole point of doing it on
-                                the phone.
+                                Budgie still works cleanly as a full expense tracker. Nothing downloads, and automatic sorting relies on
+                                your own categorization rules plus merchant category codes from synced or imported bank transactions.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

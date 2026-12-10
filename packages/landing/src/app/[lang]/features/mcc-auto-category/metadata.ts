@@ -30,7 +30,7 @@ export const FEATURE_METADATA = {
         'erste-bank-pdf-import',
         'date-filter-presets'
     ],
-    relatedArticleSlugs: ['mint-shutdown-private-alternative', 'ynab-alternatives-privacy'],
+    relatedArticleSlugs: ['monobank-expense-tracking', 'on-device-ai-budget-app-explainer'],
     publishedAt: '2026-01-02',
-    updatedAt: '2026-05-03'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Stock and ETF Tracking`,
     tagline: msg`Add a brokerage, record your buys and sells, and see the return next to your bank accounts.`,
     metaTitle: msg`Stock and ETF Tracker — Budgie`,
-    metaDescription: msg`Track stocks and ETFs in a manual brokerage next to your bank accounts. Search by ticker, ISIN or name, record buys and sells with fees, and see your return in your base currency.`,
+    metaDescription: msg`Track stocks and ETFs in a manual brokerage alongside bank accounts. Search by ticker or ISIN, log trades with fees, and view base returns.`,
     seoKeywords: [
         'stock portfolio tracker app',
         'etf tracker app',
@@ -32,7 +32,7 @@ export const FEATURE_METADATA = {
         'multi-currency',
         'inzhur-fund-tracking'
     ],
-    relatedArticleSlugs: [],
+    relatedArticleSlugs: ['historical-exchange-rates-budget-analytics', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-12-01',
-    updatedAt: '2026-12-08'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

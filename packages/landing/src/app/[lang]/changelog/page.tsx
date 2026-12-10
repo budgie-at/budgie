@@ -33,7 +33,6 @@ export async function generateMetadata(props: PageLangParam): Promise<Metadata> 
 
     return buildPageMetadata({
         description: i18n._(CHANGELOG_METADATA.description),
-        keywords: CHANGELOG_METADATA.keywords,
         locale: lang,
         path: `/${CHANGELOG_METADATA.slug}`,
         title: i18n._(CHANGELOG_METADATA.title)

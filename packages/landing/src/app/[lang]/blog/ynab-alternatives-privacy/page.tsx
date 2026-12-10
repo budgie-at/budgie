@@ -1,5 +1,6 @@
 /* eslint-disable max-lines, max-lines-per-function */
 import { Trans } from '@lingui/react/macro';
+import Link from 'next/link';
 
 import { BlogArticleContent } from '../../../../blog/component/blog-article-content/blog-article-content';
 import { BlogArticleHeading } from '../../../../blog/component/blog-article-heading/blog-article-heading';
@@ -39,18 +40,18 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
                         <Trans>Blog</Trans>
                     </BlogBreadcrumbLink>
                     <BlogBreadcrumbCurrent position={3}>
-                        <Trans>Best YNAB Alternatives for Privacy-Conscious Users (2026)</Trans>
+                        <Trans>Best YNAB Alternatives for Privacy in 2026</Trans>
                     </BlogBreadcrumbCurrent>
                 </BlogBreadcrumbs>
 
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-                    <Trans>Best YNAB Alternatives for Privacy-Conscious Users (2026)</Trans>
+                    <Trans>Best YNAB Alternatives for Privacy in 2026</Trans>
                 </h1>
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        Compare the best YNAB alternatives for privacy-conscious users in 2026. Discover offline-first, open-source, and
-                        self-hosted budgeting apps that keep your financial data private.
+                        An honest 2026 comparison of private YNAB replacements—covering storage models, bank sync, mobile support, and
+                        step-by-step migration.
                     </Trans>
                 </p>
 
@@ -88,251 +89,65 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
                 <BlogArticleSection>
                     <BlogArticleProse>
                         <Trans>
-                            You Need A Budget (YNAB) has been a household name in personal finance software for over a decade. Its
-                            zero-based budgeting methodology has helped millions take control of their finances. But in recent years, a
-                            growing number of users have started looking for alternatives—and privacy is often the driving factor.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            If you’ve landed on this article, you’re probably wondering:{' '}
-                            <strong>What are the best YNAB alternatives that actually respect your financial privacy?</strong>
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            In this comprehensive guide, we’ll explore why people are leaving YNAB, what to look for in a privacy-focused
-                            alternative, and provide honest reviews of the top options available in 2026. Whether you’re concerned about
-                            cloud data storage, subscription fatigue, or simply want more control over your financial information, we’ve got
-                            you covered.
+                            The strongest privacy-focused YNAB alternatives in 2026 replace centralized vendor servers with local-first or
+                            self-hosted storage: <strong>Budgie</strong> (a{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/subscription-free-budget-app`}
+                            >
+                                free, subscription-free mobile app
+                            </Link>{' '}
+                            for iOS and Android with encrypted iCloud sync on iOS), <strong>Actual Budget</strong> (open-source, self-hosted
+                            envelope budgeting), and <strong>Firefly III</strong> (open-source self-hosted finance management). Cloud tools
+                            such as Copilot, Monarch Money, and Lunch Money remain convenient for households wanting web dashboards, though
+                            they rely on paid subscriptions and remote aggregation.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Why People Are Looking for YNAB Alternatives</Trans>
+                        <Trans>Key Takeaways</Trans>
                     </BlogArticleHeading>
 
-                    <BlogArticleProse>
-                        <Trans>Before diving into alternatives, let’s understand the key reasons driving users away from YNAB.</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>The Price Increases</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            YNAB’s pricing has seen significant increases over the years. What started as a one-time purchase has evolved
-                            into a subscription model that now costs $14.99/month or $99/year. For some users, especially those on tight
-                            budgets (ironically, the very people who need budgeting tools most), this recurring cost is difficult to justify
-                            when free or one-time purchase alternatives exist.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Privacy and Data Concerns</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>This is the elephant in the room. YNAB is a cloud-first application, meaning:</Trans>
-                    </BlogArticleProse>
-
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Your complete financial history lives on their servers.</strong> Every transaction, account balance,
-                                budget category, and financial goal is stored remotely.
+                                <strong>Cloud dependency drives most switches:</strong> YNAB stores your entire budget on company servers
+                                and pairs automatic bank sync with third-party data aggregators.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Bank sync requires sharing credentials.</strong> To use YNAB’s automatic import feature, you connect
-                                through Plaid or similar aggregators, sharing read access to your bank accounts with third parties.
+                                <strong>Mobile-first vs. self-hosted desktop:</strong> Actual Budget and Firefly III excel when you want to
+                                run your own server; Budgie delivers offline-first tracking straight on iOS and Android with zero server
+                                maintenance.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Data is a liability.</strong> Even with the best security practices, any company holding your data
-                                presents a potential breach target.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            For privacy-conscious users, the idea of a third party having access to their complete financial picture is
-                            deeply uncomfortable—regardless of how trustworthy that company might be.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>The Cloud Dependency Problem</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            YNAB requires an internet connection for most functionality. While the mobile app has some offline capabilities,
-                            it’s fundamentally designed around cloud synchronization. This creates several issues:
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Service outages mean no access.</strong> If YNAB’s servers go down, so does your ability to manage
-                                your budget.
+                                <strong>Core planning workflows carry over:</strong>{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/budget-planning`}>
+                                    Flexible budget periods with rollover
+                                </Link>
+                                ,{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/sinking-funds`}>
+                                    sinking funds
+                                </Link>
+                                , runway, and{' '}
+                                <Link
+                                    className="font-semibold underline underline-offset-4"
+                                    href={`/${lang}/features/recurring-payments-calendar`}
+                                >
+                                    recurring bill calendars
+                                </Link>{' '}
+                                let you plan ahead without cloud lock-in.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Future uncertainty.</strong> What happens to your decade of financial data if YNAB shuts down or is
-                                acquired?
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>No true data ownership.</strong> Your export options are limited, making migration challenging.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Changes to Core Features</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Long-time users have also expressed frustration with feature changes and removals. The transition from YNAB 4 (a
-                            desktop application with local storage) to nYNAB (the current web-based version) was particularly contentious.
-                            Many users preferred the offline, one-time-purchase model of the previous version.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>What to Look for in a Privacy-Focused Budget App</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>Not all “private” budget apps are created equal. Here’s a checklist for evaluating alternatives:</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Data Storage Location</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Local-first/Offline-first:</strong> Data stored exclusively on your device
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Self-hosted:</strong> You control the server where data lives
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Cloud with encryption:</strong> Data encrypted before leaving your device (zero-knowledge)
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Standard cloud:</strong> Data stored on company servers (least private)
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Bank Connection Requirements</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Manual entry only:</strong> Most private, but requires more effort
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Optional bank sync:</strong> Choice between convenience and privacy
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Required bank sync:</strong> Least private option
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Open Source Transparency</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Fully open source:</strong> Code can be audited for security and privacy
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Partially open source:</strong> Some components visible
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Closed source:</strong> Trust the company’s claims
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Business Model</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>One-time purchase:</strong> No ongoing relationship or data motivation
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Subscription:</strong> Ongoing revenue, potential pressure to monetize data
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Free with ads/data selling:</strong> Your data is the product
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Data Export Capabilities</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Full export in standard formats:</strong> CSV, JSON, or other portable formats
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Proprietary export:</strong> Locked into their ecosystem
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>No export:</strong> Complete vendor lock-in
+                                <strong>Migration takes under an hour:</strong> Export YNAB’s budget ZIP, import your register via CSV or
+                                start cleanly from current balances, and run both in parallel for one cycle.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -340,269 +155,41 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Comparison Table: Privacy-Focused YNAB Alternatives</Trans>
+                        <Trans>Why People Leave YNAB for Private Alternatives</Trans>
                     </BlogArticleHeading>
 
-                    <BlogArticleSubheading>
-                        <Trans>Budgie</Trans>
-                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            YNAB’s envelope method helped millions stop living paycheck to paycheck, yet three structural frustrations push
+                            longtime budgeters toward alternatives:
+                        </Trans>
+                    </BlogArticleProse>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Data Storage</strong>: Your device + your own iCloud (iOS)
+                                <strong>Ongoing paid subscription cost:</strong> Ever since YNAB moved away from one-time desktop licenses,
+                                staying on the platform requires an annual or monthly paid subscription just to view your own multi-year
+                                history.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Bank Sync</strong>: Optional
+                                <strong>Centralized storage and aggregator exposure:</strong> YNAB holds your balances and transactions on
+                                company servers, while automatic connections route through third-party bank aggregators—risks unpacked in{' '}
+                                <Link
+                                    className="font-semibold underline underline-offset-4"
+                                    href={`/${lang}/blog/cloud-budgeting-privacy-risks`}
+                                >
+                                    our cloud budgeting privacy analysis
+                                </Link>
+                                .
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Source</strong>: Source-available
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Price</strong>: Free
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Platforms</strong>: iOS, Android
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Availability</strong>: Available on the App Store for iPhone
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Best For</strong>: Privacy maximalists who want modern UX
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Actual Budget</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Data Storage</strong>: Local/Self-hosted
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Bank Sync</strong>: Optional plugin
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Open Source</strong>: Yes
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Price</strong>: Free (self-hosted)
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Platforms</strong>: Web, Desktop
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Best For</strong>: Technical users wanting full control
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Firefly III</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Data Storage</strong>: Self-hosted
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Bank Sync</strong>: Optional
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Open Source</strong>: Yes
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Price</strong>: Free
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Platforms</strong>: Web
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Best For</strong>: Power users with server experience
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Copilot</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Data Storage</strong>: iCloud
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Bank Sync</strong>: Yes (required)
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Open Source</strong>: No
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Price</strong>: $10.99/mo
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Platforms</strong>: Apple only
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Best For</strong>: Apple ecosystem users
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Monarch Money</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Data Storage</strong>: Cloud
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Bank Sync</strong>: Yes
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Open Source</strong>: No
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Price</strong>: $14.99/mo
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Platforms</strong>: Web, iOS, Android
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Best For</strong>: YNAB users wanting similar UX
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Lunch Money</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Data Storage</strong>: Cloud
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Bank Sync</strong>: Optional
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Open Source</strong>: No
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Price</strong>: $10/mo
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Platforms</strong>: Web
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Best For</strong>: Developers and spreadsheet users
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Spreadsheets</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Data Storage</strong>: Your choice
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Bank Sync</strong>: Manual
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Open Source</strong>: N/A
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Price</strong>: Free-$10/mo
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Platforms</strong>: Any
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Best For</strong>: Complete control enthusiasts
+                                <strong>Loss of local file ownership:</strong> Many YNAB 4 veterans miss holding a database on hardware they
+                                control, independent of outages or pricing shifts.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -610,1093 +197,214 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Detailed Reviews</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleSubheading>
-                        <Trans>Budgie: Privacy-First, Offline-First Mobile Budgeting</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Privacy Rating: Excellent</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Budgie takes a fundamentally different approach to budgeting software. Built from the ground up as an
-                            offline-first application, your financial data stays in storage you control, with encrypted sync and backup
-                            rather than a company database.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>Budgie is available now on the App Store for iPhone.</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>What makes Budgie different:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>True offline-first architecture.</strong> Your data lives on your phone and, on iOS, in your own
-                                iCloud, with encrypted sync and backup you control. There are no Budgie servers storing your transactions.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Optional bank sync with privacy.</strong> When you do use bank synchronization, connections are
-                                processed locally. Budgie never sees your banking credentials or transaction data.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Source-available transparency.</strong> The code is public, allowing security researchers and
-                                privacy advocates to verify claims.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Multi-currency support.</strong> Track accounts in more than 100 currencies, plus cryptocurrency,
-                                without compromising privacy.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Modern, intuitive design.</strong> Privacy doesn’t mean sacrificing user experience.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Pros:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Complete data ownership and control</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Works without internet connection</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>No subscription lock-in for core features</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Beautiful, modern interface</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Active development with privacy focus</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Cons:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Mobile-focused (no web app currently)</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Available on the App Store for iPhone and iPad, with no Android release on Google Play yet</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Newer to market compared to established alternatives</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Some advanced features still in development</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            <strong>Best for:</strong> Users who want strong privacy without sacrificing modern app design and user
-                            experience. Ideal for those who prefer mobile-first budgeting.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleSubheading>
-                        <Trans>Actual Budget: Open Source Power for Technical Users</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Privacy Rating: Excellent (when self-hosted)</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Actual Budget emerged from the ashes of Actual, a commercial budgeting app that shut down. The community took
-                            over development, creating a fully open-source solution that can run entirely on your own hardware.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Key features:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Local-first with optional sync.</strong> Run it completely locally or set up your own server for
-                                multi-device sync.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>YNAB-like methodology.</strong> Envelope budgeting similar to YNAB’s approach.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Active community development.</strong> Regular updates and improvements from passionate
-                                contributors.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Optional bank sync plugin.</strong> SimpleFIN integration available for those who want it.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Pros:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Completely free and open source</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Can be entirely self-hosted</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Familiar budgeting methodology</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Strong community support</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Works offline</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Cons:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Requires technical knowledge for setup</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Web-based (no native mobile apps)</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>UI can feel dated compared to commercial apps</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Self-hosting requires maintenance</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            <strong>Best for:</strong> Technical users comfortable with self-hosting who want maximum control and don’t mind
-                            a steeper learning curve.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleSubheading>
-                        <Trans>Firefly III: Self-Hosted Financial Management</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Privacy Rating: Excellent (self-hosted)</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Firefly III is a comprehensive personal finance manager designed for self-hosting. It goes beyond simple
-                            budgeting to provide a complete view of your finances.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Key features:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Full financial management.</strong> Tracks accounts, budgets, bills, and more.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Powerful reporting.</strong> Detailed charts and insights about your spending.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Rule-based automation.</strong> Automatic categorization and tagging.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>API access.</strong> Integrate with other tools and services.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Docker support.</strong> Easy deployment for those familiar with containers.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Pros:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Completely free and open source</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Extensive feature set beyond budgeting</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Highly customizable</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Strong privacy through self-hosting</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Active development</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Cons:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Requires server and technical knowledge</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Can be overwhelming for casual users</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>No official mobile app (third-party options exist)</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Setup is non-trivial</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            <strong>Best for:</strong> Power users with server experience who want a comprehensive, self-hosted financial
-                            management system.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleSubheading>
-                        <Trans>Copilot: Apple Ecosystem Privacy</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Privacy Rating: Good (Apple ecosystem)</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Copilot is a beautifully designed finance app exclusive to Apple devices. While it does use cloud storage
-                            (iCloud), it keeps your data within Apple’s ecosystem rather than third-party servers.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Key features:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Native Apple design.</strong> Feels right at home on iOS and macOS.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>iCloud sync.</strong> Data syncs through your own iCloud account on iOS.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Bank sync included.</strong> Automatic imports via Plaid.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Smart categorization.</strong> Machine learning helps organize transactions.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Apple Watch support.</strong> Quick access from your wrist.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Pros:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Beautiful, native Apple design</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Data stays in your iCloud on iOS</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Excellent user experience</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Regular updates and active development</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Good category customization</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Cons:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Apple-only (no Android or web)</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Requires bank sync for best experience</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Subscription pricing</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Limited export options</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Closed source</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            <strong>Best for:</strong> Apple users who trust iCloud and want a polished, native experience with less concern
-                            about bank sync privacy.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleSubheading>
-                        <Trans>Monarch Money: The Direct YNAB Competitor</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Privacy Rating: Average (cloud-based)</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Monarch Money positions itself as a modern YNAB alternative with enhanced features. It’s cloud-based and focuses
-                            on households and collaborative budgeting.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Key features:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Household collaboration.</strong> Built for couples and families to budget together.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Investment tracking.</strong> See your net worth including retirement accounts.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Goal tracking.</strong> Visual progress toward financial goals.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Advisor access.</strong> Optional feature to share with financial advisors.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Clean interface.</strong> Modern design that improves on YNAB’s UX.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Pros:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Similar methodology to YNAB</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Better household features</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Investment and net worth tracking</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Modern, clean interface</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Good customer support</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Cons:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Cloud-based (data on their servers)</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Requires bank sync for best experience</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Similar pricing to YNAB</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Closed source</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Another subscription to manage</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            <strong>Best for:</strong> Users who want something similar to YNAB with better household features and don’t
-                            mind cloud storage.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleSubheading>
-                        <Trans>Lunch Money: Developer-Friendly Budgeting</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Privacy Rating: Average (cloud-based)</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Lunch Money appeals to developers and technically-minded users who appreciate a clean, no-nonsense approach to
-                            budgeting with strong API access.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Key features:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>API-first design.</strong> Build custom integrations and automations.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Multi-currency native.</strong> Designed for international users.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Flexible categorization.</strong> Rules and tags for organization.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Minimal design.</strong> Clean interface without unnecessary features.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>CSV import/export.</strong> Good data portability.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Pros:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Excellent API for custom integrations</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Good multi-currency support</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Clean, focused interface</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Reasonable pricing</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Responsive solo developer</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Cons:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Cloud-based</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Limited mobile experience</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Smaller development team</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Bank sync through third party</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Missing some advanced features</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            <strong>Best for:</strong> Developers and technically-minded users who want API access and appreciate a minimal,
-                            focused approach.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleSubheading>
-                        <Trans>Spreadsheets: The Ultimate Control Option</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Privacy Rating: Excellent (with caveats)</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Sometimes the simplest solution is the most private. Spreadsheets offer complete control—if you’re willing to
-                            put in the work.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Options include:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Local spreadsheet apps.</strong> LibreOffice Calc, Numbers (offline mode)
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Self-hosted solutions.</strong> Nextcloud with OnlyOffice
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Cloud spreadsheets.</strong> Google Sheets, Excel Online (less private)
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Budgeting templates.</strong> Many free templates available
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Pros:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Complete control over your data</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Infinitely customizable</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>No subscription for local options</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>No company can shut down your spreadsheet</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Learn exactly how budgeting works</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>Cons:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Requires significant setup and maintenance</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>No automatic bank sync</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Easy to make formula errors</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>No mobile app experience</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Time-consuming data entry</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            <strong>Best for:</strong> Users who want absolute control, enjoy working with data, and don’t mind manual
-                            entry.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Why Budgie Takes a Different Approach</Trans>
+                        <Trans>How to Evaluate a Privacy-Respecting YNAB Replacement</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
-                        <Trans>
-                            At Budgie, we believe financial privacy shouldn’t be a premium feature—it should be the foundation. Here’s how
-                            our architecture differs from cloud-based alternatives.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Your Device is the Database</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Most budgeting apps treat your phone as a thin client—a window into data stored on remote servers. Budgie flips
-                            this model. Your phone isn’t just displaying your budget; it’s storing it. There’s no Budgie server with a copy
-                            of your financial life because we never receive it in the first place.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Bank Sync Without Surveillance</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>When you choose to enable bank synchronization in Budgie, here’s what happens:</Trans>
+                        <Trans>Judge every candidate across five practical dimensions before moving years of records:</Trans>
                     </BlogArticleProse>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                Your bank access details are stored in the app&apos;s database on your device, encrypted once you set a PIN,
-                                and copied only to storage you control
+                                <strong>Data custody:</strong> Local-first device storage and user-hosted servers offer stronger privacy
+                                than standard vendor clouds where company staff or partners can query unencrypted rows.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>The connection to your bank happens directly from your phone</Trans>
+                            <Trans>
+                                <strong>Bank sync optionality:</strong> Prefer tools where manual entry, statement imports, and direct
+                                read-only bank keys work cleanly without forcing an intermediary aggregator.
+                            </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Transaction data flows from your bank to your device—never through our servers</Trans>
+                            <Trans>
+                                <strong>Inspectable code:</strong> Open-source and source-available repositories let researchers verify zero
+                                telemetry claims rather than trusting legal prose alone.
+                            </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>We literally cannot see your transactions because we’re not in the data path</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>Compare this to traditional bank sync, where:</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>You enter credentials on a third-party service (Plaid, Yodlee, etc.)</Trans>
+                            <Trans>
+                                <strong>Aligned business model:</strong> Free community tools, self-hosted software, or transparent
+                                licensing avoid incentives to monetize spending profiles.
+                            </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>They store your credentials on their servers</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>They fetch your transactions and store them</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>They share data with the budgeting app</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>The app stores it on their servers</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>That’s a lot of copies of your financial data floating around.</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Source-Available Verification</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Privacy claims are easy to make and hard to verify—unless you can read the code. Budgie is source-available,
-                            meaning:
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Security researchers can audit our privacy claims</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Privacy advocates can verify we’re not collecting telemetry</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Developers can see exactly how bank sync works</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Anyone can build the app from source</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>We’re not asking you to trust us. We’re giving you the tools to verify.</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Future-Proof Your Finances</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>Because your data lives on your device in standard formats, you’re never locked in:</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Export anytime as CSV or as a full database backup</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Your data doesn’t disappear if we go out of business</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>No subscription required to access your own information</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Switch apps without losing history</Trans>
+                            <Trans>
+                                <strong>Portable exports:</strong> Standard CSV exports and full backups guarantee you can switch again
+                                whenever your needs change.
+                            </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Migrating from YNAB: A Practical Guide</Trans>
+                        <Trans>Top YNAB Alternatives Compared Honestly</Trans>
                     </BlogArticleHeading>
 
+                    <BlogArticleSubheading>
+                        <Trans>1. Budgie: Offline-First Mobile Budgeting Without Subscriptions</Trans>
+                    </BlogArticleSubheading>
+
                     <BlogArticleProse>
                         <Trans>
-                            If you’ve decided to make the switch, here’s how to move your financial data from YNAB to a privacy-focused
-                            alternative.
+                            Budgie is built from the ground up for iOS (App Store) and Android with zero Budgie account, zero server holding
+                            your ledger, and zero subscription or paywall. Your transactions live in a PIN-encrypted local database on your
+                            phone, protected by Face ID, Touch ID, or fingerprint unlock and screenshot protection.
                         </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Step 1: Export Your YNAB Data</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Log into YNAB on the web</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Click on your budget name</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Go to Settings</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Scroll down to “Export Budget”</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Download the ZIP file containing your data</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>The export includes:</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Budget settings and categories</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>All transactions</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Scheduled transactions</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Account information</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Step 2: Understand What You’re Moving</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>YNAB’s export includes several CSV files:</Trans>
                     </BlogArticleProse>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Budget.csv:</strong> Category allocations by month
+                                <strong>Budgeting &amp; forecasting:</strong> Weekly, biweekly, monthly, and yearly budgets with rollover,
+                                daily safe-to-spend, sinking funds, event budgets,{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/runway`}>
+                                    runway estimates
+                                </Link>
+                                , recurring payments calendar, debt/installment tracking, and{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/multi-currency`}>
+                                    multi-currency net worth
+                                </Link>{' '}
+                                with historical exchange rates.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Register.csv:</strong> All transactions
+                                <strong>Direct sync &amp; flexible imports:</strong> Connect Monobank via personal API token, EU banks (such
+                                as N26 and Trade Republic) through your own Enable Banking app, or Binance read-only—or import{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/csv-import`}>
+                                    CSV files
+                                </Link>
+                                , Erste Bank George PDFs, PrivatBank Privat24 Excel files, and Inzhur statements offline.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Scheduled.csv:</strong> Recurring transaction templates
+                                <strong>Fast capture &amp; iOS sync:</strong> On-device receipt scanning, offline voice entry, on-device AI
+                                category/tag suggestions, Apple Pay Shortcuts, Siri budget questions, plus optional end-to-end encrypted
+                                iCloud backup, automatic iPhone/iPad sync, and Family Sharing for chosen accounts and budgets on iOS.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Trade-offs:</strong> Focused on mobile rather than a browser desktop app; source-available under the
+                                O’Saasy license rather than an OSI open-source license.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+
+                    <BlogArticleSubheading>
+                        <Trans>2. Actual Budget: Open-Source Envelope Budgeting</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Actual Budget mirrors YNAB’s envelope workflow closely and is fully open source. You can run it locally on
+                            desktop or deploy your own lightweight sync server for web and multi-device access, with optional community
+                            bank-sync plugins. Trade-offs: self-hosting requires technical setup, and mobile use relies on a web wrapper
+                            rather than native phone apps.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>3. Firefly III: Self-Hosted Financial Control Center</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Firefly III is a mature open-source web application built for self-hosters comfortable managing Docker
+                            containers and database backups. It shines on deep rule automation, multi-account reporting, and custom API
+                            workflows, though setup is heavier and there is no official native mobile app (see how{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/self-hosted-finance-app-mobile`}
+                            >
+                                mobile offline-first compares to self-hosting
+                            </Link>
+                            ).
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>4. Copilot, Monarch Money, and Lunch Money (Cloud Options)</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            If you prefer managed convenience over local custody, Copilot offers an Apple-only paid subscription syncing via
+                            iCloud with required third-party bank aggregation; Monarch Money delivers household collaboration and investment
+                            dashboards on a paid subscription cloud platform; and Lunch Money targets developers with a web API,
+                            multi-currency support, and a paid subscription. None match the zero-server custody of local-first or
+                            self-hosted software.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>5. Local Spreadsheets</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Offline spreadsheets in LibreOffice Calc or Apple Numbers give unmatched formula flexibility at zero
+                            subscription cost, though manual entry, lack of mobile capture, and formula fragility make them tiring for daily
+                            expense tracking.
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Step-by-Step Guide: Migrating Away from YNAB</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleList ordered>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Export your YNAB archive:</strong> In YNAB on the web, open your budget menu, go to Settings, and
+                                click Export Budget to download the ZIP containing your register and budget CSV files.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Decide between full history or a clean start:</strong> Importing your register CSV preserves
+                                historical trends, while starting fresh with current account balances and sinking-fund targets takes five
+                                minutes and drops old clutter.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Map accounts, budgets, and recurring bills:</strong> Recreate your checking, savings, and credit
+                                accounts, set up your budget cycle and rollover rules, and log recurring subscriptions so future totals stay
+                                accurate.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Run parallel for one budget cycle:</strong> Track spending in both tools for a few weeks to verify
+                                balances match before canceling your YNAB subscription and revoking bank-aggregator connections.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
 
                     <BlogArticleProse>
                         <Trans>
-                            Most alternative apps can import at least the transaction register. Category mappings typically need to be
-                            recreated.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Step 3: Choose Your Migration Path</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>For Budgie:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Import transactions via CSV</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Recreate your category structure (often an opportunity to simplify)</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Set up accounts to match your banks</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Consider starting fresh with just your current balances</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>For Actual Budget:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Built-in YNAB import tool available</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Preserves more of your category structure</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Good documentation for migration process</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <strong>
-                            <Trans>For Firefly III:</Trans>
-                        </strong>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>CSV import with field mapping</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>May require data transformation</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Community scripts available for YNAB conversion</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Step 4: The Fresh Start Option</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>Sometimes the best migration is no migration. Consider starting fresh if:</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Your YNAB budget has accumulated debt/complexity</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You want to rethink your category structure</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Historical data isn’t critical for your goals</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You prefer a clean slate</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Simply set up your accounts with current balances and start tracking from today forward. Many users find this
-                            liberating.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Step 5: Run Parallel for One Month</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>Before fully committing:</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Set up your new app with current balances</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Continue using YNAB for one month</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Enter transactions in both apps</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Compare the experience and accuracy</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Make your final decision with real data</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            This approach eliminates the fear of “what if I made the wrong choice” and lets you experience the differences
-                            firsthand.
+                            Coming from another retired tracker? Read our{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/mint-shutdown-private-alternative`}
+                            >
+                                guide to private alternatives after Mint’s shutdown
+                            </Link>{' '}
+                            or review{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/open-source-budgeting-transparency`}
+                            >
+                                why inspectable source code matters
+                            </Link>
+                            .
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
@@ -1707,229 +415,45 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Is YNAB safe to use?</Trans>}>
+                        <BlogFaqItem question={<Trans>What is the best free YNAB alternative for privacy?</Trans>}>
                             <Trans>
-                                YNAB employs industry-standard security practices and has a good track record. However, “safe“ and “private”
-                                are different concepts. YNAB is relatively safe from hackers, but your data is still stored on their
-                                servers, accessible to their employees (with proper authorization), and subject to their privacy policy. For
-                                users who want true financial privacy, this centralized storage model is the core concern—not necessarily
-                                YNAB’s security practices.
+                                Budgie is free with no subscription on iOS and Android and keeps your PIN-encrypted ledger on your own
+                                device. Actual Budget and Firefly III are also free, open-source choices if you prefer running a self-hosted
+                                web app on your own hardware.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Can I use YNAB without linking my bank account?</Trans>}>
+                        <BlogFaqItem question={<Trans>Which YNAB alternative works best natively on mobile phones?</Trans>}>
                             <Trans>
-                                Yes, YNAB supports manual transaction entry. However, the app is designed around bank sync, and some users
-                                find the manual-only experience less polished. If you’re using YNAB without bank sync for privacy reasons,
-                                you might consider an app that was designed for manual entry from the start.
+                                Budgie is built natively for phones on both iOS and Android, featuring offline voice entry, on-device
+                                receipt scanning, Apple Pay Shortcuts, and Siri budget questions. Self-hosted options like Actual Budget and
+                                Firefly III prioritize browser interfaces over mobile-native capture.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>What’s the best free YNAB alternative?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I import my YNAB CSV export into Budgie?</Trans>}>
                             <Trans>
-                                For privacy-conscious users, Actual Budget (self-hosted) and Firefly III are the best free options with
-                                strong privacy. Both are open source and can run entirely on your own hardware. Budgie is also completely
-                                free, with no paid tier. If privacy isn’t your primary concern and you just want free, there are many
-                                options, but most involve trading your data for access.
+                                Yes. Extract the register CSV from YNAB’s export ZIP and map date, merchant, amount, and account columns in
+                                Budgie’s CSV importer, or start cleanly with current balances and import bank statements directly.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Which YNAB alternative has the best mobile app?</Trans>}>
+                        <BlogFaqItem question={<Trans>How does Budgie handle shared household budgets without a company server?</Trans>}>
                             <Trans>
-                                Among privacy-focused options, Budgie is built mobile-first and is available now on the App Store for
-                                iPhone. Copilot has an excellent iOS app but requires Apple ecosystem and bank sync. Most open-source
-                                alternatives (Actual, Firefly III) have web interfaces that work on mobile but aren’t native apps, which can
-                                feel less polished on a phone.
+                                On iOS, Budgie supports Family Sharing for chosen accounts and budgets through your own Apple iCloud,
+                                end-to-end encrypted with Apple’s Advanced Data Protection—so partners stay synced without a third-party
+                                vendor holding household records.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>How do I budget without bank sync?</Trans>}>
+                        <BlogFaqItem question={<Trans>Is manual or statement-based budgeting realistic without aggregator sync?</Trans>}>
                             <Trans>
-                                Manual budgeting is simpler than it sounds. Check accounts daily—it takes 2-3 minutes to enter new
-                                transactions. Use receipts and enter transactions as you make purchases. Do weekly reconciliation to match
-                                your app against bank statements. Embrace the awareness—manual entry makes you more conscious of spending.
-                                Many users find manual entry actually improves their financial awareness compared to automatic sync.
-                            </Trans>
-                        </BlogFaqItem>
-
-                        <BlogFaqItem question={<Trans>Is Monarch Money better than YNAB?</Trans>}>
-                            <Trans>
-                                Monarch Money offers some improvements over YNAB, including better household features and investment
-                                tracking. However, from a privacy perspective, it’s similar to YNAB—cloud-based with bank sync integration.
-                                If privacy is your reason for leaving YNAB, Monarch doesn’t solve that problem. If you’re leaving for other
-                                reasons (price, features, UX), Monarch could be a good fit.
-                            </Trans>
-                        </BlogFaqItem>
-
-                        <BlogFaqItem question={<Trans>Can I import my YNAB data into a privacy-focused app?</Trans>}>
-                            <Trans>
-                                Most alternatives support some form of YNAB import. Actual Budget has a built-in YNAB importer. Budgie
-                                supports CSV import for transactions. Firefly III offers CSV import with mapping tools. The main challenge
-                                is category structure—most imports bring transactions but require recreating your budget categories. Some
-                                users view this as an opportunity to simplify and restructure.
-                            </Trans>
-                        </BlogFaqItem>
-
-                        <BlogFaqItem question={<Trans>What happens to my data if a budgeting app shuts down?</Trans>}>
-                            <Trans>
-                                This depends entirely on the app’s architecture. Cloud-based apps (YNAB, Monarch, Lunch Money) typically
-                                give you advance notice and an export window, but your historical data depends on their cooperation.
-                                Self-hosted apps (Actual, Firefly III) keep your data on your hardware, so company status doesn’t affect
-                                access. Local-first apps (Budgie) store data on your device, which remains accessible regardless of app or
-                                company status. This is a key advantage of local-first and self-hosted solutions—true data ownership means
-                                you’re never at the mercy of a company’s business decisions.
+                                Yes. With on-device receipt scanning, offline voice entry, Apple Pay Shortcuts, direct Monobank and EU
+                                Enable Banking sync where supported, and quick CSV/PDF/Excel imports elsewhere, keeping balances current
+                                takes only a few minutes a week.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Making Your Decision</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>Choosing a budgeting app is personal. The “best” choice depends on your priorities:</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Choose Budgie if:</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Privacy is non-negotiable</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You want modern mobile UX</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Offline capability matters</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You prefer your data on your device</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Choose Actual Budget if:</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>You’re comfortable self-hosting</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You want something free and open source</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>YNAB-like methodology appeals to you</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You need web/desktop access</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Choose Firefly III if:</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>You want comprehensive finance management</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Self-hosting is within your comfort zone</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You need advanced reporting</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You’re a power user</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Choose Copilot if:</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>You’re all-in on Apple</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You trust iCloud with your data</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Native app experience is priority</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You don’t mind bank sync</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Choose Monarch Money if:</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>You want YNAB-like experience</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Household budgeting is important</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You’re comfortable with cloud storage</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Investment tracking matters</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>Choose spreadsheets if:</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>You want absolute control</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You enjoy working with data</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You don’t need mobile apps</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>You’re very patient</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Take the Next Step</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Your financial data tells the story of your life—where you shop, what you value, how you spend your time. That
-                            story belongs to you.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            If privacy matters to you, we built Budgie for exactly that reason. No Budgie servers storing your transactions.
-                            No third parties with access to your spending habits. Just you, your budget, and the encrypted backup you
-                            control.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>Ready to take control of your financial privacy?</Trans>
-                    </BlogArticleProse>
                 </BlogArticleSection>
             </BlogArticleContent>
         </BlogArticlePageShell>

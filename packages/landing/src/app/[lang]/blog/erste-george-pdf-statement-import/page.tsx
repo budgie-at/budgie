@@ -1,4 +1,5 @@
 /* eslint-disable max-lines, max-lines-per-function */
+import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 
@@ -17,6 +18,7 @@ import { BlogBreadcrumbs } from '../../../../blog/component/blog-breadcrumbs/blo
 import { BlogFaqItem } from '../../../../blog/component/blog-faq-item/blog-faq-item';
 import { BlogFaqSection } from '../../../../blog/component/blog-faq-section/blog-faq-section';
 import { createBlogGenerateMetadata } from '../../../../blog/utils/create-blog-generate-metadata.util';
+import { AppShot } from '../../../../generic/component/app-shot/app-shot';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 import { Badge } from '../../../../ui/badge';
 
@@ -26,7 +28,7 @@ export const generateMetadata = createBlogGenerateMetadata(ARTICLE_METADATA);
 
 export default async function ErsteGeorgePdfStatementImportPage(props: PageLangParam) {
     const { lang } = await props.params;
-    initLingui(lang);
+    const i18n = initLingui(lang);
 
     return (
         <BlogArticlePageShell article={ARTICLE_METADATA} lang={lang}>
@@ -39,18 +41,18 @@ export default async function ErsteGeorgePdfStatementImportPage(props: PageLangP
                         <Trans>Blog</Trans>
                     </BlogBreadcrumbLink>
                     <BlogBreadcrumbCurrent position={3}>
-                        <Trans>Import an Erste George PDF Statement into Budgie</Trans>
+                        <Trans>Erste George PDF Statement Import</Trans>
                     </BlogBreadcrumbCurrent>
                 </BlogBreadcrumbs>
 
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-                    <Trans>Import an Erste George PDF Statement into Budgie</Trans>
+                    <Trans>Import Erste Bank George PDF Statements into Budgie</Trans>
                 </h1>
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        How to download an Erste Bank statement as a PDF in George and import it into Budgie: the steps in George, what
-                        carries over, and how to add new statements later.
+                        Turn Austrian George Kontoauszüge into a structured euro household ledger on your phone—keeping IBAN matching,
+                        German booking lines, and ATM cash transfers intact without entering bank credentials.
                     </Trans>
                 </p>
 
@@ -85,18 +87,19 @@ export default async function ErsteGeorgePdfStatementImportPage(props: PageLangP
                 <BlogArticleSection>
                     <BlogArticleProse>
                         <Trans>
-                            George keeps every statement of your Erste Bank account as a PDF. Budgie reads that PDF on your phone and turns
-                            it into an account with every booking, its date and amount, so your household book stays complete without typing
-                            a single line. Below is the whole route: downloading the statement in George, importing it into Budgie, and
-                            adding newer statements later.
+                            To import an Erste Bank statement into Budgie, download your EUR account&apos;s regular A4 PDF{' '}
+                            <em>Kontoauszug</em> inside George, open Budgie&apos;s Account Sync menu, select Erste Bank, and pick the saved
+                            PDF. Budgie reads every booking on your phone—never uploading your statement to a server—matches your Austrian
+                            IBAN automatically, recognizes ATM cash withdrawals, and skips duplicate lines whenever you bring in newer
+                            months.
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleProse>
                         <Trans>
-                            This is an import from a file, not a live connection to the bank. When you want newer bookings, download the
-                            next statement and import it the same way: anything already in Budgie is skipped. The feature itself is
-                            described on the{' '}
+                            Whether you keep an Austrian <em>Haushaltsbuch</em> solely in euros or pair Erste Bank with European Open
+                            Banking and Ukrainian cards, file-based import gives you full historical accuracy without handing over your
+                            George login. Explore the full capability overview on our{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/erste-bank-pdf-import`}>
                                 Erste Bank PDF import
                             </Link>{' '}
@@ -107,16 +110,38 @@ export default async function ErsteGeorgePdfStatementImportPage(props: PageLangP
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>What you need</Trans>
+                        <Trans>Key Takeaways for Austrian Erste Users</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
-                            <Trans>A euro current account at Erste Bank in Austria, with access to George in the browser or the app.</Trans>
+                            <Trans>
+                                <strong>Built for Erste Bank Austria EUR accounts:</strong> Reads standard George A4 PDF statements without
+                                manual column setup or third-party converters.
+                            </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                Budgie on your phone. You do not need a Budgie account, and Budgie never asks for your George login.
+                                <strong>Private on-device reading:</strong> Your PDF never leaves your phone; Budgie needs no George
+                                password, card PIN, or Budgie cloud account.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Automatic IBAN linking &amp; deduplication:</strong> Recurring imports route straight into the
+                                matching Erste EUR account and ignore rows already saved.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Austrian cash &amp; merchant awareness:</strong> Card location details become notes, and ATM
+                                withdrawals link directly into a single EUR cash wallet.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Composable with EU &amp; multi-currency banking:</strong> Run Erste PDFs alongside live European
+                                bank connections via Enable Banking or other international accounts.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -124,184 +149,224 @@ export default async function ErsteGeorgePdfStatementImportPage(props: PageLangP
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 1. Download the statement from George as a PDF</Trans>
+                        <Trans>Downloading Your Kontoauszug from George</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Every Erste Bank statement covers a discrete calendar slice since the prior issue, and George retains up to
+                            three years of archive PDFs. Starting from the earliest statement you care about ensures Budgie&apos;s running
+                            euro balance aligns with George from day one.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleList ordered>
+                        <BlogArticleListItem>
+                            <Trans>
+                                Sign in to George on desktop or mobile and select your Austrian euro checking account (<em>Girokonto</em>).
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                Open the statements archive: click <strong>Kontoauszüge</strong> on the account screen in a browser, or tap{' '}
+                                <strong>Funktionen</strong> followed by <strong>Kontoauszüge</strong> inside the George mobile app.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                Download each period as the standard A4 PDF layout. If you want multiple years of Austrian household
+                                history, grab the older quarterly or monthly files too—overlapping date ranges cause zero harm.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                Store the PDFs in your phone&apos;s Files app (via AirDrop, email, or direct mobile download) so
+                                Budgie&apos;s file selector can reach them offline.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Bringing the Statement into Your Ledger</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleList ordered>
                         <BlogArticleListItem>
-                            <Trans>Sign in to George and open the account you want to bring into Budgie.</Trans>
+                            <Trans>Open Budgie, tap the + button in the bottom bar, and pick Account.</Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>Under Account Sync, select Erste Bank to open the guided PDF picker.</Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>Tap Select File and choose one of the George PDFs saved on your device.</Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                Open its statements. In George in the browser, the account has a Kontoauszüge (statements) button; in the
-                                George app, tap Funktionen (functions) and then Kontoauszüge.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Pick a statement from the list and download it as a PDF. If George offers several layouts, take the regular
-                                A4 statement.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Save the file to your phone. If you downloaded it on a computer, send it to your phone and save it to your
-                                files.
+                                Confirm the discovered Austrian IBAN shown in the preview toggle (or tap Select all) and confirm with Start
+                                Sync.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
 
+                    <figure className="mx-auto my-4 w-full max-w-[18rem]">
+                        <AppShot
+                            alt={t(i18n)`Budgie Erste Bank PDF import screen displaying the detected IBAN account and toggle switch`}
+                            locale={lang}
+                            scene="erste-bank-pdf-import-1"
+                            sizes="18rem"
+                            slug="erste-bank-pdf-import"
+                        />
+                        <figcaption className="mt-3 text-center text-sm text-muted-foreground">
+                            <Trans>Budgie previews the IBAN found inside your George PDF before saving anything.</Trans>
+                        </figcaption>
+                    </figure>
+
                     <BlogArticleProse>
                         <Trans>
-                            Each statement covers the period since the previous one, so one file rarely holds your whole history. For the
-                            first import, take the oldest statements you need as well: Budgie builds the account balance from the bookings
-                            it imports, so missing periods leave a balance that does not match the bank. According to George&apos;s own
-                            help, past statements can be downloaded for up to three years back. Overlapping files are fine, because Budgie
-                            skips bookings it already has.
+                            First-time setup creates an account named <strong>Erste EUR</strong> anchored to your IBAN and populates its
+                            transactions locally, backed up only to your private iCloud on iOS under our{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/privacy`}>
+                                strict privacy guarantees
+                            </Link>
+                            . For future months, simply save the latest George PDF and long-press the Erste card on Budgie&apos;s home
+                            screen to jump straight to the file picker—Budgie reports how many bookings were added and skips everything
+                            already imported.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Step 2. Import the PDF into Budgie</Trans>
+                        <Trans>How German Booking Text, SEPA Debits, and ATM Cash Map</Trans>
                     </BlogArticleHeading>
-
-                    <BlogArticleList ordered>
-                        <BlogArticleListItem>
-                            <Trans>In Budgie, tap the + button in the tab bar and choose Account.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Under Account Sync, choose Erste Bank. Budgie shows the same George steps as a short reminder.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Tap Select File and pick the PDF statement you saved.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Budgie lists the account it found in the file, with its IBAN. Switch it on, or tap Select all.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Tap Start Sync. Budgie creates an account called Erste EUR, fills it with the bookings and takes you back to
-                                the home screen.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
 
                     <BlogArticleProse>
                         <Trans>
-                            If you already keep an account in Budgie with the same IBAN, the bookings go into that account instead of a new
-                            one. The PDF is read on your phone: the statement is not uploaded anywhere, and the bookings stay in the
-                            database on your device, backed up to your own iCloud on iOS.
+                            Austrian bank statements pack rich merchant context inside plain German booking lines without pre-assigned
+                            categories. Budgie extracts each signal cleanly so your monthly <em>Haushaltsbuch</em> requires minimal manual
+                            cleanup:
                         </Trans>
                     </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>What Budgie takes from the statement</Trans>
-                    </BlogArticleHeading>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Date</strong>: one date per booking, as printed on the statement. The PDF carries no time of day.
+                                <strong>Austrian grocers &amp; card locations:</strong> Everyday debit swipes at merchants like BILLA, SPAR,
+                                or HOFER keep the merchant title alongside city and country codes preserved inside the transaction note.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Booking text</strong>, which becomes the transaction title.
+                                <strong>SEPA Lastschrift &amp; Dauerauftrag:</strong> Recurring rent, electricity, mobile plans, and
+                                Vienna/regional transit debits arrive with their statement booking date and exact euro sign. Set up{' '}
+                                <Link
+                                    className="font-semibold underline underline-offset-4"
+                                    href={`/${lang}/features/categorization-rules`}
+                                >
+                                    categorization rules
+                                </Link>{' '}
+                                once and every future matching debit categorizes itself.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Amount</strong>, recorded as an expense or as income depending on its sign, always in euros.
+                                <strong>ATM cash withdrawals:</strong> Cash machine withdrawals (<em>AUTOMAT</em>) are automatically
+                                detected. Maintain one EUR cash wallet in Budgie and those withdrawals convert cleanly into transfers to
+                                cash instead of inflating expenses; if you keep several EUR cash wallets, they collect in Categorize for
+                                quick assignment.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Place</strong>: for card payments, the city and country from the booking text are kept as a note.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>IBAN</strong>: stored on the account, so the next statement lands in the same place.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Cash withdrawals</strong>: ATM withdrawals are recognized as such. If you keep exactly one cash
-                                account in euros, Budgie records them as transfers into it; otherwise they wait together in the Categorize
-                                inbox.
+                                <strong>IBAN continuity:</strong> Storing your IBAN on the account guarantees sequential PDFs merge into the
+                                same account rather than spawning duplicates.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Combining Erste PDFs with EU Open Banking and Other Currencies</Trans>
+                    </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            The statement carries no categories, so the other bookings arrive uncategorized. Your own categorization rules
-                            run on them, and whatever is left waits in the Categorize inbox, grouped by merchant. If you also hold money in
-                            other currencies, keep it in separate accounts:{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/multi-currency`}>
-                                multi-currency tracking
+                            Many residents in Austria split daily spending across Erste Bank and digital European accounts or home-country
+                            cards. Alongside Erste PDFs, Budgie supports direct{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/eu-bank-sync`}>
+                                EU bank sync
                             </Link>{' '}
-                            brings everything together in your main currency.
+                            for banks like N26 and Trade Republic (plus Wise) through your own Enable Banking application—sending data
+                            directly from your bank to your phone with zero Budgie server in between.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Have another Austrian or international bank that only exports spreadsheets? Map columns once with{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/csv-import`}>
+                                CSV import
+                            </Link>
+                            , or review every supported connection inside our{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/bank-sync`}>
+                                bank sync hub
+                            </Link>
+                            . Households balancing Austrian euros with Ukrainian hryvnia can follow our guide to{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/uah-eur-budget-ukrainians-in-eu`}
+                            >
+                                tracking UAH and EUR in one budget
+                            </Link>
+                            , or bring in Ukrainian bank cards via{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/privat24-statement-excel-import`}
+                            >
+                                Privat24 Excel statement imports
+                            </Link>{' '}
+                            under unified{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/multi-currency`}>
+                                multi-currency reporting
+                            </Link>
+                            .
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Adding new statements later</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Once the account is in Budgie, you do not need to repeat the setup. Download the next statement from George,
-                            then long-press the Erste account card on Budgie&apos;s home screen. The file picker opens straight away: pick
-                            the new PDF and Budgie imports it in the background.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            When it finishes, Budgie shows how many bookings were new, how many were already imported and how many it
-                            checked. Nothing is doubled, so you can import the same statement twice without harm.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>If the import does not work</Trans>
+                        <Trans>Resolving Common Erste Import Snags</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Budgie reports an invalid file.</strong> Make sure the PDF is an account statement from Erste Bank
-                                in Austria, downloaded from George, and not a statement from another bank.
+                                <strong>File rejected as unsupported:</strong> Confirm the PDF is a standard A4 euro <em>Kontoauszug</em>{' '}
+                                from Erste Bank Austria in George rather than a credit-card summary, investment report, or another
+                                bank&apos;s layout.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>The balance differs from the bank.</strong> Some statements are probably missing. Import the earlier
-                                ones as well; bookings you already have are skipped.
+                                <strong>Running EUR total trails George:</strong> Budgie calculates balances from imported rows, so missing
+                                an earlier month shifts the total. Import the older PDFs too; existing bookings stay untouched.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>The long-press reports no matching accounts.</strong> The file belongs to an account you have not
-                                added yet. Add it once through Step 2.
+                                <strong>Long-press reports no matching account:</strong> That PDF carries an IBAN not yet added in Budgie.
+                                Run the initial Add Account flow once for the new IBAN.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>A statement from another bank.</strong> Use{' '}
-                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/csv-import`}>
-                                    CSV import
-                                </Link>
-                                , where you match the file&apos;s columns to Budgie fields yourself.
+                                <strong>Bookings arrive uncategorized:</strong> George PDFs omit bank categories. Sort the initial batch
+                                grouped by merchant in Categorize and tap Quick rule so future BILLA, SPAR, or landlord debits sort
+                                automatically.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -313,35 +378,39 @@ export default async function ErsteGeorgePdfStatementImportPage(props: PageLangP
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Which Erste accounts can I import?</Trans>}>
+                        <BlogFaqItem question={<Trans>Does Erste George import work for credit cards or foreign-currency accounts?</Trans>}>
                             <Trans>
-                                Euro accounts at Erste Bank in Austria, from the PDF statement you download in George. One statement covers
-                                one account.
+                                Budgie&apos;s dedicated Erste importer is built for EUR checking accounts at Erste Bank in Austria using the
+                                standard George A4 PDF layout. For other card statements or banks, use CSV import.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Will importing the same statement twice create duplicates?</Trans>}>
+                        <BlogFaqItem question={<Trans>How are German booking lines and timestamps recorded?</Trans>}>
                             <Trans>
-                                No. Budgie recognizes bookings it has already imported and skips them, so overlapping statements are safe.
+                                Each transaction stores the exact statement booking date, euro amount, and original German booking text as
+                                the title, with city and country captured in the note for card payments. George PDFs do not include a time
+                                of day.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Is my statement sent to a server?</Trans>}>
+                        <BlogFaqItem question={<Trans>What happens to ATM cash withdrawals in Budgie?</Trans>}>
                             <Trans>
-                                No. Budgie reads the PDF on your phone and keeps the bookings there. The statement is never uploaded.
+                                Budgie detects Erste ATM withdrawals automatically. If you maintain exactly one EUR cash account, they
+                                convert into transfers into your cash wallet; otherwise they wait in Categorize so you can assign them.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Does Budgie sync with George automatically?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I re-import overlapping George PDFs without duplicating expenses?</Trans>}>
                             <Trans>
-                                No. Erste import works from the PDF statement. To add new bookings, download the next statement and
-                                long-press the account card in Budgie.
+                                Yes. Budgie checks every line against your stored IBAN and bookings, skips anything already imported, and
+                                displays a clear summary of new versus skipped rows.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Do I need to enter my George login in Budgie?</Trans>}>
+                        <BlogFaqItem question={<Trans>Do I ever share my George username or cardTAN with Budgie?</Trans>}>
                             <Trans>
-                                No. You sign in to George yourself to download the statement. Budgie only sees the PDF you choose.
+                                Never. You download the PDF directly inside George and open it locally in Budgie. Neither your credentials
+                                nor your statement ever touch an external Budgie server.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

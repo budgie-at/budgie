@@ -3,7 +3,7 @@
     "version": "6.200.0",
     "private": true,
     "scripts": {
-        "build": "pnpm media:check && next build",
+        "build": "pnpm media:check && pnpm seo:check && next build",
         "clear": "rimraf dist .next node_modules/.cache .turbo",
         "dev": "next dev",
         "i18n:compile": "lingui compile --strict --typescript && node scripts/i18n-client-catalog.mjs",
@@ -14,6 +14,7 @@
         "media:manifest": "node scripts/media-manifest.mjs",
         "media:og": "node scripts/og-plate.mjs",
         "release:start": "next start",
+        "seo:check": "node scripts/seo-check.mjs",
         "start": "next dev",
         "ts": "node ../../scripts/typecheck.cjs --noEmit -p tsconfig.json",
         "ts:native": "node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.json"

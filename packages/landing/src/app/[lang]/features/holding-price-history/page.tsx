@@ -96,6 +96,7 @@ export default async function HoldingPriceHistoryFeaturePage(props: PageLangPara
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
+                <FeatureDetails.Guides locale={lang} slugs={FEATURE_METADATA.relatedArticleSlugs} />
             </FeatureDetails>
 
             <FeatureFaq locale={lang}>

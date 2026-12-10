@@ -43,9 +43,10 @@ export const FaqSection = () => (
                     <FaqSectionItem
                         answer={
                             <Trans>
-                                Yes. Monobank sync uses a personal API token that you generate yourself in your bank, and the request goes
-                                from your phone straight to the bank. For other banks you import a statement file instead. Budgie never asks
-                                for a banking password and there is no aggregator such as Plaid in between.
+                                Yes. Monobank and Binance sync use personal read-only keys you generate yourself, and EU banks such as N26
+                                and Trade Republic connect through your own Enable Banking app — transactions go straight to your phone,
+                                never through a Budgie server. For other banks you can import PDF, Excel, or CSV statements instead. Budgie
+                                never asks for your banking password.
                             </Trans>
                         }
                         question={<Trans>Can I sync my bank without giving Budgie my bank login?</Trans>}
@@ -54,12 +55,12 @@ export const FaqSection = () => (
                     <FaqSectionItem
                         answer={
                             <Trans>
-                                The source is public, but the licence is not OSI-approved open source. Budgie ships under the O&apos;SAASY
-                                licence: you can read every line on GitHub, fork it and contribute, while commercial redistribution stays
-                                with the project.
+                                Budgie is source-available under the O&apos;SAASY licence rather than an OSI-approved licence. You can read
+                                every line on GitHub, audit the privacy claims, fork it, and contribute, while commercial redistribution
+                                stays with the project.
                             </Trans>
                         }
-                        question={<Trans>Is Budgie open source?</Trans>}
+                        question={<Trans>Can I inspect Budgie&apos;s source code?</Trans>}
                     />
 
                     <FaqSectionItem

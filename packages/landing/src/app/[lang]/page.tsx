@@ -13,6 +13,7 @@ import { ProofBand } from '../../generic/component/proof-band/proof-band';
 import { TestimonialsSection } from '../../generic/component/testimonials-section/testimonials-section';
 import { TrustBanner } from '../../generic/component/trust-banner/trust-banner';
 import { BASE_URL, OG_LOCALE_MAP } from '../../generic/constant/seo.constant';
+import { buildAlternates } from '../../generic/utils/build-alternates.util';
 import { buildLandingJsonLd } from '../../generic/utils/build-landing-json-ld.util';
 import { getI18nInstance } from '../../i18n/app-router-i18n';
 import { PageLangParam, initLingui } from '../../i18n/init-lingui';
@@ -29,7 +30,7 @@ export async function generateMetadata(props: PageLangParam): Promise<Metadata> 
     return {
         title: { absolute: i18n._(HOME_PAGE_METADATA.metaTitle) },
         description: i18n._(HOME_PAGE_METADATA.metaDescription),
-        keywords: null,
+        alternates: buildAlternates(lang, ''),
         openGraph: {
             title: i18n._(HOME_PAGE_METADATA.openGraphTitle),
             description: i18n._(HOME_PAGE_METADATA.metaDescription),
@@ -98,7 +99,7 @@ export default async function LandingPage(props: PageLangParam) {
                     slug="monobank-sync"
                     title={<Trans>Monobank sync with no aggregator</Trans>}
                 >
-                    <Trans>Your own token calls the bank API directly. No Plaid, no data broker.</Trans>
+                    <Trans>Your own token calls the bank API directly. No middleman, no data broker.</Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell

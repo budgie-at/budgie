@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Categorization Rules`,
     tagline: msg`If the title contains this and the MCC is that, set the category, add the tag, or make it a transfer.`,
     metaTitle: msg`Transaction Categorization Rules — Budgie`,
-    metaDescription: msg`Build rules that match on title, comment, amount, MCC, account, type, or import source and automatically set a category, add a tag, or convert to a transfer — on every bank sync and import.`,
+    metaDescription: msg`Automate transaction categorization with custom rules matching title, MCC, amount, or account. Auto-tag or convert transfers on every sync.`,
     seoKeywords: [
         'transaction categorization rules',
         'auto categorize transactions',
@@ -28,9 +28,10 @@ export const FEATURE_METADATA = {
         'bulk-categorize-transactions',
         'custom-categories',
         'transaction-tags',
-        'transaction-long-press-menu'
+        'transaction-long-press-menu',
+        'receipt-scanning'
     ],
     relatedArticleSlugs: ['mint-shutdown-private-alternative', 'ynab-alternatives-privacy'],
     publishedAt: '2026-09-02',
-    updatedAt: '2026-09-02'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Passive Income Tracking`,
     tagline: msg`Staking rewards, dividends and interest, tagged on their own, with crypto yield and deposit interest kept out of your budget income.`,
     metaTitle: msg`Passive Income Tracking — Budgie`,
-    metaDescription: msg`Track staking rewards, dividends and bank interest in one place. Budgie tags them automatically when you sync, shows what each holding earned, and keeps crypto yield and deposit interest out of your budget income.`,
+    metaDescription: msg`Track staking rewards, dividends, and bank interest in one passive income tracker. Auto-tag payouts and keep yield separate from budget income.`,
     seoKeywords: [
         'passive income tracker',
         'track staking rewards',
@@ -30,7 +30,7 @@ export const FEATURE_METADATA = {
         'net-worth-tracker',
         'budget-planning'
     ],
-    relatedArticleSlugs: [],
+    relatedArticleSlugs: ['historical-exchange-rates-budget-analytics', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-12-01',
-    updatedAt: '2026-12-01'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

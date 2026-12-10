@@ -21,8 +21,8 @@ export const FEATURE_METADATA = {
         'private balance app',
         'no-screenshot finance app'
     ],
-    relatedFeatureSlugs: ['pin-app-lock', 'biometric-authentication', 'database-backup', 'expense-tracking'],
+    relatedFeatureSlugs: ['pin-app-lock', 'biometric-authentication', 'database-backup', 'expense-tracking', 'dark-mode'],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
     publishedAt: '2025-12-23',
-    updatedAt: '2026-05-03'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

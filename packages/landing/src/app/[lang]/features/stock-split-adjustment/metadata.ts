@@ -23,7 +23,7 @@ export const FEATURE_METADATA = {
         'etf split share count'
     ],
     relatedFeatureSlugs: ['stock-etf-tracking', 'holding-price-history', 'net-worth-tracker', 'icloud-sync'],
-    relatedArticleSlugs: [],
+    relatedArticleSlugs: ['historical-exchange-rates-budget-analytics', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-12-08',
-    updatedAt: '2026-12-08'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Dark Mode`,
     tagline: msg`A black dark theme that follows your device until you switch it.`,
     metaTitle: msg`Dark Mode Budget App — Easy on the Eyes — Budgie`,
-    metaDescription: msg`A black dark theme that follows your device by default. One switch in Settings turns dark mode on or off.`,
+    metaDescription: msg`Enjoy a true black dark mode expense tracker built for OLED screens. Follow your device theme automatically or switch anytime in Settings.`,
     seoKeywords: [
         'dark mode expense tracker',
         'OLED budget app',
@@ -24,5 +24,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['multi-language-app', 'expense-tracking', 'custom-categories'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2025-11-17',
-    updatedAt: '2026-05-03'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

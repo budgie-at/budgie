@@ -1,33 +1,44 @@
-Budgie, c'est le suivi des dépenses sans la corvée : pas de compte à créer, pas d'identifiants bancaires à confier, pas d'abonnement. Vous notez une dépense en moins de cinq secondes — à la caisse, dans le métro, en avion — et tout reste sur votre téléphone, y compris quand il n'y a pas de réseau.
+Budgie est un suivi des dépenses et planificateur de budget pensé d’abord pour le hors ligne : gratuit, sans compte Budgie, sans abonnement, sans publicité et sans serveur Budgie qui conserve vos opérations. Notez une dépense en moins de cinq secondes — dans le métro, en caisse ou en mode avion — et tout reste sur votre téléphone.
 
-ÇA MARCHE SANS RÉSEAU
-Chaque opération reste sur votre téléphone. Ajoutez une dépense, consultez l'historique et vos analyses sans la moindre connexion.
+HORS LIGNE PAR DÉFAUT
+• Chaque opération reste stockée localement sur votre appareil. Ajoutez vos dépenses, consultez l’historique, vos budgets et vos analyses sans aucune connexion.
+• Aucune inscription requise, aucune publicité.
 
-CHAQUE DÉPENSE EN QUELQUES SECONDES
-Dictez une dépense ou tapez-la, Budgie choisit la catégorie directement sur l'appareil. Répartissez un achat entre plusieurs catégories en une seule fois.
+SCANNEZ VOS REÇUS SUR L’APPAREIL
+• Pointez la caméra sur un ticket ou sélectionnez une image ou un fichier depuis la galerie ou vos fichiers.
+• La lecture du texte sur l’appareil prépare une dépense prête à enregistrer et applique vos règles automatiquement.
 
-OÙ PART VOTRE ARGENT
-Des analyses par catégorie et par tag révèlent une tendance avant qu'elle ne devienne un problème. Votre patrimoine, tous comptes, cartes et devises confondus, en un coup d'œil.
+SYNCHRONISATION BANCAIRE UE ET IMPORTS
+• Connectez des banques de l’UE comme N26 et Trade Republic via votre propre app Enable Banking : vos opérations arrivent directement sur votre téléphone et ne transitent jamais par un serveur Budgie.
+• Synchronisez Monobank en direct via API et Binance en lecture seule, y compris achats par carte Binance, récompenses Earn et staking.
+• Importez des fichiers CSV avec association automatique des colonnes, des relevés PDF Erste, des exports Excel PrivatBank et des relevés de fonds Inzhur.
 
-BUDGETS ET AUTONOMIE
-Un budget calé sur votre date de paie plutôt que sur le mois civil, avec une autonomie qui se met à jour à chaque dépense.
+BUDGETS FLEXIBLES ET AUTONOMIE FINANCIÈRE
+• Périodes hebdomadaires, bimensuelles, mensuelles, annuelles ou calées sur votre jour de paie, avec plafonds par catégorie et report du non-dépensé.
+• Reste à dépenser : un montant quotidien ajusté en continu et une prévision de rythme qui alerte avant tout dépassement.
+• Fonds de réserve pour les dépenses annuelles (suggérés d’après vos paiements récurrents), budgets dédiés aux voyages et événements, budgets selon vos revenus et plafonds auto-ajustés.
+• L’autonomie financière estime combien de temps votre argent peut durer.
 
-COMPTES, CARTES ET CRYPTO
-Espèces, cartes et cryptomonnaies côte à côte, chacune dans sa vraie devise — Budgie convertit automatiquement. Là où votre banque le permet, importez vos relevés au lieu de tout ressaisir.
+CALENDRIER DES PAIEMENTS RÉCURRENTS ET ABONNEMENTS
+• Abonnements, factures et revenus récurrents sont détectés automatiquement, en liste ou en calendrier.
+• Ajoutez vos propres échéances : Budgie associe automatiquement les prochains prélèvements.
 
-DETTES ET PRÊTS ENTRE PROCHES
-Un suivi de qui doit quoi à qui, avec les remboursements et le solde réellement restant en un coup d'œil.
+MOINS DE SAISIE GRÂCE À L’IA LOCALE
+• Classez rapidement les dépenses non catégorisées dans une boîte groupée en quelques appuis.
+• IA facultative sur l’appareil pour suggérer catégories, tags et saisie vocale : tout tourne en local après téléchargement des modèles.
+• Suggestions tirées de l’historique, règles personnalisées, dépenses réparties sur plusieurs catégories, remboursements et paiements en plusieurs fois.
 
-VERROUILLÉ
-Déverrouillage par code, visage ou empreinte, soldes masqués des captures d'écran et du multitâche. Vos sauvegardes restent protégées à chaque étape.
+PATRIMOINE MULTIDEVISE, PLACEMENTS ET DETTES
+• Espèces, cartes, comptes bancaires, actions et ETF, cryptomonnaies, dépôts, fonds de placement et dettes réunis dans un seul patrimoine net dans votre devise de référence.
+• Conversion multidevise automatique et graphiques par catégorie et par tag.
+• Suivi des prêts et dettes avec remboursements enregistrés et solde restant réel.
 
-ET AUSSI
-• Comptes multidevises avec conversion automatique
-• Calendrier des paiements récurrents
-• Import de relevés bancaires en CSV ou PDF, selon la banque
-• Tags personnalisés pour suivre ce qui compte pour vous
-• Saisie vocale quand taper n'est pas pratique
-• Code, verrouillage biométrique et protection contre les captures d'écran
-• Sans compte, sans connexion bancaire, sans abonnement
+CHIFFRÉ ET SOUS VOTRE CONTRÔLE
+• Définissez un code PIN et votre base de données est chiffrée sur votre appareil : ce code PIN est la clé de chiffrement.
+• Déverrouillage biométrique (empreinte ou visage), protection contre les captures d’écran et mode confidentialité masquant les soldes dans le multitâche.
+• Export CSV à tout moment et sauvegarde locale complète que vous contrôlez.
 
+Suivi quotidien, budgets et statistiques fonctionnent hors ligne. La synchronisation bancaire, les taux de change et le téléchargement des modèles d’IA nécessitent internet. L’IA est facultative et utilise du stockage sur l’appareil.
+
+Gratuit. Sans compte. Sans abonnement. Sans pub.
 En savoir plus sur budgie.at.

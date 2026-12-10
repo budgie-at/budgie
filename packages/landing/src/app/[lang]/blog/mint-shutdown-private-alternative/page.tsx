@@ -1,5 +1,6 @@
 /* eslint-disable max-lines, max-lines-per-function */
 import { Trans } from '@lingui/react/macro';
+import Link from 'next/link';
 
 import { BlogArticleContent } from '../../../../blog/component/blog-article-content/blog-article-content';
 import { BlogArticleHeading } from '../../../../blog/component/blog-article-heading/blog-article-heading';
@@ -39,18 +40,18 @@ export default async function MintShutdownPrivateAlternativePage(props: PageLang
                         <Trans>Blog</Trans>
                     </BlogBreadcrumbLink>
                     <BlogBreadcrumbCurrent position={3}>
-                        <Trans>After Mint: A Private, Offline Alternative That Actually Sticks Around</Trans>
+                        <Trans>Private Offline Mint Alternatives (2026 Guide)</Trans>
                     </BlogBreadcrumbCurrent>
                 </BlogBreadcrumbs>
 
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-                    <Trans>After Mint: A Private, Offline Alternative That Actually Sticks Around</Trans>
+                    <Trans>Private Offline Mint Alternatives (2026 Guide)</Trans>
                 </h1>
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        Mint shut down in 2024 and most replacements are still cloud-based. Here is why an offline-first, on-device tracker
-                        is the most durable answer for financial privacy.
+                        Why moving from Mint to another cloud tracker repeats the same shutdown risk, and how to switch to a free,
+                        offline-first app you actually control.
                     </Trans>
                 </p>
 
@@ -85,147 +86,56 @@ export default async function MintShutdownPrivateAlternativePage(props: PageLang
                 <BlogArticleSection>
                     <BlogArticleProse>
                         <Trans>
-                            When Intuit Mint shut down on March 23, 2024, it left millions of users hunting for a replacement. Many found
-                            one quickly — but most landed on apps that share the same fundamental architecture as Mint: your financial data
-                            lives on someone else&apos;s servers, managed by a company whose priorities can shift without warning.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            This guide is not a generic list of apps. It is an argument for a different category entirely — one where
-                            durability and privacy are architectural properties, not marketing promises.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>What Intuit Mint Actually Was</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Mint launched in 2007 as a free budgeting service that automatically categorized transactions by connecting to
-                            bank accounts through a third-party aggregator. Intuit acquired it in 2009 for $170 million, and for many years
-                            it was genuinely the easiest way to see all of your accounts in one place.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            The product was free because your data was the product. Mint revenue came from recommending financial products —
-                            credit cards, loans, insurance — based on your spending patterns. As Intuit priorities shifted toward other
-                            products, investment in Mint dried up, bank connections became unreliable, and eventually the service was
-                            discontinued entirely.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            The shutdown was not a surprise to anyone paying attention. It was the predictable end of an ad-supported,
-                            cloud-hosted service that was never designed around user ownership of data.
+                            After Intuit shut down Mint in March 2024, replacing it with another ad-funded or subscription cloud app leaves
+                            your financial history exposed to the exact same corporate sunsetting, pricing pivots, and third-party
+                            aggregator leaks. A genuinely durable Mint alternative stores your ledger in a PIN-encrypted local database on
+                            your own device, requires no vendor account, and connects to banks or imports statements directly—giving you an{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/offline-first`}>
+                                offline-first tracker that keeps working regardless of any company
+                            </Link>
+                            .
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Why Most Mint Alternatives Have the Same Problem</Trans>
+                        <Trans>Key Takeaways</Trans>
                     </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Open any list of Mint alternatives and you will find subscription-based cloud services, ad-supported web apps,
-                            and venture-funded startups. Each of them recreates the same architecture: your credentials go to an aggregator,
-                            your transactions flow to a server, a company stores your financial history indefinitely.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>The Three Failure Modes of Cloud Finance Apps</Trans>
-                    </BlogArticleSubheading>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Vendor shutdown</strong> — Mint proved this is real. A startup running out of funding or a corporate
-                                parent deprioritizing a product can end your access to years of financial history overnight.
+                                <strong>Mint’s closure was structural:</strong> Ad-supported cloud aggregators survive only while
+                                cross-selling financial products outweighs maintenance costs.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Aggregator breach</strong> — Every cloud budgeting app that uses bank-feed aggregation pools
-                                credentials from millions of users into one target. A single breach exposes everyone.
+                                <strong>Cloud replacements repeat the gamble:</strong> Venture-backed apps raise subscription prices, sunset
+                                free tiers, or get acquired just as Mint did.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Business model drift</strong> — Free tiers disappear. Subscription prices rise. Data-sharing
-                                policies get quietly updated. What the service is today is not what it will be in three years.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleProse>
-                        <Trans>Moving from Mint to another cloud service does not solve the problem. It reschedules it.</Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Why Credit Karma Is Not the Fix</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Intuit pointed Mint users to Credit Karma, a free, cloud-hosted service funded by financial-product offers. It
-                            comes from the same company that retired Mint, so it raises the same question: who controls your history when
-                            the company changes course? Staying inside the same ownership model does not answer it.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>What Durable Means for a Finance App</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            A durable personal finance app has properties that do not depend on any company staying in business or staying
-                            honest. Here is what that looks like in practice:
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Local data storage</strong> — Your transaction history lives on your device, in a format you can
-                                read and export. No internet connection required to access your own records.
+                                <strong>True durability means local custody:</strong> Your transactions live on your phone on iOS and
+                                Android, backed up on iOS in your own end-to-end encrypted iCloud rather than a vendor server.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>No vendor account required</strong> — You do not need to create an account with a company to use the
-                                app. There is no account to close, no subscription to cancel, no data to request deletion of.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Public source code</strong> — The code is open for anyone to read, so you can check what the app
-                                does with your data instead of taking privacy claims on trust.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Your-cloud backup and sync</strong> — Backup and sync stored in your own cloud storage (iCloud,
-                                Google Drive, Dropbox) or locally, never on the developer&apos;s servers — encrypted in your own iCloud, and
-                                locked with your PIN when you export a file and have one set.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Standard export formats</strong> — CSV or JSON exports that you can import into any spreadsheet or
-                                another app if you ever choose to leave.
+                                <strong>Every Mint workflow works offline:</strong> Net worth tracking,{' '}
+                                <Link
+                                    className="font-semibold underline underline-offset-4"
+                                    href={`/${lang}/features/ai-auto-categorization`}
+                                >
+                                    on-device AI categorization
+                                </Link>
+                                , budgets, recurring bill calendars, and{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/receipt-scanning`}>
+                                    receipt scanning
+                                </Link>{' '}
+                                run locally with zero subscription fees.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -233,74 +143,79 @@ export default async function MintShutdownPrivateAlternativePage(props: PageLang
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>An Offline-First Answer: Budgie</Trans>
+                        <Trans>What Mint Taught Us About Cloud Finance Apps</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            Budgie is an offline-first expense tracker built for iOS and Android. All data is stored in a database on your
-                            device, encrypted the moment you set a PIN, and on iOS synced through your own iCloud, encrypted there too.
-                            There are no Budgie servers that receive your transactions, no aggregator that holds your bank credentials, and
-                            no subscription. Budgie is free to use, with no paid tier.
+                            Mint was free because lead-generation offers for credit cards, loans, and insurance funded its bank connections
+                            and servers. When corporate priorities shifted toward Credit Karma, bank feeds degraded, long-time budgeting
+                            features stagnated, and users were pushed toward a product built primarily around credit offers rather than
+                            everyday expense clarity.
                         </Trans>
                     </BlogArticleProse>
 
-                    <BlogArticleSubheading>
-                        <Trans>Eight Features That Make It a Durable Mint Replacement</Trans>
-                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Jumping from Mint to another centralized tracker—whether funded by venture capital or subscriptions—keeps three
+                            risks alive: vendor shutdowns, upstream third-party aggregator breaches, and silent policy changes. For the full
+                            privacy breakdown behind bank aggregation, read{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/cloud-budgeting-privacy-risks`}
+                            >
+                                why cloud budgeting apps carry hidden privacy risks
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Five Tests for a Mint Replacement That Lasts Decades</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Before investing time organizing categories and net worth accounts again, check whether a candidate passes five
+                            durability tests:
+                        </Trans>
+                    </BlogArticleProse>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>On-device storage</strong> — Every transaction, account, and category is stored locally in a
-                                database, encrypted the moment you set a PIN. Budgie works fully offline; connectivity is optional, never
-                                required.
+                                <strong>On-device primary storage:</strong> Your financial history lives on your hardware, encrypted when
+                                you set a PIN, rather than sitting on someone else’s servers.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Database encryption</strong> — Set a PIN and your database is encrypted on your device. Even if
-                                someone gets hold of your phone, they cannot read your financial data without the PIN.
+                                <strong>Zero account dependency:</strong> You can open the app and record spending immediately without
+                                registering an email or maintaining an active subscription.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Direct bank sync without aggregator intermediaries</strong> — Budgie bank connection for supported
-                                banks communicates directly from your device to your bank. No third-party aggregator receives your
-                                credentials or stores your transaction stream.
+                                <strong>Inspectable source code:</strong> Source-available or open-source repositories let independent
+                                reviewers verify that transactions never leave your control.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>CSV and PDF import</strong> — Download a statement from your bank website and import it into Budgie.
-                                CSV import works with any bank that lets you download a CSV, and nothing requires handing over your bank
-                                login.
+                                <strong>User-owned sync and backups:</strong> On iOS, sync across iPhone, iPad, and family members uses your
+                                own Apple iCloud (end-to-end encrypted under Advanced Data Protection), paired with manual{' '}
+                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/database-backup`}>
+                                    full database backups
+                                </Link>
+                                .
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>On-device AI categorization</strong> — Category suggestions for new transactions are worked out on
-                                your device. Your spending patterns are never sent to a cloud AI service.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Local backup</strong> — Create a backup of your entire database at any time and save it to iCloud, a
-                                USB drive, or anywhere you choose. On iOS Budgie also backs up and syncs to your own iCloud automatically,
-                                encrypted in iCloud. If you have set a PIN, an exported file is encrypted too. Budgie does not hold your
-                                backup.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Public source</strong> — The code is publicly readable under a source-available license, so anyone
-                                can check the privacy claims.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Multi-currency support</strong> — Track accounts in different currencies and view balances in a
-                                single base currency. Fetching exchange rates sends none of your transactions or balances.
+                                <strong>Standard CSV exports:</strong> Leaving should always be painless—export your full ledger to CSV
+                                whenever you want to analyze data in a spreadsheet or move elsewhere.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
@@ -308,79 +223,174 @@ export default async function MintShutdownPrivateAlternativePage(props: PageLang
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Migrating from Mint to Budgie: A Practical Walkthrough</Trans>
+                        <Trans>Replacing Mint’s Core Features Offline with Budgie</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            If you exported your Mint data before the shutdown, or if you have statements from your bank, migration is
-                            straightforward. Here is how to bring your history into Budgie.
+                            People relied on Mint because it unified accounts, categories, bills, and net worth in one place. Budgie
+                            delivers those workflows on iOS and Android—free, with no paywall and no Budgie server holding your data:
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleSubheading>
-                        <Trans>Step 1: Export Your Transaction History</Trans>
+                        <Trans>All Accounts &amp; Multi-Currency Net Worth</Trans>
                     </BlogArticleSubheading>
 
                     <BlogArticleProse>
                         <Trans>
-                            If you still have a Mint CSV export, open it in a spreadsheet app and verify the column names: date,
-                            description, amount, and category. Budgie CSV importer lets you match those columns to the right fields.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            If you no longer have your Mint export, download statements directly from your bank website. Most banks offer
-                            CSV or Excel downloads going back 12 to 24 months. PDF statements from supported banks also work with Budgie PDF
-                            import.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Step 2: Set Up Your Accounts in Budgie</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Create an account in Budgie for each bank account or credit card you track. Set the correct currency for each
-                            account. You do not need to connect anything to your bank at this stage — the accounts are just containers for
-                            imported transactions.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Step 3: Import Your Transactions</Trans>
-                    </BlogArticleSubheading>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            Use Budgie CSV import screen to map your file columns to Budgie fields before importing. Import each period only
-                            once so the same transactions are not added twice.
+                            Track checking accounts, cash, savings jars, debts, installments, and investments inside a unified{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/net-worth-tracker`}>
+                                net worth overview
+                            </Link>
+                            . Budgie handles{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/multi-currency`}>
+                                multi-currency balances with historical exchange rates
+                            </Link>
+                            —ideal for travelers or households managing multiple currencies, as shown in our{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/uah-eur-budget-ukrainians-in-eu`}
+                            >
+                                multi-currency budgeting guide
+                            </Link>
+                            . You can also inspect how{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/historical-exchange-rates-budget-analytics`}
+                            >
+                                historical exchange rates keep analytics accurate
+                            </Link>{' '}
+                            when your base currency shifts over time.
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleSubheading>
-                        <Trans>Step 4: Set Up Categories and Recurring Transactions</Trans>
+                        <Trans>Debt, Installments, and Shared Loans</Trans>
                     </BlogArticleSubheading>
 
                     <BlogArticleProse>
                         <Trans>
-                            Budgie suggests categories on your device as you review imported transactions. You can also define custom
-                            categories and set up recurring transaction templates for bills and subscriptions so future entries are
-                            categorized automatically.
+                            Many former Mint users also relied on one screen to track money owed to friends or split installment purchases.
+                            Budgie includes dedicated{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/blog/pay-in-parts-purchases`}>
+                                installment tracking
+                            </Link>{' '}
+                            and{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/track-money-you-lent-and-borrowed`}
+                            >
+                                lent-and-borrowed debt tracking
+                            </Link>{' '}
+                            so repayments stay separate from everyday grocery or travel spending.
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleSubheading>
-                        <Trans>Step 5: Optional — Enable Direct Bank Sync</Trans>
+                        <Trans>Budgets, Safe-to-Spend, and Recurring Bills</Trans>
                     </BlogArticleSubheading>
 
                     <BlogArticleProse>
                         <Trans>
-                            For supported banks, Budgie can sync new transactions directly from your device. This replaces the manual import
-                            step for ongoing use. For banks not yet supported by direct sync, continuing with periodic CSV imports is a
-                            perfectly sustainable workflow.
+                            Configure weekly, biweekly, monthly, or yearly budgets with optional rollover, daily safe-to-spend guidance,
+                            sinking funds, event budgets, runway forecasts, and a recurring payments calendar that flags upcoming bills
+                            before due dates arrive. Unlike rigid ad-funded dashboards, your budget periods adjust to how you actually get
+                            paid—whether biweekly paychecks, monthly retainers, or short-term trip budgets.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Fast On-Device Capture &amp; Smart Categorization</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Snap paper receipts with on-device receipt scanning, speak batches of purchases using offline voice entry,
+                            automate card taps via{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/apple-pay-shortcuts-instructions`}
+                            >
+                                Apple Pay Shortcuts
+                            </Link>
+                            , or ask Siri budget questions. Category, tag, and merchant suggestions run locally on your phone without
+                            shipping spending data to cloud AI APIs.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Direct Bank Sync &amp; Local Statement Imports</Trans>
+                    </BlogArticleSubheading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Connect Monobank directly with your personal API token, sync EU banks such as N26 and Trade Republic via your
+                            own Enable Banking app, or link Binance read-only—all straight from your phone. Any other bank works cleanly
+                            through offline{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/csv-import`}>
+                                CSV import
+                            </Link>
+                            , Erste Bank George PDF import, PrivatBank Privat24 Excel import, or Inzhur fund import.
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>How to Migrate Your Mint History in Five Steps</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleList ordered>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Collect your exports or bank statements:</strong> Locate your archived Mint CSV export—or download
+                                fresh CSV, Excel, or PDF statements directly from your bank’s website for the past year.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Create matching accounts:</strong> Add each checking, credit, savings, or cash account in Budgie
+                                with its native currency.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Import transactions on-device:</strong> Open Budgie’s CSV, Excel, or PDF importer, map date,
+                                description, and amount columns once, and import non-overlapping date ranges to avoid duplicates.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Refine categories and recurring bills:</strong> Review on-device category suggestions, create quick
+                                rules for frequent merchants, and schedule recurring bills.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Lock down your ledger:</strong> Enable a PIN to encrypt your local database, turn on Face ID / Touch
+                                ID / fingerprint lock and screenshot protection, and enable iCloud backup on iOS or save a local backup
+                                file.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Comparing other post-Mint tools too? Check our{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/blog/ynab-alternatives-privacy`}>
+                                2026 comparison of privacy-focused budgeting apps
+                            </Link>
+                            . If you have years of cluttered Mint categories, consider using the move as a clean reset: keep your archived
+                            Mint CSV safely on disk for tax or historical lookups, and import only the past twelve months into Budgie
+                            alongside a simplified set of categories and primary tags.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            That lighter approach avoids dragging obsolete merchant names forward while giving on-device categorization a
+                            clean foundation from day one—and you can always export your updated ledger back to CSV whenever needed.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
@@ -391,48 +401,41 @@ export default async function MintShutdownPrivateAlternativePage(props: PageLang
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>What should I look for in a Mint replacement?</Trans>}>
+                        <BlogFaqItem question={<Trans>Is Budgie really free after Mint shut down, or will a paywall appear later?</Trans>}>
                             <Trans>
-                                Check three things: where your history is stored, whether you can export it in standard formats, and whether
-                                the app keeps working if the company behind it disappears. Features come second to those answers.
+                                Budgie is free to use on iOS and Android with no subscription and no paywall. Because your phone stores your
+                                database and runs categorization locally, there are no per-user cloud hosting expenses forcing paid tiers or
+                                ad monetization.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Is Budgie really free to use?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I still import my old Mint CSV file?</Trans>}>
                             <Trans>
-                                Yes. Budgie is free to use and has no paid tier. Unlike ad-supported models, it does not monetize your
-                                spending data. There is no advertising and no data brokering.
+                                Yes. If you exported your Mint transactions as CSV before the shutdown, you can map its date, merchant,
+                                amount, and category columns inside Budgie’s on-device CSV importer in minutes.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>What happens to my data if Budgie ever shuts down?</Trans>}>
+                        <BlogFaqItem question={<Trans>What if my bank does not support direct sync in Budgie?</Trans>}>
                             <Trans>
-                                Because your data is stored on your device and backed up or synced to your own storage, nothing happens. You
-                                keep your database. Budgie’s source code is also public, so you can see exactly how your data is handled.
+                                You never have to hand bank passwords to a third-party data aggregator. Download CSV statements from any
+                                bank—or Erste Bank George PDFs and PrivatBank Privat24 Excel files—and import them locally, or log daily
+                                purchases via receipt scanning, voice entry, or Apple Pay Shortcuts.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Can I import years of Mint transaction history?</Trans>}>
+                        <BlogFaqItem question={<Trans>Does Budgie sync between my iPhone and iPad?</Trans>}>
                             <Trans>
-                                Yes. Budgie CSV importer lets you map the columns of your Mint export to Budgie fields, so a single file
-                                covering multiple years can be imported in one step.
+                                Yes. On iOS, optional iCloud sync keeps your iPhone and iPad updated automatically and supports Family
+                                Sharing for chosen accounts and budgets, end-to-end encrypted with Apple’s Advanced Data Protection.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Does Budgie work without an internet connection?</Trans>}>
+                        <BlogFaqItem question={<Trans>What happens if Budgie ever shuts down like Mint did?</Trans>}>
                             <Trans>
-                                Yes. All core functionality — adding transactions, viewing reports, managing budgets, and reviewing your
-                                history — works completely offline. Internet access is used only for bank sync, AI model downloads, exchange
-                                rates, and iCloud backup or sync on iOS.
-                            </Trans>
-                        </BlogFaqItem>
-
-                        <BlogFaqItem question={<Trans>How is Budgie different from a cloud budgeting app?</Trans>}>
-                            <Trans>
-                                The fundamental difference is where your data lives. Cloud apps store your transaction history on company
-                                servers. Budgie stores it on your device, encrypted the moment you set a PIN. That difference determines who
-                                controls your financial data, who can access it, and what happens when the company changes its mind about
-                                the product.
+                                Your app keeps working because there is no Budgie server to turn off. Every transaction remains in your
+                                PIN-encrypted local database (and your own iCloud on iOS), and you can export full CSVs or database backups
+                                anytime.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

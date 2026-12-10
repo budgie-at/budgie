@@ -1,1 +1,1 @@
-reçu,scanner,planificateur,couple,partagé,sync,banque,offline,factures,abonnement,épargne,crypto
+reçu,ticket,scanner,couple,partagé,sync,banque,offline,factures,abonnement,épargne,crypto,argent

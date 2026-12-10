@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 
 import { BetaAndroidCard } from '../../../beta/component/beta-android-card/beta-android-card';
 import { BetaReleaseSection } from '../../../beta/component/beta-release-section/beta-release-section';
-import { buildAlternates } from '../../../generic/utils/build-alternates.util';
+import { BASE_URL } from '../../../generic/constant/seo.constant';
 import { getI18nInstance } from '../../../i18n/app-router-i18n';
 import { PageLangParam, initLingui } from '../../../i18n/init-lingui';
 import { Card } from '../../../ui/card/card';
@@ -18,7 +18,7 @@ export async function generateMetadata(props: PageLangParam): Promise<Metadata> 
     const i18n = getI18nInstance(lang);
 
     return {
-        alternates: buildAlternates(lang, '/beta'),
+        alternates: { canonical: `${BASE_URL}/${lang}/beta` },
         title: i18n._(msg`Budgie Beta Install`),
         // oxlint-disable-next-line lingui/no-unlocalized-strings
         robots: 'noindex, follow'

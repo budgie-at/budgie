@@ -127,6 +127,7 @@ export default async function StockSplitAdjustmentFeaturePage(props: PageLangPar
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
+                <FeatureDetails.Guides locale={lang} slugs={FEATURE_METADATA.relatedArticleSlugs} />
             </FeatureDetails>
 
             <FeatureFaq locale={lang}>

@@ -3,6 +3,7 @@ import { FeatureTierEnum } from '../feature/constant/feature-tier.enum';
 import { PILLAR_HUB_REGISTRY } from '../feature/constant/pillar-hub-registry.constant';
 import { BASE_URL, LOCALES } from '../generic/constant/seo.constant';
 
+import { CHANGELOG_METADATA } from './[lang]/changelog/metadata';
 import { FEATURE_METADATA_LIST } from './[lang]/features/metadata';
 
 import type { MetadataRoute } from 'next';
@@ -37,7 +38,7 @@ const sitemap = (): MetadataRoute.Sitemap => {
         '': latestDate([latestBlogDate, latestFeatureDate, ...PILLAR_HUB_REGISTRY.map(entry => entry.updatedAt)]),
         '/features': latestFeatureDate,
         '/blog': latestBlogDate,
-        '/changelog': '2026-10-14'
+        '/changelog': CHANGELOG_METADATA.updatedAt
     };
 
     const staticEntries = LOCALES.flatMap(locale =>

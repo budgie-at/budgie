@@ -31,9 +31,10 @@ export const FEATURE_METADATA = {
         'transfer-pair-detection',
         'split-transactions',
         'transaction-tags',
-        'ai-transaction-suggestions'
+        'ai-transaction-suggestions',
+        'refund-matching'
     ],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
     publishedAt: '2026-05-07',
-    updatedAt: '2026-09-26'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

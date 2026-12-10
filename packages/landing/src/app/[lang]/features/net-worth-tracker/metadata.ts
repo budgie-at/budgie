@@ -27,9 +27,14 @@ export const FEATURE_METADATA = {
         'multi-currency',
         'debt-tracking',
         'crypto-investment-tracking',
-        'stock-etf-tracking'
+        'stock-etf-tracking',
+        'home-screen-widgets'
     ],
-    relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
+    relatedArticleSlugs: [
+        'historical-exchange-rates-budget-analytics',
+        'uah-eur-budget-ukrainians-in-eu',
+        'track-money-you-lent-and-borrowed'
+    ],
     publishedAt: '2026-01-03',
-    updatedAt: '2026-12-01'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

@@ -26,9 +26,11 @@ export const FEATURE_METADATA = {
         'budget-planning',
         'spending-analytics',
         'crypto-investment-tracking',
-        'recurring-payments-calendar'
+        'recurring-payments-calendar',
+        'home-screen-widgets',
+        'sinking-funds'
     ],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-09-26',
-    updatedAt: '2026-09-26'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`iCloud Sync and Backup`,
     tagline: msg`Your iPhone and iPad stay in sync through your own iCloud. No Budgie account, no Budgie server.`,
     metaTitle: msg`iCloud Sync and Backup — Budgie`,
-    metaDescription: msg`Budgie syncs and backs up your iPhone and iPad through your own iCloud, even after days offline. Data is encrypted on your device before upload. No account, no server.`,
+    metaDescription: msg`Sync and back up your budget across iPhone and iPad using your own iCloud. Data is encrypted on your device with no server or account needed.`,
     seoKeywords: [
         'budget app icloud sync',
         'expense tracker icloud backup',
@@ -25,5 +25,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['database-backup', 'family-sharing', 'self-hosted-finance-app-mobile', 'pin-app-lock'],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
     publishedAt: '2026-11-12',
-    updatedAt: '2026-11-12'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

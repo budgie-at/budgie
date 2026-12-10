@@ -27,9 +27,10 @@ export const FEATURE_METADATA = {
         'transaction-tags',
         'split-transactions',
         'budget-planning',
-        'recurring-payments-calendar'
+        'recurring-payments-calendar',
+        'receipt-scanning'
     ],
-    relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
+    relatedArticleSlugs: ['apple-pay-shortcuts-instructions', 'ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2025-12-14',
-    updatedAt: '2026-09-02'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

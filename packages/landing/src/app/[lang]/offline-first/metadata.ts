@@ -9,7 +9,7 @@ export const OFFLINE_FIRST_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
     pillar: PillarEnum.PRIVACY,
     title: msg`Offline Budget App — Track Expenses Without Internet`,
     metaTitle: msg`Offline Budget App — Works Without Internet — Budgie`,
-    metaDescription: msg`Budgie is a fully offline budget app. Add expenses, view analytics, and import bank statements without internet. Your data is synced and backed up to storage you control.`,
+    metaDescription: msg`Offline-first budget app for iOS and Android. Log expenses, check analytics, and import bank statements with no internet — your data stays on your device.`,
     seoKeywords: [
         msg`offline budget app`,
         msg`offline expense tracker`,
@@ -18,6 +18,12 @@ export const OFFLINE_FIRST_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
         msg`local expense tracker`,
         msg`offline expense tracker app`
     ],
+    relatedArticleSlugs: [
+        'local-first-movement-developers',
+        'cloud-budgeting-privacy-risks',
+        'mint-shutdown-private-alternative',
+        'historical-exchange-rates-budget-analytics'
+    ],
     publishedAt: '2026-05-07',
-    updatedAt: '2026-09-26'
+    updatedAt: '2026-12-10'
 };

@@ -7,15 +7,26 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'cloud-budgeting-privacy-risks',
     date: '2025-01-27',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
-    readingTimeMinutes: 16,
-    title: msg`Why Cloud Budgeting Apps Are a Privacy Nightmare`,
-    description: msg`A detailed technical analysis of how cloud-based budgeting apps collect, share, and expose your financial data through Plaid integrations, data breaches, and third-party aggregation.`,
-    tags: ['privacy', 'security', 'cloud-security', 'data-breaches', 'plaid', 'financial-privacy', 'fintech'],
-    seoKeywords: ['cloud budget app privacy', 'Plaid data risks', 'financial app data breaches'],
-    seoDescription: msg`Technical analysis of privacy risks in cloud budgeting apps: bank-data aggregator sharing, real data breaches, screen-scraping dangers, and how to evaluate financial app security.`,
-    relatedArticleSlugs: ['local-first-movement-developers', 'ynab-alternatives-privacy'],
-    relatedFeatureSlugs: ['expense-tracking', 'monobank-sync', 'screenshot-protection']
+    readingTimeMinutes: 7,
+    title: msg`Cloud Budgeting Privacy Risks & Safer Alternatives`,
+    description: msg`How cloud budgeting apps route your transaction history through bank aggregators, and how an offline-first architecture eliminates server-side exposure.`,
+    tags: ['privacy', 'security', 'cloud-security', 'data-breaches', 'bank-aggregators', 'financial-privacy', 'fintech'],
+    seoKeywords: [
+        'cloud budget app privacy',
+        'bank data aggregator risks',
+        'financial app data breaches',
+        'offline-first budgeting privacy'
+    ],
+    seoDescription: msg`Learn how cloud budgeting apps expose financial data via bank aggregators, insider access, and shutdowns, and how offline-first tools cut those risks.`,
+    relatedArticleSlugs: [
+        'local-first-movement-developers',
+        'ynab-alternatives-privacy',
+        'mint-shutdown-private-alternative',
+        'open-source-budgeting-transparency'
+    ],
+    relatedFeatureSlugs: ['monobank-sync', 'eu-bank-sync', 'pin-app-lock', 'screenshot-protection']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

@@ -7,15 +7,21 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'mint-shutdown-private-alternative',
     date: '2026-05-07',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
-    readingTimeMinutes: 12,
-    title: msg`After Mint: A Private, Offline Alternative That Actually Sticks Around`,
-    description: msg`Mint shut down in 2024 and most replacements are still cloud-based. Here's why an offline-first, on-device tracker is the most durable answer for financial privacy.`,
+    readingTimeMinutes: 6,
+    title: msg`Private Offline Mint Alternatives (2026 Guide)`,
+    description: msg`Why moving from Mint to another cloud tracker repeats the same shutdown risk, and how to switch to a free, offline-first app you actually control.`,
     tags: ['mint-alternatives', 'offline-first', 'privacy', 'on-device', 'cloud-shutdown'],
-    seoKeywords: ['Mint shutdown alternative', 'private Mint replacement', 'offline budget app after Mint', 'no cloud Mint alternative'],
-    seoDescription: msg`Mint shut down in 2024. This guide covers why offline-first, on-device expense trackers are the only durable answer to vendor risk and financial-data privacy.`,
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
-    relatedFeatureSlugs: ['expense-tracking', 'csv-import', 'monobank-sync', 'database-backup', 'pin-app-lock']
+    seoKeywords: ['Mint shutdown alternative', 'private Mint replacement', 'offline budget app after Mint', 'free Mint alternative 2026'],
+    seoDescription: msg`Mint shut down in 2024 and left millions moving to new cloud apps. Learn why offline-first trackers like Budgie last longer and how to migrate cleanly.`,
+    relatedArticleSlugs: [
+        'ynab-alternatives-privacy',
+        'cloud-budgeting-privacy-risks',
+        'local-first-movement-developers',
+        'historical-exchange-rates-budget-analytics'
+    ],
+    relatedFeatureSlugs: ['csv-import', 'monobank-sync', 'budget-planning', 'multi-currency']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

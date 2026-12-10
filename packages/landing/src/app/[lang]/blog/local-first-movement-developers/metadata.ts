@@ -7,15 +7,21 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'local-first-movement-developers',
     date: '2025-01-29',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
-    readingTimeMinutes: 18,
-    title: msg`The Local-First Movement: Why Developers Are Building Offline Apps`,
-    description: msg`Explore the local-first movement, CRDTs, sync engines, and why developers are choosing offline-first architecture for privacy-sensitive applications.`,
+    readingTimeMinutes: 6,
+    title: msg`Local-First Apps: Why Developers Build Offline`,
+    description: msg`How local-first engineering, CRDTs, and user-owned sync turn fragile cloud apps into instant, offline-capable tools where users keep full custody.`,
     tags: ['local-first', 'offline-first', 'CRDTs', 'sync-engines', 'software-architecture', 'privacy', 'developers'],
-    seoKeywords: ['local-first software', 'CRDTs', 'offline-first architecture', 'sync engines'],
-    seoDescription: msg`Explore the local-first movement: CRDTs, sync engines, real-world examples, and why developers are building offline-first apps for better privacy and performance.`,
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'ynab-alternatives-privacy'],
-    relatedFeatureSlugs: ['expense-tracking', 'database-backup', 'data-export']
+    seoKeywords: ['local-first software', 'CRDTs', 'offline-first architecture', 'sync engines', 'local-first finance app'],
+    seoDescription: msg`Discover why developers adopt local-first software, CRDTs, and device-owned sync engines to build faster, private personal finance and productivity apps.`,
+    relatedArticleSlugs: [
+        'cloud-budgeting-privacy-risks',
+        'open-source-budgeting-transparency',
+        'ynab-alternatives-privacy',
+        'on-device-ai-budget-app-explainer'
+    ],
+    relatedFeatureSlugs: ['icloud-sync', 'database-backup', 'data-export', 'family-sharing']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

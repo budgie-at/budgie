@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Recurring Payments Calendar`,
     tagline: msg`Spot the slow leak before it bills. Subscription patterns plotted on a month calendar with forecasted upcoming.`,
     metaTitle: msg`Recurring Payments Calendar — Budgie`,
-    metaDescription: msg`Budgie auto-detects subscription and recurring-payment patterns from your history and plots them on a monthly calendar so you can see upcoming bills within the current month.`,
+    metaDescription: msg`Track subscriptions and recurring bills on a monthly calendar. Budgie detects repeating charges from history and forecasts upcoming payments.`,
     seoKeywords: [
         'recurring payment tracker',
         'subscription tracker app',
@@ -21,8 +21,8 @@ export const FEATURE_METADATA = {
         'forecast bills budget app',
         'recurring expense detector'
     ],
-    relatedFeatureSlugs: ['spending-analytics', 'ai-auto-categorization', 'date-filter-presets', 'expense-tracking'],
+    relatedFeatureSlugs: ['spending-analytics', 'ai-auto-categorization', 'date-filter-presets', 'expense-tracking', 'sinking-funds'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-02-22',
-    updatedAt: '2026-12-01'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;
