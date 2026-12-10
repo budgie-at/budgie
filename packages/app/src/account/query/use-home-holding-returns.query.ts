@@ -3,10 +3,10 @@ import {
     AccountTypeEnum,
     InstrumentDailyMarketPriceEntityTable,
     InstrumentEntityTable,
-    PRECISION,
     TransactionEntityTable,
     TransactionEntryEntityTable,
-    TransactionEntryPositionRepository
+    TransactionEntryPositionRepository,
+    convertFromMicroUnits
 } from '@budgie/contracts';
 import { InstrumentDailyMarketPriceRepository, calculateInstrumentPosition } from '@budgie/market';
 import { useAtomValue } from '@effect/atom-react/Hooks';
@@ -62,7 +62,7 @@ const homePortfolioEntriesAtom = databaseQueryFamily(
                 cashReturns: providerCashAccountIds.map(([integrationId, cashAccountIds]) => {
                     const totalMicros = cashAccountIds.reduce((sum, accountId) => sum + (cashMicrosByAccountId.get(accountId) ?? 0), 0);
 
-                    return [integrationId, totalMicros / PRECISION] as const;
+                    return [integrationId, convertFromMicroUnits(totalMicros)] as const;
                 }),
                 cashKey: getCashKey(providerCashAccountIds),
                 baseInstrumentId

@@ -56,9 +56,9 @@ export const BudgetWidgetCard = ({ budget }: Props) => {
                 <BudgetPaceTrack scope={projection.overall} tone={displayStatus.tone} />
 
                 <BudgetWidgetFooterRow projection={projection} currencySymbol={currencySymbol} />
-            </LoadingContent>
 
-            <BudgetWidgetCategoryList categoryLimits={categoryLimits} spentByCategory={spentByCategory} />
+                <BudgetWidgetCategoryList categoryLimits={categoryLimits} spentByCategory={spentByCategory} />
+            </LoadingContent>
         </Card>
     );
 };

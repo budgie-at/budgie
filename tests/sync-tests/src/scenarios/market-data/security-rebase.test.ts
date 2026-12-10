@@ -10,7 +10,8 @@ import {
     TransactionEntryPositionRepository,
     TransactionEntryBaseValuationRepository,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    convertFromMicroUnits
 } from '@budgie/contracts';
 import { MoneyDataUpgradeService } from '@budgie/ledger';
 import { HistoricalMarketDataService, InstrumentMarketDataJobRepository, calculateInstrumentPosition } from '@budgie/market';
@@ -200,7 +201,7 @@ it.effect('rebases security trade costs from cash consideration and scopes FIFO 
         expect(batchedPositions.get(security.id)).toEqual(singleSecurityEntries);
         expect(batchedPositions.get(unheldInstrumentId)).toEqual([]);
         expect((yield* positions.findInstrumentPositionEntriesByIds([], euro.id)).size).toBe(0);
-        expect((cashMicrosByAccountId.get(cash.id) ?? 0) / 1_000_000).toBe(8);
+        expect(convertFromMicroUnits(cashMicrosByAccountId.get(cash.id) ?? 0)).toBe(8);
         expect(cashMicrosByAccountId.get(other.id)).toBeUndefined();
     }).pipe(
         Effect.provide([
