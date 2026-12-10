@@ -5,6 +5,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
+import { TestIDPartEnum } from '../../../@generic/enum/test-id-part.enum';
 import { cn } from '../../../@generic/utils/cn.util';
 import { testID as testIDProps } from '../../../@generic/utils/test-id.util';
 import { ThemePreview } from '../theme-preview/theme-preview';
@@ -55,7 +56,7 @@ export const ThemePreviewCard = ({ title, accessibilityLabel, resolved, isSelect
                     <View
                         className="absolute top-md right-md h-[20px] w-[20px] items-center justify-center rounded-full bg-default-fill"
                         pointerEvents="none"
-                        {...testIDProps(testID, 'Selected')}
+                        {...testIDProps(testID, TestIDPartEnum.SELECTED)}
                     >
                         <Icon icon={UserIconNameEnum.Check} size={12} className="text-default-action-foreground" />
                     </View>

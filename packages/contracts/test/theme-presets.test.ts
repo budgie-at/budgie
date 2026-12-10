@@ -8,6 +8,7 @@ import { THEME_PRESETS } from '../src/theme/constant/theme-presets.constant';
 import { ColorRoleEnum } from '../src/theme/enum/color-role.enum';
 import { ThemeModeEnum } from '../src/theme/enum/theme-mode.enum';
 import { ThemePresetEnum } from '../src/theme/enum/theme-preset.enum';
+import { isThemeSystemPreset } from '../src/theme/type-guard/is-theme-system-preset.type-guard';
 import { contrastRatio } from '../src/theme/utils/contrast-ratio.util';
 import { relativeLuminance } from '../src/theme/utils/relative-luminance.util';
 import { resolvePresetMode } from '../src/theme/utils/resolve-preset-mode.util';
@@ -59,43 +60,52 @@ describe('THEME_PRESETS', () => {
     });
 
     it('gives each palette a background that matches its mode', () => {
-        for (const { name, mode, palette } of namedPalettes) {
-            const isLight = relativeLuminance(palette.roles[ColorRoleEnum.BACKGROUND]) > MIDPOINT_LUMINANCE;
+        const mismatched = namedPalettes
+            .filter(
+                ({ mode, palette }) =>
+                    relativeLuminance(palette.roles[ColorRoleEnum.BACKGROUND]) > MIDPOINT_LUMINANCE !== (mode === ThemeModeEnum.LIGHT)
+            )
+            .map(({ name }) => name);
 
-            expect(isLight, name).toBe(mode === ThemeModeEnum.LIGHT);
-        }
+        expect(mismatched).toEqual([]);
     });
 
     it('keeps text roles readable on background, grouped background and elevated surface (AA)', () => {
-        for (const { name, palette } of namedPalettes) {
-            for (const textRole of TEXT_ROLES) {
-                for (const surfaceRole of SURFACE_ROLES) {
-                    const ratio = contrastRatio(palette.roles[textRole], palette.roles[surfaceRole]);
+        const failures = namedPalettes
+            .flatMap(({ name, palette }) =>
+                TEXT_ROLES.flatMap(textRole =>
+                    SURFACE_ROLES.map(surfaceRole => ({
+                        label: `${name} ${textRole} on ${surfaceRole}`,
+                        ratio: contrastRatio(palette.roles[textRole], palette.roles[surfaceRole])
+                    }))
+                )
+            )
+            .filter(({ ratio }) => ratio < AA_RATIO);
 
-                    expect(ratio, `${name} ${textRole} on ${surfaceRole}`).toBeGreaterThanOrEqual(AA_RATIO);
-                }
-            }
-        }
+        expect(failures).toEqual([]);
     });
 
     it('keeps hue foregrounds readable on the surface (AA)', () => {
-        for (const { name, palette } of namedPalettes) {
-            const colors = resolveThemeColors(palette);
-            const surface = parseRgb(colors['--color-surface']);
+        const failures = namedPalettes
+            .flatMap(({ name, palette }) => {
+                const colors = resolveThemeColors(palette);
+                const surface = parseRgb(colors['--color-surface']);
 
-            for (const prefix of HUE_PREFIXES) {
-                const ratio = contrastRatio(parseRgb(colors[`--color-${prefix}-foreground`]), surface);
+                return HUE_PREFIXES.map(prefix => ({
+                    label: `${name} ${prefix}-foreground`,
+                    ratio: contrastRatio(parseRgb(colors[`--color-${prefix}-foreground`]), surface)
+                }));
+            })
+            .filter(({ ratio }) => ratio < AA_RATIO);
 
-                expect(ratio, `${name} ${prefix}-foreground`).toBeGreaterThanOrEqual(AA_RATIO);
-            }
-        }
+        expect(failures).toEqual([]);
     });
 
     it('lifts High contrast text to 7:1 on every surface', () => {
-        const highContrast = namedPalettes.find(({ name }) => name === ThemePresetEnum.HIGH_CONTRAST);
+        const highContrast = THEME_PRESETS[ThemePresetEnum.HIGH_CONTRAST];
 
-        expect(highContrast).toBeDefined();
-        expect(minimumTextRatio(highContrast?.palette ?? DEFAULT_LIGHT_PALETTE)).toBeGreaterThanOrEqual(HIGH_CONTRAST_RATIO);
+        expect(isThemeSystemPreset(highContrast)).toBe(false);
+        expect(isThemeSystemPreset(highContrast) ? 0 : minimumTextRatio(highContrast.palette)).toBeGreaterThanOrEqual(HIGH_CONTRAST_RATIO);
     });
 });
 
