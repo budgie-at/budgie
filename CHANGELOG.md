@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.201.7](https://github.com/budgie-at/budgie/compare/v6.201.6...v6.201.7) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** eliminate cold boot waterfalls, eager side effects, and redundant DB open work ([#2371](https://github.com/budgie-at/budgie/issues/2371)) ([4147ded](https://github.com/budgie-at/budgie/commit/4147dedaac0ce322b781e3831b215a4ce5222e22))
+
+
 ## [6.201.6](https://github.com/budgie-at/budgie/compare/v6.201.5...v6.201.6) (2026-12-10)
 
 ### Performance Improvements
