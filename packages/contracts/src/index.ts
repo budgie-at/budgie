@@ -499,3 +499,6 @@ export { UiThemeEntityTable } from './ui-theme/table/ui-theme-entity.table';
 export type { UiThemeEntityInterface } from './ui-theme/entity/ui-theme-entity.interface';
 export type { UiThemeCreateEntityInterface } from './ui-theme/entity/ui-theme-create-entity.interface';
 export type { UiThemeUpdateEntityInterface } from './ui-theme/entity/ui-theme-update-entity.interface';
+export { applyPalettePatch } from './theme/utils/apply-palette-patch.util';
+export { resolveActiveTheme } from './theme/utils/resolve-active-theme.util';
+export type { ThemePalettePatchInterface } from './theme/interface/theme-palette-patch.interface';
