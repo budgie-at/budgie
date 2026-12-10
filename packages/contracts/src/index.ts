@@ -14,6 +14,12 @@ export { DEFAULT_LIGHT_PALETTE } from './theme/constant/default-light-palette.co
 export { DEFAULT_DARK_PALETTE } from './theme/constant/default-dark-palette.constant';
 export { resolveThemeColors } from './theme/utils/resolve-theme-colors.util';
 export { resolveThemeScales } from './theme/utils/resolve-theme-scales.util';
+export { ThemeModeEnum } from './theme/enum/theme-mode.enum';
+export { ThemePresetEnum } from './theme/enum/theme-preset.enum';
+export { ColorRoleEnum } from './theme/enum/color-role.enum';
+export { DEFAULT_THEME_SCALES } from './theme/constant/default-theme-scales.constant';
+export { THEME_ROOT_FONT_SIZE_PX } from './theme/constant/theme-root-font-size.constant';
+export { rgb } from './theme/utils/rgb.util';
 export { CurrencyEnum } from './@generic/enum/currency.enum';
 export { DatePeriodEnum } from './@generic/enum/date-period.enum';
 export { LanguageEnum } from './@generic/enum/language.enum';

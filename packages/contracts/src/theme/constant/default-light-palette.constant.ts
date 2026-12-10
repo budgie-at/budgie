@@ -1,6 +1,8 @@
 import { ColorRoleEnum } from '../enum/color-role.enum';
 import { rgb } from '../utils/rgb.util';
 
+import { DEFAULT_THEME_SCALES } from './default-theme-scales.constant';
+
 import type { ThemePaletteInterface } from '../interface/theme-palette.interface';
 
 export const DEFAULT_LIGHT_PALETTE: ThemePaletteInterface = {
@@ -28,5 +30,6 @@ export const DEFAULT_LIGHT_PALETTE: ThemePaletteInterface = {
         [ColorRoleEnum.CHART_5]: rgb(200, 72, 127),
         [ColorRoleEnum.CHART_6]: rgb(90, 69, 207)
     },
-    overrides: {}
+    overrides: {},
+    scales: DEFAULT_THEME_SCALES
 };

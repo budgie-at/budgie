@@ -20,7 +20,8 @@ registerHooks({
     }
 });
 
-const { DEFAULT_DARK_PALETTE, DEFAULT_LIGHT_PALETTE, resolveThemeColors, resolveThemeScales } = await import('@budgie/contracts');
+const { DEFAULT_DARK_PALETTE, DEFAULT_LIGHT_PALETTE, DEFAULT_THEME_SCALES, resolveThemeColors, resolveThemeScales } =
+    await import('@budgie/contracts');
 
 const GLOBAL_CSS_FILE = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'src', 'global.css');
 const THEME_START = '@theme {';
@@ -46,7 +47,7 @@ const findBlockEnd = (css: string, start: number): number => {
 };
 
 const generatedBlocks = [
-    `${THEME_START}\n${declarations(resolveThemeScales(), '    ')}\n}`,
+    `${THEME_START}\n${declarations(resolveThemeScales(DEFAULT_THEME_SCALES), '    ')}\n}`,
     [
         LAYER_START,
         '    :root {',

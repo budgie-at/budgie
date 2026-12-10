@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 
 import { DEFAULT_DARK_PALETTE } from '../src/theme/constant/default-dark-palette.constant';
 import { DEFAULT_LIGHT_PALETTE } from '../src/theme/constant/default-light-palette.constant';
+import { DEFAULT_THEME_SCALES } from '../src/theme/constant/default-theme-scales.constant';
 import { THEME_COLOR_TOKENS } from '../src/theme/constant/theme-color-tokens.constant';
 import { contrastRatio } from '../src/theme/utils/contrast-ratio.util';
 import { resolveThemeColors } from '../src/theme/utils/resolve-theme-colors.util';
@@ -76,7 +77,7 @@ describe('resolveThemeColors', () => {
 
 describe('resolveThemeScales', () => {
     it('emits the spacing scale to padding, margin and gap in rem at 14px', () => {
-        const scales = resolveThemeScales();
+        const scales = resolveThemeScales(DEFAULT_THEME_SCALES);
 
         expect(scales['--padding-md']).toBe('0.571rem');
         expect(scales['--margin-8xl']).toBe('2rem');
