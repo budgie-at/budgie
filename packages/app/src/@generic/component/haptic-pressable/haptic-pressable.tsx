@@ -53,7 +53,9 @@ export const HapticPressable = ({
         }
 
         feedbackHandlers[pressFeedback]();
-        Keyboard.dismiss();
+        if (Keyboard.isVisible()) {
+            Keyboard.dismiss();
+        }
         onPress?.(event);
     };
 
