@@ -121,7 +121,8 @@ const MORPHING_SHEET_ROUTES = [
     'transaction-tag-filter',
     'budget-period-summary',
     'rule-selector',
-    'rule-mcc-selector'
+    'rule-mcc-selector',
+    'theme-color-picker'
 ];
 
 const handleSafeAreaChange: SafeAreaListenerProps['onChange'] = ({ insets }) => {

@@ -21,6 +21,7 @@ import type {
     DateRangeInterface,
     InstrumentTypeEnum,
     LanguageEnum,
+    RgbaColorInterface,
     TagEntityInterface,
     TransactionEntryCreateInputInterface,
     TransactionEntryTypeEnum,
@@ -174,6 +175,14 @@ export interface ModalRegistryInterface {
             readonly enablePrimarySelection?: boolean;
         };
         readonly result: number[];
+    };
+    readonly '/theme-color-picker': {
+        readonly params: {
+            readonly title: string;
+            readonly color: RgbaColorInterface;
+            readonly swatches: readonly string[];
+        };
+        readonly result: { readonly color: RgbaColorInterface };
     };
     readonly '/transaction-account-filter': {
         readonly params: { readonly value: number[] | null };
