@@ -1,0 +1,1 @@
+export const THEME_EDITOR_PREVIEW_HEIGHT = 188;
