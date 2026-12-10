@@ -38,11 +38,11 @@ export const OnboardingSeal = () => {
 
     const { pin } = useOnboardingPinContext();
     const { goBack } = useOnboardingNavigation();
-    const { isSomeAvailable, biometricKind } = useBiometricAvailability();
+    const { isSomeAvailable, biometricKind, isPending: isBiometricPending } = useBiometricAvailability();
     const biometricLabel = useBiometricEnableLabel();
 
     const handleBiometricChange = (isEnabled: boolean) => {
-        if (isSealing) {
+        if (isSealing || isBiometricPending) {
             return;
         }
 
@@ -62,7 +62,7 @@ export const OnboardingSeal = () => {
     };
 
     const handleSeal = () => {
-        if (!isNotEmptyString(pin)) {
+        if (!isNotEmptyString(pin) || isBiometricPending) {
             return;
         }
 
@@ -92,7 +92,7 @@ export const OnboardingSeal = () => {
             step={OnboardingStepEnum.SEAL}
             fileState={t`PINs match`}
             fileLock={OnboardingFileLockEnum.OPEN}
-            footer={<OnboardingSealFooter isSealing={isSealing} onSeal={handleSeal} onBack={goBack} />}
+            footer={<OnboardingSealFooter isSealing={isSealing} isPending={isBiometricPending} onSeal={handleSeal} onBack={goBack} />}
         >
             <OnboardingStepScroll>
                 <OnboardingStepIntro

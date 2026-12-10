@@ -393,6 +393,8 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
                 );
             }),
             unlock: Effect.fn('SiriCatalogService.unlock')(function* () {
+                yield* ensureStarted();
+
                 yield* publishSemaphore.withPermits(1)(
                     Effect.gen(function* () {
                         const currentVersion = yield* Ref.get(dirtyVersion);

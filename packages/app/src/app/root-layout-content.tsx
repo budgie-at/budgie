@@ -145,23 +145,22 @@ const handleAppStateChange = (isActive: boolean): void => {
             }
 
             const appDataSyncService = yield* AppDataSyncService;
-
-            if (yield* appDataSyncService.isWithinForegroundCooldown) {
-                return;
-            }
-
-            const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
             const budgetPeriodCloseService = yield* BudgetPeriodCloseService;
 
-            yield* logAndContinue(
-                workload.run(
-                    Effect.gen(function* () {
-                        if (yield* appDataSyncService.sync()) {
-                            yield* historicalMarketDataDrainerService.enqueueActiveAccounts().pipe(logAndContinue, Effect.forkDetach);
-                        }
-                    })
-                )
-            );
+            if (!(yield* appDataSyncService.isWithinForegroundCooldown)) {
+                const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
+
+                yield* logAndContinue(
+                    workload.run(
+                        Effect.gen(function* () {
+                            if (yield* appDataSyncService.sync()) {
+                                yield* historicalMarketDataDrainerService.enqueueActiveAccounts().pipe(logAndContinue, Effect.forkDetach);
+                            }
+                        })
+                    )
+                );
+            }
+
             const now = yield* DateTime.nowAsDate;
             yield* logAndContinue(workload.run(budgetPeriodCloseService.closeDuePeriods(now)));
         })

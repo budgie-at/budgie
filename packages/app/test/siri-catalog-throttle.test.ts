@@ -226,4 +226,20 @@ describe('SiriCatalogService publish dirty-tracking and cooldown', () => {
             expect(siriState.publishedKinds.length).toBe(callsPerPublish * 3);
         }).pipe(Effect.provide(siriTestLayer))
     );
+
+    it.effect('starts monitoring on iOS unlock before recording published version', () =>
+        Effect.gen(function* () {
+            const siriCatalogService = yield* SiriCatalogService;
+            const databaseChangeService = yield* DatabaseChangeService;
+
+            yield* siriCatalogService.unlock();
+            const callsPerPublish = siriState.publishedKinds.length;
+            expect(callsPerPublish).toBeGreaterThan(0);
+
+            yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(TransactionEntityTable)] });
+            yield* TestClock.adjust('35 seconds');
+            yield* siriCatalogService.publish();
+            expect(siriState.publishedKinds.length).toBe(callsPerPublish * 2);
+        }).pipe(Effect.provide(siriTestLayer))
+    );
 });

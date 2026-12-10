@@ -17,7 +17,7 @@ import * as Statement from 'effect/sql/Statement';
 import * as Stream from 'effect/Stream';
 import { beforeEach, vi } from 'vitest';
 
-import { isNotEmptyArray, isNumber, isString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNumber, isString } from '@rnw-community/shared';
 
 import latestMigration from '../drizzle/latest-migration.json';
 import { DatabaseMigrationService } from '../src/@generic/drizzle/service/database-migration.service';
@@ -43,30 +43,32 @@ vi.mock('../drizzle/migrations', () => ({
 const isBindableParam = (value: unknown): value is SQLInputValue =>
     value === null || isNumber(value) || typeof value === 'bigint' || isString(value) || ArrayBuffer.isView(value);
 
-const makeMemoryDbLayer = (seed?: (sqlite: DatabaseSync) => void) =>
+const makeMemoryDbLayer = (seed?: (sqlite: DatabaseSync) => void, failWith?: SqlError) =>
     Layer.effect(
         Db,
         Effect.gen(function* () {
             const sqlite = new DatabaseSync(':memory:');
             seed?.(sqlite);
             const runSql = (sql: string, params: ReadonlyArray<unknown> = []) =>
-                Effect.try({
-                    try: () => {
-                        const stmt = sqlite.prepare(sql);
-                        const bindable = params.filter(isBindableParam);
+                isDefined(failWith)
+                    ? Effect.fail(failWith)
+                    : Effect.try({
+                          try: () => {
+                              const stmt = sqlite.prepare(sql);
+                              const bindable = params.filter(isBindableParam);
 
-                        if (isNotEmptyArray(stmt.columns())) {
-                            return stmt.all(...bindable);
-                        }
-                        stmt.run(...bindable);
+                              if (isNotEmptyArray(stmt.columns())) {
+                                  return stmt.all(...bindable);
+                              }
+                              stmt.run(...bindable);
 
-                        return [];
-                    },
-                    catch: cause =>
-                        SqlError.make({
-                            reason: classifySqliteError(cause, { message: 'Failed to execute statement', operation: 'execute' })
-                        })
-                });
+                              return [];
+                          },
+                          catch: cause =>
+                              SqlError.make({
+                                  reason: classifySqliteError(cause, { message: 'Failed to execute statement', operation: 'execute' })
+                              })
+                      });
             const conn: Connection = {
                 execute: (sql, params) => runSql(sql, params),
                 executeRaw: (sql, params) => runSql(sql, params),
@@ -195,4 +197,18 @@ describe('DatabaseMigrationService', () => {
             )
         )
     );
+
+    it.effect('propagates unexpected SqlError instead of falling back to bundled migrations', () => {
+        const diskError = SqlError.make({
+            reason: classifySqliteError(new Error('disk I/O error'), { message: 'Failed to execute statement', operation: 'execute' })
+        });
+
+        return Effect.gen(function* () {
+            const service = yield* DatabaseMigrationService.make;
+            const error = yield* Effect.flip(service.migrate());
+
+            expect(error).toBe(diskError);
+            expect(migrationLoader.count).toBe(0);
+        }).pipe(Effect.provide(makeMemoryDbLayer(undefined, diskError)));
+    });
 });

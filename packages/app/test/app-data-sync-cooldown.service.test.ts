@@ -2,7 +2,9 @@ import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { RecurringRefreshService } from '@budgie/recurring';
 import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService } from '@budgie/sync';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
+import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
@@ -23,6 +25,8 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 const syncState = vi.hoisted(() => ({
     hasQueuedUserWork: false
 }));
+
+let siriPublishEffect: Effect.Effect<void> = Effect.void;
 
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('../src/exchange-rate/service/exchange-rate-background.service', async () => ({
@@ -64,7 +68,7 @@ const appDataSyncTestLayer = Layer.effect(AppDataSyncService, AppDataSyncService
             Layer.mock(WalletCaptureNativeService)({ captureInvocations: Stream.empty }),
             Layer.mock(RecurringRefreshService)({ refresh: () => Effect.succeed(0) }),
             Layer.mock(RecurringReminderService)({ reschedule: () => Effect.void }),
-            Layer.mock(SiriCatalogService)({ publish: () => Effect.void })
+            Layer.mock(SiriCatalogService)({ publish: () => Effect.suspend(() => siriPublishEffect) })
         )
     )
 );
@@ -72,6 +76,7 @@ const appDataSyncTestLayer = Layer.effect(AppDataSyncService, AppDataSyncService
 describe('AppDataSyncService foreground cooldown', () => {
     beforeEach(() => {
         syncState.hasQueuedUserWork = false;
+        siriPublishEffect = Effect.void;
     });
 
     it.effect('seeds foreground cooldown on completed sync and clears it after 60 seconds', () =>
@@ -99,6 +104,23 @@ describe('AppDataSyncService foreground cooldown', () => {
 
             const isComplete = yield* service.sync();
             expect(isComplete).toBe(false);
+            expect(yield* service.isWithinForegroundCooldown).toBe(false);
+        }).pipe(Effect.provide(appDataSyncTestLayer))
+    );
+
+    it.effect('does not seed foreground cooldown when sync is interrupted during Siri publication', () =>
+        Effect.gen(function* () {
+            const publishStarted = yield* Deferred.make<void>();
+            const neverFinish = yield* Deferred.make<void>();
+
+            siriPublishEffect = Deferred.succeed(publishStarted, undefined).pipe(Effect.andThen(Deferred.await(neverFinish)));
+
+            const service = yield* AppDataSyncService;
+            const syncFiber = yield* Effect.forkChild(service.sync());
+
+            yield* Deferred.await(publishStarted);
+            yield* Fiber.interrupt(syncFiber);
+
             expect(yield* service.isWithinForegroundCooldown).toBe(false);
         }).pipe(Effect.provide(appDataSyncTestLayer))
     );

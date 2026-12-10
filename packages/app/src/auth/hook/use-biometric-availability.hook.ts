@@ -16,5 +16,11 @@ const LOADING_BIOMETRIC_AVAILABILITY: BiometricTypesInterface = {
     isSomeAvailable: false
 };
 
-export const useBiometricAvailability = () =>
-    AsyncResult.getOrElse(useAtomValue(biometricAvailabilityAtom), () => LOADING_BIOMETRIC_AVAILABILITY);
+export const useBiometricAvailability = () => {
+    const result = useAtomValue(biometricAvailabilityAtom);
+
+    return {
+        ...AsyncResult.getOrElse(result, () => LOADING_BIOMETRIC_AVAILABILITY),
+        isPending: AsyncResult.isInitial(result)
+    };
+};

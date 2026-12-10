@@ -8,7 +8,7 @@ import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { getErrorMessage, isDefined, isNotEmptyArray, isNotEmptyString, isString } from '@rnw-community/shared';
 
 import latestMigration from '../../../../drizzle/latest-migration.json';
 import { DatabaseOpenError } from '../error/database-open.error';
@@ -17,16 +17,23 @@ import { readLastMigrationCreatedAt } from '../utils/read-last-migration-created
 
 import type { MigrationMeta } from 'drizzle-orm/migrator';
 import type * as SqlClient from 'effect/sql/SqlClient';
+import type { SqlError } from 'effect/sql/SqlError';
 
 export class DatabaseMigrationService extends Context.Service<DatabaseMigrationService>()('@budgie/app/DatabaseMigrationService', {
     make: Effect.gen(function* () {
         const migrationSemaphore = yield* Semaphore.make(1);
         const isMigrated = yield* Ref.make(false);
 
+        const isMissingMigrationSchemaError = (error: SqlError) => {
+            const { cause } = error.reason;
+
+            return /no such (?:table|column)/iu.test(`${isString(cause) ? cause : getErrorMessage(cause)} ${getErrorMessage(error)}`);
+        };
+
         const readAppliedMigrationNames = (client: SqlClient.SqlClient) =>
             client<{ readonly name: string | null }>`SELECT name FROM __drizzle_migrations`.pipe(
                 Effect.map(rows => new Set(rows.map(row => row.name).filter(isNotEmptyString))),
-                Effect.orElseSucceed(() => null)
+                Effect.catchIf(isMissingMigrationSchemaError, () => Effect.succeed(null))
             );
 
         const loadLocalMigrations = Effect.fn('DatabaseMigrationService.loadLocalMigrations')(function* () {

@@ -71,34 +71,30 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
 
                 return now >= lastSyncAt && now - lastSyncAt < foregroundSyncCooldownMs;
             }),
-            sync: Effect.fn('AppDataSyncService.sync')(
-                function* () {
-                    const isComplete = yield* syncSources();
+            sync: Effect.fn('AppDataSyncService.sync')(function* () {
+                const isComplete = yield* syncSources();
 
-                    if (isComplete) {
-                        const completedAt = yield* Clock.currentTimeMillis;
-
-                        yield* Ref.set(lastCompletedSyncAt, completedAt);
-                    }
-
-                    yield* logAndContinue(siriCatalogService.publish());
-
-                    return isComplete;
-                },
-                Effect.tap(() =>
-                    logAndContinue(
-                        DateTime.nowAsDate.pipe(
-                            Effect.flatMap(now =>
-                                workload.schedule(
-                                    `recurring-refresh-${RecurringRefreshModeEnum.FULL}`,
-                                    recurringRefreshService.refresh(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))),
-                                    { replace: true }
-                                )
+                yield* logAndContinue(siriCatalogService.publish());
+                yield* logAndContinue(
+                    DateTime.nowAsDate.pipe(
+                        Effect.flatMap(now =>
+                            workload.schedule(
+                                `recurring-refresh-${RecurringRefreshModeEnum.FULL}`,
+                                recurringRefreshService.refresh(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))),
+                                { replace: true }
                             )
                         )
                     )
-                )
-            ),
+                );
+
+                if (isComplete) {
+                    const completedAt = yield* Clock.currentTimeMillis;
+
+                    yield* Ref.set(lastCompletedSyncAt, completedAt);
+                }
+
+                return isComplete;
+            }),
             drainWalletCapturesOnInvocation: Stream.runForEach(walletCaptureNativeService.captureInvocations, () =>
                 logAndContinue(walletCaptureImportService.drain())
             )
