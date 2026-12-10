@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.4](https://github.com/budgie-at/budgie/compare/v6.202.3...v6.202.4) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** optimize transaction keypad, morphing sheets, and per-row styling and motion ([#2376](https://github.com/budgie-at/budgie/issues/2376)) ([9a7057c](https://github.com/budgie-at/budgie/commit/9a7057c042e34b0c77e0d7422a1359b93eb96daf))
+
+
 ## [6.202.3](https://github.com/budgie-at/budgie/compare/v6.202.2...v6.202.3) (2026-12-10)
 
 ### Performance Improvements
