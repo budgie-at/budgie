@@ -492,3 +492,6 @@ export { BankSyncInstallId } from './cloud-sync/constant/bank-sync-install-id.co
 export { MOVED_TO_TOMBSTONE_SQL, MOVED_TO_TOMBSTONE_PARAMETERS } from './cloud-sync/constant/moved-to-tombstone-sql.constant';
 
 export { SYNC_MOVED_TO_MARKER_PREFIX, SYNC_MOVED_FROM_MARKER_PREFIX } from './cloud-sync/constant/sync-move-markers.constant';
+export { ResolvedThemeJsonSchema } from './theme/schema/resolved-theme.schema';
+export { decodeStoredPalette } from './theme/utils/decode-stored-palette.util';
+export type { ResolvedThemeInterface } from './theme/interface/resolved-theme.interface';
