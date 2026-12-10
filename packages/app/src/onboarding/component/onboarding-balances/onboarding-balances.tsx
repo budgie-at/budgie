@@ -133,7 +133,7 @@ export const OnboardingBalances = () => {
             inputsRef.current.get(nextAccount.id)?.focus();
         }
     };
-    const handleDonePress = () => void KeyboardController.dismiss();
+    const handleDonePress = () => void appRuntime.runFork(logAndContinue(Effect.promise(() => KeyboardController.dismiss())));
     const keyboardLabel = isDefined(nextAccount) ? t`Next` : t`Done`;
     const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleDonePress;
     const title = hasAccounts ? t`Starting balances` : t`No accounts yet`;
