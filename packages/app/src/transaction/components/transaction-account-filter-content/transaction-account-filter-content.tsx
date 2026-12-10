@@ -10,6 +10,7 @@ import { FeatureIntro } from '../../../@generic/component/feature-intro/feature-
 import { FilterSheetApply } from '../../../@generic/component/filter-sheet/filter-sheet-apply/filter-sheet-apply';
 import { FilterSheetBulkToggle } from '../../../@generic/component/filter-sheet/filter-sheet-bulk-toggle/filter-sheet-bulk-toggle';
 import { FilterSheetSkeleton } from '../../../@generic/component/filter-sheet/filter-sheet-skeleton/filter-sheet-skeleton';
+import { SurfaceSettledSlot } from '../../../@generic/component/surface-settled-slot/surface-settled-slot';
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
 import { AccountsGroup } from '../../../account/component/accounts-group/accounts-group';
 import { useSearchAccountsGroupedQuery } from '../../../account/query/use-search-accounts-grouped.query';
@@ -85,44 +86,46 @@ export const TransactionAccountFilterContent = ({ value, onCommit }: Props) => {
                 />
             }
         >
-            <ScrollView
-                className="flex-1"
-                contentContainerClassName="grow justify-end gap-y-md px-3xl pt-lg pb-[16px]"
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-            >
-                {isLoading ? <FilterSheetSkeleton alignToBottom /> : null}
+            <SurfaceSettledSlot>
+                <ScrollView
+                    className="flex-1"
+                    contentContainerClassName="grow justify-end gap-y-md px-3xl pt-lg pb-[16px]"
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
+                    {isLoading ? <FilterSheetSkeleton alignToBottom /> : null}
 
-                {isNotEmptyArray(accountGroups) && !isLoading ? (
-                    <View className="gap-y-lg">
-                        {accountGroups.map(group => (
-                            <AccountsGroup
-                                key={group.type}
-                                onSelect={handleSelect}
-                                type={group.type}
-                                accounts={group.accounts}
-                                selectedAccountIds={selectedIds}
-                            />
-                        ))}
-                    </View>
-                ) : null}
+                    {isNotEmptyArray(accountGroups) && !isLoading ? (
+                        <View className="gap-y-lg">
+                            {accountGroups.map(group => (
+                                <AccountsGroup
+                                    key={group.type}
+                                    onSelect={handleSelect}
+                                    type={group.type}
+                                    accounts={group.accounts}
+                                    selectedAccountIds={selectedIds}
+                                />
+                            ))}
+                        </View>
+                    ) : null}
 
-                {isEmptyArray(accountGroups) && showEmptySearch ? (
-                    <SearchableFilterEmptyResult>
-                        <Trans>No accounts found</Trans>
-                    </SearchableFilterEmptyResult>
-                ) : null}
+                    {isEmptyArray(accountGroups) && showEmptySearch ? (
+                        <SearchableFilterEmptyResult>
+                            <Trans>No accounts found</Trans>
+                        </SearchableFilterEmptyResult>
+                    ) : null}
 
-                {isEmptyArray(accountGroups) && !showEmptySearch && !isLoading ? (
-                    <FeatureIntro
-                        icon={UserIconNameEnum.Wallet}
-                        title={t`No Accounts Yet`}
-                        buttonText={t`Create Accounts`}
-                        onCreate={handleCreateAccount}
-                        description={t`Create your first account to start tracking your finances`}
-                    />
-                ) : null}
-            </ScrollView>
+                    {isEmptyArray(accountGroups) && !showEmptySearch && !isLoading ? (
+                        <FeatureIntro
+                            icon={UserIconNameEnum.Wallet}
+                            title={t`No Accounts Yet`}
+                            buttonText={t`Create Accounts`}
+                            onCreate={handleCreateAccount}
+                            description={t`Create your first account to start tracking your finances`}
+                        />
+                    ) : null}
+                </ScrollView>
+            </SurfaceSettledSlot>
         </TransactionFilterSelectionSheet>
     );
 };

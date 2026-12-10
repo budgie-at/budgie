@@ -2,7 +2,7 @@ import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { AppToast } from '../../../@generic/component/app-toast/app-toast';
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
@@ -34,6 +34,8 @@ export const ReceiptScanToast = ({ text1, text2, props: status, onPress }: Props
 
     useEffect(() => {
         pulse.set(isPulsing ? withRepeat(withTiming(PULSE_MIN_OPACITY, { duration: PULSE_DURATION_MS }), -1, true) : 1);
+
+        return () => void cancelAnimation(pulse);
     }, [isPulsing, pulse]);
 
     return (

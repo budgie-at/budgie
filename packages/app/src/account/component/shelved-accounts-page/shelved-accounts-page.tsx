@@ -77,6 +77,7 @@ export const ShelvedAccountsPage = (props: Props) => {
                 emptyState={noMatchesState}
                 listHeader={<ShelvedAccountsListHeader description={description} title={countTitle} />}
                 renderCard={renderItem}
+                extraData={shelvedList.shelvedCount}
             />
         </SearchablePage>
     );

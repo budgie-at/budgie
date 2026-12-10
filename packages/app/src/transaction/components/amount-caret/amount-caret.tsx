@@ -39,6 +39,8 @@ export const AmountCaret = ({ height }: Props) => {
                 )
             );
         }
+
+        return () => void cancelAnimation(opacity);
     }, [isReducedMotion, opacity]);
 
     return <Animated.View pointerEvents="none" className="w-[2px] rounded-full bg-primary" style={animatedStyle} />;

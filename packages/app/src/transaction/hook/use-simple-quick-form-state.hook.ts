@@ -22,7 +22,6 @@ export const useSimpleQuickFormState = ({
     const comment = useWatch({ control, name: 'comment' });
     const tagIds = useWatch({ control, name: 'tagIds' });
     const entries = useWatch({ control, name: 'entries' });
-    const amount = useWatch({ control, name: 'amount' });
     const watchedAccountId = useWatch({ control, name: accountFieldName });
     const categoryEntries = getTransactionCategoryEntries(entries);
     const categoryEntry = categoryEntries.at(0);
@@ -50,7 +49,7 @@ export const useSimpleQuickFormState = ({
     };
 
     const handleFillPatternAmount = (patternAmount: number) => {
-        if (isPositiveNumber(amount)) {
+        if (isPositiveNumber(getValues('amount'))) {
             return;
         }
 
@@ -66,9 +65,7 @@ export const useSimpleQuickFormState = ({
         splitEntryCount: categoryEntries.length,
         isSplitActive: categoryEntries.length > 1,
         hasTagsSelected: isNotEmptyArray(tagIds),
-        isAmountPositive: isPositiveNumber(amount),
         isCategoryUserConfirmed: !isDefined(categoryEntry) || categoryEntry.categorySource !== CategorySourceEnum.MCC_DEFAULT,
-        amount,
         title,
         comment,
         entries,

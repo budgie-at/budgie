@@ -62,6 +62,7 @@ export const CategorySelectorCard = (props: Props) => {
                 className
             )}
             onPress={handleSelect}
+            pressedScale={1}
             pressFeedback={HapticPressFeedbackEnum.SELECTION}
             testID={testID}
             collapsable={false}

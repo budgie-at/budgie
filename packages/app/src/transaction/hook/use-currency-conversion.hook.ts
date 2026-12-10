@@ -1,19 +1,14 @@
 import { convertFromMicroUnits, convertToMicroUnits } from '@budgie/contracts';
-import { ExchangeRatesService } from '@budgie/market';
-import * as Effect from 'effect/Effect';
-import * as Fiber from 'effect/Fiber';
-import { useEffect, useRef, useState } from 'react';
+import * as AsyncResult from 'effect/reactivity/AsyncResult';
+import { useState } from 'react';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { appRuntime } from '../../@generic/runtime/app.runtime';
+import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 
-interface ConversionState {
-    readonly sourceKey: string;
-    readonly destinationAmount: number;
-    readonly exchangeRate: number;
-    readonly isManualRate: boolean;
-}
+import { conversionRateAtom } from './use-converted-amount.hook';
+
+import type { ManualConversionOverrideInterface } from '../interface/manual-conversion-override.interface';
 
 export interface UseCurrencyConversionResult {
     readonly isPending: boolean;
@@ -26,96 +21,89 @@ export interface UseCurrencyConversionResult {
     readonly reset: () => void;
 }
 
-const INITIAL_STATE: ConversionState = { sourceKey: '', destinationAmount: 0, exchangeRate: 1, isManualRate: false };
+const SAME_CURRENCY_ATOM_KEY = '0:0';
+
+export const computeTransferDestinationAmount = (sourceAmount: number, exchangeRate: number): number => {
+    if (!isPositiveNumber(sourceAmount)) {
+        return 0;
+    }
+
+    if (!isPositiveNumber(exchangeRate)) {
+        return sourceAmount;
+    }
+
+    return convertFromMicroUnits(Math.round(convertToMicroUnits(sourceAmount) / exchangeRate));
+};
+
+const resolveConversionSnapshot = (
+    isCrossCurrency: boolean,
+    currentSourceAmount: number,
+    activeManualOverride: ManualConversionOverrideInterface | null,
+    rateResult: AsyncResult.AsyncResult<number | null, unknown>
+) => {
+    if (!isCrossCurrency) {
+        return { isCrossCurrency: false, isPending: false, destinationAmount: currentSourceAmount, exchangeRate: 1, isManualRate: false };
+    }
+
+    if (isDefined(activeManualOverride)) {
+        const destinationAmount =
+            currentSourceAmount === activeManualOverride.sourceAmount
+                ? activeManualOverride.destinationAmount
+                : computeTransferDestinationAmount(currentSourceAmount, activeManualOverride.exchangeRate);
+
+        return {
+            isCrossCurrency: true,
+            isPending: false,
+            destinationAmount,
+            exchangeRate: activeManualOverride.exchangeRate,
+            isManualRate: true
+        };
+    }
+
+    const isSuccess = AsyncResult.isSuccess(rateResult);
+    const resolvedRate = isSuccess && isPositiveNumber(rateResult.value) ? rateResult.value : 1;
+
+    return {
+        isCrossCurrency: true,
+        isPending: isPositiveNumber(currentSourceAmount) && AsyncResult.isInitial(rateResult),
+        destinationAmount: isSuccess ? computeTransferDestinationAmount(currentSourceAmount, resolvedRate) : 0,
+        exchangeRate: resolvedRate,
+        isManualRate: false
+    };
+};
 
 export const useCurrencyConversion = (
     currentSourceInstrumentId: number,
     currentDestinationInstrumentId: number,
     currentSourceAmount: number
 ): UseCurrencyConversionResult => {
-    const [state, setState] = useState<ConversionState>(INITIAL_STATE);
+    const [manualOverride, setManualOverride] = useState<ManualConversionOverrideInterface | null>(null);
     const isCrossCurrency =
         currentSourceInstrumentId !== currentDestinationInstrumentId &&
         [currentSourceInstrumentId, currentDestinationInstrumentId].every(isPositiveNumber);
-    const sourceKey = `${currentSourceInstrumentId}:${currentDestinationInstrumentId}:${currentSourceAmount}`;
-    const conversionFiberRef = useRef<Fiber.Fiber<void> | null>(null);
-    const instrumentPairRef = useRef<string | null>(null);
+    const pairKey = `${currentSourceInstrumentId}:${currentDestinationInstrumentId}`;
+    const rateAtomKey = isCrossCurrency ? `${currentDestinationInstrumentId}:${currentSourceInstrumentId}` : SAME_CURRENCY_ATOM_KEY;
+    const rateResult = useLiveAtomValue(conversionRateAtom(rateAtomKey));
+    const activeManualOverride = isDefined(manualOverride) && manualOverride.pairKey === pairKey ? manualOverride : null;
 
-    useEffect(() => () => conversionFiberRef.current?.interruptUnsafe(), []);
+    const convert = (_sourceAmount: number, sourceInstrumentId: number, destinationInstrumentId: number) => {
+        const nextPairKey = `${sourceInstrumentId}:${destinationInstrumentId}`;
 
-    const convert = (sourceAmount: number, sourceInstrumentId: number, destinationInstrumentId: number) => {
-        const hasChangedInstruments =
-            isDefined(instrumentPairRef.current) && instrumentPairRef.current !== `${sourceInstrumentId}:${destinationInstrumentId}`;
-        instrumentPairRef.current = `${sourceInstrumentId}:${destinationInstrumentId}`;
-        conversionFiberRef.current?.interruptUnsafe();
-        if (sourceInstrumentId === destinationInstrumentId || sourceInstrumentId === 0 || destinationInstrumentId === 0) {
-            setState(INITIAL_STATE);
-
-            return;
-        }
-
-        if (!isPositiveNumber(sourceAmount)) {
-            setState(previous => ({
-                ...previous,
-                sourceKey,
-                destinationAmount: 0,
-                isManualRate: !hasChangedInstruments && previous.isManualRate
-            }));
-
-            return;
-        }
-
-        if (state.isManualRate && !hasChangedInstruments) {
-            setState(previous => ({
-                ...previous,
-                sourceKey,
-                destinationAmount: convertFromMicroUnits(Math.round(convertToMicroUnits(sourceAmount) / previous.exchangeRate))
-            }));
-
-            return;
-        }
-
-        conversionFiberRef.current = appRuntime.runFork(
-            Effect.flatMap(ExchangeRatesService, exchangeRatesService =>
-                exchangeRatesService.convert(sourceInstrumentId, destinationInstrumentId, convertToMicroUnits(sourceAmount))
-            ).pipe(
-                Effect.map(
-                    result =>
-                        void setState({
-                            sourceKey,
-                            destinationAmount: convertFromMicroUnits(result.amount),
-                            exchangeRate: result.exchangeRate,
-                            isManualRate: false
-                        })
-                ),
-                Effect.tapError(Effect.logError),
-                Effect.catch(() =>
-                    Effect.sync(() => void setState({ sourceKey, destinationAmount: 0, exchangeRate: 1, isManualRate: false }))
-                )
-            )
-        );
+        setManualOverride(previous => (isDefined(previous) && previous.pairKey !== nextPairKey ? null : previous));
     };
 
     const setManualDestinationAmount = (sourceAmount: number, destinationAmount: number) => {
-        conversionFiberRef.current?.interruptUnsafe();
-        instrumentPairRef.current = `${currentSourceInstrumentId}:${currentDestinationInstrumentId}`;
         const manualRate = isPositiveNumber(sourceAmount) && isPositiveNumber(destinationAmount) ? sourceAmount / destinationAmount : 1;
 
-        setState({ sourceKey, destinationAmount, exchangeRate: manualRate, isManualRate: true });
+        setManualOverride({ pairKey, sourceAmount, destinationAmount, exchangeRate: manualRate });
     };
 
     const reset = () => {
-        setState(INITIAL_STATE);
-        instrumentPairRef.current = null;
-        conversionFiberRef.current?.interruptUnsafe();
+        setManualOverride(previous => (isDefined(previous) ? null : previous));
     };
 
     return {
-        isCrossCurrency,
-        isPending: isCrossCurrency && state.sourceKey !== sourceKey,
-        destinationAmount: isCrossCurrency ? state.destinationAmount : currentSourceAmount,
-        exchangeRate: isCrossCurrency ? state.exchangeRate : 1,
-        isManualRate: state.isManualRate,
+        ...resolveConversionSnapshot(isCrossCurrency, currentSourceAmount, activeManualOverride, rateResult),
         convert,
         setManualDestinationAmount,
         reset

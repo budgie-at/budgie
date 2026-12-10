@@ -1,4 +1,4 @@
-import { ComponentProps, ReactNode } from 'react';
+import { ComponentProps, ReactNode, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
@@ -40,10 +40,13 @@ export const QuickFormLayout = (props: Props) => {
     const fadeClassName = isCompact ? 'bottom-auto top-[-16px] h-[16px]' : 'bottom-auto top-[-28px]';
     const isExpanded = isDefined(keypad);
     const actionPlateStyle = { ...ACTION_PLATE_STYLE, rowGap: isCompact ? 6 : 8 };
-    const rowColors = {
-        ...(isDefined(rowColor) && { '--color-grouped-surface-row': rowColor, '--color-surface-row': rowColor }),
-        ...surfaceVariables
-    };
+    const rowColors = useMemo(
+        () => ({
+            ...(isDefined(rowColor) && { '--color-grouped-surface-row': rowColor, '--color-surface-row': rowColor }),
+            ...surfaceVariables
+        }),
+        [rowColor, surfaceVariables]
+    );
     const keypadContext = { dismiss: onDismissKeypad, isExpanded };
 
     return (

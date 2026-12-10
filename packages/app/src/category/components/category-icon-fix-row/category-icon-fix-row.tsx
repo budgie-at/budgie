@@ -3,7 +3,7 @@ import { CategoryService } from '@budgie/ledger';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { AccessibilityInfo, View } from 'react-native';
-import { ScopedVariables, useCSSVariable } from 'uniwind';
+import { ScopedVariables } from 'uniwind';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -21,16 +21,17 @@ import { getCategoryIconTerms } from '../../utils/get-category-icon-terms.util';
 
 import { CategoryIconFixRowSelector } from './category-icon-fix-row.selector';
 
+import type { ComponentProps } from 'react';
+
 interface Props {
     readonly category: CategoryEntityInterface;
+    readonly suggestionVariables: ComponentProps<typeof ScopedVariables>['variables'];
 }
 
-export const CategoryIconFixRow = ({ category }: Props) => {
+export const CategoryIconFixRow = ({ category, suggestionVariables }: Props) => {
     const { t } = useLingui();
     const openIconSelector = useOpenModal('/icon-selector');
     const iconTerms = getCategoryIconTerms(category);
-    const primaryForeground = useCSSVariable('--color-primary');
-    const suggestionVariables = { ...(isDefined(primaryForeground) && { '--color-secondary-foreground': primaryForeground }) };
 
     const { run, isLoading } = useSingleFlight();
     const categoryTitle = category.title;
