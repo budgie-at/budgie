@@ -54,8 +54,9 @@ describe('resolveActiveTheme', () => {
         expect(resolveActiveTheme(settings(ThemePresetEnum.DEFAULT_DARK, null), customTheme).uniwindTheme).toBe('dark');
     });
 
-    it('falls back to Default for a template key Phase 2 has not shipped', () => {
-        expect(resolveActiveTheme(settings(ThemePresetEnum.SAND, null), null).uniwindTheme).toBe('system');
+    it('resolves a template preset to its fixed mode', () => {
+        expect(resolveActiveTheme(settings(ThemePresetEnum.SAND, null), null).uniwindTheme).toBe('light');
+        expect(resolveActiveTheme(settings(ThemePresetEnum.MIDNIGHT, null), null).uniwindTheme).toBe('dark');
     });
 
     it('survives corrupt stored JSON by resolving the base preset', () => {

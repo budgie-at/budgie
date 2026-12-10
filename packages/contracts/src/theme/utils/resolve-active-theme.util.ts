@@ -1,6 +1,6 @@
 import { isDefined } from '@rnw-community/shared';
 
-import { DEFAULT_SYSTEM_PRESET, THEME_PRESETS } from '../constant/theme-presets.constant';
+import { THEME_PRESETS } from '../constant/theme-presets.constant';
 import { ThemeModeEnum } from '../enum/theme-mode.enum';
 import { isThemeSystemPreset } from '../type-guard/is-theme-system-preset.type-guard';
 
@@ -31,7 +31,7 @@ export const resolveActiveTheme = (
         return resolveSingleMode(customTheme.mode, decodeStoredPalette(customTheme.palette, customTheme.basePresetKey, customTheme.mode));
     }
 
-    const preset = THEME_PRESETS[settings.activeThemeKey] ?? DEFAULT_SYSTEM_PRESET;
+    const preset = THEME_PRESETS[settings.activeThemeKey];
 
     if (isThemeSystemPreset(preset)) {
         return { uniwindTheme: 'system', light: buildVariables(preset.light), dark: buildVariables(preset.dark) };
