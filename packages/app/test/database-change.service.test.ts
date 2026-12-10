@@ -69,4 +69,21 @@ describe('DatabaseChangeService', () => {
             expect(tables).toEqual([['transactions']]);
         }).pipe(Effect.provide(testLayer))
     );
+
+    it.effect('lazily builds delete dependents and invalidates cascading child tables on delete', () =>
+        Effect.gen(function* () {
+            const service = yield* DatabaseChangeService;
+            const streamFiber = yield* service.changes.pipe(Stream.take(1), Stream.runCollect, Effect.forkChild);
+
+            yield* Effect.yieldNow;
+            yield* service.record({ type: 'delete', tables: ['accounts'] });
+            yield* TestClock.adjust('50 millis');
+
+            const [tables] = yield* Fiber.join(streamFiber);
+
+            expect(tables).toContain('accounts');
+            expect(tables).toContain('transactions');
+            expect(tables).toContain('transaction_entries');
+        }).pipe(Effect.provide(testLayer))
+    );
 });

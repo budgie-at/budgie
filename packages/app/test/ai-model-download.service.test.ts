@@ -1,0 +1,170 @@
+import { describe, expect, it } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Stream from 'effect/Stream';
+import { beforeEach, vi } from 'vitest';
+
+import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
+import { NetworkTypeEnum } from '../src/@generic/enum/network-type.enum';
+import { NetworkService } from '../src/@generic/service/network.service';
+import { aiModelDownloadSnapshotAtom } from '../src/ai/constant/ai-snapshot-atoms.constant';
+import { AiModelDownloadStatusEnum } from '../src/ai/enum/ai-model-download-status.enum';
+import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
+import { AiModelDownloadService } from '../src/ai/service/ai-model-download.service';
+
+const mockState = vi.hoisted(() => ({
+    aiEnabled: true,
+    fileReads: 0,
+    networkCurrentCalls: 0,
+    networkChangesCalls: 0,
+    files: new Map<string, { contents: string; size: number }>()
+}));
+
+vi.mock('react-native', () => ({
+    AppState: { currentState: 'background', addEventListener: () => ({ remove: () => undefined }) },
+    Platform: { OS: 'ios' }
+}));
+vi.mock('expo-network', () => ({
+    NetworkStateType: { NONE: 'NONE', WIFI: 'WIFI', ETHERNET: 'ETHERNET', CELLULAR: 'CELLULAR', UNKNOWN: 'UNKNOWN' },
+    getNetworkStateAsync: () => Promise.resolve({ type: 'WIFI', isConnected: true }),
+    addNetworkStateListener: () => ({ remove: () => undefined })
+}));
+vi.mock('expo-constants', () => ({
+    default: {
+        expoConfig: {
+            extra: {
+                get aiEnabled() {
+                    return mockState.aiEnabled;
+                }
+            }
+        }
+    }
+}));
+vi.mock('expo-file-system', async () => {
+    const { Directory } = await import('./fixture/expo-directory-fake');
+
+    class MockFile {
+        readonly uri: string;
+
+        constructor(parent: string | { readonly uri: string }, name?: string) {
+            const base = typeof parent === 'string' ? parent : parent.uri;
+            this.uri = typeof name === 'string' ? `${base}/${name}` : base;
+        }
+
+        get exists() {
+            mockState.fileReads += 1;
+
+            return mockState.files.has(this.uri);
+        }
+
+        get size() {
+            return mockState.files.get(this.uri)?.size ?? 0;
+        }
+
+        textSync() {
+            return mockState.files.get(this.uri)?.contents ?? '';
+        }
+
+        writeSync(contents: string) {
+            mockState.files.set(this.uri, { contents, size: contents.length });
+        }
+
+        delete() {
+            mockState.files.delete(this.uri);
+        }
+
+        moveSync(target: MockFile) {
+            const entry = mockState.files.get(this.uri);
+            if (entry) {
+                mockState.files.set(target.uri, entry);
+                mockState.files.delete(this.uri);
+            }
+        }
+    }
+
+    return {
+        Directory,
+        DownloadTask: { fromSavable: vi.fn() },
+        File: MockFile,
+        Paths: { document: 'documents', availableDiskSpace: 10_000_000_000 }
+    };
+});
+
+const networkLayer = Layer.mock(NetworkService)({
+    current: Effect.sync(() => {
+        mockState.networkCurrentCalls += 1;
+
+        return NetworkTypeEnum.WIFI;
+    }),
+    changes: Stream.unwrap(
+        Effect.sync(() => {
+            mockState.networkChangesCalls += 1;
+
+            return Stream.empty;
+        })
+    )
+});
+
+const downloadLayer = Layer.effect(AiModelDownloadService, AiModelDownloadService.make).pipe(Layer.provide(networkLayer));
+
+const expectNoStartupIo = () => {
+    expect([mockState.fileReads, mockState.networkCurrentCalls, mockState.networkChangesCalls]).toEqual([0, 0, 0]);
+};
+
+describe('AiModelDownloadService lazy initialization', () => {
+    beforeEach(() => {
+        mockState.aiEnabled = true;
+        mockState.fileReads = 0;
+        mockState.networkCurrentCalls = 0;
+        mockState.networkChangesCalls = 0;
+        mockState.files.clear();
+        appAtomRegistry.set(aiModelDownloadSnapshotAtom, {
+            ...appAtomRegistry.get(aiModelDownloadSnapshotAtom),
+            status: AiModelDownloadStatusEnum.NOT_STARTED
+        });
+    });
+
+    it.effect('performs zero filesystem or network calls when building the layer', () =>
+        Effect.gen(function* () {
+            yield* AiModelDownloadService;
+
+            expectNoStartupIo();
+        }).pipe(Effect.provide(downloadLayer))
+    );
+
+    it.effect('skips initialization and returns null/void immediately when AI is disabled', () =>
+        Effect.gen(function* () {
+            mockState.aiEnabled = false;
+            const service = yield* AiModelDownloadService;
+
+            expect(service.modelPath(AiSubsystemNameEnum.CHAT)).toBeNull();
+            yield* service.setWifiOnly(false);
+            yield* service.start(new Set([AiSubsystemNameEnum.CHAT]));
+            yield* service.suspend();
+
+            expectNoStartupIo();
+        }).pipe(Effect.provide(downloadLayer))
+    );
+
+    it.effect('initializes lazily once under concurrent public calls when AI is enabled', () =>
+        Effect.gen(function* () {
+            const stateUri = 'documents/ai-model-download.json';
+            mockState.files.set(stateUri, { contents: '{"hold":"PAUSED","resumes":{}}', size: 32 });
+            const service = yield* AiModelDownloadService;
+
+            expectNoStartupIo();
+
+            yield* Effect.all([service.setWifiOnly(true), service.suspend()], { concurrency: 'unbounded' });
+            yield* Effect.yieldNow;
+
+            expect(mockState.networkCurrentCalls).toBe(1);
+            expect(mockState.networkChangesCalls).toBe(1);
+            expect(mockState.fileReads).toBeGreaterThan(0);
+            expect(appAtomRegistry.get(aiModelDownloadSnapshotAtom).status).toBe(AiModelDownloadStatusEnum.PAUSED);
+
+            const callsAfterInit = mockState.networkCurrentCalls;
+            yield* service.setWifiOnly(false);
+            expect(mockState.networkCurrentCalls).toBe(callsAfterInit);
+        }).pipe(Effect.provide(downloadLayer))
+    );
+});

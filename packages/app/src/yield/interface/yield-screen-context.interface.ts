@@ -5,7 +5,6 @@ export interface YieldScreenContextInterface {
     readonly screenKey: YieldScreenKeyInterface;
     readonly mode: YieldChartModeEnum;
     readonly rangeCaption: string;
-    readonly isPeriodCaption: boolean;
     readonly decimalPlaces: number;
     readonly symbol: string;
     readonly setMode: (mode: YieldChartModeEnum) => void;

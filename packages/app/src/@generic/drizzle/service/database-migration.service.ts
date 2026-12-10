@@ -8,9 +8,9 @@ import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
-import bundledMigrations from '../../../../drizzle/migrations';
+import latestMigration from '../../../../drizzle/latest-migration.json';
 import { DatabaseOpenError } from '../error/database-open.error';
 import { isSupportedMigrationCreatedAt } from '../utils/is-supported-migration-created-at.util';
 import { readLastMigrationCreatedAt } from '../utils/read-last-migration-created-at.util';
@@ -22,25 +22,47 @@ export class DatabaseMigrationService extends Context.Service<DatabaseMigrationS
     make: Effect.gen(function* () {
         const migrationSemaphore = yield* Semaphore.make(1);
         const isMigrated = yield* Ref.make(false);
-        const migrations: Readonly<Record<string, () => string[]>> = bundledMigrations.migrations;
-        const localMigrations: MigrationMeta[] = Object.keys(migrations)
-            .sort()
-            .map(name => ({
-                name,
-                get sql() {
-                    return migrations[name]();
-                },
-                bps: true,
-                folderMillis: formatToMillis(name.slice(0, 14)),
-                hash: ''
-            }));
-        const [baselineMigration] = localMigrations;
+
+        const readAppliedMigrationNames = Effect.fnUntraced(function* (client: SqlClient.SqlClient) {
+            const migrationsTables = yield* client`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '__drizzle_migrations'`;
+
+            if (isEmptyArray(migrationsTables)) {
+                return null;
+            }
+
+            const columns = yield* client<{ readonly name: string }>`PRAGMA table_info('__drizzle_migrations')`;
+
+            if (!columns.some(column => column.name === 'name')) {
+                return null;
+            }
+
+            const rows = yield* client<{ readonly name: string | null }>`SELECT name FROM __drizzle_migrations`;
+
+            return new Set(rows.map(row => row.name).filter(isNotEmptyString));
+        });
+
+        const loadLocalMigrations = Effect.fn('DatabaseMigrationService.loadLocalMigrations')(function* () {
+            const { default: bundledMigrations } = yield* Effect.promise(() => import('../../../../drizzle/migrations'));
+            const migrations: Readonly<Record<string, () => string[]>> = bundledMigrations.migrations;
+
+            return Object.keys(migrations)
+                .sort()
+                .map((name): MigrationMeta => ({
+                    name,
+                    get sql() {
+                        return migrations[name]();
+                    },
+                    bps: true,
+                    folderMillis: formatToMillis(name.slice(0, 14)),
+                    hash: ''
+                }));
+        });
 
         const recordBaselineOnLatestLegacyDatabase = Effect.fn('DatabaseMigrationService.recordBaselineOnLatestLegacyDatabase')(function* (
-            client: SqlClient.SqlClient
+            client: SqlClient.SqlClient,
+            lastCreatedAt: number | null,
+            baselineMigration: MigrationMeta
         ) {
-            const lastCreatedAt = yield* readLastMigrationCreatedAt(client);
-
             if (!isDefined(lastCreatedAt) || lastCreatedAt >= baselineMigration.folderMillis) {
                 return;
             }
@@ -72,8 +94,23 @@ export class DatabaseMigrationService extends Context.Service<DatabaseMigrationS
                         }
 
                         const db = yield* Db;
+                        const appliedNames = yield* readAppliedMigrationNames(db.$client);
 
-                        yield* recordBaselineOnLatestLegacyDatabase(db.$client);
+                        if (
+                            isDefined(appliedNames) &&
+                            isNotEmptyArray(latestMigration.names) &&
+                            latestMigration.names.every(name => appliedNames.has(name))
+                        ) {
+                            yield* Ref.set(isMigrated, true);
+
+                            return;
+                        }
+
+                        const lastCreatedAt = yield* readLastMigrationCreatedAt(db.$client);
+                        const localMigrations = yield* loadLocalMigrations();
+                        const [baselineMigration] = localMigrations;
+
+                        yield* recordBaselineOnLatestLegacyDatabase(db.$client, lastCreatedAt, baselineMigration);
                         yield* migrate(localMigrations, db.$primary._.session);
                         yield* Ref.set(isMigrated, true);
                     })

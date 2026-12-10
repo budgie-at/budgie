@@ -48,11 +48,15 @@ export const useYieldScreenState = (screenKey: YieldScreenKeyInterface): YieldSc
             screenKey,
             mode,
             rangeCaption,
-            isPeriodCaption: !isTouched && isDefined(period),
             decimalPlaces: resolveSmallAmountDecimalPlaces(summary?.earned.value),
             symbol: summary?.displayInstrument?.symbol ?? baseSymbol,
             setMode
         },
-        selection: { selectedIndex: isTouched ? selection : untouchedIndex, selectIndex, cancelScrub: () => void selectIndex(null) }
+        selection: {
+            selectedIndex: isTouched ? selection : untouchedIndex,
+            isPeriodCaption: !isTouched && isDefined(period),
+            selectIndex,
+            cancelScrub: () => void selectIndex(null)
+        }
     };
 };

@@ -7,7 +7,7 @@
         "bench:budget-spent": "node --experimental-strip-types scripts/bench-budget-spent.ts",
         "bundle:analyze": "EXPO_ATLAS=1 expo export --platform ios --output-dir dist/atlas && expo-atlas .expo/atlas.jsonl",
         "clear": "rimraf dist node_modules/.cache .turbo .expo",
-        "db:generate": "drizzle-kit generate",
+        "db:generate": "drizzle-kit generate && node --experimental-strip-types scripts/sync-latest-migration.ts",
         "eas-build-post-install": "cd ../.. && pnpm exec turbo run build --filter='@budgie/*'",
         "generate:icons": "node --experimental-strip-types scripts/generate-icons-constant.ts",
         "i18n:compile": "lingui compile --strict --typescript",
