@@ -3,6 +3,7 @@ import {
     SettingsRepository,
     ThemeModeEnum,
     ThemePresetEnum,
+    UiThemeNotFoundError,
     UiThemeRepository,
     UiThemeService,
     decodeStoredPalette,
@@ -142,6 +143,27 @@ describe('settings/ui-theme', () => {
             yield* uiThemeService.delete(firstId);
 
             expect(yield* selectedSettings).toMatchObject({ activeCustomThemeId: secondId });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('treats deleting a missing custom theme as a no-op', () =>
+        Effect.gen(function* () {
+            const uiThemeService = yield* UiThemeService;
+
+            yield* uiThemeService.delete(9999);
+
+            expect(yield* selectedSettings).toMatchObject({ activeCustomThemeId: null });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('fails updatePalette on a missing custom theme with a typed error', () =>
+        Effect.gen(function* () {
+            const uiThemeService = yield* UiThemeService;
+
+            const error = yield* Effect.flip(uiThemeService.updatePalette({ customThemeId: 9999 }, ACCENT_PATCH, ThemeModeEnum.LIGHT));
+
+            expect(error).toBeInstanceOf(UiThemeNotFoundError);
+            expect(error).toMatchObject({ customThemeId: 9999 });
         }).pipe(Effect.provide(TestLayer))
     );
 });

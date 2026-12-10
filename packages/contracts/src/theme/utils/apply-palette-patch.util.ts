@@ -6,11 +6,17 @@ import type { ThemePalettePatchInterface } from '../interface/theme-palette-patc
 import type { ThemePaletteInterface } from '../interface/theme-palette.interface';
 
 export const applyPalettePatch = (palette: ThemePaletteInterface, patch: ThemePalettePatchInterface): ThemePaletteInterface => ({
-    roles: { ...palette.roles, ...patch.roles },
+    roles: {
+        ...palette.roles,
+        ...Object.fromEntries(Object.entries(patch.roles ?? {}).filter(([, color]) => isDefined(color)))
+    },
     overrides: Object.fromEntries(
         Object.entries({ ...palette.overrides, ...patch.overrides }).flatMap(([name, color]) =>
             isDefined(color) ? [[name, color] as const] : []
         )
     ),
-    scales: clampThemeScales({ ...palette.scales, ...patch.scales })
+    scales: clampThemeScales({
+        ...palette.scales,
+        ...Object.fromEntries(Object.entries(patch.scales ?? {}).filter(([, value]) => isDefined(value)))
+    })
 });

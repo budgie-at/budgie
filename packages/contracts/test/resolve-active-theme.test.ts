@@ -23,6 +23,12 @@ describe('resolveActiveTheme', () => {
         expect(resolved.dark?.['--radius-md']).toBe('0.571rem');
     });
 
+    it('resolves the base preset when the active custom theme row is missing', () => {
+        const resolved = resolveActiveTheme(settings(ThemePresetEnum.DEFAULT_LIGHT, 9), null);
+
+        expect(resolved).toEqual(resolveActiveTheme(settings(ThemePresetEnum.DEFAULT_LIGHT, null), null));
+    });
+
     it('fixes the mode for DEFAULT_LIGHT and DEFAULT_DARK and leaves the other side null', () => {
         const light = resolveActiveTheme(settings(ThemePresetEnum.DEFAULT_LIGHT, null), null);
         const dark = resolveActiveTheme(settings(ThemePresetEnum.DEFAULT_DARK, null), null);

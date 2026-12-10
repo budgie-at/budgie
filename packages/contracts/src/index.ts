@@ -502,4 +502,5 @@ export { applyPalettePatch } from './theme/utils/apply-palette-patch.util';
 export { resolveActiveTheme } from './theme/utils/resolve-active-theme.util';
 export type { ThemePalettePatchInterface } from './theme/interface/theme-palette-patch.interface';
 export { UiThemeRepository } from './ui-theme/repository/ui-theme.repository';
+export { UiThemeNotFoundError } from './ui-theme/error/ui-theme-not-found.error';
 export { UiThemeService } from './ui-theme/service/ui-theme.service';

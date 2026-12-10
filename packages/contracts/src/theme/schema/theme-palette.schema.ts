@@ -1,6 +1,9 @@
 import * as Schema from 'effect/Schema';
 
-const RgbaColorSchema = Schema.Struct({ red: Schema.Finite, green: Schema.Finite, blue: Schema.Finite, alpha: Schema.Finite });
+const ChannelSchema = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 255 }));
+const AlphaSchema = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1 }));
+
+const RgbaColorSchema = Schema.Struct({ red: ChannelSchema, green: ChannelSchema, blue: ChannelSchema, alpha: AlphaSchema });
 
 export const ThemePaletteSchema = Schema.Struct({
     roles: Schema.optionalKey(Schema.Record(Schema.String, RgbaColorSchema)),

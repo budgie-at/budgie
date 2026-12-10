@@ -12,6 +12,7 @@ import { decodeStoredPalette } from '../../theme/utils/decode-stored-palette.uti
 import { encodeStoredPalette } from '../../theme/utils/encode-stored-palette.util';
 import { resolvePresetMode } from '../../theme/utils/resolve-preset-mode.util';
 import { resolvePresetPalette } from '../../theme/utils/resolve-preset-palette.util';
+import { UiThemeNotFoundError } from '../error/ui-theme-not-found.error';
 import { UiThemeRepository } from '../repository/ui-theme.repository';
 import { isCustomThemeSelection } from '../type-guard/is-custom-theme-selection.type-guard';
 
@@ -28,7 +29,7 @@ export class UiThemeService extends Context.Service<UiThemeService>()('@budgie/c
             const theme = yield* uiThemeRepository.findById(customThemeId);
 
             if (!isDefined(theme)) {
-                return yield* Effect.die(new Error(`UI theme ${customThemeId} not found`));
+                return yield* UiThemeNotFoundError.make({ customThemeId });
             }
 
             return theme;
@@ -101,7 +102,12 @@ export class UiThemeService extends Context.Service<UiThemeService>()('@budgie/c
         const remove = Effect.fn('UiThemeService.remove')(function* (customThemeId: number) {
             yield* Db.transaction(
                 Effect.gen(function* () {
-                    const theme = yield* requireTheme(customThemeId);
+                    const theme = yield* uiThemeRepository.findById(customThemeId);
+
+                    if (!isDefined(theme)) {
+                        return;
+                    }
+
                     const settings = yield* settingsRepository.getSettings();
 
                     if (settings.activeCustomThemeId === theme.id) {

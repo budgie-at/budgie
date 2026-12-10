@@ -33,6 +33,15 @@ describe('applyPalettePatch', () => {
         expect(applyPalettePatch(second, { scales: { overrides: {} } }).scales.overrides).toEqual({});
     });
 
+    it('ignores undefined roles and scales', () => {
+        const next = applyPalettePatch(DEFAULT_LIGHT_PALETTE, {
+            roles: { [ColorRoleEnum.ACCENT]: undefined },
+            scales: { spacing: undefined, radius: undefined, text: undefined }
+        });
+
+        expect(next).toEqual(DEFAULT_LIGHT_PALETTE);
+    });
+
     it('does not mutate the input palette', () => {
         const before = structuredClone(DEFAULT_LIGHT_PALETTE);
 

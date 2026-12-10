@@ -47,6 +47,14 @@ describe('decodeStoredPalette', () => {
         );
     });
 
+    it('falls back to the base palette for out-of-range channels', () => {
+        const badChannel = JSON.stringify({ roles: { [ColorRoleEnum.ACCENT]: { red: 300, green: 0, blue: 0, alpha: 1 } } });
+        const badAlpha = JSON.stringify({ roles: { [ColorRoleEnum.ACCENT]: { red: 1, green: 0, blue: 0, alpha: 2 } } });
+
+        expect(decodeStoredPalette(badChannel, ThemePresetEnum.DEFAULT_LIGHT, LIGHT)).toEqual(DEFAULT_LIGHT_PALETTE);
+        expect(decodeStoredPalette(badAlpha, ThemePresetEnum.DEFAULT_LIGHT, LIGHT)).toEqual(DEFAULT_LIGHT_PALETTE);
+    });
+
     it('clamps stored scale multipliers', () => {
         const stored = JSON.stringify({ scales: { spacing: 5, radius: -2, text: 0 } });
 
