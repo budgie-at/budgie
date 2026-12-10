@@ -1,0 +1,129 @@
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+
+import { isDefined } from '@rnw-community/shared';
+
+import { Db } from '../../@generic/service/db.service';
+import { SettingsRepository } from '../../settings/repository/settings.repository';
+import { THEME_PRESET_NAMES } from '../../theme/constant/theme-preset-names.constant';
+import { applyPalettePatch } from '../../theme/utils/apply-palette-patch.util';
+import { decodeStoredPalette } from '../../theme/utils/decode-stored-palette.util';
+import { encodeStoredPalette } from '../../theme/utils/encode-stored-palette.util';
+import { resolvePresetMode } from '../../theme/utils/resolve-preset-mode.util';
+import { resolvePresetPalette } from '../../theme/utils/resolve-preset-palette.util';
+import { UiThemeRepository } from '../repository/ui-theme.repository';
+import { isCustomThemeSelection } from '../type-guard/is-custom-theme-selection.type-guard';
+
+import type { ThemeModeEnum } from '../../theme/enum/theme-mode.enum';
+import type { ThemePalettePatchInterface } from '../../theme/interface/theme-palette-patch.interface';
+import type { ThemeSelectionType } from '../type/theme-selection.type';
+
+export class UiThemeService extends Context.Service<UiThemeService>()('@budgie/contracts/UiThemeService', {
+    make: Effect.gen(function* () {
+        const uiThemeRepository = yield* UiThemeRepository;
+        const settingsRepository = yield* SettingsRepository;
+
+        const requireTheme = Effect.fnUntraced(function* (customThemeId: number) {
+            const theme = yield* uiThemeRepository.findById(customThemeId);
+
+            if (!isDefined(theme)) {
+                return yield* Effect.die(new Error(`UI theme ${customThemeId} not found`));
+            }
+
+            return theme;
+        });
+
+        const select = Effect.fn('UiThemeService.select')(function* (selection: ThemeSelectionType) {
+            if (isCustomThemeSelection(selection)) {
+                const theme = yield* requireTheme(selection.customThemeId);
+
+                yield* settingsRepository.update({ activeThemeKey: theme.basePresetKey, activeCustomThemeId: theme.id });
+
+                return;
+            }
+
+            yield* settingsRepository.update({ activeThemeKey: selection.presetKey, activeCustomThemeId: null });
+        });
+
+        const updatePalette = Effect.fn('UiThemeService.updatePalette')(function* (
+            selection: ThemeSelectionType,
+            patch: ThemePalettePatchInterface,
+            currentMode: ThemeModeEnum
+        ) {
+            return yield* Db.transaction(
+                Effect.gen(function* () {
+                    if (isCustomThemeSelection(selection)) {
+                        const theme = yield* requireTheme(selection.customThemeId);
+                        const palette = decodeStoredPalette(theme.palette, theme.basePresetKey, theme.mode);
+
+                        yield* uiThemeRepository.update(theme.id, { palette: encodeStoredPalette(applyPalettePatch(palette, patch)) });
+
+                        return theme.id;
+                    }
+
+                    const mode = resolvePresetMode(selection.presetKey, currentMode);
+                    const palette = applyPalettePatch(resolvePresetPalette(selection.presetKey, mode), patch);
+                    const created = yield* uiThemeRepository.create({
+                        name: `${THEME_PRESET_NAMES[selection.presetKey]} (edited)`,
+                        basePresetKey: selection.presetKey,
+                        mode,
+                        palette: encodeStoredPalette(palette)
+                    });
+
+                    yield* select({ customThemeId: created.id });
+
+                    return created.id;
+                })
+            );
+        });
+
+        const resetToBase = Effect.fn('UiThemeService.resetToBase')(function* (customThemeId: number) {
+            const theme = yield* requireTheme(customThemeId);
+
+            yield* uiThemeRepository.update(theme.id, {
+                palette: encodeStoredPalette(resolvePresetPalette(theme.basePresetKey, theme.mode))
+            });
+        });
+
+        const duplicate = Effect.fn('UiThemeService.duplicate')(function* (customThemeId: number) {
+            const theme = yield* requireTheme(customThemeId);
+            const created = yield* uiThemeRepository.create({
+                name: `${theme.name} (copy)`,
+                basePresetKey: theme.basePresetKey,
+                mode: theme.mode,
+                palette: theme.palette
+            });
+
+            return created.id;
+        });
+
+        const remove = Effect.fn('UiThemeService.remove')(function* (customThemeId: number) {
+            yield* Db.transaction(
+                Effect.gen(function* () {
+                    const theme = yield* requireTheme(customThemeId);
+                    const settings = yield* settingsRepository.getSettings();
+
+                    if (settings.activeCustomThemeId === theme.id) {
+                        yield* settingsRepository.update({ activeThemeKey: theme.basePresetKey, activeCustomThemeId: null });
+                    }
+
+                    yield* uiThemeRepository.delete(theme.id);
+                })
+            );
+        });
+
+        return {
+            select,
+            updatePalette,
+            resetToBase,
+            rename: (customThemeId: number, name: string) => uiThemeRepository.update(customThemeId, { name }).pipe(Effect.asVoid),
+            duplicate,
+            delete: remove
+        };
+    })
+}) {
+    static readonly layer = Layer.effect(UiThemeService, UiThemeService.make).pipe(
+        Layer.provide([UiThemeRepository.layer, SettingsRepository.layer])
+    );
+}
