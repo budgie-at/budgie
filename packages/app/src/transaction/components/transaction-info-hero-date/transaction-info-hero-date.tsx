@@ -21,7 +21,7 @@ export const TransactionInfoHeroDate = ({ operatedAt }: Props) => {
     return (
         <Text
             maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-            className="mt-sm text-[15px] leading-[20px] text-transaction-detail-secondary text-center"
+            className="mt-sm text-[15px] leading-[20px] text-secondary-foreground text-center"
         >
             {date}
         </Text>

@@ -16,7 +16,7 @@ export const OnboardingReceiptCard = ({ rows, testID }: Props) => (
         {rows.map((row, index) => (
             <View
                 key={row.label}
-                className={cn('flex-row items-center justify-between gap-x-lg py-lg', index > 0 && 'border-t border-secondary-corner')}
+                className={cn('flex-row items-center justify-between gap-x-lg py-lg', index > 0 && 'border-t border-corner')}
             >
                 <Text className="text-secondary-foreground text-sm">{row.label}</Text>
                 <Text

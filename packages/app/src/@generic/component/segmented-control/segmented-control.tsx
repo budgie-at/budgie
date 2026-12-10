@@ -65,7 +65,7 @@ export const SegmentedControl = <T extends string>(props: Props<T>) => {
         >
             <View
                 pointerEvents="none"
-                className="absolute inset-x-0 top-[4px] bottom-[4px] rounded-[10px] bg-segmented-track"
+                className="absolute inset-x-0 top-[4px] bottom-[4px] rounded-[10px] bg-surface-fill"
                 style={continuousCorners}
             />
             {disabled || activeIndex < 0 ? null : (

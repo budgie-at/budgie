@@ -30,7 +30,7 @@ export const AccountInactiveIcon = ({ isInactive, size, children }: Props) => {
         <View>
             <View className="opacity-40">{children}</View>
             <View
-                className="absolute items-center justify-center rounded-full border-2 border-secondary-background bg-secondary-corner"
+                className="absolute items-center justify-center rounded-full border-2 border-secondary-background bg-corner"
                 style={badgeStyle}
                 accessibilityLabel={t`Hidden from Home`}
             >

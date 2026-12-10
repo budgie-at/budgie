@@ -17,10 +17,7 @@ interface Props {
 }
 
 export const FeatureIntro = ({ icon, title, description, onCreate, buttonText, testID }: Props) => (
-    <View
-        {...testIDProps(testID)}
-        className="rounded-5xl border border-secondary-corner bg-secondary-background py-12.5 px-5xl items-center"
-    >
+    <View {...testIDProps(testID)} className="rounded-5xl border border-corner bg-secondary-background py-12.5 px-5xl items-center">
         <CircleIcon icon={icon} variant="ghost" size={64} iconSize={32} className="rounded-3xl mb-3xl" />
 
         <Text className="text-primary text-md font-semibold mb-lg">{title}</Text>

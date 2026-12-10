@@ -25,13 +25,13 @@ const PERCENT_DISPLAY_STEPS = 10_000;
 
 const PILL_CLASS_BY_DIRECTION: Readonly<Record<number, string>> = {
     [-1]: 'bg-destructive-background',
-    0: 'bg-secondary-corner',
+    0: 'bg-corner',
     1: 'bg-positive-background'
 };
 const LABEL_CLASS_BY_DIRECTION: Readonly<Record<number, string>> = {
-    [-1]: 'text-destructive-strong',
+    [-1]: 'text-destructive-foreground',
     0: 'text-primary/70',
-    1: 'text-positive-strong'
+    1: 'text-positive-foreground'
 };
 const continuousBorder = { borderCurve: 'continuous' as const };
 

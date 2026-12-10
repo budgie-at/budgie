@@ -17,7 +17,7 @@ export const RunwayHistorySpikeLabel = ({ x, expense }: Props) => {
         <StyledSvgText
             x={x}
             y={LABEL_Y}
-            fillClassName="accent-attention-foreground"
+            fillClassName="accent-warning-foreground"
             fontSize={RUNWAY_CHART_LABEL_FONT_SIZE}
             fontWeight="600"
             textAnchor="middle"

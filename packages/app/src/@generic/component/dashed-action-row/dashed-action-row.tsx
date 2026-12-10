@@ -18,7 +18,7 @@ const ICON_SIZE = 20;
 
 export const DashedActionRow = ({ icon, onPress, children, testID }: Props) => (
     <HapticPressable
-        className="flex-row items-center justify-center gap-x-md py-xl mt-md rounded-3xl border-2 border-dashed border-secondary-corner"
+        className="flex-row items-center justify-center gap-x-md py-xl mt-md rounded-3xl border-2 border-dashed border-corner"
         onPress={onPress}
         accessibilityRole="button"
         testID={testID}

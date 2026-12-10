@@ -20,7 +20,7 @@ const inputVariant = cva('text-primary rounded-2xl', {
         },
         status: {
             error: 'border border-destructive-corner bg-destructive-background/5 text-destructive-foreground',
-            default: 'border border-secondary-corner'
+            default: 'border border-corner'
         },
         borderless: {
             true: 'border-0',

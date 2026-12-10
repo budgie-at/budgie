@@ -29,7 +29,7 @@ export const BudgetForecastRunOut = ({ x, top, bottom, width, runOutAt, fontSize
             <StyledSvgText
                 x={x}
                 y={labelY}
-                fillClassName="accent-warning-strong"
+                fillClassName="accent-warning-foreground"
                 fontSize={fontSize}
                 fontWeight="600"
                 textAnchor={textAnchor}

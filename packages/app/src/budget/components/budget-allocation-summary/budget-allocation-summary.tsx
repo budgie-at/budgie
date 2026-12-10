@@ -16,7 +16,7 @@ import { BudgetFormValues } from '../../constant/budget-form-schema.constant';
 
 const REMAINING_CLASS_NAME = {
     normal: 'text-primary',
-    over: 'text-destructive-strong'
+    over: 'text-destructive-foreground'
 } as const;
 
 const REMAINING_HEADER_TEST_ID = {

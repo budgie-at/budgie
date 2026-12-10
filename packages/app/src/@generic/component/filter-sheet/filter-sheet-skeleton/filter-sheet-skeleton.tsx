@@ -16,7 +16,7 @@ export const FilterSheetSkeleton = ({ alignToBottom = false }: Props) => {
     return (
         <Animated.View style={pulseStyle} className={containerClassName} pointerEvents="none">
             {ROW_KEYS.map(rowKey => (
-                <View className="h-[64px] rounded-3xl border border-secondary-corner/50 bg-secondary-background" key={rowKey} />
+                <View className="h-[64px] rounded-3xl border border-corner/50 bg-secondary-background" key={rowKey} />
             ))}
         </Animated.View>
     );

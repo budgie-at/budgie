@@ -18,7 +18,7 @@ export const BankIntegrationKeyCard = () => {
     const footer = isKeyRejected ? null : t`Budgie syncs automatically and lists new Monobank accounts here as soon as they appear.`;
     const handlePress = () => void openKeyModal(integration.id);
     const keyLabel = isKeyRejected ? t`Rejected · tap to update` : maskToken(integration.token);
-    const keyLabelClassName = isKeyRejected ? 'text-[13px] text-destructive-strong' : 'text-[13px] font-mono text-secondary-foreground';
+    const keyLabelClassName = isKeyRejected ? 'text-[13px] text-destructive-foreground' : 'text-[13px] font-mono text-secondary-foreground';
 
     return (
         <GroupedListSection title={t`Connection`} footer={footer}>

@@ -68,7 +68,7 @@ export const ConvertToRefundContent = ({ refundIncomeTransactionId, onCommit }: 
         >
             <TransactionPickerContext
                 transactionId={refundIncomeTransactionId}
-                labelClassName="text-[17px] font-semibold text-positive-strong"
+                labelClassName="text-[17px] font-semibold text-positive-foreground"
             />
             <SearchInput
                 value={search}

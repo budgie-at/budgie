@@ -18,7 +18,7 @@ export const TransactionInfoNavBand = () => {
 
     return (
         <Animated.View
-            className="absolute inset-x-0 top-0 bg-transaction-detail-bar border-b-[0.5px] border-transaction-detail-bar-separator"
+            className="absolute inset-x-0 top-0 bg-transaction-detail-bar border-b-[0.5px] border-surface-separator"
             style={bandStyle}
             pointerEvents="none"
         >

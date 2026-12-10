@@ -53,7 +53,7 @@ export const SearchInput = (props: Props) => {
     return (
         <View
             className={cn(
-                'h-[50px] flex-row items-center rounded-5xl border border-secondary-corner bg-secondary-background px-lg',
+                'h-[50px] flex-row items-center rounded-5xl border border-corner bg-secondary-background px-lg',
                 containerClassName
             )}
         >

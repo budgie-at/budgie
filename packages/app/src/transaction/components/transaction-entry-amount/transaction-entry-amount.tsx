@@ -25,7 +25,7 @@ interface Props {
 }
 
 const transactionAmountVariants = cva('text-[17px] font-semibold tracking-tight text-right tabular-nums', {
-    variants: { variant: { ...FOREGROUND_COLOR_PALETTE, positive: 'text-positive-strong' } }
+    variants: { variant: { ...FOREGROUND_COLOR_PALETTE, positive: 'text-positive-foreground' } }
 });
 
 export const TransactionEntryAmount = ({ debtEvent, entry, variant, sign, testID }: Props) => {

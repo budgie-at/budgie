@@ -4,33 +4,33 @@ import type { YieldGroupColorInterface } from '../interface/yield-group-color.in
 
 export const YIELD_GROUP_COLOR: Readonly<Record<YieldGroupEnum, YieldGroupColorInterface>> = {
     [YieldGroupEnum.STAKING_EARN]: {
-        accent: 'accent-yield-staking',
-        accentContrast: 'accent-yield-staking-contrast',
-        background: 'bg-yield-staking',
-        backgroundContrast: 'bg-yield-staking-contrast'
+        accent: 'accent-chart-1',
+        accentContrast: 'accent-chart-1-foreground',
+        background: 'bg-chart-1',
+        backgroundContrast: 'bg-chart-1-foreground'
     },
     [YieldGroupEnum.INTEREST]: {
-        accent: 'accent-yield-interest',
-        accentContrast: 'accent-yield-interest-contrast',
-        background: 'bg-yield-interest',
-        backgroundContrast: 'bg-yield-interest-contrast'
+        accent: 'accent-chart-5',
+        accentContrast: 'accent-chart-5-foreground',
+        background: 'bg-chart-5',
+        backgroundContrast: 'bg-chart-5-foreground'
     },
     [YieldGroupEnum.DIVIDENDS]: {
-        accent: 'accent-yield-dividends',
-        accentContrast: 'accent-yield-dividends-contrast',
-        background: 'bg-yield-dividends',
-        backgroundContrast: 'bg-yield-dividends-contrast'
+        accent: 'accent-chart-3',
+        accentContrast: 'accent-chart-3-foreground',
+        background: 'bg-chart-3',
+        backgroundContrast: 'bg-chart-3-foreground'
     },
     [YieldGroupEnum.DISTRIBUTIONS]: {
-        accent: 'accent-yield-distributions',
-        accentContrast: 'accent-yield-distributions-contrast',
-        background: 'bg-yield-distributions',
-        backgroundContrast: 'bg-yield-distributions-contrast'
+        accent: 'accent-chart-4',
+        accentContrast: 'accent-chart-4-foreground',
+        background: 'bg-chart-4',
+        backgroundContrast: 'bg-chart-4-foreground'
     },
     [YieldGroupEnum.TAX]: {
-        accent: 'accent-yield-tax',
-        accentContrast: 'accent-yield-tax-contrast',
-        background: 'bg-yield-tax',
-        backgroundContrast: 'bg-yield-tax-contrast'
+        accent: 'accent-secondary-foreground',
+        accentContrast: 'accent-secondary-foreground',
+        background: 'bg-secondary-foreground',
+        backgroundContrast: 'bg-secondary-foreground'
     }
 };

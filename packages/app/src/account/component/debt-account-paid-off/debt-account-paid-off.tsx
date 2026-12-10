@@ -45,7 +45,7 @@ export const DebtAccountPaidOff = ({ accountId, debtType, instrumentSymbol, summ
 
     return (
         <View
-            className="p-5xl border gap-y-md rounded-3xl border-secondary-corner bg-ghost-background items-center"
+            className="p-5xl border gap-y-md rounded-3xl border-corner bg-surface-row items-center"
             testID={DebtAccountPaidOffSelector.Root}
         >
             <View accessible accessibilityLabel={accessibilityLabel} className="w-full items-center gap-y-md">

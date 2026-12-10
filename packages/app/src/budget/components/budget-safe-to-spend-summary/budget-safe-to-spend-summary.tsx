@@ -62,7 +62,7 @@ export const BudgetSafeToSpendSummary = ({ projection, currencySymbol }: Props) 
     return (
         <View className="gap-y-md">
             {first}
-            <View className="h-hairline bg-secondary-corner" />
+            <View className="h-hairline bg-corner" />
             {last}
         </View>
     );

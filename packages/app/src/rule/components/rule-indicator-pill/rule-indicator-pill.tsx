@@ -17,7 +17,7 @@ interface Props {
 
 const ICON_SIZE = 14;
 const MAX_TEXT_SCALE = 1.5;
-const baseClassName = 'flex-row items-center gap-xs rounded-full border border-secondary-corner bg-secondary-background px-md py-xs';
+const baseClassName = 'flex-row items-center gap-xs rounded-full border border-corner bg-secondary-background px-md py-xs';
 const baseIconClassName = 'text-secondary-foreground';
 const baseTextClassName = 'text-xs text-secondary-foreground font-medium shrink';
 

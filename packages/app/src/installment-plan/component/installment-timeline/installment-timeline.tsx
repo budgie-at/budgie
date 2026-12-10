@@ -42,7 +42,7 @@ export const InstallmentTimeline = ({ operatedAt, installmentCount }: Props) => 
     return (
         <View className="gap-y-md" accessible accessibilityLabel={accessibilityLabel} testID={ConvertToInstallmentModalSelector.Timeline}>
             <View className="flex-row justify-between" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <View className="absolute inset-x-1/12 top-[4px] h-0.5 rounded-full bg-secondary-corner" />
+                <View className="absolute inset-x-1/12 top-[4px] h-0.5 rounded-full bg-corner" />
                 {points.map(point => (
                     <InstallmentTimelinePoint key={point.key} label={point.label} isPaid={point.isPaid} />
                 ))}

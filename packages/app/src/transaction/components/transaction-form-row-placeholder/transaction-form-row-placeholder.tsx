@@ -11,8 +11,8 @@ interface Props {
 const placeholderVariants = cva('min-w-0 flex-1 text-right text-[17px] leading-[22px]', {
     variants: {
         tone: {
-            [TransactionFormRowPlaceholderToneEnum.ATTENTION]: 'text-attention-foreground',
-            [TransactionFormRowPlaceholderToneEnum.DESTRUCTIVE]: 'text-destructive-strong'
+            [TransactionFormRowPlaceholderToneEnum.ATTENTION]: 'text-warning-foreground',
+            [TransactionFormRowPlaceholderToneEnum.DESTRUCTIVE]: 'text-destructive-foreground'
         }
     }
 });

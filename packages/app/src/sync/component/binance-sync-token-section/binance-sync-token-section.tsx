@@ -96,7 +96,7 @@ export const BinanceSyncTokenSection = ({ accountId }: Props) => {
     };
 
     return (
-        <View className="gap-y-sm pt-md border-t border-secondary-corner mt-md">
+        <View className="gap-y-sm pt-md border-t border-corner mt-md">
             {isEditing ? (
                 <View className="gap-y-sm">
                     <BinanceSyncTokenInputs

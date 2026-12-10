@@ -46,7 +46,7 @@ export const VoiceInputBubble = ({ isVisible, committedText, partialText }: Prop
     const bubbleStyle = [containerAnimatedStyle, { minWidth: MIN_BUBBLE_WIDTH, maxWidth: MAX_BUBBLE_WIDTH }];
 
     return (
-        <Animated.View className="bg-secondary-corner border border-corner rounded-2xl px-5 py-3" style={bubbleStyle}>
+        <Animated.View className="bg-corner border border-corner rounded-2xl px-5 py-3" style={bubbleStyle}>
             {hasText ? (
                 <View>
                     <Text className="text-primary text-base leading-6 text-center font-medium">

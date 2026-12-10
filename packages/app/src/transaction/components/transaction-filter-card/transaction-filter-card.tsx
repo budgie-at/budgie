@@ -21,7 +21,7 @@ const cardVariants = cva('h-full items-center justify-center gap-y-md rounded-3x
     variants: {
         isSelected: {
             true: 'border-primary/60 bg-primary',
-            false: 'border-secondary-corner bg-transparent'
+            false: 'border-corner bg-transparent'
         }
     }
 });

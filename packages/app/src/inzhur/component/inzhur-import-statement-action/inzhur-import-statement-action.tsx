@@ -59,7 +59,7 @@ export const InzhurImportStatementAction = () => {
             testID={InzhurSelector.ImportStatementButton}
         >
             <ListRow
-                leading={<NeutralIconTile icon={UserIconNameEnum.Clock} iconClassName="text-warning-strong" />}
+                leading={<NeutralIconTile icon={UserIconNameEnum.Clock} iconClassName="text-warning-foreground" />}
                 title={
                     <Text className="text-[17px] font-semibold text-primary" testID={InzhurSelector.StatementReminder}>
                         {ageLabel}

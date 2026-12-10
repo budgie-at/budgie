@@ -32,7 +32,7 @@ export const BudgetFundRowStatus = ({ fund, budget, dueLabel, currencySymbol }: 
     if (isFundBehind(fund, today)) {
         return (
             <Text className="text-xs text-secondary-foreground">
-                {dueLabel} · <Text className="text-warning-strong">{t`Behind, ${setAsideLabel} ${rate} to catch up`}</Text>
+                {dueLabel} · <Text className="text-warning-foreground">{t`Behind, ${setAsideLabel} ${rate} to catch up`}</Text>
             </Text>
         );
     }

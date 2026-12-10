@@ -47,7 +47,7 @@ export const TransactionInfoNoteGroup = ({ transaction, onOpenSources }: Props) 
                     <View className="flex-1 min-w-0">
                         <Text
                             maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                            className="text-[13px] leading-[18px] text-transaction-detail-secondary"
+                            className="text-[13px] leading-[18px] text-secondary-foreground"
                         >
                             <Trans>Note</Trans>
                         </Text>

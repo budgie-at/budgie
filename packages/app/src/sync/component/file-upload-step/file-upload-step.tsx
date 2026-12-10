@@ -33,7 +33,7 @@ export const FileUploadStep = (props: Props) => {
 
             <Animated.View entering={FadeInDown.delay(DROP_ZONE_DELAY_MS).duration(ENTRANCE_DURATION).easing(EASE_OUT)}>
                 <HapticPressable onPress={onSelectFile} disabled={isLoading}>
-                    <View className="items-center rounded-3xl border-2 border-dashed border-secondary-corner bg-secondary-background/40 px-xl py-3xl">
+                    <View className="items-center rounded-3xl border-2 border-dashed border-corner bg-secondary-background/40 px-xl py-3xl">
                         <CircleIcon
                             icon={fileIcon}
                             variant="primary"

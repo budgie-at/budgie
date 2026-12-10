@@ -27,7 +27,7 @@ export const BankIntegrationAccountList = () => {
             <GroupedListSection title={t`Accounts`} footer={footer}>
                 <GroupedListRow
                     title={
-                        <Text className="text-[17px] text-destructive-strong">
+                        <Text className="text-[17px] text-destructive-foreground">
                             <Trans>Could not load accounts</Trans>
                         </Text>
                     }

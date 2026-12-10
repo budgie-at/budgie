@@ -31,7 +31,7 @@ export const TransactionInfoDeleteRow = ({ transaction, onDelete }: Props) => {
             label={label}
             onPress={handleDelete}
             testID={TransactionInfoPageSelector.DeleteButton}
-            colorClassName="text-destructive-strong"
+            colorClassName="text-destructive-foreground"
         />
     );
 };

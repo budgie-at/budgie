@@ -53,7 +53,7 @@ export const AiSubsystemIcon = ({ icon, percent, holdProgress, size, iconSize, p
     const outerStyle = [containerStyle, pulseStyle];
 
     return (
-        <Animated.View style={outerStyle} className="items-center justify-center bg-ghost-background">
+        <Animated.View style={outerStyle} className="items-center justify-center bg-surface-row">
             <View style={iconWrapperStyle}>
                 <Icon className="text-secondary-foreground opacity-60" icon={icon} size={iconSize} />
                 <Animated.View style={clipStyle}>

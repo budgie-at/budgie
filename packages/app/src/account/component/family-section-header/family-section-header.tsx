@@ -42,13 +42,13 @@ export const FamilySectionHeader = ({ total }: Props) => {
         .filter(isDefined)
         .join(', ');
     const pausedIcon = isAvailable ? null : (
-        <Icon icon={UserIconNameEnum.CloudOff} size={12} strokeWidth={2.25} className="text-warning-strong" />
+        <Icon icon={UserIconNameEnum.CloudOff} size={12} strokeWidth={2.25} className="text-warning-foreground" />
     );
     const statusText = isAvailable ? (
         <Trans>Shared with you · not in your total</Trans>
     ) : (
         <Trans>
-            <Text className="font-semibold text-warning-strong">Paused</Text> · not in your total
+            <Text className="font-semibold text-warning-foreground">Paused</Text> · not in your total
         </Trans>
     );
 

@@ -14,7 +14,7 @@ const checkboxVariants = cva('size-[22px] items-center justify-center rounded-fu
     variants: {
         isFilled: {
             true: 'bg-primary',
-            false: 'border-2 border-secondary-corner'
+            false: 'border-2 border-corner'
         }
     }
 });

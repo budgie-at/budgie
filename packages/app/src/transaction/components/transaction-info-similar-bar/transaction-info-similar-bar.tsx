@@ -45,7 +45,7 @@ export const TransactionInfoSimilarBar = ({ accessibilityValue, height, label, v
             </View>
             <Text
                 maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                className="text-[12px] leading-[15px] font-medium text-transaction-detail-secondary text-center"
+                className="text-[12px] leading-[15px] font-medium text-secondary-foreground text-center"
             >
                 {label}
             </Text>

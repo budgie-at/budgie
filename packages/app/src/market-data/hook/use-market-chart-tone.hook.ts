@@ -10,14 +10,14 @@ import type { MarketChartToneStyleInterface } from '../interface/market-chart-to
 
 const TONE_STYLES: Record<MarketChartToneEnum, MarketChartToneStyleInterface> = {
     [MarketChartToneEnum.POSITIVE]: {
-        colorVariable: '--color-positive-strong',
-        strokeClassName: 'accent-positive-strong',
-        dotClassName: 'bg-positive-strong'
+        colorVariable: '--color-positive-foreground',
+        strokeClassName: 'accent-positive-foreground',
+        dotClassName: 'bg-positive-foreground'
     },
     [MarketChartToneEnum.NEGATIVE]: {
-        colorVariable: '--color-destructive-strong',
-        strokeClassName: 'accent-destructive-strong',
-        dotClassName: 'bg-destructive-strong'
+        colorVariable: '--color-destructive-foreground',
+        strokeClassName: 'accent-destructive-foreground',
+        dotClassName: 'bg-destructive-foreground'
     },
     [MarketChartToneEnum.NEUTRAL]: {
         colorVariable: '--color-secondary-foreground',

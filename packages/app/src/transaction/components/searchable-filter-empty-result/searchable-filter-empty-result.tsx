@@ -6,7 +6,7 @@ interface Props {
 }
 
 export const SearchableFilterEmptyResult = ({ children }: Props) => (
-    <View className="items-center border border-secondary-corner rounded-5xl bg-secondary-background px-xl py-[30px]">
+    <View className="items-center border border-corner rounded-5xl bg-secondary-background px-xl py-[30px]">
         <Text className="text-secondary-foreground text-sm">{children}</Text>
     </View>
 );

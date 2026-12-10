@@ -68,7 +68,7 @@ export const EnableBankingDisconnectRow = () => {
         <GroupedListActionRow
             label={t`Disconnect`}
             icon={UserIconNameEnum.LogOut}
-            labelClassName="text-destructive-strong"
+            labelClassName="text-destructive-foreground"
             isDisabled={false}
             isLoading={isLoading}
             onPress={handlePress}

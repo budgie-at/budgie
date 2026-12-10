@@ -18,7 +18,7 @@ export const FileChip = ({ icon, name, children, accessibilityLabel, testID }: P
         testID={testID}
         accessible
         accessibilityLabel={accessibilityLabel}
-        className="flex-1 flex-row items-center gap-x-md rounded-3xl border border-secondary-corner bg-secondary-background px-lg py-md"
+        className="flex-1 flex-row items-center gap-x-md rounded-3xl border border-corner bg-secondary-background px-lg py-md"
     >
         <Icon icon={icon} size={16} className="text-primary" />
         <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} className="shrink text-primary text-xs font-semibold">

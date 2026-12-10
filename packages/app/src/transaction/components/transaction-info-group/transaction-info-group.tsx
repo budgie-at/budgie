@@ -15,13 +15,13 @@ const continuousCorners = { borderCurve: 'continuous' as const };
 
 export const TransactionInfoGroup = ({ children, footnote }: Props) => (
     <View className="gap-y-sm">
-        <View className="overflow-hidden rounded-3xl bg-transaction-detail-row" style={continuousCorners}>
+        <View className="overflow-hidden rounded-3xl bg-sheet-surface" style={continuousCorners}>
             <View className="-mt-px">{children}</View>
         </View>
         {isNotEmptyString(footnote) ? (
             <Text
                 maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                className="px-3xl text-[13px] leading-[18px] text-transaction-detail-secondary"
+                className="px-3xl text-[13px] leading-[18px] text-secondary-foreground"
             >
                 {footnote}
             </Text>

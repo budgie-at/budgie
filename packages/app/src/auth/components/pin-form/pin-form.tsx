@@ -103,7 +103,7 @@ export const PinForm = ({
                         <Animated.Text
                             maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}
                             entering={ERROR_ENTERING}
-                            className="text-sm font-medium text-destructive-strong text-center"
+                            className="text-sm font-medium text-destructive-foreground text-center"
                             testID={PinFormSelector.Error}
                             accessibilityLiveRegion="assertive"
                         >

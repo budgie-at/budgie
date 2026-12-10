@@ -19,7 +19,7 @@ export const QuickFormFieldError = ({ fields }: Props) => {
         <Text
             accessibilityRole="alert"
             accessibilityLiveRegion="polite"
-            className="px-3xl pt-md text-[13px] leading-[18px] text-destructive-strong"
+            className="px-3xl pt-md text-[13px] leading-[18px] text-destructive-foreground"
         >
             {message}
         </Text>

@@ -44,11 +44,11 @@ export const BankIntegrationKeyField = ({ value, onChangeText, errorMessage, isK
                 <PasteTokenButton className="h-[44px] py-0" onPaste={onChangeText} testID={SyncTokenSectionSelector.MonobankPasteButton} />
             </View>
             {isKeyRejected ? (
-                <Text className="mt-[-2px] text-[13px] text-destructive-strong">
+                <Text className="mt-[-2px] text-[13px] text-destructive-foreground">
                     <Trans>Your current key was rejected. Paste a new one to resume syncing.</Trans>
                 </Text>
             ) : null}
-            {isNotEmptyString(errorMessage) ? <Text className="text-destructive-strong text-xs">{errorMessage}</Text> : null}
+            {isNotEmptyString(errorMessage) ? <Text className="text-destructive-foreground text-xs">{errorMessage}</Text> : null}
         </FormItem>
     );
 };

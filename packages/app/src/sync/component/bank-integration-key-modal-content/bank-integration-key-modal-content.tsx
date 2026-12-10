@@ -80,10 +80,10 @@ export const BankIntegrationKeyModalContent = ({ integrationId }: Props) => {
                     accessibilityRole="link"
                     testID={BankIntegrationKeyModalSelector.GetNewKeyLink}
                 >
-                    <Text className="text-[15px] light:text-cash-action dark:text-default-foreground">
+                    <Text className="text-[15px] light:text-cyan-action dark:text-default-foreground">
                         <Trans>Get a new key</Trans>
                     </Text>
-                    <Icon icon={UserIconNameEnum.ArrowUpRight} size={14} className="light:text-cash-action dark:text-default-foreground" />
+                    <Icon icon={UserIconNameEnum.ArrowUpRight} size={14} className="light:text-cyan-action dark:text-default-foreground" />
                 </HapticPressable>
             </View>
             <ModalFormFooter

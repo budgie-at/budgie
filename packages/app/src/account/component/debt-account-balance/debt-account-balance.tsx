@@ -61,11 +61,7 @@ export const DebtAccountBalance = ({ accountId, debtType, instrumentSymbol, summ
     const accessibilityLabel = `${labels.directionLabel}: ${protectAmount(outstandingAmount, instrumentSymbol)}. ${labels.paidLabel}: ${labels.formattedPaidAmount}. ${labels.totalLabel}: ${labels.formattedTotalAmount}.${isOverpaid ? ` ${labels.overpaidLabel}: ${labels.formattedOverpaidAmount}.` : ''} ${percentage}%`;
 
     return (
-        <View
-            accessible
-            accessibilityLabel={accessibilityLabel}
-            className="p-5xl border gap-y-md rounded-3xl border-secondary-corner bg-ghost-background"
-        >
+        <View accessible accessibilityLabel={accessibilityLabel} className="p-5xl border gap-y-md rounded-3xl border-corner bg-surface-row">
             <View className="flex-row items-center justify-between gap-x-sm">
                 <View className="flex-row flex-1 items-center gap-x-xs min-w-0">
                     <Icon icon={labels.directionIcon} size={12} className="text-secondary-foreground" />

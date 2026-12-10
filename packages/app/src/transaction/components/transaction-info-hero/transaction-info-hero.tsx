@@ -37,7 +37,7 @@ export const TransactionInfoHero = ({ transaction, matchingRuleIds, onAmountLayo
     const largeText = fontScale > TRANSACTION_INFO_STACKED_FONT_SCALE;
     const heroClassName = largeText ? 'items-center pt-md pb-3xl' : 'items-center pt-3xl pb-5xl';
     const showIcon = getTransactionType(transaction) === TransactionTypeEnum.TRANSFER;
-    const amountClassName = getTransactionType(transaction) === TransactionTypeEnum.INCOME ? 'text-positive-strong' : 'text-primary';
+    const amountClassName = getTransactionType(transaction) === TransactionTypeEnum.INCOME ? 'text-positive-foreground' : 'text-primary';
     const title = isNotEmptyString(rowTitle) ? rowTitle : t(TRANSACTION_TYPE[transaction.type]);
     const destinationAmount = formatTransactionInfoDestination(transaction, formatAmount);
     const amountFontSize = largeText ? 34 : 40;
@@ -76,7 +76,7 @@ export const TransactionInfoHero = ({ transaction, matchingRuleIds, onAmountLayo
             {isNotEmptyString(destinationAmount) ? (
                 <Text
                     maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                    className="text-[17px] leading-[22px] text-transaction-detail-secondary font-medium text-center tabular-nums"
+                    className="text-[17px] leading-[22px] text-secondary-foreground font-medium text-center tabular-nums"
                     selectable
                 >
                     {destinationAmount}

@@ -9,7 +9,7 @@ interface Props {
 }
 
 export const HairlineStatRow = ({ stats }: Props) => (
-    <View className="flex-row gap-x-7xl border-t-hairline border-secondary-corner">
+    <View className="flex-row gap-x-7xl border-t-hairline border-corner">
         {stats.map(stat => (
             <StatCell
                 key={stat.label}

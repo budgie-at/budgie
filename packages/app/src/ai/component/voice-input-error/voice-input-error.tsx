@@ -16,7 +16,7 @@ interface Props {
 
 export const VoiceInputError = ({ message, onDismiss }: Props) => (
     <Animated.View className="absolute inset-x-4 top-1/4" entering={MOTION_FADE_IN} exiting={MOTION_FADE_OUT}>
-        <View className="bg-primary-reverse border border-secondary-corner rounded-4xl p-6 shadow-lg">
+        <View className="bg-primary-reverse border border-corner rounded-4xl p-6 shadow-lg">
             <View className="items-center mb-4">
                 <View className="bg-destructive-background rounded-full p-3 mb-3">
                     <Icon icon={UserIconNameEnum.CircleAlert} size={32} className="text-destructive-foreground" />

@@ -30,7 +30,7 @@ export const RecurringDetailDestructiveRow = ({ source, onRemove }: Props) => {
                     label={label}
                     onPress={onRemove}
                     testID={RecurringDetailSelector.RemoveButton}
-                    colorClassName="text-destructive-strong"
+                    colorClassName="text-destructive-foreground"
                     pressFeedback={HapticPressFeedbackEnum.DESTRUCTIVE}
                 />
             </TransactionInfoGroup>

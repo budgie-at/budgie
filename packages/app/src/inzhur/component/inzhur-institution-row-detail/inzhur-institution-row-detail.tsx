@@ -53,7 +53,7 @@ export const InzhurInstitutionRowDetail = () => {
             )}
             {isDefined(staleLabel) ? (
                 <View className="flex-row items-center gap-x-xs">
-                    <Icon icon={UserIconNameEnum.Clock} size={13} className="text-warning-strong" />
+                    <Icon icon={UserIconNameEnum.Clock} size={13} className="text-warning-foreground" />
                     <Text
                         className="shrink text-[13px] text-secondary-foreground"
                         maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}

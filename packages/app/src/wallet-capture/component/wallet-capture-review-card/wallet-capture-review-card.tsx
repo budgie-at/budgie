@@ -75,7 +75,7 @@ export const WalletCaptureReviewCard = ({ item, accountTitle, instrumentSymbol, 
                 <Text className="text-primary text-lg font-semibold">{amount}</Text>
             </View>
 
-            <View className="rounded-3xl border border-secondary-corner bg-ghost-background px-xl py-lg gap-y-sm">
+            <View className="rounded-3xl border border-corner bg-surface-row px-xl py-lg gap-y-sm">
                 <WalletCaptureReviewDetailRow label={t`Account`} value={accountTitle} />
                 <WalletCaptureReviewDetailRow label={t`Card`} value={cardNameText} />
             </View>

@@ -72,7 +72,7 @@ export const TransactionInfoRow = (props: Props) => {
                     {isNotEmptyString(label) ? (
                         <Text
                             maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                            className="text-[13px] leading-[18px] text-transaction-detail-secondary"
+                            className="text-[13px] leading-[18px] text-secondary-foreground"
                         >
                             {label}
                         </Text>
@@ -89,7 +89,7 @@ export const TransactionInfoRow = (props: Props) => {
                     {isNotEmptyString(description) ? (
                         <Text
                             maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                            className="text-[13px] leading-[18px] text-transaction-detail-secondary"
+                            className="text-[13px] leading-[18px] text-secondary-foreground"
                             selectable
                         >
                             {description}

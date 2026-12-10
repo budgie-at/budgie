@@ -25,7 +25,7 @@ export const BudgetLimitBar = ({ spent, limit, tone, elapsedFraction, staggerInd
 
     return (
         <View className="h-[11px] justify-center">
-            <View className="h-[3px] overflow-hidden rounded-full bg-secondary-corner">
+            <View className="h-[3px] overflow-hidden rounded-full bg-corner">
                 <GrowBar
                     ratio={ratio}
                     className={cn('h-full rounded-full', BUDGET_BAR_FILL_CLASS_NAME[tone])}

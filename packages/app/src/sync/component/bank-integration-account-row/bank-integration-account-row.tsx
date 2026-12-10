@@ -73,7 +73,10 @@ export const BankIntegrationAccountRow = ({ account }: Props) => {
                     {displayTitle}
                 </Text>
                 {isFailed ? (
-                    <Text className="text-destructive-strong text-[13px] leading-[18px]" accessibilityLabel={t`Sync failed for ${title}`}>
+                    <Text
+                        className="text-destructive-foreground text-[13px] leading-[18px]"
+                        accessibilityLabel={t`Sync failed for ${title}`}
+                    >
                         {t`Sync failed`}
                     </Text>
                 ) : null}

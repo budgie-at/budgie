@@ -21,7 +21,7 @@ export const PinForgottenWarning = () => {
             entering={STEP_ENTERING}
             className={cn('self-stretch flex-row items-start justify-center gap-x-sm pb-md', paddingClassName)}
         >
-            <Icon icon={UserIconNameEnum.TriangleAlert} size={16} className="mt-[3px] text-warning-strong" />
+            <Icon icon={UserIconNameEnum.TriangleAlert} size={16} className="mt-[3px] text-warning-foreground" />
             <Text
                 maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}
                 className="min-w-0 shrink text-[15px] leading-[22px] font-medium text-primary"
