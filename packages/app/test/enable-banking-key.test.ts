@@ -49,7 +49,7 @@ it.effect('evicts cached RSA keys cleanly beyond the cache limit', () =>
         const signingInput = 'eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJlbmFibGViYW5raW5nLmNvbSJ9';
 
         for (let index = 0; index < 10; index += 1) {
-            const pair = generateKeyPairSync('rsa', { modulusLength: 1024 });
+            const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
             const pem = yield* parseEnableBankingPem(pair.privateKey.export({ type: 'pkcs8', format: 'pem' }));
             const signature = yield* signRs256(pem, `${signingInput}.${index}`);
 
