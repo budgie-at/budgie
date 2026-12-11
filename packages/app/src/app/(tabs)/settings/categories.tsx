@@ -46,16 +46,7 @@ export default function Categories() {
     const renderCard = (category: CategoryEntityInterface, index: number, isLast: boolean) => {
         const categoryUsage = isDefined(usage) ? (usage.get(category.id) ?? UNUSED) : void 0;
 
-        return (
-            <CategoryCard
-                key={category.id}
-                onOpen={handleOpenCategory}
-                category={category}
-                usage={categoryUsage}
-                isFirst={index === 0}
-                isLast={isLast}
-            />
-        );
+        return <CategoryCard onOpen={handleOpenCategory} category={category} usage={categoryUsage} isFirst={index === 0} isLast={isLast} />;
     };
 
     return (

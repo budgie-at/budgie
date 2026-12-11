@@ -37,7 +37,7 @@ export default function Tags() {
     const handleCreateFromSearch = (defaultTitle: string) => void openTagForm({ defaultTitle });
 
     const renderCard = (tag: TagEntityInterface, index: number, isLast: boolean) => (
-        <TagCard key={tag.id} onOpen={handleOpenTag} tag={tag} usage={usage?.get(tag.id)} isFirst={index === 0} isLast={isLast} />
+        <TagCard onOpen={handleOpenTag} tag={tag} usage={usage?.get(tag.id)} isFirst={index === 0} isLast={isLast} />
     );
 
     return (

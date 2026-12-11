@@ -108,6 +108,8 @@ export const HomeSectionsList = ({
         />
     );
 
+    const extraData = { balancesByAccountId, holdingReturns };
+
     return (
         <AnimatedSectionList
             key={`${defaultInstrumentId}-${decimalPlaces}`}
@@ -117,7 +119,7 @@ export const HomeSectionsList = ({
             renderSectionFooter={renderSectionFooter}
             keyExtractor={keyExtractor}
             estimatedItemSize={ESTIMATED_ITEM_SIZE}
-            extraData={holdingReturns}
+            extraData={extraData}
             refScrollView={refScrollView}
             ref={handleListRef}
             onMetricsChange={onMetricsChange}

@@ -11685,7 +11685,7 @@ msgstr "Mit deinem Gesicht entsperren?"
 msgid "Unlock with your fingerprint?"
 msgstr "Mit deinem Fingerabdruck entsperren?"
 
-#: src/categorize-inbox/components/categorize-inbox-payments-screen/categorize-inbox-payments-screen.tsx
+#: src/categorize-inbox/components/categorize-inbox-payments-list/categorize-inbox-payments-list.tsx
 msgid "Unselected payments stay in your inbox."
 msgstr "Nicht ausgewählte Zahlungen bleiben in deinem Posteingang."
 

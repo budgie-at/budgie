@@ -9,11 +9,15 @@ import { useDeferredMenuClose } from './use-deferred-menu-close.hook';
 import type { GestureResponderEvent, View } from 'react-native';
 
 const TRIGGER_SIZE = 40;
+const UNSCOPED_KEY = Symbol('unscoped');
 
-export const usePopoverMenuAnchor = (triggerSize = TRIGGER_SIZE) => {
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
+export const usePopoverMenuAnchor = (triggerSize = TRIGGER_SIZE, scopeKey?: number | string) => {
+    const activeKey = scopeKey ?? UNSCOPED_KEY;
+    const [openKey, setOpenKey] = useState<number | string | symbol | null>(null);
     const [anchor, setAnchor] = useState<PopoverMenuAnchor>();
     const frameRef = useRef<View>(null);
+    const isMenuOpen = openKey === activeKey;
+    const setIsMenuOpen = (nextOpen: boolean) => void setOpenKey(nextOpen ? activeKey : null);
     const { closeMenu, runPendingAction: handleCloseComplete } = useDeferredMenuClose(isMenuOpen, setIsMenuOpen);
 
     const handleToggleMenu = (event: GestureResponderEvent) => {

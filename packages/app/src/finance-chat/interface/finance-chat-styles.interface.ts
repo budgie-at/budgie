@@ -1,10 +1,11 @@
 import type { FinanceGiftedMessageInterface } from './finance-gifted-message.interface';
-import type { BubbleProps, MessageProps } from 'react-native-gifted-chat';
+import type { BubbleProps, MessageProps, SystemMessageProps } from 'react-native-gifted-chat';
 
 type MessageContainerStyle = NonNullable<MessageProps<FinanceGiftedMessageInterface>['containerStyle']>;
 type BubbleContainerStyle = NonNullable<BubbleProps<FinanceGiftedMessageInterface>['containerStyle']>;
 type BubbleWrapperStyle = NonNullable<BubbleProps<FinanceGiftedMessageInterface>['wrapperStyle']>;
 type BubbleBottomContainerStyle = NonNullable<BubbleProps<FinanceGiftedMessageInterface>['bottomContainerStyle']>;
+type SystemMessageContainerStyle = NonNullable<SystemMessageProps<FinanceGiftedMessageInterface>['containerStyle']>;
 
 export interface FinanceChatStylesInterface {
     readonly message: {
@@ -16,4 +17,5 @@ export interface FinanceChatStylesInterface {
         readonly wrapper: BubbleWrapperStyle;
         readonly bottom: BubbleBottomContainerStyle;
     };
+    readonly systemMessageContainer: SystemMessageContainerStyle;
 }

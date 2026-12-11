@@ -33,7 +33,7 @@ export const CategoryIconFixRow = ({ category, suggestionVariables }: Props) => 
     const openIconSelector = useOpenModal('/icon-selector');
     const iconTerms = getCategoryIconTerms(category);
 
-    const { run, isLoading } = useSingleFlight();
+    const { run, isLoading } = useSingleFlight(category.id);
     const categoryTitle = category.title;
 
     const handleSelect = (icon: UserIconType) =>
