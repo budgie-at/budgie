@@ -313,28 +313,104 @@ export class InstallmentPlanService extends Context.Service<InstallmentPlanServi
             );
         });
 
+        const createMatchIndex = (activePlanIds: readonly number[], findMatches: typeof findNextPartMatches) => {
+            const matchesByPlan = new Map<number, Effect.Success<ReturnType<typeof findNextPartMatches>>>();
+            const planIdsByTransactionId = new Map<number, Set<number>>();
+            let isAllLoaded = false;
+
+            const setPlanMatches = (planId: number, candidates: Effect.Success<ReturnType<typeof findNextPartMatches>>) => {
+                const previous = matchesByPlan.get(planId);
+
+                if (isDefined(previous)) {
+                    for (const candidate of previous) {
+                        planIdsByTransactionId.get(candidate.transactionId)?.delete(planId);
+                    }
+                }
+
+                matchesByPlan.set(planId, candidates);
+
+                for (const candidate of candidates) {
+                    const owners = planIdsByTransactionId.get(candidate.transactionId) ?? new Set<number>();
+                    owners.add(planId);
+                    planIdsByTransactionId.set(candidate.transactionId, owners);
+                }
+            };
+
+            const loadPlan = Effect.fnUntraced(function* (planId: number) {
+                const candidates = yield* findMatches(planId);
+
+                setPlanMatches(planId, candidates);
+
+                return candidates;
+            });
+
+            const getPlanMatches = Effect.fnUntraced(function* (planId: number) {
+                const cached = matchesByPlan.get(planId);
+
+                return isDefined(cached) ? cached : yield* loadPlan(planId);
+            });
+
+            const ensureAllLoaded = Effect.fnUntraced(function* () {
+                if (isAllLoaded) {
+                    return;
+                }
+
+                const missingPlanIds = activePlanIds.filter(planId => !matchesByPlan.has(planId));
+
+                yield* Effect.forEach(missingPlanIds, loadPlan, { discard: true });
+                isAllLoaded = true;
+            });
+
+            const isMatchedByOtherPlan = Effect.fnUntraced(function* (debtAccountId: number, transactionId: number) {
+                yield* ensureAllLoaded();
+                const owners = planIdsByTransactionId.get(transactionId);
+
+                if (!isDefined(owners)) {
+                    return false;
+                }
+
+                return owners.size > 1 || (owners.size === 1 && !owners.has(debtAccountId));
+            });
+
+            const invalidatePlan = (planId: number) => {
+                const previous = matchesByPlan.get(planId);
+
+                if (isDefined(previous)) {
+                    for (const candidate of previous) {
+                        planIdsByTransactionId.get(candidate.transactionId)?.delete(planId);
+                    }
+
+                    matchesByPlan.delete(planId);
+                }
+
+                isAllLoaded = false;
+            };
+
+            return { getPlanMatches, isMatchedByOtherPlan, invalidatePlan };
+        };
+
+        const createPlanMatchIndexes = (activePlanIds: readonly number[]) => ({
+            nextPart: createMatchIndex(activePlanIds, findNextPartMatches),
+            earlyPayoff: createMatchIndex(activePlanIds, findEarlyPayoffMatches)
+        });
+
         const attachUniquePart = Effect.fnUntraced(function* (
             debtAccountId: number,
-            activePlanIds: readonly number[],
-            findMatches: typeof findNextPartMatches
+            matchIndex: ReturnType<typeof createMatchIndex>,
+            invalidatePlan: (planId: number) => void
         ) {
-            const [match, ...ambiguousMatches] = yield* findMatches(debtAccountId);
+            const [match, ...ambiguousMatches] = yield* matchIndex.getPlanMatches(debtAccountId);
 
             if (!isDefined(match) || isNotEmptyArray(ambiguousMatches)) {
                 return false;
             }
 
-            for (const planId of activePlanIds) {
-                if (planId !== debtAccountId) {
-                    const candidates = yield* findMatches(planId);
-
-                    if (candidates.some(candidate => candidate.transactionId === match.transactionId)) {
-                        return false;
-                    }
-                }
+            if (yield* matchIndex.isMatchedByOtherPlan(debtAccountId, match.transactionId)) {
+                return false;
             }
 
             yield* transactionDebtSettlementService.attach({ debtAccountId, transactionId: match.transactionId });
+            invalidatePlan(debtAccountId);
 
             return true;
         });
@@ -348,19 +424,27 @@ export class InstallmentPlanService extends Context.Service<InstallmentPlanServi
             return plans.map(plan => plan.id);
         });
 
-        const attachPlanDueParts = Effect.fnUntraced(function* (debtAccountId: number, activePlanIds: readonly number[]) {
+        const attachPlanDueParts = Effect.fnUntraced(function* (
+            debtAccountId: number,
+            matchIndexes: ReturnType<typeof createPlanMatchIndexes>
+        ) {
+            const invalidatePlan = (planId: number) => {
+                matchIndexes.nextPart.invalidatePlan(planId);
+                matchIndexes.earlyPayoff.invalidatePlan(planId);
+            };
+
             const attachNextPartOrPayoff = Effect.fnUntraced(function* () {
-                const [, ...ambiguousMonthlyMatches] = yield* findNextPartMatches(debtAccountId);
+                const [, ...ambiguousMonthlyMatches] = yield* matchIndexes.nextPart.getPlanMatches(debtAccountId);
 
                 if (isNotEmptyArray(ambiguousMonthlyMatches)) {
                     return false;
                 }
 
-                if (yield* attachUniquePart(debtAccountId, activePlanIds, findEarlyPayoffMatches)) {
+                if (yield* attachUniquePart(debtAccountId, matchIndexes.earlyPayoff, invalidatePlan)) {
                     return false;
                 }
 
-                return yield* attachUniquePart(debtAccountId, activePlanIds, findNextPartMatches);
+                return yield* attachUniquePart(debtAccountId, matchIndexes.nextPart, invalidatePlan);
             });
 
             yield* attachNextPartOrPayoff().pipe(Effect.repeat({ while: isAttached => isAttached }));
@@ -374,7 +458,7 @@ export class InstallmentPlanService extends Context.Service<InstallmentPlanServi
             const isRefunded = parts.some(part => part.consolidationType === TransactionConsolidationTypeEnum.REFUND);
 
             if (!isRefunded || !isDefined(schedule) || !isPositiveNumber(schedule.remainingAmount) || !isDefined(openEvent)) {
-                return;
+                return false;
             }
 
             const amount = schedule.paidAmount;
@@ -383,6 +467,8 @@ export class InstallmentPlanService extends Context.Service<InstallmentPlanServi
             yield* debtEventRepository.updateById(openEvent.id, { amount, baseAmount });
             yield* accountRepository.updateById(debtAccountId, { targetBalance: amount, targetBaseAmount: baseAmount });
             yield* accountBalanceIncrementalService.updateBalancesByAccountIds([debtAccountId]);
+
+            return true;
         });
 
         return {
@@ -438,7 +524,7 @@ export class InstallmentPlanService extends Context.Service<InstallmentPlanServi
                         { discard: true }
                     );
                     const activePlanIds = yield* findActivePlanIds();
-                    yield* attachPlanDueParts(account.id, activePlanIds);
+                    yield* attachPlanDueParts(account.id, createPlanMatchIndexes(activePlanIds));
 
                     return { accountId: account.id };
                 },
@@ -462,14 +548,21 @@ export class InstallmentPlanService extends Context.Service<InstallmentPlanServi
             attachDueParts: Effect.fn('InstallmentPlanService.attachDueParts')(
                 function* () {
                     const activePlanIds = yield* findActivePlanIds();
+                    const matchIndexes = createPlanMatchIndexes(activePlanIds);
 
                     yield* Effect.forEach(
                         activePlanIds,
-                        planId =>
-                            cancelRefundedPlan(planId).pipe(
-                                Effect.andThen(attachPlanDueParts(planId, activePlanIds)),
-                                Effect.andThen(transactionDebtSettlementService.inheritInstallmentCategory(planId))
-                            ),
+                        Effect.fnUntraced(function* (planId) {
+                            const isCancelled = yield* cancelRefundedPlan(planId);
+
+                            if (isCancelled) {
+                                matchIndexes.nextPart.invalidatePlan(planId);
+                                matchIndexes.earlyPayoff.invalidatePlan(planId);
+                            }
+
+                            yield* attachPlanDueParts(planId, matchIndexes);
+                            yield* transactionDebtSettlementService.inheritInstallmentCategory(planId);
+                        }),
                         { discard: true }
                     );
                 },

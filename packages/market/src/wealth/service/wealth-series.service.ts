@@ -403,10 +403,20 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                     ? yield* dailyValuationService.makeSeriesLoader(baseInstrumentId, firstPriceDay, priceDays.at(-1) ?? firstPriceDay)
                     : null;
 
+                const uniqueInstrumentIds = [...new Set(holders.map(account => account.instrumentId))];
+                const instruments = yield* instrumentRepository.findByIds(uniqueInstrumentIds);
+                const instrumentById = new Map(instruments.map(instrument => [instrument.id, instrument]));
+                const coveredUntilByPair = yield* marketDataCoverageRepository.findCoveredUntilByPairs(
+                    instruments.map(instrument => ({
+                        instrumentId: instrument.id,
+                        quoteInstrumentId: instrument.quoteInstrumentId ?? baseInstrumentId
+                    }))
+                );
+
                 return yield* Effect.forEach(
-                    [...new Set(holders.map(account => account.instrumentId))],
+                    uniqueInstrumentIds,
                     Effect.fnUntraced(function* (instrumentId) {
-                        const instrument = yield* instrumentRepository.findById(instrumentId);
+                        const instrument = instrumentById.get(instrumentId);
 
                         if (!isDefined(instrument)) {
                             return [];
@@ -440,10 +450,8 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                             seriesLoader?.hasDatedRate ?? (() => () => Effect.succeed(false))
                         );
 
-                        const coveredUntil = yield* marketDataCoverageRepository.findCoveredUntil(
-                            instrumentId,
-                            instrument.quoteInstrumentId ?? baseInstrumentId
-                        );
+                        const coveredUntil =
+                            coveredUntilByPair.get(`${instrumentId}:${instrument.quoteInstrumentId ?? baseInstrumentId}`) ?? null;
                         const isRefetchPending = (day: string) =>
                             refetches.some(refetch => refetch.instrumentId === instrumentId && day <= refetch.toDate);
 

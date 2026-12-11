@@ -274,16 +274,14 @@ export class TransactionYieldRepository extends Context.Service<TransactionYield
                 ),
                 findYieldCategoryRepairIdsBySyncIds: Effect.fn('TransactionYieldRepository.findYieldCategoryRepairIdsBySyncIds')(
                     (externalIdPrefixes: readonly string[], syncIds: readonly string[]) =>
-                        Effect.forEach(Array.chunksOf(syncIds, 500), chunk =>
-                            Db.query(db =>
-                                db.all<Pick<typeof TransactionEntityTable.$inferSelect, 'id'>>(
-                                    sql`SELECT ${TransactionEntityTable.id} FROM ${TransactionEntityTable} WHERE ${transactionFilters.buildVisibleTransactionCondition()} AND ${inArray(TransactionEntityTable.syncId, chunk)}
-                                        AND ${inArray(TransactionEntityTable.yieldKind, [YieldKindEnum.STAKING, YieldKindEnum.EARN, YieldKindEnum.DISTRIBUTION])}
-                                        AND ${or(...externalIdPrefixes.map(prefix => like(TransactionEntityTable.externalId, `${prefix}%`)))}
-                                        AND NOT EXISTS (SELECT 1 FROM ${TransactionEntryEntityTable} WHERE ${TransactionEntryEntityTable.transactionId} = ${TransactionEntityTable.id} AND ${TransactionEntryEntityTable.categorySource} = ${CategorySourceEnum.USER})`
-                                )
-                            )
-                        ).pipe(Effect.map(chunks => Array.flatten(chunks).map(row => row.id)))
+                        isEmptyArray(externalIdPrefixes) || isEmptyArray(syncIds)
+                            ? Effect.succeed([])
+                            : Effect.forEach(Array.chunksOf(syncIds, 500), chunk =>
+                                  Db.unsafeRead<{ readonly id: number }>(
+                                      String.raw`SELECT id FROM transactions WHERE deleted_at IS NULL AND consolidation_parent_transaction_id IS NULL AND sync_id IN (${chunk.map(() => '?').join(', ')}) AND yield_kind IN ('${YieldKindEnum.STAKING}', '${YieldKindEnum.EARN}', '${YieldKindEnum.DISTRIBUTION}') AND (${externalIdPrefixes.map(() => 'external_id LIKE ?').join(' OR ')}) AND NOT EXISTS (SELECT 1 FROM transaction_entries WHERE transaction_entries.transaction_id = transactions.id AND transaction_entries.category_source = '${CategorySourceEnum.USER}')`,
+                                      [...chunk, ...externalIdPrefixes.map(prefix => `${prefix}%`)]
+                                  )
+                              ).pipe(Effect.map(chunks => Array.flatten(chunks).map(row => row.id)))
                 ),
                 fillYieldTags: (transactionId: number, fields: YieldFieldsInterface) =>
                     Db.query(db =>

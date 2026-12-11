@@ -465,6 +465,7 @@ export { SyncZoneRegistryEntityTable } from './cloud-sync/table/sync-zone-regist
 
 export type { SyncOutboxEntityInterface } from './cloud-sync/entity/sync-outbox-entity.interface';
 export type { SyncOutboxCreateEntityInterface } from './cloud-sync/entity/sync-outbox-create-entity.interface';
+export type { SyncRecordCreateEntityInterface } from './cloud-sync/entity/sync-record-create-entity.interface';
 export type { SyncPendingCreateEntityInterface } from './cloud-sync/entity/sync-pending-create-entity.interface';
 export type { SyncZoneRegistryEntityInterface } from './cloud-sync/entity/sync-zone-registry-entity.interface';
 

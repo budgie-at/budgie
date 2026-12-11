@@ -3,6 +3,7 @@ import * as Option from 'effect/Option';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { sortUniqueNumbers } from '../../@generic/utils/sort-unique-numbers.util';
 import { TRANSACTION_LIST_TABLES } from '../constant/transaction-list-tables.constant';
 import { buildTransactionFilterKey } from '../utils/build-transaction-filter-key.util';
 import { transactionFilterQueryFamily } from '../utils/transaction-filter-query-family.util';
@@ -48,11 +49,19 @@ const statisticsTransactionsFamily = transactionFilterQueryFamily(
         )
 );
 
+const normalizeExcludedCategoryIds = (excludedCategoryIds: readonly number[] | null | undefined): readonly number[] | null =>
+    isDefined(excludedCategoryIds) ? sortUniqueNumbers(excludedCategoryIds) : null;
+
 export const statisticsTransactionsAtom = ([filters, language, limit]: readonly [StatisticsFilterInterface, LanguageEnum, number]) =>
-    statisticsTransactionsFamily(buildTransactionFilter(filters), [filters.type, filters.excludedCategoryIds, language, limit]);
+    statisticsTransactionsFamily(buildTransactionFilter(filters), [
+        filters.type ?? null,
+        normalizeExcludedCategoryIds(filters.excludedCategoryIds),
+        language,
+        limit
+    ]);
 
 export const useGetStatisticsTransactionsQuery = (filters: StatisticsFilterInterface) => {
-    const excludedCategoryKey = filters.excludedCategoryIds?.join(',') ?? 'null';
+    const excludedCategoryKey = normalizeExcludedCategoryIds(filters.excludedCategoryIds)?.join(',') ?? 'null';
     const filterKey = `${buildTransactionFilterKey(buildTransactionFilter(filters))}|${excludedCategoryKey}`;
 
     return useGetTransactionSectionsQuery(

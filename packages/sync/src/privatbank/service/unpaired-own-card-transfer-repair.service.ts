@@ -1,14 +1,15 @@
 import {
+    AccountTypeEnum,
     Db,
+    ExternalSourceEnum,
     PRECISION,
     TRANSFER_PAIR_TIME_WINDOW_SECONDS,
-    TransactionEntityTable,
+    TransactionEntryKindEnum,
+    TransactionEntryTypeEnum,
     TransactionRepository,
-    TransactionTypeEnum,
-    transactionFilters
+    TransactionTypeEnum
 } from '@budgie/contracts';
 import { TransactionTransferService } from '@budgie/ledger';
-import { and, isNull, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -43,7 +44,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 ' OR '
             );
 
-            const candidatesSql = sql`
+            const candidatesSql = String.raw`
                 SELECT
                     transactions.id AS transactionId,
                     transactions.type AS transactionType,
@@ -58,16 +59,16 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                                 superseded_entry.transaction_id = superseded_tx.id
                                 AND superseded_entry.deleted_at IS NOT NULL
                                 AND superseded_entry.original_transaction_id IS NULL
-                                AND superseded_entry.kind = 'PRIMARY'
+                                AND superseded_entry.kind = '${TransactionEntryKindEnum.PRIMARY}'
                             WHERE superseded_tx.deleted_at IS NOT NULL
                                 AND superseded_tx.updated_by IS NULL
                                 AND superseded_tx.id != transactions.id
                                 AND (
-                                    (transactions.type = 'INCOME' AND superseded_tx.type = 'EXPENSE' AND superseded_tx.from_account_id = counterpart_account.id)
-                                    OR (transactions.type = 'EXPENSE' AND superseded_tx.type = 'INCOME' AND superseded_tx.to_account_id = counterpart_account.id)
+                                    (transactions.type = '${TransactionTypeEnum.INCOME}' AND superseded_tx.type = '${TransactionTypeEnum.EXPENSE}' AND superseded_tx.from_account_id = counterpart_account.id)
+                                    OR (transactions.type = '${TransactionTypeEnum.EXPENSE}' AND superseded_tx.type = '${TransactionTypeEnum.INCOME}' AND superseded_tx.to_account_id = counterpart_account.id)
                                 )
-                                AND ABS(superseded_tx.operated_at - transactions.operated_at) <= ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
-                                AND superseded_entry.amount >= transaction_entries.amount - ${counterpartAmountTolerance}
+                                AND ABS(superseded_tx.operated_at - transactions.operated_at) <= ?
+                                AND superseded_entry.amount >= transaction_entries.amount - ?
                         ) superseded_candidate
                         ORDER BY superseded_candidate.distance
                         LIMIT 1
@@ -75,40 +76,44 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 FROM transactions
                 INNER JOIN transaction_entries ON
                     transaction_entries.transaction_id = transactions.id
-                    AND ${transactionFilters.buildPrimaryLedgerEntryCondition()}
-                    AND transaction_entries.type = CASE WHEN transactions.type = 'INCOME' THEN 'DEBIT' ELSE 'CREDIT' END
+                    AND transaction_entries.original_transaction_id IS NULL
+                    AND transaction_entries.deleted_at IS NULL
+                    AND transaction_entries.kind = '${TransactionEntryKindEnum.PRIMARY}'
+                    AND transaction_entries.type = CASE WHEN transactions.type = '${TransactionTypeEnum.INCOME}' THEN '${TransactionEntryTypeEnum.DEBIT}' ELSE '${TransactionEntryTypeEnum.CREDIT}' END
                 INNER JOIN accounts own_account ON
-                    own_account.id = CASE WHEN transactions.type = 'INCOME' THEN transactions.to_account_id ELSE transactions.from_account_id END
+                    own_account.id = CASE WHEN transactions.type = '${TransactionTypeEnum.INCOME}' THEN transactions.to_account_id ELSE transactions.from_account_id END
                     AND own_account.deleted_at IS NULL
                     AND own_account.is_external = 0
                 INNER JOIN accounts counterpart_account ON
                     counterpart_account.deleted_at IS NOT NULL
                     AND counterpart_account.is_external = 0
-                    AND counterpart_account.type = 'BANK_SYNC'
+                    AND counterpart_account.type = '${AccountTypeEnum.BANK_SYNC}'
                     AND counterpart_account.id != own_account.id
-                    AND (${sql.raw(buildCardMaskPredicate('counterpart_account'))})
-                WHERE ${and(transactionFilters.buildVisibleTransactionCondition(), isNull(TransactionEntityTable.updatedBy))}
-                    AND transactions.external_source = 'PRIVATBANK'
-                    AND transactions.type IN ('INCOME', 'EXPENSE')
+                    AND (${buildCardMaskPredicate('counterpart_account')})
+                WHERE transactions.deleted_at IS NULL
+                    AND transactions.consolidation_parent_transaction_id IS NULL
+                    AND transactions.updated_by IS NULL
+                    AND transactions.external_source = '${ExternalSourceEnum.PRIVATBANK}'
+                    AND transactions.type IN ('${TransactionTypeEnum.INCOME}', '${TransactionTypeEnum.EXPENSE}')
                     AND (transactions.from_account_id IS NULL OR transactions.to_account_id IS NULL)
                     AND INSTR(transactions.title, '*') > 0
-                    AND (${sql.raw(ownCardTitlePredicate)})
+                    AND (${ownCardTitlePredicate})
                     AND transaction_entries.amount > 0
                     AND (
                         SELECT COUNT(*) FROM accounts archived_account
                         WHERE archived_account.deleted_at IS NOT NULL
                             AND archived_account.is_external = 0
                             AND archived_account.id != own_account.id
-                            AND archived_account.type = 'BANK_SYNC'
-                            AND (${sql.raw(buildCardMaskPredicate('archived_account'))})
+                            AND archived_account.type = '${AccountTypeEnum.BANK_SYNC}'
+                            AND (${buildCardMaskPredicate('archived_account')})
                     ) = 1
                     AND NOT EXISTS (
                         SELECT 1 FROM accounts live_account
                         WHERE live_account.deleted_at IS NULL
                             AND live_account.is_external = 0
                             AND live_account.id != own_account.id
-                            AND live_account.type = 'BANK_SYNC'
-                            AND (${sql.raw(buildCardMaskPredicate('live_account'))})
+                            AND live_account.type = '${AccountTypeEnum.BANK_SYNC}'
+                            AND (${buildCardMaskPredicate('live_account')})
                     )
                     AND NOT EXISTS (
                         SELECT 1 FROM transactions counterpart_tx
@@ -116,21 +121,26 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                             counterpart_entry.transaction_id = counterpart_tx.id
                             AND counterpart_entry.deleted_at IS NULL
                             AND counterpart_entry.original_transaction_id IS NULL
-                            AND counterpart_entry.kind = 'PRIMARY'
+                            AND counterpart_entry.kind = '${TransactionEntryKindEnum.PRIMARY}'
                         WHERE counterpart_tx.deleted_at IS NULL
                             AND counterpart_tx.id != transactions.id
                             AND (
-                                (transactions.type = 'INCOME' AND counterpart_tx.type = 'EXPENSE' AND counterpart_tx.from_account_id = counterpart_account.id)
-                                OR (transactions.type = 'EXPENSE' AND counterpart_tx.type = 'INCOME' AND counterpart_tx.to_account_id = counterpart_account.id)
+                                (transactions.type = '${TransactionTypeEnum.INCOME}' AND counterpart_tx.type = '${TransactionTypeEnum.EXPENSE}' AND counterpart_tx.from_account_id = counterpart_account.id)
+                                OR (transactions.type = '${TransactionTypeEnum.EXPENSE}' AND counterpart_tx.type = '${TransactionTypeEnum.INCOME}' AND counterpart_tx.to_account_id = counterpart_account.id)
                             )
-                            AND ABS(counterpart_tx.operated_at - transactions.operated_at) <= ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
-                            AND counterpart_entry.amount >= transaction_entries.amount - ${counterpartAmountTolerance}
+                            AND ABS(counterpart_tx.operated_at - transactions.operated_at) <= ?
+                            AND counterpart_entry.amount >= transaction_entries.amount - ?
                     )
             `;
 
-            const findCandidates = Effect.fnUntraced(function* () {
-                return yield* Db.query(db => db.all<UnpairedOwnCardTransferCandidateInterface>(candidatesSql));
-            });
+            const candidatesParams = [
+                TRANSFER_PAIR_TIME_WINDOW_SECONDS,
+                counterpartAmountTolerance,
+                TRANSFER_PAIR_TIME_WINDOW_SECONDS,
+                counterpartAmountTolerance
+            ];
+
+            const findCandidates = () => Db.unsafeRead<UnpairedOwnCardTransferCandidateInterface>(candidatesSql, candidatesParams);
 
             const convertCandidate = Effect.fnUntraced(function* (candidate: UnpairedOwnCardTransferCandidateInterface) {
                 const params = {

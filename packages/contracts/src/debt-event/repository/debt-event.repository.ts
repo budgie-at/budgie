@@ -1,5 +1,6 @@
 import { and, count, eq, inArray, isNotNull, isNull, min, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -75,6 +76,22 @@ export class DebtEventRepository extends Context.Service<DebtEventRepository>()(
                     .where(and(eq(DebtEventEntityTable.transactionId, transactionId), isNull(DebtEventEntityTable.deletedAt)))
                     .limit(1)
             ).pipe(Effect.map(debtEvents => debtEvents.at(0))),
+        findByTransactionIds: Effect.fn('DebtEventRepository.findByTransactionIds')(function* (transactionIds: readonly number[]) {
+            if (!isNotEmptyArray(transactionIds)) {
+                return [];
+            }
+
+            const chunks = yield* Effect.forEach(Arr.chunksOf(transactionIds, 500), chunk =>
+                Db.query(db =>
+                    db
+                        .select()
+                        .from(DebtEventEntityTable)
+                        .where(and(inArray(DebtEventEntityTable.transactionId, chunk), isNull(DebtEventEntityTable.deletedAt)))
+                )
+            );
+
+            return chunks.flat();
+        }),
         findByAccountId: (accountId: number) =>
             Db.query(db =>
                 db.query.DebtEventEntityTable.findMany({
@@ -148,18 +165,22 @@ export class DebtEventRepository extends Context.Service<DebtEventRepository>()(
                 return [];
             }
 
-            return yield* Db.query(db =>
-                db
-                    .select({ transactionId: DebtEventEntityTable.transactionId, debtAccountId: DebtEventEntityTable.debtAccountId })
-                    .from(DebtEventEntityTable)
-                    .where(
-                        and(
-                            inArray(DebtEventEntityTable.transactionId, transactionIds),
-                            eq(DebtEventEntityTable.source, DebtEventSourceEnum.INCOME_ATTACHMENT),
-                            isNull(DebtEventEntityTable.deletedAt)
+            const chunks = yield* Effect.forEach(Arr.chunksOf(transactionIds, 500), chunk =>
+                Db.query(db =>
+                    db
+                        .select({ transactionId: DebtEventEntityTable.transactionId, debtAccountId: DebtEventEntityTable.debtAccountId })
+                        .from(DebtEventEntityTable)
+                        .where(
+                            and(
+                                inArray(DebtEventEntityTable.transactionId, chunk),
+                                eq(DebtEventEntityTable.source, DebtEventSourceEnum.INCOME_ATTACHMENT),
+                                isNull(DebtEventEntityTable.deletedAt)
+                            )
                         )
-                    )
+                )
             );
+
+            return chunks.flat();
         }),
         relinkAttachmentEntries: Db.query(db =>
             db

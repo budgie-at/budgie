@@ -820,6 +820,47 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         )
                 ).pipe(Effect.asVoid),
 
+            retitleCommentTitledBatch: Effect.fn('TransactionRepository.retitleCommentTitledBatch')(function* (
+                updates: readonly { readonly id: number; readonly comment: string; readonly title: string }[]
+            ) {
+                if (!isNotEmptyArray(updates)) {
+                    return;
+                }
+
+                const batchSize = 100;
+
+                for (let index = 0; index < updates.length; index += batchSize) {
+                    const batch = updates.slice(index, index + batchSize);
+                    const whenTitle = sql.join(
+                        batch.map(update => sql`WHEN ${update.id} THEN ${update.title}`),
+                        sql` `
+                    );
+                    const whenComment = sql.join(
+                        batch.map(update => sql`WHEN ${update.id} THEN ${update.comment}`),
+                        sql` `
+                    );
+
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntityTable)
+                            .set({
+                                title: sql<string>`CASE ${TransactionEntityTable.id} ${whenTitle} END`,
+                                needsEmbedding: sql`CASE WHEN ${inArray(TransactionEntityTable.type, [TransactionTypeEnum.TRANSFER, TransactionTypeEnum.ADJUSTMENT])} THEN ${TransactionEntityTable.needsEmbedding} ELSE 1 END`
+                            })
+                            .where(
+                                and(
+                                    inArray(
+                                        TransactionEntityTable.id,
+                                        batch.map(update => update.id)
+                                    ),
+                                    eq(TransactionEntityTable.title, TransactionEntityTable.comment),
+                                    sql`${TransactionEntityTable.comment} = CASE ${TransactionEntityTable.id} ${whenComment} END`
+                                )
+                            )
+                    );
+                }
+            }),
+
             countAllActive: Db.query(db =>
                 db.select({ value: count() }).from(TransactionEntityTable).where(isNull(TransactionEntityTable.deletedAt))
             ).pipe(Effect.map(([row]) => row.value))

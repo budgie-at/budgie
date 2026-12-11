@@ -6,8 +6,7 @@ import { HOUSEHOLD_LABEL_REFERENCES } from '../constant/household-label-referenc
 import type { HouseholdLabeledRowInterface } from '../interface/household-labeled-row.interface';
 
 export const makeHouseholdLabelQueries = () => {
-    const select = <T extends object>(sqlText: string, params: readonly (string | number)[] = []) =>
-        Db.query(db => db.$client.unsafe<T>(sqlText, [...params]));
+    const select = <T extends object>(sqlText: string, params: readonly (string | number)[] = []) => Db.unsafeRead<T>(sqlText, [...params]);
 
     const execute = (tables: readonly string[], sqlText: string, params: readonly (string | number | null)[] = []) =>
         Db.mutation(

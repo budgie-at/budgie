@@ -7,10 +7,13 @@ import {
     SyncOutboxEntityTable,
     SYNC_MOVED_TO_MARKER_PREFIX
 } from '@budgie/contracts';
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, or, sql } from 'drizzle-orm';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+
+import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 
@@ -106,6 +109,34 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                             )
                         )
                 ),
+            acknowledgeBatch: Effect.fn('SyncOutboxRepository.acknowledgeBatch')(function* (
+                items: readonly { readonly syncZone: string; readonly syncId: string; readonly syncRevision: number }[]
+            ) {
+                if (!isNotEmptyArray(items)) {
+                    return;
+                }
+
+                yield* Effect.forEach(
+                    Arr.chunksOf(items, 200),
+                    chunk =>
+                        Db.query(db =>
+                            db
+                                .delete(SyncOutboxEntityTable)
+                                .where(
+                                    or(
+                                        ...chunk.map(({ syncZone, syncId, syncRevision }) =>
+                                            and(
+                                                eq(SyncOutboxEntityTable.syncZone, syncZone),
+                                                eq(SyncOutboxEntityTable.syncId, syncId),
+                                                eq(SyncOutboxEntityTable.syncRevision, syncRevision)
+                                            )
+                                        )
+                                    )
+                                )
+                        ),
+                    { discard: true }
+                );
+            }),
             enqueueAll: (syncZone: string) => enqueueRows(syncZone, false),
             enqueueUnrecorded: (syncZone: string) => enqueueRows(syncZone, true),
             countPending: Db.query(db => db.select({ total: count() }).from(SyncOutboxEntityTable)).pipe(Effect.map(([row]) => row.total))

@@ -19,6 +19,7 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
 
+import type { SimilarTransactionStatsKeyInterface } from '../interface/similar-transaction-stats-key.interface';
 import type {
     SimilarTransactionMonthRowInterface,
     SimilarTransactionStatsInterface,
@@ -84,16 +85,33 @@ const fillSimilarStatsMonths = (stats: SimilarTransactionStatsInterface, operate
     return { ...stats, months };
 };
 
-export const similarStatsAtom = Atom.family((query: SimilarTransactionStatsQueryInterface | null) =>
+const toSimilarStatsKey = (query: SimilarTransactionStatsQueryInterface | null): SimilarTransactionStatsKeyInterface | null => {
+    if (!isDefined(query)) {
+        return null;
+    }
+
+    const { operatedAt, ...rest } = query;
+
+    return { ...rest, operatedAtMs: operatedAt.getTime() };
+};
+
+const similarStatsFamily = Atom.family((query: SimilarTransactionStatsKeyInterface | null) =>
     databaseQueryAtom(
         [TransactionEntityTable, TransactionEntryEntityTable, AccountEntityTable, InstrumentEntityTable],
         isDefined(query)
-            ? Effect.flatMap(TransactionViewRepository, transactionViewRepository =>
-                  transactionViewRepository.findSimilarStats(query)
-              ).pipe(Effect.map(result => (isDefined(result) ? fillSimilarStatsMonths(result, query.operatedAt) : null)))
+            ? Effect.flatMap(TransactionViewRepository, transactionViewRepository => {
+                  const { operatedAtMs, ...rest } = query;
+                  const operatedAt = new Date(operatedAtMs);
+
+                  return transactionViewRepository
+                      .findSimilarStats({ ...rest, operatedAt })
+                      .pipe(Effect.map(result => (isDefined(result) ? fillSimilarStatsMonths(result, operatedAt) : null)));
+              })
             : Effect.succeed(null)
     )
 );
+
+export const similarStatsAtom = (query: SimilarTransactionStatsQueryInterface | null) => similarStatsFamily(toSimilarStatsKey(query));
 
 export const useTransactionInfoSimilarStatsQuery = (transaction: TransactionWithRelationsEntityInterface) => {
     const result = useLiveAtomValue(similarStatsAtom(buildSimilarStatsQuery(transaction)));

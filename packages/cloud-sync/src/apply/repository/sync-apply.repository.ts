@@ -1,5 +1,6 @@
 import { SyncRecordTypeEnum, InstrumentEntityTable, Db, SyncOutboxEntityTable, SyncPendingEntityTable } from '@budgie/contracts';
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -53,6 +54,55 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                           ).pipe(Effect.map(fallbackRows => fallbackRows.at(0)?.localId ?? null))
                 )
             ),
+        findLocalIdsBySyncIds: Effect.fn('SyncApplyRepository.findLocalIdsBySyncIds')(function* (
+            tableName: string,
+            syncIds: readonly string[]
+        ) {
+            if (isEmptyArray(syncIds)) {
+                return [];
+            }
+
+            const chunks = yield* Effect.forEach(Arr.chunksOf(syncIds, 500), chunk =>
+                Db.unsafeRead<{ readonly localId: number; readonly syncZone: string; readonly syncId: string }>(
+                    `SELECT rowid AS localId, sync_zone AS syncZone, sync_id AS syncId FROM "${tableName}" WHERE sync_id IN (${chunk.map(() => '?').join(', ')}) ORDER BY rowid`,
+                    chunk
+                )
+            );
+
+            return chunks.flat();
+        }),
+        findInstrumentIdsByCodes: Effect.fn('SyncApplyRepository.findInstrumentIdsByCodes')(function* (codes: readonly string[]) {
+            if (isEmptyArray(codes)) {
+                return [];
+            }
+
+            const chunks = yield* Effect.forEach(Arr.chunksOf(codes, 500), chunk =>
+                Db.unsafeRead<{ readonly localId: number; readonly code: string }>(
+                    `SELECT id AS localId, code FROM instruments WHERE code IN (${chunk.map(() => '?').join(', ')})`,
+                    chunk
+                )
+            );
+
+            return chunks.flat();
+        }),
+        findNaturalKeyIds: Effect.fn('SyncApplyRepository.findNaturalKeyIds')(function* (
+            tableName: string,
+            keyColumn: string,
+            keys: readonly string[]
+        ) {
+            if (isEmptyArray(keys)) {
+                return [];
+            }
+
+            const chunks = yield* Effect.forEach(Arr.chunksOf(keys, 500), chunk =>
+                Db.unsafeRead<{ readonly localId: number; readonly key: string }>(
+                    `SELECT rowid AS localId, "${keyColumn}" AS key FROM "${tableName}" WHERE "${keyColumn}" IN (${chunk.map(() => '?').join(', ')}) ORDER BY rowid`,
+                    chunk
+                )
+            );
+
+            return chunks.flat();
+        }),
         resolveInstrument: Effect.fn('SyncApplyRepository.resolveInstrument')(function* (
             code: string,
             definition: typeof SYNC_INSTRUMENT_DEFINITION_SCHEMA.Type | undefined
