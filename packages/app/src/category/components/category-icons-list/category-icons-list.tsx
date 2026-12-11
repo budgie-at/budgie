@@ -34,7 +34,7 @@ export const CategoryIconsList = ({ categories, isRead, isFailure, isAllFixed, o
     };
     const renderCategoryRow = ({ item }: { item: CategoryEntityInterface }) => (
         <View className="pb-7xl">
-            <CategoryIconFixRow key={item.id} category={item} suggestionVariables={suggestionVariables} />
+            <CategoryIconFixRow category={item} suggestionVariables={suggestionVariables} />
         </View>
     );
     const hasCategories = isNotEmptyArray(categories);

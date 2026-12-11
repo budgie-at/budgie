@@ -9,7 +9,6 @@ import {
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { endOfDay } from 'date-fns/endOfDay';
-import { format } from 'date-fns/format';
 import { isSameDay } from 'date-fns/isSameDay';
 import { isToday } from 'date-fns/isToday';
 import { isYesterday } from 'date-fns/isYesterday';
@@ -37,7 +36,9 @@ import type {
 } from '@budgie/contracts';
 
 const DEFAULT_LIMIT = 20;
-const DAY_KEY_FORMAT = 'yyyy-MM-dd';
+
+const padTwo = (value: number): string => (value < 10 ? `0${value}` : `${value}`);
+const toLocalDayKey = (date: Date): string => `${date.getFullYear()}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}`;
 
 const dayNetAmountsAtom = databaseQueryFamily(
     [TransactionEntityTable, TransactionEntryEntityTable, AccountEntityTable, InstrumentEntityTable],
@@ -138,7 +139,7 @@ export const useGetTransactionSectionsQuery = <Transaction extends TransactionWi
     const sections: TransactionsByDaySectionInterface[] = groupTransactionsByDay(transactions).map(dayTransactions => ({
         title: formatDayTitle(dayTransactions[0].operatedAt),
         transactions: dayTransactions,
-        netAmount: dayNetAmounts.get(format(dayTransactions[0].operatedAt, DAY_KEY_FORMAT)) ?? null
+        netAmount: dayNetAmounts.get(toLocalDayKey(dayTransactions[0].operatedAt)) ?? null
     }));
 
     const loadMore = () => {

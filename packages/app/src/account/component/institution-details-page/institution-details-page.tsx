@@ -7,11 +7,8 @@ import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { CollapsibleChromeLegendList } from '../../../@generic/component/collapsible-chrome-legend-list/collapsible-chrome-legend-list';
-import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
-import { RevealGate } from '../../../@generic/component/reveal-gate/reveal-gate';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
-import { InstitutionSelector } from '../../../app/(main)/institution/institution.selector';
 import { resolveDisplayDecimalPlaces } from '../../../i18n/utils/resolve-display-decimal-places.util';
 import { isListedSecurityType } from '../../../instrument/utils/is-listed-security-type.util';
 import { decimalPlacesAtom, defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
@@ -81,25 +78,21 @@ export const InstitutionDetailsPage = ({ integration, institution, balancesByAcc
     );
 
     return (
-        <GroupedSurface testID={InstitutionSelector.Page}>
-            <RevealGate isLoading={false}>
-                <BankIntegrationContext.Provider value={contextValue}>
-                    <ScreenChromeThemeProvider config={ACCOUNT_DETAILS_SCREEN_CHROME_CONFIG}>
-                        <ScreenChromeFrame>
-                            {transactionList}
-                            <AccountDetailsHeaderBackdrop />
-                            <CollapsibleChromeHeader
-                                leading={<HeaderBackButton />}
-                                trailing={<InstitutionSettingsButton integrationId={integration.id} />}
-                                expandedTitle={null}
-                                collapsedTitle={null}
-                            />
-                            {headerTitle}
-                            <AccountDetailsHeroBalance balance={displayTotal} account={totalAccount} />
-                        </ScreenChromeFrame>
-                    </ScreenChromeThemeProvider>
-                </BankIntegrationContext.Provider>
-            </RevealGate>
-        </GroupedSurface>
+        <BankIntegrationContext.Provider value={contextValue}>
+            <ScreenChromeThemeProvider config={ACCOUNT_DETAILS_SCREEN_CHROME_CONFIG}>
+                <ScreenChromeFrame>
+                    {transactionList}
+                    <AccountDetailsHeaderBackdrop />
+                    <CollapsibleChromeHeader
+                        leading={<HeaderBackButton />}
+                        trailing={<InstitutionSettingsButton integrationId={integration.id} />}
+                        expandedTitle={null}
+                        collapsedTitle={null}
+                    />
+                    {headerTitle}
+                    <AccountDetailsHeroBalance balance={displayTotal} account={totalAccount} />
+                </ScreenChromeFrame>
+            </ScreenChromeThemeProvider>
+        </BankIntegrationContext.Provider>
     );
 };

@@ -6,25 +6,33 @@ import { appRuntime } from '../runtime/app.runtime';
 
 import type { AppServices } from '../runtime/app.runtime';
 
-export const useSingleFlight = () => {
-    const isInFlightRef = useRef(false);
-    const [isLoading, setIsLoading] = useState(false);
+const UNSCOPED_KEY = Symbol('unscoped');
+
+export const useSingleFlight = (scopeKey?: number | string) => {
+    const inFlightKeyRef = useRef<number | string | symbol | null>(null);
+    const [loadingKey, setLoadingKey] = useState<number | string | symbol | null>(null);
+    const activeKey = scopeKey ?? UNSCOPED_KEY;
+    const isLoading = loadingKey === activeKey;
 
     const run = <A, E>(action: Effect.Effect<A, E, AppServices>): Promise<void> => {
-        if (isInFlightRef.current) {
+        if (inFlightKeyRef.current === activeKey) {
             return Promise.resolve();
         }
 
-        isInFlightRef.current = true;
-        setIsLoading(true);
+        const flightKey = activeKey;
+        inFlightKeyRef.current = flightKey;
+        setLoadingKey(flightKey);
 
         return appRuntime.runPromise(
             logAndContinue(action).pipe(
                 Effect.asVoid,
                 Effect.ensuring(
                     Effect.sync(() => {
-                        isInFlightRef.current = false;
-                        setIsLoading(false);
+                        if (inFlightKeyRef.current === flightKey) {
+                            inFlightKeyRef.current = null;
+                        }
+
+                        setLoadingKey(current => (current === flightKey ? null : current));
                     })
                 )
             )

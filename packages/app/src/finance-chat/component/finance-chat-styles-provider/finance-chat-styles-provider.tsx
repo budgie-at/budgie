@@ -17,6 +17,7 @@ const BUBBLE_ASSISTANT_CONTAINER_CLASSNAME = 'flex-1';
 const BUBBLE_ASSISTANT_WRAPPER_CLASSNAME = 'rounded-none bg-transparent px-0 py-0';
 const BUBBLE_USER_WRAPPER_CLASSNAME = 'rounded-[18px] bg-surface-disc px-[14px] py-[10px]';
 const BUBBLE_BOTTOM_CONTAINER_CLASSNAME = 'px-0 pb-0';
+const SYSTEM_MESSAGE_CONTAINER_CLASSNAME = 'max-w-full rounded-none border-0 bg-transparent px-0 py-0';
 const EMPTY_STYLE = {};
 
 export const FinanceChatStylesProvider = ({ children }: Props) => {
@@ -28,6 +29,7 @@ export const FinanceChatStylesProvider = ({ children }: Props) => {
     const assistantBubbleWrapperStyle = useResolveClassNames(BUBBLE_ASSISTANT_WRAPPER_CLASSNAME);
     const userBubbleWrapperStyle = useResolveClassNames(BUBBLE_USER_WRAPPER_CLASSNAME);
     const bubbleBottomContainerStyle = useResolveClassNames(BUBBLE_BOTTOM_CONTAINER_CLASSNAME);
+    const systemMessageContainer = useResolveClassNames(SYSTEM_MESSAGE_CONTAINER_CLASSNAME);
 
     const gutterStyle = { marginLeft: gutter, marginRight: gutter };
     const styles: FinanceChatStylesInterface = {
@@ -39,7 +41,8 @@ export const FinanceChatStylesProvider = ({ children }: Props) => {
             container: { left: assistantBubbleContainerStyle, right: EMPTY_STYLE },
             wrapper: { left: assistantBubbleWrapperStyle, right: userBubbleWrapperStyle },
             bottom: { left: bubbleBottomContainerStyle, right: bubbleBottomContainerStyle }
-        }
+        },
+        systemMessageContainer
     };
 
     return <FinanceChatStylesContext value={styles}>{children}</FinanceChatStylesContext>;

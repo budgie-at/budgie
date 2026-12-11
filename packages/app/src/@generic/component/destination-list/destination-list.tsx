@@ -33,6 +33,7 @@ const ESTIMATED_ROW_HEIGHT = 64;
 const BOTTOM_SPACING = 24;
 
 const keyExtractor = <T extends IdInterface>({ item }: DestinationListRowInterface<T>) => item.id.toString();
+const getItemType = <T extends IdInterface>(row: DestinationListRowInterface<T>) => (isDefined(row.sectionTitle) ? 'section-row' : 'row');
 
 export const DestinationList = <T extends IdInterface>({
     sections,
@@ -89,6 +90,7 @@ export const DestinationList = <T extends IdInterface>({
                 style={LEGEND_LIST_STYLE}
                 data={rows}
                 keyExtractor={keyExtractor}
+                getItemType={getItemType}
                 renderItem={renderItem}
                 extraData={extraData}
                 estimatedItemSize={ESTIMATED_ROW_HEIGHT}

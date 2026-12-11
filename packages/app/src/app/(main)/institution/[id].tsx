@@ -9,40 +9,38 @@ import { InstitutionDetailsPage } from '../../../account/component/institution-d
 import { useHomePageDataQuery } from '../../../account/query/use-home-page-data.query';
 import { isAccountTypeSection } from '../../../account/type-guard/is-account-type-section.type-guard';
 import { isInstitutionGroup } from '../../../account/type-guard/is-institution-group.type-guard';
-import { BankIntegrationRouteGuard } from '../../../sync/component/bank-integration-route-guard/bank-integration-route-guard';
+import { useGetBankIntegrationByIdQuery } from '../../../sync/query/use-get-bank-integration-by-id.query';
 
 import { InstitutionSelector } from './institution.selector';
 
 export default function Institution() {
     const id = Number(useLocalSearchParams<IdParamInterface>().id);
-    const { sections, balanceSummary, isLoading } = useHomePageDataQuery();
+    const { sections, balanceSummary, isLoading: isHomeLoading } = useHomePageDataQuery();
+    const { integration, isLoading: isIntegrationLoading } = useGetBankIntegrationByIdQuery(id);
     const institution =
         sections
             .flatMap(section => (isAccountTypeSection(section) ? [...section.data, ...section.holdingProviders] : section.data))
             .filter(isInstitutionGroup)
             .find(group => group.integrationId === id) ?? null;
+    const isLoading = isHomeLoading || isIntegrationLoading;
 
-    if (isLoading) {
-        return (
-            <GroupedSurface testID={InstitutionSelector.Page}>
-                <RevealGate isLoading>{null}</RevealGate>
-            </GroupedSurface>
-        );
-    }
-
-    if (!isDefined(institution) || !isNotEmptyArray(institution.accounts)) {
+    if (!isLoading && (!isDefined(institution) || !isNotEmptyArray(institution.accounts) || !isDefined(integration))) {
         return <Redirect href="/" />;
     }
 
+    const isReady = !isLoading && isDefined(institution) && isDefined(integration);
+
     return (
-        <BankIntegrationRouteGuard>
-            {integration => (
-                <InstitutionDetailsPage
-                    integration={integration}
-                    institution={institution}
-                    balancesByAccountId={balanceSummary.balancesByAccountId}
-                />
-            )}
-        </BankIntegrationRouteGuard>
+        <GroupedSurface testID={InstitutionSelector.Page}>
+            <RevealGate isLoading={!isReady}>
+                {isReady ? (
+                    <InstitutionDetailsPage
+                        integration={integration}
+                        institution={institution}
+                        balancesByAccountId={balanceSummary.balancesByAccountId}
+                    />
+                ) : null}
+            </RevealGate>
+        </GroupedSurface>
     );
 }
