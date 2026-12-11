@@ -249,9 +249,9 @@ export default async function YnabAlternativesPrivacyArticle(props: PageLangPara
 
                     <BlogArticleProse>
                         <Trans>
-                            Budgie is built from the ground up for iOS (App Store) and Android with zero Budgie account, zero server holding
-                            your ledger, and zero subscription or paywall. Your transactions live in a PIN-encrypted local database on your
-                            phone, protected by Face ID, Touch ID, or fingerprint unlock and screenshot protection.
+                            Budgie is built from the ground up for iOS (App Store) and Android (Google Play) with zero Budgie account, zero
+                            server holding your ledger, and zero subscription or paywall. Your transactions live in a PIN-encrypted local
+                            database on your phone, protected by Face ID, Touch ID, or fingerprint unlock and screenshot protection.
                         </Trans>
                     </BlogArticleProse>
 
