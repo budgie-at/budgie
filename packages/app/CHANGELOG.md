@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.8](https://github.com/budgie-at/budgie/compare/v6.202.7...v6.202.8) (2026-12-11)
+
+### Performance Improvements
+
+* **app:** split reicon glyphs and lazy-load non-boot runtime layers ([#2381](https://github.com/budgie-at/budgie/issues/2381)) ([7e0d742](https://github.com/budgie-at/budgie/commit/7e0d742e54ab39942d9dbeae785a59bac36540fe))
+
+
 ## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
 
 ### Performance Improvements
