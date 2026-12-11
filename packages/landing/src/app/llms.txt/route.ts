@@ -1,7 +1,7 @@
 /* oxlint-disable lingui/no-unlocalized-strings -- plain-text file for crawlers, not rendered UI */
 import { ARTICLE_REGISTRY } from '../../blog/constant/article-registry.constant';
 import { PILLAR_HUB_REGISTRY } from '../../feature/constant/pillar-hub-registry.constant';
-import { APP_STORE_URL } from '../../generic/constant/app-store.constant';
+import { APP_STORE_URL, GOOGLE_PLAY_URL } from '../../generic/constant/app-store.constant';
 import { BASE_URL, LOCALES } from '../../generic/constant/seo.constant';
 import { getI18nInstance } from '../../i18n/app-router-i18n';
 import { BLOG_INDEX_METADATA } from '../[lang]/blog/metadata';
@@ -22,12 +22,13 @@ const SUMMARY =
 
 const PRODUCT_FACTS = [
     '- **Price:** Free. No subscription, no paywall, no paid tier, no ads.',
-    '- **Platforms:** iOS (App Store) and Android.',
+    '- **Platforms:** iOS (App Store) and Android (Google Play).',
     '- **Privacy & storage:** Offline-first local database on your device, encrypted with your PIN when App Lock is enabled. Optional encrypted iCloud backup, device sync, and family sharing on iOS. Zero third-party ad or analytics SDKs.',
     '- **Bank sync & imports:** Direct Monobank API token sync, EU banks (such as N26 and Trade Republic) through your own Enable Banking app, Binance sync, Erste Bank George PDF import, PrivatBank Privat24 Excel import, Inzhur fund import, and universal CSV import.',
     '- **Budgets & analytics:** Weekly/biweekly/monthly/yearly budgets, rollover, daily safe-to-spend, sinking funds, event budgets, runway, recurring payments calendar, debt and installment tracking, and multi-currency net worth with historical exchange rates.',
     '- **On-device capture & AI:** On-device receipt scanning, offline voice transaction entry, on-device AI category/tag/transaction suggestions, Apple Pay Shortcuts automation, and Siri budget questions.',
     `- **Download (iOS):** ${APP_STORE_URL}`,
+    `- **Download (Android):** ${GOOGLE_PLAY_URL}`,
     '- **Source code:** https://github.com/budgie-at/budgie (O’Saasy source-available license)'
 ];
 

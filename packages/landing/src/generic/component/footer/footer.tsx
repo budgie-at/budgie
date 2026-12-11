@@ -4,7 +4,7 @@ import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 import { BranchUp } from 'reicon-react';
 
-import { APP_STORE_URL } from '../../constant/app-store.constant';
+import { APP_STORE_URL, GOOGLE_PLAY_URL } from '../../constant/app-store.constant';
 import { getCurrentYear } from '../../utils/get-current-year.util';
 import { Logo } from '../logo/logo';
 
@@ -108,6 +108,11 @@ export const Footer = async ({ lang }: Props) => {
                             <li>
                                 <Link className={linkClassName} href={APP_STORE_URL} rel="noreferrer">
                                     <Trans>Download on the App Store</Trans>
+                                </Link>
+                            </li>
+                            <li>
+                                <Link className={linkClassName} href={GOOGLE_PLAY_URL} rel="noreferrer">
+                                    <Trans>Get it on Google Play</Trans>
                                 </Link>
                             </li>
                         </ul>
@@ -222,9 +227,15 @@ export const Footer = async ({ lang }: Props) => {
                 </div>
 
                 <div className="flex flex-col gap-4 sm:flex-row justify-between items-center border-t border-border/40 pt-8">
-                    <p className="text-xs text-muted-foreground">
-                        <Trans>&copy; {year} Budgie. All rights reserved.</Trans>
-                    </p>
+                    <div className="space-y-1 text-center sm:text-left">
+                        <p className="text-xs text-muted-foreground">
+                            <Trans>&copy; {year} Budgie. All rights reserved.</Trans>
+                        </p>
+
+                        <p className="text-xs text-muted-foreground">
+                            <Trans>Google Play and the Google Play logo are trademarks of Google LLC.</Trans>
+                        </p>
+                    </div>
 
                     <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
                         <Link

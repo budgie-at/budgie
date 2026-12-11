@@ -13,7 +13,7 @@ export const ComparisonTable = () => (
         </div>
 
         <p className="mt-6 text-sm text-muted-foreground">
-            <Trans>Cloud Apps include Mint, Emma, Snoop, and similar services that store your data on their servers.</Trans>
+            <Trans>Cloud Apps include YNAB, Emma, Snoop, and similar services that store your data in their cloud.</Trans>
         </p>
     </div>
 );

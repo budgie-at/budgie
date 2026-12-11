@@ -1,7 +1,7 @@
 import { Trans } from '@lingui/react/macro';
 
-import { AppStoreButton } from '../../../generic/component/app-store-button/app-store-button';
 import { Motion } from '../../../generic/component/motion/motion';
+import { StoreButtons } from '../../../generic/component/store-buttons/store-buttons';
 
 export const BlogArticleCta = () => (
     <section className="w-full py-16 md:py-24 bg-muted/50">
@@ -17,7 +17,7 @@ export const BlogArticleCta = () => (
                     </p>
 
                     <div className="mt-8">
-                        <AppStoreButton />
+                        <StoreButtons className="justify-center" />
                     </div>
                 </div>
             </Motion>

@@ -11,7 +11,7 @@ export const TrustBanner = () => (
             <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm md:gap-x-12">
                 <p className="flex items-center gap-2">
                     <Shield aria-hidden="true" className="size-4 text-green-600 dark:text-green-500" />
-                    <Trans>No vendor server</Trans>
+                    <Trans>Your data stays under your control</Trans>
                 </p>
 
                 <p className="flex items-center gap-2">
@@ -21,7 +21,7 @@ export const TrustBanner = () => (
 
                 <p className="flex items-center gap-2">
                     <Mobile aria-hidden="true" className="size-4 text-muted-foreground" />
-                    <Trans>Android beta</Trans>
+                    <Trans>iOS &amp; Android</Trans>
                 </p>
             </div>
         </div>

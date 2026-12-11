@@ -1,7 +1,7 @@
 import { Trans } from '@lingui/react/macro';
 
 import { AppStoreBadgeSurfaceEnum } from '../../enum/app-store-badge-surface.enum';
-import { AppStoreButton } from '../app-store-button/app-store-button';
+import { StoreButtons } from '../store-buttons/store-buttons';
 
 export const CtaSection = () => (
     <section className="w-full bg-primary py-16 text-primary-foreground md:py-24" id="download">
@@ -16,8 +16,9 @@ export const CtaSection = () => (
                 </p>
 
                 <div className="mt-8 flex w-full justify-center">
-                    <AppStoreButton
-                        className="ring-offset-primary focus-visible:ring-primary-foreground"
+                    <StoreButtons
+                        buttonClassName="ring-offset-primary focus-visible:ring-primary-foreground"
+                        className="justify-center"
                         surface={AppStoreBadgeSurfaceEnum.INVERTED}
                     />
                 </div>

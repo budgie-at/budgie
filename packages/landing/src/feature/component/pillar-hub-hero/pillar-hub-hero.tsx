@@ -2,8 +2,8 @@ import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 import { ArrowRight } from 'reicon-react';
 
-import { AppStoreButton } from '../../../generic/component/app-store-button/app-store-button';
 import { Motion } from '../../../generic/component/motion/motion';
+import { StoreButtons } from '../../../generic/component/store-buttons/store-buttons';
 import { UpdatedDate } from '../../../generic/component/updated-date/updated-date';
 
 import type { ReactNode } from 'react';
@@ -24,8 +24,8 @@ export const PillarHubHero = ({ locale, heading, tagline, breadcrumbs, children,
                 {breadcrumbs}
                 <h1 className="mt-6 text-3xl md:text-5xl font-bold tracking-tight">{heading}</h1>
                 <p className="mt-4 text-lg md:text-xl text-muted-foreground max-w-2xl">{tagline}</p>
-                <div className="mt-8 flex flex-col items-start gap-y-4 sm:flex-row sm:items-center sm:gap-x-6">
-                    <AppStoreButton />
+                <div className="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+                    <StoreButtons />
                     <Link
                         className="inline-flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
                         href={`/${locale}/features`}

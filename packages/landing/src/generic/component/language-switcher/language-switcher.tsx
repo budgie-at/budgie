@@ -2,7 +2,10 @@
 
 import { Trans } from '@lingui/react/macro';
 import { useParams, usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { Language } from 'reicon-react';
+
+import { emptyFn, isDefined } from '@rnw-community/shared';
 
 import { SUPPORTED_LOCALES as locales } from '../../../i18n/supported-locales.constant.mjs';
 import { LanguageSwitcherItem } from '../language-switcher-item/language-switcher-item';
@@ -10,28 +13,84 @@ import { LanguageSwitcherItem } from '../language-switcher-item/language-switche
 export const LanguageSwitcher = () => {
     const pathname = usePathname();
     const { lang } = useParams<{ lang: string }>();
+    const [isOpen, setIsOpen] = useState(false);
+    const [lastPathname, setLastPathname] = useState(pathname);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+
+    if (lastPathname !== pathname) {
+        setLastPathname(pathname);
+        setIsOpen(false);
+    }
+
     const segments = pathname.split('/');
 
+    useEffect(() => {
+        if (!isOpen) {
+            return emptyFn;
+        }
+
+        const handlePointerDown = (event: PointerEvent): void => {
+            const container = containerRef.current;
+
+            if (isDefined(container) && event.target instanceof Node && !container.contains(event.target)) {
+                setIsOpen(false);
+            }
+        };
+
+        const handleKeyDown = (event: KeyboardEvent): void => {
+            if (event.key.toLowerCase() === 'escape') {
+                setIsOpen(false);
+                buttonRef.current?.focus();
+            }
+        };
+
+        document.addEventListener('pointerdown', handlePointerDown);
+        document.addEventListener('keydown', handleKeyDown);
+
+        return (): void => {
+            document.removeEventListener('pointerdown', handlePointerDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isOpen]);
+
+    const handleToggle = (): void => {
+        setIsOpen(previous => !previous);
+    };
+
+    const handleClose = (): void => {
+        setIsOpen(false);
+    };
+
     return (
-        <details key={pathname} className="relative">
-            <summary className="flex size-10 cursor-pointer list-none items-center justify-center rounded-full transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <div className="relative" ref={containerRef}>
+            <button
+                aria-expanded={isOpen}
+                className="flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                onClick={handleToggle}
+                ref={buttonRef}
+                type="button"
+            >
                 <Language className="size-[18px]" />
 
                 <span className="sr-only">
                     <Trans>Switch language</Trans>
                 </span>
-            </summary>
+            </button>
 
-            <ul className="absolute right-0 z-50 mt-2 min-w-36 rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
-                {locales.map(locale => (
-                    <LanguageSwitcherItem
-                        key={locale}
-                        href={[segments[0], locale, ...segments.slice(2)].join('/')}
-                        isCurrent={locale === lang}
-                        locale={locale}
-                    />
-                ))}
-            </ul>
-        </details>
+            {isOpen ? (
+                <ul className="absolute right-0 z-50 mt-2 min-w-36 rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+                    {locales.map(locale => (
+                        <LanguageSwitcherItem
+                            key={locale}
+                            href={[segments[0], locale, ...segments.slice(2)].join('/')}
+                            isCurrent={locale === lang}
+                            locale={locale}
+                            onSelect={handleClose}
+                        />
+                    ))}
+                </ul>
+            ) : null}
+        </div>
     );
 };

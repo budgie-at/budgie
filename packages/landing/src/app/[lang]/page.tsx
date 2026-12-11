@@ -64,7 +64,7 @@ export default async function LandingPage(props: PageLangParam) {
             <CapabilityBento
                 heading={<Trans>What an offline expense tracker can do</Trans>}
                 locale={lang}
-                lede={<Trans>Accounts, budgets, analytics and bank imports, all running from the same local database.</Trans>}
+                lede={<Trans>Accounts, budgets, analytics, and bank imports — all stored privately on your phone.</Trans>}
             >
                 <CapabilityBento.Anchor
                     alt={t(i18n)`Budgie settings screen showing the 100% offline and private card above app lock and screenshot protection`}
@@ -75,8 +75,8 @@ export default async function LandingPage(props: PageLangParam) {
                     title={<Trans>Offline-first expense tracker</Trans>}
                 >
                     <Trans>
-                        No account, no vendor cloud, no tracking. The database lives on your phone, syncs between your own devices through
-                        your iCloud on iOS, and the app never needs a connection to open, search or calculate anything.
+                        No account, no tracking, nothing uploaded to us. Your finances live on your phone, sync between your own Apple
+                        devices through iCloud on iOS, and never need an internet connection to open, search, or calculate anything.
                     </Trans>
                 </CapabilityBento.Anchor>
 
@@ -97,9 +97,9 @@ export default async function LandingPage(props: PageLangParam) {
                     locale={lang}
                     scene="monobank-sync-1"
                     slug="monobank-sync"
-                    title={<Trans>Monobank sync with no aggregator</Trans>}
+                    title={<Trans>Direct Monobank sync</Trans>}
                 >
-                    <Trans>Your own token calls the bank API directly. No middleman, no data broker.</Trans>
+                    <Trans>Connect directly with your own read-only key. No middleman, no data broker.</Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell
@@ -111,7 +111,8 @@ export default async function LandingPage(props: PageLangParam) {
                     title={<Trans>Budget limits that match your payday</Trans>}
                 >
                     <Trans>
-                        Weekly, biweekly, monthly or yearly budgets with per-category limits, the total fixed or set from your income.
+                        Weekly, biweekly, monthly, or yearly budgets with per-category limits, with a fixed total or one set from your
+                        income.
                     </Trans>
                 </CapabilityBento.Cell>
 

@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.203.0](https://github.com/budgie-at/budgie/compare/v6.202.10...v6.203.0) (2026-12-11)
+
+### Features
+
+* **landing:** add Google Play store CTAs, fix language dropdown, and polish home copy ([#2384](https://github.com/budgie-at/budgie/issues/2384)) ([51cf459](https://github.com/budgie-at/budgie/commit/51cf459bfbe23a1454d42601b7c7144f6917aa64))
+
+
 ## [6.202.10](https://github.com/budgie-at/budgie/compare/v6.202.9...v6.202.10) (2026-12-11)
 
 ### Performance Improvements
