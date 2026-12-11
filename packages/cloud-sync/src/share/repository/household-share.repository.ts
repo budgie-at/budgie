@@ -11,7 +11,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isEmptyArray } from '@rnw-community/shared';
+import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { makeHouseholdLabelQueries } from './household-label.repository';
 
@@ -121,6 +121,12 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     accountIds,
                     marks => `SELECT DISTINCT transaction_id AS id FROM transaction_entries WHERE account_id IN (${marks})`
                 ).pipe(Effect.map(rows => [...new Set(rows.map(({ id }) => id))])),
+            hasCrossZoneYieldSources: select<{ readonly id: number }>(
+                `SELECT t.id FROM transactions t
+                    WHERE t.yield_source_account_id IS NOT NULL
+                    AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = t.yield_source_account_id AND a.deleted_at IS NULL AND a.sync_zone = t.sync_zone)
+                    LIMIT 1`
+            ).pipe(Effect.map(isNotEmptyArray)),
             findMisalignedTransactionIds: select<{ readonly id: number }>(
                 `SELECT DISTINCT e.transaction_id AS id
                     FROM accounts a
