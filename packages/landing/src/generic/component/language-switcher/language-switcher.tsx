@@ -13,10 +13,16 @@ import { LanguageSwitcherItem } from '../language-switcher-item/language-switche
 export const LanguageSwitcher = () => {
     const pathname = usePathname();
     const { lang } = useParams<{ lang: string }>();
-    const [openPathname, setOpenPathname] = useState<string | null>(null);
+    const [isOpen, setIsOpen] = useState(false);
+    const [lastPathname, setLastPathname] = useState(pathname);
     const containerRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
-    const isOpen = openPathname === pathname;
+
+    if (lastPathname !== pathname) {
+        setLastPathname(pathname);
+        setIsOpen(false);
+    }
+
     const segments = pathname.split('/');
 
     useEffect(() => {
@@ -28,13 +34,13 @@ export const LanguageSwitcher = () => {
             const container = containerRef.current;
 
             if (isDefined(container) && event.target instanceof Node && !container.contains(event.target)) {
-                setOpenPathname(null);
+                setIsOpen(false);
             }
         };
 
         const handleKeyDown = (event: KeyboardEvent): void => {
             if (event.key.toLowerCase() === 'escape') {
-                setOpenPathname(null);
+                setIsOpen(false);
                 buttonRef.current?.focus();
             }
         };
@@ -49,18 +55,17 @@ export const LanguageSwitcher = () => {
     }, [isOpen]);
 
     const handleToggle = (): void => {
-        setOpenPathname(previous => (previous === pathname ? null : pathname));
+        setIsOpen(previous => !previous);
     };
 
     const handleClose = (): void => {
-        setOpenPathname(null);
+        setIsOpen(false);
     };
 
     return (
         <div className="relative" ref={containerRef}>
             <button
                 aria-expanded={isOpen}
-                aria-haspopup="menu"
                 className="flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 onClick={handleToggle}
                 ref={buttonRef}

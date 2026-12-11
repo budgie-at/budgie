@@ -140,7 +140,7 @@ msgstr "<0>Cibles de piratage</0> — Centraliser des millions de flux de dépen
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "<0>Budgeting & forecasting:</0> Weekly, biweekly, monthly, and yearly budgets with rollover, daily safe-to-spend, sinking funds, event budgets, <1>runway estimates</1>, recurring payments calendar, debt/installment tracking, and <2>multi-currency net worth</2> with historical exchange rates."
-msgstr "<0>Budgets et prévisions :</0> Budgets hebdomadaires, bimensuels, mensuels et annuels avec report, montant sûr à dépenser par jour, fonds de réserve, budgets d'événements, <1>estimations d'autonomie</1>, calendrier des paiements récurrents, suivi des dettes et échéances, et <2>patrimoine net multidevise</2> avec taux de change historiques."
+msgstr "<0>Budgets et prévisions :</0> Budgets hebdomadaires, toutes les deux semaines, mensuels et annuels avec report, montant sûr à dépenser par jour, fonds de réserve, budgets d'événements, <1>estimations d'autonomie</1>, calendrier des paiements récurrents, suivi des dettes et échéances, et <2>patrimoine net multidevise</2> avec taux de change historiques."
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "<0>Budgie (source-available):</0> Built specifically for <1>mobile-first offline tracking without managing a server</1>, available free on iOS and Android with optional iCloud sync on iOS."
@@ -1436,7 +1436,7 @@ msgstr "Un budget, c'est une limite globale, autant de limites par catégorie qu
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "A Budgie budget can run weekly, biweekly, monthly or yearly, and existing budgets stay monthly. The period it currently covers is shown on the budget detail screen and on the home widget, so you always know which dates the numbers belong to."
-msgstr "Un budget Budgie peut être hebdomadaire, bimensuel, mensuel ou annuel, et les budgets existants restent mensuels. La période couverte s’affiche sur l’écran de détail du budget et dans le widget d’accueil, pour que vous sachiez toujours à quelles dates correspondent les chiffres."
+msgstr "Un budget Budgie peut fonctionner à la semaine, toutes les deux semaines, au mois ou à l’année, et les budgets existants restent mensuels. La période couverte s’affiche sur l’écran de détail du budget et dans le widget d’accueil, pour que vous sachiez toujours à quelles dates correspondent les chiffres."
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "A buy moves cash into shares. A sell moves shares back to cash. Either one can carry a fee"
@@ -3797,7 +3797,7 @@ msgstr "Un budget sans abonnement"
 
 #: src/app/[lang]/changelog/page.tsx
 msgid "Budgets are no longer a single fixed monthly limit. A budget can run weekly, biweekly, monthly or yearly, and existing budgets stay monthly. Under “Limit from” you can choose a fixed amount, the income received this period, or the income you expect, which comes from your recurring income. An allocation block shows money that is unassigned or over-assigned."
-msgstr "Les budgets ne se limitent plus à une seule limite mensuelle fixe. Un budget peut être hebdomadaire, bimensuel, mensuel ou annuel, et les budgets existants restent mensuels. Sous « Limite basée sur », vous choisissez un montant fixe, les revenus reçus sur la période ou les revenus attendus, qui proviennent de vos revenus récurrents. Un bloc d’allocation montre l’argent non affecté ou sur-affecté."
+msgstr "Les budgets ne se limitent plus à une seule limite mensuelle fixe. Un budget peut fonctionner à la semaine, toutes les deux semaines, au mois ou à l’année, et les budgets existants restent mensuels. Sous « Limite basée sur », vous choisissez un montant fixe, les revenus reçus sur la période ou les revenus attendus, qui proviennent de vos revenus récurrents. Un bloc d’allocation montre l’argent non affecté ou sur-affecté."
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Budgets are often the paid tier"
@@ -6328,7 +6328,7 @@ msgstr "suggestion fiable acceptée d'un coup"
 
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/page.tsx
 msgid "Configure weekly, biweekly, monthly, or yearly budgets with optional rollover, daily safe-to-spend guidance, sinking funds, event budgets, runway forecasts, and a recurring payments calendar that flags upcoming bills before due dates arrive. Unlike rigid ad-funded dashboards, your budget periods adjust to how you actually get paid—whether biweekly paychecks, monthly retainers, or short-term trip budgets."
-msgstr "Configurez des budgets hebdomadaires, bimensuels, mensuels ou annuels avec report facultatif, repère quotidien sûr à dépenser, fonds de réserve, budgets d'événements, prévisions d'autonomie et calendrier des paiements récurrents qui signale les factures à venir avant leur échéance. Contrairement aux tableaux de bord rigides financés par la publicité, vos périodes budgétaires s'adaptent à votre rythme réel de rémunération — paies toutes les deux semaines, honoraires mensuels ou budgets de voyage ponctuels."
+msgstr "Configurez des budgets hebdomadaires, toutes les deux semaines, mensuels ou annuels avec report facultatif, repère quotidien sûr à dépenser, fonds de réserve, budgets d'événements, prévisions d'autonomie et calendrier des paiements récurrents qui signale les factures à venir avant leur échéance. Contrairement aux tableaux de bord rigides financés par la publicité, vos périodes budgétaires s'adaptent à votre rythme réel de rémunération — paies toutes les deux semaines, honoraires mensuels ou budgets de voyage ponctuels."
 
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Confirm once it adds up"
@@ -8914,10 +8914,6 @@ msgstr "Gratuit sur iOS et Android · Sans compte"
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Free use, copying, modification, and sharing for personal and business purposes"
 msgstr "Utilisation, copie, modification et partage libres, à des fins personnelles et professionnelles"
-
-#: src/generic/component/comparison-section/comparison-table-body.tsx
-msgid "Free with no subscription"
-msgstr "Gratuit sans abonnement"
 
 #: src/feature/component/feature-trust-strip/feature-trust-strip.tsx
 msgid "Free, no account"
@@ -12095,6 +12091,10 @@ msgstr "Aucun cadenas, aucun palier"
 msgid "No monthly fee and no paid tier — every feature ships in the app you install."
 msgstr "Ni abonnement mensuel ni offre payante — chaque fonctionnalité est incluse dans l'app que vous installez."
 
+#: src/generic/component/comparison-section/comparison-table-body.tsx
+msgid "No paywalled features"
+msgstr "Aucune fonctionnalité payante"
+
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "No quick way to spot an odd cost"
 msgstr "Aucun moyen rapide de repérer un coût inhabituel"
@@ -14370,7 +14370,7 @@ msgstr "Nombre et total fixés"
 
 #: src/app/[lang]/features/budget-planning/metadata.ts
 msgid "Plan weekly, biweekly, monthly, or yearly budgets with category limits, rollover, sinking funds, and daily safe-to-spend—100% on your device."
-msgstr "Planifiez des budgets hebdomadaires, bimensuels, mensuels ou annuels avec plafonds, report, fonds de réserve et reste à dépenser, 100 % sur l'appareil."
+msgstr "Planifiez des budgets à la semaine, toutes les deux semaines, au mois ou à l'année avec plafonds, report et fonds de réserve, 100 % sur l'appareil."
 
 #: src/feature/constant/pillar-label.constant.ts
 msgid "Planning"
@@ -15554,7 +15554,7 @@ msgstr "Les règles passent avant l'IA"
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Run a budget weekly, biweekly, monthly or yearly, add per-category limits, set money aside for yearly bills and see what is safe to spend today. Every number is computed on your device."
-msgstr "Gérez un budget hebdomadaire, bimensuel, mensuel ou annuel, ajoutez des limites par catégorie, mettez de l’argent de côté pour les factures annuelles et voyez ce qui est sûr à dépenser aujourd’hui. Chaque chiffre est calculé sur votre appareil."
+msgstr "Gérez un budget à la semaine, toutes les deux semaines, au mois ou à l’année, ajoutez des limites par catégorie, mettez de l’argent de côté pour les factures annuelles et voyez ce qui est sûr à dépenser aujourd’hui. Chaque chiffre est calculé sur votre appareil."
 
 #: src/app/[lang]/features/sync-data-repairs/page.tsx
 msgid "Runs against the local database — no upload, no server"
@@ -19705,7 +19705,7 @@ msgstr "Budgets hebdomadaires à annuels avec limites par catégorie, report, s�
 
 #: src/app/[lang]/page.tsx
 msgid "Weekly, biweekly, monthly, or yearly budgets with per-category limits, with a fixed total or one set from your income."
-msgstr "Budgets hebdomadaires, bimensuels, mensuels ou annuels avec plafonds par catégorie, sur un total fixe ou défini à partir de vos revenus."
+msgstr "Budgets hebdomadaires, toutes les deux semaines, mensuels ou annuels avec plafonds par catégorie, sur un total fixe ou défini à partir de vos revenus."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "What a deposit shows you"
@@ -21841,8 +21841,8 @@ msgid "Your data stays on your device, encrypted with your PIN once you set one,
 msgstr "Vos données restent sur votre appareil, chiffrées dès que vous définissez un code PIN, et sur iOS dans votre propre iCloud, également chiffrées."
 
 #: src/generic/component/trust-banner/trust-banner.tsx
-msgid "Your data stays on your phone"
-msgstr "Vos données restent sur votre téléphone"
+msgid "Your data stays under your control"
+msgstr "Vos données restent sous votre contrôle"
 
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Your data, your call. Budgie ships two exports: a flat CSV for spreadsheets and a compressed copy of your database for a full restore. Both are user-initiated and saved through the OS share sheet."

@@ -10,6 +10,7 @@ import { FeaturePageShell } from '../../../../feature/component/feature-page-she
 import { FeatureSpecTiles } from '../../../../feature/component/feature-spec-tiles/feature-spec-tiles';
 import { FeatureStory } from '../../../../feature/component/feature-story/feature-story';
 import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
+import { AppStoreButton } from '../../../../generic/component/app-store-button/app-store-button';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
 import { FEATURE_METADATA } from './metadata';
@@ -24,11 +25,11 @@ export default async function HomeScreenWidgetsFeaturePage(props: PageLangParam)
     const firstShotAlt = t(i18n)`Budgie home screen with the total balance header that the net worth widget mirrors`;
 
     return (
-        <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
+        <FeaturePageShell lang={lang} meta={FEATURE_METADATA} storeActions={<AppStoreButton />}>
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>Your money, on the Home Screen</Trans>}
-                iosOnly
+                storeActions={<AppStoreButton />}
                 tagline={
                     <Trans>
                         Net worth, budget, and a quick way to add a transaction, right on your iPhone Home Screen. No need to open Budgie to

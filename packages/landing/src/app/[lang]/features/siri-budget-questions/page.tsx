@@ -11,6 +11,7 @@ import { FeaturePageShell } from '../../../../feature/component/feature-page-she
 import { FeatureSpecTiles } from '../../../../feature/component/feature-spec-tiles/feature-spec-tiles';
 import { FeatureVersus } from '../../../../feature/component/feature-versus/feature-versus';
 import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
+import { AppStoreButton } from '../../../../generic/component/app-store-button/app-store-button';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
 import { FEATURE_METADATA } from './metadata';
@@ -24,11 +25,11 @@ export default async function SiriBudgetQuestionsFeaturePage(props: PageLangPara
     const featureName = i18n._(FEATURE_METADATA.name);
 
     return (
-        <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
+        <FeaturePageShell lang={lang} meta={FEATURE_METADATA} storeActions={<AppStoreButton />}>
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>Ask Siri about your money</Trans>}
-                iosOnly
+                storeActions={<AppStoreButton />}
                 tagline={
                     <Trans>
                         Ask how much you spent, what is left in your budget or what is due this week. Siri answers out loud without opening

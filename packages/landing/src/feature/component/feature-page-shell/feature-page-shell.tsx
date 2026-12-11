@@ -15,9 +15,10 @@ interface Props {
     readonly children: ReactNode;
     readonly lang: string;
     readonly meta: FeatureRegistryEntryInterface;
+    readonly storeActions?: ReactNode;
 }
 
-export const FeaturePageShell = ({ children, lang, meta }: Props) => {
+export const FeaturePageShell = ({ children, lang, meta, storeActions }: Props) => {
     const i18n = getI18nInstance(lang);
     const featureName = i18n._(meta.name);
 
@@ -41,7 +42,7 @@ export const FeaturePageShell = ({ children, lang, meta }: Props) => {
                 <UpdatedDate className="container text-sm text-muted-foreground" date={meta.updatedAt} locale={lang} />
             </div>
             <FeatureRelated locale={lang} slugs={meta.relatedFeatureSlugs} />
-            <FeaturePageCta locale={lang} />
+            <FeaturePageCta locale={lang} storeActions={storeActions} />
         </main>
     );
 };

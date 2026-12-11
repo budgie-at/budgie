@@ -9,7 +9,7 @@ export const ComparisonTableBody = () => (
         <ComparisonRow budgie feature={<Trans>Biometric lock + on-device encryption with your PIN</Trans>} others={false} />
         <ComparisonRow budgie feature={<Trans>Source-available code</Trans>} others={false} />
         <ComparisonRow budgie feature={<Trans>No account required</Trans>} others={false} />
-        <ComparisonRow budgie feature={<Trans>Free with no subscription</Trans>} others={false} />
+        <ComparisonRow budgie feature={<Trans>No paywalled features</Trans>} others={false} />
         <ComparisonRow budgie feature={<Trans>No data mining</Trans>} others={false} />
         <ComparisonRow budgie feature={<Trans>Bank sync available</Trans>} others />
         <ComparisonRow budgie feature={<Trans>Crypto tracking</Trans>} others={false} />

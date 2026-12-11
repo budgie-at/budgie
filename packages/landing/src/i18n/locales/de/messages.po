@@ -4409,7 +4409,7 @@ msgstr "Budgie wird von Budgie betrieben („wir“, „uns“ oder „unser“)
 
 #: src/generic/component/faq-section/faq-section.tsx
 msgid "Budgie is source-available under the O'Saasy license rather than an OSI-approved license. You can read every line on GitHub, audit the privacy claims, fork it, and contribute, while commercial redistribution stays with the project."
-msgstr "Budgie ist unter der O'Saasy-Lizenz quelloffen verfügbar (source-available) und nicht unter einer OSI-anerkannten Lizenz. Du kannst jede Zeile auf GitHub lesen, die Datenschutzversprechen prüfen, das Projekt forken und mitwirken, während die kommerzielle Weiterverbreitung beim Projekt bleibt."
+msgstr "Budgie ist unter der O'Saasy-Lizenz mit einsehbarem Quellcode verfügbar (Source-Available) und nicht unter einer OSI-anerkannten Lizenz. Du kannst jede Zeile auf GitHub lesen, die Datenschutzversprechen prüfen, das Projekt forken und mitwirken, während die kommerzielle Weiterverbreitung beim Projekt bleibt."
 
 #: src/app/[lang]/features/monobank-sync/page.tsx
 msgid "Budgie is source-available, and the Monobank connection is kept current through regular releases."
@@ -8915,10 +8915,6 @@ msgstr "Kostenlos für iOS & Android · Ohne Konto"
 msgid "Free use, copying, modification, and sharing for personal and business purposes"
 msgstr "Freie Nutzung, Vervielfältigung, Änderung und Weitergabe für private und geschäftliche Zwecke"
 
-#: src/generic/component/comparison-section/comparison-table-body.tsx
-msgid "Free with no subscription"
-msgstr "Kostenlos ohne Abo"
-
 #: src/feature/component/feature-trust-strip/feature-trust-strip.tsx
 msgid "Free, no account"
 msgstr "Kostenlos, kein Konto"
@@ -12094,6 +12090,10 @@ msgstr "Keine Schlosssymbole, keine Tarife"
 #: src/app/[lang]/open-source/page.tsx
 msgid "No monthly fee and no paid tier — every feature ships in the app you install."
 msgstr "Keine Monatsgebühr und kein Bezahltarif — jede Funktion steckt in der App, die du installierst."
+
+#: src/generic/component/comparison-section/comparison-table-body.tsx
+msgid "No paywalled features"
+msgstr "Keine Funktionen hinter einer Paywall"
 
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "No quick way to spot an odd cost"
@@ -18124,7 +18124,7 @@ msgstr "Der Operationsexport baut dein Inzhur-Bargeldkonto und jeden Fonds, den 
 
 #: src/app/[lang]/features/ai-transaction-suggestions/page.tsx
 msgid "The optional model behind edit and voice suggestions is one switch in Settings. Budgie is source-available, so you can read the code."
-msgstr "Das optionale Modell hinter Bearbeitungs- und Sprachvorschlägen ist ein Schalter in den Einstellungen. Budgie ist quelloffen einsehbar, du kannst den Code also lesen."
+msgstr "Das optionale Modell hinter Bearbeitungs- und Sprachvorschlägen ist ein Schalter in den Einstellungen. Budgie ist mit einsehbarem Quellcode verfügbar, du kannst den Code also lesen."
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "The organizer can remove a person or stop sharing. When sharing stops, everyone is removed from the family group and their shared data is deleted from their devices the next time they sync. A device that is offline may keep it until then. The organizer keeps their own data."
@@ -21841,8 +21841,8 @@ msgid "Your data stays on your device, encrypted with your PIN once you set one,
 msgstr "Deine Daten bleiben auf deinem Gerät, nach dem Festlegen einer PIN verschlüsselt, und unter iOS in deiner eigenen iCloud, ebenfalls verschlüsselt."
 
 #: src/generic/component/trust-banner/trust-banner.tsx
-msgid "Your data stays on your phone"
-msgstr "Deine Daten bleiben auf deinem Smartphone"
+msgid "Your data stays under your control"
+msgstr "Deine Daten bleiben unter deiner Kontrolle"
 
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Your data, your call. Budgie ships two exports: a flat CSV for spreadsheets and a compressed copy of your database for a full restore. Both are user-initiated and saved through the OS share sheet."

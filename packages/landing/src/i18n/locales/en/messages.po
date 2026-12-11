@@ -8914,10 +8914,6 @@ msgstr "Free on iOS and Android · No account"
 msgid "Free use, copying, modification, and sharing for personal and business purposes"
 msgstr "Free use, copying, modification, and sharing for personal and business purposes"
 
-#: src/generic/component/comparison-section/comparison-table-body.tsx
-msgid "Free with no subscription"
-msgstr "Free with no subscription"
-
 #: src/feature/component/feature-trust-strip/feature-trust-strip.tsx
 msgid "Free, no account"
 msgstr "Free, no account"
@@ -12093,6 +12089,10 @@ msgstr "No lock icons, no tiers"
 #: src/app/[lang]/open-source/page.tsx
 msgid "No monthly fee and no paid tier — every feature ships in the app you install."
 msgstr "No monthly fee and no paid tier — every feature ships in the app you install."
+
+#: src/generic/component/comparison-section/comparison-table-body.tsx
+msgid "No paywalled features"
+msgstr "No paywalled features"
 
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "No quick way to spot an odd cost"
@@ -21840,8 +21840,8 @@ msgid "Your data stays on your device, encrypted with your PIN once you set one,
 msgstr "Your data stays on your device, encrypted with your PIN once you set one, and on iOS in your own iCloud, encrypted there too"
 
 #: src/generic/component/trust-banner/trust-banner.tsx
-msgid "Your data stays on your phone"
-msgstr "Your data stays on your phone"
+msgid "Your data stays under your control"
+msgstr "Your data stays under your control"
 
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Your data, your call. Budgie ships two exports: a flat CSV for spreadsheets and a compressed copy of your database for a full restore. Both are user-initiated and saved through the OS share sheet."
