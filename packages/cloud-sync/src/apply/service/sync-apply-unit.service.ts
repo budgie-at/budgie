@@ -36,7 +36,6 @@ import type { SyncRowInterface } from '../../mapping/interface/sync-row.interfac
 import type { SyncTableDescriptorInterface } from '../../mapping/interface/sync-table-descriptor.interface';
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
-import type { SyncPreResolutionInterface } from '../interface/sync-pre-resolution.interface';
 import type { SyncUnitOutcomeInterface } from '../interface/sync-unit-outcome.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
 
@@ -156,32 +155,8 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             } satisfies SyncApplyItemInterface;
         });
 
-        const preResolve = Effect.fnUntraced(function* (rows: readonly SyncRowInterface[], unitKeys: ReadonlySet<string>) {
-            const resolutions = new Map<SyncRowInterface, ReadonlyMap<string, number>>();
-
-            for (const row of rows) {
-                const rowResolutions = new Map<string, number>();
-
-                for (const reference of row.references) {
-                    const isInUnit =
-                        reference.kind === SyncReferenceKindEnum.SYNC_ID && unitKeys.has(getSyncRowKey(reference.tableName, reference.key));
-
-                    if (!isInUnit) {
-                        const localId = yield* childApplyService.resolveReference(reference, row.syncZone, new Map());
-
-                        if (!isDefined(localId)) {
-                            return { missing: reference, resolutions } satisfies SyncPreResolutionInterface;
-                        }
-
-                        rowResolutions.set(reference.column, localId);
-                    }
-                }
-
-                resolutions.set(row, rowResolutions);
-            }
-
-            return { missing: null, resolutions } satisfies SyncPreResolutionInterface;
-        });
+        const preResolve = (rows: readonly SyncRowInterface[], unitKeys: ReadonlySet<string>) =>
+            childApplyService.preResolveRows(rows, unitKeys);
 
         const rezoneMovedRow = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {
             const { decoded, movedFrom } = unit;

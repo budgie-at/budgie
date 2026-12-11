@@ -6,6 +6,7 @@ import * as Atom from 'effect/reactivity/Atom';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
+import { sortUniqueNumbers } from '../../@generic/utils/sort-unique-numbers.util';
 import { useGetEnabledRulesQuery } from '../../rule/query/use-get-enabled-rules.query';
 import { useSetting } from '../../settings/hook/use-setting.hook';
 import { findTransactionMatchingRuleIds } from '../../transaction/utils/find-transaction-matching-rule-ids.util';
@@ -26,7 +27,7 @@ export const useCategorizeInboxLastWriteState = (
 ): Pick<CategorizeInboxContextValueInterface, 'lastWrite' | 'lastWriteState'> => {
     const language = useSetting('language');
     const { enabledRules } = useGetEnabledRulesQuery();
-    const transactionIds = isDefined(lastWrite) ? [...new Set(toCategorizeInboxTransactionIds(lastWrite.assignments))] : [];
+    const transactionIds = isDefined(lastWrite) ? sortUniqueNumbers(toCategorizeInboxTransactionIds(lastWrite.assignments)) : [];
     const result = useLiveAtomValue(
         isNotEmptyArray(transactionIds) ? filedTransactionsAtom([transactionIds, language]) : noFiledTransactionsAtom
     );

@@ -16,15 +16,12 @@ export class EnableBankingTitleRepairService extends Context.Service<EnableBanki
             const batchSize = 200;
             const cardRemittancePrefix = 'POS';
 
-            const repairBatch = Effect.fnUntraced(function* (candidates: readonly { readonly id: number; readonly comment: string }[]) {
-                for (const candidate of candidates) {
+            const buildUpdates = (candidates: readonly { readonly id: number; readonly comment: string }[]) =>
+                candidates.flatMap(candidate => {
                     const merchant = extractEnableBankingCardMerchant(candidate.comment);
 
-                    if (isDefined(merchant)) {
-                        yield* transactionRepository.retitleCommentTitled(candidate.id, candidate.comment, merchant);
-                    }
-                }
-            });
+                    return isDefined(merchant) ? [{ id: candidate.id, comment: candidate.comment, title: merchant }] : [];
+                });
 
             return {
                 runOnce: Effect.fn('EnableBankingTitleRepairService.runOnce')(function* () {
@@ -36,7 +33,12 @@ export class EnableBankingTitleRepairService extends Context.Service<EnableBanki
                     );
 
                     while (isNotEmptyArray(candidates)) {
-                        yield* syncApplyStateRepository.withoutTriggers(repairBatch(candidates));
+                        const updates = buildUpdates(candidates);
+
+                        if (isNotEmptyArray(updates)) {
+                            yield* syncApplyStateRepository.withoutTriggers(transactionRepository.retitleCommentTitledBatch(updates));
+                        }
+
                         yield* YIELD_TO_UI;
                         candidates = yield* transactionRepository.findCommentTitledCandidatesAfter(
                             ExternalSourceEnum.ENABLE_BANKING,

@@ -1,7 +1,11 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
+import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+
+import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
 import { SyncRecordEntityTable } from '../table/sync-record-entity.table';
@@ -9,10 +13,38 @@ import { SyncRecordEntityTable } from '../table/sync-record-entity.table';
 import type { SyncRecordCreateEntityInterface } from '../entity/sync-record-create-entity.interface';
 import type { SyncRecordEntityInterface } from '../entity/sync-record-entity.interface';
 
+const KEY_QUERY_CHUNK_SIZE = 300;
+const UPSERT_CHUNK_SIZE = 100;
+const REMOVE_CHUNK_SIZE = 500;
+
 export class SyncRecordRepository extends Context.Service<SyncRecordRepository>()('@budgie/contracts/SyncRecordRepository', {
     make: Effect.succeed({
         find: (syncZone: string, syncId: string) =>
             Db.query(db => db.query.SyncRecordEntityTable.findFirst({ where: { syncZone, syncId } })),
+        findByKeys: Effect.fn('SyncRecordRepository.findByKeys')(function* (
+            keys: readonly { readonly syncZone: string; readonly syncId: string }[]
+        ) {
+            if (isEmptyArray(keys)) {
+                return [];
+            }
+
+            const chunks = yield* Effect.forEach(Arr.chunksOf(keys, KEY_QUERY_CHUNK_SIZE), chunk =>
+                Db.query(db =>
+                    db
+                        .select()
+                        .from(SyncRecordEntityTable)
+                        .where(
+                            or(
+                                ...chunk.map(({ syncZone, syncId }) =>
+                                    and(eq(SyncRecordEntityTable.syncZone, syncZone), eq(SyncRecordEntityTable.syncId, syncId))
+                                )
+                            )
+                        )
+                )
+            );
+
+            return chunks.flat();
+        }),
         findByRecordType: (recordType: string) => Db.query(db => db.query.SyncRecordEntityTable.findMany({ where: { recordType } })),
         findBySyncId: (syncId: string) => Db.query(db => db.query.SyncRecordEntityTable.findMany({ where: { syncId } })),
         upsert: (input: SyncRecordCreateEntityInterface) =>
@@ -31,6 +63,42 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                         }
                     })
             ),
+        bulkUpsert: Effect.fn('SyncRecordRepository.bulkUpsert')(function* (inputs: readonly SyncRecordCreateEntityInterface[]) {
+            if (!isNotEmptyArray(inputs)) {
+                return;
+            }
+
+            const now = yield* DateTime.nowAsDate;
+
+            yield* Effect.forEach(
+                Arr.chunksOf(inputs, UPSERT_CHUNK_SIZE),
+                chunk =>
+                    Db.query(db =>
+                        db
+                            .insert(SyncRecordEntityTable)
+                            .values(
+                                chunk.map(input => ({
+                                    ...input,
+                                    systemFields: input.systemFields ?? null,
+                                    payload: input.payload ?? null,
+                                    schemaVersion: input.schemaVersion ?? 1,
+                                    updatedAt: now
+                                }))
+                            )
+                            .onConflictDoUpdate({
+                                target: [SyncRecordEntityTable.syncZone, SyncRecordEntityTable.syncId],
+                                set: {
+                                    recordType: sql`excluded.record_type`,
+                                    systemFields: sql`excluded.system_fields`,
+                                    payload: sql`excluded.payload`,
+                                    schemaVersion: sql`excluded.schema_version`,
+                                    updatedAt: sql`excluded.updated_at`
+                                }
+                            })
+                    ),
+                { discard: true }
+            );
+        }),
         invalidateAll: Db.query(db => db.update(SyncRecordEntityTable).set({ systemFields: null, payload: null, updatedAt: new Date(0) })),
         findUnconfirmed: Db.unsafeRead<Pick<SyncRecordEntityInterface, 'syncZone' | 'syncId' | 'recordType'>>(
             `SELECT sync_zone AS syncZone, sync_id AS syncId, record_type AS recordType FROM sync_record
@@ -42,7 +110,35 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                 db
                     .delete(SyncRecordEntityTable)
                     .where(and(eq(SyncRecordEntityTable.syncZone, syncZone), eq(SyncRecordEntityTable.syncId, syncId)))
-            )
+            ),
+        bulkRemove: Effect.fn('SyncRecordRepository.bulkRemove')(function* (
+            keys: readonly { readonly syncZone: string; readonly syncId: string }[]
+        ) {
+            if (!isNotEmptyArray(keys)) {
+                return;
+            }
+
+            const syncIdsByZone = Arr.groupBy(keys, ({ syncZone }) => syncZone);
+
+            yield* Effect.forEach(
+                Object.entries(syncIdsByZone),
+                ([syncZone, zoneKeys]) =>
+                    Effect.forEach(
+                        Arr.chunksOf(
+                            zoneKeys.map(({ syncId }) => syncId),
+                            REMOVE_CHUNK_SIZE
+                        ),
+                        chunk =>
+                            Db.query(db =>
+                                db
+                                    .delete(SyncRecordEntityTable)
+                                    .where(and(eq(SyncRecordEntityTable.syncZone, syncZone), inArray(SyncRecordEntityTable.syncId, chunk)))
+                            ),
+                        { discard: true }
+                    ),
+                { discard: true }
+            );
+        })
     })
 }) {
     static readonly layer = Layer.effect(SyncRecordRepository, SyncRecordRepository.make);

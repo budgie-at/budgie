@@ -11,7 +11,6 @@ import {
     UserIconNameEnum
 } from '@budgie/contracts';
 import { AccountArchiveService } from '@budgie/ledger';
-import { sql } from 'drizzle-orm';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
@@ -179,7 +178,7 @@ export class EnableBankingSyncService extends Context.Service<EnableBankingSyncS
             return code;
         });
 
-        const generateState = Db.query(db => db.all<{ readonly state: string }>(sql`SELECT lower(hex(randomblob(32))) AS state`)).pipe(
+        const generateState = Db.unsafeRead<{ readonly state: string }>('SELECT lower(hex(randomblob(32))) AS state').pipe(
             Effect.orDie,
             Effect.flatMap(([row]) =>
                 isDefined(row) && isNotEmptyString(row.state) ? Effect.succeed(row.state) : Effect.die(new Error('No random state'))

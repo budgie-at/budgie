@@ -97,7 +97,7 @@ describe('cloud backup safety copy', () => {
     it.effect('backs up hard deletes and skips an unchanged fingerprint', () =>
         Effect.gen(function* () {
             yield* TestClock.setTime(10_000);
-            const query = vi.spyOn(Db, 'query').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
+            const query = vi.spyOn(Db, 'unsafeRead').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
             const service = yield* CloudBackupService;
             expect(yield* service.backup(0)).toBe(true);
             expect(snapshot.lastCloudBackupRowCount).toBe(10);
@@ -131,7 +131,7 @@ describe('cloud backup safety copy', () => {
     it.effect('keeps READY after a successful upload when retention fails', () =>
         Effect.gen(function* () {
             behavior.retentionFails = true;
-            const query = vi.spyOn(Db, 'query').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
+            const query = vi.spyOn(Db, 'unsafeRead').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
             yield* Effect.gen(function* () {
                 expect(Exit.isFailure(yield* Effect.exit(Effect.flatMap(CloudBackupService, service => service.backup(0))))).toBe(true);
                 expect(appAtomRegistry.get(cloudBackupStatusAtom)).toBe(CloudBackupStatusEnum.READY);
@@ -148,7 +148,7 @@ describe('cloud backup safety copy', () => {
     it.effect('keeps the pre-restore copy when a new backup completes successfully', () =>
         Effect.gen(function* () {
             storage.deleted.splice(0);
-            const query = vi.spyOn(Db, 'query').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
+            const query = vi.spyOn(Db, 'unsafeRead').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
             yield* Effect.gen(function* () {
                 expect(yield* Effect.flatMap(CloudBackupService, service => service.backup(0))).toBe(true);
                 expect(storage.deleted.length).toBeGreaterThan(0);

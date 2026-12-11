@@ -173,7 +173,7 @@ export class CloudBackupService extends Context.Service<CloudBackupService>()('@
                 return null;
             }
 
-            const rows = yield* Db.query(db => db.$client.unsafe(getLastChangedAtSql()));
+            const rows = yield* Db.unsafeRead<Record<string, unknown>>(getLastChangedAtSql());
             const [{ lastChangedAt, rowCount }] = yield* Schema.decodeUnknownEffect(LastChangedRowsSchema)(rows);
             const hasTimestampChanged =
                 isDefined(lastChangedAt) && lastChangedAt >= Math.floor((settings.lastCloudBackupAt?.getTime() ?? 0) / 1000);

@@ -17,6 +17,7 @@ import * as Atom from 'effect/reactivity/Atom';
 
 import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
+import { sortUniqueNumbers } from '../../@generic/utils/sort-unique-numbers.util';
 import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
 import { TRANSACTION_LIST_TABLES } from '../../transaction/constant/transaction-list-tables.constant';
 import { denormalizeTransactionFilterKey } from '../../transaction/utils/denormalize-transaction-filter-key.util';
@@ -85,7 +86,7 @@ const categorizeInboxClustersFamily = Atom.family(
 
             return AsyncResult.map(AsyncResult.all([rowsResult, contextResult]), ([rows, context]) => ({
                 rows,
-                transactionIds: [...new Set(rows.map(row => row.transactionId))],
+                transactionIds: sortUniqueNumbers(rows.map(row => row.transactionId)),
                 clusters: categorizeInboxEngineService.buildClusters(rows, context, new Date(todayMs))
             }));
         }).pipe(Atom.setIdleTTL(30_000))
@@ -97,16 +98,22 @@ export const categorizeInboxClustersAtom = (
     todayMs: number
 ) => categorizeInboxClustersFamily([labelKind, normalizeTransactionFilterKey(filters), todayMs]);
 
-export const atmCashWithdrawalTransactionIdsAtom = databaseQueryFamily(
+const atmCashWithdrawalTransactionIdsFamily = databaseQueryFamily(
     [TransactionEntityTable, TransactionEntryEntityTable, AccountEntityTable, InstrumentEntityTable, MccCategoryEntityTable],
     ConsolidationCoordinatorService,
     (consolidationCoordinatorService, transactionIds: readonly number[]) =>
         consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds(transactionIds)
 );
 
-export const filedTransactionsAtom = databaseQueryFamily(
+export const atmCashWithdrawalTransactionIdsAtom = (transactionIds: readonly number[]) =>
+    atmCashWithdrawalTransactionIdsFamily(sortUniqueNumbers(transactionIds));
+
+const filedTransactionsFamily = databaseQueryFamily(
     TRANSACTION_LIST_TABLES,
     TransactionViewRepository,
     (transactionViewRepository, [transactionIds, language]: readonly [readonly number[], LanguageEnum]) =>
         transactionViewRepository.getByIds(transactionIds, language).pipe(Effect.map(transactions => ({ transactionIds, transactions })))
 );
+
+export const filedTransactionsAtom = ([transactionIds, language]: readonly [readonly number[], LanguageEnum]) =>
+    filedTransactionsFamily([sortUniqueNumbers(transactionIds), language]);

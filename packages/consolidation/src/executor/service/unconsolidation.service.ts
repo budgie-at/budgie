@@ -148,7 +148,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                 ])
             ];
             const [directDebtEvents, debtAttachments] = yield* Effect.all([
-                Effect.forEach(canonicalIds, canonicalId => debtEventRepository.findByTransactionId(canonicalId)),
+                debtEventRepository.findByTransactionIds(canonicalIds),
                 debtEventRepository.findAttachmentsByTransactionIds(transactionIds)
             ]);
             const affectedAccountIds = [
@@ -159,7 +159,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                             canonical.toAccountId,
                             ...canonical.entries.map(entry => entry.accountId)
                         ]),
-                        ...directDebtEvents.map(debtEvent => debtEvent?.debtAccountId),
+                        ...directDebtEvents.map(debtEvent => debtEvent.debtAccountId),
                         ...debtAttachments.map(attachment => attachment.debtAccountId)
                     ].filter(isDefined)
                 )

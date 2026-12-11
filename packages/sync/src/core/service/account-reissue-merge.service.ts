@@ -14,7 +14,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { PRIVATBANK_CARD_REISSUE_EVIDENCE_SQL } from '../../privatbank/constant/privatbank-card-reissue-evidence-sql.constant';
 import { isPrivatbankOwnCardTransferTitle } from '../../privatbank/utils/is-privatbank-own-card-transfer-title.util';
@@ -61,6 +61,8 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
                 GROUP BY bank_rows.account_id
             )
             SELECT
+                successor.provider AS provider,
+                successor.instrument_id AS instrumentId,
                 predecessor.title AS predecessorTitle,
                 predecessor.account_id AS predecessorAccountId,
                 predecessor.external_id AS predecessorExternalId,
@@ -422,6 +424,32 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
             effect => Db.transaction(effect)
         );
 
+        const buildConflictKey = (candidate: AccountReissueCandidateInterface): string =>
+            candidate.provider === ExternalSourceEnum.PRIVATBANK
+                ? `${candidate.provider}:${candidate.instrumentId}`
+                : `${candidate.provider}:${candidate.instrumentId}:${candidate.iban ?? ''}`;
+
+        const selectDisjointWave = (candidates: readonly AccountReissueCandidateInterface[]): AccountReissueCandidateInterface[] => {
+            const usedAccountIds = new Set<number>();
+            const usedConflictKeys = new Set<string>();
+            const wave: AccountReissueCandidateInterface[] = [];
+
+            for (const candidate of candidates) {
+                const conflictKey = buildConflictKey(candidate);
+                const isAccountUsed =
+                    usedAccountIds.has(candidate.predecessorAccountId) || usedAccountIds.has(candidate.successorAccountId);
+
+                if (!isAccountUsed && !usedConflictKeys.has(conflictKey)) {
+                    wave.push(candidate);
+                    usedAccountIds.add(candidate.predecessorAccountId);
+                    usedAccountIds.add(candidate.successorAccountId);
+                    usedConflictKeys.add(conflictKey);
+                }
+            }
+
+            return wave;
+        };
+
         return {
             countCandidates: Effect.map(findUnambiguousCandidates(), candidates => candidates.length),
             findArchivedDuplicateSources: Effect.map(findArchivedDuplicates, archivedDuplicates =>
@@ -435,12 +463,17 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
             }),
             mergeReissuedAccounts: Effect.fn('AccountReissueMergeService.mergeReissuedAccounts')(function* () {
                 let mergedCount = 0;
-                let [candidate] = yield* findUnambiguousCandidates();
+                const initialCandidates = yield* findUnambiguousCandidates();
+                let wave = selectDisjointWave(initialCandidates);
 
-                while (isDefined(candidate)) {
-                    yield* mergeCandidate(candidate);
-                    mergedCount += 1;
-                    [candidate] = yield* findUnambiguousCandidates();
+                while (isNotEmptyArray(wave)) {
+                    for (const candidate of wave) {
+                        yield* mergeCandidate(candidate);
+                        mergedCount += 1;
+                    }
+
+                    const nextCandidates = yield* findUnambiguousCandidates();
+                    wave = selectDisjointWave(nextCandidates);
                 }
 
                 return mergedCount;

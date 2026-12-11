@@ -10,6 +10,7 @@ import {
     TagSourceEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
+    TransactionRepository,
     TransactionTagsRepository,
     TransactionTypeEnum
 } from '@budgie/contracts';
@@ -146,6 +147,51 @@ describe('ledger', () => {
 
             expect(reimported.map(({ id }) => id)).toStrictEqual([imported.id]);
             expect(yield* getStoredBalance(account.id)).toBe(-10 * PRECISION);
+            yield* assertStoredBalancesMatchLedger(yield* Db);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps only the latest replacement entries when a batch updates the same transaction twice', () =>
+        Effect.gen(function* () {
+            const transactionImportService = yield* TransactionImportService;
+            const transactionRepository = yield* TransactionRepository;
+            const testSeedService = yield* seed;
+            const account = yield* testSeedService.account({ type: AccountTypeEnum.CASH });
+            const initialInput = buildInput(
+                TransactionTypeEnum.EXPENSE,
+                [buildEntry(account.id, TransactionEntryTypeEnum.CREDIT, 10, 'erste-dup-1')],
+                'erste-dup-1'
+            );
+
+            const [imported] = yield* Effect.map(
+                transactionImportService.bulkUpsertPreparedImported(
+                    transactionImportService.prepareImportedInputs([initialInput], new Map())
+                ),
+                ({ transactions }) => transactions
+            );
+            const firstUpdate = buildInput(
+                TransactionTypeEnum.EXPENSE,
+                [buildEntry(account.id, TransactionEntryTypeEnum.CREDIT, 15, 'erste-dup-1')],
+                'erste-dup-1'
+            );
+            const secondUpdate: TransactionCreateInputInterface = {
+                ...buildInput(
+                    TransactionTypeEnum.EXPENSE,
+                    [buildEntry(account.id, TransactionEntryTypeEnum.CREDIT, 20, 'erste-dup-2')],
+                    'erste-dup-2'
+                ),
+                externalIdAliases: ['erste-dup-1']
+            };
+
+            yield* transactionImportService.bulkUpsertPreparedImported(
+                transactionImportService.prepareImportedInputs([firstUpdate, secondUpdate], new Map([['erste-dup-1', imported.id]]))
+            );
+
+            const [reloaded] = yield* transactionRepository.findByIds([imported.id]);
+
+            expect(reloaded.entries).toHaveLength(1);
+            expect(reloaded.entries[0].amount).toBe(20 * PRECISION);
+            expect(yield* getStoredBalance(account.id)).toBe(-20 * PRECISION);
             yield* assertStoredBalancesMatchLedger(yield* Db);
         }).pipe(Effect.provide(TestLayer))
     );

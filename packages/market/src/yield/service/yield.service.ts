@@ -321,11 +321,14 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
             }
 
             const instruments = new Map(rewards.map(fact => [fact.landingInstrumentId, fact.landingInstrumentCode]));
-            const pricedInstruments = yield* Effect.forEach([...instruments], ([id, code]) =>
-                Effect.map(
-                    yieldPriceService.findLatestPrice({ id, code, type: InstrumentTypeEnum.CRYPTO }, baseInstrumentId),
-                    latest => [id, latest] as const
-                )
+            const pricedInstruments = yield* Effect.forEach(
+                [...instruments],
+                ([id, code]) =>
+                    Effect.map(
+                        yieldPriceService.findLatestPrice({ id, code, type: InstrumentTypeEnum.CRYPTO }, baseInstrumentId),
+                        latest => [id, latest] as const
+                    ),
+                { concurrency: 'unbounded' }
             );
             const prices = new Map(pricedInstruments);
             const parts = rewards.map(fact => {

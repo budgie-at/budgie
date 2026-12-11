@@ -1,5 +1,6 @@
 import { and, asc, eq, exists, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -44,28 +45,23 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 );
 
             return {
-                moveToConsolidatedTransaction: Effect.fn('TransactionEntryRepository.moveToConsolidatedTransaction')(function* (
-                    sourceTransactionIds: number[],
-                    canonicalTransactionId: number
-                ) {
-                    if (!isNotEmptyArray(sourceTransactionIds)) {
-                        return;
-                    }
-                    yield* Db.query(db =>
-                        db
-                            .update(TransactionEntryEntityTable)
-                            .set({
-                                originalTransactionId: TransactionEntryEntityTable.transactionId,
-                                transactionId: canonicalTransactionId
-                            })
-                            .where(
-                                and(
-                                    inArray(TransactionEntryEntityTable.transactionId, sourceTransactionIds),
-                                    transactionFilters.buildLedgerEntryCondition()
-                                )
-                            )
-                    );
-                }),
+                moveToConsolidatedTransaction: (sourceTransactionIds: number[], canonicalTransactionId: number) =>
+                    isNotEmptyArray(sourceTransactionIds)
+                        ? Db.query(db =>
+                              db
+                                  .update(TransactionEntryEntityTable)
+                                  .set({
+                                      originalTransactionId: TransactionEntryEntityTable.transactionId,
+                                      transactionId: canonicalTransactionId
+                                  })
+                                  .where(
+                                      and(
+                                          inArray(TransactionEntryEntityTable.transactionId, sourceTransactionIds),
+                                          transactionFilters.buildLedgerEntryCondition()
+                                      )
+                                  )
+                          ).pipe(Effect.asVoid)
+                        : Effect.void,
                 hasMovedSourceEntries: Effect.fn('TransactionEntryRepository.hasMovedSourceEntries')(function* (transactionIds: number[]) {
                     if (!isNotEmptyArray(transactionIds)) {
                         return false;
@@ -112,11 +108,13 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
 
                     return new Set(entries.flatMap(entry => [entry.transactionId, entry.originalTransactionId]).filter(isDefined));
                 }),
-                bulkCreate: Effect.fn('TransactionEntryRepository.bulkCreate')(function* (inputs: TransactionEntryCreateEntityInterface[]) {
-                    return isNotEmptyArray(inputs)
-                        ? yield* Db.query(db => db.insert(TransactionEntryEntityTable).values(inputs).returning())
-                        : [];
-                }),
+                bulkCreate: Effect.fn('TransactionEntryRepository.bulkCreate')((inputs: TransactionEntryCreateEntityInterface[]) =>
+                    isNotEmptyArray(inputs)
+                        ? Effect.forEach(Arr.chunksOf(inputs, 50), chunk =>
+                              Db.query(db => db.insert(TransactionEntryEntityTable).values(chunk).returning())
+                          ).pipe(Effect.map(Arr.flatten))
+                        : Effect.succeed([])
+                ),
                 updateById: Effect.fn('TransactionEntryRepository.updateById')(function* (
                     id: number,
                     input: TransactionEntryUpdateInputInterface
@@ -267,6 +265,12 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                     ),
                 deleteLedgerByTransactionId: (transactionId: number) =>
                     deleteLiveEntries(eq(TransactionEntryEntityTable.transactionId, transactionId)),
+                deleteLiveLedgerByTransactionIds: (transactionIds: readonly number[]) =>
+                    Effect.forEach(
+                        Arr.chunksOf(transactionIds, 500),
+                        chunk => deleteLiveEntries(inArray(TransactionEntryEntityTable.transactionId, chunk)),
+                        { discard: true }
+                    ),
                 truncate: Db.query(db => db.delete(TransactionEntryEntityTable)),
                 archiveByIds: (ids: readonly number[]) => setEntriesArchived(true, inArray(TransactionEntryEntityTable.id, [...ids])),
                 restoreByIds: (ids: readonly number[]) => setEntriesArchived(false, inArray(TransactionEntryEntityTable.id, [...ids])),
