@@ -1794,6 +1794,10 @@ msgstr "Спільний пароль, яким треба керувати"
 msgid "A short message instead of numbers, so an empty widget never looks like a zero balance."
 msgstr "Коротке повідомлення замість цифр, щоб порожній віджет ніколи не виглядав як нульовий баланс."
 
+#: src/generic/component/comparison-section/comparison-section-header.tsx
+msgid "A side-by-side look at how Budgie compares to cloud budgeting apps."
+msgstr "Пряме порівняння Budgie з хмарними додатками для бюджету."
+
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "A single bank connection rarely stays between you and the budgeting app. Your data typically passes from your bank into a third-party data aggregator’s warehouse, moves to the budgeting vendor’s application servers, and then replicates into search indexes, notification workers, crash-analytics tools, and remote backups. Each hop introduces another set of employees, sub-processors, and retention schedules."
 msgstr "Одне банківське підключення рідко залишається лише між вами й бюджетним застосунком. Зазвичай дані проходять від банку до сховища стороннього агрегатора, потрапляють на сервери розробника застосунку, а далі реплікуються в пошукові індекси, черги сповіщень, інструменти аналізу збоїв і віддалені резервні копії. Кожна ланка додає нових співробітників, субпідрядників і власні строки зберігання."
@@ -2037,8 +2041,8 @@ msgid "accounts or keys needed for rates"
 msgstr "облікових записів чи ключів для курсів"
 
 #: src/app/[lang]/page.tsx
-msgid "Accounts, budgets, analytics and bank imports, all running from the same local database."
-msgstr "Рахунки, бюджети, аналітика та імпорт з банку працюють з однієї локальної бази даних."
+msgid "Accounts, budgets, analytics, and bank imports — all stored privately on your phone."
+msgstr "Рахунки, бюджети, аналітика та банківський імпорт — усе приватно зберігається на вашому телефоні."
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "Acknowledgment"
@@ -2537,10 +2541,6 @@ msgstr "І блокування, яке його забезпечує"
 #: src/app/[lang]/features/receipt-scanning/opengraph-image.tsx
 msgid "Android"
 msgstr "Android"
-
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "Android beta"
-msgstr "Бета для Android"
 
 #: src/beta/component/beta-android-card/beta-android-card.tsx
 msgid "Android preview build"
@@ -3832,6 +3832,10 @@ msgstr "Budgie"
 msgid "Budgie - Privacy-First Expense Tracker"
 msgstr "Budgie — трекер витрат із пріоритетом приватності"
 
+#: src/app/[lang]/metadata.ts
+msgid "Budgie — the offline expense tracker that keeps your data on your phone"
+msgstr "Budgie — офлайн-трекер витрат, який зберігає ваші дані на телефоні"
+
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "Budgie (\"we,\" \"our,\" or \"us\") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application and website (collectively, the \"Service\"). We are a privacy-first financial tracking application that operates on an offline-first basis, meaning your financial data is kept on your device, with encrypted backup and sync in your own iCloud when you leave them on."
 msgstr "Budgie («ми», «наш» або «нас») дбає про захист вашої приватності. Ця Політика конфіденційності пояснює, як ми збираємо, використовуємо, розкриваємо та захищаємо вашу інформацію, коли ви користуєтеся нашим мобільним застосунком і вебсайтом (разом — «Сервіс»). Ми — фінансовий застосунок, орієнтований на приватність, що працює за принципом offline-first: ваші фінансові дані зберігаються на пристрої, із зашифрованими копіями та синхронізацією у вашому власному iCloud, поки ви їх не вимкнете."
@@ -4160,8 +4164,8 @@ msgid "Budgie Edit Category screen with the name Сільпо above an English t
 msgstr "Екран редагування категорії Budgie з назвою Сільпо над англійським перекладом і ключовими словами для пошуку"
 
 #: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Budgie Edit Expense screen showing the Silpo merchant recognised and the Groceries category already filled in"
-msgstr "Екран Budgie «Редагувати витрату» з розпізнаним продавцем Silpo та вже заповненою категорією «Продукти»"
+msgid "Budgie Edit Expense screen showing the Silpo merchant recognized and the Groceries category already filled in"
+msgstr "Екран редагування витрати в Budgie із розпізнаним магазином Сільпо та вже підставленою категорією Продукти"
 
 #: src/app/[lang]/features/categorization-rules/page.tsx
 msgid "Budgie edit expense screen with a Quick rule pill above the amount and Tags and Category buttons below"
@@ -4372,8 +4376,8 @@ msgid "Budgie is a source-available expense tracker on GitHub. Audit the code, v
 msgstr "Budgie — трекер витрат із доступним вихідним кодом на GitHub. Перевіряйте код і приватність, збирайте з джерел і володійте своїми даними."
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-msgid "Budgie is built from the ground up for iOS (App Store) and Android with zero Budgie account, zero server holding your ledger, and zero subscription or paywall. Your transactions live in a PIN-encrypted local database on your phone, protected by Face ID, Touch ID, or fingerprint unlock and screenshot protection."
-msgstr "Budgie створено з нуля для iOS (App Store) та Android без жодного облікового запису Budgie, без серверів, що зберігають вашу книгу обліку, і без підписок чи платних обмежень. Ваші транзакції зберігаються в зашифрованій PIN-кодом локальній базі даних на телефоні під захистом Face ID, Touch ID або відбитка пальця та захисту від знімків екрана."
+msgid "Budgie is built from the ground up for iOS (App Store) and Android (Google Play) with zero Budgie account, zero server holding your ledger, and zero subscription or paywall. Your transactions live in a PIN-encrypted local database on your phone, protected by Face ID, Touch ID, or fingerprint unlock and screenshot protection."
+msgstr "Budgie створений з нуля для iOS (App Store) та Android (Google Play) — без акаунта Budgie, без серверів, що зберігають ваші фінанси, і без підписок чи платних обмежень. Ваші транзакції зберігаються в локальній базі даних на телефоні, зашифрованій PIN-кодом і захищеній Face ID, Touch ID або відбитком пальця та захистом від скриншотів."
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Budgie is built natively for phones on both iOS and Android, featuring offline voice entry, on-device receipt scanning, Apple Pay Shortcuts, and Siri budget questions. Self-hosted options like Actual Budget and Firefly III prioritize browser interfaces over mobile-native capture."
@@ -4404,8 +4408,8 @@ msgid "Budgie is operated by Budgie (\"we,\" \"us,\" or \"our\"). We reserve the
 msgstr "Budgie управляється компанією Budgie («ми», «нас» або «наш»). Ми залишаємо за собою право оновлювати, змінювати чи замінювати будь-яку частину цих Умов, публікуючи оновлення та зміни на нашому вебсайті. Подальше користування Сервісом після публікації будь-яких змін означає Вашу згоду з цими змінами."
 
 #: src/generic/component/faq-section/faq-section.tsx
-msgid "Budgie is source-available under the O'SAASY licence rather than an OSI-approved licence. You can read every line on GitHub, audit the privacy claims, fork it, and contribute, while commercial redistribution stays with the project."
-msgstr "Budgie є застосунком із доступним вихідним кодом за ліцензією O'SAASY, а не за ліцензією, схваленою OSI. Ви можете прочитати кожен рядок на GitHub, перевірити заяви щодо приватності, зробити форк і долучитися до розробки, тоді як право на комерційне розповсюдження залишається за проєктом."
+msgid "Budgie is source-available under the O'Saasy license rather than an OSI-approved license. You can read every line on GitHub, audit the privacy claims, fork it, and contribute, while commercial redistribution stays with the project."
+msgstr "Budgie має відкритий для перегляду код (source-available) під ліцензією O'Saasy, а не під ліцензією, затвердженою OSI. Ви можете переглянути кожен рядок на GitHub, перевірити наші обіцянки щодо приватності, зробити форк і долучитися до розробки, водночас комерційне розповсюдження залишається за проєктом."
 
 #: src/app/[lang]/features/monobank-sync/page.tsx
 msgid "Budgie is source-available, and the Monobank connection is kept current through regular releases."
@@ -5075,10 +5079,6 @@ msgstr "Budgie працює навпаки. Ви створюєте особис
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Budgie writes the English name and the search keywords for a foreign category right on the phone."
 msgstr "Budgie записує англійську назву та ключові слова для пошуку іноземної категорії прямо на телефоні."
-
-#: src/app/[lang]/metadata.ts
-msgid "Budgie, the offline expense tracker that never phones home"
-msgstr "Budgie: офлайн-трекер витрат, який нічого не надсилає"
 
 #: src/app/[lang]/blog/monobank-expense-tracking/page.tsx
 msgid "Budgie's <0>transfer pair detection</0> links matching outflows and inflows between your Monobank cards and jars into a single neutral transfer, keeping jar balances visible in net worth while leaving monthly spending charts clean. Any ambiguous pair stays unmerged so nothing is guessed silently, and you can inspect or split a merged transfer at any time."
@@ -6160,8 +6160,8 @@ msgid "Cloud apps do “backups” by holding all your data on their servers. Bu
 msgstr "Хмарні застосунки роблять «копії», зберігаючи всі ваші дані на своїх серверах. Budgie віддає вам сам файл бази даних, а на iOS ще й копіює його зашифрованим у ваш власний iCloud. Де ви його збережете — ваша справа."
 
 #: src/generic/component/comparison-section/comparison-table.tsx
-msgid "Cloud Apps include Mint, Emma, Snoop, and similar services that store your data on their servers."
-msgstr "Хмарні додатки включають Mint, Emma, Snoop та інші сервіси, які зберігають ваші дані на своїх серверах."
+msgid "Cloud Apps include YNAB, Emma, Snoop, and similar services that store your data in their cloud."
+msgstr "Хмарні додатки включають YNAB, Emma, Snoop та схожі сервіси, які зберігають ваші дані у власній хмарі."
 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "Cloud apps vs. Budgie"
@@ -6361,6 +6361,10 @@ msgstr "Підключайте банки, як-от N26 і Trade Republic, че
 #: src/app/[lang]/features/binance-sync/metadata.ts
 msgid "Connect Binance with a read-only API key. Balances, P2P orders, trades, and Earn rewards sync to your device; P2P buys merge with the bank payment."
 msgstr "Підключіть Binance за допомогою API-ключа лише для читання. Баланси, P2P-ордери, угоди та винагороди Earn синхронізуються на ваш пристрій; P2P-покупки об’єднуються з банківським платежем."
+
+#: src/app/[lang]/page.tsx
+msgid "Connect directly with your own read-only key. No middleman, no data broker."
+msgstr "Підключайтеся напряму за власним ключем лише для читання. Без посередників і брокерів даних."
 
 #: src/app/[lang]/bank-sync/page.tsx
 msgid "Connect EU banks such as N26 and Trade Republic through your own Enable Banking app"
@@ -7168,6 +7172,10 @@ msgstr "Напряму з Monobank. Без агрегатора. Ваша іст
 #: src/generic/utils/build-landing-json-ld.util.ts
 msgid "Direct Monobank and EU bank sync via Enable Banking"
 msgstr "Пряма синхронізація Monobank і ЄС через Enable Banking"
+
+#: src/app/[lang]/page.tsx
+msgid "Direct Monobank sync"
+msgstr "Пряма синхронізація з Monobank"
 
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Direction. \"I owe\" is a liability — your net worth subtracts it. \"Owes me\" is a receivable — your net worth adds it. Same account type, opposite sign."
@@ -8232,16 +8240,16 @@ msgid "Every transaction, account and category lives in a database on your phone
 msgstr "Кожна транзакція, рахунок і категорія перебувають у базі даних на вашому телефоні, яка шифрується, щойно ви встановлюєте PIN-код, — розгортати бекенд не потрібно."
 
 #: src/generic/component/proof-band/proof-band.tsx
-msgid "Every transaction, budget and chart is computed on your phone. There is no account to create and no Budgie database to leak; the copies that leave the phone go to your own iCloud, encrypted, and to your family only when you share. Turn the radio off and the app behaves exactly the same."
-msgstr "Кожна транзакція, бюджет і діаграма обчислюються на вашому телефоні. Не потрібно створювати обліковий запис, і немає бази даних Budgie, з якої могли б витекти дані; копії з телефона надходять у зашифрованому вигляді до вашого iCloud, а до родини — лише коли ви ділитеся. Вимкніть зв’язок — застосунок працюватиме так само."
+msgid "Every transaction, budget, and chart is calculated right on your phone. There is no account to create and no company copy of your finances that can leak; on iOS, backups go straight to your own encrypted iCloud, and to your family only when you choose to share. Switch on airplane mode and the app behaves the same."
+msgstr "Кожна транзакція, бюджет і графік обчислюються прямо на вашому телефоні. Не потрібно створювати акаунт, і немає сторонньої копії ваших фінансів, яка могла б витекти; на iOS резервні копії зберігаються у вашому зашифрованому iCloud і передаються родині лише тоді, коли ви самі відкриваєте доступ. Увімкніть режим польоту — і додаток працюватиме так само."
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Everyone keeps their own Apple ID"
 msgstr "Кожен залишає свій Apple ID"
 
 #: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Everything above runs from a database on the device. Aeroplane mode changes nothing about what you can see or do."
-msgstr "Усе описане вище працює з бази даних на пристрої. Режим польоту нічого не змінює в тому, що ви бачите й робите."
+msgid "Everything above runs directly on your phone. Airplane mode changes nothing about what you can see or do."
+msgstr "Усе перелічене працює безпосередньо на вашому телефоні. Режим польоту ніяк не впливає на те, що ви бачите й можете робити."
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Everything in one file"
@@ -8720,8 +8728,8 @@ msgid "Five languages: English, Ukrainian, French, German, Spanish — full UI"
 msgstr "П'ять мов: англійська, українська, французька, німецька, іспанська — повний UI"
 
 #: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Five screens of the real app, in the order you actually meet them."
-msgstr "П’ять екранів справжнього застосунку в тому порядку, у якому ви їх зустрічаєте."
+msgid "Five screens of the real app, in the order you actually use them."
+msgstr "П’ять екранів реального додатка в тому порядку, у якому ви ними користуєтеся."
 
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "Five screens: the press that opens the menu, the actions behind it, a transfer finished in one screen, and a refund linked to the purchase it reverses."
@@ -8906,6 +8914,10 @@ msgstr "Безкоштовно на iOS та Android · Без акаунта"
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Free use, copying, modification, and sharing for personal and business purposes"
 msgstr "Вільне використання, копіювання, зміна та поширення в особистих і комерційних цілях"
+
+#: src/generic/component/comparison-section/comparison-table-body.tsx
+msgid "Free with no subscription"
+msgstr "Безкоштовно і без підписки"
 
 #: src/feature/component/feature-trust-strip/feature-trust-strip.tsx
 msgid "Free, no account"
@@ -9104,6 +9116,18 @@ msgstr "Керування жестами — однією рукою, без п
 msgid "gestures"
 msgstr "жести"
 
+#: src/generic/component/google-play-button/google-play-button.tsx
+msgid "Get Budgie on Google Play"
+msgstr "Завантажити Budgie з Google Play"
+
+#: src/generic/component/google-play-button/google-play-button.tsx
+msgid "Get it on"
+msgstr "Завантажити з"
+
+#: src/generic/component/footer/footer.tsx
+msgid "Get it on Google Play"
+msgstr "Завантажити з Google Play"
+
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/metadata.ts
 msgid "Get self-hosted finance privacy with zero server ops. Your data stays on your phone with encrypted iCloud sync and portable file backups."
 msgstr "Отримайте приватність self-hosted фінансів без адміністрування серверів. Ваші дані на телефоні із шифрованою синхронізацією iCloud та резервними файлами."
@@ -9139,6 +9163,14 @@ msgstr "Перевищення це число, а не відчуття"
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Going over is obvious"
 msgstr "Перевитрату видно одразу"
+
+#: src/generic/component/google-play-button/google-play-button.tsx
+msgid "Google Play"
+msgstr "Google Play"
+
+#: src/generic/component/footer/footer.tsx
+msgid "Google Play and the Google Play logo are trademarks of Google LLC."
+msgstr "Google Play і логотип Google Play є товарними знаками Google LLC."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Groceries"
@@ -9731,7 +9763,7 @@ msgid "how-to"
 msgstr "інструкція"
 
 #: src/generic/component/testimonials-section/testimonials-slider.tsx
-msgid "I found recurring subscriptions I had completely forgotten about. Cancelled them straight away, and those small amounts really add up."
+msgid "I found recurring subscriptions I had completely forgotten about. Canceled them straight away, and those small amounts really add up."
 msgstr "Я знайшов регулярні підписки, про які повністю забув. Одразу їх скасував, і ці дрібні суми справді накопичуються."
 
 #: src/generic/component/testimonials-section/testimonials-slider.tsx
@@ -10252,6 +10284,10 @@ msgstr "Відстеження фондів Inzhur"
 msgid "Inzhur Fund Tracking — Budgie"
 msgstr "Відстеження фондів Inzhur — Budgie"
 
+#: src/generic/component/trust-banner/trust-banner.tsx
+msgid "iOS & Android"
+msgstr "iOS і Android"
+
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "iOS automation"
 msgstr "автоматизація iOS"
@@ -10633,8 +10669,8 @@ msgid "Latest build"
 msgstr "Остання збірка"
 
 #: src/generic/component/blog-section/blog-section.tsx
-msgid "Latest from Our Blog"
-msgstr "Останнє з нашого блогу"
+msgid "Latest from the blog"
+msgstr "Останнє в блозі"
 
 #: src/app/[lang]/blog/privat24-statement-excel-import/page.tsx
 msgid "Launch Budgie, tap + on the bottom bar, and pick Account."
@@ -11227,8 +11263,8 @@ msgid "Merchant codes describe the store, not every purchase inside it: a superm
 msgstr "Коди торговців описують магазин, а не кожен товар у кошику: оплата в супермаркеті може бути побутовою хімією або подарунком, а переказ із картки на картку — щомісячною орендою. Щойно ви виправляєте категорію чи додаєте тег до синхронізованої транзакції, Budgie показує кнопку <0>Швидке правило</0> просто над сумою."
 
 #: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Merchant recognised locally"
-msgstr "Продавця розпізнано локально"
+msgid "Merchant recognized locally"
+msgstr "Магазин розпізнано локально"
 
 #: src/app/[lang]/features/bulk-categorize-transactions/opengraph-image.tsx
 msgid "merchants"
@@ -11398,8 +11434,8 @@ msgid "Monobank Bank Sync"
 msgstr "Банківська синхронізація Monobank"
 
 #: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Monobank cards and jars arrive through your own token, straight into the database on your phone."
-msgstr "Картки й банки Monobank надходять через ваш власний токен просто в базу даних на телефоні."
+msgid "Monobank cards and jars arrive through your own token, straight onto your phone."
+msgstr "Картки й банки Monobank підтягуються через ваш особистий токен прямо на телефон."
 
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Monobank cards and jars listed in Budgie with individual balances and sync switches"
@@ -11454,10 +11490,6 @@ msgstr "Monobank обмежує запити виписок одним запи�
 #: src/app/[lang]/features/monobank-sync/metadata.ts
 msgid "Monobank Sync"
 msgstr "Синхронізація з Monobank"
-
-#: src/app/[lang]/page.tsx
-msgid "Monobank sync with no aggregator"
-msgstr "Синхронізація Monobank без агрегатора"
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "Monobank today; we add direct integrations as banks publish stable APIs. For everything else, statement import (PDF, CSV, Excel) covers the gap."
@@ -11956,8 +11988,8 @@ msgid "No account row anywhere in Settings — because there is no account."
 msgstr "У Налаштуваннях ніде немає рядка облікового запису — бо його не існує."
 
 #: src/app/[lang]/page.tsx
-msgid "No account, no vendor cloud, no tracking. The database lives on your phone, syncs between your own devices through your iCloud on iOS, and the app never needs a connection to open, search or calculate anything."
-msgstr "Без облікового запису, без хмари постачальника, без відстеження. База даних живе в телефоні, синхронізується між вашими пристроями через ваш iCloud на iOS, і застосунку ніколи не потрібне з'єднання, щоб щось відкрити, знайти чи обчислити."
+msgid "No account, no tracking, nothing uploaded to us. Your finances live on your phone, sync between your own Apple devices through iCloud on iOS, and never need an internet connection to open, search, or calculate anything."
+msgstr "Жодного акаунта, жодного стеження, жодних даних у нас. Ваші фінанси зберігаються на телефоні, синхронізуються між вашими пристроями Apple через iCloud на iOS і не потребують інтернету, щоб відкрити записи, знайти витрату чи порахувати підсумки."
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "No account. No Budgie server. No telemetry. Eight privacy controls that keep your financial history on your device on iOS and Android."
@@ -12122,10 +12154,6 @@ msgstr "Обліковий запис постачальника не потрі
 #: src/app/[lang]/offline-first/page.tsx
 msgid "No vendor cloud, no tracking"
 msgstr "Без хмари постачальника, без відстеження"
-
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "No vendor server"
-msgstr "Без сервера постачальника"
 
 #: src/app/[lang]/features/inzhur-fund-tracking/page.tsx
 msgid "No view of return on what you paid"
@@ -12453,6 +12481,10 @@ msgstr "Нічого не ламається. Budgie повністю працю
 msgid "Nothing dramatic: the PIN keypad is already on screen, so you simply type your PIN. Budgie turns the device-passcode fallback off. Wrong PINs add a growing wait from the fifth wrong try on, and a successful scan clears that wait."
 msgstr "Нічого страшного: цифрова клавіатура вже на екрані, тож просто введи PIN. Budgie вимикає запасний варіант із кодом пристрою. Починаючи з п'ятої помилки очікування зростає, а успішне сканування його скидає."
 
+#: src/generic/component/proof-band/proof-band.tsx
+msgid "Nothing ever gets uploaded to us"
+msgstr "Нічого ніколи не завантажується до нас"
+
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Nothing goes out to be processed"
 msgstr "Нічого не йде назовні для обробки"
@@ -12696,8 +12728,8 @@ msgid "Offline-first expense tracker"
 msgstr "Офлайн-трекер витрат"
 
 #: src/generic/component/hero-section/hero-section-header.tsx
-msgid "Offline-first expense tracker and budget planner with private bank sync, on-device AI, and encrypted iCloud backups — no subscription, no vendor cloud."
-msgstr "Офлайн-трекер витрат і планувальник бюджету з приватною синхронізацією банків, ШІ на пристрої та шифрованим iCloud — без підписки й хмари."
+msgid "Offline-first expense tracker and budget planner with private bank sync, on-device AI, and encrypted iCloud backups on iOS — free, with no account and nothing uploaded to our cloud."
+msgstr "Офлайн-трекер витрат і планувальник бюджету з приватною синхронізацією банків, ШІ на пристрої та зашифрованими бекапами в iCloud на iOS — безкоштовно, без акаунта та без завантаження в нашу хмару."
 
 #: src/generic/utils/build-landing-json-ld.util.ts
 msgid "Offline-first expense tracking"
@@ -12827,10 +12859,6 @@ msgstr "На iPhone довгий імпорт історії триває у ф�
 msgid "on tags per transaction"
 msgstr "тегів на транзакцію"
 
-#: src/generic/component/comparison-section/comparison-table-body.tsx
-msgid "On your device and in your own iCloud"
-msgstr "На вашому пристрої та у вашому власному iCloud"
-
 #: src/app/[lang]/features/monobank-sync/page.tsx
 msgid "On your device, in Budgie's local database. It is never sent to a Budgie server — there is none."
 msgstr "На вашому пристрої, у локальній базі даних Budgie. Вони ніколи не надсилаються на сервер Budgie — його просто немає."
@@ -12845,6 +12873,10 @@ msgstr "На вашому iPhone. Budgie готує їх з ваших влас�
 msgid "On your phone"
 msgstr "На вашому телефоні"
 
+#: src/generic/component/faq-section/faq-section.tsx
+msgid "On your phone — and, on iOS, in your own iCloud if you turn backup or sync on. Budgie has no accounts and never stores your data remotely, so we can never see it. Set a PIN to encrypt your data on the device; on iOS, iCloud copies are encrypted too, and end-to-end with Advanced Data Protection."
+msgstr "На вашому телефоні — а на iOS ще й у вашому власному iCloud, якщо увімкнути резервне копіювання чи синхронізацію. У Budgie немає акаунтів і ми ніколи не зберігаємо ваші дані віддалено, тож просто не можемо їх побачити. Встановіть PIN-код, щоб зашифрувати дані на пристрої; на iOS копії в iCloud також шифруються, а з Розширеним захистом даних — наскрізно."
+
 #: src/app/[lang]/features/ai-category-translation/page.tsx
 msgid "On your phone — no category or tag name ever leaves it"
 msgstr "На вашому телефоні — жодна назва категорії чи тега ніколи його не покидає"
@@ -12852,10 +12884,6 @@ msgstr "На вашому телефоні — жодна назва катег�
 #: src/app/[lang]/privacy/page.tsx
 msgid "On your phone and in your own iCloud on iOS"
 msgstr "У вашому телефоні та вашому власному iCloud на iOS"
-
-#: src/generic/component/faq-section/faq-section.tsx
-msgid "On your phone, and in your own iCloud when backup or sync is on. Budgie has no account system and no server of its own, so there is nothing for us to read. Set a PIN and the database is encrypted on the device with that PIN; iCloud copies are encrypted there too, and end-to-end with Advanced Data Protection."
-msgstr "У вашому телефоні та, коли копіювання чи синхронізація ввімкнені, у вашому власному iCloud. Budgie не має системи облікових записів і власного сервера, тож читати нам нічого. Встановіть PIN — і база даних шифрується на пристрої цим PIN; копії в iCloud теж шифруються там, а з Розширеним захистом даних — наскрізно."
 
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "On your phone, encrypted when a PIN is set"
@@ -16994,6 +17022,10 @@ msgstr "Збережіть PDF-файли в застосунку «Файли»
 msgid "Stored locally on your device"
 msgstr "Зберігається локально на пристрої"
 
+#: src/generic/component/comparison-section/comparison-table-body.tsx
+msgid "Stored on your device (optional iCloud sync on iOS)"
+msgstr "Зберігається на вашому пристрої (опційна синхронізація iCloud на iOS)"
+
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
 msgid "Storing the converted base figure and transaction-date rate makes filtering, category breakdowns, and multi-year trend charts instant on your phone—even offline—while keeping the exact rate auditable."
 msgstr "Збереження перерахованої базової суми та курсу на дату операції робить фільтрацію, розбивку за категоріями й багаторічні графіки трендів миттєвими на телефоні — навіть офлайн — і водночас дозволяє перевірити точний курс."
@@ -17631,8 +17663,8 @@ msgid "The app source is public. Even if Budgie disappeared, the community could
 msgstr "Вихідний код застосунку публічний. Навіть якщо Budgie зникне, спільнота зможе продовжити розробку. Це не так для підпискових застосунків із закритими серверами."
 
 #: src/generic/component/proof-band/proof-band.tsx
-msgid "The application source is published under the O'SAASY license, so anyone can read the code that touches money, check that no data reaches a Budgie server, and open an issue when it is not."
-msgstr "Код застосунку опубліковано за ліцензією O'SAASY, тож кожен може прочитати код, який торкається грошей, перевірити, що жодні дані не потрапляють на сервер Budgie, і відкрити звернення, коли це не так."
+msgid "The app's source code is public under the O'Saasy license, so anyone can read how your finances are handled, verify that nothing is sent to us, and open an issue if anything looks off."
+msgstr "Вихідний код додатка відкритий під ліцензією O'Saasy: кожен може прочитати, як обробляються ваші фінанси, переконатися, що нам нічого не надсилається, і створити issue, якщо помітить щось підозріле."
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "The arbitration shall be conducted in English in Vienna, Austria"
@@ -18019,8 +18051,8 @@ msgid "The menu opens right there"
 msgstr "Меню відкривається просто там"
 
 #: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "The merchant and its category land on the entry before you finish typing, decided by a model running on your phone."
-msgstr "Продавець і його категорія з’являються в записі ще до того, як ви закінчите вводити, їх визначає модель на вашому телефоні."
+msgid "The merchant and its category land on the entry before you finish typing, suggested right on your phone."
+msgstr "Магазин і його категорія з’являються в записі ще до того, як ви допишете — підказані прямо на вашому телефоні."
 
 #: src/app/[lang]/features/mcc-auto-category/page.tsx
 msgid "The merchant category shows under the merchant name on the transaction form"
@@ -18523,10 +18555,6 @@ msgstr "Немає хмарного запасного варіанта, куд�
 #: src/app/[lang]/features/bank-resync-window/page.tsx
 msgid "There is no conflict prompt. The title and date are refreshed from the bank. Your own comment, your category and your tags are kept. The amount and type change only if the bank itself changed them, and not on rows already merged into a transfer or refund."
 msgstr "Запиту про конфлікти немає. Назва й дата оновлюються з банку. Ваші коментар, категорія й теги зберігаються. Сума й тип змінюються, лише якщо їх змінив сам банк, і не для рядків, уже об'єднаних у переказ чи повернення."
-
-#: src/generic/component/proof-band/proof-band.tsx
-msgid "There is no server to phone home to"
-msgstr "Немає сервера, якому можна щось надіслати"
 
 #: src/app/[lang]/features/subscription-free-budget-app/page.tsx
 msgid "There is no subscription paywall in the tracker; every feature is free."
@@ -19538,7 +19566,7 @@ msgid "Verify the first payment"
 msgstr "Перевірте перший платіж"
 
 #: src/generic/component/blog-section/blog-section.tsx
-msgid "View All Articles"
+msgid "View all articles"
 msgstr "Переглянути всі статті"
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
@@ -19615,10 +19643,6 @@ msgstr "Подивіться, як складається число"
 msgid "ways to start a scan"
 msgstr "способи почати сканування"
 
-#: src/generic/component/comparison-section/comparison-section-header.tsx
-msgid "We believe in transparency. Here's an honest comparison with other popular budgeting apps."
-msgstr "Ми віримо в прозорість. Ось чесне порівняння з іншими популярними бюджетними додатками."
-
 #: src/app/[lang]/legal/license/page.tsx
 msgid "We believe in transparent, ethical software development. By keeping Budgie’s source code public, we ensure that our privacy and security claims can be independently verified. We are committed to keeping Budgie’s source available and fostering a welcoming community for contributors and users alike."
 msgstr "Ми віримо в прозору й етичну розробку програмного забезпечення. Залишаючи вихідний код Budgie публічним, ми гарантуємо, що наші заяви про приватність і безпеку можна незалежно перевірити. Ми зобов’язуємося зберігати вихідний код доступним і розвивати привітну спільноту для контриб’юторів і користувачів."
@@ -19680,8 +19704,8 @@ msgid "Weekly to yearly budgets with category limits, rollover, safe to spend, s
 msgstr "Бюджети від тижневих до річних з лімітами за категоріями, перенесенням, безпечною сумою витрат, резервними фондами та сповіщеннями на пристрої."
 
 #: src/app/[lang]/page.tsx
-msgid "Weekly, biweekly, monthly or yearly budgets with per-category limits, the total fixed or set from your income."
-msgstr "Бюджети на тиждень, два тижні, місяць чи рік з лімітами за категоріями, із фіксованою загальною сумою або встановленою на основі вашого доходу."
+msgid "Weekly, biweekly, monthly, or yearly budgets with per-category limits, with a fixed total or one set from your income."
+msgstr "Тижневі, двотижневі, місячні або річні бюджети з лімітами за категоріями — з фіксованою сумою або розрахованою від вашого доходу."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "What a deposit shows you"
@@ -20968,13 +20992,14 @@ msgstr "Працює після кількох днів офлайн"
 msgid "Works alongside Monobank and Binance sync in the same net worth"
 msgstr "Працює разом із синхронізацією Monobank і Binance в тих самих чистих активах"
 
+#: src/generic/component/comparison-section/comparison-table-body.tsx
+#: src/generic/component/home-tour-section/home-tour-section.tsx
+msgid "Works completely offline"
+msgstr "Працює повністю офлайн"
+
 #: src/app/[lang]/features/split-transactions/page.tsx
 msgid "Works for both expense and income transactions"
 msgstr "Працює для транзакцій витрат і доходів"
-
-#: src/generic/component/comparison-section/comparison-table-body.tsx
-msgid "Works fully offline"
-msgstr "Працює повністю офлайн"
 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "Works in airplane mode, tunnels, and rural areas — logging expenses, viewing analytics, and managing categories all run on your device"
@@ -21002,14 +21027,6 @@ msgstr "Добре працює разом із"
 #: src/app/[lang]/privacy/page.tsx
 msgid "Works with offline-only banks"
 msgstr "Працює з банками, що підтримують лише офлайн-режим"
-
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Works with the radio off"
-msgstr "Працює з вимкненим зв’язком"
-
-#: src/generic/component/comparison-section/comparison-table-body.tsx
-msgid "Works without internet"
-msgstr "Працює без інтернету"
 
 #: src/app/[lang]/features/categorization-rules/page.tsx
 msgid "Write the rule once and every future import obeys it: match on what the transaction actually says, then set the category, add a tag, or turn it into a transfer."
@@ -21154,10 +21171,6 @@ msgstr "Так, повністю"
 msgid "Yes, fully. Every core feature — logging expenses, viewing analytics, managing categories — runs entirely on your device. Internet is used only for bank sync, AI model downloads, exchange-rate updates, and iCloud backup or sync on iOS."
 msgstr "Так, повністю. Кожна основна функція — запис витрат, перегляд аналітики, керування категоріями — працює повністю на вашому пристрої. Інтернет використовується лише для синхронізації з банками, завантаження моделей ШІ, оновлення курсів валют і резервних копій чи синхронізації з iCloud на iOS."
 
-#: src/app/[lang]/features/receipt-scanning/page.tsx
-msgid "Yes, in the Android preview build from the beta page. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
-msgstr "Так, у попередній збірці для Android зі сторінки бета-версії. На Android камера відкриває сканер документів, а Фото та Файли теж працюють. Текст розпізнається на пристрої, а зображення чека не вивантажується."
-
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Yes, once you save a rule. After you categorize a single group, tap the rule button in the bar at the bottom: the rule editor opens pre-filled and, once saved, categorizes matching transactions on every future bank sync and import. Even without a rule, your choices make the next suggestions more accurate."
 msgstr "Так, щойно ви збережете правило. Категоризувавши одну групу, торкніться кнопки правила на панелі внизу: редактор правила відкриється заповненим, а після збереження категоризуватиме відповідні транзакції під час кожної наступної синхронізації з банком та імпорту. Навіть без правила ваші рішення роблять наступні підказки точнішими."
@@ -21195,8 +21208,8 @@ msgid "Yes. Add a fee to a buy or a sell. A buy fee counts toward what you paid,
 msgstr "Так. Додайте комісію до купівлі чи продажу. Комісія за купівлю входить у сплачену суму, а комісія за продаж віднімається від отриманої."
 
 #: src/generic/component/faq-section/faq-section.tsx
-msgid "Yes. Adding transactions, budgets, tags, analytics and every screen that reads your history run entirely from the local database, so the app behaves the same in aeroplane mode. Only bank sync and exchange-rate refreshes need a connection, and they catch up when you are back online."
-msgstr "Так. Додавання транзакцій, бюджети, теги, аналітика й кожен екран, що читає вашу історію, працюють повністю з локальної бази даних, тож у режимі польоту застосунок поводиться так само. З'єднання потрібне лише для синхронізації з банком і оновлення курсів валют, і вони наздоганяють, щойно ви знову онлайн."
+msgid "Yes. Adding transactions, budgets, tags, analytics, and every screen that reads your history run entirely from your phone, so the app behaves the same in airplane mode. Only bank sync and exchange-rate updates need an internet connection, and they catch up when you are back online."
+msgstr "Так. Додавання транзакцій, бюджети, теги, аналітика та кожен екран історії працюють повністю на вашому телефоні, тож у режимі польоту додаток поводиться так само. Інтернет потрібен лише для синхронізації з банком та оновлення курсів валют — і вони підтягуються, щойно зв’язок повертається."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Yes. After each categorization an Undo button appears at the bottom of the screen and reverses it, whether you categorized a single group or accepted every suggestion at once."
@@ -21343,8 +21356,12 @@ msgid "Yes. Many Ukrainians run live Monobank and N26 or Trade Republic syncs al
 msgstr "Так. Багато українців поєднують живу синхронізацію Monobank і N26 чи Trade Republic із періодичним імпортом таблиць Excel із Приват24 та PDF-виписок Erste George. Усі рахунки зводяться в один спільний місячний бюджет і чистий капітал."
 
 #: src/generic/component/faq-section/faq-section.tsx
-msgid "Yes. Monobank and Binance sync use personal read-only keys you generate yourself, and EU banks such as N26 and Trade Republic connect through your own Enable Banking app — transactions go straight to your phone, never through a Budgie server. For other banks you can import PDF, Excel, or CSV statements instead. Budgie never asks for your banking password."
-msgstr "Так. Синхронізація Monobank і Binance працює через персональні ключі лише для читання, які ви генеруєте самі, а банки ЄС, як-от N26 і Trade Republic, підключаються через ваш власний застосунок Enable Banking — транзакції потрапляють прямо на телефон, оминаючи сервери Budgie. Для інших банків доступний імпорт виписок у PDF, Excel або CSV. Budgie ніколи не запитує пароль від банку."
+msgid "Yes. Monobank and Binance sync use personal read-only keys you generate yourself, and EU banks such as N26 and Trade Republic connect through your own Enable Banking app — transactions go straight from your bank to your phone, without passing through us. For other banks you can import PDF, Excel, or CSV statements instead. Budgie never asks for your banking password."
+msgstr "Так. Синхронізація з Monobank та Binance працює через особисті ключі лише для читання, які ви створюєте самі, а банки ЄС на кшталт N26 і Trade Republic підключаються через ваш власний додаток Enable Banking — транзакції потрапляють прямо з банку на телефон, оминаючи нас. Для інших банків можна імпортувати виписки у PDF, Excel або CSV. Budgie ніколи не запитує пароль від вашого банку."
+
+#: src/app/[lang]/features/receipt-scanning/page.tsx
+msgid "Yes. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the device and the receipt image is not uploaded."
+msgstr "Так. На Android камера відкриває сканер документів, а Фото та Файли також працюють. Текст зчитується на пристрої, і фото чека нікуди не завантажується."
 
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Yes. On iOS Budgie syncs between your own devices through your iCloud automatically. You can also move your data by copying a backup file through your own iCloud Drive, Google Drive, or Dropbox and restoring it on the second device — but a restore replaces everything on that device. If the backup was PIN-locked, enter that PIN when you restore."
@@ -21823,6 +21840,10 @@ msgstr "Ваші дані залишаються у сховищі, яке ко�
 msgid "Your data stays on your device, encrypted with your PIN once you set one, and on iOS in your own iCloud, encrypted there too"
 msgstr "Ваші дані залишаються на пристрої, зашифровані після встановлення PIN-коду, а на iOS — також у вашому iCloud, теж у зашифрованому вигляді."
 
+#: src/generic/component/trust-banner/trust-banner.tsx
+msgid "Your data stays on your phone"
+msgstr "Ваші дані залишаються на телефоні"
+
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Your data, your call. Budgie ships two exports: a flat CSV for spreadsheets and a compressed copy of your database for a full restore. Both are user-initiated and saved through the OS share sheet."
 msgstr "Ваші дані — ваше рішення. Budgie має два експорти: плоский CSV для таблиць і стиснуту копію бази для повного відновлення. Обидва запускаєте ви й зберігаєте через системне меню «Поділитися»."
@@ -21932,8 +21953,8 @@ msgid "Your money, your rules"
 msgstr "Ваші гроші, ваші правила"
 
 #: src/generic/component/hero-section/hero-section-header.tsx
-msgid "Your money. Your phone. Not our server."
-msgstr "Ваші гроші. Ваш телефон. Не наш сервер."
+msgid "Your money. Your phone. Only yours."
+msgstr "Ваші гроші. Ваш телефон. Лише ваші."
 
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Your Monobank card, your jars, and the deposit you opened last month all hang off one connection, so renewing a token is a single edit, not a rebuild."
@@ -21983,10 +22004,6 @@ msgstr "Ваш власний iCloud — єдине місце, куди йду�
 #: src/app/[lang]/privacy/page.tsx
 msgid "Your own keys, your own Enable Banking app, or statement import"
 msgstr "Власні ключі, ваш власний застосунок Enable Banking або імпорт виписок"
-
-#: src/app/[lang]/page.tsx
-msgid "Your own token calls the bank API directly. No middleman, no data broker."
-msgstr "Ваш власний токен звертається до API банку напряму. Без посередників і брокерів даних."
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Your partner sees every account"

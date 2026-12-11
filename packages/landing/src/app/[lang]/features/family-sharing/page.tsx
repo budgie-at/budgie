@@ -28,6 +28,7 @@ export default async function FamilySharingFeaturePage(props: PageLangParam) {
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>Budget together, share only what you choose</Trans>}
+                iosOnly
                 tagline={
                     <Trans>
                         Share chosen accounts and budgets with your partner or family through iCloud. They can see and edit what you share.

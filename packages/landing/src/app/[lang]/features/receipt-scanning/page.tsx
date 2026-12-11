@@ -176,8 +176,8 @@ export default async function ReceiptScanningFeaturePage(props: PageLangParam) {
                     question={<Trans>Is receipt scanning available on Android?</Trans>}
                     answer={
                         <Trans>
-                            Yes, in the Android preview build from the beta page. On Android the camera opens a document scanner, and Photos
-                            and Files work too. The text is read on the device and the receipt image is not uploaded.
+                            Yes. On Android the camera opens a document scanner, and Photos and Files work too. The text is read on the
+                            device and the receipt image is not uploaded.
                         </Trans>
                     }
                 />

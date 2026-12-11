@@ -28,6 +28,7 @@ export default async function IcloudSyncFeaturePage(props: PageLangParam) {
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>Your iPhone and iPad, in sync through your own iCloud</Trans>}
+                iosOnly
                 tagline={
                     <Trans>
                         Budgie backs up and syncs automatically, with your financial data encrypted on your device before it leaves. No

@@ -6,7 +6,7 @@ import localFont from 'next/font/local';
 import { Footer } from '../../generic/component/footer/footer';
 import { Header } from '../../generic/component/header/header';
 import { JsonLd } from '../../generic/component/json-ld/json-ld';
-import { APP_STORE_ID, APP_STORE_URL } from '../../generic/constant/app-store.constant';
+import { APP_STORE_ID, APP_STORE_URL, GOOGLE_PLAY_URL } from '../../generic/constant/app-store.constant';
 import { BASE_URL, OG_LOCALE_MAP, ORGANIZATION_ID, WEBSITE_ID } from '../../generic/constant/seo.constant';
 import { clientMessages, getI18nInstance } from '../../i18n/app-router-i18n';
 import { PageLangParam, initLingui } from '../../i18n/init-lingui';
@@ -143,7 +143,7 @@ export default async function RootLayout({ params, children }: Props) {
             'Monobank personal API integration',
             'On-device AI transaction categorization'
         ],
-        sameAs: ['https://github.com/budgie-at/budgie', 'https://x.com/budgie_at', APP_STORE_URL]
+        sameAs: ['https://github.com/budgie-at/budgie', 'https://x.com/budgie_at', APP_STORE_URL, GOOGLE_PLAY_URL]
     };
 
     const websiteData = {

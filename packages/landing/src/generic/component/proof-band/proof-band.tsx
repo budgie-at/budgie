@@ -19,14 +19,14 @@ export const ProofBand = ({ locale }: Props) => (
             <div className="mt-8 md:mt-12 grid gap-10 md:grid-cols-2 md:gap-16">
                 <div className="flex max-w-lg flex-col items-start gap-3">
                     <h3 className="text-lg md:text-xl font-semibold tracking-tight">
-                        <Trans>There is no server to phone home to</Trans>
+                        <Trans>Nothing ever gets uploaded to us</Trans>
                     </h3>
 
                     <p className="measure text-sm md:text-base leading-relaxed text-muted-foreground text-pretty">
                         <Trans>
-                            Every transaction, budget and chart is computed on your phone. There is no account to create and no Budgie
-                            database to leak; the copies that leave the phone go to your own iCloud, encrypted, and to your family only when
-                            you share. Turn the radio off and the app behaves exactly the same.
+                            Every transaction, budget, and chart is calculated right on your phone. There is no account to create and no
+                            company copy of your finances that can leak; on iOS, backups go straight to your own encrypted iCloud, and to
+                            your family only when you choose to share. Switch on airplane mode and the app behaves the same.
                         </Trans>
                     </p>
 
@@ -42,8 +42,8 @@ export const ProofBand = ({ locale }: Props) => (
 
                     <p className="measure text-sm md:text-base leading-relaxed text-muted-foreground text-pretty">
                         <Trans>
-                            The application source is published under the O&apos;SAASY license, so anyone can read the code that touches
-                            money, check that no data reaches a Budgie server, and open an issue when it is not.
+                            The app&apos;s source code is public under the O&apos;Saasy license, so anyone can read how your finances are
+                            handled, verify that nothing is sent to us, and open an issue if anything looks off.
                         </Trans>
                     </p>
 

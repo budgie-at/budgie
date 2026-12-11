@@ -7,7 +7,7 @@ export const ComparisonSectionHeader = () => (
         </h2>
 
         <p className="mt-3 text-base md:text-lg text-muted-foreground text-pretty">
-            <Trans>We believe in transparency. Here&apos;s an honest comparison with other popular budgeting apps.</Trans>
+            <Trans>A side-by-side look at how Budgie compares to cloud budgeting apps.</Trans>
         </p>
     </div>
 );

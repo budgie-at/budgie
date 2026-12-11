@@ -8,11 +8,12 @@ import { Menu, X } from 'reicon-react';
 import { emptyFn, isDefined } from '@rnw-community/shared';
 
 import { Button } from '../../../ui/button';
+import { StoreBadgeSizeEnum } from '../../enum/store-badge-size.enum';
 import { useSmoothScroll } from '../../hook/use-smooth-scroll.hook';
-import { AppStoreButton } from '../app-store-button/app-store-button';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
 import { Logo } from '../logo/logo';
 import { MobileMenu } from '../mobile-menu/mobile-menu';
+import { StoreButtons } from '../store-buttons/store-buttons';
 import { ThemeSwitcher } from '../theme-switcher/theme-switcher';
 
 interface Props {
@@ -62,7 +63,7 @@ export const Header = ({ lang }: Props) => {
                     </span>
                 </Link>
 
-                <nav aria-label={t`Main`} className="hidden lg:flex gap-8">
+                <nav aria-label={t`Main`} className="hidden lg:flex gap-6 xl:gap-8">
                     <Link
                         prefetch={false}
                         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -102,7 +103,7 @@ export const Header = ({ lang }: Props) => {
                     <LanguageSwitcher />
                     <ThemeSwitcher />
 
-                    <AppStoreButton className="hidden h-10 rounded-[7px] md:inline-block" />
+                    <StoreButtons className="hidden gap-2 md:flex" size={StoreBadgeSizeEnum.COMPACT} />
 
                     <Button className="lg:hidden" onClick={handleMenuToggle} size="icon" variant="ghost">
                         {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}

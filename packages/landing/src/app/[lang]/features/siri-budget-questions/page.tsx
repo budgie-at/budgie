@@ -28,6 +28,7 @@ export default async function SiriBudgetQuestionsFeaturePage(props: PageLangPara
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>Ask Siri about your money</Trans>}
+                iosOnly
                 tagline={
                     <Trans>
                         Ask how much you spent, what is left in your budget or what is due this week. Siri answers out loud without opening

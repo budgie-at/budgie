@@ -19,7 +19,7 @@ export const TestimonialsSlider = () => (
             author={<Trans>Beta tester, Lviv</Trans>}
             quote={
                 <Trans>
-                    I found recurring subscriptions I had completely forgotten about. Cancelled them straight away, and those small amounts
+                    I found recurring subscriptions I had completely forgotten about. Canceled them straight away, and those small amounts
                     really add up.
                 </Trans>
             }

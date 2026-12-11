@@ -28,6 +28,7 @@ export default async function HomeScreenWidgetsFeaturePage(props: PageLangParam)
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
                 heading={<Trans>Your money, on the Home Screen</Trans>}
+                iosOnly
                 tagline={
                     <Trans>
                         Net worth, budget, and a quick way to add a transaction, right on your iPhone Home Screen. No need to open Budgie to

@@ -34,7 +34,7 @@ export const BlogSection = ({ locale }: Props) => {
             <div className="container">
                 <div className="max-w-2xl mb-8 md:mb-12">
                     <h2 className="text-2xl md:text-4xl font-bold tracking-tight text-balance">
-                        <Trans>Latest from Our Blog</Trans>
+                        <Trans>Latest from the blog</Trans>
                     </h2>
 
                     <p className="mt-3 text-base md:text-lg text-muted-foreground text-pretty">
@@ -52,7 +52,7 @@ export const BlogSection = ({ locale }: Props) => {
 
                 <Link className="mt-8 inline-block" href={`/${locale}/blog`}>
                     <Button className="rounded-full h-12 px-8" size="lg" variant="outline">
-                        <Trans>View All Articles</Trans>
+                        <Trans>View all articles</Trans>
                         <ArrowRight aria-hidden="true" className="ml-2 size-4" />
                     </Button>
                 </Link>

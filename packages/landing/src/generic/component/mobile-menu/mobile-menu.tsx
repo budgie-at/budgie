@@ -1,8 +1,8 @@
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 
-import { AppStoreButton } from '../app-store-button/app-store-button';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
+import { StoreButtons } from '../store-buttons/store-buttons';
 
 interface Props {
     readonly onClose: () => void;
@@ -35,7 +35,7 @@ export const MobileMenu = ({ onClose, lang }: Props) => (
                 <LanguageSwitcher />
             </div>
 
-            <AppStoreButton className="mt-6 self-start md:hidden" onClick={onClose} />
+            <StoreButtons className="mt-6 md:hidden" onClick={onClose} />
         </div>
     </div>
 );
