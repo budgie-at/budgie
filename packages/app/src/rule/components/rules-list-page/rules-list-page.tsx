@@ -9,7 +9,6 @@ import { SearchablePageList } from '../../../@generic/component/searchable-page-
 import { SearchablePage } from '../../../@generic/component/searchable-page/searchable-page';
 import { useRulesListPageActions } from '../../hooks/use-rules-list-page-actions.hook';
 import { RulesPageSelector } from '../../selector/rules-page.selector';
-import { getOverlappingRuleIds } from '../../utils/get-overlapping-rule-ids.util';
 import { searchRules } from '../../utils/search-rules.util';
 import { RuleEmptyState } from '../rule-empty-state/rule-empty-state';
 import { RuleListRow } from '../rule-list-row/rule-list-row';
@@ -28,10 +27,9 @@ export const RulesListPage = ({ matchingRuleIds = [], onGoBack }: Props) => {
     const { t } = useLingui();
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
-    const { rules, handleDeleteRule, handleOpenRule, handleToggleRule } = useRulesListPageActions();
+    const { rules, overlappingRuleIds, handleDeleteRule, handleOpenRule, handleToggleRule } = useRulesListPageActions();
     const isMatchingRulesFilterActive = isNotEmptyArray(matchingRuleIds);
     const visibleRules = isMatchingRulesFilterActive && isDefined(rules) ? rules.filter(rule => matchingRuleIds.includes(rule.id)) : rules;
-    const overlappingRuleIds = getOverlappingRuleIds(rules ?? []);
     const searchedRules = searchRules(visibleRules, deferredSearch);
     const deleteConfirmation = { title: t`Delete this rule?`, description: t`Payments it already changed stay as they are.` };
     const deletion = { onDelete: handleDeleteRule, getConfirmation: () => deleteConfirmation };

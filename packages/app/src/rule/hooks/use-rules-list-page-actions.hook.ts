@@ -7,12 +7,13 @@ import { useCreateAction } from '../../@generic/hook/use-create-action.hook';
 import { useOpenModal } from '../../@generic/hook/use-open-modal/use-open-modal.hook';
 import { appRuntime } from '../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
-import { useGetAllRulesQuery } from '../query/use-get-all-rules.query';
+import { useGetAllRulesQuery, useOverlappingRuleIds } from '../query/use-get-all-rules.query';
 import { RulesPageSelector } from '../selector/rules-page.selector';
 
 export const useRulesListPageActions = () => {
     const { t } = useLingui();
     const { rules } = useGetAllRulesQuery();
+    const overlappingRuleIds = useOverlappingRuleIds();
     const openRuleForm = useOpenModal('/rule-form');
 
     const handleDeleteRule = (id: number) =>
@@ -44,5 +45,5 @@ export const useRulesListPageActions = () => {
         testID: RulesPageSelector.CreateButton
     });
 
-    return { rules, handleDeleteRule, handleOpenRule, handleToggleRule };
+    return { rules, overlappingRuleIds, handleDeleteRule, handleOpenRule, handleToggleRule };
 };

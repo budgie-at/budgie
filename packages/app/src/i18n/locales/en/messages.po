@@ -9921,7 +9921,7 @@ msgstr "Shared because you share all your accounts"
 msgid "Shared by a family member"
 msgstr "Shared by a family member"
 
-#: src/category/components/category-family-section/category-family-section.tsx
+#: src/category/components/category-family-section-content/category-family-section-content.tsx
 msgid "Shared with family"
 msgstr "Shared with family"
 

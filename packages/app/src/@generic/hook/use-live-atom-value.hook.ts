@@ -7,6 +7,7 @@ import { emptyFn, isDefined } from '@rnw-community/shared';
 
 import { useRevealGateTrack } from '../context/reveal-gate.context';
 
+import type { LiveAtomStateInterface } from '../interface/live-atom-state.interface';
 import type * as Atom from 'effect/reactivity/Atom';
 
 const areMapsEqual = (
@@ -123,6 +124,37 @@ export const resolveNextLiveResult = <A, E>(
     return areLiveResultsEqual(settled, next) ? settled : next;
 };
 
+const useTrackPendingRead = <A, E>(result: AsyncResult.AsyncResult<A, E>): void => {
+    const trackPendingRead = useRevealGateTrack();
+    const trackRead = useEffectEvent(() => trackPendingRead());
+    const isPending = AsyncResult.isInitial(result);
+
+    useLayoutEffect(() => (isPending ? trackRead() : emptyFn), [isPending]);
+};
+
+export const useLiveAtomState = <A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>): LiveAtomStateInterface<A, E> => {
+    const stateRef = useRef<LiveAtomStateInterface<A, E> | null>(null);
+    const selectLiveState = (next: AsyncResult.AsyncResult<A, E>): LiveAtomStateInterface<A, E> => {
+        const previous = stateRef.current;
+        const resolved = resolveNextLiveResult(previous?.result ?? null, next);
+        const isCurrentInitial = AsyncResult.isInitial(next);
+
+        if (isDefined(previous) && Object.is(previous.result, resolved) && previous.isCurrentInitial === isCurrentInitial) {
+            return previous;
+        }
+
+        const nextState: LiveAtomStateInterface<A, E> = { result: resolved, isCurrentInitial };
+        stateRef.current = nextState;
+
+        return nextState;
+    };
+    const state = useAtomValue(atom, selectLiveState);
+
+    useTrackPendingRead(state.result);
+
+    return state;
+};
+
 export const useLiveAtomValue = <A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>): AsyncResult.AsyncResult<A, E> => {
     const settledRef = useRef<AsyncResult.AsyncResult<A, E> | null>(null);
     const selectLiveResult = (next: AsyncResult.AsyncResult<A, E>) => {
@@ -132,11 +164,8 @@ export const useLiveAtomValue = <A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A
         return resolved;
     };
     const liveResult = useAtomValue(atom, selectLiveResult);
-    const trackPendingRead = useRevealGateTrack();
-    const trackRead = useEffectEvent(() => trackPendingRead());
-    const isPending = AsyncResult.isInitial(liveResult);
 
-    useLayoutEffect(() => (isPending ? trackRead() : emptyFn), [isPending]);
+    useTrackPendingRead(liveResult);
 
     return liveResult;
 };

@@ -1,5 +1,4 @@
 import type { RulePrefillDataInterface } from '../../rule/interface/rule-prefill-data.interface';
-import type { categoryEvidenceAtom, uncategorizedRowsAtom } from '../constant/categorize-inbox-atoms.constant';
 import type { CategorizeInboxLabelInterface } from './categorize-inbox-label.interface';
 import type { CategorizeInboxAssignmentInterface, CategorizeInboxLabelKindEnum } from '@budgie/categorization';
 import type { TransactionFilterInterface } from '@budgie/contracts';
@@ -14,8 +13,6 @@ export interface CategorizeInboxStrategyInterface {
     readonly chooseLabel: string;
     readonly writeFailed: string;
     readonly doneThisSession: (count: number) => string;
-    readonly rowsAtom: typeof uncategorizedRowsAtom;
-    readonly evidenceAtom: typeof categoryEvidenceAtom;
     readonly pickLabels: (description: string, suggestedLabelIds: number[], onPicked: (labelIds: number[] | null) => void) => void;
     readonly pickFollowUpTagIds:
         | ((

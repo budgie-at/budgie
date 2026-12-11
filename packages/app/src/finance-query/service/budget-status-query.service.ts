@@ -56,7 +56,8 @@ export class BudgetStatusQueryService extends Context.Service<BudgetStatusQueryS
 
                 return yield* Effect.forEach(
                     [...mainBudgets, ...startedEventBudgets].filter(budget => isPositiveNumber(budget.instrumentId)),
-                    budget => loadStatus(budget, now)
+                    budget => loadStatus(budget, now),
+                    { concurrency: 'unbounded' }
                 );
             })
         };

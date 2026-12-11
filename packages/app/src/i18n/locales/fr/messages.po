@@ -9920,7 +9920,7 @@ msgstr "Partagé car vous partagez tous vos comptes"
 msgid "Shared by a family member"
 msgstr "Partagé par un membre de la famille"
 
-#: src/category/components/category-family-section/category-family-section.tsx
+#: src/category/components/category-family-section-content/category-family-section-content.tsx
 msgid "Shared with family"
 msgstr "Partagé avec la famille"
 

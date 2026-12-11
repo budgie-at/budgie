@@ -9,6 +9,7 @@ import { BudgetPaceStatusEnum } from '../enum/budget-pace-status.enum';
 import { computeSafePerDay } from './budget-safe-per-day.util';
 
 import type { BudgetCategoryProjectionInterface } from '../interface/budget-category-projection.interface';
+import type { BudgetCommittedSourceInterface } from '../interface/budget-committed-source.interface';
 import type { BudgetProjectionDayInterface } from '../interface/budget-projection-day.interface';
 import type { BudgetProjectionEntryInterface } from '../interface/budget-projection-entry.interface';
 import type { BudgetProjectionInputInterface } from '../interface/budget-projection-input.interface';
@@ -34,24 +35,45 @@ const sumAmounts = (items: readonly Pick<BudgetProjectionEntryInterface, 'amount
 const toDayIndex = (date: Date, timeline: BudgetProjectionTimelineInterface): number =>
     Math.min(Math.max(differenceInCalendarDays(date, timeline.periodStart) + 1, 1), timeline.totalDays);
 
-const isPostedDuplicate = (charge: BudgetUpcomingChargeInterface, entries: readonly BudgetProjectionEntryInterface[]): boolean =>
-    entries.some(
-        entry =>
-            isDefined(entry.committedSource) &&
-            entry.committedSource.kind === charge.source.kind &&
-            entry.committedSource.id === charge.source.id &&
-            Math.abs(differenceInCalendarDays(charge.date, entry.operatedAt)) < charge.cadenceDays * DUPLICATE_CADENCE_RATIO
-    );
+const pushToBucket = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
+    const bucket = map.get(key) ?? [];
+    bucket.push(value);
+    map.set(key, bucket);
+};
+
+const toCommittedSourceKey = (source: BudgetCommittedSourceInterface): string => `${source.kind}:${source.id}`;
+
+const indexCommittedEntries = (entries: readonly BudgetProjectionEntryInterface[]) => {
+    const entriesBySource = new Map<string, BudgetProjectionEntryInterface[]>();
+
+    for (const entry of entries) {
+        if (isDefined(entry.committedSource)) {
+            pushToBucket(entriesBySource, toCommittedSourceKey(entry.committedSource), entry);
+        }
+    }
+
+    return entriesBySource;
+};
+
+const isPostedDuplicate = (
+    charge: BudgetUpcomingChargeInterface,
+    entriesBySource: ReadonlyMap<string, readonly BudgetProjectionEntryInterface[]>
+): boolean =>
+    entriesBySource
+        .get(toCommittedSourceKey(charge.source))
+        ?.some(entry => Math.abs(differenceInCalendarDays(charge.date, entry.operatedAt)) < charge.cadenceDays * DUPLICATE_CADENCE_RATIO) ??
+    false;
 
 const selectUpcomingCharges = (input: BudgetProjectionInputInterface): BudgetUpcomingChargeInterface[] => {
     const today = startOfDay(input.now);
+    const entriesBySource = indexCommittedEntries(input.entries);
 
     return input.upcomingCharges
         .filter(
             charge =>
                 charge.date.getTime() >= today.getTime() &&
                 charge.date.getTime() < input.nextPeriodStart.getTime() &&
-                !isPostedDuplicate(charge, input.entries)
+                !isPostedDuplicate(charge, entriesBySource)
         )
         .sort((first, second) => first.date.getTime() - second.date.getTime());
 };
@@ -214,48 +236,58 @@ const buildTimeline = (input: BudgetProjectionInputInterface): BudgetProjectionT
     };
 };
 
+const groupByCategory = <T extends Pick<BudgetProjectionEntryInterface, 'categoryId'>>(
+    items: readonly T[],
+    limitedCategoryIds: ReadonlySet<number>
+) => {
+    const byCategory = new Map<number, T[]>();
+    const other: T[] = [];
+
+    for (const item of items) {
+        if (isDefined(item.categoryId) && limitedCategoryIds.has(item.categoryId)) {
+            pushToBucket(byCategory, item.categoryId, item);
+        } else {
+            other.push(item);
+        }
+    }
+
+    return { byCategory, other };
+};
+
 export const computeBudgetProjection = (input: BudgetProjectionInputInterface): BudgetProjectionInterface => {
     const timeline = buildTimeline(input);
     const upcomingCharges = selectUpcomingCharges(input);
     const limitedCategoryIds = new Set(input.categoryLimits.map(limit => limit.categoryId));
-    const isOther = (categoryId: number | null) => !isDefined(categoryId) || !limitedCategoryIds.has(categoryId);
+    const groupedEntries = groupByCategory(input.entries, limitedCategoryIds);
+    const groupedCharges = groupByCategory(upcomingCharges, limitedCategoryIds);
+    const groupedReservations = groupByCategory(input.reservations, limitedCategoryIds);
     const categories: BudgetCategoryProjectionInterface[] = input.categoryLimits.map(limit => ({
         categoryId: limit.categoryId,
         ...computeScope(
             {
-                entries: input.entries.filter(entry => entry.categoryId === limit.categoryId),
-                charges: upcomingCharges.filter(charge => charge.categoryId === limit.categoryId),
-                reservations: input.reservations.filter(reservation => reservation.categoryId === limit.categoryId)
+                entries: groupedEntries.byCategory.get(limit.categoryId) ?? [],
+                charges: groupedCharges.byCategory.get(limit.categoryId) ?? [],
+                reservations: groupedReservations.byCategory.get(limit.categoryId) ?? []
             },
             limit.limitAmount,
             timeline
         )
     }));
 
+    const overallItems = { entries: input.entries, charges: upcomingCharges, reservations: input.reservations };
+
     return {
         totalDays: timeline.totalDays,
         elapsedDays: timeline.elapsedDays,
         daysLeft: timeline.daysLeft,
-        overall: computeScope(
-            { entries: input.entries, charges: upcomingCharges, reservations: input.reservations },
-            input.overallLimit,
-            timeline
-        ),
+        overall: computeScope(overallItems, input.overallLimit, timeline),
         categories: categories.sort(compareByRisk),
         other: computeScope(
-            {
-                entries: input.entries.filter(entry => isOther(entry.categoryId)),
-                charges: upcomingCharges.filter(charge => isOther(charge.categoryId)),
-                reservations: input.reservations.filter(reservation => isOther(reservation.categoryId))
-            },
+            { entries: groupedEntries.other, charges: groupedCharges.other, reservations: groupedReservations.other },
             input.otherLimit,
             timeline
         ),
-        dailyAllowance: computeDailyAllowance(
-            { entries: input.entries, charges: upcomingCharges, reservations: input.reservations },
-            input.overallLimit,
-            timeline
-        ),
+        dailyAllowance: computeDailyAllowance(overallItems, input.overallLimit, timeline),
         days: buildDays(input.entries, upcomingCharges, timeline),
         upcomingCharges,
         reservations: input.reservations

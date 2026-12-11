@@ -299,14 +299,14 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
 
         const collectEntities = Effect.fnUntraced(function* (
             rows: Record<string, string>[],
-            columnMap: ImporterColumnMapInterface,
+            normalizedRows: readonly NormalizedRowType[],
             instrumentsMap: Record<string, InstrumentEntityInterface>
         ) {
             const accountInputs = new Map<string, LiabilityAccountCreateInputInterface>();
             const categoryInputs = new Map<string, CategoryCreateEntityInterface>();
 
-            for (const row of rows) {
-                const normalizedRow = normalizeRow(row, columnMap);
+            for (let index = 0; index < normalizedRows.length; index += 1) {
+                const normalizedRow = normalizedRows[index];
                 const accounts = [
                     [getToAccountKey(normalizedRow), normalizedRow.toCurrency],
                     [getFromAccountKey(normalizedRow), normalizedRow.fromCurrency]
@@ -317,7 +317,7 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                         const instrument = instrumentsMap[currency];
 
                         if (!isDefined(instrument)) {
-                            return yield* toRowError(`Currency ${currency} not found`, row);
+                            return yield* toRowError(`Currency ${currency} not found`, rows[index]);
                         }
 
                         accountInputs.set(accountKey, createAccountInput(accountKey, instrument.id));
@@ -338,7 +338,8 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                 columnMap: ImporterColumnMapInterface,
                 instrumentsMap: Record<string, InstrumentEntityInterface>
             ) {
-                const { accountInputs, categoryInputs } = yield* collectEntities(rows, columnMap, instrumentsMap);
+                const normalizedRows = rows.map(row => normalizeRow(row, columnMap));
+                const { accountInputs, categoryInputs } = yield* collectEntities(rows, normalizedRows, instrumentsMap);
 
                 yield* Effect.all(
                     [
@@ -358,19 +359,18 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                     accountsMap: yield* accountService.bulkCreate([...accountInputs.values()]),
                     categoriesMap: yield* categoryService.bulkCreate([...categoryInputs.values()])
                 };
-                const decimalSeparators = [columnMap.toAmount, columnMap.fromAmount].map(column =>
-                    inferCsvDecimalSeparator(rows.map(row => row[column] ?? ''))
-                );
-                const results = rows.map(row => {
-                    const normalizedRow = normalizeRow(row, columnMap);
-
-                    return Result.mapError(
+                const decimalSeparators = [
+                    inferCsvDecimalSeparator(normalizedRows.map(normalizedRow => normalizedRow.toAmount)),
+                    inferCsvDecimalSeparator(normalizedRows.map(normalizedRow => normalizedRow.fromAmount))
+                ];
+                const results = normalizedRows.map((normalizedRow, index) =>
+                    Result.mapError(
                         Result.map(parseRow(normalizedRow, lookup, decimalSeparators), parsedRow =>
                             buildTransaction(normalizedRow, parsedRow)
                         ),
-                        reason => toRowError(reason, row)
-                    );
-                });
+                        reason => toRowError(reason, rows[index])
+                    )
+                );
                 const transactions = results.filter(Result.isSuccess).map(result => result.success);
                 const createdTransactions = yield* transactionService.bulkCreate(transactions);
 
