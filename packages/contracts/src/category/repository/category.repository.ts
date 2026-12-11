@@ -171,7 +171,7 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                                 entryCount: count(TransactionEntryEntityTable.id).as('entry_count')
                             })
                             .from(TransactionEntryEntityTable)
-                            .where(isNull(TransactionEntryEntityTable.deletedAt))
+                            .where(and(isNull(TransactionEntryEntityTable.deletedAt), isNotNull(TransactionEntryEntityTable.categoryId)))
                             .groupBy(TransactionEntryEntityTable.categoryId)
                     );
 

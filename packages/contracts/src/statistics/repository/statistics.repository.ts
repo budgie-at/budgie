@@ -569,10 +569,46 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 }
 
                 const isAsciiQuery = /^\p{ASCII}*$/u.test(trimmedQuery);
-                const unlimitedRows = -1;
                 const needle = trimmedQuery.toLowerCase();
+                const baseWhere = and(
+                    buildStatisticsWhere(filters),
+                    transactionFilters.buildCategorizableEntryCondition(),
+                    transactionFilters.buildCategorizableTypeCondition(null),
+                    transactionFilters.buildNonDebtAccountCondition()
+                );
 
-                const rows = yield* Db.query(db => {
+                const matchedTransactionIds = isAsciiQuery
+                    ? []
+                    : yield* Db.query(db =>
+                          buildLedgerEntriesQuery(db, {
+                              transactionId: TransactionEntityTable.id,
+                              title: TransactionEntityTable.title,
+                              comment: TransactionEntityTable.comment
+                          })
+                              .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                              .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
+                              .where(baseWhere)
+                              .groupBy(TransactionEntityTable.id, AccountEntityTable.id)
+                              .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
+                      ).pipe(
+                          Effect.map(candidates => [
+                              ...new Set(
+                                  candidates
+                                      .filter(row =>
+                                          [row.title, row.comment].some(
+                                              text => isNotEmptyString(text) && text.toLowerCase().includes(needle)
+                                          )
+                                      )
+                                      .map(row => row.transactionId)
+                              )
+                          ])
+                      );
+
+                if (!isAsciiQuery && !isNotEmptyArray(matchedTransactionIds)) {
+                    return [];
+                }
+
+                return yield* Db.query(db => {
                     const categoryTitleSql = sql<
                         string | null
                     >`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`;
@@ -602,25 +638,16 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(language))
                         .where(
                             and(
-                                buildStatisticsWhere(filters),
-                                transactionFilters.buildCategorizableEntryCondition(),
-                                transactionFilters.buildCategorizableTypeCondition(null),
-                                transactionFilters.buildNonDebtAccountCondition(),
-                                ...(isAsciiQuery ? [buildAsciiTitleMatchCondition(trimmedQuery)] : [])
+                                baseWhere,
+                                isAsciiQuery
+                                    ? buildAsciiTitleMatchCondition(trimmedQuery)
+                                    : inArray(TransactionEntityTable.id, matchedTransactionIds.slice(0, limit))
                             )
                         )
                         .groupBy(TransactionEntityTable.id, AccountEntityTable.id)
                         .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
-                        .limit(isAsciiQuery ? limit : unlimitedRows);
+                        .limit(limit);
                 });
-
-                return isAsciiQuery
-                    ? rows
-                    : rows
-                          .filter(row =>
-                              [row.title, row.comment].some(text => isNotEmptyString(text) && text.toLowerCase().includes(needle))
-                          )
-                          .slice(0, limit);
             }),
 
             getNettedRefundsQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>

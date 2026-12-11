@@ -1,6 +1,6 @@
 {
-    "name": "20261210071802_perf_wave2_query_indexes",
-    "createdAt": 1796887082000,
+    "name": "20261211201725_drop_redundant_entry_indexes",
+    "createdAt": 1797020245000,
     "names": [
         "20261001084501_baseline",
         "20261002214604_recurring_series",
@@ -43,6 +43,7 @@
         "20261207172605_instrument_market_events",
         "20261208000239_finance_chat_settings",
         "20261210005147_perf_query_indexes",
-        "20261210071802_perf_wave2_query_indexes"
+        "20261210071802_perf_wave2_query_indexes",
+        "20261211201725_drop_redundant_entry_indexes"
     ]
 }
