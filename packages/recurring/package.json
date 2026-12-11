@@ -1,6 +1,6 @@
 {
     "name": "@budgie/recurring",
-    "version": "6.202.5",
+    "version": "6.202.7",
     "private": true,
     "description": "Recurring charge detection and calendar projection",
     "sideEffects": false,

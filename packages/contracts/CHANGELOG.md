@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
+
+### Performance Improvements
+
+* **app:** optimize cold-boot DB open, Settings query, Intl polyfill, and root handlers ([#2380](https://github.com/budgie-at/budgie/issues/2380)) ([4f66e9f](https://github.com/budgie-at/budgie/commit/4f66e9f991fb569ac352005c27a35b453392cdae))
+
+
 ## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
 
 ### Performance Improvements
