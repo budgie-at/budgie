@@ -56,15 +56,16 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 schemaVersion: envelope.schemaVersion
             });
 
-        const buildPayload = Effect.fnUntraced(function* (record: CloudSyncEnvelopeInterface, clearable: readonly string[]) {
+        const buildPayload = (
+            record: CloudSyncEnvelopeInterface,
+            clearable: readonly string[],
+            systemFields: string | null
+        ): ICloudRecordPayload | null => {
             const zone = state.zones.get(record.zone);
 
             if (!isDefined(zone)) {
                 return null;
             }
-
-            const stored = yield* recordRepository.find(record.zone, record.recordName);
-            const systemFields = stored?.systemFields ?? null;
 
             return {
                 zoneName: zone.zoneName,
@@ -76,8 +77,8 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 encryptedFields: isDefined(systemFields)
                     ? { ...record.encryptedFields, ...Object.fromEntries(clearable.map(field => [field, null])) }
                     : record.encryptedFields
-            } satisfies ICloudRecordPayload;
-        });
+            };
+        };
 
         const pushSideRecord = Effect.fnUntraced(function* (
             recordType: string,
@@ -91,7 +92,8 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 schemaVersion: SYNC_RECORD_SCHEMA_VERSION,
                 encryptedFields
             };
-            const payload = yield* buildPayload(envelope, []);
+            const stored = yield* recordRepository.find(envelope.zone, recordName);
+            const payload = buildPayload(envelope, [], stored?.systemFields ?? null);
 
             if (isDefined(payload)) {
                 state.sidePending.set(buildCloudSyncKey(envelope.zone, recordName), envelope);
@@ -189,34 +191,54 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 }
             };
 
-            for (const save of batch.saves) {
-                const itemKey = buildCloudSyncKey(save.syncZone, save.syncId);
+            const unblockedSaves = batch.saves.filter(save => {
                 const isBlocked = save.records.some(
                     record => pausedZones.has(record.zone) || !state.zones.has(record.zone) || !canSendTo(record.zone)
                 );
 
                 if (isBlocked) {
-                    state.heldKeys.add(itemKey);
-                } else {
-                    for (const record of save.records) {
-                        const payload = yield* buildPayload(record, listClearedSyncFields(record));
+                    state.heldKeys.add(buildCloudSyncKey(save.syncZone, save.syncId));
 
-                        if (isDefined(payload)) {
-                            pushScopedItem(payloadsByScope, state.scopeOf(record.zone), payload);
-                        }
-                    }
-
-                    collectDeleteIds(save.staleTargets);
-                    register({
-                        syncZone: save.syncZone,
-                        syncId: save.syncId,
-                        syncRevision: save.syncRevision,
-                        records: save.records,
-                        deleteTargets: save.staleTargets,
-                        savedSystemFields: new Map(),
-                        deletedKeys: new Set()
-                    });
+                    return false;
                 }
+
+                return true;
+            });
+            const saveRecordKeys = [
+                ...new Map(
+                    unblockedSaves.flatMap(save =>
+                        save.records.map(record => [
+                            buildCloudSyncKey(record.zone, record.recordName),
+                            { syncZone: record.zone, syncId: record.recordName }
+                        ])
+                    )
+                ).values()
+            ];
+            const storedRecords = yield* recordRepository.findByKeys(saveRecordKeys);
+            const systemFieldsByKey = new Map(
+                storedRecords.map(stored => [buildCloudSyncKey(stored.syncZone, stored.syncId), stored.systemFields])
+            );
+
+            for (const save of unblockedSaves) {
+                for (const record of save.records) {
+                    const systemFields = systemFieldsByKey.get(buildCloudSyncKey(record.zone, record.recordName)) ?? null;
+                    const payload = buildPayload(record, listClearedSyncFields(record), systemFields);
+
+                    if (isDefined(payload)) {
+                        pushScopedItem(payloadsByScope, state.scopeOf(record.zone), payload);
+                    }
+                }
+
+                collectDeleteIds(save.staleTargets);
+                register({
+                    syncZone: save.syncZone,
+                    syncId: save.syncId,
+                    syncRevision: save.syncRevision,
+                    records: save.records,
+                    deleteTargets: save.staleTargets,
+                    savedSystemFields: new Map(),
+                    deletedKeys: new Set()
+                });
             }
 
             for (const deletion of batch.deletions) {
