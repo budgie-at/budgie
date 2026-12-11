@@ -1,15 +1,16 @@
-import { AccountBalanceRepository, AccountRepository, AccountTypeEnum, Db } from '@budgie/contracts';
+import { AccountBalanceEntityTable, AccountBalanceRepository, AccountRepository, AccountTypeEnum, Db } from '@budgie/contracts';
+import { millisecondsInSecond } from 'date-fns/constants';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { DepositNegativeBalanceError } from '../error/deposit-negative-balance.error';
 
 import { BalanceAdjustmentService } from './balance-adjustment.service';
 
-import type { AccountBalanceCreateEntityInterface, AccountEntityInterface } from '@budgie/contracts';
+import type { AccountBalanceCreateEntityInterface, AccountEntityInterface, AccountLedgerBalanceSnapshotInterface } from '@budgie/contracts';
 
 export class AccountBalanceIncrementalService extends Context.Service<AccountBalanceIncrementalService>()(
     '@budgie/ledger/AccountBalanceIncrementalService',
@@ -21,10 +22,10 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
 
             const buildBalanceInput = (
                 account: AccountEntityInterface,
-                ledgerBalances: Map<number, number>,
+                ledgerSnapshots: Map<number, AccountLedgerBalanceSnapshotInterface>,
                 debtLedgerBalances: Map<number, number>
             ): AccountBalanceCreateEntityInterface => ({
-                amount: debtLedgerBalances.get(account.id) ?? ledgerBalances.get(account.id) ?? 0,
+                amount: debtLedgerBalances.get(account.id) ?? ledgerSnapshots.get(account.id)?.balance ?? 0,
                 accountId: account.id
             });
 
@@ -71,14 +72,31 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
 
                 const accountIds = accounts.map(({ id }) => id);
                 yield* balanceAdjustmentService.rebaseReconciliations(accountIds);
-                const ledgerBalances = yield* accountBalanceRepository.getLedgerBalances(accountIds);
+                const ledgerSnapshots = yield* accountBalanceRepository.getLedgerBalanceSnapshots(accountIds);
                 const debtLedgerBalances = yield* accountBalanceRepository.getDebtLedgerBalances(
                     accounts.filter(account => account.type === AccountTypeEnum.DEBT)
                 );
 
-                const balancesToInsert = accounts.map(account => buildBalanceInput(account, ledgerBalances, debtLedgerBalances));
+                const balancesToInsert = accounts.map(account => buildBalanceInput(account, ledgerSnapshots, debtLedgerBalances));
+                const storedBalances = truncate
+                    ? new Map<number, typeof AccountBalanceEntityTable.$inferSelect>()
+                    : new Map((yield* accountBalanceRepository.getByAccountIds(accountIds)).map(balance => [balance.accountId, balance]));
+                const changedBalances = balancesToInsert.filter(({ accountId, amount }) => {
+                    const stored = storedBalances.get(accountId);
+                    const latestEntryCreatedAtSeconds = ledgerSnapshots.get(accountId)?.latestEntryCreatedAtSeconds;
 
-                yield* accountBalanceRepository.bulkUpsert(balancesToInsert);
+                    return (
+                        !isDefined(stored) ||
+                        stored.amount !== amount ||
+                        (isDefined(latestEntryCreatedAtSeconds) &&
+                            latestEntryCreatedAtSeconds * millisecondsInSecond > stored.updatedAt.getTime())
+                    );
+                });
+
+                if (isNotEmptyArray(changedBalances)) {
+                    yield* accountBalanceRepository.bulkUpsert(changedBalances);
+                }
+
                 yield* assertDepositBalancesNotWorsened(balancesToInsert, previousDepositBalances);
             });
 

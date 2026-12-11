@@ -25,5 +25,5 @@
     ],
     "absolute": false,
     "gitignore": true,
-    "blame": false
+    "blame": true
 }
