@@ -169,8 +169,12 @@ export class UpdateThemeTool extends Context.Service<UpdateThemeTool>()('@budgie
             };
         };
 
-        const describeApplied = Effect.fnUntraced(function* (changedNames: readonly string[], themeUndo: ThemeUndoInterface) {
+        const describeApplied = Effect.fnUntraced(function* (
+            changedNames: readonly string[],
+            previous: Pick<ThemeUndoInterface, 'createdCustomThemeIds' | 'previousPalette' | 'previousSelection'>
+        ) {
             const { active } = yield* themeReader.read();
+            const themeUndo: ThemeUndoInterface = { ...previous, appliedSelection: active.selection, appliedPalette: active.palette };
 
             return buildResult(
                 [
@@ -205,10 +209,10 @@ export class UpdateThemeTool extends Context.Service<UpdateThemeTool>()('@budgie
                 : active;
             const hasRoleChange = [...colors.values()].some(isDefined);
             const hasScaleChange = isDefined(args.radius) || isDefined(args.density) || isDefined(args.textSize);
-            const undoSnapshot: ThemeUndoInterface = {
+            const undoSnapshot = {
                 previousSelection: active.selection,
                 previousPalette: active.palette,
-                createdCustomThemeId: null
+                createdCustomThemeIds: []
             };
 
             if (isDefined(args.preset) && !hasRoleChange && !hasScaleChange) {
@@ -240,7 +244,7 @@ export class UpdateThemeTool extends Context.Service<UpdateThemeTool>()('@budgie
 
             return yield* describeApplied(changedNames, {
                 ...undoSnapshot,
-                createdCustomThemeId: isCustomThemeSelection(target.selection) ? null : customThemeId
+                createdCustomThemeIds: isCustomThemeSelection(target.selection) ? [] : [customThemeId]
             });
         });
 

@@ -11119,6 +11119,10 @@ msgstr "Theme"
 msgid "Theme change"
 msgstr "Theme change"
 
+#: src/finance-chat/hook/use-finance-chat-quick-reply.hook.ts
+msgid "Theme changed since then; nothing to undo"
+msgstr "Theme changed since then; nothing to undo"
+
 #: src/theme/component/theme-name-input/theme-name-input.tsx
 msgid "Theme name"
 msgstr "Theme name"

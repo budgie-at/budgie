@@ -40,6 +40,17 @@ const toolsLayer = Layer.mergeAll(
 const takeUndo = (result: FinanceToolResultInterface) =>
     isDefined(result.themeUndo) ? Effect.succeed(result.themeUndo) : Effect.die('The tool result carries no themeUndo');
 
+const readSettings = Effect.flatMap(SettingsRepository, repository => repository.getSettings());
+
+const runFromSystemTheme = Effect.fnUntraced(function* (args: Readonly<Record<string, string>>) {
+    const update = yield* UpdateThemeTool;
+    const service = yield* UiThemeService;
+
+    yield* service.select({ presetKey: ThemePresetEnum.DEFAULT_SYSTEM });
+
+    return yield* takeUndo(yield* update.run(args));
+});
+
 layer(TestDbLayer)('theme tools', it => {
     it.effect('applies an accent to DEFAULT_SYSTEM as a new custom copy and undoes it completely', () =>
         Effect.gen(function* () {
@@ -57,19 +68,19 @@ layer(TestDbLayer)('theme tools', it => {
             const { active } = yield* reader.read();
 
             expect(undo.previousSelection).toEqual({ presetKey: ThemePresetEnum.DEFAULT_SYSTEM });
-            expect(undo.createdCustomThemeId).toBe(applied.activeCustomThemeId);
+            expect(undo.createdCustomThemeIds).toEqual([applied.activeCustomThemeId]);
             expect(applied.activeCustomThemeId).not.toBeNull();
             expect(active.palette.roles[ColorRoleEnum.ACCENT]).toEqual(parseColor('teal'));
             expect(result.summary).toContainEqual({ key: 'applied', value: 'accent' });
             expect(result.note).toBeNull();
 
-            yield* service.restore(undo);
+            expect(yield* service.restore(undo)).toBe(true);
 
             const restored = yield* settingsRepository.getSettings();
 
             expect(restored.activeThemeKey).toBe(ThemePresetEnum.DEFAULT_SYSTEM);
             expect(restored.activeCustomThemeId).toBeNull();
-            expect((yield* themeRepository.findById(undo.createdCustomThemeId ?? 0)) ?? null).toBeNull();
+            expect((yield* themeRepository.findById(undo.createdCustomThemeIds[0] ?? 0)) ?? null).toBeNull();
         }).pipe(Effect.provide(toolsLayer))
     );
 
@@ -87,12 +98,12 @@ layer(TestDbLayer)('theme tools', it => {
             const undo = yield* takeUndo(second);
             const after = (yield* reader.read()).active;
 
-            expect(undo.createdCustomThemeId).toBeNull();
+            expect(undo.createdCustomThemeIds).toEqual([]);
             expect(undo.previousSelection).toEqual(before.selection);
             expect(after.palette.scales.radius).toBe(1.6);
             expect(after.selection).toEqual(before.selection);
 
-            yield* service.restore(undo);
+            expect(yield* service.restore(undo)).toBe(true);
 
             const restored = (yield* reader.read()).active;
 
@@ -103,23 +114,78 @@ layer(TestDbLayer)('theme tools', it => {
 
     it.effect('selects a preset without creating a copy and undoes it', () =>
         Effect.gen(function* () {
-            const update = yield* UpdateThemeTool;
             const service = yield* UiThemeService;
-            const settingsRepository = yield* SettingsRepository;
-
-            yield* service.select({ presetKey: ThemePresetEnum.DEFAULT_SYSTEM });
-
-            const result = yield* update.run({ preset: 'MIDNIGHT' });
-            const undo = yield* takeUndo(result);
-            const applied = yield* settingsRepository.getSettings();
+            const undo = yield* runFromSystemTheme({ preset: 'MIDNIGHT' });
+            const applied = yield* readSettings;
 
             expect(applied.activeThemeKey).toBe(ThemePresetEnum.MIDNIGHT);
             expect(applied.activeCustomThemeId).toBeNull();
-            expect(undo.createdCustomThemeId).toBeNull();
+            expect(undo.createdCustomThemeIds).toEqual([]);
+            expect(yield* service.restore(undo)).toBe(true);
+            expect((yield* readSettings).activeThemeKey).toBe(ThemePresetEnum.DEFAULT_SYSTEM);
+        }).pipe(Effect.provide(toolsLayer))
+    );
 
-            yield* service.restore(undo);
+    it.effect('undoes two theme calls in one answer, removing every created copy', () =>
+        Effect.gen(function* () {
+            const update = yield* UpdateThemeTool;
+            const service = yield* UiThemeService;
+            const themeRepository = yield* UiThemeRepository;
+            const first = yield* runFromSystemTheme({ accent: 'teal' });
 
-            expect((yield* settingsRepository.getSettings()).activeThemeKey).toBe(ThemePresetEnum.DEFAULT_SYSTEM);
+            yield* service.select({ presetKey: ThemePresetEnum.DEFAULT_LIGHT });
+
+            const second = yield* takeUndo(yield* update.run({ accent: 'red' }));
+            const merged = {
+                ...first,
+                createdCustomThemeIds: [...first.createdCustomThemeIds, ...second.createdCustomThemeIds],
+                appliedSelection: second.appliedSelection,
+                appliedPalette: second.appliedPalette
+            };
+
+            expect(merged.createdCustomThemeIds).toHaveLength(2);
+            expect(yield* service.restore(merged)).toBe(true);
+
+            const restored = yield* readSettings;
+
+            expect(restored.activeThemeKey).toBe(ThemePresetEnum.DEFAULT_SYSTEM);
+            expect(restored.activeCustomThemeId).toBeNull();
+
+            for (const createdId of merged.createdCustomThemeIds) {
+                expect((yield* themeRepository.findById(createdId)) ?? null).toBeNull();
+            }
+        }).pipe(Effect.provide(toolsLayer))
+    );
+
+    it.effect('does nothing when the theme was edited by hand after the tool ran', () =>
+        Effect.gen(function* () {
+            const service = yield* UiThemeService;
+            const themeRepository = yield* UiThemeRepository;
+            const undo = yield* runFromSystemTheme({ accent: 'teal' });
+
+            yield* service.updatePalette(
+                undo.appliedSelection,
+                { roles: { [ColorRoleEnum.ACCENT]: parseColor('red') ?? undo.appliedPalette.roles[ColorRoleEnum.ACCENT] } },
+                ThemeModeEnum.LIGHT
+            );
+
+            const before = yield* readSettings;
+
+            expect(yield* service.restore(undo)).toBe(false);
+            expect(yield* readSettings).toEqual(before);
+            expect((yield* themeRepository.findById(undo.createdCustomThemeIds[0] ?? 0)) ?? null).not.toBeNull();
+        }).pipe(Effect.provide(toolsLayer))
+    );
+
+    it.effect('does nothing when the selection changed after the tool ran', () =>
+        Effect.gen(function* () {
+            const service = yield* UiThemeService;
+            const undo = yield* runFromSystemTheme({ preset: 'MIDNIGHT' });
+
+            yield* service.select({ presetKey: ThemePresetEnum.DEFAULT_LIGHT });
+
+            expect(yield* service.restore(undo)).toBe(false);
+            expect((yield* readSettings).activeThemeKey).toBe(ThemePresetEnum.DEFAULT_LIGHT);
         }).pipe(Effect.provide(toolsLayer))
     );
 

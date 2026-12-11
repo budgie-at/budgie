@@ -163,7 +163,9 @@ describe('mapFinanceChatMessagesToGifted', () => {
         const themeUndo = {
             previousSelection: { presetKey: ThemePresetEnum.DEFAULT_LIGHT },
             previousPalette: DEFAULT_LIGHT_PALETTE,
-            createdCustomThemeId: 5
+            createdCustomThemeIds: [5],
+            appliedSelection: { customThemeId: 5 },
+            appliedPalette: DEFAULT_LIGHT_PALETTE
         };
         const messages: readonly FinanceChatMessage[] = [
             { kind: FinanceChatMessageKindEnum.USER, id: 'm1', text: 'Make it teal' },

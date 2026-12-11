@@ -4,5 +4,7 @@ import type { ThemePaletteInterface } from './theme-palette.interface';
 export interface ThemeUndoInterface {
     readonly previousSelection: ThemeSelectionType;
     readonly previousPalette: ThemePaletteInterface;
-    readonly createdCustomThemeId: number | null;
+    readonly createdCustomThemeIds: readonly number[];
+    readonly appliedSelection: ThemeSelectionType;
+    readonly appliedPalette: ThemePaletteInterface;
 }

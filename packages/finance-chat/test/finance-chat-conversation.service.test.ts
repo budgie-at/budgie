@@ -58,7 +58,9 @@ const DONE: FinanceChatEvent = { type: FinanceChatEventEnum.ANSWER_DONE, text: '
 const THEME_UNDO = {
     previousSelection: { presetKey: ThemePresetEnum.DEFAULT_LIGHT },
     previousPalette: DEFAULT_LIGHT_PALETTE,
-    createdCustomThemeId: 5
+    createdCustomThemeIds: [5],
+    appliedSelection: { customThemeId: 5 },
+    appliedPalette: DEFAULT_LIGHT_PALETTE
 };
 const DONE_WITH_UNDO: FinanceChatEvent = { type: FinanceChatEventEnum.ANSWER_DONE, text: 'Done.', sources: [], themeUndo: THEME_UNDO };
 const FALLBACK: FinanceChatEvent = { type: FinanceChatEventEnum.ANSWER_FALLBACK };

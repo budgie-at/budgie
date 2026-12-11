@@ -77,6 +77,15 @@ describe('generatePaletteFromAccent', () => {
         expect(grayResult.roles).toEqual({ ...DEFAULT_DARK_PALETTE.roles, [ColorRoleEnum.ACCENT]: gray });
     });
 
+    it('uses the new accent hue directly for the followers when the base accent is achromatic', () => {
+        const grayBase = { ...base, roles: { ...base.roles, [ColorRoleEnum.ACCENT]: rgb(128, 128, 128) } };
+        const grayResult = generatePaletteFromAccent(grayBase, RED);
+
+        for (const role of [ColorRoleEnum.ORANGE, ColorRoleEnum.CYAN, ColorRoleEnum.VIOLET, ColorRoleEnum.PINK]) {
+            expect(hueDistance(rgbToOklch(grayResult.roles[role]).hue, rgbToOklch(RED).hue)).toBeLessThan(1);
+        }
+    });
+
     it('forces the accent alpha to 1', () => {
         expect(generatePaletteFromAccent(base, rgb(255, 0, 0, 0.3)).roles[ColorRoleEnum.ACCENT].alpha).toBe(1);
     });

@@ -32,11 +32,17 @@ describe('settings/ui-theme restore', () => {
 
             expect((yield* selectedSettings).activeCustomThemeId).toBe(createdId);
 
-            yield* service.restore({
-                previousSelection: { presetKey: BASE },
-                previousPalette: decodeStoredPalette({}, BASE, LIGHT),
-                createdCustomThemeId: createdId
-            });
+            const created = yield* themeRepository.findById(createdId);
+
+            expect(
+                yield* service.restore({
+                    previousSelection: { presetKey: BASE },
+                    previousPalette: decodeStoredPalette({}, BASE, LIGHT),
+                    createdCustomThemeIds: [createdId],
+                    appliedSelection: { customThemeId: createdId },
+                    appliedPalette: decodeStoredPalette(created?.palette, BASE, LIGHT)
+                })
+            ).toBe(true);
 
             const after = yield* selectedSettings;
 
@@ -59,7 +65,17 @@ describe('settings/ui-theme restore', () => {
                 { roles: { [ColorRoleEnum.ACCENT]: GREEN }, scales: { radius: 1.6 }, overrides: { 'default-fill': GREEN } },
                 LIGHT
             );
-            yield* service.restore({ previousSelection: { customThemeId }, previousPalette, createdCustomThemeId: null });
+            const edited = yield* themeRepository.findById(customThemeId);
+
+            expect(
+                yield* service.restore({
+                    previousSelection: { customThemeId },
+                    previousPalette,
+                    createdCustomThemeIds: [],
+                    appliedSelection: { customThemeId },
+                    appliedPalette: decodeStoredPalette(edited?.palette, BASE, LIGHT)
+                })
+            ).toBe(true);
 
             const restored = yield* themeRepository.findById(customThemeId);
 
@@ -81,7 +97,17 @@ describe('settings/ui-theme restore', () => {
                 ThemeModeEnum.DARK
             );
 
-            yield* service.restore({ previousSelection: { customThemeId: previousId }, previousPalette, createdCustomThemeId: copyId });
+            const copy = yield* themeRepository.findById(copyId);
+
+            expect(
+                yield* service.restore({
+                    previousSelection: { customThemeId: previousId },
+                    previousPalette,
+                    createdCustomThemeIds: [copyId],
+                    appliedSelection: { customThemeId: copyId },
+                    appliedPalette: decodeStoredPalette(copy?.palette, ThemePresetEnum.DEFAULT_DARK, ThemeModeEnum.DARK)
+                })
+            ).toBe(true);
 
             expect((yield* selectedSettings).activeCustomThemeId).toBe(previousId);
             expect((yield* themeRepository.findById(copyId)) ?? null).toBeNull();
@@ -97,8 +123,71 @@ describe('settings/ui-theme restore', () => {
             yield* service.restore({
                 previousSelection: { customThemeId },
                 previousPalette: decodeStoredPalette({}, BASE, LIGHT),
-                createdCustomThemeId: null
+                createdCustomThemeIds: [],
+                appliedSelection: { presetKey: BASE },
+                appliedPalette: decodeStoredPalette({}, BASE, LIGHT)
             });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('removes every copy of several calls and restores the original', () =>
+        Effect.gen(function* () {
+            const service = yield* UiThemeService;
+            const themeRepository = yield* UiThemeRepository;
+
+            yield* service.select({ presetKey: BASE });
+
+            const firstId = yield* service.updatePalette({ presetKey: BASE }, { roles: { [ColorRoleEnum.ACCENT]: RED } }, LIGHT);
+
+            yield* service.select({ presetKey: ThemePresetEnum.DEFAULT_DARK });
+
+            const secondId = yield* service.updatePalette(
+                { presetKey: ThemePresetEnum.DEFAULT_DARK },
+                { roles: { [ColorRoleEnum.ACCENT]: GREEN } },
+                ThemeModeEnum.DARK
+            );
+            const second = yield* themeRepository.findById(secondId);
+
+            expect(
+                yield* service.restore({
+                    previousSelection: { presetKey: BASE },
+                    previousPalette: decodeStoredPalette({}, BASE, LIGHT),
+                    createdCustomThemeIds: [firstId, secondId],
+                    appliedSelection: { customThemeId: secondId },
+                    appliedPalette: decodeStoredPalette(second?.palette, ThemePresetEnum.DEFAULT_DARK, ThemeModeEnum.DARK)
+                })
+            ).toBe(true);
+            expect((yield* selectedSettings).activeThemeKey).toBe(BASE);
+            expect((yield* themeRepository.findById(firstId)) ?? null).toBeNull();
+            expect((yield* themeRepository.findById(secondId)) ?? null).toBeNull();
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('does nothing when the applied theme was edited or replaced afterwards', () =>
+        Effect.gen(function* () {
+            const service = yield* UiThemeService;
+            const themeRepository = yield* UiThemeRepository;
+            const createdId = yield* service.updatePalette({ presetKey: BASE }, { roles: { [ColorRoleEnum.ACCENT]: RED } }, LIGHT);
+            const created = yield* themeRepository.findById(createdId);
+            const appliedPalette = decodeStoredPalette(created?.palette, BASE, LIGHT);
+            const undo = {
+                previousSelection: { presetKey: BASE },
+                previousPalette: decodeStoredPalette({}, BASE, LIGHT),
+                createdCustomThemeIds: [createdId],
+                appliedSelection: { customThemeId: createdId },
+                appliedPalette
+            };
+
+            yield* service.updatePalette({ customThemeId: createdId }, { roles: { [ColorRoleEnum.ACCENT]: GREEN } }, LIGHT);
+
+            expect(yield* service.restore(undo)).toBe(false);
+            expect((yield* selectedSettings).activeCustomThemeId).toBe(createdId);
+            expect((yield* themeRepository.findById(createdId)) ?? null).not.toBeNull();
+
+            yield* service.select({ presetKey: ThemePresetEnum.DEFAULT_DARK });
+
+            expect(yield* service.restore(undo)).toBe(false);
+            expect((yield* selectedSettings).activeThemeKey).toBe(ThemePresetEnum.DEFAULT_DARK);
         }).pipe(Effect.provide(TestLayer))
     );
 });

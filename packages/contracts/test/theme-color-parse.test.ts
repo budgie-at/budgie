@@ -45,6 +45,15 @@ describe('parseColor', () => {
     });
 });
 
+describe('parseColor alpha pattern', () => {
+    it('rejects a long digit run that is not a valid alpha without hanging', () => {
+        expect(parseColor(`rgba(1, 2, 3, ${'1'.repeat(40)}x)`)).toBeNull();
+        expect(parseColor(`rgba(1, 2, 3, ${'0'.repeat(40)}.)`)).toEqual(rgb(1, 2, 3, 0));
+        expect(parseColor('rgba(1, 2, 3, .5)')).toEqual(rgb(1, 2, 3, 0.5));
+        expect(parseColor('rgba(1, 2, 3, 1.)')).toEqual(rgb(1, 2, 3, 1));
+    });
+});
+
 describe('rgbaToHex', () => {
     it('writes opaque colors as 6 digits and translucent ones as 8', () => {
         expect(rgbaToHex(rgb(43, 127, 255))).toBe('#2B7FFF');

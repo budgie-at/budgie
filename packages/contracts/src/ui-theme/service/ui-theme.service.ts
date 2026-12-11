@@ -1,8 +1,9 @@
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
+import * as Equal from 'effect/Equal';
 import * as Layer from 'effect/Layer';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
 import { SettingsRepository } from '../../settings/repository/settings.repository';
@@ -122,22 +123,38 @@ export class UiThemeService extends Context.Service<UiThemeService>()('@budgie/c
         });
 
         const restore = Effect.fn('UiThemeService.restore')(function* (undo: ThemeUndoInterface) {
-            yield* Db.transaction(
+            return yield* Db.transaction(
                 Effect.gen(function* () {
-                    if (isDefined(undo.createdCustomThemeId)) {
-                        yield* remove(undo.createdCustomThemeId);
+                    const settings = yield* settingsRepository.getSettings();
+                    const activeTheme = isPositiveNumber(settings.activeCustomThemeId)
+                        ? yield* uiThemeRepository.findById(settings.activeCustomThemeId)
+                        : null;
+                    const isUntouched = isDefined(activeTheme)
+                        ? Equal.equals(undo.appliedSelection, { customThemeId: activeTheme.id }) &&
+                          Equal.equals(
+                              undo.appliedPalette,
+                              decodeStoredPalette(activeTheme.palette, activeTheme.basePresetKey, activeTheme.mode)
+                          )
+                        : Equal.equals(undo.appliedSelection, { presetKey: settings.activeThemeKey });
+
+                    if (!isUntouched) {
+                        return false;
+                    }
+
+                    for (const createdId of undo.createdCustomThemeIds) {
+                        yield* remove(createdId);
                     }
 
                     if (!isCustomThemeSelection(undo.previousSelection)) {
                         yield* select(undo.previousSelection);
 
-                        return;
+                        return true;
                     }
 
                     const customTheme = yield* uiThemeRepository.findById(undo.previousSelection.customThemeId);
 
                     if (!isDefined(customTheme)) {
-                        return;
+                        return true;
                     }
 
                     yield* updatePalette(
@@ -149,6 +166,8 @@ export class UiThemeService extends Context.Service<UiThemeService>()('@budgie/c
                         customTheme.mode
                     );
                     yield* select(undo.previousSelection);
+
+                    return true;
                 })
             );
         });

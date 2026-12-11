@@ -281,7 +281,16 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 const { themeUndo: toolThemeUndo } = outcome.value;
 
                 if (isDefined(toolThemeUndo)) {
-                    yield* Ref.update(themeUndo, current => current ?? toolThemeUndo);
+                    yield* Ref.update(themeUndo, current =>
+                        isDefined(current)
+                            ? {
+                                  ...current,
+                                  createdCustomThemeIds: [...current.createdCustomThemeIds, ...toolThemeUndo.createdCustomThemeIds],
+                                  appliedSelection: toolThemeUndo.appliedSelection,
+                                  appliedPalette: toolThemeUndo.appliedPalette
+                              }
+                            : toolThemeUndo
+                    );
                 }
 
                 if (definition.value.name !== FinanceChatToolEnum.UPDATE_THEME && hasReadData(outcome.value)) {

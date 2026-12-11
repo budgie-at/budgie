@@ -1,3 +1,5 @@
+import { isDefined } from '@rnw-community/shared';
+
 import { ColorRoleEnum } from '../enum/color-role.enum';
 
 import { oklchToRgb } from './oklch-to-rgb.util';
@@ -27,7 +29,8 @@ const wrapHue = (hue: number): number => ((hue % FULL_TURN_DEGREES) + FULL_TURN_
 
 export const generatePaletteFromAccent = (base: ThemePaletteInterface, accent: RgbaColorInterface): ThemePaletteInterface => {
     const accentOklch = rgbToOklch(accent);
-    const hueOffset = accentOklch.hue - rgbToOklch(base.roles[ColorRoleEnum.ACCENT]).hue;
+    const baseAccentOklch = rgbToOklch(base.roles[ColorRoleEnum.ACCENT]);
+    const hueOffset = baseAccentOklch.chroma < ACHROMATIC_ACCENT_CHROMA ? null : accentOklch.hue - baseAccentOklch.hue;
     const tintChroma = Math.min(NEUTRAL_TINT_MAX_CHROMA, accentOklch.chroma * NEUTRAL_TINT_RATIO);
 
     const recolor = (
@@ -45,7 +48,10 @@ export const generatePaletteFromAccent = (base: ThemePaletteInterface, accent: R
             ? []
             : [
                   ...HUE_FOLLOWER_ROLES.map(role =>
-                      recolor(role, origin => ({ chroma: origin.chroma, hue: wrapHue(origin.hue + hueOffset) }))
+                      recolor(role, origin => ({
+                          chroma: origin.chroma,
+                          hue: isDefined(hueOffset) ? wrapHue(origin.hue + hueOffset) : accentOklch.hue
+                      }))
                   ),
                   ...NEUTRAL_ROLES.map(role => recolor(role, () => ({ chroma: tintChroma, hue: accentOklch.hue })))
               ];
