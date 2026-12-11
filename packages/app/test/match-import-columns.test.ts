@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { parseCsvSample } from '../../import-export/src/import/utils/csv-parser.util';
+import { parseCsvOverview } from '../../import-export/src/import/utils/csv-parser.util';
 import { isImportColumnNameInformative } from '../src/import/utils/is-import-column-name-informative.util';
 import { matchImportColumns } from '../src/import/utils/match-import-columns.util';
 
@@ -86,7 +86,9 @@ describe('matchImportColumns', () => {
 describe('matchImportColumns sample inference', () => {
     it.effect('rejects an amount column with an unsafe value after row 20', () =>
         Effect.gen(function* () {
-            const samples = yield* parseCsvSample(['Amount', ...Array.from({ length: 24 }, () => ' 12.50 '), '"1,234.56"'].join('\n'));
+            const { samples } = yield* parseCsvOverview(
+                ['Amount', ...Array.from({ length: 24 }, () => ' 12.50 '), '"1,234.56"'].join('\n')
+            );
 
             expect(matchImportColumns(['Amount'], samples).toAmount).toBe('');
             expect(samples['Amount']).toHaveLength(25);
@@ -96,11 +98,31 @@ describe('matchImportColumns sample inference', () => {
 
     it.effect('rejects a date column with an unsupported value after row 20', () =>
         Effect.gen(function* () {
-            const samples = yield* parseCsvSample(['Date', ...Array.from({ length: 24 }, () => '2026-11-02'), '25.11.2026'].join('\n'));
+            const { samples } = yield* parseCsvOverview(
+                ['Date', ...Array.from({ length: 24 }, () => '2026-11-02'), '25.11.2026'].join('\n')
+            );
 
             expect(matchImportColumns(['Date'], samples).operatedAt).toBe('');
             expect(samples['Date']).toHaveLength(25);
             expect(samples['Date'][0]).toBe('2026-11-02');
+        })
+    );
+
+    it.effect('caps overview samples at 50 non-empty values while counting all rows and header-only files', () =>
+        Effect.gen(function* () {
+            const populated = yield* parseCsvOverview(
+                ['Amount,Note', ...Array.from({ length: 70 }, (_, index) => ` ${index + 1}.00 , `)].join('\n')
+            );
+            const headerOnly = yield* parseCsvOverview('Amount,Note\n');
+            const prototypeHeaders = yield* parseCsvOverview('constructor,toString\nalpha,beta');
+
+            expect(populated.headers).toEqual(['Amount', 'Note']);
+            expect(populated.rowCount).toBe(70);
+            expect(populated.samples['Amount']).toHaveLength(50);
+            expect(populated.samples['Note']).toEqual([]);
+            expect(headerOnly).toEqual({ headers: ['Amount', 'Note'], rowCount: 0, samples: { Amount: [], Note: [] } });
+            expect(prototypeHeaders.samples['constructor']).toEqual(['alpha']);
+            expect(prototypeHeaders.samples['toString']).toEqual(['beta']);
         })
     );
 

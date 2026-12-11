@@ -9920,7 +9920,7 @@ msgstr "Спільний, бо ви ділитеся всіма рахункам
 msgid "Shared by a family member"
 msgstr "Поширено членом родини"
 
-#: src/category/components/category-family-section/category-family-section.tsx
+#: src/category/components/category-family-section-content/category-family-section-content.tsx
 msgid "Shared with family"
 msgstr "Спільне з родиною"
 

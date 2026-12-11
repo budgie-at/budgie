@@ -1,10 +1,8 @@
-import { max } from 'date-fns/max';
-import { min } from 'date-fns/min';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { BudgetRepository } from '../../query/repository/budget.repository';
 import { toBudgetCurrencyEntries } from '../../spent/utils/to-budget-currency-entries.util';
@@ -13,6 +11,7 @@ import { applyFundDraws } from '../utils/apply-fund-draws.util';
 import { computeFundDueWindow } from '../utils/compute-fund-due-window.util';
 import { matchFundSpend } from '../utils/match-fund-spend.util';
 
+import type { BudgetPeriodWindowInterface } from '../../period/interface/budget-period-window.interface';
 import type { BudgetFundMatchInterface } from '../interface/budget-fund-match.interface';
 import type { BudgetEntityInterface } from '@budgie/contracts';
 
@@ -21,16 +20,55 @@ export class BudgetFundSpendService extends Context.Service<BudgetFundSpendServi
         const budgetRepository = yield* BudgetRepository;
         const budgetSinkingFundRepository = yield* BudgetSinkingFundRepository;
 
+        const mergeWindows = (windows: readonly BudgetPeriodWindowInterface[]): BudgetPeriodWindowInterface[] => {
+            const sorted = [...windows].sort(
+                (first, second) =>
+                    first.periodStart.getTime() - second.periodStart.getTime() ||
+                    first.nextPeriodStart.getTime() - second.nextPeriodStart.getTime()
+            );
+            const merged: BudgetPeriodWindowInterface[] = [];
+
+            for (const window of sorted) {
+                const last = merged.at(-1);
+
+                if (!isDefined(last) || window.periodStart.getTime() > last.nextPeriodStart.getTime()) {
+                    merged.push({ periodStart: window.periodStart, nextPeriodStart: window.nextPeriodStart });
+                } else if (window.nextPeriodStart.getTime() > last.nextPeriodStart.getTime()) {
+                    merged[merged.length - 1] = { periodStart: last.periodStart, nextPeriodStart: window.nextPeriodStart };
+                }
+            }
+
+            return merged;
+        };
+
         const findSpentWithDrawsAgainst = Effect.fn('BudgetFundSpendService.findSpentWithDrawsAgainst')(function* (
             budget: Pick<BudgetEntityInterface, 'instrumentId' | 'syncZone'>,
             funds: readonly BudgetFundMatchInterface[],
             periodStart: Date,
             nextPeriodStart: Date
         ) {
-            const dueWindows = funds.map(fund => computeFundDueWindow(fund.dueAt));
-            const rangeStart = min([periodStart, ...dueWindows.map(dueWindow => dueWindow.periodStart)]);
-            const rangeEnd = max([nextPeriodStart, ...dueWindows.map(dueWindow => dueWindow.nextPeriodStart)]);
-            const rangeRows = yield* budgetRepository.findBudgetSpentEntries(rangeStart, rangeEnd, budget.instrumentId, budget.syncZone);
+            const intervals = mergeWindows([{ periodStart, nextPeriodStart }, ...funds.map(fund => computeFundDueWindow(fund.dueAt))]);
+            const intervalRows = yield* Effect.forEach(
+                intervals,
+                interval =>
+                    budgetRepository.findBudgetSpentEntries(
+                        interval.periodStart,
+                        interval.nextPeriodStart,
+                        budget.instrumentId,
+                        budget.syncZone
+                    ),
+                { concurrency: 'unbounded' }
+            );
+            const seenEntryIds = new Set<number>();
+            const rangeRows = intervalRows.flat().filter(row => {
+                if (seenEntryIds.has(row.entryId)) {
+                    return false;
+                }
+
+                seenEntryIds.add(row.entryId);
+
+                return true;
+            });
             const rangeEntries = toBudgetCurrencyEntries(rangeRows, budget.instrumentId);
             const entries = rangeEntries.filter(
                 entry => entry.operatedAt.getTime() >= periodStart.getTime() && entry.operatedAt.getTime() < nextPeriodStart.getTime()

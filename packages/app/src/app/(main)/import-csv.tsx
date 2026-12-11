@@ -38,10 +38,8 @@ import { ImportScreenFooter } from '../../import/components/import-screen-footer
 import { ImportScreenScroll } from '../../import/components/import-screen-scroll/import-screen-scroll';
 import { EMPTY_IMPORT_CSV } from '../../import/constant/empty-import-csv.constant';
 import { importCsvAtom } from '../../import/constant/import-csv-atom.constant';
-import { detectImportPreset } from '../../import/utils/detect-import-preset.util';
 import { getImportMatchDescription } from '../../import/utils/get-import-match-description.util';
 import { getImportRequiredFooter } from '../../import/utils/get-import-required-footer.util';
-import { matchImportColumns } from '../../import/utils/match-import-columns.util';
 import { RecurringRefreshModeEnum } from '../../recurring/enum/recurring-refresh-mode.enum';
 import { scheduleRecurringRefresh } from '../../recurring/utils/schedule-recurring-refresh.util';
 import { RuleApplicationDrainerService } from '../../rule/service/rule-application-drainer.service';
@@ -73,24 +71,14 @@ export default function ImportScreen() {
 
     const csvAtom = importCsvAtom(isNotEmptyString(fileUri) ? fileUri : null);
     const importCsvResult = useAtomValue(csvAtom);
-    const { csvText, headers, rowCount, samples } = AsyncResult.getOrElse(importCsvResult, () => EMPTY_IMPORT_CSV);
+    const { csvText, headers, headersSet, rowCount, samples, detectedPreset, matchedByName, matchedColumns, sampleMatchedColumns } =
+        AsyncResult.getOrElse(importCsvResult, () => EMPTY_IMPORT_CSV);
     const isReadingFile = AsyncResult.isWaiting(importCsvResult);
     const { isLoading: isImporting, run } = useSingleFlight();
     const [hapticNotification] = useVibration();
     const isLoading = isReadingFile || isImporting;
     const processedFileUri = useRef<string | null>(null);
     const [selectedPreset, setSelectedPreset] = useState<ImportPresetEnum | undefined>();
-
-    const headersSet = new Set(headers);
-    const detectedPreset = detectImportPreset(headers) ?? void 0;
-    const matchedByName = matchImportColumns(headers, samples, false);
-    const matchedColumns = matchImportColumns(headers, samples);
-    const sampleMatchedColumns = Object.fromEntries(
-        IMPORT_COLUMN_FIELDS.filter(
-            ({ name }) =>
-                !isNotEmptyString(detectedPreset) && isNotEmptyString(matchedColumns[name]) && !isNotEmptyString(matchedByName[name])
-        ).map(({ name }) => [name, matchedColumns[name]])
-    );
 
     const schemaWithHeaders = ImportColumnMapSchema.check(
         Schema.makeFilter(data =>
@@ -105,7 +93,7 @@ export default function ImportScreen() {
 
     const { control, handleSubmit, reset } = useForm<ImportColumnMapFormValues>({
         resolver: standardSchemaResolver(Schema.toStandardSchemaV1(schemaWithHeaders)),
-        defaultValues: matchImportColumns([]),
+        defaultValues: EMPTY_IMPORT_CSV.matchedColumns,
         mode: 'onSubmit'
     });
 
@@ -118,7 +106,7 @@ export default function ImportScreen() {
         }
 
         setSelectedPreset(preset);
-        reset(isNotEmptyString(preset) ? IMPORT_PRESETS[preset] : matchImportColumns(headers, samples));
+        reset(isNotEmptyString(preset) ? IMPORT_PRESETS[preset] : matchedColumns);
     };
 
     const handleStartImport = (columnMap: ImporterColumnMapInterface) =>
@@ -148,15 +136,10 @@ export default function ImportScreen() {
         result => {
             if (AsyncResult.isSuccess(result) && isNotEmptyString(fileUri) && processedFileUri.current !== fileUri) {
                 processedFileUri.current = fileUri;
-                const detectedPreset = detectImportPreset(result.value.headers) ?? void 0;
+                const { detectedPreset: nextPreset, matchedColumns: nextMatchedColumns } = result.value;
 
-                setSelectedPreset(detectedPreset);
-
-                if (isNotEmptyString(detectedPreset)) {
-                    reset(IMPORT_PRESETS[detectedPreset]);
-                } else {
-                    reset(matchImportColumns(result.value.headers, result.value.samples));
-                }
+                setSelectedPreset(nextPreset);
+                reset(isNotEmptyString(nextPreset) ? IMPORT_PRESETS[nextPreset] : nextMatchedColumns);
             }
 
             if (AsyncResult.isFailure(result)) {

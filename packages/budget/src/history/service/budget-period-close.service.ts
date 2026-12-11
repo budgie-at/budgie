@@ -454,12 +454,15 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                         const snapshotPeriod = makeSnapshotPeriod(budget, categoryLimits, !isDefined(latestSnapshot));
                         const originalFunds = yield* budgetSinkingFundRepository.getByBudget(budget.id);
                         const [firstWindow] = windows;
-                        const initialStates = yield* Effect.forEach(originalFunds, fund =>
-                            Effect.map(loadPriorConsumption(budget, fund, firstWindow), consumed => ({
-                                fund,
-                                consumed,
-                                isFinished: false
-                            }))
+                        const initialStates = yield* Effect.forEach(
+                            originalFunds,
+                            fund =>
+                                Effect.map(loadPriorConsumption(budget, fund, firstWindow), consumed => ({
+                                    fund,
+                                    consumed,
+                                    isFinished: false
+                                })),
+                            { concurrency: 'unbounded' }
                         );
 
                         const closed = yield* Effect.reduce(

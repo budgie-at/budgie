@@ -8,7 +8,6 @@ import { DestinationSheet } from '../../../@generic/component/destination-sheet/
 import { SelectorCreateButton } from '../../../@generic/component/selector-create-button/selector-create-button';
 import { useDestinationSelection } from '../../../@generic/hook/use-destination-selection.hook';
 import { useFormatEntityUsage } from '../../../@generic/hook/use-format-entity-usage.hook';
-import { buildEntityUsageMap } from '../../../@generic/utils/build-entity-usage-map.util';
 import { CategorySelectorModalSelector } from '../../../app/category-selector-modal.selector';
 import { useCategoriesWithUsageQuery } from '../../query/use-categories-with-usage.query';
 import { CategoryDestinationRow } from '../category-destination-row/category-destination-row';
@@ -46,8 +45,7 @@ export const CategoryDestinationSheet = (props: Props) => {
           ]
         : null;
     const commitCopy = isDefined(selected) ? getCommitCopy(selected.title) : null;
-    const usageById = buildEntityUsageMap(usage);
-    const listExtraData = { selectedId: selected?.id ?? null, isPending, usageById };
+    const listExtraData = { selectedId: selected?.id ?? null, isPending, usage };
 
     const handleCreateFromSearch = () => void onCreate(search.trim());
 
@@ -56,7 +54,7 @@ export const CategoryDestinationSheet = (props: Props) => {
     const renderRow = (category: CategoryEntityInterface) => (
         <CategoryDestinationRow
             category={category}
-            subtitle={formatUsage(usageById?.get(category.id))}
+            subtitle={formatUsage(usage?.get(category.id))}
             isSelected={selected?.id === category.id}
             isDisabled={isPending}
             onSelect={handleRowSelect}

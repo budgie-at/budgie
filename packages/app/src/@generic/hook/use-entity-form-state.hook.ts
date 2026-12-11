@@ -17,7 +17,7 @@ import type * as Atom from 'effect/reactivity/Atom';
 
 export const useEntityFormState = <E>(
     entityId: number | undefined,
-    usageAtom: Atom.Atom<AsyncResult.AsyncResult<readonly EntityUsageRowInterface[], E>>,
+    usageAtom: Atom.Atom<AsyncResult.AsyncResult<ReadonlyMap<number, EntityUsageRowInterface>, E>>,
     title: string,
     onDeleted: () => void
 ) => {
@@ -51,7 +51,7 @@ export const useEntityFormState = <E>(
         status,
         runSave: saveFlight.run,
         startOperation: operation.start,
-        transactionCount: usage?.find(entry => entry.id === entityId)?.transactionCount ?? 0,
+        transactionCount: isDefined(entityId) ? (usage?.get(entityId)?.transactionCount ?? 0) : 0,
         startDelete
     };
 };

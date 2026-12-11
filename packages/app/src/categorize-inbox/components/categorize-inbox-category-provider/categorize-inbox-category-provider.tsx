@@ -12,7 +12,6 @@ import { useNonSystemCategoriesQuery } from '../../../category/query/use-non-sys
 import { defaultInstrumentIdAtom } from '../../../settings/constants/settings-atoms.constant';
 import { AnalyticsTransactionsModeEnum } from '../../../transaction/enum/analytics-transactions-mode.enum';
 import { buildUncategorizedRouteParams } from '../../../transaction/utils/build-uncategorized-route-params.util';
-import { categoryEvidenceAtom, uncategorizedRowsAtom } from '../../constant/categorize-inbox-atoms.constant';
 import { useCategorizeInboxLabels } from '../../hook/use-categorize-inbox-labels.hook';
 import { CategorizeInboxProvider } from '../categorize-inbox-provider/categorize-inbox-provider';
 
@@ -60,8 +59,6 @@ export const CategorizeInboxCategoryProvider = ({ params, children }: Props) => 
     const strategy: CategorizeInboxStrategyInterface = {
         labelKind: CategorizeInboxLabelKindEnum.CATEGORY,
         labelsById,
-        rowsAtom: uncategorizedRowsAtom,
-        evidenceAtom: categoryEvidenceAtom,
         pickLabels: handlePickLabels,
         pickFollowUpTagIds: handlePickFollowUpTagIds,
         buildRuleActions: labelIds => ({ categoryId: labelIds.at(0) ?? null, tagIds: [] }),

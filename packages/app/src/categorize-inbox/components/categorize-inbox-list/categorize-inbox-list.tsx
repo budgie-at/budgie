@@ -71,6 +71,7 @@ export const CategorizeInboxList = ({ items, filterSection, onSectionPress }: Pr
             estimatedItemSize={72}
             getItemType={getItemType}
             drawDistance={600}
+            recycleItems
             contentContainerStyle={contentContainerStyle}
             ListHeaderComponent={<CategorizeInboxHero activeSection={filterSection} onSectionPress={handleSectionPress} />}
         />
