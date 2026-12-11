@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.203.1](https://github.com/budgie-at/budgie/compare/v6.203.0...v6.203.1) (2026-12-11)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, background churn, React Compiler, and sync/domain pipelines ([#2385](https://github.com/budgie-at/budgie/issues/2385)) ([f9d618d](https://github.com/budgie-at/budgie/commit/f9d618de1ca3fa7d59bd333f11ce031a04964c47))
+
+
 ## [6.202.10](https://github.com/budgie-at/budgie/compare/v6.202.9...v6.202.10) (2026-12-11)
 
 ### Performance Improvements
