@@ -10,6 +10,7 @@ import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { startOfDay } from 'date-fns/startOfDay';
 import { subDays } from 'date-fns/subDays';
 import { subMonths } from 'date-fns/subMonths';
+import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -17,7 +18,7 @@ import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { RECURRING_ACTIVE_CONFIDENCE } from '../constant/recurring-active-confidence.constant';
 import { RECURRING_AMOUNT_RATIO } from '../constant/recurring-amount-ratio.constant';
@@ -411,9 +412,19 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
 
         const matchInTransaction = Effect.fnUntraced(function* (now: Date, defaultInstrumentId: number | null, language: LanguageEnum) {
             const since = subDays(now, MATCH_WINDOW_DAYS);
-            const rows = yield* recurringRepository.findSeriesRows(defaultInstrumentId, language);
-            const links = yield* recurringRepository.findLinks;
-            const linkedCharges = yield* loadLinkedCharges(defaultInstrumentId);
+            const [rows, links, linkedCharges] = yield* Effect.all(
+                [
+                    recurringRepository.findSeriesRows(defaultInstrumentId, language),
+                    recurringRepository.findLinks,
+                    loadLinkedCharges(defaultInstrumentId)
+                ],
+                { concurrency: 'unbounded' }
+            );
+
+            if (isEmptyArray(rows)) {
+                return { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language };
+            }
+
             const linkedTransactions = new Set(links.filter(link => !link.isExcluded).map(link => link.transactionId));
             const candidates = (yield* Effect.forEach(
                 RECURRING_TRACKED_KINDS,
@@ -423,6 +434,11 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                 .flat()
                 .filter(charge => !linkedTransactions.has(charge.transactionId));
             const matches = matchRecurringTransactions(candidates, buildMatchSeries(rows, links, linkedCharges));
+
+            if (isEmptyArray(matches)) {
+                return { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language };
+            }
+
             yield* recurringRepository.upsertAutoLinks(
                 matches.map(match => ({
                     seriesId: match.seriesId,
@@ -450,6 +466,8 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                     }
                 }
             }
+
+            return null;
         });
 
         const matchRecentUnlocked = Effect.fnUntraced(function* (now: Date) {
@@ -466,8 +484,8 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
         });
 
         return {
-            detect: (now: Date) => permit.withPermits(1)(matchRecentUnlocked(now).pipe(Effect.andThen(detectUnlocked(now)))),
-            matchRecent: (now: Date) => permit.withPermits(1)(matchRecentUnlocked(now)),
+            detect: (now: Date) => matchRecentUnlocked(now).pipe(Effect.asVoid, Effect.andThen(detectUnlocked(now)), permit.withPermits(1)),
+            matchRecent: (now: Date) => matchRecentUnlocked(now).pipe(Effect.asVoid, permit.withPermits(1)),
             refresh: (now: Date) =>
                 permit.withPermits(1)(
                     Effect.gen(function* () {
@@ -485,11 +503,13 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                     Ref.get,
                     Effect.flatMap(isDone =>
                         isDone
-                            ? Effect.void
+                            ? Effect.succeed(null)
                             : matchRecentUnlocked(now).pipe(
                                   permit.withPermits(1),
-                                  Effect.andThen(Ref.set(isInitialDone, true)),
-                                  Effect.ignore({ log: true })
+                                  Effect.tap(() => Ref.set(isInitialDone, true)),
+                                  Effect.catchCause(cause =>
+                                      Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.as(Effect.logError(cause), null)
+                                  )
                               )
                     ),
                     initialPermit.withPermits(1)
