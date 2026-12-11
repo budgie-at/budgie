@@ -279,7 +279,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             const transactionIds = yield* repository.findTransactionIdsOnAccounts(accountIds);
 
             yield* alignTransactionIds(transactionIds, memo);
-            yield* transactionYieldRepository.clearCrossZoneSources;
+            yield* transactionYieldRepository.clearCrossZoneSources.pipe(Effect.when(repository.hasCrossZoneYieldSources));
         });
 
         const moveSeries = Effect.fnUntraced(function* (seriesId: number, from: string, to: string, memo: LabeledMemoType) {
@@ -352,7 +352,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 yield* alignTransactionIds(transactionIds, new Map());
             }
 
-            yield* transactionYieldRepository.clearCrossZoneSources;
+            yield* transactionYieldRepository.clearCrossZoneSources.pipe(Effect.when(repository.hasCrossZoneYieldSources));
         });
 
         const applyShareEverything = Effect.fn('HouseholdShareService.applyShareEverything')(function* () {

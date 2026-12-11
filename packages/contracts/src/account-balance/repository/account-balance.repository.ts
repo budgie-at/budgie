@@ -39,6 +39,7 @@ import { getDebtLedgerBalance } from '../utils/get-debt-ledger-balance.util';
 import type { DB } from '../../@generic/type/db.type';
 import type { AccountEntityInterface } from '../../account/entity/account-entity.interface';
 import type { AccountBalanceCreateEntityInterface } from '../entity/account-balance-create-entity.interface';
+import type { AccountLedgerBalanceSnapshotInterface } from '../interface/account-ledger-balance-snapshot.interface';
 
 const getSignedEntryAmountSql = () =>
     sql<number>`CASE WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT} THEN -${TransactionEntryEntityTable.amount} WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.FEE} THEN -${TransactionEntryEntityTable.amount} WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT} THEN ${TransactionEntryEntityTable.amount} ELSE 0 END`;
@@ -263,19 +264,33 @@ const queryConvertedBalanceSum = (defaultInstrumentId: number, whereCondition: S
             .where(whereCondition);
     });
 
+const queryLedgerBalanceSnapshots = (accountIds: number[]) =>
+    Db.query(db =>
+        db
+            .select({
+                accountId: TransactionEntryEntityTable.accountId,
+                balance: getTransactionsSumSql().mapWith(Number),
+                latestEntryCreatedAtSeconds: sql<number | null>`MAX(${TransactionEntryEntityTable.createdAt})`
+            })
+            .from(TransactionEntryEntityTable)
+            .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+            .where(buildLedgerEntriesWhere(accountIds))
+            .groupBy(TransactionEntryEntityTable.accountId)
+    );
+
 export class AccountBalanceRepository extends Context.Service<AccountBalanceRepository>()('@budgie/contracts/AccountBalanceRepository', {
     make: Effect.succeed({
         getLedgerBalances: Effect.fn('AccountBalanceRepository.getLedgerBalances')(function* (accountIds: number[]) {
-            const results = yield* Db.query(db =>
-                db
-                    .select({ accountId: TransactionEntryEntityTable.accountId, balance: getTransactionsSumSql().mapWith(Number) })
-                    .from(TransactionEntryEntityTable)
-                    .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
-                    .where(buildLedgerEntriesWhere(accountIds))
-                    .groupBy(TransactionEntryEntityTable.accountId)
-            );
+            const results = yield* queryLedgerBalanceSnapshots(accountIds);
 
             return new Map(results.map(({ accountId, balance }) => [accountId, balance]));
+        }),
+        getLedgerBalanceSnapshots: Effect.fn('AccountBalanceRepository.getLedgerBalanceSnapshots')(function* (accountIds: number[]) {
+            const results = yield* queryLedgerBalanceSnapshots(accountIds);
+
+            return new Map<number, AccountLedgerBalanceSnapshotInterface>(
+                results.map(({ accountId, balance, latestEntryCreatedAtSeconds }) => [accountId, { balance, latestEntryCreatedAtSeconds }])
+            );
         }),
         getDailyLedgerChanges: (accountIds: readonly number[]) =>
             Db.query(db =>

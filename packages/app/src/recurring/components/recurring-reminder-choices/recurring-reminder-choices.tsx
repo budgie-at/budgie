@@ -22,6 +22,30 @@ interface Props {
     readonly reminderDaysBefore: number | null;
 }
 
+const updateRecurringReminder = (seriesId: number, choice: RecurringReminderChoiceEnum, refresh: () => void) =>
+    Effect.gen(function* () {
+        if (choice !== RecurringReminderChoiceEnum.OFF) {
+            const { status } = yield* Effect.tryPromise({
+                try: () => Notifications.requestPermissionsAsync(),
+                catch: toNativeCallError
+            });
+
+            refresh();
+
+            if (status !== Notifications.PermissionStatus.GRANTED) {
+                return;
+            }
+        }
+
+        const recurringService = yield* RecurringService;
+        const recurringReminderService = yield* RecurringReminderService;
+        const workload = yield* Workload;
+
+        yield* recurringService.update(seriesId, { reminderDaysBefore: RECURRING_REMINDER_DAYS[choice] });
+        const now = yield* DateTime.nowAsDate;
+        yield* workload.schedule('recurring-reminders', recurringReminderService.reschedule(now), { replace: true });
+    });
+
 export const RecurringReminderChoices = ({ seriesId, reminderDaysBefore }: Props) => {
     const { t } = useLingui();
     const { run } = useSingleFlight();
@@ -29,30 +53,7 @@ export const RecurringReminderChoices = ({ seriesId, reminderDaysBefore }: Props
     const segments = buildRecurringReminderSegments(RecurringDetailSelector.ReminderChoice);
 
     const handleChange = (choice: RecurringReminderChoiceEnum) => {
-        void run(
-            Effect.gen(function* () {
-                if (choice !== RecurringReminderChoiceEnum.OFF) {
-                    const { status } = yield* Effect.tryPromise({
-                        try: () => Notifications.requestPermissionsAsync(),
-                        catch: toNativeCallError
-                    });
-
-                    refresh();
-
-                    if (status !== Notifications.PermissionStatus.GRANTED) {
-                        return;
-                    }
-                }
-
-                const recurringService = yield* RecurringService;
-                const recurringReminderService = yield* RecurringReminderService;
-                const workload = yield* Workload;
-
-                yield* recurringService.update(seriesId, { reminderDaysBefore: RECURRING_REMINDER_DAYS[choice] });
-                const now = yield* DateTime.nowAsDate;
-                yield* workload.schedule('recurring-reminders', recurringReminderService.reschedule(now), { replace: true });
-            }).pipe(toastOnFailure(t`Could not update reminder.`))
-        );
+        void run(updateRecurringReminder(seriesId, choice, refresh).pipe(toastOnFailure(t`Could not update reminder.`)));
     };
 
     return <SegmentedControl segments={segments} value={getRecurringReminderChoice(reminderDaysBefore)} onChange={handleChange} />;

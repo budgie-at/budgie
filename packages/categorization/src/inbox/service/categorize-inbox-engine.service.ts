@@ -149,19 +149,36 @@ class CategorizeInboxEngineService {
         defaultInstrumentId: number,
         labelKind: CategorizeInboxLabelKindEnum
     ): CategorizeInboxBuildContextInterface {
-        const titledEvidence = evidence.filter(row => isNotEmptyString(row.title.trim()));
-        const merchantEvidence = titledEvidence.filter(row => !this.isTransferLike(row.title));
-        const brandEvidence = merchantEvidence.filter(row => isDefined(this.brandKey(row.title)));
-        const mccEvidence = evidence.filter(row => isDefined(row.mccCategoryId) && !this.isTransferLike(row.title));
+        const exact = new Map<string, LabelEvidenceRowInterface[]>();
+        const merchant = new Map<string, LabelEvidenceRowInterface[]>();
+        const brand = new Map<string, LabelEvidenceRowInterface[]>();
+        const mcc = new Map<string, LabelEvidenceRowInterface[]>();
 
-        return {
-            exact: this.groupBy(titledEvidence, row => `${row.type}|${this.normalizeTitle(row.title)}`),
-            merchant: this.groupBy(merchantEvidence, row => `${row.type}|${this.merchantKey(row.title)}`),
-            brand: this.groupBy(brandEvidence, row => `${row.type}|${this.brandKey(row.title)}`),
-            mcc: this.groupBy(mccEvidence, row => `${row.type}|${row.mccCategoryId}`),
-            defaultInstrumentId,
-            labelKind
-        };
+        for (const row of evidence) {
+            const isTitled = isNotEmptyString(row.title.trim());
+            const isTransfer = (isTitled || isDefined(row.mccCategoryId)) && this.isTransferLike(row.title);
+
+            if (isTitled) {
+                this.pushToGroup(exact, `${row.type}|${this.normalizeTitle(row.title)}`, row);
+            }
+
+            if (isTitled && !isTransfer) {
+                const merchantKey = this.merchantKey(row.title);
+                const brandKey = this.brandKeyFromMerchantKey(merchantKey);
+
+                this.pushToGroup(merchant, `${row.type}|${merchantKey}`, row);
+
+                if (isDefined(brandKey)) {
+                    this.pushToGroup(brand, `${row.type}|${brandKey}`, row);
+                }
+            }
+
+            if (isDefined(row.mccCategoryId) && !isTransfer) {
+                this.pushToGroup(mcc, `${row.type}|${row.mccCategoryId}`, row);
+            }
+        }
+
+        return { exact, merchant, brand, mcc, defaultInstrumentId, labelKind };
     }
 
     buildClusters(
@@ -209,9 +226,8 @@ class CategorizeInboxEngineService {
         };
     }
 
-    suggestLabelIds(rows: Omit<CategorizeInboxRowInterface, 'toIban'>[], context: CategorizeInboxBuildContextInterface): number[] {
-        return isNotEmptyArray(rows) ? this.scoreRows(rows, context).candidateLabelIds : [];
-    }
+    suggestLabelIds = (rows: Omit<CategorizeInboxRowInterface, 'toIban'>[], context: CategorizeInboxBuildContextInterface): number[] =>
+        isNotEmptyArray(rows) ? this.scoreRows(rows, context).candidateLabelIds : [];
 
     private buildCluster(
         key: string,
@@ -247,26 +263,18 @@ class CategorizeInboxEngineService {
         return this.isCashWithdrawal(row) ? `${CategorizeInboxSectionEnum.CASH_WITHDRAWALS}|${exactKey}` : exactKey;
     }
 
-    private isCashWithdrawal(row: Pick<CategorizeInboxRowInterface, 'type' | 'mcc' | 'title'>): boolean {
-        return this.isCashRow(row, TransactionTypeEnum.EXPENSE, CategorizeInboxEngineService.CASH_WITHDRAWAL_TITLE_PATTERN);
-    }
+    private isCashWithdrawal = (row: Pick<CategorizeInboxRowInterface, 'type' | 'mcc' | 'title'>): boolean =>
+        this.isCashRow(row, TransactionTypeEnum.EXPENSE, CategorizeInboxEngineService.CASH_WITHDRAWAL_TITLE_PATTERN);
 
-    private isCashRow(
+    private isCashRow = (
         row: Pick<CategorizeInboxRowInterface, 'type' | 'mcc' | 'title'>,
         type: TransactionTypeEnum,
         titlePattern: RegExp
-    ): boolean {
-        return row.type === type && (row.mcc === ATM_CASH_WITHDRAWAL_MCC || (!isDefined(row.mcc) && titlePattern.test(row.title)));
-    }
+    ): boolean => row.type === type && (row.mcc === ATM_CASH_WITHDRAWAL_MCC || (!isDefined(row.mcc) && titlePattern.test(row.title)));
 
-    private isRefund(row: Pick<CategorizeInboxRowInterface, 'type' | 'title'>): boolean {
-        const normalizedTitle = row.title.trim().toUpperCase();
-
-        return (
-            row.type === TransactionTypeEnum.INCOME &&
-            CategorizeInboxEngineService.REFUND_PREFIXES.some(prefix => normalizedTitle.startsWith(prefix))
-        );
-    }
+    private isRefund = (row: Pick<CategorizeInboxRowInterface, 'type' | 'title'>): boolean =>
+        row.type === TransactionTypeEnum.INCOME &&
+        CategorizeInboxEngineService.REFUND_PREFIXES.some(prefix => row.title.trim().toUpperCase().startsWith(prefix));
 
     private sumBaseAmounts(rows: readonly CategorizeInboxRowInterface[], defaultInstrumentId: number): number | null {
         const baseAmounts = rows.map(row => (row.baseInstrumentId === defaultInstrumentId ? row.baseAmount : null)).filter(isDefined);
@@ -359,9 +367,15 @@ class CategorizeInboxEngineService {
         }
 
         const exactCounts = this.countLabels(context.exact, new Set(rows.map(row => `${type}|${this.normalizeTitle(row.title)}`)));
-        const merchantCounts = this.countLabels(context.merchant, new Set(rows.map(row => `${type}|${this.merchantKey(row.title)}`)));
         const transferLike = rows.some(row => this.isTransferLike(row.title));
-        const historyCounts = (transferLike ? [exactCounts] : [exactCounts, merchantCounts]).find(counts => isPositiveNumber(counts.size));
+        let historyCounts = isPositiveNumber(exactCounts.size) ? exactCounts : null;
+
+        if (!isDefined(historyCounts) && !transferLike) {
+            const merchantCounts = this.countLabels(context.merchant, new Set(rows.map(row => `${type}|${this.merchantKey(row.title)}`)));
+
+            historyCounts = isPositiveNumber(merchantCounts.size) ? merchantCounts : null;
+        }
+
         const counts = historyCounts ?? (transferLike ? new Map<number, number>() : this.fallbackCounts(rows, context));
         const total = this.sumValues(counts.values());
         const topCount = Math.max(0, ...counts.values());
@@ -381,50 +395,46 @@ class CategorizeInboxEngineService {
         context: CategorizeInboxBuildContextInterface
     ): Map<number, number> {
         const [{ type }] = rows;
-        const brandCounts = this.countLabels(
-            context.brand,
-            new Set(rows.map(row => `${type}|${this.brandKey(row.title) ?? ''}`).filter(key => !key.endsWith('|')))
-        );
-        const mccCounts = this.countLabels(
-            context.mcc,
-            new Set(
+        const { fallbackCount, confidentShare } = CategorizeInboxEngineService.LIMITS;
+        const pick = (level: ReadonlyMap<string, LabelEvidenceRowInterface[]>, keys: string[]) => {
+            const counts = this.countLabels(level, new Set(keys));
+            const topCount = Math.max(0, ...counts.values());
+
+            return topCount >= fallbackCount && topCount / this.sumValues(counts.values()) >= confidentShare ? counts : null;
+        };
+
+        return (
+            pick(
+                context.brand,
+                rows
+                    .map(row => this.brandKeyFromMerchantKey(this.merchantKey(row.title)))
+                    .filter(isDefined)
+                    .map(key => `${type}|${key}`)
+            ) ??
+            pick(
+                context.mcc,
                 rows
                     .filter(row => isDefined(row.mcc) && !CategorizeInboxEngineService.NON_DESCRIPTIVE_MCC.has(row.mcc))
                     .map(row => `${type}|${row.mccCategoryId}`)
-            )
-        );
-
-        return (
-            [brandCounts, mccCounts].find(candidate => {
-                const topCount = Math.max(0, ...candidate.values());
-
-                return (
-                    topCount >= CategorizeInboxEngineService.LIMITS.fallbackCount &&
-                    topCount / this.sumValues(candidate.values()) >= CategorizeInboxEngineService.LIMITS.confidentShare
-                );
-            }) ?? new Map<number, number>()
+            ) ??
+            new Map<number, number>()
         );
     }
 
-    private normalizeTitle(title: string): string {
-        return title.trim().replaceAll(/\s+/gu, ' ').toLowerCase();
-    }
+    private normalizeTitle = (title: string): string => title.trim().replaceAll(/\s+/gu, ' ').toLowerCase();
 
-    private isGenericTransfer(title: string): boolean {
-        return CategorizeInboxEngineService.GENERIC_TRANSFER_TITLE_SET.has(this.normalizeTransferTitle(title));
-    }
+    private isGenericTransfer = (title: string): boolean =>
+        CategorizeInboxEngineService.GENERIC_TRANSFER_TITLE_SET.has(this.normalizeTransferTitle(title));
 
-    private isTransferLike(title: string): boolean {
-        return CategorizeInboxEngineService.TRANSFER_TITLE_PREFIX_PATTERN.test(this.normalizeTransferTitle(title));
-    }
+    private isTransferLike = (title: string): boolean =>
+        CategorizeInboxEngineService.TRANSFER_TITLE_PREFIX_PATTERN.test(this.normalizeTransferTitle(title));
 
-    private normalizeTransferTitle(title: string): string {
-        return title
+    private normalizeTransferTitle = (title: string): string =>
+        title
             .normalize('NFC')
             .toLowerCase()
             .replaceAll(/[^\p{L}]+/gu, ' ')
             .trim();
-    }
 
     private countLabels(level: ReadonlyMap<string, LabelEvidenceRowInterface[]>, keys: Iterable<string>): Map<number, number> {
         const counts = new Map<number, number>();
@@ -445,8 +455,8 @@ class CategorizeInboxEngineService {
         return isNotEmptyString(key) ? key : title.trim().toLowerCase();
     }
 
-    private brandKey(title: string): string | null {
-        const [firstToken] = this.merchantKey(title).split(' ');
+    private brandKeyFromMerchantKey(merchantKey: string): string | null {
+        const [firstToken] = merchantKey.split(' ', 1);
 
         return firstToken.length >= 3 ? firstToken : null;
     }
@@ -542,37 +552,32 @@ class CategorizeInboxEngineService {
     }
 
     private computeSortScore(cluster: CategorizeInboxClusterInterface): number {
-        const absoluteAmount = Math.abs((cluster.totalBaseAmount ?? cluster.rows[0].amount) / PRECISION);
-
-        switch (cluster.section) {
-            case CategorizeInboxSectionEnum.OLDER:
-            case CategorizeInboxSectionEnum.ONE_OFFS:
-                return absoluteAmount;
-            case CategorizeInboxSectionEnum.REVIEW:
-            case CategorizeInboxSectionEnum.CASH_WITHDRAWALS:
-            case CategorizeInboxSectionEnum.CONFIDENT:
-            default:
-                return cluster.rows.length;
+        if (cluster.section === CategorizeInboxSectionEnum.OLDER || cluster.section === CategorizeInboxSectionEnum.ONE_OFFS) {
+            return Math.abs((cluster.totalBaseAmount ?? cluster.rows[0].amount) / PRECISION);
         }
+
+        return cluster.rows.length;
+    }
+
+    private pushToGroup<T>(groups: Map<string, T[]>, key: string, item: T): void {
+        const group = groups.get(key) ?? [];
+
+        groups.set(key, group);
+        group.push(item);
     }
 
     private groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
         const groups = new Map<string, T[]>();
 
-        items.forEach(item => {
-            const key = keyOf(item);
-            const group = groups.get(key) ?? [];
-
-            groups.set(key, group);
-            group.push(item);
-        });
+        for (const item of items) {
+            this.pushToGroup(groups, keyOf(item), item);
+        }
 
         return groups;
     }
 
-    private rankLabelIds(counts: ReadonlyMap<number, number>): number[] {
-        return [...counts].sort(([leftId, left], [rightId, right]) => right - left || leftId - rightId).map(([labelId]) => labelId);
-    }
+    private rankLabelIds = (counts: ReadonlyMap<number, number>): number[] =>
+        [...counts].sort(([leftId, left], [rightId, right]) => right - left || leftId - rightId).map(([labelId]) => labelId);
 
     private mostFrequent(values: readonly string[]): string {
         const counts = new Map<string, number>();
@@ -582,9 +587,7 @@ class CategorizeInboxEngineService {
         return [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0];
     }
 
-    private sumValues(values: Iterable<number>): number {
-        return [...values].reduce((total, value) => total + value, 0);
-    }
+    private sumValues = (values: Iterable<number>): number => [...values].reduce((total, value) => total + value, 0);
 }
 
 export const categorizeInboxEngineService = new CategorizeInboxEngineService();

@@ -21,67 +21,66 @@ interface Props {
     readonly onCreatingChange?: (next: boolean) => void;
 }
 
-export const RuleSuggestionCard = (props: Props) => {
-    const { suggestRuleData, onRuleCreated, onDismiss, onCreatingChange } = props;
-    const openRuleForm = useOpenModal('/rule-form');
-    const { inset } = useBottomChromeInset();
-
-    const confirmDuplicate = (ruleId: number) =>
-        Effect.callback<boolean>(resume => {
-            Alert.alert(t`Duplicate rule`, t`A rule with the same conditions already exists.`, [
-                {
-                    text: t`Cancel`,
-                    style: 'cancel',
-                    onPress: () => {
-                        resume(Effect.succeed(false));
-                    }
-                },
-                {
-                    text: t`Edit existing`,
-                    onPress: () => {
-                        openRuleForm({ ruleId });
-                        resume(Effect.succeed(false));
-                    }
-                },
-                {
-                    text: t`Create anyway`,
-                    onPress: () => {
-                        resume(Effect.succeed(true));
-                    }
+const confirmDuplicateRule = (ruleId: number, onEditExisting: (ruleId: number) => void) =>
+    Effect.callback<boolean>(resume => {
+        Alert.alert(t`Duplicate rule`, t`A rule with the same conditions already exists.`, [
+            {
+                text: t`Cancel`,
+                style: 'cancel',
+                onPress: () => {
+                    resume(Effect.succeed(false));
                 }
-            ]);
-        });
-
-    const createRule = Effect.gen(function* () {
-        const ruleService = yield* RuleService;
-        const ruleApplicationDrainerService = yield* RuleApplicationDrainerService;
-        const rule = yield* ruleService.createFromSuggestion(suggestRuleData).pipe(
-            Effect.catchTags({
-                RuleSuggestionDuplicateError: error =>
-                    Effect.flatMap(confirmDuplicate(error.ruleId), isConfirmed =>
-                        isConfirmed ? ruleService.createFromSuggestionAllowingDuplicate(suggestRuleData) : Effect.succeed(null)
-                    )
-            })
-        );
-
-        if (!isDefined(rule)) {
-            return false;
-        }
-
-        yield* Effect.forkDetach(
-            ruleApplicationDrainerService.enqueueRuleApplication(
-                rule.id,
-                (result, error) => void showRuleApplicationToast(result, error, inset)
-            )
-        );
-
-        return true;
+            },
+            {
+                text: t`Edit existing`,
+                onPress: () => {
+                    onEditExisting(ruleId);
+                    resume(Effect.succeed(false));
+                }
+            },
+            {
+                text: t`Create anyway`,
+                onPress: () => {
+                    resume(Effect.succeed(true));
+                }
+            }
+        ]);
     });
 
-    const handleYes = Effect.suspend(() => {
+const createSuggestedRule = (
+    suggestRuleData: SuggestRuleDataInterface,
+    inset: number,
+    onEditExisting: (ruleId: number) => void,
+    onCreatingChange?: (next: boolean) => void
+) =>
+    Effect.suspend(() => {
         onCreatingChange?.(true);
 
-        return createRule;
+        return Effect.gen(function* () {
+            const ruleService = yield* RuleService;
+            const ruleApplicationDrainerService = yield* RuleApplicationDrainerService;
+            const rule = yield* ruleService.createFromSuggestion(suggestRuleData).pipe(
+                Effect.catchTags({
+                    RuleSuggestionDuplicateError: error =>
+                        Effect.flatMap(confirmDuplicateRule(error.ruleId, onEditExisting), isConfirmed =>
+                            isConfirmed ? ruleService.createFromSuggestionAllowingDuplicate(suggestRuleData) : Effect.succeed(null)
+                        )
+                })
+            );
+
+            if (!isDefined(rule)) {
+                return false;
+            }
+
+            yield* Effect.forkDetach(
+                ruleApplicationDrainerService.enqueueRuleApplication(
+                    rule.id,
+                    (result, error) => void showRuleApplicationToast(result, error, inset)
+                )
+            );
+
+            return true;
+        });
     }).pipe(
         Effect.tap(isCreated =>
             Effect.sync(() => {
@@ -91,6 +90,13 @@ export const RuleSuggestionCard = (props: Props) => {
             })
         )
     );
+
+export const RuleSuggestionCard = (props: Props) => {
+    const { suggestRuleData, onRuleCreated, onDismiss, onCreatingChange } = props;
+    const openRuleForm = useOpenModal('/rule-form');
+    const { inset } = useBottomChromeInset();
+
+    const handleYes = createSuggestedRule(suggestRuleData, inset, ruleId => void openRuleForm({ ruleId }), onCreatingChange);
 
     return (
         <SwipeableRuleCard

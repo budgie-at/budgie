@@ -14,25 +14,27 @@ const withExporterService = createLazyServiceLoader(
     ({ ExporterService }) => ({ service: ExporterService, layer: ExporterService.layer })
 );
 
+const exportCsvFile = withExporterService(exporterService =>
+    Effect.gen(function* () {
+        const csvContent = yield* exporterService.exportToCsv();
+
+        yield* shareCacheFile(
+            'budgie-export',
+            'csv',
+            file =>
+                Effect.sync(() => {
+                    file.create();
+                    file.writeSync(csvContent);
+                }),
+            { mimeType: 'text/csv' }
+        );
+    })
+);
+
 export const ExportCsv = () => {
     const { t } = useLingui();
     const { isLoading, handleExport } = useExportAction({
-        exportAction: withExporterService(exporterService =>
-            Effect.gen(function* () {
-                const csvContent = yield* exporterService.exportToCsv();
-
-                yield* shareCacheFile(
-                    'budgie-export',
-                    'csv',
-                    file =>
-                        Effect.sync(() => {
-                            file.create();
-                            file.writeSync(csvContent);
-                        }),
-                    { mimeType: 'text/csv' }
-                );
-            })
-        ),
+        exportAction: exportCsvFile,
         successTitle: t`CSV exported`,
         successMessage: t`Your transaction file is ready to share.`,
         errorTitle: t`Could not export CSV`

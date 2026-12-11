@@ -10,8 +10,6 @@ import { fromBudgetProjectionKey } from '../utils/from-budget-projection-key.uti
 import { resolveBudgetWindow } from '../utils/resolve-budget-window.util';
 import { toBudgetProjectionKey } from '../utils/to-budget-projection-key.util';
 
-import { useGetBudgetCategoryLimitsQuery } from './use-get-budget-category-limits.query';
-
 import type { BudgetProjectionKeyInterface } from '../interface/budget-projection-key.interface';
 import type { BudgetProjectionInterface } from '@budgie/budget';
 import type { BudgetEntityInterface } from '@budgie/contracts';
@@ -31,7 +29,6 @@ export const budgetProjectionAtom = databaseQueryFamily(
 
 export const useGetBudgetProjectionQuery = (budget: BudgetEntityInterface): UseGetBudgetProjectionResult => {
     const today = useToday();
-    const { categoryLimits } = useGetBudgetCategoryLimitsQuery(budget.id);
     const result = useLiveAtomValue(budgetProjectionAtom(toBudgetProjectionKey(budget, new Date(today).setHours(0, 0, 0, 0))));
 
     if (AsyncResult.isSuccess(result)) {
@@ -44,7 +41,7 @@ export const useGetBudgetProjectionQuery = (budget: BudgetEntityInterface): UseG
             now: today,
             overallLimit: budget.overallLimit,
             otherLimit: budget.otherLimit,
-            categoryLimits,
+            categoryLimits: [],
             entries: [],
             upcomingCharges: [],
             reservations: []

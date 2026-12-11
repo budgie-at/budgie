@@ -36,6 +36,19 @@ interface Props {
     readonly onCancel: () => void;
 }
 
+const persistTag = (values: TagCreateEntityInterface, tag: TagEntityInterface | undefined) =>
+    Effect.gen(function* () {
+        const tagService = yield* TagService;
+
+        if (isDefined(tag)) {
+            const translation = values.title === tag.title ? tag : { titleEn: null, titleTags: null };
+
+            return yield* tagService.update(tag.id, values, translation.titleEn, translation.titleTags);
+        }
+
+        return yield* tagService.create(values, null, null);
+    });
+
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const TagForm = (props: Props) => {
     const { tag, defaultTitle, onSuccess, onCancel } = props;
@@ -87,21 +100,16 @@ export const TagForm = (props: Props) => {
         }
     };
 
-    const submitTag = (values: TagCreateEntityInterface) =>
-        Effect.gen(function* () {
-            const tagService = yield* TagService;
+    const submitTag = (values: TagCreateEntityInterface) => {
+        if (isDefined(tag) && !isChanged) {
+            return Effect.sync(onCancel);
+        }
 
-            if (isDefined(tag) && !isChanged) {
-                onCancel();
-            } else if (isDefined(tag)) {
-                const translation = values.title === tag.title ? tag : { titleEn: null, titleTags: null };
-                const updatedTag = yield* tagService.update(tag.id, values, translation.titleEn, translation.titleTags);
-                onSuccess({ tag: updatedTag });
-            } else {
-                const createdTag = yield* tagService.create(values, null, null);
-                onSuccess({ tag: createdTag });
-            }
-        }).pipe(toastOnFailure(isEditing ? t`Could not save tag` : t`Could not create tag`, t`Please try again later`));
+        return persistTag(values, tag).pipe(
+            Effect.tap(savedTag => Effect.sync(() => void onSuccess({ tag: savedTag }))),
+            toastOnFailure(isEditing ? t`Could not save tag` : t`Could not create tag`, t`Please try again later`)
+        );
+    };
 
     const handleDelete = () => void form.startDelete(deleteTag);
     const handleFormSubmit = handleSubmit(values => form.runSave(submitTag(values)));

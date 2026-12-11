@@ -58,34 +58,42 @@ const isStableAmount = (links: readonly RecurringLinkedChargeInterface[]): boole
     return Math.max(...amounts) <= Math.min(...amounts) * RECURRING_AMOUNT_RATIO;
 };
 
-export const findPriceChange = (model: RecurringReadModelInterface, now: Date): RecurringChargeInterface | null => {
-    const linked = model.links
+export const sortIncludedLinks = (model: RecurringReadModelInterface): readonly RecurringLinkedChargeInterface[] =>
+    model.links
         .filter(({ link }) => !link.isExcluded)
         .sort((first, second) => first.charge.operatedAt.getTime() - second.charge.operatedAt.getTime());
-    const changeIndex = linked.findLastIndex(
+
+export const findPriceChange = (
+    model: RecurringReadModelInterface,
+    now: Date,
+    sortedLinks: readonly RecurringLinkedChargeInterface[] = sortIncludedLinks(model)
+): RecurringChargeInterface | null => {
+    const changeIndex = sortedLinks.findLastIndex(
         (item, index) =>
             index > 0 &&
-            Math.abs(item.charge.defaultAmount - linked[index - 1].charge.defaultAmount) >
-                linked[index - 1].charge.defaultAmount * PRICE_CHANGE_RATIO &&
-            isStableAmount(linked.slice(index)) &&
-            isStableAmount(linked.slice(Math.max(0, index - PREVIOUS_AMOUNT_COUNT), index))
+            Math.abs(item.charge.defaultAmount - sortedLinks[index - 1].charge.defaultAmount) >
+                sortedLinks[index - 1].charge.defaultAmount * PRICE_CHANGE_RATIO &&
+            isStableAmount(sortedLinks.slice(index)) &&
+            isStableAmount(sortedLinks.slice(Math.max(0, index - PREVIOUS_AMOUNT_COUNT), index))
     );
-    const change = linked[changeIndex]?.charge;
+    const change = sortedLinks[changeIndex]?.charge;
 
     return isDefined(change) && differenceInCalendarDays(now, change.operatedAt) <= PRICE_CHANGE_ALERT_DAYS ? change : null;
 };
 
-export const hasPriceChange = (model: RecurringReadModelInterface, now: Date): boolean => {
-    const [latest] = model.links
-        .filter(({ link }) => !link.isExcluded)
-        .sort((first, second) => second.charge.operatedAt.getTime() - first.charge.operatedAt.getTime());
+export const hasPriceChange = (
+    model: RecurringReadModelInterface,
+    now: Date,
+    sortedLinks: readonly RecurringLinkedChargeInterface[] = sortIncludedLinks(model)
+): boolean => {
+    const latest = sortedLinks.at(-1);
     const expected = model.series.defaultAmount;
     const isDrift =
         model.series.source === RecurringSeriesSourceEnum.MANUAL &&
         isDefined(latest) &&
         Math.abs(latest.charge.defaultAmount - expected) > expected * PRICE_CHANGE_RATIO;
 
-    return isDrift || isDefined(findPriceChange(model, now));
+    return isDrift || isDefined(findPriceChange(model, now, sortedLinks));
 };
 
 const isEnding = (model: RecurringReadModelInterface, now: Date): boolean =>
@@ -99,29 +107,34 @@ export const findOverdueCycle = (model: RecurringReadModelInterface, now: Date):
     return isDefined(latestPastCycle) && !isCycleCovered(model, latestPastCycle) ? latestPastCycle : null;
 };
 
-export const resolveRecurringAlert = (model: RecurringReadModelInterface, now: Date): RecurringAlertEnum | null => {
+export const resolveRecurringAlert = (
+    model: RecurringReadModelInterface,
+    now: Date,
+    sortedLinks: readonly RecurringLinkedChargeInterface[] = sortIncludedLinks(model)
+): RecurringAlertEnum | null => {
     if (!isSeriesActiveNow(model.series, now)) {
         return null;
     }
     if (isDefined(findOverdueCycle(model, now))) {
         return RecurringAlertEnum.OVERDUE;
     }
-    if (hasPriceChange(model, now)) {
+    if (hasPriceChange(model, now, sortedLinks)) {
         return RecurringAlertEnum.PRICE_CHANGE;
     }
 
     return isEnding(model, now) ? RecurringAlertEnum.ENDING : null;
 };
 
-export const resolveRecurringPriceChange = (model: RecurringReadModelInterface, now: Date): RecurringPriceChangeInterface | null => {
-    const linked = model.links
-        .filter(({ link }) => !link.isExcluded)
-        .sort((first, second) => first.charge.operatedAt.getTime() - second.charge.operatedAt.getTime());
-    const change = findPriceChange(model, now);
+export const resolveRecurringPriceChange = (
+    model: RecurringReadModelInterface,
+    now: Date,
+    sortedLinks: readonly RecurringLinkedChargeInterface[] = sortIncludedLinks(model)
+): RecurringPriceChangeInterface | null => {
+    const change = findPriceChange(model, now, sortedLinks);
     const previous = isDefined(change)
-        ? linked.at(linked.findIndex(({ charge }) => charge.transactionId === change.transactionId) - 1)
+        ? sortedLinks.at(sortedLinks.findIndex(({ charge }) => charge.transactionId === change.transactionId) - 1)
         : null;
-    const latest = linked.at(-1);
+    const latest = sortedLinks.at(-1);
 
     if (isDefined(change) && isDefined(previous)) {
         return {
@@ -131,7 +144,7 @@ export const resolveRecurringPriceChange = (model: RecurringReadModelInterface, 
         };
     }
 
-    return hasPriceChange(model, now) && isDefined(latest)
+    return hasPriceChange(model, now, sortedLinks) && isDefined(latest)
         ? { fromAmount: model.series.defaultAmount, toAmount: Math.round(latest.charge.defaultAmount), changedAt: latest.charge.operatedAt }
         : null;
 };

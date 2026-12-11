@@ -12,6 +12,25 @@ import { stripLocalId, withEntryAmount } from '../utils/entry-with-local-id.util
 import type { EntryWithLocalIdInterface } from '../utils/entry-with-local-id.util';
 import type { TransactionEntryCreateInputInterface } from '@budgie/contracts';
 
+const confirmAndRemoveSplit = (onConfirmed: () => void) =>
+    appRuntime.runFork(
+        logAndContinue(
+            Effect.gen(function* () {
+                const confirmed = yield* confirmAlert({
+                    title: t`Remove split?`,
+                    message: t`This will keep one entry with the full transaction amount.`,
+                    confirmText: t`Remove split`,
+                    cancelText: t`Cancel`,
+                    isDestructive: true
+                });
+
+                if (confirmed) {
+                    onConfirmed();
+                }
+            })
+        )
+    );
+
 export const useSplitEntriesSubmit = (
     entries: EntryWithLocalIdInterface[],
     totalAmount: number,
@@ -31,24 +50,10 @@ export const useSplitEntriesSubmit = (
             return;
         }
 
-        appRuntime.runFork(
-            logAndContinue(
-                Effect.gen(function* () {
-                    const confirmed = yield* confirmAlert({
-                        title: t`Remove split?`,
-                        message: t`This will keep one entry with the full transaction amount.`,
-                        confirmText: t`Remove split`,
-                        cancelText: t`Cancel`,
-                        isDestructive: true
-                    });
-
-                    if (confirmed) {
-                        onConfirm([stripLocalId(withEntryAmount(firstEntry, totalAmount))]);
-                        dismiss();
-                    }
-                })
-            )
-        );
+        confirmAndRemoveSplit(() => {
+            onConfirm([stripLocalId(withEntryAmount(firstEntry, totalAmount))]);
+            dismiss();
+        });
     };
 
     return { handleConfirm, handleRemoveSplit };

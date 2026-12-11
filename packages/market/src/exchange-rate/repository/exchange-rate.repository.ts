@@ -40,6 +40,16 @@ export class ExchangeRateRepository extends Context.Service<ExchangeRateReposito
                         where: { baseInstrumentId, quoteInstrumentId }
                     })
                 ),
+            findAllPairs: Db.query(db =>
+                db
+                    .select({
+                        baseInstrumentId: ExchangeRateEntityTable.baseInstrumentId,
+                        quoteInstrumentId: ExchangeRateEntityTable.quoteInstrumentId,
+                        rate: ExchangeRateEntityTable.rate,
+                        source: ExchangeRateEntityTable.source
+                    })
+                    .from(ExchangeRateEntityTable)
+            ),
             findUnitAccountValuationRates: (quoteInstrumentId: number) =>
                 Db.query(db =>
                     db

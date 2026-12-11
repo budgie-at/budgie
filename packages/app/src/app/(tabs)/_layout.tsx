@@ -1,5 +1,5 @@
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
-import { useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 
 import { AnimatedBackdrop } from '../../@generic/component/animated-backdrop/animated-backdrop';
 import { FloatingTabBarSurface } from '../../@generic/component/floating-tab-bar-surface/floating-tab-bar-surface';
@@ -11,8 +11,8 @@ import { TabBarClearanceContext } from '../../@generic/context/tab-bar-clearance
 import { TabBarBackdropEnum } from '../../@generic/enum/tab-bar-backdrop.enum';
 import { useVoiceInputContext } from '../../ai/context/voice-input.context';
 import { useIsOnboardingActive, useIsOnboardingPending } from '../../onboarding/hook/use-is-onboarding-active.hook';
-import { CreateTransactionMenu } from '../../transaction/components/create-transaction-menu/create-transaction-menu';
 import { CreateTransactionTrigger } from '../../transaction/components/create-transaction-trigger/create-transaction-trigger';
+import { LazyCreateTransactionMenu } from '../../transaction/components/lazy-create-transaction-menu/lazy-create-transaction-menu';
 
 import type { View } from 'react-native';
 
@@ -62,7 +62,11 @@ export default function TabsLayout() {
             </Tabs>
 
             <AnimatedBackdrop isVisible={isBackdropVisible} onClose={handleBackdropClose} />
-            {hasOpenedMenu ? <CreateTransactionMenu isOpen={isTransactionMenuOpen} onClose={closeMenu} triggerRef={triggerRef} /> : null}
+            {hasOpenedMenu ? (
+                <Suspense fallback={null}>
+                    <LazyCreateTransactionMenu isOpen={isTransactionMenuOpen} onClose={closeMenu} triggerRef={triggerRef} />
+                </Suspense>
+            ) : null}
         </>
     );
 }

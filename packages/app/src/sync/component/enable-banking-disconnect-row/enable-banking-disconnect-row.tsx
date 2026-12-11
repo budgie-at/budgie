@@ -1,5 +1,7 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { EnableBankingSyncService } from '@budgie/sync';
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { ImpactFeedbackStyle } from 'expo-haptics';
@@ -16,6 +18,22 @@ import { useBankIntegration } from '../../context/bank-integration.context';
 import { useExplainEnableBankingError } from '../../hook/use-explain-enable-banking-error.hook';
 import { EnableBankingConnectionCardSelector } from '../enable-banking-connection-card/enable-banking-connection-card.selector';
 
+const disconnectEnableBankingIntegration = (integrationId: number) =>
+    Effect.gen(function* () {
+        const isSessionRevoked = yield* Effect.flatMap(EnableBankingSyncService, service => service.disconnect(integrationId));
+
+        Toast.show(
+            isSessionRevoked
+                ? { type: 'success', text1: i18n._(msg`Bank disconnected`) }
+                : {
+                      type: 'info',
+                      text1: i18n._(msg`Disconnected on this phone`),
+                      text2: i18n._(msg`The consent stays valid at your bank until it expires.`)
+                  }
+        );
+        router.dismissTo('/');
+    });
+
 export const EnableBankingDisconnectRow = () => {
     const { t } = useLingui();
     const { integration } = useBankIntegration();
@@ -28,20 +46,7 @@ export const EnableBankingDisconnectRow = () => {
 
     const handleDisconnect = () =>
         runDisconnect(
-            Effect.gen(function* () {
-                const isSessionRevoked = yield* Effect.flatMap(EnableBankingSyncService, service => service.disconnect(integration.id));
-
-                Toast.show(
-                    isSessionRevoked
-                        ? { type: 'success', text1: t`Bank disconnected` }
-                        : {
-                              type: 'info',
-                              text1: t`Disconnected on this phone`,
-                              text2: t`The consent stays valid at your bank until it expires.`
-                          }
-                );
-                router.dismissTo('/');
-            }).pipe(Effect.mapError(explainError), toastOnFailure(t`Could not disconnect`))
+            disconnectEnableBankingIntegration(integration.id).pipe(Effect.mapError(explainError), toastOnFailure(t`Could not disconnect`))
         );
 
     const handlePress = () =>

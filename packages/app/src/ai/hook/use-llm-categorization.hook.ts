@@ -89,6 +89,19 @@ const extractAndMapTransactions = Effect.fn('useLlmCategorization.extractAndMapT
     );
 });
 
+const runVoiceCategorization = (text: string, accounts: AccountWithInstrumentEntityInterface[], categories: CategoryEntityInterface[]) =>
+    Effect.gen(function* () {
+        const aiModelResidencyService = yield* AiModelResidencyService;
+        const settings = yield* SettingsRepository.pipe(Effect.flatMap(settingsRepository => settingsRepository.getSettings()));
+        const subsystems = settings.aiLanguageModel === AiLanguageModelEnum.QWEN_1_7B ? QWEN_VOICE_SUBSYSTEMS : APPLE_VOICE_SUBSYSTEMS;
+
+        return yield* Effect.acquireUseRelease(
+            Effect.forEach(subsystems, subsystem => aiModelResidencyService.acquire(subsystem), { concurrency: 'unbounded' }),
+            () => extractAndMapTransactions(text, accounts, categories),
+            () => Effect.forEach(subsystems, subsystem => aiModelResidencyService.release(subsystem), { discard: true })
+        );
+    });
+
 export const useLlmCategorization = (): UseLlmCategorizationReturnInterface => {
     const { accounts } = useSearchAccountsSortedQuery();
     const { categories } = useNonSystemCategoriesQuery();
@@ -96,20 +109,7 @@ export const useLlmCategorization = (): UseLlmCategorizationReturnInterface => {
 
     const categorize = (text: string) =>
         Effect.sync(() => void dispatch({ type: LlmCategorizationActionTypeEnum.CATEGORIZATION_STARTED })).pipe(
-            Effect.andThen(
-                Effect.gen(function* () {
-                    const aiModelResidencyService = yield* AiModelResidencyService;
-                    const settings = yield* SettingsRepository.pipe(Effect.flatMap(settingsRepository => settingsRepository.getSettings()));
-                    const subsystems =
-                        settings.aiLanguageModel === AiLanguageModelEnum.QWEN_1_7B ? QWEN_VOICE_SUBSYSTEMS : APPLE_VOICE_SUBSYSTEMS;
-
-                    return yield* Effect.acquireUseRelease(
-                        Effect.forEach(subsystems, subsystem => aiModelResidencyService.acquire(subsystem), { concurrency: 'unbounded' }),
-                        () => extractAndMapTransactions(text, accounts, categories),
-                        () => Effect.forEach(subsystems, subsystem => aiModelResidencyService.release(subsystem), { discard: true })
-                    );
-                })
-            ),
+            Effect.andThen(runVoiceCategorization(text, accounts, categories)),
             Effect.tap(results =>
                 Effect.sync(() => void dispatch({ type: LlmCategorizationActionTypeEnum.CATEGORIZATION_SUCCEEDED, transactions: results }))
             ),

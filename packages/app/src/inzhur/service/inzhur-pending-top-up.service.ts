@@ -8,10 +8,11 @@ import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
 import { NativeCallError } from '../../@generic/error/native-call.error';
+import { getCachedDateTimeFormat } from '../../@generic/utils/date/get-cached-date-time-format.util';
 import { isNotificationPermissionGranted } from '../../@generic/utils/is-notification-permission-granted.util';
 import { makeLazyStorage } from '../../@generic/utils/make-lazy-storage.util';
 import { postLocalNotification } from '../../@generic/utils/post-local-notification.util';
@@ -26,7 +27,26 @@ export class InzhurPendingTopUpService extends Context.Service<InzhurPendingTopU
         const notifiedKey = '@budgie:inzhur-notified-top-ups';
         const ExternalIdsSchema = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
         const getStorage = yield* makeLazyStorage('inzhur-pending-top-ups.sqlite');
+        const currencyFormatters = new Map<string, Intl.NumberFormat>();
         let isDismissedLoaded = false;
+
+        const formatCurrency = (locale: string, amount: number): string => {
+            const cachedFormatter = currencyFormatters.get(locale);
+
+            if (isDefined(cachedFormatter)) {
+                return cachedFormatter.format(amount);
+            }
+
+            const formatter = new Intl.NumberFormat(locale, {
+                style: 'currency',
+                currency: 'UAH',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            });
+            currencyFormatters.set(locale, formatter);
+
+            return formatter.format(amount);
+        };
 
         const readIds = Effect.fnUntraced(function* (key: string) {
             const stored = yield* Effect.tryPromise({
@@ -82,18 +102,12 @@ export class InzhurPendingTopUpService extends Context.Service<InzhurPendingTopU
                     return;
                 }
 
-                const amountFormat = new Intl.NumberFormat(i18n.locale, {
-                    style: 'currency',
-                    currency: 'UAH',
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2
-                });
-                const dateFormat = new Intl.DateTimeFormat(i18n.locale, { month: 'short', day: 'numeric' });
+                const dateFormat = getCachedDateTimeFormat(i18n.locale, { month: 'short', day: 'numeric' });
 
                 yield* Effect.forEach(
                     unnotifiedTopUps,
                     Effect.fnUntraced(function* (topUp) {
-                        const amount = amountFormat.format(topUp.amount);
+                        const amount = formatCurrency(i18n.locale, topUp.amount);
                         const date = dateFormat.format(topUp.operatedAt);
 
                         yield* postLocalNotification(

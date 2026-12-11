@@ -3,6 +3,7 @@ import {
     CategoryCreateEntityInterface,
     CategoryEntityInterface,
     CategoryIconSourceEnum,
+    LanguageEnum,
     UserIconNameEnum
 } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
@@ -45,6 +46,23 @@ interface Props {
     readonly onSuccess: (result: CategoryFormResultInterface) => void;
     readonly onCancel: () => void;
 }
+
+const persistCategory = (
+    input: CategoryCreateEntityInterface,
+    category: CategoryEntityInterface | undefined,
+    language: LanguageEnum,
+    syncZone?: string
+) =>
+    Effect.gen(function* () {
+        if (isDefined(category)) {
+            const isTitleChanged = input.title !== category.title;
+            const translation = isTitleChanged ? { titleEn: null, titleTags: null } : category;
+
+            return yield* updateCategory(category.id, input, translation, language);
+        }
+
+        return yield* createCategory({ ...input, syncZone }, { titleEn: null, titleTags: null });
+    });
 
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const CategoryForm = (props: Props) => {
@@ -102,23 +120,19 @@ export const CategoryForm = (props: Props) => {
         setValue('title', value);
     };
 
-    const submitCategory = (values: CategoryCreateEntityInterface) =>
-        Effect.gen(function* () {
-            const submittedIcon = isIconChosen ? values.icon : suggestCategoryIcon(iconSearchEntries, category, values.title).icon;
-            const input = { ...values, icon: submittedIcon, iconSource };
+    const submitCategory = (values: CategoryCreateEntityInterface) => {
+        if (isDefined(category) && !isChanged) {
+            return Effect.sync(onCancel);
+        }
 
-            if (isDefined(category) && !isChanged) {
-                onCancel();
-            } else if (isDefined(category)) {
-                const isTitleChanged = values.title !== category.title;
-                const translation = isTitleChanged ? { titleEn: null, titleTags: null } : category;
-                const updatedCategory = yield* updateCategory(category.id, input, translation, language);
-                onSuccess({ category: updatedCategory });
-            } else {
-                const createdCategory = yield* createCategory({ ...input, syncZone }, { titleEn: null, titleTags: null });
-                onSuccess({ category: createdCategory });
-            }
-        }).pipe(toastOnFailure(isEditing ? t`Could not save category` : t`Could not create category`, t`Please try again later`));
+        const submittedIcon = isIconChosen ? values.icon : suggestCategoryIcon(iconSearchEntries, category, values.title).icon;
+        const input = { ...values, icon: submittedIcon, iconSource };
+
+        return persistCategory(input, category, language, syncZone).pipe(
+            Effect.tap(savedCategory => Effect.sync(() => void onSuccess({ category: savedCategory }))),
+            toastOnFailure(isEditing ? t`Could not save category` : t`Could not create category`, t`Please try again later`)
+        );
+    };
 
     const handleDelete = () => void form.startDelete(deleteCategory);
     const handleFormSubmit = handleSubmit(values => form.runSave(submitCategory(values)));

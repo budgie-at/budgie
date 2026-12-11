@@ -14,10 +14,11 @@ interface Props {
 const DEFAULT_OPACITY = 1;
 const DEFAULT_ROTATION = 0;
 const DEFAULT_DASHOFFSET = 0;
+const DEFAULT_DASHARRAY = `${RING_CIRCUMFERENCE}`;
 
 export const BaseRing = ({
     strokeClassName,
-    strokeDasharray = `${RING_CIRCUMFERENCE}`,
+    strokeDasharray = DEFAULT_DASHARRAY,
     strokeDashoffset = DEFAULT_DASHOFFSET,
     opacity = DEFAULT_OPACITY,
     rotation = DEFAULT_ROTATION

@@ -389,4 +389,55 @@ describe('market data store', () => {
             expect(requestedUrls.at(0)?.searchParams.get('from')).toBe(String(toSeconds('2025-01-01T00:00:00Z')));
         }).pipe(Effect.provide(StoreLayer))
     );
+
+    it.effect('batches recent prices per pair with ROW_NUMBER matching findRecent and skips missing or deleted rows', () =>
+        Effect.gen(function* () {
+            const prices = yield* InstrumentDailyMarketPriceRepository;
+            const dollar = yield* requireInstrumentByCode(CurrencyEnum.USD);
+            const stockA = yield* seedStock('PAIR_A', CurrencyEnum.USD);
+            const stockB = yield* seedStock('PAIR_B', CurrencyEnum.USD);
+            const stockMissing = yield* seedStock('PAIR_MISS', CurrencyEnum.USD);
+            const buildRow = (instrumentId: number, priceDate: string, price: number) => ({
+                instrumentId,
+                quoteInstrumentId: dollar.id,
+                priceDate,
+                price,
+                marketCap: null,
+                volume: null,
+                source: 'test'
+            });
+
+            yield* prices.bulkUpsert([
+                buildRow(stockA.id, '2026-11-01', 10),
+                buildRow(stockA.id, '2026-11-02', 20),
+                buildRow(stockA.id, '2026-11-03', 30),
+                buildRow(stockA.id, '2026-11-04', 40),
+                buildRow(stockB.id, '2026-11-02', 50),
+                buildRow(stockB.id, '2026-11-05', 99)
+            ]);
+            yield* testDb
+                .update(InstrumentDailyMarketPriceEntityTable)
+                .set({ deletedAt: new Date() })
+                .where(eq(InstrumentDailyMarketPriceEntityTable.priceDate, '2026-11-05'));
+
+            const byPairs = yield* prices.findRecentByPairs(
+                [
+                    [stockA.id, dollar.id],
+                    [stockB.id, dollar.id],
+                    [stockMissing.id, dollar.id],
+                    [stockA.id, dollar.id]
+                ],
+                2
+            );
+            const expectedA = yield* prices.findRecent(stockA.id, dollar.id, 2);
+            const expectedB = yield* prices.findRecent(stockB.id, dollar.id, 2);
+            const expectedMissing = yield* prices.findRecent(stockMissing.id, dollar.id, 2);
+
+            expect(byPairs.get(`${stockA.id}:${dollar.id}`)).toStrictEqual(expectedA);
+            expect(byPairs.get(`${stockB.id}:${dollar.id}`)).toStrictEqual(expectedB);
+            expect(byPairs.has(`${stockMissing.id}:${dollar.id}`)).toBe(false);
+            expect(expectedMissing).toStrictEqual([]);
+            expect((yield* prices.findRecentByPairs([], 2)).size).toBe(0);
+        }).pipe(Effect.provide(StoreLayer))
+    );
 });

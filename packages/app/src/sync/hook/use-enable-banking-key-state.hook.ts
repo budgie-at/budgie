@@ -8,6 +8,14 @@ import { parseEnableBankingApplicationId } from '../utils/parse-enable-banking-a
 
 import { useExplainEnableBankingError } from './use-explain-enable-banking-error.hook';
 
+const saveEnableBankingKey = (keyApplicationId: string, pem: string | null, onSaved: () => void) =>
+    Effect.gen(function* () {
+        if (isDefined(pem)) {
+            yield* Effect.flatMap(EnableBankingConnectionService, connection => connection.saveKey(keyApplicationId, pem));
+            onSaved();
+        }
+    });
+
 export const useEnableBankingKeyState = () => {
     const explainError = useExplainEnableBankingError();
     const [applicationId, setApplicationId] = useState('');
@@ -57,12 +65,10 @@ export const useEnableBankingKeyState = () => {
                 })
             )
         ),
-        saveKey: Effect.fnUntraced(function* (keyApplicationId: string, pem: string | null) {
-            if (isDefined(pem)) {
-                yield* Effect.flatMap(EnableBankingConnectionService, connection => connection.saveKey(keyApplicationId, pem));
+        saveKey: (keyApplicationId: string, pem: string | null) =>
+            saveEnableBankingKey(keyApplicationId, pem, () => {
                 setPickedPem(null);
                 setIsKeySaved(true);
-            }
-        })
+            })
     };
 };

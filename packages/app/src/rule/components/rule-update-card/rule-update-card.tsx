@@ -16,11 +16,8 @@ interface Props {
     readonly onDismiss: () => void;
 }
 
-export const RuleUpdateCard = (props: Props) => {
-    const { updateRuleData, onRuleUpdated, onDismiss } = props;
-    const { inset } = useBottomChromeInset();
-
-    const updateRule = Effect.gen(function* () {
+const applyRuleUpdate = (updateRuleData: UpdateRuleDataInterface, inset: number) =>
+    Effect.gen(function* () {
         const ruleService = yield* RuleService;
         const ruleApplicationDrainerService = yield* RuleApplicationDrainerService;
 
@@ -35,12 +32,16 @@ export const RuleUpdateCard = (props: Props) => {
         return true;
     });
 
+export const RuleUpdateCard = (props: Props) => {
+    const { updateRuleData, onRuleUpdated, onDismiss } = props;
+    const { inset } = useBottomChromeInset();
+
     return (
         <SwipeableRuleCard
             descriptionText={t`Update rule?`}
             successMessage={<Trans>Rule updated</Trans>}
             errorMessage={<Trans>Could not update rule</Trans>}
-            onYes={updateRule}
+            onYes={applyRuleUpdate(updateRuleData, inset)}
             onComplete={onRuleUpdated}
             onDismiss={onDismiss}
         />

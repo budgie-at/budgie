@@ -35,6 +35,7 @@ import type { SyncLocalRowInterface } from '../interface/sync-local-row.interfac
 import type { SyncPreResolutionInterface } from '../interface/sync-pre-resolution.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
 import type { SyncResolutionsType } from '../type/sync-resolutions.type';
+import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 const TRANSACTIONS_TABLE = 'transactions';
 
@@ -45,6 +46,20 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
         const transactionEntryBaseValuationRepository = yield* TransactionEntryBaseValuationRepository;
         const entriesTable = 'transaction_entries';
         const baseValuationProperties = ['baseInstrumentId', 'baseExchangeRate', 'baseAmount'];
+        const tableColumnsCache = new WeakMap<SQLiteTable, ReturnType<typeof getTableColumns>>();
+
+        const getCachedTableColumns = (table: SQLiteTable) => {
+            const cached = tableColumnsCache.get(table);
+
+            if (isDefined(cached)) {
+                return cached;
+            }
+
+            const columns = getTableColumns(table);
+            tableColumnsCache.set(table, columns);
+
+            return columns;
+        };
 
         const buildSyncInsertColumns = (
             descriptor: SyncTableDescriptorInterface,
@@ -142,6 +157,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             unitIds: ReadonlyMap<string, number>
         ) {
             const cells: Record<string, SyncCellType> = {};
+            const tableColumns = getCachedTableColumns(descriptor.table);
 
             for (const column of descriptor.columns) {
                 if (isDefined(column.reference)) {
@@ -154,7 +170,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 } else if (column.property in row.values) {
                     cells[column.property] = normalizeSyncCell(row.values[column.property]);
                 } else if (!column.isNullable) {
-                    cells[column.property] = normalizeSyncCell(getTableColumns(descriptor.table)[column.property]?.default);
+                    cells[column.property] = normalizeSyncCell(tableColumns[column.property]?.default);
                 }
             }
 

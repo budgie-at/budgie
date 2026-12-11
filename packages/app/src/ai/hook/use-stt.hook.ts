@@ -22,6 +22,7 @@ import { useSttResidency } from './use-stt-residency.hook';
 
 import type { AppServices } from '../../@generic/runtime/app.runtime';
 import type * as Cause from 'effect/Cause';
+import type { RefObject } from 'react';
 
 type SttStatus = 'idle' | 'streaming' | 'processing';
 
@@ -42,6 +43,45 @@ const sttWithDownloadAtom = Atom.make(get => ({
     downloadProgress: sumAiModelDownloadBytes([get(aiModelDownloadSnapshotAtom).models[AiSubsystemNameEnum.STT]]).ratio
 }));
 
+const startSttStream = (
+    languageCode: string,
+    startFiberRef: RefObject<Fiber.Fiber<unknown, unknown> | null>,
+    residency: ReturnType<typeof useSttResidency>,
+    onBaseTranscription: (committedTranscription: string) => void
+) =>
+    Effect.gen(function* () {
+        const previousStartFiber = startFiberRef.current;
+
+        if (isDefined(previousStartFiber)) {
+            yield* Fiber.interrupt(previousStartFiber);
+        }
+
+        startFiberRef.current = yield* Effect.fiber;
+        const language = isSpeechToTextLanguage(languageCode) ? languageCode : null;
+
+        if (!(yield* residency.acquireSttResidency())) {
+            return false;
+        }
+
+        yield* Effect.ignore(Effect.flatMap(SttService, sttService => sttService.stopStream(false)));
+        onBaseTranscription(appAtomRegistry.get(sttSnapshotAtom).committedTranscription);
+        const isStreaming = yield* Effect.isSuccess(Effect.flatMap(SttService, sttService => sttService.streamStart(language)));
+
+        if (!isStreaming) {
+            residency.releaseSttResidency();
+
+            return false;
+        }
+
+        return true;
+    }).pipe(
+        Effect.ensuring(
+            Effect.sync(() => {
+                startFiberRef.current = null;
+            })
+        )
+    );
+
 export const useStt = (): UseSttReturn => {
     const { t } = useLingui();
     const locale = useLocaleInfo();
@@ -51,40 +91,15 @@ export const useStt = (): UseSttReturn => {
     const [status, setStatus] = useState<SttStatus>('idle');
     const [baseTranscription, setBaseTranscription] = useState('');
     const startFiberRef = useRef<Fiber.Fiber<unknown, unknown> | null>(null);
-    const { acquireSttResidency, releaseSttResidency } = useSttResidency();
+    const residency = useSttResidency();
 
     const startStream = () =>
-        Effect.gen(function* () {
-            const previousStartFiber = startFiberRef.current;
-
-            if (isDefined(previousStartFiber)) {
-                yield* Fiber.interrupt(previousStartFiber);
-            }
-
-            startFiberRef.current = yield* Effect.fiber;
-            const language = isSpeechToTextLanguage(locale.languageCode) ? locale.languageCode : null;
-
-            if (!(yield* acquireSttResidency())) {
-                return false;
-            }
-
-            yield* Effect.ignore(Effect.flatMap(SttService, sttService => sttService.stopStream(false)));
-            setBaseTranscription(appAtomRegistry.get(sttSnapshotAtom).committedTranscription);
-            const isStreaming = yield* Effect.isSuccess(Effect.flatMap(SttService, sttService => sttService.streamStart(language)));
-
-            if (!isStreaming) {
-                releaseSttResidency();
-
-                return false;
-            }
-
-            setStatus('streaming');
-
-            return true;
-        }).pipe(
-            Effect.ensuring(
+        startSttStream(locale.languageCode, startFiberRef, residency, setBaseTranscription).pipe(
+            Effect.tap(started =>
                 Effect.sync(() => {
-                    startFiberRef.current = null;
+                    if (started) {
+                        setStatus('streaming');
+                    }
                 })
             )
         );
@@ -112,7 +127,7 @@ export const useStt = (): UseSttReturn => {
                 Effect.catch(() => Effect.die(new Error(t`Transcription failed`))),
                 Effect.ensuring(
                     Effect.sync(() => {
-                        releaseSttResidency();
+                        residency.releaseSttResidency();
                         setStatus(currentStatus => (currentStatus === 'processing' ? 'idle' : currentStatus));
                     })
                 )
@@ -126,7 +141,7 @@ export const useStt = (): UseSttReturn => {
 
         setStatus('idle');
         appRuntime.runFork(Effect.ignore(Effect.flatMap(SttService, sttService => sttService.stopStream(false))));
-        releaseSttResidency();
+        residency.releaseSttResidency();
     };
 
     return {

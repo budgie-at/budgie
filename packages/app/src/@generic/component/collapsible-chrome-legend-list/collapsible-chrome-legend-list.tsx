@@ -18,6 +18,7 @@ const MAINTAIN_VISIBLE_CONTENT_POSITION = { data: false, size: true };
 
 export const CollapsibleChromeLegendList = <TItem,>({
     contentContainerStyle,
+    ref,
     ...props
 }: LegendListProps<TItem> & { readonly ref?: RefCallback<LegendListPositionSourceInterface> }) => {
     const { scrollY } = useCollapsibleHeaderScroll();
@@ -37,6 +38,7 @@ export const CollapsibleChromeLegendList = <TItem,>({
     return (
         <AnimatedLegendList
             {...props}
+            ref={ref}
             contentContainerStyle={contentContainerStyleWithInset}
             sharedValues={sharedValues}
             maintainVisibleContentPosition={MAINTAIN_VISIBLE_CONTENT_POSITION}

@@ -1,9 +1,13 @@
+import { makeTestDatabase } from '@budgie-at/test-kit';
 import {
     AccountBalanceEntityTable,
     AccountBalanceRepository,
     AccountTypeEnum,
+    Db,
     ExchangeRateEntityTable,
     InstrumentDailyMarketPriceEntityTable,
+    InstrumentPriceProviderEnum,
+    InstrumentRepository,
     InstrumentTypeEnum,
     PRECISION,
     convertFromMicroUnits,
@@ -12,7 +16,9 @@ import {
 import { describe, expect, it } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
+import * as TestClock from 'effect/testing/TestClock';
 
 import { ExchangeRateRepository } from '../src/exchange-rate/repository/exchange-rate.repository';
 import { ExchangeRatesSyncService } from '../src/exchange-rate/service/exchange-rates-sync.service';
@@ -20,7 +26,16 @@ import { ExchangeRatesService } from '../src/exchange-rate/service/exchange-rate
 import { HistoricalExchangeRateRepository } from '../src/historical-exchange-rate/repository/historical-exchange-rate.repository';
 import { EntryBaseValuationService } from '../src/valuation/service/entry-base-valuation.service';
 
-import { makeFakeHttpClientLayer, setDefaultInstrument, TestLayer, testDb, testSeedService } from './test-context';
+import {
+    makeFakeHttpClientLayer,
+    makeRoutedFakeHttpClientLayer,
+    setDefaultInstrument,
+    TestLayer,
+    testDb,
+    testSeedService
+} from './test-context';
+
+import type { DbMutationInterface } from '@budgie/contracts';
 
 const seedPair = Effect.fnUntraced(function* (baseCode: string, quoteCode: string, type: InstrumentTypeEnum = InstrumentTypeEnum.FIAT) {
     const base = yield* testSeedService.instrument({ code: baseCode, name: baseCode, symbol: baseCode, type });
@@ -81,6 +96,127 @@ describe('exchange rates', () => {
             )
         )
     );
+
+    it.effect('writes fiat, crypto, and yahoo rates in one batched transaction and performs zero writes on identical repeat sync', () => {
+        let yahooPrice = 50;
+        const statements: string[] = [];
+        const mutations: DbMutationInterface[] = [];
+        const httpLayer = makeRoutedFakeHttpClientLayer(url => {
+            if (url.hostname === 'api.coingecko.com') {
+                return { 'coin-ts1': { tsb1: 200 } };
+            }
+
+            if (url.pathname.includes('chart')) {
+                return {
+                    chart: {
+                        result: [
+                            {
+                                meta: { currency: 'TSB1', regularMarketPrice: yahooPrice },
+                                timestamp: [1_794_355_200],
+                                indicators: { quote: [{ close: [yahooPrice] }] }
+                            }
+                        ],
+                        error: null
+                    }
+                };
+            }
+
+            return { base: 'TSB1', date: '2026-01-01', rates: { TSB1: 1, TSQ1: 2.5, EUR: 0.8 } };
+        });
+
+        return Effect.gen(function* () {
+            const exchangeRatesService = yield* ExchangeRatesService;
+            const exchangeRatesSyncService = yield* ExchangeRatesSyncService;
+            const instrumentRepository = yield* InstrumentRepository;
+            const { base, quote } = yield* seedPair('TSB1', 'TSQ1');
+            const crypto = yield* instrumentRepository.create({
+                code: 'TSC1',
+                name: 'TSC1',
+                symbol: 'TSC1',
+                type: InstrumentTypeEnum.CRYPTO,
+                priceProvider: InstrumentPriceProviderEnum.COINGECKO,
+                providerInstrumentId: 'coin-ts1'
+            });
+            const stock = yield* instrumentRepository.create({
+                code: 'TSY1',
+                name: 'TSY1',
+                symbol: 'TSY1',
+                type: InstrumentTypeEnum.EQUITY,
+                priceProvider: InstrumentPriceProviderEnum.YAHOO,
+                providerInstrumentId: 'TSY1',
+                quoteInstrumentId: base.id
+            });
+            yield* testSeedService.account({ instrumentId: stock.id, type: AccountTypeEnum.STOCKS });
+            yield* setDefaultInstrument(base.id);
+
+            const observedDb = yield* makeTestDatabase(
+                testDb.$client,
+                queryText => {
+                    statements.push(queryText);
+                },
+                mutation =>
+                    Effect.sync(() => {
+                        mutations.push(mutation);
+                    })
+            );
+            const runSync = Effect.gen(function* () {
+                const syncing = yield* exchangeRatesSyncService.sync().pipe(Effect.forkChild);
+                yield* TestClock.adjust('1 second');
+                yield* Fiber.join(syncing);
+            }).pipe(Effect.provideService(Db, observedDb));
+
+            yield* runSync;
+
+            expect(yield* exchangeRatesService.convertStrict(base.id, quote.id, 10 * PRECISION)).toStrictEqual({
+                amount: 25 * PRECISION,
+                exchangeRate: 2.5
+            });
+            expect(yield* exchangeRatesService.convertStrict(crypto.id, base.id, PRECISION)).toStrictEqual({
+                amount: 200 * PRECISION,
+                exchangeRate: 200
+            });
+            expect(yield* exchangeRatesService.convertStrict(stock.id, base.id, PRECISION)).toStrictEqual({
+                amount: 50 * PRECISION,
+                exchangeRate: 50
+            });
+            expect(mutations.filter(mutation => mutation.tables.includes('exchange_rates'))).toHaveLength(1);
+            expect(statements.filter(statement => statement.toLowerCase().includes('insert into "exchange_rates"'))).toHaveLength(1);
+
+            const pastUpdatedAt = new Date('2020-01-01T00:00:00.000Z');
+            yield* testDb.update(ExchangeRateEntityTable).set({ updatedAt: pastUpdatedAt });
+
+            statements.length = 0;
+            mutations.length = 0;
+            yield* TestClock.adjust('6 minutes');
+            yield* runSync;
+
+            expect(mutations).toStrictEqual([]);
+            expect(statements.filter(statement => statement.toLowerCase().includes('insert'))).toStrictEqual([]);
+            const afterNoopRows = yield* testDb.select().from(ExchangeRateEntityTable);
+            expect(afterNoopRows.every(row => row.updatedAt.getTime() === pastUpdatedAt.getTime())).toBe(true);
+
+            yahooPrice = 55;
+            statements.length = 0;
+            mutations.length = 0;
+            yield* TestClock.adjust('6 minutes');
+            yield* runSync;
+
+            expect(yield* exchangeRatesService.convertStrict(stock.id, base.id, PRECISION)).toStrictEqual({
+                amount: 55 * PRECISION,
+                exchangeRate: 55
+            });
+            expect(mutations.filter(mutation => mutation.tables.includes('exchange_rates'))).toHaveLength(1);
+            const afterPartialChangeRows = yield* testDb.select().from(ExchangeRateEntityTable);
+            const unchangedRows = afterPartialChangeRows.filter(
+                row => row.baseInstrumentId !== stock.id && row.quoteInstrumentId !== stock.id
+            );
+            const updatedStockRows = afterPartialChangeRows.filter(
+                row => row.baseInstrumentId === stock.id || row.quoteInstrumentId === stock.id
+            );
+            expect(unchangedRows.every(row => row.updatedAt.getTime() === pastUpdatedAt.getTime())).toBe(true);
+            expect(updatedStockRows.every(row => row.updatedAt.getTime() > pastUpdatedAt.getTime())).toBe(true);
+        }).pipe(Effect.provide(Layer.mergeAll(TestLayer, ExchangeRatesSyncService.layer).pipe(Layer.provideMerge(httpLayer))));
+    });
 });
 
 describe('base valuation', () => {

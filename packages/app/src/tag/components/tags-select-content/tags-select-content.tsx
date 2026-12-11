@@ -27,6 +27,7 @@ export const TagsSelectContent = (props: Props) => {
     const { data, selectedTagIds, primaryTagId = null, isLoading = false, listEmptyComponent, onSelect, onPrimarySelect } = props;
     const { t } = useLingui();
     const listContentStyle = useFormsheetListContentStyle();
+    const selectedTagIdSet = new Set(selectedTagIds);
 
     const emptyState = listEmptyComponent ?? (
         <EmptyState icon={UserIconNameEnum.Tag} title={t`No tags found`} description={t`Create a new tag to get started.`} />
@@ -35,7 +36,7 @@ export const TagsSelectContent = (props: Props) => {
         <GroupedListItem isFirst={index === 0} isLast={index === data.length - 1}>
             <TagSelectorRow
                 tag={tag}
-                isSelected={selectedTagIds.includes(tag.id)}
+                isSelected={selectedTagIdSet.has(tag.id)}
                 isPrimary={primaryTagId === tag.id}
                 onSelect={onSelect}
                 onPrimarySelect={onPrimarySelect}
@@ -55,7 +56,7 @@ export const TagsSelectContent = (props: Props) => {
         ListHeaderComponent: props.header,
         ListFooterComponent: hint
     };
-    const selectedIndex = data.findIndex(tag => selectedTagIds.includes(tag.id));
+    const selectedIndex = data.findIndex(tag => selectedTagIdSet.has(tag.id));
 
     return (
         <SelectorList

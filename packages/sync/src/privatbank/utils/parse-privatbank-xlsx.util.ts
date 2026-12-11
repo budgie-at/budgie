@@ -1,5 +1,4 @@
 import * as Effect from 'effect/Effect';
-import { read, utils } from 'xlsx';
 
 import { getErrorMessage, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
@@ -81,6 +80,7 @@ const mapRawRowToPrivatbankRow = ([
     }));
 
 export const parsePrivatbankXlsx = Effect.fn('parsePrivatbankXlsx')(function* (buffer: Uint8Array) {
+    const { read, utils } = yield* Effect.promise(() => import('xlsx'));
     const workbook = yield* Effect.try({
         try: () => read(buffer, { type: 'buffer' }),
         catch: error => createParseError(`Failed to parse Privatbank XLSX file: ${getErrorMessage(error)}`)

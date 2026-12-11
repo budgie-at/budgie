@@ -3,7 +3,6 @@ import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Option from 'effect/Option';
 import * as Result from 'effect/Result';
-import { read, utils } from 'xlsx';
 
 import { isPositiveNumber, getErrorMessage, isDefined, isNotEmptyArray, isNotEmptyString, isNumber, isString } from '@rnw-community/shared';
 
@@ -17,6 +16,7 @@ import type { InzhurOperationRowInterface } from '../interface/inzhur-operation-
 import type { InzhurOperationInterface } from '../interface/inzhur-operation.interface';
 import type { InzhurOperationsExportInterface } from '../interface/inzhur-operations-export.interface';
 import type { InzhurRawOperationInterface } from '../interface/inzhur-raw-operation.interface';
+import type * as Xlsx from 'xlsx';
 import type { WorkBook, WorkSheet } from 'xlsx';
 
 class InzhurOperationsParser {
@@ -42,19 +42,23 @@ class InzhurOperationsParser {
     private static readonly NO_FUND_MARKER = '-';
 
     parse(bytes: Uint8Array): Effect.Effect<InzhurOperationsExportInterface, InzhurStatementInvalidError> {
-        return Effect.try({
-            try: () => read(bytes, { type: 'buffer' }),
-            catch: error => InzhurStatementInvalidError.make({ reason: getErrorMessage(error) })
-        }).pipe(
-            Effect.flatMap(workbook =>
-                Effect.fromResult(this.parseWorkbook(workbook)).pipe(
-                    Effect.mapError(reason => InzhurStatementInvalidError.make({ reason }))
+        return Effect.promise(() => import('xlsx')).pipe(
+            Effect.flatMap(({ read, utils }) =>
+                Effect.try({
+                    try: () => read(bytes, { type: 'buffer' }),
+                    catch: error => InzhurStatementInvalidError.make({ reason: getErrorMessage(error) })
+                }).pipe(
+                    Effect.flatMap(workbook =>
+                        Effect.fromResult(this.parseWorkbook(workbook, utils)).pipe(
+                            Effect.mapError(reason => InzhurStatementInvalidError.make({ reason }))
+                        )
+                    )
                 )
             )
         );
     }
 
-    private parseWorkbook(workbook: WorkBook): Result.Result<InzhurOperationsExportInterface, string> {
+    private parseWorkbook(workbook: WorkBook, utils: typeof Xlsx.utils): Result.Result<InzhurOperationsExportInterface, string> {
         const sheet = this.findSheet(workbook);
 
         if (!isDefined(sheet)) {

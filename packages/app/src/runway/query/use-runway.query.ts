@@ -13,6 +13,7 @@ import * as Atom from 'effect/reactivity/Atom';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { useToday } from '../../@generic/hook/use-today.hook';
+import { bootAtomRuntime } from '../../@generic/runtime/app.runtime';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
 import { useSetting } from '../../settings/hook/use-setting.hook';
@@ -31,7 +32,8 @@ export const runwaySeriesAtom = databaseQueryFamily(
     STATISTICS_TABLES,
     StatisticsRepository,
     (statisticsRepository, [defaultInstrumentId, isCryptoIncluded]: readonly [number, boolean]) =>
-        statisticsRepository.getRunwaySeriesQuery(DEFAULT_TRANSACTION_FILTER, defaultInstrumentId, RUNWAY_WINDOW_MONTHS, isCryptoIncluded)
+        statisticsRepository.getRunwaySeriesQuery(DEFAULT_TRANSACTION_FILTER, defaultInstrumentId, RUNWAY_WINDOW_MONTHS, isCryptoIncluded),
+    bootAtomRuntime
 );
 
 export const runwayDriverSeriesAtom = databaseQueryFamily(

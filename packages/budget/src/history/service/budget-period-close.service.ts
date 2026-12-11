@@ -439,7 +439,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                 const recentSnapshots = yield* budgetPeriodSnapshotRepository.findRecent(budget.id, refreshPeriodCount);
                 const [latestSnapshot] = recentSnapshots;
                 const latestPeriodStart = isDefined(latestSnapshot) ? latestSnapshot.periodStart : null;
-                const earliestOperatedAt = yield* budgetRepository.findEarliestOperatedAt;
+                const earliestOperatedAt = isDefined(latestSnapshot) ? null : yield* budgetRepository.findEarliestOperatedAt;
                 const windows = computeClosedPeriods(budget, now, latestPeriodStart, earliestOperatedAt);
 
                 if (isEmptyArray(windows)) {

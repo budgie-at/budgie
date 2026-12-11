@@ -20,7 +20,7 @@ import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { BottomChromeInsetProvider, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
-import { getErrorMessage, isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
+import { getErrorMessage, isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { FixedChromeHeader } from '../../@generic/component/fixed-chrome-header/fixed-chrome-header';
 import { GoBackButton } from '../../@generic/component/go-back-button/go-back-button';
@@ -67,6 +67,20 @@ const withImporterService = createLazyServiceLoader(
     () => import('@budgie/import-export'),
     ({ ImporterService }) => ({ service: ImporterService, layer: ImporterService.layer })
 );
+
+const runImportCsv = (columnMap: ImporterColumnMapInterface, csvText: string) =>
+    withImporterService(importerService =>
+        Effect.gen(function* () {
+            const ruleApplicationDrainerService = yield* RuleApplicationDrainerService;
+
+            yield* YIELD_TO_UI;
+            const { transactionIds, transactions, rowErrors } = yield* importerService.replaceAll(columnMap, csvText);
+            yield* ruleApplicationDrainerService.enqueueTransactions(transactionIds, transactions);
+            yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.FULL);
+
+            return { importedCount: transactionIds.length, failedCount: rowErrors.length };
+        })
+    );
 
 // eslint-disable-next-line max-lines-per-function, max-statements
 export default function ImportScreen() {
@@ -116,25 +130,20 @@ export default function ImportScreen() {
 
     const handleStartImport = (columnMap: ImporterColumnMapInterface) =>
         run(
-            withImporterService(importerService =>
-                Effect.gen(function* () {
-                    const ruleApplicationDrainerService = yield* RuleApplicationDrainerService;
+            runImportCsv(columnMap, csvText).pipe(
+                Effect.tap(({ importedCount, failedCount }) =>
+                    Effect.sync(() => {
+                        if (isPositiveNumber(failedCount)) {
+                            showErrorToast(t`CSV import`, t`${importedCount} imported, ${failedCount} failed`);
+                        } else {
+                            hapticNotification(NotificationFeedbackType.Success);
+                        }
 
-                    yield* YIELD_TO_UI;
-                    const { transactionIds, transactions, rowErrors } = yield* importerService.replaceAll(columnMap, csvText);
-                    yield* ruleApplicationDrainerService.enqueueTransactions(transactionIds, transactions);
-                    yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.FULL);
-
-                    if (isNotEmptyArray(rowErrors)) {
-                        const importedCount = transactionIds.length;
-                        const failedCount = rowErrors.length;
-                        showErrorToast(t`CSV import`, t`${importedCount} imported, ${failedCount} failed`);
-                    } else {
-                        yield* Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success));
-                    }
-                    router.back();
-                })
-            ).pipe(toastOnFailure(t`Could not import CSV file`))
+                        router.back();
+                    })
+                ),
+                toastOnFailure(t`Could not import CSV file`)
+            )
         );
 
     useAtomSubscribe(

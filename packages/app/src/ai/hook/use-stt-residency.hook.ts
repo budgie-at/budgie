@@ -25,13 +25,17 @@ export const useSttResidency = (): UseSttResidencyReturn => {
 
     const acquireSttResidency = () =>
         Effect.suspend(() => {
-            acquireFiberRef.current ??= appRuntime.runFork(
-                Effect.flatMap(AiModelResidencyService, aiModelResidencyService => aiModelResidencyService.acquire(AiSubsystemNameEnum.STT))
-            );
+            const fiber = isDefined(acquireFiberRef.current)
+                ? acquireFiberRef.current
+                : appRuntime.runFork(
+                      Effect.flatMap(AiModelResidencyService, aiModelResidencyService =>
+                          aiModelResidencyService.acquire(AiSubsystemNameEnum.STT)
+                      )
+                  );
 
-            return Fiber.join(acquireFiberRef.current).pipe(
-                Effect.map(() => appAtomRegistry.get(sttSnapshotAtom).status === AiSubsystemStatusEnum.READY)
-            );
+            acquireFiberRef.current = fiber;
+
+            return Fiber.join(fiber).pipe(Effect.map(() => appAtomRegistry.get(sttSnapshotAtom).status === AiSubsystemStatusEnum.READY));
         });
 
     const releaseSttResidency = (): void => {

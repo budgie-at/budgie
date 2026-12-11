@@ -22,6 +22,18 @@ const waitForChatModel = Effect.repeat(isChatModelReady, {
     until: isReady => isReady
 }).pipe(Effect.timeoutOption(Duration.minutes(2)));
 
+const switchAndRetryWhenReady = (model: AiLanguageModelEnum) =>
+    Effect.gen(function* () {
+        yield* updateSettingsMutation({ aiLanguageModel: model });
+
+        const readiness = yield* waitForChatModel;
+        const settings = yield* Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.getSettings());
+
+        if (Option.isSome(readiness) && settings.aiLanguageModel === model) {
+            yield* withFinanceChatConversationService(service => service.retry());
+        }
+    });
+
 export const useSwitchFinanceChatModel = (): ((model: AiLanguageModelEnum) => void) => {
     const availability = useAtomValue(appleIntelligenceAvailabilityAtom);
 
@@ -38,19 +50,6 @@ export const useSwitchFinanceChatModel = (): ((model: AiLanguageModelEnum) => vo
             return;
         }
 
-        appRuntime.runFork(
-            logAndContinue(
-                Effect.gen(function* () {
-                    yield* updateSettingsMutation({ aiLanguageModel: model });
-
-                    const readiness = yield* waitForChatModel;
-                    const settings = yield* Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.getSettings());
-
-                    if (Option.isSome(readiness) && settings.aiLanguageModel === model) {
-                        yield* withFinanceChatConversationService(service => service.retry());
-                    }
-                })
-            )
-        );
+        appRuntime.runFork(logAndContinue(switchAndRetryWhenReady(model)));
     };
 };

@@ -11,6 +11,14 @@ import type { SnapshotPredicateType } from '../type/snapshot-predicate.type';
 import type { RuleCreateInputInterface } from '@budgie/contracts';
 
 const NEVER_MATCH: SnapshotPredicateType = () => false;
+const MAX_RULE_CACHE_SIZE = 512;
+const compiledRuleCache = new Map<string, SnapshotPredicateType>();
+
+const buildRuleCacheKey = (rule: Pick<RuleCreateInputInterface, 'conditions' | 'conditionMatchType'>): string =>
+    JSON.stringify([
+        rule.conditionMatchType,
+        rule.conditions.map(condition => [condition.field, condition.operator, condition.value, condition.secondaryValue ?? null])
+    ]);
 
 const getNumericFieldValue = (field: RuleConditionFieldEnum, snapshot: RuleEvaluationSnapshotInterface): number | null => {
     if (field === RuleConditionFieldEnum.AMOUNT) {
@@ -116,6 +124,20 @@ const compileInCondition = (field: RuleConditionFieldEnum, value: string): Snaps
     };
 };
 
+const compileBetweenCondition = (field: RuleConditionFieldEnum, minValue: number, secondaryValue: string | null): SnapshotPredicateType => {
+    const maxValue = parseRuleNumber(secondaryValue);
+
+    if (!isDefined(maxValue) || minValue > maxValue) {
+        return NEVER_MATCH;
+    }
+
+    return snapshot => {
+        const fieldValue = getNumericFieldValue(field, snapshot);
+
+        return isDefined(fieldValue) && fieldValue >= minValue && fieldValue <= maxValue;
+    };
+};
+
 const compileRangeCondition = (condition: RuleConditionInputInterface): SnapshotPredicateType => {
     if (!isNumericField(condition.field)) {
         return NEVER_MATCH;
@@ -143,17 +165,7 @@ const compileRangeCondition = (condition: RuleConditionInputInterface): Snapshot
         };
     }
 
-    const maxValue = parseRuleNumber(condition.secondaryValue);
-
-    if (!isDefined(maxValue) || minValue > maxValue) {
-        return NEVER_MATCH;
-    }
-
-    return snapshot => {
-        const fieldValue = getNumericFieldValue(condition.field, snapshot);
-
-        return isDefined(fieldValue) && fieldValue >= minValue && fieldValue <= maxValue;
-    };
+    return compileBetweenCondition(condition.field, minValue, condition.secondaryValue);
 };
 
 const compileCondition = (condition: RuleConditionInputInterface): SnapshotPredicateType => {
@@ -235,11 +247,7 @@ const getConditionCost = (condition: RuleConditionInputInterface): number => {
     return 1;
 };
 
-export const compileRule = (rule: Pick<RuleCreateInputInterface, 'conditions' | 'conditionMatchType'>): SnapshotPredicateType => {
-    if (!isNotEmptyArray(rule.conditions)) {
-        return NEVER_MATCH;
-    }
-
+const compileUncachedRule = (rule: Pick<RuleCreateInputInterface, 'conditions' | 'conditionMatchType'>): SnapshotPredicateType => {
     const orderedPredicates = [...rule.conditions]
         .sort((left, right) => getConditionCost(left) - getConditionCost(right))
         .map(compileCondition);
@@ -253,4 +261,31 @@ export const compileRule = (rule: Pick<RuleCreateInputInterface, 'conditions' | 
     return rule.conditionMatchType === RuleConditionMatchTypeEnum.ANY
         ? snapshot => snapshot.type !== TransactionTypeEnum.ADJUSTMENT && orderedPredicates.some(predicate => predicate(snapshot))
         : snapshot => snapshot.type !== TransactionTypeEnum.ADJUSTMENT && orderedPredicates.every(predicate => predicate(snapshot));
+};
+
+export const compileRule = (rule: Pick<RuleCreateInputInterface, 'conditions' | 'conditionMatchType'>): SnapshotPredicateType => {
+    if (!isNotEmptyArray(rule.conditions)) {
+        return NEVER_MATCH;
+    }
+
+    const cacheKey = buildRuleCacheKey(rule);
+    const cached = compiledRuleCache.get(cacheKey);
+
+    if (isDefined(cached)) {
+        return cached;
+    }
+
+    const compiled = compileUncachedRule(rule);
+
+    if (compiledRuleCache.size >= MAX_RULE_CACHE_SIZE) {
+        const oldestKey = compiledRuleCache.keys().next().value;
+
+        if (isDefined(oldestKey)) {
+            compiledRuleCache.delete(oldestKey);
+        }
+    }
+
+    compiledRuleCache.set(cacheKey, compiled);
+
+    return compiled;
 };

@@ -1,4 +1,6 @@
 import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { ImpactFeedbackStyle } from 'expo-haptics';
@@ -15,6 +17,28 @@ import { useRestoreBackup } from '../../../import/hook/use-restore-backup.hook';
 import { ForgotPinRecoveryRow } from '../forgot-pin-recovery-row/forgot-pin-recovery-row';
 import { ForgotPinSheetSelector } from '../forgot-pin-sheet/forgot-pin-sheet.selector';
 
+const eraseAllDataAndRestart = (onBeforeErase: () => void, onEraseFailed: () => void) =>
+    Effect.gen(function* () {
+        const isConfirmed = yield* confirmAlert({
+            title: i18n._(msg`Erase and start fresh?`),
+            message: i18n._(msg`This deletes ${DB_NAME} and everything in it from this phone. It can't be undone.`),
+            confirmText: i18n._(msg`Erase`),
+            cancelText: i18n._(msg`Cancel`),
+            isDestructive: true
+        });
+
+        if (!isConfirmed) {
+            return;
+        }
+
+        yield* Effect.sync(onBeforeErase);
+        const appResetService = yield* AppResetService;
+        yield* appResetService.clearAllDataAndRestart().pipe(
+            Effect.tapCause(() => Effect.sync(onEraseFailed)),
+            toastOnFailure(i18n._(msg`Could not erase the data`))
+        );
+    });
+
 export const ForgotPinRecoveryOptions = () => {
     const { t } = useLingui();
     const [isErasing, setIsErasing] = useState(false);
@@ -25,27 +49,13 @@ export const ForgotPinRecoveryOptions = () => {
     const handleErasePress = () => {
         appRuntime.runFork(
             logAndContinue(
-                Effect.gen(function* () {
-                    const isConfirmed = yield* confirmAlert({
-                        title: t`Erase and start fresh?`,
-                        message: t`This deletes ${DB_NAME} and everything in it from this phone. It can't be undone.`,
-                        confirmText: t`Erase`,
-                        cancelText: t`Cancel`,
-                        isDestructive: true
-                    });
-
-                    if (!isConfirmed) {
-                        return;
-                    }
-
-                    yield* Effect.sync(() => void hapticImpact(ImpactFeedbackStyle.Heavy));
-                    setIsErasing(true);
-                    const appResetService = yield* AppResetService;
-                    yield* appResetService.clearAllDataAndRestart().pipe(
-                        Effect.tapCause(() => Effect.sync(() => void setIsErasing(false))),
-                        toastOnFailure(t`Could not erase the data`)
-                    );
-                })
+                eraseAllDataAndRestart(
+                    () => {
+                        hapticImpact(ImpactFeedbackStyle.Heavy);
+                        setIsErasing(true);
+                    },
+                    () => void setIsErasing(false)
+                )
             )
         );
     };

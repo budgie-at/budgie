@@ -36,13 +36,14 @@ export const CategorySelectContent = (props: Props) => {
     const columns = largeText ? 1 : 3;
     const visibleData = largeText ? data.filter(item => !item.isEmpty) : data;
     const contentContainerStyle = useFormsheetListContentStyle(additionalBottomPadding);
+    const selectedCategoryIdSet = new Set(selectedCategoryIds);
 
     const renderItem = ({ item }: { item: FlatListDataItem<CategoryEntityInterface> }) =>
         item.isEmpty ? (
             <View className="flex-1" />
         ) : (
             <CategorySelectorCard
-                isSelected={selectedCategoryIds.includes(item.id)}
+                isSelected={selectedCategoryIdSet.has(item.id)}
                 onSelect={onSelect}
                 title={item.title}
                 variant={variant}
@@ -66,7 +67,7 @@ export const CategorySelectContent = (props: Props) => {
         extraData: { selectedCategoryIds, variant },
         ListEmptyComponent: listEmptyComponent
     };
-    const selectedIndex = visibleData.findIndex(item => !item.isEmpty && selectedCategoryIds.includes(item.id));
+    const selectedIndex = visibleData.findIndex(item => !item.isEmpty && selectedCategoryIdSet.has(item.id));
 
     return (
         <SelectorList

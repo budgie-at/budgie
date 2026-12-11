@@ -14,6 +14,7 @@ import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
+import { bootAtomRuntime } from '../../@generic/runtime/app.runtime';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { groupBy } from '../../@generic/utils/group-by.util';
 import { decimalPlacesAtom, defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
@@ -39,7 +40,8 @@ import type { AccountWithSyncEntityInterface } from '@budgie/contracts';
 export const homeAccountRowsAtom = databaseQueryFamily(
     [...ACCOUNT_CONVERTED_BALANCE_TABLES, DebtEventEntityTable, BankIntegrationEntityTable],
     AccountBalanceRepository,
-    (accountBalanceRepository, defaultInstrumentId: number) => accountBalanceRepository.getHomeAccountRows(defaultInstrumentId)
+    (accountBalanceRepository, defaultInstrumentId: number) => accountBalanceRepository.getHomeAccountRows(defaultInstrumentId),
+    bootAtomRuntime
 );
 
 const createHomeAccountBalanceSummary = () => ({

@@ -18,8 +18,56 @@ import { AuthService } from '../service/auth.service';
 import { useBiometricAvailability } from './use-biometric-availability.hook';
 import { usePinError } from './use-pin-error.hook';
 
+import type { AppServices } from '../../@generic/runtime/app.runtime';
+import type * as Cause from 'effect/Cause';
+
 const ACCEPTED_PIN_BEAT_MS = 260;
 const ACCEPTED_PIN_BEAT = Duration.millis(ACCEPTED_PIN_BEAT_MS);
+
+const verifyOldPin = (pin: string, onIncorrect: () => void, onVerified: () => Effect.Effect<void, Cause.YieldableError, AppServices>) =>
+    Effect.gen(function* () {
+        const authService = yield* AuthService;
+        const isCorrect = yield* authService.verifyPin(pin).pipe(
+            Effect.tapError(Effect.logError),
+            Effect.orElseSucceed(() => false)
+        );
+
+        if (!isCorrect) {
+            onIncorrect();
+
+            return;
+        }
+
+        yield* onVerified();
+    });
+
+const saveConfiguredPin = (
+    isBiometricCheckRequired: boolean,
+    onBiometricFailed: () => void,
+    commitPin: Effect.Effect<void, Cause.YieldableError, AppServices>
+) =>
+    Effect.gen(function* () {
+        const authService = yield* AuthService;
+
+        if (isBiometricCheckRequired && !(yield* authService.authenticateWithBiometrics())) {
+            onBiometricFailed();
+
+            return;
+        }
+
+        yield* commitPin;
+    });
+
+const confirmEnteredPin = (
+    showAcceptedBeat: Effect.Effect<void>,
+    onBeforeBeat: () => void,
+    onAccepted: () => Effect.Effect<void, Cause.YieldableError, AppServices>
+) =>
+    Effect.gen(function* () {
+        onBeforeBeat();
+        yield* showAcceptedBeat;
+        yield* onAccepted();
+    });
 
 const reducer = (state: PinSetupStateInterface, action: PinSetupActionInterface): PinSetupStateInterface => {
     if (action.type === PinSetupActionTypeEnum.DIGIT_ADDED) {
@@ -72,37 +120,33 @@ export const usePinSetup = (mode: PinSetupModeEnum) => {
     };
 
     const handleVerifyOldStep = (pin: string) =>
-        Effect.gen(function* () {
-            const authService = yield* AuthService;
-            const isCorrect = yield* authService.verifyPin(pin).pipe(
-                Effect.tapError(Effect.logError),
-                Effect.orElseSucceed(() => false)
-            );
-
-            if (!isCorrect) {
+        verifyOldPin(
+            pin,
+            () => {
                 reportIncorrectPin();
                 dispatch({ type: PinSetupActionTypeEnum.OLD_PIN_REJECTED });
+            },
+            () => {
+                if (mode === PinSetupModeEnum.DISABLE) {
+                    return markSealing.pipe(
+                        Effect.andThen(Effect.flatMap(AuthService, authService => authService.deletePin())),
+                        Effect.tapCause(() =>
+                            Effect.sync(() => {
+                                setIsSealing(false);
+                                dispatch({
+                                    type: PinSetupActionTypeEnum.ERROR_REPORTED,
+                                    error: t`Couldn't turn off app lock. Try again.`
+                                });
+                            })
+                        )
+                    );
+                }
 
-                return;
-            }
-
-            if (mode === PinSetupModeEnum.DISABLE) {
-                yield* markSealing.pipe(
-                    Effect.andThen(Effect.flatMap(AuthService, authService => authService.deletePin())),
-                    Effect.tapCause(() =>
-                        Effect.sync(() => {
-                            setIsSealing(false);
-                            dispatch({ type: PinSetupActionTypeEnum.ERROR_REPORTED, error: t`Couldn't turn off app lock. Try again.` });
-                        })
-                    )
+                return showAcceptedBeat.pipe(
+                    Effect.andThen(Effect.sync(() => void dispatch({ type: PinSetupActionTypeEnum.NEW_PIN_REQUESTED })))
                 );
-
-                return;
             }
-
-            yield* showAcceptedBeat;
-            dispatch({ type: PinSetupActionTypeEnum.NEW_PIN_REQUESTED });
-        });
+        );
 
     const biometricErrors: Record<BiometricKindEnum, string> = {
         [BiometricKindEnum.FACE_ID]: t`Face ID wasn't completed. Try again or continue without it.`,
@@ -116,24 +160,23 @@ export const usePinSetup = (mode: PinSetupModeEnum) => {
         step === PinSetupStepEnum.BIOMETRIC ? t`Couldn't save your PIN. Try again.` : t`Couldn't save your PIN. Enter it again to retry.`;
 
     const savePin = (isBiometricEnabled: boolean) =>
-        Effect.gen(function* () {
-            const authService = yield* AuthService;
-
-            if (isBiometricEnabled && isSomeAvailable && !(yield* authService.authenticateWithBiometrics())) {
-                dispatch({
+        saveConfiguredPin(
+            isBiometricEnabled && isSomeAvailable,
+            () =>
+                void dispatch({
                     type: PinSetupActionTypeEnum.ERROR_REPORTED,
                     error: biometricErrors[biometricKind ?? BiometricKindEnum.BIOMETRICS]
-                });
-
-                return;
-            }
-
-            yield* markSealing;
-
-            yield* mode === PinSetupModeEnum.CHANGE
-                ? authService.changePin(tempNewPin)
-                : authService.createPin(tempNewPin, isBiometricEnabled);
-        }).pipe(
+                }),
+            markSealing.pipe(
+                Effect.andThen(
+                    Effect.flatMap(AuthService, authService =>
+                        mode === PinSetupModeEnum.CHANGE
+                            ? authService.changePin(tempNewPin)
+                            : authService.createPin(tempNewPin, isBiometricEnabled)
+                    )
+                )
+            )
+        ).pipe(
             Effect.catchCause(() =>
                 Effect.sync(() => {
                     setIsSealing(false);
@@ -142,41 +185,38 @@ export const usePinSetup = (mode: PinSetupModeEnum) => {
             )
         );
 
-    const handleConfirmStep = (pin: string) =>
-        Effect.gen(function* () {
-            if (pin !== tempNewPin) {
-                dispatch({
-                    type: PinSetupActionTypeEnum.ERROR_REPORTED,
-                    error: t`PINs don't match. Try again.`
-                });
+    const handleConfirmStep = (pin: string) => {
+        if (pin !== tempNewPin) {
+            dispatch({
+                type: PinSetupActionTypeEnum.ERROR_REPORTED,
+                error: t`PINs don't match. Try again.`
+            });
 
-                return;
-            }
+            return Effect.void;
+        }
 
-            hapticNotification(NotificationFeedbackType.Success);
-            yield* showAcceptedBeat;
-
-            if (mode !== PinSetupModeEnum.CHANGE && isSomeAvailable) {
-                dispatch({ type: PinSetupActionTypeEnum.BIOMETRIC_REQUESTED });
-
-                return;
-            }
-
-            yield* savePin(false);
-        });
-
-    const submitPin = (pin: string) =>
-        run(
-            Effect.gen(function* () {
-                if (step === PinSetupStepEnum.VERIFY_OLD) {
-                    yield* handleVerifyOldStep(pin);
-                } else if (step === PinSetupStepEnum.CREATE) {
-                    dispatch({ type: PinSetupActionTypeEnum.NEW_PIN_ENTERED, pin });
-                } else if (step === PinSetupStepEnum.CONFIRM) {
-                    yield* handleConfirmStep(pin);
+        return confirmEnteredPin(
+            showAcceptedBeat,
+            () => void hapticNotification(NotificationFeedbackType.Success),
+            () => {
+                if (mode !== PinSetupModeEnum.CHANGE && isSomeAvailable) {
+                    return Effect.sync(() => void dispatch({ type: PinSetupActionTypeEnum.BIOMETRIC_REQUESTED }));
                 }
-            })
+
+                return savePin(false);
+            }
         );
+    };
+
+    const submitPin = (pin: string) => {
+        if (step === PinSetupStepEnum.VERIFY_OLD) {
+            void run(handleVerifyOldStep(pin));
+        } else if (step === PinSetupStepEnum.CREATE) {
+            dispatch({ type: PinSetupActionTypeEnum.NEW_PIN_ENTERED, pin });
+        } else if (step === PinSetupStepEnum.CONFIRM) {
+            void run(handleConfirmStep(pin));
+        }
+    };
 
     const addDigit = (digit: string) => {
         if (isLockedOut || input.length >= PIN_LENGTH) {

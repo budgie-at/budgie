@@ -14,6 +14,21 @@ import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
 import type { DebtSettlementAccountInterface } from '../interface/debt-settlement-account.interface';
 import type { DebtSettlementTransactionActionsParamsInterface } from '../interface/debt-settlement-transaction-actions-params.interface';
 
+const attachDebtSettlementEffect = (
+    transactionId: number,
+    debtAccountId: number,
+    onAttached: (debtAccount: DebtSettlementAccountInterface) => void
+) =>
+    Effect.gen(function* () {
+        const accountService = yield* AccountService;
+        const transactionDebtSettlementService = yield* TransactionDebtSettlementService;
+        const debtAccount = yield* accountService.findByIdOrFail(debtAccountId);
+
+        yield* transactionDebtSettlementService.attach({ transactionId, debtAccountId });
+
+        onAttached(debtAccount);
+    });
+
 export const useDebtSettlementTransactionActions = ({
     transaction,
     transactionId,
@@ -28,17 +43,6 @@ export const useDebtSettlementTransactionActions = ({
         transactionDebtSettlementAccount
     );
     const hasDebtSettlement = isDefined(localDebtSettlementAccount);
-
-    const attachDebtSettlement = (debtAccountId: number) =>
-        Effect.gen(function* () {
-            const accountService = yield* AccountService;
-            const transactionDebtSettlementService = yield* TransactionDebtSettlementService;
-            const debtAccount = yield* accountService.findByIdOrFail(debtAccountId);
-
-            yield* transactionDebtSettlementService.attach({ transactionId, debtAccountId });
-
-            setLocalDebtSettlementAccount(debtAccount);
-        });
 
     const handleOpenDebtSettlement = () => {
         if (transaction.type !== TransactionTypeEnum.EXPENSE && transaction.type !== TransactionTypeEnum.INCOME) {
@@ -57,7 +61,13 @@ export const useDebtSettlementTransactionActions = ({
             },
             debtAccountId => {
                 if (isDefined(debtAccountId)) {
-                    appRuntime.runFork(logAndContinue(attachDebtSettlement(debtAccountId).pipe(toastOnFailure(t`Could not attach debt`))));
+                    appRuntime.runFork(
+                        logAndContinue(
+                            attachDebtSettlementEffect(transactionId, debtAccountId, setLocalDebtSettlementAccount).pipe(
+                                toastOnFailure(t`Could not attach debt`)
+                            )
+                        )
+                    );
                 }
             }
         );

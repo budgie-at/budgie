@@ -1,4 +1,6 @@
 import { UserIconNameEnum } from '@budgie/contracts';
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { File } from 'expo-file-system';
@@ -26,6 +28,39 @@ interface Props {
     readonly onResult: (pin: string | null) => void;
 }
 
+const verifyAndSubmitBackupPin = (
+    sourceUri: string | null,
+    pin: string,
+    onVerified: (pin: string) => void,
+    onFailed: (errorMessage: string) => void
+) =>
+    Effect.gen(function* () {
+        if (!isNotEmptyString(sourceUri)) {
+            return;
+        }
+
+        const backupError = yield* withDatabaseImportService(databaseImportService =>
+            databaseImportService.canOpenBackup(sourceUri, pin)
+        ).pipe(
+            Effect.map(canOpenBackup => (canOpenBackup ? null : i18n._(msg`Incorrect PIN`))),
+            Effect.catchTags({
+                BackupArchiveMissingDatabaseError: () =>
+                    Effect.succeed(i18n._(msg`This backup archive does not contain a Budgie database.`)),
+                InsufficientStorageError: () => Effect.succeed(i18n._(msg`Not enough free storage to extract this backup.`)),
+                UnsupportedBackupError: () =>
+                    Effect.succeed(i18n._(msg`This backup was made by an older Budgie version and cannot be imported.`))
+            })
+        );
+
+        if (!isDefined(backupError)) {
+            onVerified(pin);
+
+            return;
+        }
+
+        onFailed(backupError);
+    });
+
 export const ImportBackupPin = ({ sourceUri, onResult }: Props) => {
     const { t } = useLingui();
     const formatFileSize = useFormatFileSize();
@@ -36,29 +71,7 @@ export const ImportBackupPin = ({ sourceUri, onResult }: Props) => {
 
     const submitPin = (pin: string) =>
         run(
-            Effect.gen(function* () {
-                if (!isNotEmptyString(sourceUri)) {
-                    return;
-                }
-
-                const backupError = yield* withDatabaseImportService(databaseImportService =>
-                    databaseImportService.canOpenBackup(sourceUri, pin)
-                ).pipe(
-                    Effect.map(canOpenBackup => (canOpenBackup ? null : t`Incorrect PIN`)),
-                    Effect.catchTags({
-                        BackupArchiveMissingDatabaseError: () => Effect.succeed(t`This backup archive does not contain a Budgie database.`),
-                        InsufficientStorageError: () => Effect.succeed(t`Not enough free storage to extract this backup.`),
-                        UnsupportedBackupError: () =>
-                            Effect.succeed(t`This backup was made by an older Budgie version and cannot be imported.`)
-                    })
-                );
-
-                if (!isDefined(backupError)) {
-                    onResult(pin);
-
-                    return;
-                }
-
+            verifyAndSubmitBackupPin(sourceUri, pin, onResult, backupError => {
                 setInput('');
                 setError(backupError);
             })

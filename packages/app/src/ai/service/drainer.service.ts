@@ -1,8 +1,17 @@
-import { YIELD_TO_UI } from '@budgie/contracts';
+import {
+    CategoryEntityTable,
+    TagEntityTable,
+    TransactionEntityTable,
+    TransactionEntryEntityTable,
+    TransactionTagsEntityTable,
+    YIELD_TO_UI
+} from '@budgie/contracts';
+import { getTableName } from 'drizzle-orm';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as FiberHandle from 'effect/FiberHandle';
+import * as Latch from 'effect/Latch';
 import * as Option from 'effect/Option';
 import * as Ref from 'effect/Ref';
 import * as Semaphore from 'effect/Semaphore';
@@ -13,6 +22,7 @@ import { AppState } from 'react-native';
 import { isEmptyArray } from '@rnw-community/shared';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
+import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
 import { Workload } from '../../@generic/service/workload.service';
 import { waitForIdle } from '../../@generic/utils/wait-for-idle.util';
 import { DrainerModelLeaseEnum } from '../enum/drainer-model-lease.enum';
@@ -30,20 +40,28 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     modelResidency: Context.Service.Shape<typeof AiModelResidencyService>
 ) {
     const workload = yield* Workload;
+    const databaseChangeService = yield* Effect.serviceOption(DatabaseChangeService);
     const loop = yield* FiberHandle.make();
     const retryTimer = yield* FiberHandle.make();
     const foregroundWatch = yield* FiberHandle.make();
+    const changeWatch = yield* FiberHandle.make();
+    const wakeLatch = Latch.makeUnsafe(false);
     const batchLock = yield* Semaphore.make(1);
     const isStarted = yield* Ref.make(false);
     const consecutiveFailures = yield* Ref.make(0);
     const { snapshot } = config;
     const maxConsecutiveFailures = 5;
     const progressRefreshEvery = 25;
-    const idleIntervalMs = 10_000;
+    const idleIntervalMs = 300_000;
     const drainLockBusyRescheduleMs = 1_000;
     const errorAutoRetryMs = 30_000;
     const sqliteBusyPattern = /database is locked|SQLITE_BUSY/iu;
     const blockedStates = new Set([DrainerStateEnum.BOOSTING, DrainerStateEnum.PAUSED, DrainerStateEnum.ERROR]);
+    const wakeTables: ReadonlySet<string> = new Set(
+        [TransactionEntityTable, TransactionEntryEntityTable, TransactionTagsEntityTable, CategoryEntityTable, TagEntityTable].map(table =>
+            getTableName(table)
+        )
+    );
 
     const readState = (): DrainerStateEnum => appAtomRegistry.get(snapshot).state;
 
@@ -156,14 +174,18 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
         });
     });
 
+    const waitForNextTick = (delay: number): Effect.Effect<void> =>
+        delay === idleIntervalMs ? Effect.asVoid(Effect.timeoutOption(wakeLatch.await, delay)) : Effect.sleep(delay);
+
     const drain = Effect.fn('Drainer.drain')(function* (retry: Effect.Effect<void, never, Db>) {
         let delay = relaxedDelay();
         while (yield* canSchedule) {
-            yield* Effect.sleep(delay);
+            yield* waitForNextTick(delay);
             yield* waitForIdle;
             if (!(yield* canSchedule)) {
                 return;
             }
+            yield* wakeLatch.close;
             delay = yield* Effect.uninterruptible(batchLock.withPermit(relaxedTick(retry)));
         }
     });
@@ -224,6 +246,15 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
             if (yield* Ref.getAndSet(isStarted, true)) {
                 return;
             }
+            if (Option.isSome(databaseChangeService)) {
+                yield* FiberHandle.run(
+                    changeWatch,
+                    Stream.runForEach(
+                        databaseChangeService.value.changes.pipe(Stream.filter(tables => tables.some(table => wakeTables.has(table)))),
+                        () => wakeLatch.open
+                    )
+                );
+            }
             yield* FiberHandle.run(
                 foregroundWatch,
                 Stream.runForEach(SubscriptionRef.changes(workload.foregroundCount), count => (count > 0 ? halt() : schedule()))
@@ -235,6 +266,7 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
             yield* halt();
             yield* FiberHandle.clear(retryTimer);
             yield* FiberHandle.clear(foregroundWatch);
+            yield* FiberHandle.clear(changeWatch);
             if (readState() !== DrainerStateEnum.PAUSED) {
                 patchAtom(snapshot, { state: DrainerStateEnum.IDLE });
             }

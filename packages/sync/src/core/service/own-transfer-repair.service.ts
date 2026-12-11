@@ -13,7 +13,7 @@ import {
     UserIconNameEnum
 } from '@budgie/contracts';
 import { AccountBalanceIncrementalService, TransactionTransferService } from '@budgie/ledger';
-import { EntryBaseValuationService } from '@budgie/market';
+import { EntryBaseValuationService, formatUtcDay } from '@budgie/market';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -315,6 +315,28 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                         isDefined(transfer.untrackedAccountId) ? [[transfer.id, transfer.untrackedAccountId] as const] : []
                     )
                 );
+                const operatedAtRange = getOperatedAtRange([...candidates.map(candidate => candidate.transaction), ...untrackedTransfers]);
+                const rangeRates = yield* valuation.makeRangeRates(
+                    formatUtcDay(operatedAtRange.operatedAtFrom),
+                    formatUtcDay(operatedAtRange.operatedAtTo)
+                );
+                const historicalRateCache = new Map<string, number | null>();
+                const resolveHistoricalRate = Effect.fnUntraced(function* (
+                    sourceInstrumentId: number,
+                    targetInstrumentId: number,
+                    operatedAt: Date
+                ) {
+                    const dateKey = formatUtcDay(operatedAt);
+                    const cacheKey = `${sourceInstrumentId}:${targetInstrumentId}:${dateKey}`;
+                    if (historicalRateCache.has(cacheKey)) {
+                        return historicalRateCache.get(cacheKey) ?? null;
+                    }
+
+                    const rate = yield* rangeRates.rate(sourceInstrumentId, targetInstrumentId, dateKey);
+                    historicalRateCache.set(cacheKey, rate);
+
+                    return rate;
+                });
                 const isWithinMarketRate = Effect.fnUntraced(function* (
                     transaction: TransactionWithEntriesEntityInterface,
                     instrumentId: number,
@@ -327,11 +349,7 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                     if (!isDefined(counterpartInstrumentId)) {
                         return false;
                     }
-                    const rate = yield* valuation.resolveHistoricalBaseExchangeRateOrNull(
-                        counterpartInstrumentId,
-                        instrumentId,
-                        transaction.operatedAt
-                    );
+                    const rate = yield* resolveHistoricalRate(counterpartInstrumentId, instrumentId, transaction.operatedAt);
                     const [{ amount }] = candidateEntries(transaction);
 
                     return (

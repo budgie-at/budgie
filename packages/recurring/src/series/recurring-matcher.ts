@@ -97,10 +97,14 @@ export const matchRecurringTransactions = (
             const groupKey = `${seriesId}:${best.cycle.cycleDate.getTime()}`;
 
             if (occupied.get(seriesId)?.has(best.cycle.cycleDate.getTime()) !== true) {
-                groups.set(groupKey, [
-                    ...(groups.get(groupKey) ?? []),
-                    { charge, seriesId, cycleDate: best.cycle.cycleDate, gap: best.gap }
-                ]);
+                const entry = { charge, seriesId, cycleDate: best.cycle.cycleDate, gap: best.gap };
+                const existing = groups.get(groupKey);
+
+                if (isDefined(existing)) {
+                    existing.push(entry);
+                } else {
+                    groups.set(groupKey, [entry]);
+                }
             }
         }
     }

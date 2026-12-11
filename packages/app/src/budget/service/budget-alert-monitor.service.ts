@@ -21,6 +21,7 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { getCachedDateTimeFormat } from '../../@generic/utils/date/get-cached-date-time-format.util';
 import { makeLazyStorage } from '../../@generic/utils/make-lazy-storage.util';
 import { postLocalNotification } from '../../@generic/utils/post-local-notification.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
@@ -62,6 +63,25 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
         const buildStorageKey = (budgetId: number, periodStartMs: number): string => `${storageKeyPrefix}:${budgetId}:${periodStartMs}`;
 
         const maskedAmount = '•••';
+        const paceNumberFormatters = new Map<string, Intl.NumberFormat>();
+
+        const formatPaceDecimal = (locale: string, decimalPlaces: number, value: number): string => {
+            const cacheKey = `${locale}:${decimalPlaces}`;
+            const cachedFormatter = paceNumberFormatters.get(cacheKey);
+
+            if (isDefined(cachedFormatter)) {
+                return cachedFormatter.format(value);
+            }
+
+            const formatter = new Intl.NumberFormat(locale, {
+                style: 'decimal',
+                minimumFractionDigits: decimalPlaces,
+                maximumFractionDigits: decimalPlaces
+            });
+            paceNumberFormatters.set(cacheKey, formatter);
+
+            return formatter.format(value);
+        };
 
         const buildScopeKey = (trigger: BudgetAlertTriggerInterface): string => {
             const categoryKey = isDefined(trigger.categoryId) ? trigger.categoryId : '';
@@ -180,14 +200,10 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
             const perDayAmount = settings.isPinEnabled
                 ? maskedAmount
                 : formatSymbolAmount(convertFromMicroUnits(scope.safePerDay), isDefined(instrument) ? instrument.symbol : '', absolute =>
-                      new Intl.NumberFormat(locale, {
-                          style: 'decimal',
-                          minimumFractionDigits: decimalPlaces,
-                          maximumFractionDigits: decimalPlaces
-                      }).format(absolute)
+                      formatPaceDecimal(locale, decimalPlaces, absolute)
                   );
             const runOutDate = isDefined(scope.runOutAt)
-                ? new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(scope.runOutAt)
+                ? getCachedDateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(scope.runOutAt)
                 : '';
             const [category] = isDefined(trigger.categoryId)
                 ? yield* categoryRepository.findById(trigger.categoryId, settings.language)

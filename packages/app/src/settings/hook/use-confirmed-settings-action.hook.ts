@@ -11,6 +11,22 @@ import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
 import type { AppServices } from '../../@generic/runtime/app.runtime';
 import type * as Cause from 'effect/Cause';
 
+const confirmAndRunSettingsAction = (
+    confirmOptions: Parameters<typeof confirmAlert>[0],
+    action: Effect.Effect<unknown, Cause.YieldableError, AppServices>,
+    onConfirmed: () => void,
+    onFinished: () => void
+) =>
+    Effect.gen(function* () {
+        if (!(yield* confirmAlert(confirmOptions))) {
+            return;
+        }
+
+        onConfirmed();
+
+        yield* action.pipe(Effect.ensuring(Effect.sync(onFinished)));
+    });
+
 export const useConfirmedSettingsAction = (confirmOptions: Parameters<typeof confirmAlert>[0], errorTitle: string) => {
     const [, hapticImpact] = useVibration();
     const { isLoading, run: runSingleFlight } = useSingleFlight();
@@ -20,19 +36,18 @@ export const useConfirmedSettingsAction = (confirmOptions: Parameters<typeof con
 
     const run = (action: Effect.Effect<unknown, Cause.YieldableError, AppServices>) =>
         runSingleFlight(
-            Effect.gen(function* () {
-                if (!(yield* confirmAlert(confirmOptions))) {
-                    return;
-                }
+            confirmAndRunSettingsAction(
+                confirmOptions,
+                action,
+                () => {
+                    if (confirmOptions.isDestructive) {
+                        hapticImpact(ImpactFeedbackStyle.Heavy);
+                    }
 
-                if (confirmOptions.isDestructive) {
-                    hapticImpact(ImpactFeedbackStyle.Heavy);
-                }
-
-                setIsProcessing(true);
-
-                yield* action.pipe(Effect.ensuring(Effect.sync(() => void setIsProcessing(false))));
-            }).pipe(toastOnFailure(errorTitle))
+                    setIsProcessing(true);
+                },
+                () => void setIsProcessing(false)
+            ).pipe(toastOnFailure(errorTitle))
         );
 
     return { isLoading, run };

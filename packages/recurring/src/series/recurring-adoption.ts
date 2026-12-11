@@ -38,6 +38,15 @@ const storedKeyVariants = (key: string): string[] => {
     );
 };
 
+const pushToGroupMap = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
+    const existing = map.get(key);
+    if (isDefined(existing)) {
+        existing.push(value);
+    } else {
+        map.set(key, [value]);
+    }
+};
+
 const indexHistoricalCharges = (charges: readonly RecurringChargeInterface[]) => {
     const history = new Map<string, (readonly [number, number])[]>();
     for (const charge of charges) {
@@ -46,10 +55,7 @@ const indexHistoricalCharges = (charges: readonly RecurringChargeInterface[]) =>
             legacyLabel(charge),
             normalizeRecurringDescription(isNotEmptyString(charge.title) ? charge.title : charge.comment)
         ])) {
-            const key = `${charge.kind}|${label}`;
-            const matching = history.get(key) ?? [];
-            matching.push(indexedCharge);
-            history.set(key, matching);
+            pushToGroupMap(history, `${charge.kind}|${label}`, indexedCharge);
         }
     }
 
@@ -135,15 +141,139 @@ const canonicalFamily = (key: string): string => {
         : segments.slice(0, 3).join('|');
 };
 
-const matchesUnbandedIdentity = (series: RecurringSeriesInterface, row: RecurringSeriesEntityInterface): boolean =>
-    !isQualifiedIdentity(row.merchantKey) &&
-    series.kind === row.kind &&
-    (row.merchantKey.includes('|')
-        ? canonicalFamily(row.merchantKey) === canonicalFamily(series.merchantKey)
-        : series.labels.includes(row.merchantKey) || series.labels.includes(normalizeRecurringDescription(row.merchantKey)));
-
 const amountGap = (series: RecurringSeriesInterface, row: RecurringSeriesEntityInterface): number =>
     Math.abs(row.amount - series.nativeAmount);
+
+const buildExactRows = (detected: readonly RecurringSeriesInterface[], rows: readonly RecurringSeriesEntityInterface[]) => {
+    const exactRowByKey = new Map<string, RecurringSeriesEntityInterface>();
+    for (const item of rows) {
+        const key = `${item.kind}|${item.merchantKey}|${item.periodDays}`;
+        exactRowByKey.set(key, exactRowByKey.get(key) ?? item);
+    }
+
+    return detected.map(series => exactRowByKey.get(`${series.kind}|${series.merchantKey}|${Math.round(series.periodDays)}`) ?? null);
+};
+
+const buildCompetitionByRow = (
+    detected: readonly RecurringSeriesInterface[],
+    qualifiedCandidates: readonly (readonly RecurringSeriesEntityInterface[])[]
+) => {
+    const competitionByRow = new Map<RecurringSeriesEntityInterface, { readonly minGap: number; readonly count: number }>();
+    for (const [candidateIndex, candidates] of qualifiedCandidates.entries()) {
+        for (const candidate of candidates) {
+            const gap = amountGap(detected[candidateIndex], candidate);
+            const existing = competitionByRow.get(candidate);
+            const nextCount = gap === existing?.minGap ? existing.count + 1 : 1;
+            if (!isDefined(existing) || gap <= existing.minGap) {
+                competitionByRow.set(candidate, { minGap: gap, count: nextCount });
+            }
+        }
+    }
+
+    return competitionByRow;
+};
+
+const resolveQualifiedRows = (
+    detected: readonly RecurringSeriesInterface[],
+    rows: readonly RecurringSeriesEntityInterface[],
+    exactRows: readonly (RecurringSeriesEntityInterface | null)[],
+    matchesCycle: (series: RecurringSeriesInterface, row: RecurringSeriesEntityInterface) => boolean
+): (RecurringSeriesEntityInterface | null)[] => {
+    const claimedExactIds = new Set(exactRows.filter(isDefined).map(item => item.id));
+    const rowsByFamily = new Map<string, RecurringSeriesEntityInterface[]>();
+    for (const item of rows.filter(row => !claimedExactIds.has(row.id) && isQualifiedIdentity(row.merchantKey))) {
+        pushToGroupMap(rowsByFamily, canonicalFamily(item.merchantKey), item);
+    }
+    const qualifiedCandidates = detected.map((series, index) => {
+        if (isDefined(exactRows[index])) {
+            return [];
+        }
+        const matched = (rowsByFamily.get(canonicalFamily(series.merchantKey)) ?? []).filter(item => matchesCycle(series, item));
+
+        return [...new Map(matched.map(item => [item.id, item] as const)).values()].sort(
+            (first, second) => amountGap(series, first) - amountGap(series, second)
+        );
+    });
+    const competitionByRow = buildCompetitionByRow(detected, qualifiedCandidates);
+
+    return qualifiedCandidates.map(([best, runnerUp], index) => {
+        if (!isDefined(best)) {
+            return null;
+        }
+        const bestGap = amountGap(detected[index], best);
+        const competition = competitionByRow.get(best);
+
+        return (isDefined(runnerUp) && amountGap(detected[index], runnerUp) === bestGap) ||
+            !isDefined(competition) ||
+            competition.minGap < bestGap ||
+            competition.count > 1
+            ? null
+            : best;
+    });
+};
+
+const buildDetectedUnbandedIndex = (detected: readonly RecurringSeriesInterface[]) => {
+    const detectedByKindFamily = new Map<string, number[]>();
+    const detectedByKindLabel = new Map<string, number[]>();
+    for (const [index, series] of detected.entries()) {
+        pushToGroupMap(detectedByKindFamily, `${series.kind}|${canonicalFamily(series.merchantKey)}`, index);
+        for (const label of new Set(series.labels)) {
+            pushToGroupMap(detectedByKindLabel, `${series.kind}|${label}`, index);
+        }
+    }
+
+    return { detectedByKindFamily, detectedByKindLabel };
+};
+
+const buildRowUnbandedIndex = (
+    rows: readonly RecurringSeriesEntityInterface[],
+    zeroLinkRowIds: ReadonlySet<number>,
+    claimed: ReadonlySet<number>
+) => {
+    const rowByKindFamily = new Map<string, RecurringSeriesEntityInterface[]>();
+    const rowByKindLabel = new Map<string, RecurringSeriesEntityInterface[]>();
+    for (const item of rows.filter(row => zeroLinkRowIds.has(row.id) && !claimed.has(row.id) && !isQualifiedIdentity(row.merchantKey))) {
+        if (item.merchantKey.includes('|')) {
+            pushToGroupMap(rowByKindFamily, `${item.kind}|${canonicalFamily(item.merchantKey)}`, item);
+        } else {
+            for (const key of [item.merchantKey, normalizeRecurringDescription(item.merchantKey)]) {
+                pushToGroupMap(rowByKindLabel, `${item.kind}|${key}`, item);
+            }
+        }
+    }
+
+    return { rowByKindFamily, rowByKindLabel };
+};
+
+const findUniqueUnbandedRow = (
+    series: RecurringSeriesInterface,
+    detected: readonly RecurringSeriesInterface[],
+    context: ReturnType<typeof buildDetectedUnbandedIndex> &
+        ReturnType<typeof buildRowUnbandedIndex> & { readonly claimed: ReadonlySet<number> },
+    matchesCycle: (series: RecurringSeriesInterface, row: RecurringSeriesEntityInterface) => boolean
+): RecurringSeriesEntityInterface | null => {
+    const unbandedRows = [
+        ...new Set([
+            ...(context.rowByKindFamily.get(`${series.kind}|${canonicalFamily(series.merchantKey)}`) ?? []),
+            ...series.labels.flatMap(label => context.rowByKindLabel.get(`${series.kind}|${label}`) ?? [])
+        ])
+    ].filter(item => !context.claimed.has(item.id) && matchesCycle(series, item));
+    if (unbandedRows.length !== 1) {
+        return null;
+    }
+    const [item] = unbandedRows;
+    const candidateIndices = item.merchantKey.includes('|')
+        ? (context.detectedByKindFamily.get(`${item.kind}|${canonicalFamily(item.merchantKey)}`) ?? [])
+        : [
+              ...new Set(
+                  [item.merchantKey, normalizeRecurringDescription(item.merchantKey)].flatMap(
+                      key => context.detectedByKindLabel.get(`${item.kind}|${key}`) ?? []
+                  )
+              )
+          ];
+
+    return candidateIndices.filter(candidateIndex => matchesCycle(detected[candidateIndex], item)).length === 1 ? item : null;
+};
 
 export const resolveKeyedRows = (
     detected: readonly RecurringSeriesInterface[],
@@ -152,70 +282,15 @@ export const resolveKeyedRows = (
     zeroLinkRowIds: ReadonlySet<number>
 ): (RecurringSeriesEntityInterface | null)[] => {
     const rows = storedRows.flatMap(row => storedKeyVariants(row.merchantKey).map(merchantKey => ({ ...row, merchantKey })));
-    const exactRows = detected.map(series =>
-        rows.find(
-            item =>
-                item.kind === series.kind && item.merchantKey === series.merchantKey && item.periodDays === Math.round(series.periodDays)
-        )
-    );
-    const claimed = new Set(exactRows.filter(isDefined).map(item => item.id));
+    const exactRows = buildExactRows(detected, rows);
     const matchesCycle = createCycleMatcher(historicalCharges);
-
-    const qualifiedCandidates = detected.map((series, index) =>
-        isDefined(exactRows[index])
-            ? []
-            : rows
-                  .filter(
-                      item =>
-                          !claimed.has(item.id) &&
-                          isQualifiedIdentity(item.merchantKey) &&
-                          canonicalFamily(item.merchantKey) === canonicalFamily(series.merchantKey) &&
-                          matchesCycle(series, item)
-                  )
-                  .filter((item, itemIndex, items) => items.findIndex(candidate => candidate.id === item.id) === itemIndex)
-                  .sort((first, second) => amountGap(series, first) - amountGap(series, second))
-    );
-    const qualifiedRows = qualifiedCandidates.map(([best, runnerUp], index) => {
-        if (
-            !isDefined(best) ||
-            (isDefined(runnerUp) && amountGap(detected[index], runnerUp) === amountGap(detected[index], best)) ||
-            qualifiedCandidates.some(
-                (candidates, candidateIndex) =>
-                    candidateIndex !== index &&
-                    candidates.includes(best) &&
-                    amountGap(detected[candidateIndex], best) <= amountGap(detected[index], best)
-            )
-        ) {
-            return null;
-        }
-
-        return best;
-    });
-    for (const row of qualifiedRows.filter(isDefined)) {
-        claimed.add(row.id);
-    }
-
+    const qualifiedRows = resolveQualifiedRows(detected, rows, exactRows, matchesCycle);
+    const claimed = new Set([...exactRows, ...qualifiedRows].filter(isDefined).map(item => item.id));
+    const context = { claimed, ...buildDetectedUnbandedIndex(detected), ...buildRowUnbandedIndex(rows, zeroLinkRowIds, claimed) };
     const storedById = new Map(storedRows.map(row => [row.id, row]));
 
     return detected.map((series, index) => {
-        const qualifiedRow = exactRows[index] ?? qualifiedRows[index];
-        const unbandedRows = isDefined(qualifiedRow)
-            ? []
-            : rows.filter(
-                  item =>
-                      zeroLinkRowIds.has(item.id) &&
-                      !claimed.has(item.id) &&
-                      matchesUnbandedIdentity(series, item) &&
-                      matchesCycle(series, item)
-              );
-        const row =
-            qualifiedRow ??
-            unbandedRows.find(
-                item =>
-                    unbandedRows.length === 1 &&
-                    detected.filter(candidate => matchesUnbandedIdentity(candidate, item) && matchesCycle(candidate, item)).length === 1
-            ) ??
-            null;
+        const row = exactRows[index] ?? qualifiedRows[index] ?? findUniqueUnbandedRow(series, detected, context, matchesCycle);
         if (isDefined(row)) {
             claimed.add(row.id);
         }

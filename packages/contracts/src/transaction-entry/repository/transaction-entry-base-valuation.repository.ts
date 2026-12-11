@@ -29,6 +29,7 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
     {
         make: Effect.sync(() => {
             const baseValuationUpdateBatchSize = 200;
+            const secondsPerDay = 86_400;
             const originalTransaction = alias(TransactionEntityTable, 'original_transaction');
             const liveEntries = (db: DB) =>
                 db
@@ -103,8 +104,13 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                         .orderBy(asc(sql`id`))
                         .limit(limit)
                 );
-            const updateBucketEntries = (rateDate: string, sourceInstrumentId: number, assignment: SQL, condition: SQL) =>
-                Db.mutation(
+            const updateBucketEntries = (rateDate: string, sourceInstrumentId: number, assignment: SQL, condition: SQL) => {
+                const dayStartSeconds = Math.floor(Date.parse(`${rateDate}T00:00:00.000Z`) / 1000);
+                const dayEndSeconds = dayStartSeconds + secondsPerDay;
+                const buildSharedEntryConditions = () =>
+                    sql`te.deleted_at IS NULL AND t.deleted_at IS NULL AND a.instrument_id = ${sourceInstrumentId} AND a.deleted_at IS NULL AND NOT ${buildMarketPricedPredicate(sql`a.type`, sql`a.instrument_id`)} AND ${condition}`;
+
+                return Db.mutation(
                     { type: 'update', tables: ['transaction_entries'] },
                     Db.query(db =>
                         db.run(sql`
@@ -112,21 +118,32 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                         SET ${assignment}
                         WHERE id IN (
                             SELECT te.id
-                            FROM transaction_entries te
-                            INNER JOIN transactions t ON t.id = te.transaction_id
-                            LEFT JOIN transactions original_t ON original_t.id = te.original_transaction_id
+                            FROM transactions t
+                            INNER JOIN transaction_entries te ON te.transaction_id = t.id
                             INNER JOIN accounts a ON a.id = te.account_id
-                            WHERE date(COALESCE(original_t.operated_at, t.operated_at), 'unixepoch') = ${rateDate}
-                              AND a.instrument_id = ${sourceInstrumentId}
-                              AND te.deleted_at IS NULL
+                            WHERE t.operated_at >= ${dayStartSeconds}
+                              AND t.operated_at < ${dayEndSeconds}
                               AND t.deleted_at IS NULL
-                              AND a.deleted_at IS NULL
-                              AND NOT ${buildMarketPricedPredicate(sql`a.type`, sql`a.instrument_id`)}
-                              AND ${condition}
+                              AND te.original_transaction_id IS NULL
+                              AND ${buildSharedEntryConditions()}
+                            UNION ALL
+                            SELECT te.id
+                            FROM transactions original_t
+                            CROSS JOIN transaction_entries te
+                            CROSS JOIN transactions t
+                            INNER JOIN accounts a ON a.id = te.account_id
+                            WHERE original_t.operated_at >= ${dayStartSeconds}
+                              AND original_t.operated_at < ${dayEndSeconds}
+                              AND original_t.deleted_at IS NULL
+                              AND te.original_transaction_id = original_t.id
+                              AND te.original_transaction_id IS NOT NULL
+                              AND ${buildSharedEntryConditions()}
+                              AND t.id = te.transaction_id
                         )
                     `)
                     )
                 );
+            };
 
             return {
                 rebaseSecurityTradeCosts: (baseInstrumentId: number) =>

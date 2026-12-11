@@ -66,20 +66,6 @@ export const MoneyText = ({
     const isAmountProtected = useIsAmountProtected();
 
     const isZero = Math.abs(amount) < 0.5 / 10 ** decimalPlaces;
-    const rawFormatted = isZero ? formatDigits(0, instrumentSymbol) : formatDigits(amount, instrumentSymbol);
-    const formatted = isZero ? rawFormatted : toTrueMinus(rawFormatted);
-    const fractionStart =
-        isPositiveNumber(decimalPlaces) && Math.abs(amount) >= 1 ? formatted.length - decimalPlaces - 1 : formatted.length;
-    const formatAccessibilityAmount = () => {
-        if (decimalPlaces === displayDecimalPlaces) {
-            return rawFormatted;
-        }
-
-        const isDisplayZero = Math.abs(amount) < 0.5 / 10 ** displayDecimalPlaces;
-
-        return formatDisplayDigits(isDisplayZero ? 0 : amount, instrumentSymbol);
-    };
-    const accessibilityLabel = `${prefix}${isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : formatAccessibilityAmount()}`;
     const isSignTone = variant !== MoneyTextVariantEnum.CAPTION && !isDefined(tone);
     const toneClassName = cn(
         isDefined(tone) && FOREGROUND_COLOR_PALETTE[tone],
@@ -87,7 +73,32 @@ export const MoneyText = ({
         isSignTone && !isZero && amount < 0 && 'text-destructive-foreground',
         isSignTone && !isZero && amount > 0 && 'text-primary'
     );
-    const wholeText = isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : `${prefix}${formatted.slice(0, fractionStart)}`;
+
+    const resolveDisplayParts = () => {
+        if (isAmountProtected) {
+            return {
+                accessibilityLabel: `${prefix}${PROTECTED_AMOUNT_PLACEHOLDER}`,
+                wholeText: PROTECTED_AMOUNT_PLACEHOLDER,
+                fractionText: ''
+            };
+        }
+
+        const rawFormatted = isZero ? formatDigits(0, instrumentSymbol) : formatDigits(amount, instrumentSymbol);
+        const formatted = isZero ? rawFormatted : toTrueMinus(rawFormatted);
+        const fractionStart =
+            isPositiveNumber(decimalPlaces) && Math.abs(amount) >= 1 ? formatted.length - decimalPlaces - 1 : formatted.length;
+        const isDisplayZero = Math.abs(amount) < 0.5 / 10 ** displayDecimalPlaces;
+        const accessibilityAmount =
+            decimalPlaces === displayDecimalPlaces ? rawFormatted : formatDisplayDigits(isDisplayZero ? 0 : amount, instrumentSymbol);
+
+        return {
+            accessibilityLabel: `${prefix}${accessibilityAmount}`,
+            wholeText: `${prefix}${formatted.slice(0, fractionStart)}`,
+            fractionText: formatted.slice(fractionStart)
+        };
+    };
+
+    const { accessibilityLabel, wholeText, fractionText } = resolveDisplayParts();
 
     return (
         <Text
@@ -100,7 +111,7 @@ export const MoneyText = ({
             className={cn(wholeVariants({ variant }), toneClassName)}
         >
             {wholeText}
-            {isAmountProtected ? null : <Text className={fractionVariants({ variant })}>{formatted.slice(fractionStart)}</Text>}
+            {isAmountProtected ? null : <Text className={fractionVariants({ variant })}>{fractionText}</Text>}
         </Text>
     );
 };

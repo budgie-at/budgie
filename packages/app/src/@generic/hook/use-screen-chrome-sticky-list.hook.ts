@@ -22,6 +22,20 @@ export const areStickyHeaderMetricsEqual = (
     left.length === right.length &&
     left.every((metric, index) => metric.offset === right[index].offset && metric.height === right[index].height);
 
+const areStickyHeaderMetricsMatching = (
+    previousMetrics: readonly ScreenChromeStickyHeaderMetricInterface[],
+    indices: readonly number[],
+    state: ReturnType<LegendListRef['getState']> | undefined,
+    offsetBase: number
+): boolean =>
+    previousMetrics.length === indices.length &&
+    indices.every((itemIndex, index) => {
+        const offset = (state?.positionAtIndex(itemIndex) ?? Number.POSITIVE_INFINITY) + offsetBase;
+        const height = state?.sizeAtIndex(itemIndex) ?? 0;
+
+        return previousMetrics[index].offset === offset && previousMetrics[index].height === height;
+    });
+
 const buildStickyHeaderMetrics = (
     indices: readonly number[],
     state: ReturnType<LegendListRef['getState']> | undefined,
@@ -71,16 +85,19 @@ export const useScreenChromeStickyList = (
             return;
         }
 
-        const nextMetrics = buildStickyHeaderMetrics(source.indices, listRef.current?.getState(), headerHeight.get() + contentInsetTop);
+        const state = listRef.current?.getState();
+        const offsetBase = headerHeight.get() + contentInsetTop;
         const previousMetrics = lastMetricsRef.current;
 
         if (
             lastMetricsContextRef.current === context &&
             isDefined(previousMetrics) &&
-            areStickyHeaderMetricsEqual(previousMetrics, nextMetrics)
+            areStickyHeaderMetricsMatching(previousMetrics, source.indices, state, offsetBase)
         ) {
             return;
         }
+
+        const nextMetrics = buildStickyHeaderMetrics(source.indices, state, offsetBase);
 
         lastMetricsContextRef.current = context;
         lastMetricsRef.current = nextMetrics;

@@ -20,8 +20,9 @@ export const getTransactionRowAccountId = (
         return null;
     }
 
-    const isFromAccountScoped = accountIds.includes(transaction.fromAccountId);
-    const isToAccountScoped = accountIds.includes(transaction.toAccountId);
+    const accountIdSet = new Set(accountIds);
+    const isFromAccountScoped = accountIdSet.has(transaction.fromAccountId);
+    const isToAccountScoped = accountIdSet.has(transaction.toAccountId);
 
     if (isFromAccountScoped !== isToAccountScoped) {
         return isFromAccountScoped ? transaction.fromAccountId : transaction.toAccountId;
@@ -32,7 +33,7 @@ export const getTransactionRowAccountId = (
     }
 
     const scopedEntryAccountIds = [
-        ...new Set(transaction.entries.map(entry => entry.accountId).filter(accountId => accountIds.includes(accountId)))
+        ...new Set(transaction.entries.map(entry => entry.accountId).filter(accountId => accountIdSet.has(accountId)))
     ];
 
     return scopedEntryAccountIds.length === 1 ? scopedEntryAccountIds[0] : null;

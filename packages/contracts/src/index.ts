@@ -80,6 +80,7 @@ export { getDebtLedgerBalance } from './account-balance/utils/get-debt-ledger-ba
 export { getDebtClosedAmount } from './account-balance/utils/get-debt-closed-amount.util';
 
 export type { DebtAccountProgressSummaryInterface } from './account-balance/interface/debt-account-progress-summary.interface';
+export type { AccountLedgerBalanceSnapshotInterface } from './account-balance/interface/account-ledger-balance-snapshot.interface';
 
 export { SyncModeEnum } from './sync/enum/sync-mode.enum';
 export { SyncStatusEnum } from './sync/enum/sync-status.enum';

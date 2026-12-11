@@ -18,6 +18,25 @@ interface QuickImportResult {
     readonly handleQuickImport: () => void;
 }
 
+const runQuickImportFromPicker = (
+    config: QuickImportConfigInterface,
+    onImportStarted: () => void,
+    onImportFinished: () => void,
+    onImportCompleted: (importResult: FileBankSyncImportResultInterface) => void
+) =>
+    Effect.gen(function* () {
+        const result = yield* Effect.promise(() => DocumentPicker.getDocumentAsync({ type: config.mimeType, copyToCacheDirectory: true }));
+        const uri = result.assets?.at(0)?.uri;
+
+        if (result.canceled || !isNotEmptyString(uri)) {
+            return;
+        }
+
+        onImportStarted();
+        const importResult = yield* config.importHandler(uri).pipe(Effect.ensuring(Effect.sync(onImportFinished)));
+        onImportCompleted(importResult);
+    });
+
 export const useQuickImport = (config: QuickImportConfigInterface | null): QuickImportResult => {
     const { t } = useLingui();
 
@@ -58,21 +77,15 @@ export const useQuickImport = (config: QuickImportConfigInterface | null): Quick
         }
 
         void run(
-            Effect.gen(function* () {
-                const result = yield* Effect.promise(() =>
-                    DocumentPicker.getDocumentAsync({ type: config.mimeType, copyToCacheDirectory: true })
-                );
-                const uri = result.assets?.at(0)?.uri;
-
-                if (result.canceled || !isNotEmptyString(uri)) {
-                    return;
-                }
-
-                Toast.show({ type: 'info', text1: t`Import started`, text2: t`Budgie will notify you when it finishes` });
-                setIsImporting(true);
-                const importResult = yield* config.importHandler(uri).pipe(Effect.ensuring(Effect.sync(() => void setIsImporting(false))));
-                showImportDoneToast(importResult);
-            }).pipe(toastOnFailure(t`Import failed`))
+            runQuickImportFromPicker(
+                config,
+                () => {
+                    Toast.show({ type: 'info', text1: t`Import started`, text2: t`Budgie will notify you when it finishes` });
+                    setIsImporting(true);
+                },
+                () => void setIsImporting(false),
+                showImportDoneToast
+            ).pipe(toastOnFailure(t`Import failed`))
         );
     };
 

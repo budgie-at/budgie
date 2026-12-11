@@ -17,7 +17,6 @@ import { processInputWithBatches } from '../../@generic/utils/process-input-with
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
 import { TRANSACTION_BATCH_SIZE } from '../constant/transaction-batch-size.constant';
 import { ImportedTransactionRefreshModeEnum } from '../enum/imported-transaction-refresh-mode.enum';
-import { RefreshedImportedEntriesStatusEnum } from '../enum/refreshed-imported-entries-status.enum';
 import { ImportedBatchPartitionInterface } from '../interface/imported-batch-partition.interface';
 import { ImportedUpdateParamInterface } from '../interface/imported-update-param.interface';
 import { getEntryAccountIds } from '../utils/get-entry-account-ids.util';
@@ -217,36 +216,6 @@ export class TransactionImportService extends Context.Service<TransactionImportS
             );
         });
 
-        const prepareImportedTransactionEntries = Effect.fnUntraced(function* (
-            refreshMode: ImportedTransactionRefreshModeEnum,
-            input: TransactionCreateInputInterface,
-            existingTransaction: TransactionWithEntriesEntityInterface
-        ) {
-            const transactionId = existingTransaction.id;
-
-            if (refreshMode !== ImportedTransactionRefreshModeEnum.KEEP_APP_VALUES) {
-                const entries = yield* refreshedImportedEntriesService.rebuild(transactionId, input, existingTransaction.entries);
-
-                return { transactionId, entries };
-            }
-
-            const refreshedEntriesResult = yield* refreshedImportedEntriesService.build({
-                existingEntries: existingTransaction.entries,
-                inputEntries: input.entries,
-                transactionId,
-                input
-            });
-
-            if (
-                refreshedEntriesResult.status !== RefreshedImportedEntriesStatusEnum.REFRESHED ||
-                !isDefined(refreshedEntriesResult.entries)
-            ) {
-                return null;
-            }
-
-            return { transactionId, entries: [...refreshedEntriesResult.entries] };
-        });
-
         const updateImportedTransactionRow = Effect.fnUntraced(function* (
             input: TransactionCreateInputInterface,
             existingTransaction: TransactionWithEntriesEntityInterface,
@@ -334,11 +303,16 @@ export class TransactionImportService extends Context.Service<TransactionImportS
             const updatedTransactions = yield* Effect.forEach(refreshParams, ({ input, existingTransaction }, index) =>
                 updateImportedTransactionRow(input, existingTransaction, refreshModes[index])
             );
-            const entryReplacements = yield* Effect.forEach(refreshParams, ({ input, existingTransaction }, index) =>
-                prepareImportedTransactionEntries(refreshModes[index], input, existingTransaction)
+            const entryReplacements = yield* refreshedImportedEntriesService.buildBatch(
+                refreshParams.map(({ input, existingTransaction }, index) => ({
+                    shouldRebuild: refreshModes[index] !== ImportedTransactionRefreshModeEnum.KEEP_APP_VALUES,
+                    transactionId: existingTransaction.id,
+                    existingEntries: existingTransaction.entries,
+                    input
+                }))
             );
 
-            yield* applyImportedEntriesBatch(entryReplacements.filter(isDefined));
+            yield* applyImportedEntriesBatch(entryReplacements);
 
             yield* transactionDebtSettlementService.resyncTransactions(
                 refreshParams

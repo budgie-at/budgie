@@ -1,6 +1,7 @@
 import { Db, ExternalSourceEnum, TransactionCreateInputInterface, TransactionCreateInputSchema } from '@budgie/contracts';
 import { ReceiptMatchInputInterface, TransactionService } from '@budgie/ledger';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
+import { i18n } from '@lingui/core';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
@@ -30,6 +31,42 @@ interface UseTransactionFormConfig {
     readonly onAfterSubmit?: (data: TransactionCreateInputInterface) => void;
 }
 
+const updateTransactionEffect = (
+    id: number,
+    transaction: TransactionCreateInputInterface,
+    data: TransactionCreateInputInterface,
+    receipt: ReceiptMatchInputInterface | null
+) =>
+    Effect.gen(function* () {
+        const transactionService = yield* TransactionService;
+        const brokerageService = yield* BrokerageService;
+        const brokerageFundingTitle = i18n._(BROKERAGE_FUNDING_TITLE);
+        const accountIds = [
+            transaction.fromAccountId,
+            transaction.toAccountId,
+            ...transaction.entries.map(entry => entry.accountId),
+            data.fromAccountId,
+            data.toAccountId,
+            ...data.entries.map(entry => entry.accountId)
+        ].filter(isPositiveNumber);
+        const fundingEffect =
+            transaction.externalSource === ExternalSourceEnum.BROKERAGE_FUNDING
+                ? brokerageService.adoptFunding(id, brokerageFundingTitle, accountIds)
+                : brokerageService.reconcileFunding(brokerageFundingTitle, accountIds);
+
+        yield* Db.transaction(
+            transactionService.updateById(id, data).pipe(Effect.andThen(attachReceipt(receipt, id)), Effect.andThen(fundingEffect))
+        );
+        yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
+    });
+
+const deleteAndGoBack = <E, R>(deleteEffect: Effect.Effect<boolean, E, R>) =>
+    Effect.gen(function* () {
+        if (yield* deleteEffect) {
+            goBackOrReplace('/');
+        }
+    });
+
 export const useUpdateTransactionForm = ({
     id,
     schema,
@@ -57,40 +94,19 @@ export const useUpdateTransactionForm = ({
 
     const handleSubmit = (data: TransactionCreateInputInterface) =>
         run(
-            Effect.gen(function* () {
-                const transactionService = yield* TransactionService;
-                const brokerageService = yield* BrokerageService;
-                const accountIds = [
-                    transaction.fromAccountId,
-                    transaction.toAccountId,
-                    ...transaction.entries.map(entry => entry.accountId),
-                    data.fromAccountId,
-                    data.toAccountId,
-                    ...data.entries.map(entry => entry.accountId)
-                ].filter(isPositiveNumber);
-                const fundingEffect =
-                    transaction.externalSource === ExternalSourceEnum.BROKERAGE_FUNDING
-                        ? brokerageService.adoptFunding(id, t(BROKERAGE_FUNDING_TITLE), accountIds)
-                        : brokerageService.reconcileFunding(t(BROKERAGE_FUNDING_TITLE), accountIds);
-
-                yield* Db.transaction(
-                    transactionService.updateById(id, data).pipe(Effect.andThen(attachReceipt(receipt, id)), Effect.andThen(fundingEffect))
-                );
-                yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
-                onAfterSubmit?.(data);
-                hapticNotification(NotificationFeedbackType.Success);
-                goBackOrReplace('/');
-            }).pipe(toastOnFailure(t`Could not update transaction.`))
+            updateTransactionEffect(id, transaction, data, receipt).pipe(
+                Effect.tap(() =>
+                    Effect.sync(() => {
+                        onAfterSubmit?.(data);
+                        hapticNotification(NotificationFeedbackType.Success);
+                        goBackOrReplace('/');
+                    })
+                ),
+                toastOnFailure(t`Could not update transaction.`)
+            )
         );
 
-    const handleDelete = () =>
-        run(
-            Effect.gen(function* () {
-                if (yield* deleteTransaction(id)) {
-                    goBackOrReplace('/');
-                }
-            })
-        );
+    const handleDelete = () => run(deleteAndGoBack(deleteTransaction(id)));
 
     return {
         form,

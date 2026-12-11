@@ -23,6 +23,28 @@ import type { CategorizeInboxLastWriteInterface } from '../interface/categorize-
 import type { CategorizeInboxStrategyInterface } from '../interface/categorize-inbox-strategy.interface';
 import type { CategorizeInboxAssignmentInterface } from '@budgie/categorization';
 
+const runAssignLabels = (
+    labelKind: CategorizeInboxStrategyInterface['labelKind'],
+    assignments: CategorizeInboxAssignmentInterface[],
+    onApplied: (applied: CategorizeInboxAssignmentInterface[]) => void
+) =>
+    Effect.gen(function* () {
+        const categorizeInboxService = yield* CategorizeInboxService;
+        const applied = yield* categorizeInboxService.assign(labelKind, assignments);
+
+        if (isNotEmptyArray(applied)) {
+            onApplied(applied);
+        }
+    });
+
+const runAttachDebt = (transactionIds: number[], debtAccountId: number, onAttached: () => void) =>
+    Effect.gen(function* () {
+        const transactionDebtSettlementService = yield* TransactionDebtSettlementService;
+
+        yield* transactionDebtSettlementService.attachMany(transactionIds, debtAccountId);
+        onAttached();
+    });
+
 export const useCategorizeInboxActions = (
     strategy: CategorizeInboxStrategyInterface,
     inbox: CategorizeInboxDataInterface
@@ -48,15 +70,10 @@ export const useCategorizeInboxActions = (
         commitPendingTransfer();
         visibility.hideTransactions(toCategorizeInboxTransactionIds(assignments));
         enqueueWrite(
-            Effect.gen(function* () {
-                const categorizeInboxService = yield* CategorizeInboxService;
-                const applied = yield* categorizeInboxService.assign(strategy.labelKind, assignments);
-
-                if (isNotEmptyArray(applied)) {
-                    resetMovedToCash();
-                    setLastWrite({ assignments: applied, followUpAssignments: [] });
-                    hapticNotification(NotificationFeedbackType.Success);
-                }
+            runAssignLabels(strategy.labelKind, assignments, applied => {
+                resetMovedToCash();
+                setLastWrite({ assignments: applied, followUpAssignments: [] });
+                hapticNotification(NotificationFeedbackType.Success);
             }),
             () => void visibility.showTransactions(toCategorizeInboxTransactionIds(assignments)),
             strategy.writeFailed
@@ -99,10 +116,7 @@ export const useCategorizeInboxActions = (
             commitPendingTransfer();
             visibility.hideTransactions(transactionIds);
             enqueueWrite(
-                Effect.gen(function* () {
-                    const transactionDebtSettlementService = yield* TransactionDebtSettlementService;
-
-                    yield* transactionDebtSettlementService.attachMany(transactionIds, debtAccountId);
+                runAttachDebt(transactionIds, debtAccountId, () => {
                     setLastWrite(null);
                     resetMovedToCash();
                     hapticNotification(NotificationFeedbackType.Success);

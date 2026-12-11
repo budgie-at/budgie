@@ -7,6 +7,7 @@ import * as Struct from 'effect/Struct';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { bootAtomRuntime } from '../../@generic/runtime/app.runtime';
 import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 
@@ -14,7 +15,8 @@ import { DEFAULT_INSTRUMENT } from './default-instrument.constant';
 
 export const settingsResultAtom = databaseQueryAtom(
     [SettingsEntityTable, InstrumentEntityTable],
-    Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.findWithDefaultInstrument)
+    Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.findWithDefaultInstrument),
+    bootAtomRuntime
 );
 
 export const defaultInstrumentResultAtom = Atom.map(

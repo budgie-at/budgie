@@ -5,7 +5,7 @@ import {
     SyncOutboxEntityTable,
     TransactionEntityTable
 } from '@budgie/contracts';
-import { describe, expect, it } from '@effect/vitest';
+import { beforeEach, describe, expect, it } from '@effect/vitest';
 import { getTableName } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
@@ -22,14 +22,32 @@ import { WidgetSnapshotService } from '../src/widget/service/widget-snapshot.ser
 
 import { inertDbLayer } from './fixture/inert-db-layer';
 
-const widgetSpies = vi.hoisted(() => ({
-    buildCount: 0,
-    netWorthUpdates: 0,
-    budgetUpdates: 0,
-    quickAddUpdates: 0
-}));
+const widgetSpies = vi.hoisted(() => {
+    const listeners = new Set<(state: string) => void>();
 
-vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
+    return {
+        buildCount: 0,
+        netWorthUpdates: 0,
+        budgetUpdates: 0,
+        quickAddUpdates: 0,
+        listeners,
+        triggerAppState: (nextState: string) => {
+            listeners.forEach(listener => void listener(nextState));
+        },
+        appState: {
+            currentState: 'active',
+            addEventListener: (_event: string, listener: (state: string) => void) => {
+                listeners.add(listener);
+
+                return {
+                    remove: () => void listeners.delete(listener)
+                };
+            }
+        }
+    };
+});
+
+vi.mock('react-native', () => ({ AppState: widgetSpies.appState, Platform: { OS: 'ios' } }));
 vi.mock('../src/widget/widget/net-worth.widget', () => ({
     default: { updateSnapshot: () => void (widgetSpies.netWorthUpdates += 1) }
 }));
@@ -88,17 +106,29 @@ const widgetSnapshotTestLayer = Layer.effect(WidgetSnapshotService, WidgetSnapsh
     )
 );
 
-describe('WidgetSnapshotService change filtering', () => {
+const startWidgetSnapshot = Effect.gen(function* () {
+    const widgetSnapshotService = yield* WidgetSnapshotService;
+    const databaseChangeService = yield* DatabaseChangeService;
+
+    yield* widgetSnapshotService.start();
+    yield* TestClock.adjust('11 seconds');
+    expect(widgetSpies.buildCount).toBe(1);
+
+    return databaseChangeService;
+});
+
+describe('WidgetSnapshotService', () => {
+    beforeEach(() => {
+        widgetSpies.buildCount = 0;
+        widgetSpies.netWorthUpdates = 0;
+        widgetSpies.budgetUpdates = 0;
+        widgetSpies.quickAddUpdates = 0;
+        widgetSpies.listeners.clear();
+    });
+
     it.effect('ignores irrelevant table mutations and rebuilds only for financial snapshot tables', () =>
         Effect.gen(function* () {
-            widgetSpies.buildCount = 0;
-            widgetSpies.netWorthUpdates = 0;
-            const widgetSnapshotService = yield* WidgetSnapshotService;
-            const databaseChangeService = yield* DatabaseChangeService;
-
-            yield* widgetSnapshotService.start();
-            yield* TestClock.adjust('2 seconds');
-            expect(widgetSpies.buildCount).toBe(1);
+            const databaseChangeService = yield* startWidgetSnapshot;
 
             yield* databaseChangeService.record({
                 type: 'insert',
@@ -109,18 +139,43 @@ describe('WidgetSnapshotService change filtering', () => {
                 ]
             });
             yield* TestClock.adjust('100 millis');
-            yield* TestClock.adjust('3 seconds');
+            yield* TestClock.adjust('11 seconds');
             expect(widgetSpies.buildCount).toBe(1);
 
             yield* databaseChangeService.record({ type: 'update', tables: [getTableName(AccountBalanceEntityTable)] });
             yield* TestClock.adjust('100 millis');
-            yield* TestClock.adjust('3 seconds');
+            yield* TestClock.adjust('11 seconds');
             expect(widgetSpies.buildCount).toBe(2);
 
             yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(TransactionEntityTable)] });
             yield* TestClock.adjust('100 millis');
-            yield* TestClock.adjust('3 seconds');
+            yield* TestClock.adjust('11 seconds');
             expect(widgetSpies.buildCount).toBe(3);
+        }).pipe(Effect.provide(widgetSnapshotTestLayer))
+    );
+
+    it.effect('flushes a pending snapshot immediately on background transition and skips when nothing is pending', () =>
+        Effect.gen(function* () {
+            const databaseChangeService = yield* startWidgetSnapshot;
+
+            widgetSpies.triggerAppState('background');
+            yield* TestClock.adjust('100 millis');
+            expect(widgetSpies.buildCount).toBe(1);
+
+            yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(TransactionEntityTable)] });
+            yield* TestClock.adjust('100 millis');
+            expect(widgetSpies.buildCount).toBe(1);
+
+            widgetSpies.triggerAppState('active');
+            yield* TestClock.adjust('100 millis');
+            expect(widgetSpies.buildCount).toBe(1);
+
+            widgetSpies.triggerAppState('background');
+            yield* TestClock.adjust('100 millis');
+            expect(widgetSpies.buildCount).toBe(2);
+
+            yield* TestClock.adjust('11 seconds');
+            expect(widgetSpies.buildCount).toBe(2);
         }).pipe(Effect.provide(widgetSnapshotTestLayer))
     );
 });

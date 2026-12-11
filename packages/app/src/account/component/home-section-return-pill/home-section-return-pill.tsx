@@ -50,7 +50,7 @@ export const HomeSectionReturnPill = ({ sectionReturn, todayReturn, isLoading, t
 
     const direction = isAmountProtected ? 0 : Math.sign(Math.round((percent ?? 0) * PERCENT_DISPLAY_STEPS));
     const change = formatGainPercent(percent ?? PLACEHOLDER_PERCENT);
-    const spokenChange = isPending ? t`loading` : { [-1]: t`down ${change}`, 0: t`unchanged`, 1: t`up ${change}` }[direction];
+    const spokenChange = isPending ? t`loading` : [t`down ${change}`, t`unchanged`, t`up ${change}`][direction + 1];
     const spokenLabel = isToday ? t`Past 24 hours, ${spokenChange}` : t`Total return, ${spokenChange}`;
     const todaySuffix = isToday ? (
         <Text

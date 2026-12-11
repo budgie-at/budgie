@@ -1,5 +1,7 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { ExternalAccountService } from '@budgie/sync';
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { useRouter } from 'expo-router';
@@ -24,6 +26,27 @@ interface Props {
     readonly children: ReactNode;
 }
 
+const markBankIntegrationAccountExternal = (accountId: number) =>
+    Effect.gen(function* () {
+        const confirmed = yield* confirmAlert({
+            title: i18n._(msg`Mark as External?`),
+            message: i18n._(
+                msg`This account will be archived and its transfers will become income and expenses on your other accounts. This cannot be undone.`
+            ),
+            confirmText: i18n._(msg`Mark External`),
+            cancelText: i18n._(msg`Cancel`),
+            isDestructive: true
+        });
+
+        if (!confirmed) {
+            return;
+        }
+
+        const externalAccountService = yield* ExternalAccountService;
+
+        yield* externalAccountService.markExternal(accountId);
+    });
+
 export const BankIntegrationAccountMenu = ({ accountId, rowTestID, title, children }: Props) => {
     const { t } = useLingui();
     const router = useRouter();
@@ -33,25 +56,7 @@ export const BankIntegrationAccountMenu = ({ accountId, rowTestID, title, childr
     const handleDetails = () => void router.navigate({ pathname: '/account/[id]/details', params: { id: String(accountId) } });
     const handleEdit = () => void router.navigate({ pathname: '/account/[id]/update', params: { id: String(accountId) } });
     const handleMarkExternal = () =>
-        void runMarkExternal(
-            Effect.gen(function* () {
-                const confirmed = yield* confirmAlert({
-                    title: t`Mark as External?`,
-                    message: t`This account will be archived and its transfers will become income and expenses on your other accounts. This cannot be undone.`,
-                    confirmText: t`Mark External`,
-                    cancelText: t`Cancel`,
-                    isDestructive: true
-                });
-
-                if (!confirmed) {
-                    return;
-                }
-
-                const externalAccountService = yield* ExternalAccountService;
-
-                yield* externalAccountService.markExternal(accountId);
-            }).pipe(toastOnFailure(t`Could not mark account as external`))
-        );
+        void runMarkExternal(markBankIntegrationAccountExternal(accountId).pipe(toastOnFailure(t`Could not mark account as external`)));
 
     const isBusy = isLoading || isMarkingExternal;
     const archiveLabel = isBrokerageCash ? t`Archive brokerage` : t`Archive`;
