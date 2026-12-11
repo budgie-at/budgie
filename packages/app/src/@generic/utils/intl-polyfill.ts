@@ -40,9 +40,7 @@ const ensurePolyfillForLocale = (
             Effect.all(
                 [
                     loadModule(localeLoaders[language]),
-                    language !== LanguageEnum.EN && isDefined(shouldPolyfill(LanguageEnum.EN))
-                        ? loadModule(localeLoaders[LanguageEnum.EN])
-                        : Effect.void
+                    language === LanguageEnum.EN ? Effect.void : loadModule(localeLoaders[LanguageEnum.EN])
                 ],
                 { concurrency: 'unbounded', discard: true }
             )
