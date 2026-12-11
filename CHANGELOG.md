@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
+
+### Performance Improvements
+
+* fix Analytics Date-key misses, WealthSeries daily loop, chart scrubbing, and SQL CTEs ([#2377](https://github.com/budgie-at/budgie/issues/2377)) ([5c2cf9e](https://github.com/budgie-at/budgie/commit/5c2cf9e84cfc0bd073d67cdc09eb694a39f44007))
+
+
 ## [6.202.4](https://github.com/budgie-at/budgie/compare/v6.202.3...v6.202.4) (2026-12-10)
 
 ### Performance Improvements
