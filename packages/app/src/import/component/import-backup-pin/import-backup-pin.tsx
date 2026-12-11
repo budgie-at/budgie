@@ -17,7 +17,7 @@ import { PinFormHeader } from '../../../auth/components/pin-form-header/pin-form
 import { PinForm } from '../../../auth/components/pin-form/pin-form';
 import { PIN_LENGTH } from '../../../auth/constant/pin-length.constant';
 import { getPinFormStatus } from '../../../auth/utils/get-pin-form-status.util';
-import { DatabaseImportService } from '../../service/database-import.service';
+import { withDatabaseImportService } from '../../utils/with-database-import-service.util';
 
 import { ImportBackupPinSelector } from './import-backup-pin.selector';
 
@@ -41,8 +41,9 @@ export const ImportBackupPin = ({ sourceUri, onResult }: Props) => {
                     return;
                 }
 
-                const databaseImportService = yield* DatabaseImportService;
-                const backupError = yield* databaseImportService.canOpenBackup(sourceUri, pin).pipe(
+                const backupError = yield* withDatabaseImportService(databaseImportService =>
+                    databaseImportService.canOpenBackup(sourceUri, pin)
+                ).pipe(
                     Effect.map(canOpenBackup => (canOpenBackup ? null : t`Incorrect PIN`)),
                     Effect.catchTags({
                         BackupArchiveMissingDatabaseError: () => Effect.succeed(t`This backup archive does not contain a Budgie database.`),

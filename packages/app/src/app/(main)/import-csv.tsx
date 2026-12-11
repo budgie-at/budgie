@@ -4,7 +4,6 @@ import {
     ImportColumnMapFormValues,
     ImportColumnMapSchema,
     ImporterColumnMapInterface,
-    ImporterService,
     ImportPresetEnum
 } from '@budgie/import-export';
 import { useAtomSubscribe, useAtomValue } from '@effect/atom-react/Hooks';
@@ -30,6 +29,7 @@ import { GroupedSurface } from '../../@generic/component/grouped-surface/grouped
 import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { ScreenChromeThemeProvider } from '../../@generic/provider/screen-chrome-theme.provider';
+import { createLazyServiceLoader } from '../../@generic/utils/create-lazy-service-loader.util';
 import { showErrorToast } from '../../@generic/utils/show-error-toast/show-error-toast';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
 import { ImportColumnMapField } from '../../import/components/import-column-map-field/import-column-map-field';
@@ -62,6 +62,11 @@ const IMPORT_COLUMN_SECTIONS = [
     { title: msg`Required`, isRequired: true },
     { title: msg`Optional`, isRequired: false }
 ] as const;
+
+const withImporterService = createLazyServiceLoader(
+    () => import('@budgie/import-export'),
+    ({ ImporterService }) => ({ service: ImporterService, layer: ImporterService.layer })
+);
 
 // eslint-disable-next-line max-lines-per-function, max-statements
 export default function ImportScreen() {
@@ -111,24 +116,25 @@ export default function ImportScreen() {
 
     const handleStartImport = (columnMap: ImporterColumnMapInterface) =>
         run(
-            Effect.gen(function* () {
-                const importerService = yield* ImporterService;
-                const ruleApplicationDrainerService = yield* RuleApplicationDrainerService;
+            withImporterService(importerService =>
+                Effect.gen(function* () {
+                    const ruleApplicationDrainerService = yield* RuleApplicationDrainerService;
 
-                yield* YIELD_TO_UI;
-                const { transactionIds, transactions, rowErrors } = yield* importerService.replaceAll(columnMap, csvText);
-                yield* ruleApplicationDrainerService.enqueueTransactions(transactionIds, transactions);
-                yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.FULL);
+                    yield* YIELD_TO_UI;
+                    const { transactionIds, transactions, rowErrors } = yield* importerService.replaceAll(columnMap, csvText);
+                    yield* ruleApplicationDrainerService.enqueueTransactions(transactionIds, transactions);
+                    yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.FULL);
 
-                if (isNotEmptyArray(rowErrors)) {
-                    const importedCount = transactionIds.length;
-                    const failedCount = rowErrors.length;
-                    showErrorToast(t`CSV import`, t`${importedCount} imported, ${failedCount} failed`);
-                } else {
-                    yield* Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success));
-                }
-                router.back();
-            }).pipe(toastOnFailure(t`Could not import CSV file`))
+                    if (isNotEmptyArray(rowErrors)) {
+                        const importedCount = transactionIds.length;
+                        const failedCount = rowErrors.length;
+                        showErrorToast(t`CSV import`, t`${importedCount} imported, ${failedCount} failed`);
+                    } else {
+                        yield* Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success));
+                    }
+                    router.back();
+                })
+            ).pipe(toastOnFailure(t`Could not import CSV file`))
         );
 
     useAtomSubscribe(

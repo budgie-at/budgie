@@ -1,5 +1,4 @@
 import { AiLanguageModelEnum, SettingsRepository, logAndContinue } from '@budgie/contracts';
-import { FinanceChatConversationService } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
@@ -14,6 +13,7 @@ import { AiSubsystemStatusEnum } from '../../ai/enum/ai-subsystem-status.enum';
 import { updateSettingsMutation } from '../../settings/mutation/update-settings.mutation';
 import { isFinanceChatModelUsable } from '../utils/is-finance-chat-model-usable.util';
 import { runFinanceChatConversation } from '../utils/run-finance-chat-conversation.util';
+import { withFinanceChatConversationService } from '../utils/with-finance-chat-conversation-service.util';
 
 const isChatModelReady = Effect.sync(() => appAtomRegistry.get(chatModelSnapshotAtom).status === AiSubsystemStatusEnum.READY);
 
@@ -47,7 +47,7 @@ export const useSwitchFinanceChatModel = (): ((model: AiLanguageModelEnum) => vo
                     const settings = yield* Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.getSettings());
 
                     if (Option.isSome(readiness) && settings.aiLanguageModel === model) {
-                        yield* Effect.flatMap(FinanceChatConversationService, service => service.retry());
+                        yield* withFinanceChatConversationService(service => service.retry());
                     }
                 })
             )

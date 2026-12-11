@@ -1,7 +1,5 @@
 import { AccountAssociationEnum, AccountWithInstrumentEntityInterface, UserIconNameEnum, logAndContinue } from '@budgie/contracts';
-import { SyncProviderRegistryService } from '@budgie/sync';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 import { Text, View } from 'react-native';
 
 import { isNotEmptyString } from '@rnw-community/shared';
@@ -23,6 +21,7 @@ import { BankIntegrationSelector } from '../../../app/(main)/bank-integration/ba
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
 import { useFormatInstrumentAmount } from '../../../i18n/hook/use-format-instrument-amount.hook';
 import { useBankIntegrationAccountRowState } from '../../hook/use-bank-integration-account-row-state.hook';
+import { withSyncProviderRegistryService } from '../../utils/with-sync-provider-registry-service.util';
 import { BankIntegrationAccountIcon } from '../bank-integration-account-icon/bank-integration-account-icon';
 import { BankIntegrationAccountMenu } from '../bank-integration-account-menu/bank-integration-account-menu';
 
@@ -45,7 +44,7 @@ export const BankIntegrationAccountRow = ({ account }: Props) => {
     const handleToggle = (enabled: boolean) =>
         void appRuntime.runFork(
             logAndContinue(
-                Effect.flatMap(SyncProviderRegistryService, registry => registry.setAccountSyncEnabled(account.id, enabled)).pipe(
+                withSyncProviderRegistryService(registry => registry.setAccountSyncEnabled(account.id, enabled)).pipe(
                     toastOnFailure(t`Could not update setting`)
                 )
             )

@@ -12,7 +12,7 @@ import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { confirmAlert } from '../../@generic/utils/confirm-alert/confirm-alert.util';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
-import { DatabaseImportService } from '../service/database-import.service';
+import { withDatabaseImportService } from '../utils/with-database-import-service.util';
 
 import { useImportErrorHandlers } from './use-import-error-handlers.hook';
 
@@ -29,9 +29,7 @@ export const useRestoreBackup = () => {
 
     const restoreFromUri = (uri: string, backupPin: string | null) =>
         Effect.sync(() => void setIsRestoring(true)).pipe(
-            Effect.andThen(
-                Effect.flatMap(DatabaseImportService, databaseImportService => databaseImportService.importFromUri(uri, backupPin))
-            ),
+            Effect.andThen(withDatabaseImportService(databaseImportService => databaseImportService.importFromUri(uri, backupPin))),
             Effect.ensuring(Effect.sync(() => void setIsRestoring(false)))
         );
 
@@ -55,8 +53,9 @@ export const useRestoreBackup = () => {
                     return;
                 }
 
-                const databaseImportService = yield* DatabaseImportService;
-                const isBackupUnencrypted = yield* databaseImportService.canOpenBackup(uri, null);
+                const isBackupUnencrypted = yield* withDatabaseImportService(databaseImportService =>
+                    databaseImportService.canOpenBackup(uri, null)
+                );
                 const confirmMessage = isBackupUnencrypted
                     ? t`Restoring a backup replaces all current Budgie data. The app restarts afterwards. This can't be undone.`
                     : t`Restoring a backup replaces all current Budgie data. This backup is protected by a PIN, which becomes your app PIN. The app restarts afterwards. This can't be undone.`;

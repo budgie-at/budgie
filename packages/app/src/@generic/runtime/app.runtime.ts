@@ -12,6 +12,7 @@ import Constants from 'expo-constants';
 import { syncRequestSignerLayer } from '../../sync/layer/sync-request-signer.layer';
 import { DatabaseChangeService } from '../drizzle/service/database-change.service';
 import { DatabaseConnectionService } from '../drizzle/service/database-connection.service';
+import { LazyServiceScope } from '../service/lazy-service-scope.service';
 import { isLoggingEnabled } from '../utils/is-logging-enabled.util';
 
 import { appServicesLayer } from './app-services.layer';
@@ -31,6 +32,8 @@ const platformLayer = Layer.mergeAll(
     syncRequestSignerLayer,
     makeLoggerLayer(isLoggingEnabled()),
     Layer.succeed(References.TracerEnabled, isLoggingEnabled()),
+    Layer.succeed(Layer.CurrentMemoMap, appMemoMap),
+    Layer.effect(LazyServiceScope, Effect.scope),
     Layer.effect(
         Db.TransactionBoundary,
         Effect.map(DatabaseChangeService, databaseChangeService => databaseChangeService.transactionBoundary)

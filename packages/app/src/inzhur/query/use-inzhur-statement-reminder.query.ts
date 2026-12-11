@@ -5,16 +5,15 @@ import {
     TransactionEntityTable,
     TransactionEntryEntityTable
 } from '@budgie/contracts';
-import { InzhurSetupService } from '@budgie/sync';
-import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
+import { withInzhurSetupService } from '../utils/with-inzhur-setup-service.util';
 
 const inzhurStatementReminderAtom = databaseQueryAtom(
     [AccountEntityTable, BankIntegrationEntityTable, SyncEntityTable, TransactionEntityTable, TransactionEntryEntityTable],
-    Effect.flatMap(InzhurSetupService, inzhurSetupService => inzhurSetupService.findStatementReminder(new Date()))
+    withInzhurSetupService(inzhurSetupService => inzhurSetupService.findStatementReminder(new Date()))
 );
 
 export const useInzhurStatementReminderQuery = () =>

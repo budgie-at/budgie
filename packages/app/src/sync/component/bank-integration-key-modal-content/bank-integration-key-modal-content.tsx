@@ -1,5 +1,5 @@
 import { UserIconNameEnum } from '@budgie/contracts';
-import { MONOBANK_AUTH_URL, SyncProviderRegistryService } from '@budgie/sync';
+import { MONOBANK_AUTH_URL } from '@budgie/sync';
 import { Trans, useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { useState } from 'react';
@@ -18,6 +18,7 @@ import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { BankIntegrationKeyModalSelector } from '../../../app/bank-integration-key.selector';
 import { useBankIntegrationAccountPreviewsQuery } from '../../query/use-bank-integration-account-previews.query';
+import { withSyncProviderRegistryService } from '../../utils/with-sync-provider-registry-service.util';
 import { BankIntegrationKeyField } from '../bank-integration-key-field/bank-integration-key-field';
 
 interface Props {
@@ -42,7 +43,7 @@ export const BankIntegrationKeyModalContent = ({ integrationId }: Props) => {
     };
     const handleSave = () =>
         void run(
-            Effect.flatMap(SyncProviderRegistryService, registry => registry.updateIntegrationToken(integrationId, key.trim())).pipe(
+            withSyncProviderRegistryService(registry => registry.updateIntegrationToken(integrationId, key.trim())).pipe(
                 Effect.tap(() =>
                     Effect.sync(() => {
                         dismiss();

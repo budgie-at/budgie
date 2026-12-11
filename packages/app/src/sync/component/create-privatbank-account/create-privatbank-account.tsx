@@ -1,9 +1,8 @@
 import { ExternalSourceEnum, UserIconNameEnum } from '@budgie/contracts';
-import { PrivatbankSyncService } from '@budgie/sync';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 
 import { XLSX_MIME_TYPE } from '../../constant/xlsx-mime-type.constant';
+import { withPrivatbankSyncService } from '../../utils/with-privatbank-sync-service.util';
 import { CreateFileBankAccount } from '../create-file-bank-account/create-file-bank-account';
 
 import type { CreateFileBankAccountConfigInterface } from '../../interface/create-file-bank-account-config.interface';
@@ -26,11 +25,11 @@ export const CreatePrivatbankAccount = () => {
         fileIcon: UserIconNameEnum.FileSpreadsheet,
         fileTypeLabel: t`XLSX export`,
         selectFileText: t`Select the exported XLSX file`,
-        importPreview: uri => Effect.flatMap(PrivatbankSyncService, privatbankSyncService => privatbankSyncService.importPreview(uri)),
+        importPreview: uri => withPrivatbankSyncService(privatbankSyncService => privatbankSyncService.importPreview(uri)),
         reviewImport: (uri, selectedAccountIds) =>
-            Effect.flatMap(PrivatbankSyncService, privatbankSyncService => privatbankSyncService.reviewImport(uri, selectedAccountIds)),
+            withPrivatbankSyncService(privatbankSyncService => privatbankSyncService.reviewImport(uri, selectedAccountIds)),
         executeImportForSelectedAccounts: (uri, selectedAccountIds) =>
-            Effect.flatMap(PrivatbankSyncService, privatbankSyncService =>
+            withPrivatbankSyncService(privatbankSyncService =>
                 privatbankSyncService.executeImportForSelectedAccounts(uri, selectedAccountIds)
             )
     };

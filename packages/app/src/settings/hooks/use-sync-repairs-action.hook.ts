@@ -1,4 +1,3 @@
-import { SyncRepairService } from '@budgie/sync';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { NotificationFeedbackType } from 'expo-haptics';
@@ -8,6 +7,7 @@ import { useProcessingHaptic } from '../../@generic/hook/use-processing-haptic.h
 import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
+import { withSyncRepairService } from '../../sync/utils/with-sync-repair-service.util';
 
 export const useSyncRepairsAction = (refresh: () => void) => {
     const { t } = useLingui();
@@ -19,14 +19,15 @@ export const useSyncRepairsAction = (refresh: () => void) => {
 
     const handleRepair = () =>
         run(
-            Effect.gen(function* () {
-                const syncRepairService = yield* SyncRepairService;
-                const result = yield* syncRepairService.removeDuplicates();
+            withSyncRepairService(syncRepairService =>
+                Effect.gen(function* () {
+                    const result = yield* syncRepairService.removeDuplicates();
 
-                setRepairedTransactionCount(result.repairedTransactionCount);
-                hapticNotification(NotificationFeedbackType.Success);
-                refresh();
-            }).pipe(toastOnFailure(t`Could not repair sync data`))
+                    setRepairedTransactionCount(result.repairedTransactionCount);
+                    hapticNotification(NotificationFeedbackType.Success);
+                    refresh();
+                })
+            ).pipe(toastOnFailure(t`Could not repair sync data`))
         );
 
     return { handleRepair, isRepairing, repairedTransactionCount };
