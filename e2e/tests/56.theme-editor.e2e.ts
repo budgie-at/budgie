@@ -15,6 +15,7 @@ test('56 theme editor accent', { tags: ['settings'], platforms: PENDING_ANDROID_
         await b.openLink(ctx, 'budgie://settings/appearance/editor');
         await b.expectId(ctx, 'ThemeEditor.Container', 15_000);
         await b.expectText(ctx, /Creates a (Light|Dark) theme based on Default/u);
+        await b.scrollToCentre(ctx, 'ThemeEditor.ColorRow.ACCENT');
         await expect(accentRow()).toHaveAccessibleName(/^Accent, #2B7FFF/u, { timeout: 5_000 });
     });
 
@@ -39,6 +40,7 @@ test('56 theme editor accent', { tags: ['settings'], platforms: PENDING_ANDROID_
         await b.expectText(ctx, /\(edited\)/u, 10_000);
         await b.openLink(ctx, 'budgie://settings/appearance/editor');
         await b.expectId(ctx, 'ThemeEditor.Container', 15_000);
+        await b.scrollToCentre(ctx, 'ThemeEditor.ColorRow.ACCENT');
         await expect(accentRow()).toHaveAccessibleName(/^Accent, #FF0000/u, { timeout: 10_000 });
     });
 

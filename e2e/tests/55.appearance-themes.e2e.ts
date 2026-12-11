@@ -17,7 +17,7 @@ test('55 appearance themes', { tags: ['settings'], platforms: PENDING_ANDROID_PO
     await b.phase('picking Midnight selects it', async () => {
         await b.scrollToCentre(ctx, 'AppearancePage.Theme.MIDNIGHT');
         await b.tapId(ctx, 'AppearancePage.Theme.MIDNIGHT');
-        await b.expectId(ctx, 'AppearancePage.Theme.MIDNIGHT.Selected', 5_000);
+        await b.scrollToCentre(ctx, 'AppearancePage.Theme.MIDNIGHT.Selected');
         await b.expectNoId(ctx, 'AppearancePage.Theme.DEFAULT_SYSTEM.Selected', 3_000);
     });
 
@@ -29,7 +29,8 @@ test('55 appearance themes', { tags: ['settings'], platforms: PENDING_ANDROID_PO
 
     await b.phase('the choice survives reopening the screen, and Default can be restored', async () => {
         await b.tapId(ctx, 'SettingsPage.AppearanceCard');
-        await b.expectId(ctx, 'AppearancePage.Theme.MIDNIGHT.Selected', 5_000);
+        await b.expectId(ctx, 'AppearancePage.Container', 10_000);
+        await b.scrollToCentre(ctx, 'AppearancePage.Theme.MIDNIGHT.Selected');
         await b.scrollToCentre(ctx, 'AppearancePage.Theme.DEFAULT_SYSTEM', 'up');
         await b.tapId(ctx, 'AppearancePage.Theme.DEFAULT_SYSTEM');
         await b.expectId(ctx, 'AppearancePage.Theme.DEFAULT_SYSTEM.Selected', 5_000);
