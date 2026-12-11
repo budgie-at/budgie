@@ -36,9 +36,9 @@ vi.mock('../src/@generic/runtime/app.runtime', async () => {
         })
     );
 
-    return {
-        appAtomRuntime: AtomModule.context({ memoMap: LayerModule.makeMemoMapUnsafe() })(testLayer)
-    };
+    const appAtomRuntime = AtomModule.context({ memoMap: LayerModule.makeMemoMapUnsafe() })(testLayer);
+
+    return { appAtomRuntime, bootAtomRuntime: appAtomRuntime };
 });
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';

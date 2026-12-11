@@ -23,6 +23,31 @@ import type { AppServices } from '../../@generic/runtime/app.runtime';
 import type { SyncAccountPreviewInterface } from '@budgie/sync';
 import type * as Context from 'effect/Context';
 
+const executeSyncAccountSetup = <Identifier extends AppServices, Shape>(
+    service: Context.Key<Identifier, Shape>,
+    setupSync: (syncService: Shape, selectedAccountIds: string[]) => Effect.Effect<unknown, Cause.YieldableError, AppServices>,
+    selectedAccountIds: string[],
+    onCompleted: () => void
+) =>
+    Effect.gen(function* () {
+        const syncService = yield* service;
+        yield* setupSync(syncService, selectedAccountIds);
+        yield* Effect.flatMap(BackgroundSyncSessionService, sessionService => sessionService.ensureActive(true)).pipe(logAndContinue);
+        onCompleted();
+    });
+
+const loadSyncAccountPreviews = <Identifier extends AppServices, Shape>(
+    service: Context.Key<Identifier, Shape>,
+    loadPreviews: (syncService: Shape) => Effect.Effect<SyncAccountPreviewInterface[] | null, Cause.YieldableError, AppServices>,
+    onLoaded: (previews: SyncAccountPreviewInterface[]) => void
+) =>
+    Effect.gen(function* () {
+        const previews = yield* Effect.flatMap(service, loadPreviews);
+        if (isDefined(previews)) {
+            onLoaded(previews);
+        }
+    });
+
 export const useSyncAccountSetupFlow = <Identifier extends AppServices, Shape>(
     service: Context.Key<Identifier, Shape>,
     setupSync: (syncService: Shape, selectedAccountIds: string[]) => Effect.Effect<unknown, Cause.YieldableError, AppServices>
@@ -51,12 +76,7 @@ export const useSyncAccountSetupFlow = <Identifier extends AppServices, Shape>(
 
     const handleSetupSync = () =>
         run(
-            Effect.gen(function* () {
-                const syncService = yield* service;
-                yield* setupSync(syncService, [...accountSelection.selectedAccounts]);
-                yield* Effect.flatMap(BackgroundSyncSessionService, sessionService => sessionService.ensureActive(true)).pipe(
-                    logAndContinue
-                );
+            executeSyncAccountSetup(service, setupSync, [...accountSelection.selectedAccounts], () => {
                 hapticNotification(NotificationFeedbackType.Success);
                 router.dismissTo(exitHref);
             }).pipe(
@@ -73,12 +93,9 @@ export const useSyncAccountSetupFlow = <Identifier extends AppServices, Shape>(
         onFailed: (message: string) => void
     ) =>
         run(
-            Effect.gen(function* () {
-                const previews = yield* Effect.flatMap(service, loadPreviews);
-                if (isDefined(previews)) {
-                    onLoaded(previews);
-                }
-            }).pipe(onFailure(t`Budgie couldn’t load your accounts. Try again in a moment.`, onFailed))
+            loadSyncAccountPreviews(service, loadPreviews, onLoaded).pipe(
+                onFailure(t`Budgie couldn’t load your accounts. Try again in a moment.`, onFailed)
+            )
         );
 
     const isStartSyncDisabled = isLoading || accountSelection.selectedAccounts.size === 0;

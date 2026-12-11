@@ -29,13 +29,31 @@ import { TransactionAmountDisplayRef } from '../transaction-amount-display/trans
 import { TransactionFormActions } from '../transaction-form-actions/transaction-form-actions';
 import { TransactionKeypad } from '../transaction-keypad/transaction-keypad';
 
-import type { SyncEntityInterface } from '@budgie/contracts';
+import type { SyncEntityInterface, TransactionUpdateServiceInputInterface } from '@budgie/contracts';
 
 interface Props {
     readonly transaction: TransactionWithRelationsEntityInterface;
     readonly transactionId: number;
     readonly sync: SyncEntityInterface | null;
 }
+
+const updateAdjustmentTransaction = (
+    transactionId: number,
+    updateInput: TransactionUpdateServiceInputInterface,
+    brokerageFundingTitle: string,
+    onUpdated: () => void
+) =>
+    Effect.gen(function* () {
+        const transactionService = yield* TransactionService;
+        const brokerageService = yield* BrokerageService;
+
+        yield* Db.transaction(
+            transactionService
+                .updateById(transactionId, updateInput)
+                .pipe(Effect.andThen(brokerageService.adoptFunding(transactionId, brokerageFundingTitle)))
+        );
+        onUpdated();
+    });
 
 export const UpdateAdjustmentTransaction = ({ transaction, transactionId, sync }: Props) => {
     const { t } = useLingui();
@@ -61,26 +79,15 @@ export const UpdateAdjustmentTransaction = ({ transaction, transactionId, sync }
         }
 
         return run(
-            Effect.gen(function* () {
-                const transactionService = yield* TransactionService;
-                const brokerageService = yield* BrokerageService;
-
-                yield* Db.transaction(
-                    transactionService
-                        .updateById(
-                            transactionId,
-                            buildAdjustmentUpdateInput(
-                                { ...transaction, comment: input.comment },
-                                details,
-                                input.numericValue,
-                                input.isIncrease
-                            )
-                        )
-                        .pipe(Effect.andThen(brokerageService.adoptFunding(transactionId, t(BROKERAGE_FUNDING_TITLE))))
-                );
-                markForEmbedding(transactionId);
-                goBackOrReplace('/');
-            }).pipe(toastOnFailure(t`Could not update transaction.`))
+            updateAdjustmentTransaction(
+                transactionId,
+                buildAdjustmentUpdateInput({ ...transaction, comment: input.comment }, details, input.numericValue, input.isIncrease),
+                t(BROKERAGE_FUNDING_TITLE),
+                () => {
+                    markForEmbedding(transactionId);
+                    goBackOrReplace('/');
+                }
+            ).pipe(toastOnFailure(t`Could not update transaction.`))
         );
     };
 

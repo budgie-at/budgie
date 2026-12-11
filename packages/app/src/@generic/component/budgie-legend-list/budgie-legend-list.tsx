@@ -9,11 +9,13 @@ export const BudgieLegendList = <TItem,>({
     extraData,
     maintainVisibleContentPosition,
     recycleItems,
+    ref,
     showsVerticalScrollIndicator,
     ...props
 }: Omit<LegendListProps<TItem>, 'extraData'> & { readonly extraData?: unknown; readonly ref?: Ref<LegendListRef> }) => (
     <LegendList
         {...props}
+        ref={ref}
         extraData={extraData}
         maintainVisibleContentPosition={maintainVisibleContentPosition ?? MAINTAIN_VISIBLE_CONTENT_POSITION}
         recycleItems={recycleItems ?? true}

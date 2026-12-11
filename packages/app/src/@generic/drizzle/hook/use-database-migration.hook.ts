@@ -16,13 +16,10 @@ const databaseMigrationAtom = bootAtomRuntime
             const databaseMigrationService = yield* DatabaseMigrationService;
 
             performance.mark('budgie:database-ready');
-            yield* Effect.all(
-                [
-                    databaseMigrationService.migrate().pipe(Effect.tap(Effect.sync(() => performance.mark('budgie:migrations-done')))),
-                    appRuntime.contextEffect.pipe(Effect.tap(Effect.sync(() => performance.mark('budgie:runtime-ready'))))
-                ],
-                { concurrency: 'unbounded', discard: true }
-            );
+            yield* Effect.sync(() => {
+                appRuntime.runFork(Effect.sync(() => performance.mark('budgie:runtime-ready')).pipe(Effect.tapCause(Effect.logError)));
+            });
+            yield* databaseMigrationService.migrate().pipe(Effect.tap(Effect.sync(() => performance.mark('budgie:migrations-done'))));
         })
     )
     .pipe(Atom.keepAlive);

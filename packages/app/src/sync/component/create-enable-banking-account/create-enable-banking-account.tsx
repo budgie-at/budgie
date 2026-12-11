@@ -88,45 +88,44 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
         );
 
     const startAuthorization = (authorizationApplicationId: string, bank: EnableBankingBankInterface) =>
-        Effect.gen(function* () {
+        Effect.suspend(() => {
             setBankNameFilter(null);
             setStep(EnableBankingSetupStepEnum.WAITING);
-            yield* beginAuthorization(authorizationApplicationId, bank);
+
+            return beginAuthorization(authorizationApplicationId, bank);
         }).pipe(Effect.tapError(() => Effect.sync(() => void setStep(EnableBankingSetupStepEnum.BANK))));
 
-    const connectWithKey = Effect.fnUntraced(function* (keyApplicationId: string, pem: string | null) {
-        const listedBanks = yield* listBanksWithKey(keyApplicationId, pem);
-        const preselectedBanks = listedBanks.filter(bank => isDefined(bankNameFilter) && isPreselected(bank) && bank.isSupported);
-        const preselectedBank = preselectedBanks.find(bank => bank.country === getDeviceRegionCode()) ?? preselectedBanks.at(0);
+    const connectWithKey = (keyApplicationId: string, pem: string | null) =>
+        listBanksWithKey(keyApplicationId, pem).pipe(
+            Effect.flatMap(listedBanks => {
+                const preselectedBanks = listedBanks.filter(bank => isDefined(bankNameFilter) && isPreselected(bank) && bank.isSupported);
+                const preselectedBank = preselectedBanks.find(bank => bank.country === getDeviceRegionCode()) ?? preselectedBanks.at(0);
 
-        if (isDefined(preselectedBank)) {
-            yield* startAuthorization(keyApplicationId, preselectedBank);
-        } else {
-            setStep(EnableBankingSetupStepEnum.BANK);
-        }
-    });
+                return isDefined(preselectedBank)
+                    ? startAuthorization(keyApplicationId, preselectedBank)
+                    : Effect.sync(() => void setStep(EnableBankingSetupStepEnum.BANK));
+            })
+        );
 
     const withSavedKey = <E, R>(onFound: (savedApplicationId: string) => Effect.Effect<void, E, R>) =>
         Effect.flatMap(keyState.findSavedKey.pipe(Effect.orElseSucceed(() => null)), savedApplicationId =>
             isDefined(savedApplicationId) ? onFound(savedApplicationId) : Effect.sync(() => void setStep(EnableBankingSetupStepEnum.GUIDE))
         );
 
-    const showBanks = Effect.gen(function* () {
+    const showBanks = Effect.suspend(() => {
         setBankNameFilter(null);
         setStep(EnableBankingSetupStepEnum.BANK);
-        if (isEmptyArray(banks)) {
-            yield* withSavedKey(savedApplicationId => listBanksWithKey(savedApplicationId, null));
-        }
+
+        return isEmptyArray(banks) ? withSavedKey(savedApplicationId => listBanksWithKey(savedApplicationId, null)) : Effect.void;
     });
 
     const resumeWithSavedKey = useEffectEvent(() => {
         if (step !== EnableBankingSetupStepEnum.WAITING) {
+            const nextStep = isDefined(preselectedBankName) ? EnableBankingSetupStepEnum.WAITING : EnableBankingSetupStepEnum.BANK;
+
             void run(
                 withSavedKey(savedApplicationId =>
-                    Effect.gen(function* () {
-                        setStep(isDefined(preselectedBankName) ? EnableBankingSetupStepEnum.WAITING : EnableBankingSetupStepEnum.BANK);
-                        yield* connectWithKey(savedApplicationId, null);
-                    })
+                    Effect.sync(() => void setStep(nextStep)).pipe(Effect.andThen(connectWithKey(savedApplicationId, null)))
                 )
             );
         }
@@ -159,21 +158,18 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
 
     const handlePickKey = () =>
         void run(
-            Effect.gen(function* () {
-                const picked = yield* keyState.pickKey.pipe(Effect.tapError(showKeyStep));
-                if (!isDefined(picked)) {
-                    return;
-                }
+            keyState.pickKey.pipe(
+                Effect.tapError(showKeyStep),
+                Effect.flatMap(picked => {
+                    if (!isDefined(picked)) {
+                        return Effect.void;
+                    }
 
-                const keyApplicationId = picked.applicationId;
-                if (!isDefined(keyApplicationId)) {
-                    yield* showKeyStep(EnableBankingSetupError.make({ reason: EnableBankingSetupErrorReasonEnum.APPLICATION_ID_MISSING }));
-
-                    return;
-                }
-
-                yield* connectWithKey(keyApplicationId, picked.pem);
-            })
+                    return isDefined(picked.applicationId)
+                        ? connectWithKey(picked.applicationId, picked.pem)
+                        : showKeyStep(EnableBankingSetupError.make({ reason: EnableBankingSetupErrorReasonEnum.APPLICATION_ID_MISSING }));
+                })
+            )
         );
 
     const runWithParsedKey = <E,>(action: (keyApplicationId: string) => Effect.Effect<void, E, AppServices>) => {

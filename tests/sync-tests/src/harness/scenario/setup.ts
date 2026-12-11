@@ -79,7 +79,7 @@ vi.mock('whisper.rn', async () => (await import('../native/native-module.stub'))
 vi.mock('@app/@generic/runtime/app.runtime', async () => {
     const { testAtomRuntime, testRuntime } = await import('./test-runtime');
 
-    return { appAtomRuntime: testAtomRuntime, appRuntime: testRuntime };
+    return { appAtomRuntime: testAtomRuntime, appRuntime: testRuntime, bootAtomRuntime: testAtomRuntime };
 });
 
 vi.mock('expo-app-intents', async () => {

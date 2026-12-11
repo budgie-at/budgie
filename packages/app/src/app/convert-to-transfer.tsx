@@ -19,6 +19,28 @@ import { useConvertToTransferModalParams } from '../transaction/hook/use-convert
 
 import type { TransactionCreateInputInterface } from '@budgie/contracts';
 
+const convertTransactionToTransfer = (
+    transactionId: number,
+    isExpense: boolean,
+    formValues: TransactionCreateInputInterface,
+    onDone: () => void
+) =>
+    Effect.gen(function* () {
+        const convertParams = {
+            id: transactionId,
+            accountId: isExpense ? (formValues.toAccountId ?? 0) : (formValues.fromAccountId ?? 0),
+            customExchangeRate: formValues.exchangeRate === 1 ? 0 : formValues.exchangeRate,
+            feeEntries: getTransactionFeeEntries(formValues.entries)
+        };
+        const transactionTransferService = yield* TransactionTransferService;
+
+        yield* isExpense
+            ? transactionTransferService.convertExpenseToTransfer(convertParams)
+            : transactionTransferService.convertIncomeToTransfer(convertParams);
+
+        onDone();
+    });
+
 // eslint-disable-next-line max-statements -- Form orchestration component with multiple hooks and handlers
 export default function ConvertToTransferModal() {
     const { t } = useLingui();
@@ -77,20 +99,7 @@ export default function ConvertToTransferModal() {
 
     const handleSubmit = (onConverted: () => void) =>
         run(
-            Effect.gen(function* () {
-                const formValues = form.getValues();
-                const convertParams = {
-                    id: transactionId,
-                    accountId: isExpense ? (formValues.toAccountId ?? 0) : (formValues.fromAccountId ?? 0),
-                    customExchangeRate: formValues.exchangeRate === 1 ? 0 : formValues.exchangeRate,
-                    feeEntries: getTransactionFeeEntries(formValues.entries)
-                };
-                const transactionTransferService = yield* TransactionTransferService;
-
-                yield* isExpense
-                    ? transactionTransferService.convertExpenseToTransfer(convertParams)
-                    : transactionTransferService.convertIncomeToTransfer(convertParams);
-
+            convertTransactionToTransfer(transactionId, isExpense, form.getValues(), () => {
                 handleCommit(skipPostConvertNavigation);
                 onConverted();
             }).pipe(toastOnFailure(t`Conversion failed`, t`Please try again`))

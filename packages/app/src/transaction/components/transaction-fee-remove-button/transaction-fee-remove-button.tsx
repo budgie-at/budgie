@@ -11,25 +11,27 @@ interface Props {
     readonly onRemove: () => void;
 }
 
-export const TransactionFeeRemoveButton = ({ onRemove }: Props) => {
-    const handleRemove = () =>
-        appRuntime.runFork(
-            logAndContinue(
-                Effect.gen(function* () {
-                    const confirmed = yield* confirmAlert({
-                        title: t`Remove fee?`,
-                        message: t`This will remove the fee entry from this transaction.`,
-                        confirmText: t`Remove fee`,
-                        cancelText: t`Cancel`,
-                        isDestructive: true
-                    });
+const confirmAndRemoveFee = (onRemove: () => void) =>
+    appRuntime.runFork(
+        logAndContinue(
+            Effect.gen(function* () {
+                const confirmed = yield* confirmAlert({
+                    title: t`Remove fee?`,
+                    message: t`This will remove the fee entry from this transaction.`,
+                    confirmText: t`Remove fee`,
+                    cancelText: t`Cancel`,
+                    isDestructive: true
+                });
 
-                    if (confirmed) {
-                        onRemove();
-                    }
-                })
-            )
-        );
+                if (confirmed) {
+                    onRemove();
+                }
+            })
+        )
+    );
+
+export const TransactionFeeRemoveButton = ({ onRemove }: Props) => {
+    const handleRemove = () => confirmAndRemoveFee(onRemove);
 
     return (
         <Button

@@ -13,8 +13,34 @@ import type { CategorizeInboxLastWriteInterface } from '../interface/categorize-
 import type { CategorizeInboxStrategyInterface } from '../interface/categorize-inbox-strategy.interface';
 import type { CategorizeInboxVisibilityInterface } from '../interface/categorize-inbox-visibility.interface';
 import type { CategorizeInboxEnqueueWriteType } from '../type/categorize-inbox-enqueue-write.type';
-import type { CategorizeInboxClusterInterface, CategorizeInboxRowInterface } from '@budgie/categorization';
+import type {
+    CategorizeInboxAssignmentInterface,
+    CategorizeInboxClusterInterface,
+    CategorizeInboxRowInterface
+} from '@budgie/categorization';
 import type { Dispatch, SetStateAction } from 'react';
+
+const runUndoLastWrite = (labelKind: CategorizeInboxStrategyInterface['labelKind'], write: CategorizeInboxLastWriteInterface) =>
+    Effect.gen(function* () {
+        const categorizeInboxService = yield* CategorizeInboxService;
+
+        if (isNotEmptyArray(write.followUpAssignments)) {
+            yield* categorizeInboxService.undo(CategorizeInboxLabelKindEnum.TAG, write.followUpAssignments);
+        }
+
+        yield* categorizeInboxService.undo(labelKind, write.assignments);
+    });
+
+const runAssignUserTags = (
+    assignments: CategorizeInboxAssignmentInterface[],
+    onAssigned: (followUpAssignments: CategorizeInboxAssignmentInterface[]) => void
+) =>
+    Effect.gen(function* () {
+        const categorizeInboxService = yield* CategorizeInboxService;
+        const assigned = yield* categorizeInboxService.assign(CategorizeInboxLabelKindEnum.TAG, assignments, TagSourceEnum.USER);
+
+        onAssigned(assigned);
+    });
 
 export const useCategorizeInboxLastWrite = (
     strategy: CategorizeInboxStrategyInterface,
@@ -29,14 +55,7 @@ export const useCategorizeInboxLastWrite = (
         setLastWrite(null);
         visibility.showTransactions(toCategorizeInboxTransactionIds(write.assignments));
         enqueueWrite(
-            Effect.gen(function* () {
-                const categorizeInboxService = yield* CategorizeInboxService;
-                if (isNotEmptyArray(write.followUpAssignments)) {
-                    yield* categorizeInboxService.undo(CategorizeInboxLabelKindEnum.TAG, write.followUpAssignments);
-                }
-
-                yield* categorizeInboxService.undo(strategy.labelKind, write.assignments);
-            }),
+            runUndoLastWrite(strategy.labelKind, write),
             () => void setLastWrite(previous => previous ?? write),
             strategy.writeFailed
         );
@@ -46,17 +65,13 @@ export const useCategorizeInboxLastWrite = (
         strategy.pickFollowUpTagIds?.(write.assignments[0], tagIds => {
             if (isNotEmptyArray(tagIds)) {
                 enqueueWrite(
-                    Effect.gen(function* () {
-                        const categorizeInboxService = yield* CategorizeInboxService;
-                        const followUpAssignments = yield* categorizeInboxService.assign(
-                            CategorizeInboxLabelKindEnum.TAG,
-                            tagIds.map(labelId => ({ ...write.assignments[0], labelId })),
-                            TagSourceEnum.USER
-                        );
-
-                        setLastWrite(previous => (previous === write ? { ...write, followUpAssignments } : previous));
-                        hapticNotification(NotificationFeedbackType.Success);
-                    }),
+                    runAssignUserTags(
+                        tagIds.map(labelId => ({ ...write.assignments[0], labelId })),
+                        followUpAssignments => {
+                            setLastWrite(previous => (previous === write ? { ...write, followUpAssignments } : previous));
+                            hapticNotification(NotificationFeedbackType.Success);
+                        }
+                    ),
                     emptyFn,
                     t`Could not tag transactions`
                 );
@@ -68,16 +83,10 @@ export const useCategorizeInboxLastWrite = (
         strategy.pickFollowUpTagIds?.({ displayTitle: cluster.displayTitle, rows }, tagIds => {
             if (isNotEmptyArray(tagIds) && isNotEmptyArray(rows)) {
                 enqueueWrite(
-                    Effect.gen(function* () {
-                        const categorizeInboxService = yield* CategorizeInboxService;
-                        yield* categorizeInboxService.assign(
-                            CategorizeInboxLabelKindEnum.TAG,
-                            tagIds.map(labelId => ({ ...cluster, rows, labelId })),
-                            TagSourceEnum.USER
-                        );
-
-                        hapticNotification(NotificationFeedbackType.Success);
-                    }),
+                    runAssignUserTags(
+                        tagIds.map(labelId => ({ ...cluster, rows, labelId })),
+                        () => void hapticNotification(NotificationFeedbackType.Success)
+                    ),
                     emptyFn,
                     t`Could not tag transactions`
                 );

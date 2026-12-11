@@ -1,6 +1,8 @@
 import { logAndContinue } from '@budgie/contracts';
 import { MoneyDataUpgradeService } from '@budgie/ledger';
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
@@ -52,6 +54,25 @@ const getState = (snapshot: MoneyDataUpgradeRuntimeSnapshotInterface): MoneyData
         : MoneyDataUpgradeProgressStateEnum.COMPLETE;
 };
 
+const confirmAndRunMoneyDataUpgrade = Effect.gen(function* () {
+    const confirmed = yield* confirmAlert({
+        title: i18n._(msg`Convert past amounts?`),
+        message: i18n._(
+            msg`Budgie will fill missing base-currency values from historical exchange rates. Analytics may be unavailable until this finishes.`
+        ),
+        confirmText: i18n._(msg`Convert`),
+        cancelText: i18n._(msg`Cancel`)
+    });
+
+    if (!confirmed) {
+        return;
+    }
+
+    const moneyDataUpgradeService = yield* MoneyDataUpgradeService;
+
+    yield* moneyDataUpgradeService.run(i18n._(msg`Base instrument not found`));
+});
+
 export const useMoneyDataUpgradeStatus = () => {
     const { t } = useLingui();
     const runtimeResult = useAtomValue(moneyDataUpgradeProgressAtom);
@@ -100,26 +121,7 @@ export const useMoneyDataUpgradeStatus = () => {
     };
 
     const handlePrimaryAction = () =>
-        void appRuntime.runFork(
-            logAndContinue(
-                Effect.gen(function* () {
-                    const confirmed = yield* confirmAlert({
-                        title: t`Convert past amounts?`,
-                        message: t`Budgie will fill missing base-currency values from historical exchange rates. Analytics may be unavailable until this finishes.`,
-                        confirmText: t`Convert`,
-                        cancelText: t`Cancel`
-                    });
-
-                    if (!confirmed) {
-                        return;
-                    }
-
-                    const moneyDataUpgradeService = yield* MoneyDataUpgradeService;
-
-                    yield* moneyDataUpgradeService.run(t`Base instrument not found`);
-                }).pipe(toastOnFailure(t`Could not convert past amounts`))
-            )
-        );
+        void appRuntime.runFork(logAndContinue(confirmAndRunMoneyDataUpgrade.pipe(toastOnFailure(t`Could not convert past amounts`))));
 
     return { snapshot, handlePrimaryAction };
 };

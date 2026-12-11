@@ -134,16 +134,19 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                 return [];
             }
 
-            const uniqueInstrumentIds = [...new Set(activePlans.map(plan => plan.schedule.instrumentId))];
-            const rateEntries = yield* Effect.forEach(
-                uniqueInstrumentIds,
-                instrumentId => Effect.map(findRate(instrumentId, budgetInstrumentId), rate => [instrumentId, rate] as const),
-                { concurrency: 'unbounded' }
+            const hasForeignInstrument = activePlans.some(
+                plan => isDefined(plan.schedule.instrumentId) && plan.schedule.instrumentId !== budgetInstrumentId
             );
-            const rateByInstrumentId = new Map<number | null, number>(rateEntries);
+            const pairs = hasForeignInstrument ? yield* exchangeRateRepository.findAllPairs : [];
+            const rateByInstrumentId = new Map(
+                pairs.flatMap(pair => (pair.quoteInstrumentId === budgetInstrumentId ? [[pair.baseInstrumentId, pair.rate] as const] : []))
+            );
 
             return activePlans.map(({ account, schedule, nextDueAt, nextAmount }): BudgetUpcomingChargeInterface => {
-                const rate = rateByInstrumentId.get(schedule.instrumentId) ?? 1;
+                const rate =
+                    isDefined(schedule.instrumentId) && schedule.instrumentId !== budgetInstrumentId
+                        ? (rateByInstrumentId.get(schedule.instrumentId) ?? 1)
+                        : 1;
 
                 return {
                     date: nextDueAt,

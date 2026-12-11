@@ -14,8 +14,8 @@ export const createTestAtomRuntime = <ROut, E>(
         readonly Effect: typeof Effect;
         readonly Layer: typeof Layer;
     }) => Layer.Layer<ROut, E>
-) => ({
-    appAtomRuntime: Atom.context({ memoMap: Layer.makeMemoMapUnsafe() })(
+) => {
+    const appAtomRuntime = Atom.context({ memoMap: Layer.makeMemoMapUnsafe() })(
         Layer.mergeAll(
             inertDbLayer,
             Reactivity.layer,
@@ -24,8 +24,10 @@ export const createTestAtomRuntime = <ROut, E>(
             }),
             buildLayer({ Contracts, Effect, Layer })
         )
-    )
-});
+    );
+
+    return { appAtomRuntime, bootAtomRuntime: appAtomRuntime };
+};
 
 export const readTestAtom = <A, B = A>(atom: Parameters<typeof appAtomRegistry.get<A>>[0], selector?: (value: A) => B) => {
     const value = appAtomRegistry.get(atom);

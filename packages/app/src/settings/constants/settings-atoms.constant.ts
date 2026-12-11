@@ -1,4 +1,5 @@
 import { AccountEntityTable, DEFAULT_SETTINGS, InstrumentEntityTable, SettingsEntityTable, SettingsRepository } from '@budgie/contracts';
+import { getTableName } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
@@ -7,15 +8,17 @@ import * as Struct from 'effect/Struct';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { bootAtomRuntime } from '../../@generic/runtime/app.runtime';
 import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 
 import { DEFAULT_INSTRUMENT } from './default-instrument.constant';
 
-export const settingsResultAtom = databaseQueryAtom(
-    [SettingsEntityTable, InstrumentEntityTable],
-    Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.findWithDefaultInstrument)
-);
+export const settingsResultAtom = bootAtomRuntime.factory
+    .withReactivity([getTableName(SettingsEntityTable), getTableName(InstrumentEntityTable)])(
+        bootAtomRuntime.atom(Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.findWithDefaultInstrument))
+    )
+    .pipe(Atom.setIdleTTL(30_000));
 
 export const defaultInstrumentResultAtom = Atom.map(
     settingsResultAtom,

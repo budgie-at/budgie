@@ -1,5 +1,7 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { EnableBankingSyncService } from '@budgie/sync';
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { Text } from 'react-native';
@@ -19,26 +21,27 @@ interface Props {
     readonly applicationId: string;
 }
 
+const chooseAndSaveEnableBankingKey = (applicationId: string) =>
+    Effect.gen(function* () {
+        const connection = yield* EnableBankingConnectionService;
+        const picked = yield* connection.pickKeyFile();
+
+        if (!isDefined(picked)) {
+            return;
+        }
+
+        yield* connection.saveKey(applicationId, picked.pem);
+        yield* Effect.flatMap(EnableBankingSyncService, service => service.requestSync());
+        Toast.show({ type: 'success', text1: i18n._(msg`Key updated`), text2: i18n._(msg`Syncing resumes automatically.`) });
+    });
+
 export const EnableBankingChooseKeyRow = ({ applicationId }: Props) => {
     const { t } = useLingui();
     const explainError = useExplainEnableBankingError();
     const { run } = useSingleFlight();
 
     const handlePress = () =>
-        run(
-            Effect.gen(function* () {
-                const connection = yield* EnableBankingConnectionService;
-                const picked = yield* connection.pickKeyFile();
-
-                if (!isDefined(picked)) {
-                    return;
-                }
-
-                yield* connection.saveKey(applicationId, picked.pem);
-                yield* Effect.flatMap(EnableBankingSyncService, service => service.requestSync());
-                Toast.show({ type: 'success', text1: t`Key updated`, text2: t`Syncing resumes automatically.` });
-            }).pipe(Effect.mapError(explainError), toastOnFailure(t`Could not update the key`))
-        );
+        run(chooseAndSaveEnableBankingKey(applicationId).pipe(Effect.mapError(explainError), toastOnFailure(t`Could not update the key`)));
 
     return (
         <GroupedListRow

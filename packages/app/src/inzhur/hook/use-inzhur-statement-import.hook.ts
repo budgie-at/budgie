@@ -21,6 +21,25 @@ const withInzhurOperationsImportService = createLazyServiceLoader(
     ({ InzhurOperationsImportService }) => ({ service: InzhurOperationsImportService, layer: InzhurOperationsImportService.layer })
 );
 
+const selectAndImportInzhurOperations = (onImported: (summary: InzhurOperationsImportSummaryInterface) => void) =>
+    Effect.gen(function* () {
+        const result = yield* Effect.tryPromise({
+            try: () => DocumentPicker.getDocumentAsync({ type: XLSX_MIME_TYPE, copyToCacheDirectory: true }),
+            catch: cause => NativeCallError.make({ cause })
+        });
+        const uri = result.assets?.at(0)?.uri;
+
+        if (result.canceled || !isNotEmptyString(uri)) {
+            return;
+        }
+
+        const importSummary = yield* withInzhurOperationsImportService(inzhurOperationsImportService =>
+            inzhurOperationsImportService.importOperations(uri)
+        );
+
+        onImported(importSummary);
+    });
+
 export const useInzhurStatementImport = () => {
     const { t } = useLingui();
     const { isLoading, run } = useSingleFlight();
@@ -29,21 +48,7 @@ export const useInzhurStatementImport = () => {
 
     const handleSelectFile = () =>
         run(
-            Effect.gen(function* () {
-                const result = yield* Effect.tryPromise({
-                    try: () => DocumentPicker.getDocumentAsync({ type: XLSX_MIME_TYPE, copyToCacheDirectory: true }),
-                    catch: cause => NativeCallError.make({ cause })
-                });
-                const uri = result.assets?.at(0)?.uri;
-
-                if (result.canceled || !isNotEmptyString(uri)) {
-                    return;
-                }
-
-                const importSummary = yield* withInzhurOperationsImportService(inzhurOperationsImportService =>
-                    inzhurOperationsImportService.importOperations(uri)
-                );
-
+            selectAndImportInzhurOperations(importSummary => {
                 hapticNotification(NotificationFeedbackType.Success);
                 setSummary(importSummary);
             }).pipe(
