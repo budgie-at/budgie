@@ -7,6 +7,8 @@ import * as Semaphore from 'effect/Semaphore';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { LazyServiceScope } from '../service/lazy-service-scope.service';
+
 export const createLazyServiceLoader = <TModule, Identifier, Shape, RIn, E = never>(
     loadModule: () => Promise<TModule>,
     select: (loaded: TModule) => {
@@ -14,32 +16,33 @@ export const createLazyServiceLoader = <TModule, Identifier, Shape, RIn, E = nev
         readonly layer: Layer.Layer<Identifier, E, RIn>;
     }
 ) => {
-    const scope = Scope.makeUnsafe();
+    const fallbackScope = Scope.makeUnsafe();
     const lock = Semaphore.makeUnsafe(1);
-    const cachedByMemoMap = new WeakMap<Layer.MemoMap, Shape>();
-    let cachedDefault: Shape | null = null;
+    const cachedByScope = new WeakMap<Scope.Scope, Shape>();
 
     const resolve = lock.withPermit(
         Effect.gen(function* () {
-            const memoMapOption = yield* Effect.serviceOption(Layer.CurrentMemoMap);
-            const cached = Option.isSome(memoMapOption) ? cachedByMemoMap.get(memoMapOption.value) : cachedDefault;
+            const targetScope = yield* Effect.serviceOption(LazyServiceScope).pipe(Effect.map(Option.getOrElse(() => fallbackScope)));
+            const cached = cachedByScope.get(targetScope);
 
             if (isDefined(cached)) {
                 return cached;
             }
 
-            const loaded = yield* Effect.promise(loadModule);
-            const { service, layer } = select(loaded);
+            const memoMapOption = yield* Effect.serviceOption(Layer.CurrentMemoMap);
+            const { service, layer } = yield* Effect.promise(loadModule).pipe(Effect.map(select));
             const serviceContext = Option.isSome(memoMapOption)
-                ? yield* Layer.buildWithMemoMap(layer, memoMapOption.value, scope)
-                : yield* Layer.buildWithScope(layer, scope);
+                ? yield* Layer.buildWithMemoMap(layer, memoMapOption.value, targetScope)
+                : yield* Layer.buildWithScope(layer, targetScope);
             const resolved = Context.get(serviceContext, service);
 
-            if (Option.isSome(memoMapOption)) {
-                cachedByMemoMap.set(memoMapOption.value, resolved);
-            } else {
-                cachedDefault = resolved;
-            }
+            cachedByScope.set(targetScope, resolved);
+            yield* Scope.addFinalizer(
+                targetScope,
+                Effect.sync(() => {
+                    cachedByScope.delete(targetScope);
+                })
+            );
 
             return resolved;
         })

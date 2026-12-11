@@ -97,7 +97,8 @@ export class AiModelResidencyService extends Context.Service<AiModelResidencySer
 
             return Effect.forkIn(
                 Stream.runForEach(aiModelDownloadService.completions, subsystem => lock.withPermit(loadDownloadedWhileLeased(subsystem))),
-                layerScope
+                layerScope,
+                { startImmediately: true }
             ).pipe(Effect.asVoid);
         });
 

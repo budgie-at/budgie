@@ -7,6 +7,7 @@ import * as Layer from 'effect/Layer';
 import * as ManagedRuntime from 'effect/ManagedRuntime';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 
+import { LazyServiceScope } from '../src/@generic/service/lazy-service-scope.service';
 import { Workload } from '../src/@generic/service/workload.service';
 import { createLazyServiceLoader } from '../src/@generic/utils/create-lazy-service-loader.util';
 
@@ -64,15 +65,22 @@ describe('createLazyServiceLoader', () => {
         }).pipe(Effect.provide(inertDbLayer))
     );
 
-    it.effect('reuses runtime singletons through Layer.CurrentMemoMap', () =>
+    it.effect('reuses runtime singletons through Layer.CurrentMemoMap and releases on dispose', () =>
         Effect.gen(function* () {
             const memoMap = Layer.makeMemoMapUnsafe();
+            let releaseCount = 0;
 
             const lazyProbeLayer = Layer.effect(
                 LazyProbeService,
                 Effect.gen(function* () {
                     const workload = yield* Workload;
                     const db = yield* Db;
+
+                    yield* Effect.addFinalizer(() =>
+                        Effect.sync(() => {
+                            releaseCount += 1;
+                        })
+                    );
 
                     return {
                         run: value =>
@@ -84,9 +92,11 @@ describe('createLazyServiceLoader', () => {
                 })
             ).pipe(Layer.provide(Workload.layer));
 
-            const runtimeLayer = Layer.mergeAll(Workload.layer, Layer.succeed(Layer.CurrentMemoMap, memoMap)).pipe(
-                Layer.provideMerge(Layer.mergeAll(inertDbLayer, FetchHttpClient.layer))
-            );
+            const runtimeLayer = Layer.mergeAll(
+                Workload.layer,
+                Layer.succeed(Layer.CurrentMemoMap, memoMap),
+                Layer.effect(LazyServiceScope, Effect.scope)
+            ).pipe(Layer.provideMerge(Layer.mergeAll(inertDbLayer, FetchHttpClient.layer)));
             const runtime = ManagedRuntime.make(runtimeLayer, { memoMap });
 
             const withLazyProbe = createLazyServiceLoader(
@@ -94,26 +104,24 @@ describe('createLazyServiceLoader', () => {
                 loaded => loaded
             );
 
-            const first = yield* Effect.promise(() =>
-                runtime.runPromise(
-                    Effect.gen(function* () {
-                        const workload = yield* Workload;
-                        yield* SubscriptionRef.update(workload.foregroundCount, count => count + 1);
+            const { first, second, finalCount } = yield* Effect.gen(function* () {
+                const services = yield* runtime.contextEffect;
 
-                        return yield* withLazyProbe(service => service.run('first'));
-                    })
-                )
-            );
-            const second = yield* Effect.promise(() => runtime.runPromise(withLazyProbe(service => service.run('second'))));
-            const finalCount = yield* Effect.promise(() =>
-                runtime.runPromise(Effect.flatMap(Workload, workload => SubscriptionRef.get(workload.foregroundCount)))
-            );
+                return yield* Effect.gen(function* () {
+                    const workload = yield* Workload;
+                    yield* SubscriptionRef.update(workload.foregroundCount, count => count + 1);
+                    const firstResult = yield* withLazyProbe(service => service.run('first'));
+                    const secondResult = yield* withLazyProbe(service => service.run('second'));
+                    const count = yield* SubscriptionRef.get(workload.foregroundCount);
 
-            yield* Effect.promise(() => runtime.dispose());
+                    return { first: firstResult, second: secondResult, finalCount: count };
+                }).pipe(Effect.provide(services));
+            }).pipe(Effect.ensuring(runtime.disposeEffect));
 
             expect(first).toBe('object:first:2');
             expect(second).toBe('object:second:3');
             expect(finalCount).toBe(3);
+            expect(releaseCount).toBe(1);
         })
     );
 });
