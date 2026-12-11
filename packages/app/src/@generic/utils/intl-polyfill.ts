@@ -35,17 +35,10 @@ const ensurePolyfillForLocale = (
         return Effect.void;
     }
 
-    return loadModule(loadPolyfill).pipe(
-        Effect.andThen(() =>
-            Effect.all(
-                [
-                    loadModule(localeLoaders[language]),
-                    language === LanguageEnum.EN ? Effect.void : loadModule(localeLoaders[LanguageEnum.EN])
-                ],
-                { concurrency: 'unbounded', discard: true }
-            )
-        )
-    );
+    return Effect.all(
+        [loadModule(localeLoaders[language]), language === LanguageEnum.EN ? Effect.void : loadModule(localeLoaders[LanguageEnum.EN])],
+        { concurrency: 'unbounded', discard: true }
+    ).pipe(Effect.andThen(() => loadModule(loadPolyfill)));
 };
 
 export const needsIntlPolyfill = (language: LanguageEnum): boolean =>
