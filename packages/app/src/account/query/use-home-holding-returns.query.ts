@@ -13,7 +13,7 @@ import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
-import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
@@ -33,6 +33,11 @@ import type { HomeHoldingReturnsInterface } from '../interface/home-holding-retu
 import type { HomeHoldingSectionInterface } from '../interface/home-holding-section.interface';
 import type { HomeHoldingInterface } from '../interface/home-holding.interface';
 import type { HomeSectionInterface } from '../interface/home-section.interface';
+import type { InstrumentPositionEntryRowInterface } from '@budgie/contracts';
+
+const EMPTY_POSITIONS: [number, InstrumentPositionEntryRowInterface[]][] = [];
+const EMPTY_CASH_RETURNS: (readonly [number, number])[] = [];
+const EMPTY_DAILY_CHANGES: readonly (readonly [string, DailyChangeInterface])[] = [];
 
 const getCashKey = (providerCashAccountIds: readonly (readonly [number, readonly number[]])[]): string =>
     providerCashAccountIds.map(([integrationId, cashAccountIds]) => `${integrationId}:${cashAccountIds.join('-')}`).join();
@@ -48,6 +53,15 @@ const homePortfolioEntriesAtom = databaseQueryFamily(
             number
         ]
     ) => {
+        if (isEmptyArray(instrumentIds) && isEmptyArray(providerCashAccountIds)) {
+            return Effect.succeed({
+                positions: EMPTY_POSITIONS,
+                cashReturns: EMPTY_CASH_RETURNS,
+                cashKey: '',
+                baseInstrumentId
+            });
+        }
+
         const allCashAccountIds = [...new Set(providerCashAccountIds.flatMap(([, cashAccountIds]) => cashAccountIds))];
 
         return Effect.all(
@@ -77,22 +91,24 @@ const homeDailyChangesAtom = databaseQueryFamily(
     [InstrumentDailyMarketPriceEntityTable],
     InstrumentDailyMarketPriceRepository,
     (repository, pairs: readonly (readonly [number, number])[]) =>
-        Effect.forEach(
-            pairs,
-            ([instrumentId, quoteInstrumentId]) =>
-                repository
-                    .findRecent(instrumentId, quoteInstrumentId, 2)
-                    .pipe(
-                        Effect.map(
-                            prices =>
-                                [
-                                    getDailyChangeKey([instrumentId, quoteInstrumentId]),
-                                    { change: getMarketDailyChange(prices.at(0), prices.at(1)), priceDate: prices.at(0)?.priceDate ?? null }
-                                ] as const
-                        )
-                    ),
-            { concurrency: 'unbounded' }
-        )
+        isEmptyArray(pairs)
+            ? Effect.succeed(EMPTY_DAILY_CHANGES)
+            : repository.findRecentByPairs(pairs, 2).pipe(
+                  Effect.map(pricesByPair =>
+                      pairs.map(pair => {
+                          const key = getDailyChangeKey(pair);
+                          const prices = pricesByPair.get(key) ?? [];
+
+                          return [
+                              key,
+                              {
+                                  change: getMarketDailyChange(prices.at(0), prices.at(1)),
+                                  priceDate: prices.at(0)?.priceDate ?? null
+                              }
+                          ] as const;
+                      })
+                  )
+              )
 );
 
 const getFreshDailyChanges = (

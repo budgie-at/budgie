@@ -37,25 +37,29 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         yield* Effect.addFinalizer(exit => Scope.close(scope, exit));
 
         const ensureVectorTables = (client: SqlClient.SqlClient) =>
-            Effect.gen(function* () {
-                const existingVectorTables = yield* client<{ readonly name: string }>`
-                    SELECT name FROM sqlite_master
-                    WHERE type = 'table' AND name IN ('merchant_embedding_vec', 'comment_embedding_vec')
-                `;
-                const existingVectorTableNames = new Set(existingVectorTables.map(row => row.name));
-                const missingVectorTableNames = vectorTableNames.filter(tableName => !existingVectorTableNames.has(tableName));
+            SqliteClient.withAsyncQuery(
+                Effect.gen(function* () {
+                    const existingVectorTables = yield* client<{ readonly name: string }>`
+                        SELECT name FROM sqlite_master
+                        WHERE type = 'table' AND name IN ('merchant_embedding_vec', 'comment_embedding_vec')
+                    `;
+                    const existingVectorTableNames = new Set(existingVectorTables.map(row => row.name));
+                    const missingVectorTableNames = vectorTableNames.filter(tableName => !existingVectorTableNames.has(tableName));
 
-                yield* Effect.forEach(
-                    missingVectorTableNames,
-                    tableName => client`CREATE VIRTUAL TABLE IF NOT EXISTS ${client(tableName)} USING vec0(embedding float[768])`.raw,
-                    { discard: true }
-                );
-            }).pipe(Effect.catch(vecError => Effect.logError('sqlite:vec-init-error', { errorMessage: getErrorMessage(vecError) })));
+                    yield* Effect.forEach(
+                        missingVectorTableNames,
+                        tableName => client`CREATE VIRTUAL TABLE IF NOT EXISTS ${client(tableName)} USING vec0(embedding float[768])`.raw,
+                        { discard: true }
+                    );
+                })
+            ).pipe(Effect.catch(vecError => Effect.logError('sqlite:vec-init-error', { errorMessage: getErrorMessage(vecError) })));
 
         const applyPragmas = (client: SqlClient.SqlClient, pragmas: ReadonlyArray<Effect.Effect<unknown, SqlError>>) =>
-            Effect.all([...pragmas, client`PRAGMA mmap_size = 268435456`.raw, client`PRAGMA temp_store = MEMORY`.raw], {
-                discard: true
-            }).pipe(Effect.mapError(cause => DatabaseOpenError.make({ cause })));
+            SqliteClient.withAsyncQuery(
+                Effect.all([...pragmas, client`PRAGMA mmap_size = 268435456`.raw, client`PRAGMA temp_store = MEMORY`.raw], {
+                    discard: true
+                })
+            ).pipe(Effect.mapError(cause => DatabaseOpenError.make({ cause })));
 
         const restoreAsLiveDatabase = (source: File, suffix: string) =>
             Effect.tryPromise({
@@ -97,11 +101,14 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
                 );
             }).pipe(Effect.catchDefect(cause => Effect.fail(DatabaseOpenError.make({ cause }))));
 
-        const openConnections = (databaseKey: string | null, connectionScope: Scope.Scope) => {
-            const openConnection = openSqliteClient(DB_NAME, databaseKey).pipe(Scope.provide(connectionScope));
+        const openConnections = (databaseKey: string | null, connectionScope: Scope.Scope) =>
+            Effect.gen(function* () {
+                const writer = yield* openSqliteClient(DB_NAME, databaseKey).pipe(Scope.provide(connectionScope));
+                const openReader = openSqliteClient(DB_NAME, databaseKey, false).pipe(Scope.provide(connectionScope));
+                const [readerPrimary, readerSecondary] = yield* Effect.all([openReader, openReader], { concurrency: 'unbounded' });
 
-            return Effect.all([openConnection, openConnection, openConnection], { concurrency: 'unbounded' });
-        };
+                return [writer, readerPrimary, readerSecondary] as const;
+            });
 
         if (!DATABASE_DIRECTORY.exists) {
             yield* persistDatabaseKey(null).pipe(Effect.catchCause(Effect.logError));

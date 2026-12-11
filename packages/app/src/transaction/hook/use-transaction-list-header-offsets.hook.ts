@@ -2,8 +2,6 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { areNumberArraysEqual } from '../../@generic/utils/are-number-arrays-equal.util';
-
 import type { LegendListPositionSourceInterface } from '../../@generic/interface/legend-list-position-source.interface';
 import type { TransactionsByDaySectionInterface } from '../interface/transactions-by-day-section.interface';
 import type { SharedValue } from 'react-native-reanimated';
@@ -32,12 +30,18 @@ export const useTransactionListHeaderOffsets = (
             return;
         }
 
-        const nextOffsets = headerIndices.map(index => state.positionAtIndex(index));
         const previousOffsets = lastOffsetsRef.current;
 
-        if (lastTargetRef.current === headerOffsets && isDefined(previousOffsets) && areNumberArraysEqual(previousOffsets, nextOffsets)) {
+        if (
+            lastTargetRef.current === headerOffsets &&
+            isDefined(previousOffsets) &&
+            previousOffsets.length === headerIndices.length &&
+            headerIndices.every((index, position) => state.positionAtIndex(index) === previousOffsets[position])
+        ) {
             return;
         }
+
+        const nextOffsets = headerIndices.map(index => state.positionAtIndex(index));
 
         lastTargetRef.current = headerOffsets;
         lastOffsetsRef.current = nextOffsets;

@@ -16,6 +16,7 @@ import { addDays } from 'date-fns/addDays';
 import { endOfMonth } from 'date-fns/endOfMonth';
 import { format } from 'date-fns/format';
 import { startOfMonth } from 'date-fns/startOfMonth';
+import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -32,6 +33,7 @@ import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '
 import { FINANCIAL_SNAPSHOT_TABLES } from '../../@generic/drizzle/constant/financial-snapshot-tables.constant';
 import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
 import { NativeCallError } from '../../@generic/error/native-call.error';
+import { encodeJson } from '../../@generic/utils/encode-json.util';
 import { BUDGET_PACE_STATUS_LABEL } from '../../budget/constant/budget-pace-status-label.constant';
 import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
 import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
@@ -77,6 +79,7 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         const publishedVersion = yield* Ref.make(0);
         const lastPublishedAt = yield* Ref.make<number | null>(null);
         const lastPublishedDateKey = yield* Ref.make<string | null>(null);
+        const lastPublishedCatalogKey = yield* Ref.make<string | null>(null);
         const isStarted = yield* Ref.make(false);
         const forkFiberSet = yield* FiberSet.make();
         const runFork = yield* FiberSet.runtime(forkFiberSet)();
@@ -193,47 +196,54 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         const publishCatalog = (kind: SiriCatalogKindEnum, records: readonly AppIntentEntity[]) =>
             callNative(() => AppIntents.setEntityCatalogAsync(kind, [...records]));
 
+        const publishCatalogSafe = (kind: SiriCatalogKindEnum, records: readonly AppIntentEntity[]) =>
+            publishCatalog(kind, records).pipe(
+                Effect.as(true),
+                Effect.catchCause(cause => (Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.as(Effect.logError(cause), false)))
+            );
+
         const toTitleRecord = ({ id, title }: Pick<AccountEntityInterface, 'id' | 'title'>) => ({ id: String(id), title });
 
-        const publishWalletAccounts = Effect.fn('SiriCatalogService.publishWalletAccounts')(function* () {
+        const buildWalletAccountRecords = Effect.fn('SiriCatalogService.buildWalletAccountRecords')(function* () {
             const accounts = yield* accountRepository.getAllActiveAccounts;
 
-            yield* publishCatalog(SiriCatalogKindEnum.WALLET_ACCOUNT, accounts.filter(account => account.isActive).map(toTitleRecord));
+            return accounts.filter(account => account.isActive).map(toTitleRecord);
         });
 
-        const publishAccountAnswers = Effect.fn('SiriCatalogService.publishAccountAnswers')(function* (
+        const publishWalletAccounts = Effect.fn('SiriCatalogService.publishWalletAccounts')(function* () {
+            const records = yield* buildWalletAccountRecords();
+
+            yield* publishCatalog(SiriCatalogKindEnum.WALLET_ACCOUNT, records);
+            yield* Ref.set(lastPublishedCatalogKey, null);
+        });
+
+        const buildAccountAnswerRecords = Effect.fn('SiriCatalogService.buildAccountAnswerRecords')(function* (
             context: SiriAnswerContextInterface
         ) {
             const accounts = yield* balanceQueryService.accounts(context.instrument.id);
 
-            yield* publishCatalog(
-                SiriCatalogKindEnum.ACCOUNT_ANSWER,
-                accounts
-                    .filter(({ isActive }) => isActive)
-                    .map(account => {
-                        const accountTitle = account.title;
-                        const formattedBalance = formatAmount(account.balance, account.instrument.symbol, context);
-                        const hasBalanceAnswer =
-                            account.type !== AccountTypeEnum.DEBT && account.instrument.type !== InstrumentTypeEnum.CRYPTO;
+            return accounts
+                .filter(({ isActive }) => isActive)
+                .map(account => {
+                    const accountTitle = account.title;
+                    const formattedBalance = formatAmount(account.balance, account.instrument.symbol, context);
+                    const hasBalanceAnswer = account.type !== AccountTypeEnum.DEBT && account.instrument.type !== InstrumentTypeEnum.CRYPTO;
 
-                        return {
-                            ...toTitleRecord(account),
-                            metadata: buildMetadata(
-                                {
-                                    ...(hasBalanceAnswer && {
-                                        [SiriMetadataKeyEnum.BALANCE]: context.i18n._(
-                                            msg`Your ${accountTitle} balance is ${formattedBalance}.`
-                                        )
-                                    })
-                                },
-                                context
-                            )
-                        };
-                    })
-            );
+                    return {
+                        ...toTitleRecord(account),
+                        metadata: buildMetadata(
+                            {
+                                ...(hasBalanceAnswer && {
+                                    [SiriMetadataKeyEnum.BALANCE]: context.i18n._(msg`Your ${accountTitle} balance is ${formattedBalance}.`)
+                                })
+                            },
+                            context
+                        )
+                    };
+                });
         });
 
-        const publishCategories = Effect.fn('SiriCatalogService.publishCategories')(function* (context: SiriAnswerContextInterface) {
+        const buildCategoryRecords = Effect.fn('SiriCatalogService.buildCategoryRecords')(function* (context: SiriAnswerContextInterface) {
             const monthStart = startOfMonth(context.now);
             const lastMonthStart = startOfMonth(addDays(monthStart, -1));
             const expenseByCategory = (date: TransactionFilterInterface['date']) =>
@@ -255,10 +265,9 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             const thisMonthSpent = sumByCategory(thisMonthRows);
             const lastMonthSpent = sumByCategory(lastMonthRows);
 
-            yield* publishCatalog(SiriCatalogKindEnum.CATEGORY, categories.map(toTitleRecord));
-            yield* publishCatalog(
-                SiriCatalogKindEnum.CATEGORY_ANSWER,
-                categories.map(category => {
+            return {
+                categories: categories.map(toTitleRecord),
+                categoryAnswers: categories.map(category => {
                     const { id, title } = category;
                     const formattedThisMonth = formatAmount(thisMonthSpent.get(id) ?? 0, context.instrument.symbol, context);
                     const formattedLastMonth = formatAmount(lastMonthSpent.get(id) ?? 0, context.instrument.symbol, context);
@@ -278,10 +287,10 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
                         )
                     };
                 })
-            );
+            };
         });
 
-        const publishSummary = Effect.fn('SiriCatalogService.publishSummary')(function* (context: SiriAnswerContextInterface) {
+        const buildSummaryRecords = Effect.fn('SiriCatalogService.buildSummaryRecords')(function* (context: SiriAnswerContextInterface) {
             const [accounts, netWorth] = yield* Effect.all(
                 [accountRepository.getAllActiveAccounts, balanceQueryService.netWorth(context.instrument.id)],
                 { concurrency: 'unbounded' }
@@ -290,7 +299,7 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             const upcomingAnswer = (yield* logAndContinue(loadUpcomingAnswer(context))) ?? null;
             const formattedNetWorth = formatAmount(netWorth, context.instrument.symbol, context);
 
-            yield* publishCatalog(SiriCatalogKindEnum.SUMMARY, [
+            return [
                 {
                     id: summaryId,
                     title: context.i18n._(msg`Budgie`),
@@ -318,7 +327,7 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
                         [SiriMetadataKeyEnum.UNAVAILABLE]: context.i18n._(msg`This isn’t available in Budgie yet.`)
                     }
                 }
-            ]);
+            ];
         });
 
         const sanitizeCatalog = Effect.fn('SiriCatalogService.sanitizeCatalog')(function* (kind: SiriCatalogKindEnum) {
@@ -336,18 +345,42 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             );
         });
 
+        const logAndNull = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A | null, never, R> =>
+            Effect.catchCause(effect, cause =>
+                Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.as(Effect.logError(cause), null)
+            );
+
         const publishCatalogs = Effect.fn('SiriCatalogService.publishCatalogs')(function* () {
             if (Platform.OS !== 'ios') {
                 return;
             }
 
-            yield* logAndContinue(publishWalletAccounts());
-
+            const walletAccounts = yield* logAndNull(buildWalletAccountRecords());
             const context = yield* buildContext();
+            const accountAnswers = yield* logAndNull(buildAccountAnswerRecords(context));
+            const categoryBundle = yield* logAndNull(buildCategoryRecords(context));
+            const summary = yield* logAndNull(buildSummaryRecords(context));
+            const entries: readonly (readonly [SiriCatalogKindEnum, readonly AppIntentEntity[]])[] = [
+                ...(isDefined(walletAccounts) ? ([[SiriCatalogKindEnum.WALLET_ACCOUNT, walletAccounts]] as const) : []),
+                ...(isDefined(accountAnswers) ? ([[SiriCatalogKindEnum.ACCOUNT_ANSWER, accountAnswers]] as const) : []),
+                ...(isDefined(categoryBundle)
+                    ? ([
+                          [SiriCatalogKindEnum.CATEGORY, categoryBundle.categories],
+                          [SiriCatalogKindEnum.CATEGORY_ANSWER, categoryBundle.categoryAnswers]
+                      ] as const)
+                    : []),
+                ...(isDefined(summary) ? ([[SiriCatalogKindEnum.SUMMARY, summary]] as const) : [])
+            ];
+            const isComplete = isDefined(walletAccounts) && isDefined(accountAnswers) && isDefined(categoryBundle) && isDefined(summary);
+            const catalogKey = yield* encodeJson(entries);
 
-            yield* logAndContinue(publishAccountAnswers(context));
-            yield* logAndContinue(publishCategories(context));
-            yield* logAndContinue(publishSummary(context));
+            if (isComplete && catalogKey === (yield* Ref.get(lastPublishedCatalogKey))) {
+                return;
+            }
+
+            const publishResults = yield* Effect.forEach(entries, ([kind, records]) => publishCatalogSafe(kind, records));
+
+            yield* Ref.set(lastPublishedCatalogKey, isComplete && publishResults.every(Boolean) ? catalogKey : null);
         });
 
         return {
@@ -383,6 +416,7 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             }),
             mask: Effect.fn('SiriCatalogService.mask')(function* () {
                 yield* Ref.set(isLockForced, true);
+                yield* Ref.set(lastPublishedCatalogKey, null);
                 yield* Ref.update(dirtyVersion, version => version + 1);
                 yield* publishSemaphore.withPermits(1)(
                     Effect.forEach(
@@ -419,7 +453,8 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
                         Effect.flatMap(results => Effect.forEach(results, Effect.fromResult, { discard: true })),
                         Effect.andThen(Ref.update(dirtyVersion, version => version + 1)),
                         Effect.andThen(Ref.set(lastPublishedAt, null)),
-                        Effect.andThen(Ref.set(lastPublishedDateKey, null))
+                        Effect.andThen(Ref.set(lastPublishedDateKey, null)),
+                        Effect.andThen(Ref.set(lastPublishedCatalogKey, null))
                     )
                 );
             })

@@ -42,19 +42,11 @@ const CONTENT_CONTAINER_STYLE = { flexGrow: 1, paddingBottom: 16 };
 
 const ERROR_ENTERING = FadeIn.duration(PIN_ERROR_FADE_DURATION_MS).easing(EASE_OUT);
 
-export const PinForm = ({
-    header,
-    currentInput,
-    error,
-    status,
-    onDigitPress,
-    onDeletePress,
-    children = <PinFormBiometricButton />,
-    footer
-}: Props) => {
+export const PinForm = ({ header, currentInput, error, status, onDigitPress, onDeletePress, children, footer }: Props) => {
     const [hapticNotification] = useVibration();
     const isCompact = useIsCompactPinLayout();
     const hadErrorRef = useRef(false);
+    const leadingControl = children ?? <PinFormBiometricButton />;
 
     const isAccepted = status === PinFormStatusEnum.ACCEPTED;
     const isBusy = status === PinFormStatusEnum.BUSY;
@@ -123,7 +115,7 @@ export const PinForm = ({
                 ))}
 
                 <View className="flex-row gap-x-7xl">
-                    {children}
+                    {leadingControl}
 
                     <PinFormButton digit="0" onPress={onDigitPress} disabled={isDisabled} />
 

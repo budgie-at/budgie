@@ -40,6 +40,18 @@ const keyExtractor = (item: HomeSectionInterface['data'][number]): string => {
     return isHomeHolding(item) ? `holding-${item.instrument.id}` : String(item.id);
 };
 
+const buildStickyHeaderIndices = (sections: readonly HomeSectionInterface[]): number[] => {
+    const indices: number[] = [];
+    let offset = 0;
+
+    for (const section of sections) {
+        indices.push(offset);
+        offset += section.data.length + 2;
+    }
+
+    return indices;
+};
+
 interface Props {
     readonly sections: HomeSectionInterface[];
     readonly activeAccountCount: number;
@@ -82,7 +94,7 @@ export const HomeSectionsList = ({
     const listEmptyComponent = isLoading || activeAccountCount > 0 ? null : HomeEmptyState;
     const { handleListRef, onMetricsChange, publish, stickyHeaderConfig } = useScreenChromeStickyList(
         {
-            indices: sections.map((_, index) => sections.slice(0, index).reduce((count, previous) => count + previous.data.length + 2, 0)),
+            indices: buildStickyHeaderIndices(sections),
             horizontalInset: LIST_HORIZONTAL_PADDING,
             contentKey: sections,
             extraContentKey: holdingReturns,

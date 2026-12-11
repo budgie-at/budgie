@@ -1,4 +1,6 @@
+import { ExchangeRateEntityTable, TransactionEntityTable } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
+import { getTableName } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
@@ -6,12 +8,14 @@ import * as Fiber from 'effect/Fiber';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Atom from 'effect/reactivity/Atom';
+import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Semaphore from 'effect/Semaphore';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 import * as TestClock from 'effect/testing/TestClock';
 import { vi } from 'vitest';
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
+import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
 import { Workload } from '../src/@generic/service/workload.service';
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
 import { DrainerModelLeaseEnum } from '../src/ai/enum/drainer-model-lease.enum';
@@ -267,19 +271,38 @@ describe('DrainerService relaxed polling', () => {
         }).pipe(provide)
     );
 
-    it.effect('polls every 10 seconds when nothing is pending', () =>
+    it.effect('polls every 5 minutes when nothing is pending and wakes immediately on relevant table changes', () =>
         Effect.gen(function* () {
-            const { drainer, fetches } = yield* makeHarness();
+            const databaseChangeLayer = DatabaseChangeService.layer.pipe(Layer.provide(Reactivity.layer));
+            const { drainer, fetches } = yield* makeHarness().pipe(Effect.provide(databaseChangeLayer));
+            const databaseChangeService = yield* DatabaseChangeService.pipe(Effect.provide(databaseChangeLayer));
+            void databaseChangeService;
             yield* drainer.start();
-            yield* advance(9999);
+            yield* advance(299_999);
             expect(fetches).toEqual([]);
             yield* advance(1);
             expect(fetches).toEqual([5]);
-            yield* advance(10_000);
+            yield* advance(300_000);
             expect(fetches).toEqual([5]);
             yield* advance(1);
             expect(fetches).toEqual([5, 5]);
         }).pipe(provide)
+    );
+
+    it.effect('wakes an idle drainer immediately on relevant table changes and ignores unrelated tables', () =>
+        Effect.gen(function* () {
+            const databaseChangeService = yield* DatabaseChangeService;
+            const { drainer, fetches } = yield* makeHarness();
+            yield* drainer.start();
+
+            yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(ExchangeRateEntityTable)] });
+            yield* advance(100);
+            expect(fetches).toEqual([]);
+
+            yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(TransactionEntityTable)] });
+            yield* advance(100);
+            expect(fetches).toEqual([5]);
+        }).pipe(Effect.provide(DatabaseChangeService.layer.pipe(Layer.provide(Reactivity.layer))), provide)
     );
 
     it.effect('switches to the idle interval once a batch leaves nothing pending', () =>
@@ -289,7 +312,7 @@ describe('DrainerService relaxed polling', () => {
             counter.pending = 0;
             yield* advance(1000);
             expect(fetches).toHaveLength(1);
-            yield* advance(10_000);
+            yield* advance(300_000);
             expect(fetches).toHaveLength(1);
             yield* advance(1);
             expect(fetches).toHaveLength(2);

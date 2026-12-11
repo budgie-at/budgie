@@ -19,7 +19,7 @@ import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { WalletCaptureReactivityKeyEnum } from '../enum/wallet-capture-reactivity-key.enum';
 import { WalletCaptureReviewReasonEnum } from '../enum/wallet-capture-review-reason.enum';
@@ -195,41 +195,47 @@ export class WalletCaptureImportService extends Context.Service<WalletCaptureImp
         return {
             drain: Effect.fn('WalletCaptureImportService.drain')(
                 function* () {
-                    const records = yield* nativeService.getCaptures();
-                    const importedIds = yield* findImportedIds();
-                    const importedCaptures: Pick<TransactionEntityInterface, 'id' | 'operatedAt'>[] = [];
-
-                    const results = yield* Effect.forEach(records, record =>
+                    return yield* reactivity.withBatch(
                         Effect.gen(function* () {
-                            const result = yield* Effect.exit(processCapture(record, importedIds, importedCaptures));
-                            if (Exit.isFailure(result) && Cause.hasInterrupts(result.cause)) {
-                                return yield* Effect.failCause(result.cause);
+                            const records = yield* nativeService.getCaptures();
+
+                            if (isEmptyArray(records)) {
+                                return [];
                             }
 
-                            yield* YIELD_TO_UI;
+                            const importedIds = yield* findImportedIds();
+                            const importedCaptures: Pick<TransactionEntityInterface, 'id' | 'operatedAt'>[] = [];
 
-                            return result;
-                        })
+                            const results = yield* Effect.forEach(records, record =>
+                                Effect.gen(function* () {
+                                    const result = yield* Effect.exit(processCapture(record, importedIds, importedCaptures));
+                                    if (Exit.isFailure(result) && Cause.hasInterrupts(result.cause)) {
+                                        return yield* Effect.failCause(result.cause);
+                                    }
+
+                                    yield* YIELD_TO_UI;
+
+                                    return result;
+                                })
+                            );
+                            const failures = results.filter(Exit.isFailure);
+
+                            yield* enqueueConsolidation(importedCaptures);
+
+                            if (isNotEmptyArray(failures)) {
+                                return yield* Effect.failCause(
+                                    failures.map(failure => failure.cause).reduce((left, right) => Cause.combine(left, right))
+                                );
+                            }
+
+                            return results
+                                .filter(Exit.isSuccess)
+                                .map(result => result.value)
+                                .filter(isDefined);
+                        }).pipe(Effect.ensuring(reactivity.invalidate([WalletCaptureReactivityKeyEnum.CAPTURES])))
                     );
-                    const failures = results.filter(Exit.isFailure);
-
-                    yield* enqueueConsolidation(importedCaptures);
-
-                    if (isNotEmptyArray(failures)) {
-                        return yield* Effect.failCause(
-                            failures.map(failure => failure.cause).reduce((left, right) => Cause.combine(left, right))
-                        );
-                    }
-
-                    return results
-                        .filter(Exit.isSuccess)
-                        .map(result => result.value)
-                        .filter(isDefined);
                 },
-                effect =>
-                    lock.withPermit(
-                        reactivity.withBatch(effect.pipe(Effect.ensuring(reactivity.invalidate([WalletCaptureReactivityKeyEnum.CAPTURES]))))
-                    )
+                effect => lock.withPermit(effect)
             ),
             forceImport: Effect.fn('WalletCaptureImportService.forceImport')(
                 function* (captureId: string) {

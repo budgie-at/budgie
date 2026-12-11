@@ -2,6 +2,7 @@ import {
     AccountRepository,
     CategoryRepository,
     InstrumentMarketDataJobEntityTable,
+    PRECISION,
     SettingsRepository,
     TransactionEntityTable
 } from '@budgie/contracts';
@@ -23,20 +24,25 @@ import { SpendingQueryService } from '../src/finance-query/service/spending-quer
 import { SiriCatalogKindEnum } from '../src/siri/enum/siri-catalog-kind.enum';
 import { SiriCatalogService } from '../src/siri/service/siri-catalog.service';
 
+import { buildAccount } from './fixture/build-account';
 import { inertDbLayer } from './fixture/inert-db-layer';
 
 const siriState = vi.hoisted(() => {
     const publishedKinds: SiriCatalogKindEnum[] = [];
     const storedCatalogs = new Map<SiriCatalogKindEnum, ReadonlyArray<{ readonly id: string; readonly title: string }>>();
     const platform: { OS: 'ios' | 'android' } = { OS: 'ios' };
+    const state = { netWorth: 0 };
 
-    return { publishedKinds, storedCatalogs, platform };
+    return { publishedKinds, storedCatalogs, platform, state };
 });
 
 let publishGate: Effect.Effect<void> = Effect.void;
 
 vi.mock('@lingui/core/macro', () => ({
-    msg: (message: unknown) => message,
+    msg: (message: unknown, ...values: unknown[]) =>
+        Array.isArray(message)
+            ? message.reduce<string>((acc, part, index) => `${acc}${String(part)}${index < values.length ? String(values[index]) : ''}`, '')
+            : message,
     plural: (_value: number, options: { readonly other: string }) => options.other
 }));
 vi.mock('react-native', () => ({ Platform: siriState.platform }));
@@ -67,6 +73,21 @@ vi.mock('../src/finance-query/service/recurring-query.service', async () => ({
     RecurringQueryService: (await import('./fixture/mock-modules')).tagModule('SiriTestRecurring')
 }));
 
+const publishInitial = Effect.gen(function* () {
+    const siriCatalogService = yield* SiriCatalogService;
+
+    yield* siriCatalogService.publish();
+    const callsPerPublish = siriState.publishedKinds.length;
+    expect(callsPerPublish).toBeGreaterThan(0);
+
+    return callsPerPublish;
+});
+
+const recordTransactionChange = (type: 'insert' | 'update' = 'insert') =>
+    Effect.flatMap(DatabaseChangeService, databaseChangeService =>
+        databaseChangeService.record({ type, tables: [getTableName(TransactionEntityTable)] })
+    );
+
 const makeSiriTestLayer = (changesLayer: Layer.Layer<DatabaseChangeService>) =>
     Layer.effect(SiriCatalogService, SiriCatalogService.make).pipe(
         Layer.provideMerge(
@@ -74,10 +95,15 @@ const makeSiriTestLayer = (changesLayer: Layer.Layer<DatabaseChangeService>) =>
                 inertDbLayer,
                 changesLayer,
                 Layer.mock(SettingsRepository)({ findSettings: Effect.undefined }),
-                Layer.mock(AccountRepository)({ getAllActiveAccounts: Effect.suspend(() => publishGate).pipe(Effect.as([])) }),
+                Layer.mock(AccountRepository)({
+                    getAllActiveAccounts: Effect.suspend(() => publishGate).pipe(Effect.as([buildAccount()]))
+                }),
                 Layer.mock(CategoryRepository)({ findAllNonSystemLocalized: () => Effect.succeed([]) }),
                 Layer.mock(SpendingQueryService)({ byCategory: () => Effect.succeed([]) }),
-                Layer.mock(BalanceQueryService)({ accounts: () => Effect.succeed([]), netWorth: () => Effect.succeed(0) }),
+                Layer.mock(BalanceQueryService)({
+                    accounts: () => Effect.succeed([]),
+                    netWorth: () => Effect.sync(() => siriState.state.netWorth)
+                }),
                 Layer.mock(BudgetStatusQueryService)({ main: () => Effect.succeed(null) }),
                 Layer.mock(RecurringQueryService)({ upcoming: () => Effect.succeed([]) })
             )
@@ -91,6 +117,7 @@ describe('SiriCatalogService publish dirty-tracking and cooldown', () => {
         siriState.platform.OS = 'ios';
         siriState.publishedKinds.splice(0);
         siriState.storedCatalogs.clear();
+        siriState.state.netWorth = 0;
         publishGate = Effect.void;
     });
 
@@ -138,9 +165,7 @@ describe('SiriCatalogService publish dirty-tracking and cooldown', () => {
             const siriCatalogService = yield* SiriCatalogService;
             const databaseChangeService = yield* DatabaseChangeService;
 
-            yield* siriCatalogService.publish();
-            const callsAfterInitialPublish = siriState.publishedKinds.length;
-            expect(callsAfterInitialPublish).toBeGreaterThan(0);
+            const callsAfterInitialPublish = yield* publishInitial;
 
             yield* TestClock.adjust('40 seconds');
             yield* siriCatalogService.publish();
@@ -151,12 +176,14 @@ describe('SiriCatalogService publish dirty-tracking and cooldown', () => {
             yield* siriCatalogService.publish();
             expect(siriState.publishedKinds.length).toBe(callsAfterInitialPublish);
 
-            yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(TransactionEntityTable)] });
+            yield* recordTransactionChange();
+            siriState.state.netWorth = 100 * PRECISION;
             yield* TestClock.adjust('100 millis');
             yield* siriCatalogService.publish();
             expect(siriState.publishedKinds.length).toBe(callsAfterInitialPublish * 2);
 
-            yield* databaseChangeService.record({ type: 'update', tables: [getTableName(TransactionEntityTable)] });
+            yield* recordTransactionChange('update');
+            siriState.state.netWorth = 200 * PRECISION;
             yield* TestClock.adjust('10 seconds');
             yield* siriCatalogService.publish();
             expect(siriState.publishedKinds.length).toBe(callsAfterInitialPublish * 2);
@@ -174,14 +201,32 @@ describe('SiriCatalogService publish dirty-tracking and cooldown', () => {
         }).pipe(Effect.provide(siriTestLayer))
     );
 
+    it.effect('skips native entity catalog IPC when catalog content is unchanged and republishes after clear or change', () =>
+        Effect.gen(function* () {
+            const siriCatalogService = yield* SiriCatalogService;
+            const callsPerPublish = yield* publishInitial;
+
+            yield* recordTransactionChange();
+            yield* TestClock.adjust('35 seconds');
+            yield* siriCatalogService.publish();
+            expect(siriState.publishedKinds.length).toBe(callsPerPublish);
+
+            yield* siriCatalogService.clear();
+            const callsAfterClear = siriState.publishedKinds.length;
+            expect(callsAfterClear).toBe(callsPerPublish * 2);
+
+            yield* TestClock.adjust('35 seconds');
+            yield* siriCatalogService.publish();
+            expect(siriState.publishedKinds.length).toBe(callsAfterClear + callsPerPublish);
+        }).pipe(Effect.provide(siriTestLayer))
+    );
+
     it.effect('publishes on calendar day rollover even when clean and within cooldown', () =>
         Effect.gen(function* () {
             const siriCatalogService = yield* SiriCatalogService;
 
             yield* TestClock.setTime(new Date(2026, 0, 15, 23, 59, 55).getTime());
-            yield* siriCatalogService.publish();
-            const callsPerPublish = siriState.publishedKinds.length;
-            expect(callsPerPublish).toBeGreaterThan(0);
+            const callsPerPublish = yield* publishInitial;
 
             yield* TestClock.adjust('10 seconds');
             yield* siriCatalogService.publish();
@@ -196,14 +241,10 @@ describe('SiriCatalogService publish dirty-tracking and cooldown', () => {
     it.effect('does not lose a database change that arrives while publish is in flight', () =>
         Effect.gen(function* () {
             const siriCatalogService = yield* SiriCatalogService;
-            const databaseChangeService = yield* DatabaseChangeService;
-
-            yield* siriCatalogService.publish();
-            const callsPerPublish = siriState.publishedKinds.length;
-            expect(callsPerPublish).toBeGreaterThan(0);
+            const callsPerPublish = yield* publishInitial;
 
             yield* TestClock.adjust('35 seconds');
-            yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(TransactionEntityTable)] });
+            yield* recordTransactionChange();
             yield* TestClock.adjust('100 millis');
 
             const publishStarted = yield* Deferred.make<void>();
@@ -214,13 +255,15 @@ describe('SiriCatalogService publish dirty-tracking and cooldown', () => {
             yield* Deferred.await(publishStarted);
             publishGate = Effect.void;
 
-            yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(TransactionEntityTable)] });
+            yield* recordTransactionChange();
+            siriState.state.netWorth = 200 * PRECISION;
             yield* TestClock.adjust('100 millis');
 
             yield* Deferred.succeed(releasePublish, undefined);
             yield* Fiber.join(publishFiber);
             expect(siriState.publishedKinds.length).toBe(callsPerPublish * 2);
 
+            siriState.state.netWorth = 300 * PRECISION;
             yield* TestClock.adjust('35 seconds');
             yield* siriCatalogService.publish();
             expect(siriState.publishedKinds.length).toBe(callsPerPublish * 3);
@@ -230,13 +273,13 @@ describe('SiriCatalogService publish dirty-tracking and cooldown', () => {
     it.effect('starts monitoring on iOS unlock before recording published version', () =>
         Effect.gen(function* () {
             const siriCatalogService = yield* SiriCatalogService;
-            const databaseChangeService = yield* DatabaseChangeService;
 
             yield* siriCatalogService.unlock();
             const callsPerPublish = siriState.publishedKinds.length;
             expect(callsPerPublish).toBeGreaterThan(0);
 
-            yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(TransactionEntityTable)] });
+            yield* recordTransactionChange();
+            siriState.state.netWorth = 100 * PRECISION;
             yield* TestClock.adjust('35 seconds');
             yield* siriCatalogService.publish();
             expect(siriState.publishedKinds.length).toBe(callsPerPublish * 2);

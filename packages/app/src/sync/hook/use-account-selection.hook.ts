@@ -7,9 +7,11 @@ export const useAccountSelection = (): AccountSelectionInterface => {
     const [accountPreviews, setAccountPreviews] = useState<SyncAccountPreviewInterface[]>([]);
     const [selectedAccounts, setSelectedAccounts] = useState<Set<string>>(new Set());
 
-    const setPreviews = (previews: SyncAccountPreviewInterface[], selectedPreviews = previews.filter(preview => preview.hasSync)) => {
+    const setPreviews = (previews: SyncAccountPreviewInterface[], selectedPreviews?: SyncAccountPreviewInterface[]) => {
+        const resolvedSelection = selectedPreviews ?? previews.filter(preview => preview.hasSync);
+
         setAccountPreviews(previews);
-        setSelectedAccounts(new Set(selectedPreviews.map(preview => preview.externalId)));
+        setSelectedAccounts(new Set(resolvedSelection.map(preview => preview.externalId)));
     };
 
     const onToggle = (externalId: string) => {

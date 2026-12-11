@@ -4,7 +4,6 @@ import * as Effect from 'effect/Effect';
 import * as FiberSet from 'effect/FiberSet';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
-import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 import { Platform } from 'react-native';
@@ -14,6 +13,7 @@ import { isDefined } from '@rnw-community/shared';
 import { FINANCIAL_SNAPSHOT_TABLES } from '../../@generic/drizzle/constant/financial-snapshot-tables.constant';
 import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
 import { Workload } from '../../@generic/service/workload.service';
+import { encodeJson } from '../../@generic/utils/encode-json.util';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 
 import { WidgetSnapshotBuilderService } from './widget-snapshot-builder.service';
@@ -72,7 +72,6 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
         const writeSemaphore = yield* Semaphore.make(1);
         const isLocked = yield* Ref.make(false);
         const publishedSnapshotKey = yield* Ref.make('');
-        const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
         const forkFiberSet = yield* FiberSet.make();
         const runFork = yield* FiberSet.runtime(forkFiberSet)();
 
@@ -132,7 +131,7 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
 
         const write = Effect.fn('WidgetSnapshotService.write')(function* (isMaskForced: boolean) {
             const snapshot = yield* widgetSnapshotBuilderService.buildSnapshot(isMaskForced);
-            const snapshotKey = yield* encodeJson(snapshot).pipe(Effect.orDie);
+            const snapshotKey = yield* encodeJson(snapshot);
 
             if (snapshotKey === (yield* Ref.get(publishedSnapshotKey))) {
                 return false;

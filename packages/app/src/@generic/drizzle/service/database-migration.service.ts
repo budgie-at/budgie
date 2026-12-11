@@ -15,6 +15,7 @@ import { DatabaseOpenError } from '../error/database-open.error';
 import { isSupportedMigrationCreatedAt } from '../utils/is-supported-migration-created-at.util';
 import { readLastMigrationCreatedAt } from '../utils/read-last-migration-created-at.util';
 
+import type { DB } from '@budgie/contracts';
 import type { MigrationMeta } from 'drizzle-orm/migrator';
 import type * as SqlClient from 'effect/sql/SqlClient';
 import type { SqlError } from 'effect/sql/SqlError';
@@ -30,8 +31,8 @@ export class DatabaseMigrationService extends Context.Service<DatabaseMigrationS
             return /no such (?:table|column)/iu.test(`${isString(cause) ? cause : getErrorMessage(cause)} ${getErrorMessage(error)}`);
         };
 
-        const readAppliedMigrationNames = (client: SqlClient.SqlClient) =>
-            client<{ readonly name: string | null }>`SELECT name FROM __drizzle_migrations`.pipe(
+        const readAppliedMigrationNames = (client: SqlClient.SqlClient, runQuery: DB['$runQuery']) =>
+            runQuery(client<{ readonly name: string | null }>`SELECT name FROM __drizzle_migrations`).pipe(
                 Effect.map(rows => new Set(rows.map(row => row.name).filter(isNotEmptyString))),
                 Effect.catchIf(isMissingMigrationSchemaError, () => Effect.succeed(null))
             );
@@ -89,7 +90,8 @@ export class DatabaseMigrationService extends Context.Service<DatabaseMigrationS
                         }
 
                         const db = yield* Db;
-                        const appliedNames = yield* readAppliedMigrationNames(db.$client);
+                        const [replica] = db.$replicas;
+                        const appliedNames = yield* readAppliedMigrationNames(db.$client, replica.$runQuery);
 
                         if (
                             isDefined(appliedNames) &&

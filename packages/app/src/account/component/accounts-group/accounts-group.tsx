@@ -26,7 +26,8 @@ export const AccountsGroup = ({ type, accounts, selectedAccountIds, onSelect }: 
 
     const accountIds = accounts.map(account => account.id);
     const accountsCount = accountIds.length;
-    const selectedInGroupCount = accountIds.filter(accountId => selectedAccountIds.includes(accountId)).length;
+    const selectedAccountIdSet = new Set(selectedAccountIds);
+    const selectedInGroupCount = accountIds.filter(accountId => selectedAccountIdSet.has(accountId)).length;
     const isAllSelected = selectedInGroupCount === accountsCount;
     const isPartiallySelected = isPositiveNumber(selectedInGroupCount) && !isAllSelected;
 
@@ -71,7 +72,7 @@ export const AccountsGroup = ({ type, accounts, selectedAccountIds, onSelect }: 
                 <AccountFilterCard
                     key={account.id}
                     account={account}
-                    isSelected={selectedAccountIds.includes(account.id)}
+                    isSelected={selectedAccountIdSet.has(account.id)}
                     onSelect={handleSelectSingle}
                 />
             ))}
