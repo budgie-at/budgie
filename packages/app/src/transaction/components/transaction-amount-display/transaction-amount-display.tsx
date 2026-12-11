@@ -34,7 +34,7 @@ interface Props {
 
 const textVariants = cva('text-center font-semibold tabular-nums', {
     variants: {
-        variant: { ...FOREGROUND_COLOR_PALETTE, positive: 'text-positive-strong' }
+        variant: { ...FOREGROUND_COLOR_PALETTE, positive: 'text-positive-foreground' }
     }
 });
 

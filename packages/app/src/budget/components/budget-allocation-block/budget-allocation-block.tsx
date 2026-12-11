@@ -36,9 +36,9 @@ export const BudgetAllocationBlock = ({ projection, budget, currencySymbol }: Pr
     const icon = allocation.isOverAllocated ? UserIconNameEnum.TriangleAlert : UserIconNameEnum.Scale;
     const title = allocation.isOverAllocated ? t`Over-assigned by ${remainingLabel}` : t`Unassigned ${remainingLabel}`;
     const titleClassName = allocation.isOverAllocated
-        ? 'text-destructive-strong font-medium text-[17px]'
+        ? 'text-destructive-foreground font-medium text-[17px]'
         : 'text-primary font-medium text-[17px]';
-    const iconClassName = allocation.isOverAllocated ? 'text-destructive-strong' : 'text-secondary-foreground';
+    const iconClassName = allocation.isOverAllocated ? 'text-destructive-foreground' : 'text-secondary-foreground';
 
     const handleAdjustPress = () => {
         router.push({ pathname: '/budget/edit', params: { id: String(budget.id) } });

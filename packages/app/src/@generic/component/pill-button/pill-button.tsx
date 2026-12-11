@@ -47,7 +47,7 @@ const labelVariants = cva('text-center text-[17px] font-semibold', {
     variants: {
         variant: {
             primary: '',
-            tonal: 'text-positive-tile-deep dark:text-positive-strong',
+            tonal: 'text-positive-tile-deep dark:text-positive-foreground',
             secondary: 'text-primary',
             quiet: 'text-primary',
             destructive: ''

@@ -52,8 +52,8 @@ export const EnableBankingPublicBankList = () => {
                                 iconSize={20}
                                 radius={10}
                                 border={false}
-                                className="bg-[#8E8E93]/15 dark:bg-[#8E8E93]/25"
-                                iconClassName="text-[#636366] dark:text-[#AEAEB2]"
+                                className="bg-surface-fill"
+                                iconClassName="text-secondary-foreground"
                             />
                         }
                         title={t`Can't find your bank?`}

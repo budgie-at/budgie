@@ -15,7 +15,7 @@ const segmentVariants = cva('h-[4px] rounded-full', {
         state: {
             done: 'w-[16px] bg-secondary-foreground',
             active: 'w-[28px] bg-primary',
-            upcoming: 'w-[16px] bg-secondary-corner'
+            upcoming: 'w-[16px] bg-corner'
         }
     }
 });

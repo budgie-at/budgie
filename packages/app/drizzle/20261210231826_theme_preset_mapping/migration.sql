@@ -1,0 +1,6 @@
+UPDATE `settings`
+SET `active_theme_key` = CASE `theme`
+    WHEN 'LIGHT' THEN 'DEFAULT_LIGHT'
+    WHEN 'DARK' THEN 'DEFAULT_DARK'
+    ELSE 'DEFAULT_SYSTEM'
+END;

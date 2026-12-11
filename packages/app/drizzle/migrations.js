@@ -42,6 +42,9 @@ import m0038 from './20261207172605_instrument_market_events/migration.sql';
 import m0039 from './20261208000239_finance_chat_settings/migration.sql';
 import m0040 from './20261210005147_perf_query_indexes/migration.sql';
 import m0041 from './20261210071802_perf_wave2_query_indexes/migration.sql';
+import m0042 from './20261210231419_theme_engine_schema/migration.sql';
+import m0043 from './20261210231826_theme_preset_mapping/migration.sql';
+import m0044 from './20261210231850_drop_legacy_theme/migration.sql';
 
   export default {
     migrations: {
@@ -86,7 +89,10 @@ import m0041 from './20261210071802_perf_wave2_query_indexes/migration.sql';
 "20261207172605_instrument_market_events": m0038,
 "20261208000239_finance_chat_settings": m0039,
 "20261210005147_perf_query_indexes": m0040,
-"20261210071802_perf_wave2_query_indexes": m0041
+"20261210071802_perf_wave2_query_indexes": m0041,
+"20261210231419_theme_engine_schema": m0042,
+"20261210231826_theme_preset_mapping": m0043,
+"20261210231850_drop_legacy_theme": m0044
 }
   }
   

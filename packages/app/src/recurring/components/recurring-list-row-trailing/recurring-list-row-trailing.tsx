@@ -20,7 +20,7 @@ interface Props {
 }
 
 const amountVariants = cva('text-[16px] font-semibold tabular-nums', {
-    variants: { kind: { [RecurringSeriesKindEnum.EXPENSE]: 'text-primary', [RecurringSeriesKindEnum.INCOME]: 'text-positive-strong' } }
+    variants: { kind: { [RecurringSeriesKindEnum.EXPENSE]: 'text-primary', [RecurringSeriesKindEnum.INCOME]: 'text-positive-foreground' } }
 });
 
 export const RecurringListRowTrailing = ({ series, isPossible, now }: Props) => {

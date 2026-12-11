@@ -1,9 +1,11 @@
 import {
     AiLanguageModelEnum,
     AiModelUnavailableReasonEnum,
+    DEFAULT_LIGHT_PALETTE,
     DEFAULT_SETTINGS,
     InstrumentRepository,
-    SettingsRepository
+    SettingsRepository,
+    ThemePresetEnum
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Duration from 'effect/Duration';
@@ -53,6 +55,14 @@ const SETTINGS: SettingsEntityInterface = {
 const SNAPSHOT: FinanceChatEvent = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent' };
 const TOOL: FinanceChatEvent = { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.SPENDING_SUMMARY };
 const DONE: FinanceChatEvent = { type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent 120.', sources: [] };
+const THEME_UNDO = {
+    previousSelection: { presetKey: ThemePresetEnum.DEFAULT_LIGHT },
+    previousPalette: DEFAULT_LIGHT_PALETTE,
+    createdCustomThemeIds: [5],
+    appliedSelection: { customThemeId: 5 },
+    appliedPalette: DEFAULT_LIGHT_PALETTE
+};
+const DONE_WITH_UNDO: FinanceChatEvent = { type: FinanceChatEventEnum.ANSWER_DONE, text: 'Done.', sources: [], themeUndo: THEME_UNDO };
 const FALLBACK: FinanceChatEvent = { type: FinanceChatEventEnum.ANSWER_FALLBACK };
 
 const registry = AtomRegistry.make();
@@ -669,4 +679,30 @@ describe('FinanceChatConversationService', () => {
             expect(inputs[0]?.language).toBe(DEFAULT_SETTINGS.language);
         }).pipe(Effect.provide(testLayer(ask)));
     });
+
+    it.effect('keeps the theme undo on the answer and hands it out exactly once', () =>
+        Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('Make it teal');
+            yield* settle;
+
+            expect(messages().at(-1)).toMatchObject({ kind: FinanceChatMessageKindEnum.ASSISTANT, themeUndo: THEME_UNDO });
+            expect(yield* service.takeThemeUndo).toEqual(THEME_UNDO);
+            expect(messages().at(-1)).toMatchObject({ kind: FinanceChatMessageKindEnum.ASSISTANT, text: 'Done.' });
+            expect(messages().at(-1)).not.toHaveProperty('themeUndo');
+            expect(yield* service.takeThemeUndo).toBeNull();
+        }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE_WITH_UNDO]))))
+    );
+
+    it.effect('has nothing to take when no answer carries a theme undo', () =>
+        Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('How much did I spend?');
+            yield* settle;
+
+            expect(yield* service.takeThemeUndo).toBeNull();
+        }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([DONE]))))
+    );
 });

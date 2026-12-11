@@ -15,7 +15,7 @@ interface Props {
 }
 
 export const InzhurRangeControl = ({ segments, value, onChange }: Props) => {
-    const track = useCSSVariable('--color-segmented-track');
+    const track = useCSSVariable('--color-surface-fill');
 
     const variables = { ...(isDefined(track) && { '--color-surface-fill': track }) };
 

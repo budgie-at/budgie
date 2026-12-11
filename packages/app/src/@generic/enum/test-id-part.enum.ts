@@ -7,6 +7,7 @@ export enum TestIDPartEnum {
     LABEL = 'Label',
     MENU = 'Menu',
     PERCENT = 'Percent',
+    SELECTED = 'Selected',
     STATUS = 'Status',
     TITLE = 'Title',
     TOGGLE = 'Toggle',

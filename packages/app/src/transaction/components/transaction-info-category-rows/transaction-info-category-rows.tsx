@@ -44,7 +44,7 @@ export const TransactionInfoCategoryRows = ({ transaction }: Props) => {
                     icon={UserIconNameEnum.CircleDashed}
                     label={t`Category`}
                     value={t`Uncategorized`}
-                    valueClassName="text-attention-foreground"
+                    valueClassName="text-warning-foreground"
                     testID={TransactionInfoPageSelector.Row.Category}
                 />
             ) : null}

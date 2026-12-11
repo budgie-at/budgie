@@ -22,6 +22,8 @@
         "start:clear": "expo start --dev-client -c",
         "store:notes": "node --experimental-strip-types scripts/generate-store-release-notes.ts",
         "test": "vitest run",
+        "theme:check": "node --experimental-strip-types scripts/generate-theme-css.ts --check",
+        "theme:css": "node --experimental-strip-types scripts/generate-theme-css.ts",
         "ts": "node ../../scripts/typecheck.cjs --noEmit -p tsconfig.json",
         "ts:native": "node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.json"
     },
@@ -115,6 +117,7 @@
         "react-native-webview": "14.0.1",
         "react-native-worklets": "0.13.1",
         "react-native-zip-archive": "^9.5.3",
+        "reanimated-color-picker": "5.3.0",
         "reicon-react-native": "1.0.104",
         "uniwind": "1.13.1",
         "whisper.rn": "^0.7.4"

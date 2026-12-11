@@ -22,7 +22,8 @@ const ACTION_ICON: Record<FinanceChatQuickReplyEnum, UserIconNameEnum> = {
     [FinanceChatQuickReplyEnum.RETRY]: UserIconNameEnum.RotateCcw,
     [FinanceChatQuickReplyEnum.NEW_CHAT]: UserIconNameEnum.SquarePen,
     [FinanceChatQuickReplyEnum.SWITCH_TO_APPLE_FOUNDATION]: UserIconNameEnum.ArrowLeftRight,
-    [FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B]: UserIconNameEnum.ArrowLeftRight
+    [FinanceChatQuickReplyEnum.SWITCH_TO_QWEN_1_7B]: UserIconNameEnum.ArrowLeftRight,
+    [FinanceChatQuickReplyEnum.UNDO_THEME]: UserIconNameEnum.Undo2
 };
 
 export const FinanceChatQuickReply = ({ reply, index, quickRepliesProps }: Props) => {
@@ -35,7 +36,7 @@ export const FinanceChatQuickReply = ({ reply, index, quickRepliesProps }: Props
             <HapticPressable
                 accessibilityLabel={reply.title}
                 accessibilityRole="button"
-                className="min-h-[38px] max-w-full flex-row items-center gap-x-[6px] self-start rounded-full border border-secondary-corner bg-ghost-background px-[14px] py-[8px]"
+                className="min-h-[38px] max-w-full flex-row items-center gap-x-[6px] self-start rounded-full border border-corner bg-surface-row px-[14px] py-[8px]"
                 onPress={handlePress}
                 testID={FinanceChatSelector.QuickReply(reply.value)}
             >

@@ -19,7 +19,7 @@ export const TransactionInfoSplitEntryRow = ({ entry, testID }: Props) => {
     const { category } = entry;
     const icon = isDefined(category) ? category.icon : UserIconNameEnum.CircleDashed;
     const title = isDefined(category) ? category.title : t`Uncategorized`;
-    const valueClassName = isDefined(category) ? '' : 'text-attention-foreground';
+    const valueClassName = isDefined(category) ? '' : 'text-warning-foreground';
 
     return (
         <TransactionInfoRow

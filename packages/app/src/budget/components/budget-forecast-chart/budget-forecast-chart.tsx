@@ -51,9 +51,9 @@ const GEOMETRY_LAYOUT = {
     paddingBottom: CHART_PADDING_BOTTOM
 };
 const TONE_LABEL_CLASS_NAME = {
-    positive: 'accent-positive-strong',
-    warning: 'accent-warning-strong',
-    destructive: 'accent-destructive-strong'
+    positive: 'accent-positive-foreground',
+    warning: 'accent-warning-foreground',
+    destructive: 'accent-destructive-foreground'
 } as const;
 
 export const BudgetForecastChart = ({ projection, tone, currencySymbol }: Props) => {

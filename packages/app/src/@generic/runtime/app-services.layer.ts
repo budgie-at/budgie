@@ -42,6 +42,8 @@ import {
     TransactionDayNetAmountRepository,
     TransactionViewRepository,
     TransactionTagsRepository,
+    UiThemeRepository,
+    UiThemeService,
     SyncIdentityRepository,
     SyncRecordRepository,
     SyncZoneRegistryRepository,
@@ -137,6 +139,8 @@ import { AppDataSyncService } from '../../sync/service/app-data-sync.service';
 import { BackgroundSyncSessionService } from '../../sync/service/background-sync-session.service';
 import { EnableBankingConnectionService } from '../../sync/service/enable-banking-connection.service';
 import { TagService } from '../../tag/service/tag.service';
+import { ThemeBootCacheService } from '../../theme/service/theme-boot-cache.service';
+import { ThemeEditorCommitService } from '../../theme/service/theme-editor-commit.service';
 import { RepeatedTransactionService } from '../../transaction/service/repeated-transaction.service';
 import { WalletCaptureImportService } from '../../wallet-capture/service/wallet-capture-import.service';
 import { WalletCaptureNativeService } from '../../wallet-capture/service/wallet-capture-native.service';
@@ -162,6 +166,10 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     DebtEventRepository.layer,
     InstallmentPlanRepository.layer,
     SettingsRepository.layer,
+    UiThemeRepository.layer,
+    UiThemeService.layer,
+    ThemeBootCacheService.layer,
+    ThemeEditorCommitService.layer,
     BudgetRepository.layer,
     BudgetCategoryLimitRepository.layer,
     BudgetService.layer,

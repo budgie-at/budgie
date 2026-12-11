@@ -849,6 +849,10 @@ msgstr "{overDays, plural, one {# semaine au-dessus de votre plafond hebdomadair
 msgid "{overdueDays, plural, one {Overdue # day} other {Overdue # days}}"
 msgstr "{overdueDays, plural, one {En retard de # jour} other {En retard de # jours}}"
 
+#: src/theme/component/theme-editor-advanced-scale-row/theme-editor-advanced-scale-row.tsx
+msgid "{override} px"
+msgstr "{override} px"
+
 #: src/installment-plan/component/installment-plan-schedule-summary/installment-plan-schedule-summary.tsx
 #: src/transaction/components/transaction-info-installment-terms/transaction-info-installment-terms.tsx
 msgid "{paidCount} of {installmentCount} paid"
@@ -1425,6 +1429,14 @@ msgstr "au-dessus de la limite de {formattedLimit}"
 msgid "Above this amount"
 msgstr "Au-dessus de ce montant"
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Accent"
+msgstr "Accent"
+
+#: src/theme/constant/color-role-section-title.constant.ts
+msgid "Accent & status"
+msgstr "Accent et statut"
+
 #: src/household/utils/get-household-summary-labels.util.ts
 msgid "Accepting the invitation"
 msgstr "Acceptation de l'invitation"
@@ -1719,6 +1731,10 @@ msgstr "Ajustement inclus"
 #: src/budget/components/budget-auto-tune-switch-row/budget-auto-tune-switch-row.tsx
 msgid "Adjusts category limits after 3 periods of steady over or under spending"
 msgstr "Ajuste les limites par catégorie après 3 périodes de dépenses constamment au-dessus ou en dessous"
+
+#: src/theme/component/theme-editor-advanced-section/theme-editor-advanced-section.tsx
+msgid "Advanced"
+msgstr "Avancé"
 
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Advanced regular expression"
@@ -2024,7 +2040,8 @@ msgstr "api.monobank.ua · confirme dans l’app Monobank"
 msgid "App lock"
 msgstr "Verrouillage de l’app"
 
-#: src/settings/components/theme-switch/theme-switch.tsx
+#: src/app/(tabs)/settings/appearance/index.tsx
+#: src/settings/components/appearance-row/appearance-row.tsx
 msgid "Appearance"
 msgstr "Apparence"
 
@@ -2246,8 +2263,19 @@ msgstr "Autoriser à nouveau"
 msgid "Authorize at your bank"
 msgstr "Autorisation bancaire"
 
+#: src/theme/component/theme-editor-advanced-color-row/theme-editor-advanced-color-row.tsx
+msgid "Auto"
+msgstr "Auto"
+
+#: src/theme/component/theme-editor-advanced-color-row/theme-editor-advanced-color-row.tsx
+msgid "Auto (from {roleLabel})"
+msgstr "Auto (depuis {roleLabel})"
+
+#: src/theme/component/theme-editor-advanced-scale-row/theme-editor-advanced-scale-row.tsx
+msgid "Auto (from {sliderTitle})"
+msgstr "Auto (depuis {sliderTitle})"
+
 #: src/account/component/account-automatic-pill/account-automatic-pill.tsx
-#: src/settings/components/theme-switch/theme-switch.tsx
 msgid "Automatic"
 msgstr "Automatique"
 
@@ -2330,6 +2358,10 @@ msgstr "Retour"
 msgid "Back up"
 msgstr "Sauvegarder"
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Background"
+msgstr "Arrière-plan"
+
 #: src/settings/components/backup-row/backup-row.tsx
 msgid "Backup file"
 msgstr "Fichier de sauvegarde"
@@ -2347,6 +2379,7 @@ msgid "Backups made before your iCloud encrypted data was reset can't be read."
 msgstr "Les sauvegardes créées avant la réinitialisation de vos données iCloud chiffrées ne peuvent pas être lues."
 
 #: src/market-data/component/currency-market-position/currency-market-position.tsx
+#: src/theme/component/theme-preview/theme-preview.tsx
 msgid "Balance"
 msgstr "Solde"
 
@@ -2498,6 +2531,10 @@ msgctxt "Country"
 msgid "Belgium"
 msgstr "Belgique"
 
+#: src/theme/component/theme-editor-contrast-badge/theme-editor-contrast-badge.tsx
+msgid "Below AA {ratioLabel}:1"
+msgstr "Sous AA {ratioLabel}:1"
+
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Below this amount"
 msgstr "En dessous de ce montant"
@@ -2555,6 +2592,10 @@ msgstr "Toutes les 2 semaines"
 #: src/settings/components/screenshot-protection-row/screenshot-protection-row.tsx
 msgid "Blank screenshots and recordings"
 msgstr "Captures et enregistrements vides"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Border"
+msgstr "Bordure"
 
 #: src/account/component/debt-account-balance/debt-account-balance.tsx
 #: src/account/constant/account-debt-type.constant.ts
@@ -2944,6 +2985,7 @@ msgstr "Retraits d'espèces"
 #: src/budget/components/budget-details-category-list/budget-details-category-list.tsx
 #: src/budget/components/budget-period-summary/budget-period-summary.tsx
 #: src/settings/components/organize-settings-rows/organize-settings-rows.tsx
+#: src/theme/constant/color-role-section-title.constant.ts
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 #: src/transaction/components/transaction-filters/transaction-filters.tsx
 msgid "Categories"
@@ -3032,9 +3074,41 @@ msgstr "Modifier le code PIN"
 msgid "Changes not uploaded"
 msgstr "Modifications non envoyées"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Changing your theme…"
+msgstr "Modification de votre thème…"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 1"
+msgstr "Graphique 1"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 2"
+msgstr "Graphique 2"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 3"
+msgstr "Graphique 3"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 4"
+msgstr "Graphique 4"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 5"
+msgstr "Graphique 5"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 6"
+msgstr "Graphique 6"
+
 #: src/budget/hooks/use-budget-forecast-labels.hook.ts
 msgid "Chart max {scaleAmount}"
 msgstr "Maximum du graphique {scaleAmount}"
+
+#: src/theme/constant/color-role-section-title.constant.ts
+msgid "Charts"
+msgstr "Graphiques"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Chat about your spending, budgets, subscriptions and balances."
@@ -3126,6 +3200,10 @@ msgstr "Vérification de vos budgets…"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your spending…"
 msgstr "Vérification de vos dépenses…"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Checking your theme…"
+msgstr "Vérification de votre thème…"
 
 #: src/budget/components/budget-event-tag-field/budget-event-tag-field.tsx
 #: src/budget/components/budget-fund-category-field/budget-fund-category-field.tsx
@@ -3415,6 +3493,10 @@ msgstr "Coinbase"
 msgid "Collapse condition {position}"
 msgstr "Replier la condition {position}"
 
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Comfortable"
+msgstr "Confortable"
+
 #: src/rule/constant/rule-condition-field.constant.ts
 msgid "comment"
 msgstr "commentaire"
@@ -3427,6 +3509,10 @@ msgstr "Commentaire"
 #: src/@generic/component/currency-selector-modal-content/currency-selector-modal-content.tsx
 msgid "Common"
 msgstr "Courantes"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Compact"
+msgstr "Compact"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Comparing periods…"
@@ -3662,6 +3748,11 @@ msgstr "Impossible d'associer la dette"
 msgid "Could not categorize transactions"
 msgstr "Impossible de catégoriser les transactions"
 
+#: src/theme/component/custom-theme-card/custom-theme-card.tsx
+#: src/theme/component/preset-theme-card/preset-theme-card.tsx
+msgid "Could not change theme"
+msgstr "Impossible de changer le thème"
+
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 msgid "Could not check sync data"
 msgstr "Impossible de vérifier les données de synchronisation"
@@ -3691,6 +3782,10 @@ msgstr "Impossible de convertir en virements"
 #: src/export/hook/use-backup-actions.hook.ts
 msgid "Could not create a backup"
 msgstr "Impossible de créer la sauvegarde"
+
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Could not create a theme"
+msgstr "Impossible de créer un thème"
 
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not create budget"
@@ -3766,6 +3861,10 @@ msgstr "Impossible de supprimer la règle."
 msgid "Could not delete tag"
 msgstr "Impossible de supprimer le tag"
 
+#: src/theme/component/theme-delete-menu-item/theme-delete-menu-item.tsx
+msgid "Could not delete theme"
+msgstr "Impossible de supprimer le thème"
+
 #: src/transaction/hook/use-delete-transaction.hook.ts
 msgid "Could not delete transaction."
 msgstr "Impossible de supprimer la transaction."
@@ -3773,6 +3872,10 @@ msgstr "Impossible de supprimer la transaction."
 #: src/sync/component/enable-banking-disconnect-row/enable-banking-disconnect-row.tsx
 msgid "Could not disconnect"
 msgstr "Impossible de déconnecter"
+
+#: src/theme/component/theme-duplicate-menu-item/theme-duplicate-menu-item.tsx
+msgid "Could not duplicate theme"
+msgstr "Impossible de dupliquer le thème"
 
 #: src/auth/components/forgot-pin-recovery-options/forgot-pin-recovery-options.tsx
 msgid "Could not erase the data"
@@ -3887,6 +3990,10 @@ msgstr "Impossible de supprimer les téléchargements inutilisés"
 msgid "Could not rename brokerage"
 msgstr "Impossible de renommer le courtier"
 
+#: src/theme/component/theme-name-input/theme-name-input.tsx
+msgid "Could not rename theme"
+msgstr "Impossible de renommer le thème"
+
 #: src/settings/hooks/use-sync-repairs-action.hook.ts
 msgid "Could not repair sync data"
 msgstr "Impossible de réparer les données de synchronisation"
@@ -3894,6 +4001,10 @@ msgstr "Impossible de réparer les données de synchronisation"
 #: src/sync/component/resync-window-picker-modal-content/resync-window-picker-modal-content.tsx
 msgid "Could not reset bank sync"
 msgstr "Impossible de réinitialiser la synchronisation bancaire"
+
+#: src/theme/component/theme-editor-provider/theme-editor-provider.tsx
+msgid "Could not reset theme"
+msgstr "Impossible de réinitialiser le thème"
 
 #: src/cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt.tsx
 msgid "Could not resolve the iCloud conflict"
@@ -3955,6 +4066,10 @@ msgstr "Impossible d’enregistrer l’achat"
 #: src/brokerage/component/security-trade-form/security-trade-form.tsx
 msgid "Could not save the trade"
 msgstr "Impossible d’enregistrer l’opération"
+
+#: src/theme/component/theme-editor-provider/theme-editor-provider.tsx
+msgid "Could not save theme"
+msgstr "Impossible d’enregistrer le thème"
 
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "Could not seal the file"
@@ -4247,6 +4362,14 @@ msgstr "Créez votre budget"
 msgid "Create your first account to start tracking your finances"
 msgstr "Créez votre premier compte pour commencer à suivre vos finances"
 
+#: src/theme/component/theme-editor-notice/theme-editor-notice.tsx
+msgid "Creates a Dark theme based on Default"
+msgstr "Crée un thème sombre basé sur Par défaut"
+
+#: src/theme/component/theme-editor-notice/theme-editor-notice.tsx
+msgid "Creates a Light theme based on Default"
+msgstr "Crée un thème clair basé sur Par défaut"
+
 #: src/sync/component/binance-sync-token-section/binance-sync-token-section.tsx
 #: src/sync/component/create-binance-account/create-binance-account.tsx
 msgid "Credentials required"
@@ -4327,6 +4450,18 @@ msgstr "Catégories personnalisées"
 msgid "Custom schedule…"
 msgstr "Rythme personnalisé…"
 
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Customize"
+msgstr "Personnaliser"
+
+#: src/theme/component/theme-editor-layout/theme-editor-layout.tsx
+msgid "Customize theme"
+msgstr "Personnaliser le thème"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Cyan"
+msgstr "Cyan"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Cyprus"
@@ -4336,10 +4471,6 @@ msgstr "Chypre"
 msgctxt "Country"
 msgid "Czechia"
 msgstr "Tchéquie"
-
-#: src/settings/components/theme-switch/theme-switch.tsx
-msgid "Dark"
-msgstr "Sombre"
 
 #: src/wealth/component/wealth-estimate-note/wealth-estimate-note.tsx
 msgid "Dashed line: estimated values"
@@ -4417,6 +4548,14 @@ msgstr "Diminuer"
 msgid "Decrypting your data. Keep Budgie open, it restarts when finished."
 msgstr "Déchiffrement de tes données. Garde Budgie ouvert, l'app redémarre une fois terminé."
 
+#: src/app/(tabs)/settings/appearance/index.tsx
+msgid "Default"
+msgstr "Par défaut"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Default (System)"
+msgstr "Par défaut (système)"
+
 #: src/settings/components/default-account-selector/default-account-selector.tsx
 msgid "Default account"
 msgstr "Compte par défaut"
@@ -4424,6 +4563,14 @@ msgstr "Compte par défaut"
 #: src/settings/components/default-currency-selector/default-currency-selector.tsx
 msgid "Default currency"
 msgstr "Devise par défaut"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Default Dark"
+msgstr "Par défaut sombre"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Default Light"
+msgstr "Par défaut clair"
 
 #: src/@generic/component/deletable-row/deletable-row.tsx
 #: src/account/hooks/use-delete-archived-account.hook.ts
@@ -4437,6 +4584,7 @@ msgstr "Devise par défaut"
 #: src/rule/components/rule-form-edit-content/rule-form-edit-content.tsx
 #: src/tag/components/tag-card/tag-card.tsx
 #: src/tag/hooks/use-delete-tag.hook.ts
+#: src/theme/component/theme-delete-menu-item/theme-delete-menu-item.tsx
 #: src/transaction/components/transaction-keypad/transaction-keypad.tsx
 #: src/transaction/hook/use-delete-transaction.hook.ts
 msgid "Delete"
@@ -4538,6 +4686,10 @@ msgstr "Supprime {DB_NAME} de ce téléphone"
 msgctxt "Country"
 msgid "Denmark"
 msgstr "Danemark"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Density"
+msgstr "Densité"
 
 #: src/account/component/start-deposit-form/start-deposit-form.tsx
 #: src/account/constant/account-type.constant.ts
@@ -4708,6 +4860,7 @@ msgstr "Ne contient pas"
 #: src/inzhur/component/inzhur-import-summary-footer/inzhur-import-summary-footer.tsx
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/tag/components/tags-selector-step/tags-selector-step.tsx
+#: src/theme/component/theme-color-picker-content/theme-color-picker-content.tsx
 #: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
 #: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
 #: src/transaction/components/convert-transfer-form/convert-transfer-form.tsx
@@ -4813,6 +4966,10 @@ msgstr "Échéance le {dueDate}"
 #: src/budget/components/budget-fund-due-field/budget-fund-due-field.tsx
 msgid "Due date"
 msgstr "Date d'échéance"
+
+#: src/theme/component/theme-duplicate-menu-item/theme-duplicate-menu-item.tsx
+msgid "Duplicate"
+msgstr "Dupliquer"
 
 #: src/rule/components/rule-suggestion-card/rule-suggestion-card.tsx
 msgid "Duplicate rule"
@@ -5003,9 +5160,17 @@ msgstr "Modifier la transaction"
 msgid "Edit Transfer"
 msgstr "Modifier le transfert"
 
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Editing a built-in theme or generating a random one saves it as a new theme."
+msgstr "Modifier un thème intégré ou en générer un aléatoire l'enregistre comme un nouveau thème."
+
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Edits the total of the plan"
 msgstr "Modifie le montant total du plan"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Elevated surface"
+msgstr "Surface élevée"
 
 #: src/@generic/component/icon-picker-panel/icon-picker-panel.tsx
 msgid "Emoji"
@@ -5531,6 +5696,10 @@ msgstr "Classer {merchantTitle} en {candidateTitle}"
 msgid "Files are read on this device and never uploaded."
 msgstr "Les fichiers sont lus sur cet appareil et jamais envoyés."
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Fill"
+msgstr "Remplissage"
+
 #: src/money-data/hook/use-money-data-upgrade-status.hook.ts
 msgid "Fill missing currency conversions"
 msgstr "Compléter les conversions de devises manquantes"
@@ -5839,14 +6008,26 @@ msgstr "Aller directement à Budgie"
 msgid "Goes back to the total worked out from the payments and fee"
 msgstr "Revient au total calculé à partir des paiements et des frais"
 
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Graphite"
+msgstr "Graphite"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Greece"
 msgstr "Grèce"
 
+#: src/theme/component/theme-preview/theme-preview.tsx
+msgid "Groceries"
+msgstr "Courses"
+
 #: src/inzhur/component/inzhur-fund-returns-card/inzhur-fund-returns-card.tsx
 msgid "Gross, {netLabel} after tax"
 msgstr "Brut, {netLabel} après impôt"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Grouped background"
+msgstr "Arrière-plan groupé"
 
 #: src/runway/component/runway-verdict/runway-verdict.tsx
 msgid "Growing"
@@ -5855,6 +6036,10 @@ msgstr "En croissance"
 #: src/market-data/component/currency-market-accounts/currency-market-accounts.tsx
 msgid "Held in"
 msgstr "Détenu dans"
+
+#: src/theme/component/theme-color-picker-content/theme-color-picker-content.tsx
+msgid "Hex color"
+msgstr "Couleur hexadécimale"
 
 #: src/app/(tabs)/settings/inactive.tsx
 #: src/settings/components/accounts-settings-rows/accounts-settings-rows.tsx
@@ -5895,6 +6080,10 @@ msgstr "Masquer le pavé numérique"
 #: src/settings/components/screenshot-protection-row/screenshot-protection-row.tsx
 msgid "Hide screen captures"
 msgstr "Masquer les captures d’écran"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "High contrast"
+msgstr "Contraste élevé"
 
 #: src/sync/component/wise-statement-import-row/wise-statement-import-row.tsx
 msgid "History"
@@ -6468,6 +6657,10 @@ msgstr "Langue"
 msgid "Language and voice models run only on this phone, so your data never leaves it."
 msgstr "Les modèles de langage et de voix fonctionnent uniquement sur ce téléphone, tes données n’en sortent donc jamais."
 
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Large"
+msgstr "Grand"
+
 #: src/inzhur/component/inzhur-import-statement-action/inzhur-import-statement-action.tsx
 msgid "Last {statementDate}"
 msgstr "Dernier {statementDate}"
@@ -6611,10 +6804,6 @@ msgstr "Passifs"
 msgctxt "Country"
 msgid "Liechtenstein"
 msgstr "Liechtenstein"
-
-#: src/settings/components/theme-switch/theme-switch.tsx
-msgid "Light"
-msgstr "Clair"
 
 #: src/budget/components/budget-history-legend/budget-history-legend.tsx
 #: src/budget/components/budget-safe-to-spend-summary/budget-safe-to-spend-summary.tsx
@@ -6951,9 +7140,17 @@ msgstr "{consolidated} sur {foundPairsText} fusionnées."
 msgid "Message"
 msgstr "Message"
 
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Midnight"
+msgstr "Minuit"
+
 #: src/transaction/components/transaction-amount-filter-content/transaction-amount-filter-content.tsx
 msgid "Minimum amount"
 msgstr "Montant minimum"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Mint"
+msgstr "Menthe"
 
 #: src/sync/component/enable-banking-accounts-step/enable-banking-accounts-step.tsx
 msgid "Missing an account? Link it to your application in Enable Banking, then connect this bank again."
@@ -6974,6 +7171,10 @@ msgstr "Modèles et téléchargements"
 #: src/app/(main)/create-account/index.tsx
 msgid "Money you lent or borrowed"
 msgstr "Argent prêté ou emprunté"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Mono"
+msgstr "Mono"
 
 #: src/account/constant/bank-provider-title.constant.ts
 #: src/app/(main)/create-account/index.tsx
@@ -7041,6 +7242,7 @@ msgid "Months left beside your balance"
 msgstr "Mois restants à côté de votre solde"
 
 #: src/recurring/components/recurring-detail-menu/recurring-detail-menu.tsx
+#: src/theme/component/theme-editor-header-menu/theme-editor-header-menu.tsx
 #: src/transaction/components/update-transaction-actions-menu/update-transaction-actions-menu.tsx
 msgid "More actions"
 msgstr "Plus d’actions"
@@ -7122,6 +7324,10 @@ msgstr "Déplacer les transactions et supprimer…"
 msgid "Moved to cash"
 msgstr "Déplacé vers les espèces"
 
+#: src/theme/component/my-themes-section/my-themes-section.tsx
+msgid "My themes"
+msgstr "Mes thèmes"
+
 #: src/budget/components/budget-name-field/budget-name-field.tsx
 #: src/category/components/category-form/category-form.tsx
 #: src/recurring/components/recurring-form-title-field/recurring-form-title-field.tsx
@@ -7165,6 +7371,10 @@ msgstr "Action requise"
 #: src/app/(tabs)/settings/apple-pay-capture.tsx
 msgid "Needs review"
 msgstr "À vérifier"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Negative"
+msgstr "Négatif"
 
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
 #: src/transaction/components/statistics-cash-flow-row/statistics-cash-flow-row.tsx
@@ -7449,6 +7659,10 @@ msgstr "Aucun résultat pour « {query} ». Ouvrez la liste complète pour parco
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "No matching accounts"
 msgstr "Aucun compte correspondant"
+
+#: src/theme/component/theme-editor-advanced-section/theme-editor-advanced-section.tsx
+msgid "No matching colors or sizes"
+msgstr "Aucune couleur ni taille correspondante"
 
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "No matching contacts"
@@ -8142,6 +8356,10 @@ msgstr "Active {biometricLabel} si tu le souhaites"
 msgid "Options"
 msgstr "Options"
 
+#: src/theme/component/custom-theme-card/custom-theme-card.tsx
+msgid "Options for {themeName}"
+msgstr "Options pour {themeName}"
+
 #: src/sync/component/bank-integration-account-menu/bank-integration-account-menu.tsx
 msgid "Options for {title}"
 msgstr "Options pour {title}"
@@ -8177,6 +8395,10 @@ msgstr "Ou déverrouille avec ton visage."
 #: src/auth/components/pin-unlock/pin-unlock.tsx
 msgid "Or unlock with your fingerprint."
 msgstr "Ou déverrouille avec ton empreinte digitale."
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Orange"
+msgstr "Orange"
 
 #: src/app/(tabs)/settings/index.tsx
 msgid "Organize"
@@ -8648,6 +8870,10 @@ msgstr "Choisissez le compte espèces"
 msgid "PIN, {enteredCount} of {PIN_LENGTH} digits entered"
 msgstr "Code PIN, {enteredCount} chiffres sur {PIN_LENGTH} saisis"
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Pink"
+msgstr "Rose"
+
 #: src/auth/hook/use-pin-setup.hook.ts
 #: src/onboarding/component/onboarding-pin/onboarding-pin.tsx
 msgid "PINs don't match. Try again."
@@ -8742,6 +8968,7 @@ msgid "Portugal"
 msgstr "Portugal"
 
 #: src/@generic/component/amount-sign-capsule/amount-sign-capsule.tsx
+#: src/theme/constant/color-role-label.constant.ts
 msgid "Positive"
 msgstr "Positif"
 
@@ -8863,6 +9090,10 @@ msgstr "Achats"
 msgid "Push notifications are disabled"
 msgstr "Les notifications push sont désactivées"
 
+#: src/theme/component/theme-editor-advanced-scale-row/theme-editor-advanced-scale-row.tsx
+msgid "px"
+msgstr "px"
+
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "Q{quarter} {year}"
 msgstr "T{quarter} {year}"
@@ -8894,6 +9125,10 @@ msgstr "Augmentez le total ou choisissez moins de paiements"
 #: src/budget/components/budget-limit-change-row/budget-limit-change-row.tsx
 msgid "Raised {dateLabel} · over the limit {count} periods in a row"
 msgstr "Relevée le {dateLabel} · au-dessus de la limite {count} périodes d’affilée"
+
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Random theme"
+msgstr "Thème aléatoire"
 
 #: src/yield/component/yield-range-control/yield-range-control.tsx
 msgid "Range, {currentLabel}"
@@ -9206,6 +9441,10 @@ msgstr "Retiré de cette série"
 msgid "Removes everyone from your family group"
 msgstr "Retire tout le monde de votre groupe familial"
 
+#: src/theme/component/theme-rename-menu-item/theme-rename-menu-item.tsx
+msgid "Rename"
+msgstr "Renommer"
+
 #: src/category/components/category-form/category-form.tsx
 msgid "Rename it or change its icon"
 msgstr "Renommez-la ou changez son icône"
@@ -9268,6 +9507,19 @@ msgstr "Obligatoire"
 #: src/budget/components/budget-verdict-footer/budget-verdict-footer.tsx
 msgid "Reserving {upcomingAmount} for {billsLabel}"
 msgstr "{upcomingAmount} réservés pour {billsLabel}"
+
+#: src/theme/component/theme-editor-reset-button/theme-editor-reset-button.tsx
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#: src/theme/component/theme-editor-reset-button/theme-editor-reset-button.tsx
+#: src/theme/hook/use-theme-reset-accessibility.hook.ts
+msgid "Reset {label}"
+msgstr "Réinitialiser {label}"
+
+#: src/theme/component/theme-editor-header-menu/theme-editor-header-menu.tsx
+msgid "Reset to {baseName}"
+msgstr "Revenir à {baseName}"
 
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Reset total"
@@ -9392,6 +9644,10 @@ msgctxt "Country"
 msgid "Romania"
 msgstr "Roumanie"
 
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Round"
+msgstr "Arrondi"
+
 #: src/rule/hooks/use-rules-list-page-actions.hook.ts
 msgid "Rule"
 msgstr "Règle"
@@ -9467,6 +9723,10 @@ msgstr "Sûr à dépenser"
 msgid "Safe to spend today"
 msgstr "Dépensable aujourd’hui"
 
+#: src/theme/component/theme-preview/theme-preview.tsx
+msgid "Salary"
+msgstr "Salaire"
+
 #: src/recurring/utils/build-recurring-reminder-segments.util.ts
 msgid "Same day"
 msgstr "Le jour même"
@@ -9475,10 +9735,15 @@ msgstr "Le jour même"
 msgid "Same trigger as a rule above"
 msgstr "Même déclencheur qu’une règle au-dessus"
 
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Sand"
+msgstr "Sable"
+
 #: src/@generic/component/modal-form-save-button/modal-form-save-button.tsx
 #: src/inzhur/component/inzhur-purchase-footer/inzhur-purchase-footer.tsx
 #: src/recurring/components/recurring-series-form-screen/recurring-series-form-screen.tsx
 #: src/sync/component/sync-token-section-actions/sync-token-section-actions.tsx
+#: src/theme/component/theme-preview/theme-preview.tsx
 #: src/transaction/components/simple-quick-form/simple-quick-form.tsx
 #: src/transaction/components/transfer-quick-form/transfer-quick-form.tsx
 #: src/transaction/components/update-adjustment-transaction/update-adjustment-transaction.tsx
@@ -9627,6 +9892,10 @@ msgstr "Rechercher des catégories..."
 msgid "Search categories…"
 msgstr "Rechercher des catégories…"
 
+#: src/theme/component/theme-editor-advanced-section/theme-editor-advanced-section.tsx
+msgid "Search colors and sizes"
+msgstr "Rechercher des couleurs et des tailles"
+
 #: src/@generic/component/contact-selector-header/contact-selector-header.tsx
 msgid "Search contacts"
 msgstr "Rechercher des contacts"
@@ -9692,6 +9961,10 @@ msgstr "Rechercher…"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Searching your transactions…"
 msgstr "Recherche de vos transactions…"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Secondary text"
+msgstr "Texte secondaire"
 
 #: src/@generic/component/section-index-rail/section-index-rail.tsx
 msgid "Section index"
@@ -9809,6 +10082,10 @@ msgstr "Séparer les transactions"
 msgid "Separate transactions?"
 msgstr "Séparer les transactions ?"
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Separator"
+msgstr "Séparateur"
+
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Set <0>Environment</0> to <1>Production</1>, not Sandbox. Keep the key option on <2>Generate in the browser</2>."
 msgstr "Réglez <0>Environment</0> sur <1>Production</1>, pas sur Sandbox. Laissez l'option de clé sur <2>Generate in the browser</2>."
@@ -9873,6 +10150,14 @@ msgstr "Configuration"
 #: src/runway/component/runway-forecast-chart/runway-forecast-chart.tsx
 msgid "Shading shows how much your months usually vary."
 msgstr "La zone ombrée montre la variation habituelle de vos mois."
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Shape"
+msgstr "Forme"
+
+#: src/theme/component/theme-editor-scale-section/theme-editor-scale-section.tsx
+msgid "Shape and size"
+msgstr "Forme et taille"
 
 #: src/settings/components/backup-row/backup-row.tsx
 msgid "Share a backup file"
@@ -9943,6 +10228,10 @@ msgstr "Actions"
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Sharing"
 msgstr "Partage"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Sharp"
+msgstr "Anguleux"
 
 #: src/wallet-capture/component/apple-pay-capture-hero/apple-pay-capture-hero.tsx
 msgid "Shortcuts"
@@ -10016,6 +10305,10 @@ msgstr "Afficher la plage sélectionnée"
 #: src/transaction/components/transaction-amount-filter-content/transaction-amount-filter-content.tsx
 msgid "Show transactions when any main amount is inside this range, regardless of currency."
 msgstr "Afficher les transactions lorsqu’un montant principal se situe dans cette plage, quelle que soit la devise."
+
+#: src/theme/component/theme-editor-advanced-section/theme-editor-advanced-section.tsx
+msgid "Showing {shownCount} of {total}. Search to narrow the list."
+msgstr "{shownCount} sur {total} affichés. Recherchez pour affiner la liste."
 
 #: src/transaction/components/statistics-share-bar/statistics-share-bar.tsx
 msgid "Shows every category"
@@ -10111,6 +10404,10 @@ msgstr "Slovénie"
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
 msgid "Slower and simpler answers than Apple Intelligence"
 msgstr "Réponses plus lentes et plus simples qu’avec Apple Intelligence"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Small"
+msgstr "Petit"
 
 #: src/categorize-inbox/components/categorize-inbox-one-offs-screen/categorize-inbox-one-offs-screen.tsx
 #: src/categorize-inbox/components/categorize-inbox-section-header/categorize-inbox-section-header.tsx
@@ -10664,6 +10961,10 @@ msgstr "Impôt retenu"
 msgid "Tax withheld {tax} · {net} after tax"
 msgstr "Impôt retenu {tax} · {net} net"
 
+#: src/app/(tabs)/settings/appearance/index.tsx
+msgid "Templates"
+msgstr "Modèles"
+
 #: src/account/constant/account-kind-title.constant.ts
 msgid "Term deposit"
 msgstr "Dépôt à terme"
@@ -10671,6 +10972,18 @@ msgstr "Dépôt à terme"
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Terms URL"
 msgstr "URL des conditions d'utilisation"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Text"
+msgstr "Texte"
+
+#: src/theme/constant/color-role-section-title.constant.ts
+msgid "Text & surfaces"
+msgstr "Texte et surfaces"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Text size"
+msgstr "Taille du texte"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "That took too long."
@@ -10804,6 +11117,30 @@ msgstr "Le texte apparaît n’importe où"
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "The text appears nowhere"
 msgstr "Le texte n’apparaît nulle part"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme"
+msgstr "Thème"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme change"
+msgstr "Changement de thème"
+
+#: src/finance-chat/hook/use-finance-chat-quick-reply.hook.ts
+msgid "Theme changed since then; nothing to undo"
+msgstr "Le thème a changé depuis ; rien à annuler"
+
+#: src/theme/component/theme-name-input/theme-name-input.tsx
+msgid "Theme name"
+msgstr "Nom du thème"
+
+#: src/theme/component/theme-editor-pinned-preview/theme-editor-pinned-preview.tsx
+msgid "Theme preview, accent {accentHex}"
+msgstr "Aperçu du thème, accent {accentHex}"
+
+#: src/theme/component/my-themes-section/my-themes-section.tsx
+msgid "Themes are stored on this device only."
+msgstr "Les thèmes sont enregistrés uniquement sur cet appareil."
 
 #: src/rule/components/rule-summary-hero/rule-summary-hero.tsx
 msgid "then"
@@ -11610,6 +11947,10 @@ msgstr "Annuler le remboursement"
 msgid "Undo refund?"
 msgstr "Annuler le remboursement ?"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Undo theme change"
+msgstr "Annuler le changement de thème"
+
 #: src/account/component/account-details-hidden-pill/account-details-hidden-pill.tsx
 #: src/account/component/inactive-account-card/inactive-account-card.tsx
 msgid "Unhide"
@@ -11909,6 +12250,10 @@ msgstr "Voir les transactions"
 msgid "View your payments in another month."
 msgstr "Consultez vos paiements d’un autre mois."
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Violet"
+msgstr "Violet"
+
 #: src/transaction/components/create-transaction-menu/create-transaction-menu.tsx
 msgid "Voice input"
 msgstr "Saisie vocale"
@@ -11970,6 +12315,7 @@ msgid "Want help sorting your expenses?"
 msgstr "Envie d’aide pour trier tes dépenses ?"
 
 #: src/sync/component/account-sync-warning-row/account-sync-warning-row.tsx
+#: src/theme/constant/color-role-label.constant.ts
 msgid "Warning"
 msgstr "Avertissement"
 

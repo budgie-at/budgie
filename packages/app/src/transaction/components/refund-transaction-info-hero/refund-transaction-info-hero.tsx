@@ -31,7 +31,7 @@ export const RefundTransactionInfoHero = ({ amount, title, operatedAt, onAmountL
                         maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
                         minimumFontScale={0.6}
                         testID={TransactionInfoPageSelector.Amount}
-                        className="leading-[48px] font-semibold tracking-[-1px] text-positive-strong text-center"
+                        className="leading-[48px] font-semibold tracking-[-1px] text-positive-foreground text-center"
                         selectable
                     >
                         {amount}

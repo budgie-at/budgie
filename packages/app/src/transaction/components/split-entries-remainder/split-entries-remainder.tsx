@@ -27,7 +27,7 @@ export const SplitEntriesRemainder = (props: Props) => {
     const assignedLabel = isFullySplit ? t`Fully assigned` : t`${formattedRemaining} left to assign`;
     const pendingLabel = hasMissingCategories ? t`Select all categories` : assignedLabel;
     const remainderLabel = isOverBudget ? t`${formattedRemaining} over budget` : pendingLabel;
-    const remainderClassName = isOverBudget ? 'text-destructive-strong' : 'text-secondary-foreground';
+    const remainderClassName = isOverBudget ? 'text-destructive-foreground' : 'text-secondary-foreground';
 
     return (
         <View className="pt-lg flex-row items-center justify-center gap-x-sm">

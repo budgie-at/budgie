@@ -1254,6 +1254,14 @@
         },
         {
             "files": [
+                "packages/contracts/src/theme/**/*.ts"
+            ],
+            "rules": {
+                "no-magic-numbers": "off"
+            }
+        },
+        {
+            "files": [
                 "packages/contracts/src/@generic/enum/reicon-icon-name.enum.ts",
                 "packages/app/src/@generic/constant/legacy-reicon-icons.constant.ts"
             ],

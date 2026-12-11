@@ -23,7 +23,7 @@ const cardVariants = cva('flex-1 items-center gap-y-lg border-2', {
     variants: {
         isSelected: {
             true: 'border-primary bg-secondary-background/30',
-            false: 'border-secondary-corner/50'
+            false: 'border-corner/50'
         }
     }
 });

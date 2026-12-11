@@ -55,10 +55,8 @@ test('07 settings preferences', { tags: ['settings'], platforms: PENDING_ANDROID
     });
 
     await b.phase('appearance and cents', async () => {
-        await b.scrollToCentre(ctx, 'SettingsPage.DarkModeCard');
-        await b.expectId(ctx, 'SettingsPage.DarkModeCard');
-        await b.tapText(ctx, 'Dark');
-        await b.tapText(ctx, 'Light');
+        await b.scrollToCentre(ctx, 'SettingsPage.AppearanceCard');
+        await b.expectId(ctx, 'SettingsPage.AppearanceCard');
         await b.expectId(ctx, 'SettingsPage.ShowCentsCard');
         await b.scrollToCentre(ctx, 'SettingsPage.ShowCentsCard');
         await toggleCents(true);

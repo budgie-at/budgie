@@ -18,8 +18,8 @@ export const TransactionCardIcon = ({ transaction }: Props) => {
     const iconClassName = iconVariant === 'secondary' ? 'bg-secondary-foreground/15' : '';
     const icon = isUncategorized ? UserIconNameEnum.CircleDashed : getTransactionIcon(transaction);
     const iconForegroundClassName = cn(
-        isUncategorized && 'text-attention-foreground',
-        iconVariant === 'positive' && 'text-positive-strong'
+        isUncategorized && 'text-warning-foreground',
+        iconVariant === 'positive' && 'text-positive-foreground'
     );
 
     return (

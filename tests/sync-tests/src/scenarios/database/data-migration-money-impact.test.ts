@@ -12,6 +12,7 @@ import { restoreSyncTriggers, seed, seedBankPair, suspendSyncTriggers, testDb, T
 
 const COMPACT_MIGRATION = '20261104170422_compact_rates_and_embeddings';
 const RECURRING_SMART_MIGRATION = '20261105192451_recurring_smart_series';
+const THEME_PRESET_MIGRATION = '20261210231826_theme_preset_mapping';
 
 const PRE_MIGRATION_SCHEMA: Readonly<Record<string, readonly string[]>> = {
     '20261105193657_cloud_sync_identity': [
@@ -46,7 +47,8 @@ const PRE_MIGRATION_SCHEMA: Readonly<Record<string, readonly string[]>> = {
         'CREATE INDEX idx_transaction_entries_transaction_id ON transaction_entries (transaction_id)',
         'CREATE INDEX idx_transaction_entries_account_id ON transaction_entries (account_id)'
     ],
-    [RECURRING_SMART_MIGRATION]: ['DROP TABLE recurring_series_transaction']
+    [RECURRING_SMART_MIGRATION]: ['DROP TABLE recurring_series_transaction'],
+    [THEME_PRESET_MIGRATION]: ["ALTER TABLE settings ADD theme text DEFAULT 'SYSTEM' NOT NULL"]
 };
 
 const restorePreMigrationSchema = (migrationName: string) =>

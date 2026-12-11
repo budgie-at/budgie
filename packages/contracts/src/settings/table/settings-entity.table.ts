@@ -1,11 +1,12 @@
 import { int, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import { LanguageEnum } from '../../@generic/enum/language.enum';
-import { ThemeEnum } from '../../@generic/enum/theme.enum';
 import { convertEnumToDrizzleEnum } from '../../@generic/utils/convert-enum-to-drizzle-enum.util';
 import { withBaseEntityTableColumns } from '../../@generic/utils/with-base-entity-table-columns.util';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
+import { ThemePresetEnum } from '../../theme/enum/theme-preset.enum';
+import { UiThemeEntityTable } from '../../ui-theme/table/ui-theme-entity.table';
 import { AiLanguageModelEnum } from '../enum/ai-language-model.enum';
 
 export const SettingsEntityTable = sqliteTable(
@@ -17,10 +18,13 @@ export const SettingsEntityTable = sqliteTable(
             .$type<LanguageEnum>(),
         defaultAccountId: int('default_account_id', { mode: 'number' }).references(() => AccountEntityTable.id),
         defaultInstrumentId: int('default_instrument_id', { mode: 'number' }).references(() => InstrumentEntityTable.id),
-        theme: text('theme', { enum: convertEnumToDrizzleEnum(ThemeEnum) })
+        activeThemeKey: text('active_theme_key', { enum: convertEnumToDrizzleEnum(ThemePresetEnum) })
             .notNull()
-            .default(ThemeEnum.SYSTEM)
-            .$type<ThemeEnum>(),
+            .default(ThemePresetEnum.DEFAULT_SYSTEM)
+            .$type<ThemePresetEnum>(),
+        activeCustomThemeId: int('active_custom_theme_id', { mode: 'number' }).references(() => UiThemeEntityTable.id, {
+            onDelete: 'set null'
+        }),
         isPinEnabled: int('is_pin_enabled', { mode: 'boolean' }).notNull().default(false),
         isBiometricEnabled: int('is_biometric_enabled', { mode: 'boolean' }).notNull().default(false),
         showCents: int('show_cents', { mode: 'boolean' }).notNull().default(true),

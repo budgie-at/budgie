@@ -25,7 +25,7 @@ const containerVariants = cva<{ variant: Record<MetaPillVariant, ClassValue> }>(
     {
         variants: {
             variant: {
-                default: 'border-secondary-corner bg-secondary-background',
+                default: 'border-corner bg-secondary-background',
                 warning: 'border-warning-corner bg-warning-background',
                 destructive: 'border-destructive-corner bg-destructive-background',
                 positive: 'border-positive-corner bg-positive-background'

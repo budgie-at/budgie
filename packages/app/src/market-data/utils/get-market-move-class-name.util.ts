@@ -8,8 +8,8 @@ export const getMarketMoveClassName = (share: number): string => {
     }
 
     if (isPositiveNumber(share)) {
-        return 'text-positive-strong';
+        return 'text-positive-foreground';
     }
 
-    return isPositiveNumber(-share) ? 'text-destructive-strong' : 'text-primary';
+    return isPositiveNumber(-share) ? 'text-destructive-foreground' : 'text-primary';
 };

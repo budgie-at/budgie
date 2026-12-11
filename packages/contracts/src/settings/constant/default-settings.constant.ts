@@ -1,5 +1,5 @@
 import { LanguageEnum } from '../../@generic/enum/language.enum';
-import { ThemeEnum } from '../../@generic/enum/theme.enum';
+import { ThemePresetEnum } from '../../theme/enum/theme-preset.enum';
 import { AiLanguageModelEnum } from '../enum/ai-language-model.enum';
 
 import type { SettingsEntityInterface } from '../entity/settings-entity.interface';
@@ -12,7 +12,8 @@ export const DEFAULT_SETTINGS = {
     isPinEnabled: false,
     createdAt: new Date(),
     updatedAt: new Date(),
-    theme: ThemeEnum.SYSTEM,
+    activeThemeKey: ThemePresetEnum.DEFAULT_SYSTEM,
+    activeCustomThemeId: null,
     defaultInstrumentId: 0,
     isVibrationEnabled: true,
     isBiometricEnabled: false,

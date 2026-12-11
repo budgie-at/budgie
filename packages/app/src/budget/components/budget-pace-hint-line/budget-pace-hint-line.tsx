@@ -36,7 +36,7 @@ export const BudgetPaceHintLine = ({ icon, title, scope, currencySymbol, onPress
                     <View>
                         <Text className="text-secondary-foreground text-[13px] leading-[18px]">
                             <Trans>
-                                Keep it under <Text className="font-semibold text-warning-strong">{perDayAmount}/day</Text>
+                                Keep it under <Text className="font-semibold text-warning-foreground">{perDayAmount}/day</Text>
                             </Trans>
                         </Text>
                         <BudgetHeldBackNote scope={scope} currencySymbol={currencySymbol} />

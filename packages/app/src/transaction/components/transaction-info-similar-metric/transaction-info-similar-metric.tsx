@@ -11,10 +11,7 @@ interface Props {
 
 export const TransactionInfoSimilarMetric = ({ label, amount, testID }: Props) => (
     <View className="flex-1 self-stretch min-w-[120px] gap-y-xxs" collapsable={false} testID={testID}>
-        <Text
-            maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-            className="text-[13px] leading-[18px] text-transaction-detail-secondary"
-        >
+        <Text maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE} className="text-[13px] leading-[18px] text-secondary-foreground">
             {label}
         </Text>
         <AmountField fontSize={20} className="self-stretch">

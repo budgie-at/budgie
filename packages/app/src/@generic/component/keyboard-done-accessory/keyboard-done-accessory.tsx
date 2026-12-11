@@ -12,7 +12,7 @@ export const KeyboardDoneAccessory = ({ nativeID }: Props) => {
 
     return (
         <InputAccessoryView nativeID={nativeID}>
-            <View className="flex-row justify-end border-t border-secondary-corner bg-secondary-background px-xl">
+            <View className="flex-row justify-end border-t border-corner bg-secondary-background px-xl">
                 <Pressable
                     className="min-h-[44px] min-w-[44px] justify-center px-md active:opacity-60"
                     onPress={handleDone}

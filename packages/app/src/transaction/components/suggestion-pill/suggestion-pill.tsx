@@ -28,7 +28,7 @@ export const SuggestionPill = (props: Props) => {
     return (
         <Animated.View entering={entering} layout={MOTION_LAYOUT}>
             <HapticPressable
-                className={cn('h-[32px] flex-row items-center gap-xs rounded-full bg-transaction-detail-row pl-xs pr-md', maxWidth)}
+                className={cn('h-[32px] flex-row items-center gap-xs rounded-full bg-sheet-surface pl-xs pr-md', maxWidth)}
                 hitSlop={PILL_HIT_SLOP}
                 onPress={onPress}
                 pressFeedback={HapticPressFeedbackEnum.SELECTION}

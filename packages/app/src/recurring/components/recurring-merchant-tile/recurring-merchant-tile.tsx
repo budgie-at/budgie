@@ -26,7 +26,7 @@ const tileVariants = cva('items-center justify-center', {
             AMBER: 'bg-chart-4/16 dark:bg-chart-4/30',
             ROSE: 'bg-chart-5/16 dark:bg-chart-5/30',
             INDIGO: 'bg-chart-6/16 dark:bg-chart-6/30',
-            NEUTRAL: 'bg-segmented-track'
+            NEUTRAL: 'bg-surface-fill'
         }
     }
 });

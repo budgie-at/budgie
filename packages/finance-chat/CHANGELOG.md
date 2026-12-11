@@ -39,27 +39,18 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 **Note:** Version bump only for package @budgie/finance-chat
 
-
-
-
-
 ## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
 
 **Note:** Version bump only for package @budgie/finance-chat
-
-
-
-
 
 ## [6.199.2](https://github.com/budgie-at/budgie/compare/v6.199.1...v6.199.2) (2026-12-08)
 
 ### Bug Fixes
 
-* harden local finance chat tool calling, unlock Apple Intelligence, and polish chat UI ([#2363](https://github.com/budgie-at/budgie/issues/2363)) ([4c5c169](https://github.com/budgie-at/budgie/commit/4c5c16978718514611be176340541ffde879e676))
-
+- harden local finance chat tool calling, unlock Apple Intelligence, and polish chat UI ([#2363](https://github.com/budgie-at/budgie/issues/2363)) ([4c5c169](https://github.com/budgie-at/budgie/commit/4c5c16978718514611be176340541ffde879e676))
 
 # [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
 
 ### Features
 
-* add on-device finance chat ([#2299](https://github.com/budgie-at/budgie/issues/2299)) ([393d7e4](https://github.com/budgie-at/budgie/commit/393d7e4074689b967137ef486319bed672bc1aff)), closes [#2302](https://github.com/budgie-at/budgie/issues/2302)
+- add on-device finance chat ([#2299](https://github.com/budgie-at/budgie/issues/2299)) ([393d7e4](https://github.com/budgie-at/budgie/commit/393d7e4074689b967137ef486319bed672bc1aff)), closes [#2302](https://github.com/budgie-at/budgie/issues/2302)

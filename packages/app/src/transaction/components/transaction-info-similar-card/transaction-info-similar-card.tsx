@@ -63,7 +63,7 @@ export const TransactionInfoSimilarCard = ({ transaction }: Props) => {
 
     return (
         <View
-            className={cn('gap-y-3xl rounded-3xl bg-transaction-detail-row p-3xl', opacityClassName)}
+            className={cn('gap-y-3xl rounded-3xl bg-sheet-surface p-3xl', opacityClassName)}
             style={continuousCorners}
             collapsable={false}
             testID={TransactionInfoPageSelector.SimilarCard}
@@ -77,7 +77,7 @@ export const TransactionInfoSimilarCard = ({ transaction }: Props) => {
                 </Text>
                 <Text
                     maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                    className="text-[13px] leading-[18px] text-transaction-detail-secondary"
+                    className="text-[13px] leading-[18px] text-secondary-foreground"
                 >
                     {description}
                 </Text>

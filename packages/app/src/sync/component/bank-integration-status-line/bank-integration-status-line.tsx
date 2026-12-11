@@ -56,7 +56,7 @@ export const BankIntegrationStatusLine = ({ syncs }: Props) => {
         className:
             capabilities.supportsLiveSync &&
             (status === BankIntegrationSyncStatusEnum.KEY_REJECTED || status === BankIntegrationSyncStatusEnum.NEEDS_ATTENTION)
-                ? 'text-destructive-strong'
+                ? 'text-destructive-foreground'
                 : 'text-secondary-foreground',
         icon: isStale ? UserIconNameEnum.Clock : BANK_INTEGRATION_SYNC_STATUS_ICON[status]
     };

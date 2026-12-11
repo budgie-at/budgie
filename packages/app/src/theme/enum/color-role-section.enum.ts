@@ -1,0 +1,6 @@
+export enum ColorRoleSectionEnum {
+    TEXT_AND_SURFACES = 'TEXT_AND_SURFACES',
+    ACCENT_AND_STATUS = 'ACCENT_AND_STATUS',
+    CATEGORIES = 'CATEGORIES',
+    CHARTS = 'CHARTS'
+}

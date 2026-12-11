@@ -90,7 +90,7 @@ export const SplitEntriesStep = (props: Props) => {
                             className="min-h-[44px] justify-center px-3xl py-md"
                             testID={SplitEntriesModalContentSelector.RemoveSplitButton}
                         >
-                            <Text className="text-md text-destructive-strong">
+                            <Text className="text-md text-destructive-foreground">
                                 <Trans>Remove split</Trans>
                             </Text>
                         </HapticPressable>

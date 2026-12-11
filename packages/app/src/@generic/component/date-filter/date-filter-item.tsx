@@ -18,7 +18,7 @@ const chipVariants = cva('rounded-full border px-2xl py-md', {
     variants: {
         isSelected: {
             true: 'border-primary bg-primary',
-            false: 'border-secondary-corner bg-transparent'
+            false: 'border-corner bg-transparent'
         }
     }
 });

@@ -44,7 +44,7 @@ export const QuickFormValidationSlot = ({ children = null, numberOfLines = 2 }: 
                 accessibilityRole="alert"
                 accessibilityLabel={message}
                 testID={SimpleQuickFormSelector.ValidationMessage}
-                className="text-center text-[14px] leading-[16px] font-semibold text-destructive-strong"
+                className="text-center text-[14px] leading-[16px] font-semibold text-destructive-foreground"
             >
                 {message}
             </Text>

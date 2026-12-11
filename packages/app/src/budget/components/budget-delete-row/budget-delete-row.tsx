@@ -18,7 +18,7 @@ export const BudgetDeleteRow = ({ title, testID, onDelete, isDisabled = false }:
         <GroupedListSection>
             <GroupedListRow
                 title={
-                    <Text className="text-destructive-strong text-[17px]" numberOfLines={2}>
+                    <Text className="text-destructive-foreground text-[17px]" numberOfLines={2}>
                         {title}
                     </Text>
                 }

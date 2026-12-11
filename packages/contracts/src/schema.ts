@@ -20,6 +20,7 @@ export { TransactionEntryEntityTable } from './transaction-entry/table/transacti
 export { ExchangeRateEntityTable } from './exchange-rate/table/exchange-rate-entity.table';
 export { HistoricalExchangeRateEntityTable } from './historical-exchange-rate/table/historical-exchange-rate-entity.table';
 export { SettingsEntityTable } from './settings/table/settings-entity.table';
+export { UiThemeEntityTable } from './ui-theme/table/ui-theme-entity.table';
 export { MerchantEmbeddingEntityTable } from './merchant-embedding/table/merchant-embedding-entity.table';
 export { MerchantEmbeddingTagEntityTable } from './merchant-embedding/table/merchant-embedding-tag-entity.table';
 export { CommentEmbeddingEntityTable } from './comment-embedding/table/comment-embedding-entity.table';

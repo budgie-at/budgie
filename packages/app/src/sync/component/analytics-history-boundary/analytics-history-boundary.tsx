@@ -53,7 +53,7 @@ export const AnalyticsHistoryBoundary = ({ children, description, action, accoun
 
     if (isNotEmptyArray(syncs)) {
         return (
-            <View className="rounded-5xl border border-secondary-corner bg-secondary-background p-5xl gap-y-3xl">
+            <View className="rounded-5xl border border-corner bg-secondary-background p-5xl gap-y-3xl">
                 <View className="items-center gap-y-lg">
                     <CircleIcon icon={UserIconNameEnum.ChartNoAxesCombined} variant="ghost" size={64} iconSize={32} />
                     <Text className="text-primary text-md font-semibold text-center">

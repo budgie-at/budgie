@@ -139,6 +139,9 @@ jobs:
             - name: Build
               run: pnpm build
 
+            - name: Theme CSS is up to date
+              run: pnpm --filter @budgie-at/app theme:check
+
             - name: Verify generated files are committed
               run: git diff --exit-code
 

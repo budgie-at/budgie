@@ -23,7 +23,7 @@ interface Props {
 }
 
 const amountVariants = cva('mt-2xl text-center text-[44px] font-bold leading-[52px] tracking-[-1px] tabular-nums', {
-    variants: { kind: { [RecurringSeriesKindEnum.EXPENSE]: 'text-primary', [RecurringSeriesKindEnum.INCOME]: 'text-positive-strong' } }
+    variants: { kind: { [RecurringSeriesKindEnum.EXPENSE]: 'text-primary', [RecurringSeriesKindEnum.INCOME]: 'text-positive-foreground' } }
 });
 
 const continuousCorners = { borderCurve: 'continuous' as const };

@@ -849,6 +849,10 @@ msgstr "{overDays, plural, one {# тиждень з перевищенням т�
 msgid "{overdueDays, plural, one {Overdue # day} other {Overdue # days}}"
 msgstr "{overdueDays, plural, one {Прострочено # день} few {Прострочено # дні} many {Прострочено # днів} other {Прострочено # дня}}"
 
+#: src/theme/component/theme-editor-advanced-scale-row/theme-editor-advanced-scale-row.tsx
+msgid "{override} px"
+msgstr "{override} px"
+
 #: src/installment-plan/component/installment-plan-schedule-summary/installment-plan-schedule-summary.tsx
 #: src/transaction/components/transaction-info-installment-terms/transaction-info-installment-terms.tsx
 msgid "{paidCount} of {installmentCount} paid"
@@ -1425,6 +1429,14 @@ msgstr "понад ліміт {formattedLimit}"
 msgid "Above this amount"
 msgstr "Більше за цю суму"
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Accent"
+msgstr "Акцент"
+
+#: src/theme/constant/color-role-section-title.constant.ts
+msgid "Accent & status"
+msgstr "Акцент і статус"
+
 #: src/household/utils/get-household-summary-labels.util.ts
 msgid "Accepting the invitation"
 msgstr "Приймаємо запрошення"
@@ -1719,6 +1731,10 @@ msgstr "Враховане коригування"
 #: src/budget/components/budget-auto-tune-switch-row/budget-auto-tune-switch-row.tsx
 msgid "Adjusts category limits after 3 periods of steady over or under spending"
 msgstr "Коригує ліміти категорій після 3 періодів стабільного перевищення або недовитрачання"
+
+#: src/theme/component/theme-editor-advanced-section/theme-editor-advanced-section.tsx
+msgid "Advanced"
+msgstr "Додатково"
 
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Advanced regular expression"
@@ -2024,7 +2040,8 @@ msgstr "api.monobank.ua · підтвердьте в застосунку Monoba
 msgid "App lock"
 msgstr "Блокування застосунку"
 
-#: src/settings/components/theme-switch/theme-switch.tsx
+#: src/app/(tabs)/settings/appearance/index.tsx
+#: src/settings/components/appearance-row/appearance-row.tsx
 msgid "Appearance"
 msgstr "Вигляд"
 
@@ -2246,8 +2263,19 @@ msgstr "Авторизувати знову"
 msgid "Authorize at your bank"
 msgstr "Авторизуйтеся в банку"
 
+#: src/theme/component/theme-editor-advanced-color-row/theme-editor-advanced-color-row.tsx
+msgid "Auto"
+msgstr "Авто"
+
+#: src/theme/component/theme-editor-advanced-color-row/theme-editor-advanced-color-row.tsx
+msgid "Auto (from {roleLabel})"
+msgstr "Авто (з {roleLabel})"
+
+#: src/theme/component/theme-editor-advanced-scale-row/theme-editor-advanced-scale-row.tsx
+msgid "Auto (from {sliderTitle})"
+msgstr "Авто (з {sliderTitle})"
+
 #: src/account/component/account-automatic-pill/account-automatic-pill.tsx
-#: src/settings/components/theme-switch/theme-switch.tsx
 msgid "Automatic"
 msgstr "Автоматично"
 
@@ -2330,6 +2358,10 @@ msgstr "Назад"
 msgid "Back up"
 msgstr "Створити"
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Background"
+msgstr "Тло"
+
 #: src/settings/components/backup-row/backup-row.tsx
 msgid "Backup file"
 msgstr "Файл резервної копії"
@@ -2347,6 +2379,7 @@ msgid "Backups made before your iCloud encrypted data was reset can't be read."
 msgstr "Резервні копії, створені до скидання зашифрованих даних iCloud, прочитати не вдасться."
 
 #: src/market-data/component/currency-market-position/currency-market-position.tsx
+#: src/theme/component/theme-preview/theme-preview.tsx
 msgid "Balance"
 msgstr "Баланс"
 
@@ -2498,6 +2531,10 @@ msgctxt "Country"
 msgid "Belgium"
 msgstr "Бельгія"
 
+#: src/theme/component/theme-editor-contrast-badge/theme-editor-contrast-badge.tsx
+msgid "Below AA {ratioLabel}:1"
+msgstr "Нижче AA {ratioLabel}:1"
+
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Below this amount"
 msgstr "Менше за цю суму"
@@ -2555,6 +2592,10 @@ msgstr "Раз на 2 тижні"
 #: src/settings/components/screenshot-protection-row/screenshot-protection-row.tsx
 msgid "Blank screenshots and recordings"
 msgstr "Порожні знімки та записи екрана"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Border"
+msgstr "Межа"
 
 #: src/account/component/debt-account-balance/debt-account-balance.tsx
 #: src/account/constant/account-debt-type.constant.ts
@@ -2944,6 +2985,7 @@ msgstr "Зняття готівки"
 #: src/budget/components/budget-details-category-list/budget-details-category-list.tsx
 #: src/budget/components/budget-period-summary/budget-period-summary.tsx
 #: src/settings/components/organize-settings-rows/organize-settings-rows.tsx
+#: src/theme/constant/color-role-section-title.constant.ts
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 #: src/transaction/components/transaction-filters/transaction-filters.tsx
 msgid "Categories"
@@ -3032,9 +3074,41 @@ msgstr "Змінити PIN‑код"
 msgid "Changes not uploaded"
 msgstr "Зміни не вивантажено"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Changing your theme…"
+msgstr "Змінюю вашу тему…"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 1"
+msgstr "Діаграма 1"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 2"
+msgstr "Діаграма 2"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 3"
+msgstr "Діаграма 3"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 4"
+msgstr "Діаграма 4"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 5"
+msgstr "Діаграма 5"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Chart 6"
+msgstr "Діаграма 6"
+
 #: src/budget/hooks/use-budget-forecast-labels.hook.ts
 msgid "Chart max {scaleAmount}"
 msgstr "Максимум графіка {scaleAmount}"
+
+#: src/theme/constant/color-role-section-title.constant.ts
+msgid "Charts"
+msgstr "Діаграми"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Chat about your spending, budgets, subscriptions and balances."
@@ -3126,6 +3200,10 @@ msgstr "Перевіряю ваші бюджети…"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your spending…"
 msgstr "Перевіряю ваші витрати…"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Checking your theme…"
+msgstr "Перевіряю вашу тему…"
 
 #: src/budget/components/budget-event-tag-field/budget-event-tag-field.tsx
 #: src/budget/components/budget-fund-category-field/budget-fund-category-field.tsx
@@ -3415,6 +3493,10 @@ msgstr "Coinbase"
 msgid "Collapse condition {position}"
 msgstr "Згорнути умову {position}"
 
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Comfortable"
+msgstr "Просторо"
+
 #: src/rule/constant/rule-condition-field.constant.ts
 msgid "comment"
 msgstr "коментар"
@@ -3427,6 +3509,10 @@ msgstr "Коментар"
 #: src/@generic/component/currency-selector-modal-content/currency-selector-modal-content.tsx
 msgid "Common"
 msgstr "Поширені"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Compact"
+msgstr "Компактно"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Comparing periods…"
@@ -3662,6 +3748,11 @@ msgstr "Не вдалося прив’язати борг"
 msgid "Could not categorize transactions"
 msgstr "Не вдалося категоризувати транзакції"
 
+#: src/theme/component/custom-theme-card/custom-theme-card.tsx
+#: src/theme/component/preset-theme-card/preset-theme-card.tsx
+msgid "Could not change theme"
+msgstr "Не вдалося змінити тему"
+
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 msgid "Could not check sync data"
 msgstr "Не вдалося перевірити дані синхронізації"
@@ -3691,6 +3782,10 @@ msgstr "Не вдалося перетворити на перекази"
 #: src/export/hook/use-backup-actions.hook.ts
 msgid "Could not create a backup"
 msgstr "Не вдалося створити резервну копію"
+
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Could not create a theme"
+msgstr "Не вдалося створити тему"
 
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not create budget"
@@ -3766,6 +3861,10 @@ msgstr "Не вдалося видалити правило."
 msgid "Could not delete tag"
 msgstr "Не вдалося видалити тег"
 
+#: src/theme/component/theme-delete-menu-item/theme-delete-menu-item.tsx
+msgid "Could not delete theme"
+msgstr "Не вдалося видалити тему"
+
 #: src/transaction/hook/use-delete-transaction.hook.ts
 msgid "Could not delete transaction."
 msgstr "Не вдалося видалити транзакцію."
@@ -3773,6 +3872,10 @@ msgstr "Не вдалося видалити транзакцію."
 #: src/sync/component/enable-banking-disconnect-row/enable-banking-disconnect-row.tsx
 msgid "Could not disconnect"
 msgstr "Не вдалося відключити"
+
+#: src/theme/component/theme-duplicate-menu-item/theme-duplicate-menu-item.tsx
+msgid "Could not duplicate theme"
+msgstr "Не вдалося дублювати тему"
 
 #: src/auth/components/forgot-pin-recovery-options/forgot-pin-recovery-options.tsx
 msgid "Could not erase the data"
@@ -3887,6 +3990,10 @@ msgstr "Не вдалося видалити невикористані зава
 msgid "Could not rename brokerage"
 msgstr "Не вдалося перейменувати брокера"
 
+#: src/theme/component/theme-name-input/theme-name-input.tsx
+msgid "Could not rename theme"
+msgstr "Не вдалося перейменувати тему"
+
 #: src/settings/hooks/use-sync-repairs-action.hook.ts
 msgid "Could not repair sync data"
 msgstr "Не вдалося виправити дані синхронізації"
@@ -3894,6 +4001,10 @@ msgstr "Не вдалося виправити дані синхронізаці
 #: src/sync/component/resync-window-picker-modal-content/resync-window-picker-modal-content.tsx
 msgid "Could not reset bank sync"
 msgstr "Не вдалося скинути синхронізацію з банком"
+
+#: src/theme/component/theme-editor-provider/theme-editor-provider.tsx
+msgid "Could not reset theme"
+msgstr "Не вдалося скинути тему"
 
 #: src/cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt.tsx
 msgid "Could not resolve the iCloud conflict"
@@ -3955,6 +4066,10 @@ msgstr "Не вдалося зберегти покупку"
 #: src/brokerage/component/security-trade-form/security-trade-form.tsx
 msgid "Could not save the trade"
 msgstr "Не вдалося зберегти угоду"
+
+#: src/theme/component/theme-editor-provider/theme-editor-provider.tsx
+msgid "Could not save theme"
+msgstr "Не вдалося зберегти тему"
 
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "Could not seal the file"
@@ -4247,6 +4362,14 @@ msgstr "Створіть свій бюджет"
 msgid "Create your first account to start tracking your finances"
 msgstr "Створіть свій перший рахунок, щоб почати відстежувати свої фінанси"
 
+#: src/theme/component/theme-editor-notice/theme-editor-notice.tsx
+msgid "Creates a Dark theme based on Default"
+msgstr "Створює темну тему на основі «За замовчуванням»"
+
+#: src/theme/component/theme-editor-notice/theme-editor-notice.tsx
+msgid "Creates a Light theme based on Default"
+msgstr "Створює світлу тему на основі «За замовчуванням»"
+
 #: src/sync/component/binance-sync-token-section/binance-sync-token-section.tsx
 #: src/sync/component/create-binance-account/create-binance-account.tsx
 msgid "Credentials required"
@@ -4327,6 +4450,18 @@ msgstr "Власні категорії"
 msgid "Custom schedule…"
 msgstr "Власний графік…"
 
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Customize"
+msgstr "Налаштувати"
+
+#: src/theme/component/theme-editor-layout/theme-editor-layout.tsx
+msgid "Customize theme"
+msgstr "Налаштувати тему"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Cyan"
+msgstr "Блакитний"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Cyprus"
@@ -4336,10 +4471,6 @@ msgstr "Кіпр"
 msgctxt "Country"
 msgid "Czechia"
 msgstr "Чехія"
-
-#: src/settings/components/theme-switch/theme-switch.tsx
-msgid "Dark"
-msgstr "Темна"
 
 #: src/wealth/component/wealth-estimate-note/wealth-estimate-note.tsx
 msgid "Dashed line: estimated values"
@@ -4417,6 +4548,14 @@ msgstr "Зменшити"
 msgid "Decrypting your data. Keep Budgie open, it restarts when finished."
 msgstr "Розшифровуємо ваші дані. Не закривайте Budgie, після завершення застосунок перезапуститься."
 
+#: src/app/(tabs)/settings/appearance/index.tsx
+msgid "Default"
+msgstr "За замовчуванням"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Default (System)"
+msgstr "За замовчуванням (система)"
+
 #: src/settings/components/default-account-selector/default-account-selector.tsx
 msgid "Default account"
 msgstr "Рахунок за замовчуванням"
@@ -4424,6 +4563,14 @@ msgstr "Рахунок за замовчуванням"
 #: src/settings/components/default-currency-selector/default-currency-selector.tsx
 msgid "Default currency"
 msgstr "Валюта за замовчуванням"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Default Dark"
+msgstr "За замовчуванням темна"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Default Light"
+msgstr "За замовчуванням світла"
 
 #: src/@generic/component/deletable-row/deletable-row.tsx
 #: src/account/hooks/use-delete-archived-account.hook.ts
@@ -4437,6 +4584,7 @@ msgstr "Валюта за замовчуванням"
 #: src/rule/components/rule-form-edit-content/rule-form-edit-content.tsx
 #: src/tag/components/tag-card/tag-card.tsx
 #: src/tag/hooks/use-delete-tag.hook.ts
+#: src/theme/component/theme-delete-menu-item/theme-delete-menu-item.tsx
 #: src/transaction/components/transaction-keypad/transaction-keypad.tsx
 #: src/transaction/hook/use-delete-transaction.hook.ts
 msgid "Delete"
@@ -4538,6 +4686,10 @@ msgstr "Видаляє {DB_NAME} з цього телефону"
 msgctxt "Country"
 msgid "Denmark"
 msgstr "Данія"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Density"
+msgstr "Щільність"
 
 #: src/account/component/start-deposit-form/start-deposit-form.tsx
 #: src/account/constant/account-type.constant.ts
@@ -4708,6 +4860,7 @@ msgstr "Не містить"
 #: src/inzhur/component/inzhur-import-summary-footer/inzhur-import-summary-footer.tsx
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/tag/components/tags-selector-step/tags-selector-step.tsx
+#: src/theme/component/theme-color-picker-content/theme-color-picker-content.tsx
 #: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
 #: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
 #: src/transaction/components/convert-transfer-form/convert-transfer-form.tsx
@@ -4813,6 +4966,10 @@ msgstr "Термін: {dueDate}"
 #: src/budget/components/budget-fund-due-field/budget-fund-due-field.tsx
 msgid "Due date"
 msgstr "Дата платежу"
+
+#: src/theme/component/theme-duplicate-menu-item/theme-duplicate-menu-item.tsx
+msgid "Duplicate"
+msgstr "Дублювати"
 
 #: src/rule/components/rule-suggestion-card/rule-suggestion-card.tsx
 msgid "Duplicate rule"
@@ -5003,9 +5160,17 @@ msgstr "Редагувати транзакцію"
 msgid "Edit Transfer"
 msgstr "Редагувати переказ"
 
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Editing a built-in theme or generating a random one saves it as a new theme."
+msgstr "Редагування вбудованої теми або створення випадкової зберігає її як нову тему."
+
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Edits the total of the plan"
 msgstr "Змінює загальну суму плану"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Elevated surface"
+msgstr "Піднесена поверхня"
 
 #: src/@generic/component/icon-picker-panel/icon-picker-panel.tsx
 msgid "Emoji"
@@ -5531,6 +5696,10 @@ msgstr "Віднести {merchantTitle} до {candidateTitle}"
 msgid "Files are read on this device and never uploaded."
 msgstr "Файли читаються на цьому пристрої й ніколи не завантажуються."
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Fill"
+msgstr "Заливка"
+
 #: src/money-data/hook/use-money-data-upgrade-status.hook.ts
 msgid "Fill missing currency conversions"
 msgstr "Заповнити відсутні конвертації валют"
@@ -5839,14 +6008,26 @@ msgstr "Одразу до Budgie"
 msgid "Goes back to the total worked out from the payments and fee"
 msgstr "Повертає суму, розраховану з платежів і комісії"
 
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Graphite"
+msgstr "Графіт"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Greece"
 msgstr "Греція"
 
+#: src/theme/component/theme-preview/theme-preview.tsx
+msgid "Groceries"
+msgstr "Продукти"
+
 #: src/inzhur/component/inzhur-fund-returns-card/inzhur-fund-returns-card.tsx
 msgid "Gross, {netLabel} after tax"
 msgstr "Брутто, {netLabel} після податку"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Grouped background"
+msgstr "Згруповане тло"
 
 #: src/runway/component/runway-verdict/runway-verdict.tsx
 msgid "Growing"
@@ -5855,6 +6036,10 @@ msgstr "Зростає"
 #: src/market-data/component/currency-market-accounts/currency-market-accounts.tsx
 msgid "Held in"
 msgstr "Зберігається в"
+
+#: src/theme/component/theme-color-picker-content/theme-color-picker-content.tsx
+msgid "Hex color"
+msgstr "Hex-колір"
 
 #: src/app/(tabs)/settings/inactive.tsx
 #: src/settings/components/accounts-settings-rows/accounts-settings-rows.tsx
@@ -5895,6 +6080,10 @@ msgstr "Сховати цифрову клавіатуру"
 #: src/settings/components/screenshot-protection-row/screenshot-protection-row.tsx
 msgid "Hide screen captures"
 msgstr "Приховувати знімки екрана"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "High contrast"
+msgstr "Високий контраст"
 
 #: src/sync/component/wise-statement-import-row/wise-statement-import-row.tsx
 msgid "History"
@@ -6468,6 +6657,10 @@ msgstr "Мова"
 msgid "Language and voice models run only on this phone, so your data never leaves it."
 msgstr "Мовна й голосова моделі працюють лише на цьому телефоні, тож ваші дані нікуди не надсилаються."
 
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Large"
+msgstr "Великий"
+
 #: src/inzhur/component/inzhur-import-statement-action/inzhur-import-statement-action.tsx
 msgid "Last {statementDate}"
 msgstr "Остання {statementDate}"
@@ -6611,10 +6804,6 @@ msgstr "Зобовʼязання"
 msgctxt "Country"
 msgid "Liechtenstein"
 msgstr "Ліхтенштейн"
-
-#: src/settings/components/theme-switch/theme-switch.tsx
-msgid "Light"
-msgstr "Світла"
 
 #: src/budget/components/budget-history-legend/budget-history-legend.tsx
 #: src/budget/components/budget-safe-to-spend-summary/budget-safe-to-spend-summary.tsx
@@ -6951,9 +7140,17 @@ msgstr "Об'єднано {consolidated} з {foundPairsText}."
 msgid "Message"
 msgstr "Повідомлення"
 
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Midnight"
+msgstr "Північ"
+
 #: src/transaction/components/transaction-amount-filter-content/transaction-amount-filter-content.tsx
 msgid "Minimum amount"
 msgstr "Мінімальна сума"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Mint"
+msgstr "М'ята"
 
 #: src/sync/component/enable-banking-accounts-step/enable-banking-accounts-step.tsx
 msgid "Missing an account? Link it to your application in Enable Banking, then connect this bank again."
@@ -6974,6 +7171,10 @@ msgstr "Моделі та завантаження"
 #: src/app/(main)/create-account/index.tsx
 msgid "Money you lent or borrowed"
 msgstr "Гроші, які ви позичили або взяли в борг"
+
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Mono"
+msgstr "Моно"
 
 #: src/account/constant/bank-provider-title.constant.ts
 #: src/app/(main)/create-account/index.tsx
@@ -7041,6 +7242,7 @@ msgid "Months left beside your balance"
 msgstr "Залишок місяців поруч із балансом"
 
 #: src/recurring/components/recurring-detail-menu/recurring-detail-menu.tsx
+#: src/theme/component/theme-editor-header-menu/theme-editor-header-menu.tsx
 #: src/transaction/components/update-transaction-actions-menu/update-transaction-actions-menu.tsx
 msgid "More actions"
 msgstr "Інші дії"
@@ -7122,6 +7324,10 @@ msgstr "Перенести транзакції й видалити…"
 msgid "Moved to cash"
 msgstr "Перенесено в готівку"
 
+#: src/theme/component/my-themes-section/my-themes-section.tsx
+msgid "My themes"
+msgstr "Мої теми"
+
 #: src/budget/components/budget-name-field/budget-name-field.tsx
 #: src/category/components/category-form/category-form.tsx
 #: src/recurring/components/recurring-form-title-field/recurring-form-title-field.tsx
@@ -7165,6 +7371,10 @@ msgstr "Потребує уваги"
 #: src/app/(tabs)/settings/apple-pay-capture.tsx
 msgid "Needs review"
 msgstr "Потребують перевірки"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Negative"
+msgstr "Негативний"
 
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
 #: src/transaction/components/statistics-cash-flow-row/statistics-cash-flow-row.tsx
@@ -7449,6 +7659,10 @@ msgstr "Немає збігів для «{query}». Відкрийте повн�
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "No matching accounts"
 msgstr "Немає відповідних рахунків"
+
+#: src/theme/component/theme-editor-advanced-section/theme-editor-advanced-section.tsx
+msgid "No matching colors or sizes"
+msgstr "Немає відповідних кольорів чи розмірів"
 
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "No matching contacts"
@@ -8142,6 +8356,10 @@ msgstr "За бажанням увімкніть {biometricLabel}"
 msgid "Options"
 msgstr "Параметри"
 
+#: src/theme/component/custom-theme-card/custom-theme-card.tsx
+msgid "Options for {themeName}"
+msgstr "Параметри для {themeName}"
+
 #: src/sync/component/bank-integration-account-menu/bank-integration-account-menu.tsx
 msgid "Options for {title}"
 msgstr "Параметри для {title}"
@@ -8177,6 +8395,10 @@ msgstr "Або розблокуйте обличчям."
 #: src/auth/components/pin-unlock/pin-unlock.tsx
 msgid "Or unlock with your fingerprint."
 msgstr "Або розблокуйте відбитком пальця."
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Orange"
+msgstr "Помаранчевий"
 
 #: src/app/(tabs)/settings/index.tsx
 msgid "Organize"
@@ -8648,6 +8870,10 @@ msgstr "Оберіть рахунок готівки"
 msgid "PIN, {enteredCount} of {PIN_LENGTH} digits entered"
 msgstr "PIN‑код, введено {enteredCount} з {PIN_LENGTH} цифр"
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Pink"
+msgstr "Рожевий"
+
 #: src/auth/hook/use-pin-setup.hook.ts
 #: src/onboarding/component/onboarding-pin/onboarding-pin.tsx
 msgid "PINs don't match. Try again."
@@ -8742,6 +8968,7 @@ msgid "Portugal"
 msgstr "Португалія"
 
 #: src/@generic/component/amount-sign-capsule/amount-sign-capsule.tsx
+#: src/theme/constant/color-role-label.constant.ts
 msgid "Positive"
 msgstr "Додатний"
 
@@ -8863,6 +9090,10 @@ msgstr "Покупки"
 msgid "Push notifications are disabled"
 msgstr "Push-сповіщення вимкнено"
 
+#: src/theme/component/theme-editor-advanced-scale-row/theme-editor-advanced-scale-row.tsx
+msgid "px"
+msgstr "px"
+
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "Q{quarter} {year}"
 msgstr "{quarter} кв. {year}"
@@ -8894,6 +9125,10 @@ msgstr "Збільште суму або виберіть менше плате�
 #: src/budget/components/budget-limit-change-row/budget-limit-change-row.tsx
 msgid "Raised {dateLabel} · over the limit {count} periods in a row"
 msgstr "Підвищено {dateLabel} · понад ліміт {count} періодів поспіль"
+
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Random theme"
+msgstr "Випадкова тема"
 
 #: src/yield/component/yield-range-control/yield-range-control.tsx
 msgid "Range, {currentLabel}"
@@ -9206,6 +9441,10 @@ msgstr "Вилучено з цієї серії"
 msgid "Removes everyone from your family group"
 msgstr "Видаляє всіх з вашої родинної групи"
 
+#: src/theme/component/theme-rename-menu-item/theme-rename-menu-item.tsx
+msgid "Rename"
+msgstr "Перейменувати"
+
 #: src/category/components/category-form/category-form.tsx
 msgid "Rename it or change its icon"
 msgstr "Перейменуйте її або змініть іконку"
@@ -9268,6 +9507,19 @@ msgstr "Обов’язково"
 #: src/budget/components/budget-verdict-footer/budget-verdict-footer.tsx
 msgid "Reserving {upcomingAmount} for {billsLabel}"
 msgstr "Резервуємо {upcomingAmount} на {billsLabel}"
+
+#: src/theme/component/theme-editor-reset-button/theme-editor-reset-button.tsx
+msgid "Reset"
+msgstr "Скинути"
+
+#: src/theme/component/theme-editor-reset-button/theme-editor-reset-button.tsx
+#: src/theme/hook/use-theme-reset-accessibility.hook.ts
+msgid "Reset {label}"
+msgstr "Скинути {label}"
+
+#: src/theme/component/theme-editor-header-menu/theme-editor-header-menu.tsx
+msgid "Reset to {baseName}"
+msgstr "Скинути до {baseName}"
 
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Reset total"
@@ -9392,6 +9644,10 @@ msgctxt "Country"
 msgid "Romania"
 msgstr "Румунія"
 
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Round"
+msgstr "Округлі"
+
 #: src/rule/hooks/use-rules-list-page-actions.hook.ts
 msgid "Rule"
 msgstr "Правило"
@@ -9467,6 +9723,10 @@ msgstr "Безпечно витрачати"
 msgid "Safe to spend today"
 msgstr "Можна витратити сьогодні"
 
+#: src/theme/component/theme-preview/theme-preview.tsx
+msgid "Salary"
+msgstr "Зарплата"
+
 #: src/recurring/utils/build-recurring-reminder-segments.util.ts
 msgid "Same day"
 msgstr "Того ж дня"
@@ -9475,10 +9735,15 @@ msgstr "Того ж дня"
 msgid "Same trigger as a rule above"
 msgstr "Та сама умова, що й у правила вище"
 
+#: src/theme/constant/theme-preset-title.constant.ts
+msgid "Sand"
+msgstr "Пісок"
+
 #: src/@generic/component/modal-form-save-button/modal-form-save-button.tsx
 #: src/inzhur/component/inzhur-purchase-footer/inzhur-purchase-footer.tsx
 #: src/recurring/components/recurring-series-form-screen/recurring-series-form-screen.tsx
 #: src/sync/component/sync-token-section-actions/sync-token-section-actions.tsx
+#: src/theme/component/theme-preview/theme-preview.tsx
 #: src/transaction/components/simple-quick-form/simple-quick-form.tsx
 #: src/transaction/components/transfer-quick-form/transfer-quick-form.tsx
 #: src/transaction/components/update-adjustment-transaction/update-adjustment-transaction.tsx
@@ -9627,6 +9892,10 @@ msgstr "Пошук категорій..."
 msgid "Search categories…"
 msgstr "Пошук категорій…"
 
+#: src/theme/component/theme-editor-advanced-section/theme-editor-advanced-section.tsx
+msgid "Search colors and sizes"
+msgstr "Шукати кольори та розміри"
+
 #: src/@generic/component/contact-selector-header/contact-selector-header.tsx
 msgid "Search contacts"
 msgstr "Пошук контактів"
@@ -9692,6 +9961,10 @@ msgstr "Пошук…"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Searching your transactions…"
 msgstr "Шукаю у ваших транзакціях…"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Secondary text"
+msgstr "Другорядний текст"
 
 #: src/@generic/component/section-index-rail/section-index-rail.tsx
 msgid "Section index"
@@ -9809,6 +10082,10 @@ msgstr "Розділити транзакції"
 msgid "Separate transactions?"
 msgstr "Розділити транзакції?"
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Separator"
+msgstr "Роздільник"
+
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Set <0>Environment</0> to <1>Production</1>, not Sandbox. Keep the key option on <2>Generate in the browser</2>."
 msgstr "Встановіть <0>Environment</0> на <1>Production</1>, не Sandbox. Залиште опцію ключа на <2>Generate in the browser</2>."
@@ -9873,6 +10150,14 @@ msgstr "Налаштування"
 #: src/runway/component/runway-forecast-chart/runway-forecast-chart.tsx
 msgid "Shading shows how much your months usually vary."
 msgstr "Затінення показує, наскільки зазвичай різняться ваші місяці."
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Shape"
+msgstr "Форма"
+
+#: src/theme/component/theme-editor-scale-section/theme-editor-scale-section.tsx
+msgid "Shape and size"
+msgstr "Форма і розмір"
 
 #: src/settings/components/backup-row/backup-row.tsx
 msgid "Share a backup file"
@@ -9943,6 +10228,10 @@ msgstr "Акції"
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Sharing"
 msgstr "Спільний доступ"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Sharp"
+msgstr "Гострі"
 
 #: src/wallet-capture/component/apple-pay-capture-hero/apple-pay-capture-hero.tsx
 msgid "Shortcuts"
@@ -10016,6 +10305,10 @@ msgstr "Показати вибраний діапазон"
 #: src/transaction/components/transaction-amount-filter-content/transaction-amount-filter-content.tsx
 msgid "Show transactions when any main amount is inside this range, regardless of currency."
 msgstr "Показувати транзакції, коли будь-яка основна сума потрапляє в цей діапазон, незалежно від валюти."
+
+#: src/theme/component/theme-editor-advanced-section/theme-editor-advanced-section.tsx
+msgid "Showing {shownCount} of {total}. Search to narrow the list."
+msgstr "Показано {shownCount} з {total}. Скористайтеся пошуком, щоб звузити список."
 
 #: src/transaction/components/statistics-share-bar/statistics-share-bar.tsx
 msgid "Shows every category"
@@ -10111,6 +10404,10 @@ msgstr "Словенія"
 #: src/finance-chat/component/finance-chat-lite-model-card/finance-chat-lite-model-card.tsx
 msgid "Slower and simpler answers than Apple Intelligence"
 msgstr "Повільніші й простіші відповіді, ніж в Apple Intelligence"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Small"
+msgstr "Малий"
 
 #: src/categorize-inbox/components/categorize-inbox-one-offs-screen/categorize-inbox-one-offs-screen.tsx
 #: src/categorize-inbox/components/categorize-inbox-section-header/categorize-inbox-section-header.tsx
@@ -10664,6 +10961,10 @@ msgstr "Утриманий податок"
 msgid "Tax withheld {tax} · {net} after tax"
 msgstr "Утримано податку {tax} · {net} після податку"
 
+#: src/app/(tabs)/settings/appearance/index.tsx
+msgid "Templates"
+msgstr "Шаблони"
+
 #: src/account/constant/account-kind-title.constant.ts
 msgid "Term deposit"
 msgstr "Строковий депозит"
@@ -10671,6 +10972,18 @@ msgstr "Строковий депозит"
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Terms URL"
 msgstr "URL умов використання"
+
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Text"
+msgstr "Текст"
+
+#: src/theme/constant/color-role-section-title.constant.ts
+msgid "Text & surfaces"
+msgstr "Текст і поверхні"
+
+#: src/theme/constant/theme-scale-sliders.constant.ts
+msgid "Text size"
+msgstr "Розмір тексту"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "That took too long."
@@ -10804,6 +11117,30 @@ msgstr "Текст трапляється будь-де"
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "The text appears nowhere"
 msgstr "Текст ніде не трапляється"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme"
+msgstr "Тема"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Theme change"
+msgstr "Зміна теми"
+
+#: src/finance-chat/hook/use-finance-chat-quick-reply.hook.ts
+msgid "Theme changed since then; nothing to undo"
+msgstr "Відтоді тему змінено; нічого скасовувати"
+
+#: src/theme/component/theme-name-input/theme-name-input.tsx
+msgid "Theme name"
+msgstr "Назва теми"
+
+#: src/theme/component/theme-editor-pinned-preview/theme-editor-pinned-preview.tsx
+msgid "Theme preview, accent {accentHex}"
+msgstr "Попередній перегляд теми, акцент {accentHex}"
+
+#: src/theme/component/my-themes-section/my-themes-section.tsx
+msgid "Themes are stored on this device only."
+msgstr "Теми зберігаються лише на цьому пристрої."
 
 #: src/rule/components/rule-summary-hero/rule-summary-hero.tsx
 msgid "then"
@@ -11610,6 +11947,10 @@ msgstr "Скасувати повернення"
 msgid "Undo refund?"
 msgstr "Скасувати повернення?"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Undo theme change"
+msgstr "Скасувати зміну теми"
+
 #: src/account/component/account-details-hidden-pill/account-details-hidden-pill.tsx
 #: src/account/component/inactive-account-card/inactive-account-card.tsx
 msgid "Unhide"
@@ -11909,6 +12250,10 @@ msgstr "Переглянути транзакції"
 msgid "View your payments in another month."
 msgstr "Перегляньте платежі в іншому місяці."
 
+#: src/theme/constant/color-role-label.constant.ts
+msgid "Violet"
+msgstr "Фіолетовий"
+
 #: src/transaction/components/create-transaction-menu/create-transaction-menu.tsx
 msgid "Voice input"
 msgstr "Голосове введення"
@@ -11970,6 +12315,7 @@ msgid "Want help sorting your expenses?"
 msgstr "Потрібна допомога із сортуванням витрат?"
 
 #: src/sync/component/account-sync-warning-row/account-sync-warning-row.tsx
+#: src/theme/constant/color-role-label.constant.ts
 msgid "Warning"
 msgstr "Попередження"
 

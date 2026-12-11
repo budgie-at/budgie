@@ -64,7 +64,10 @@ export const RecurringSummaryCard = ({ summary, now }: Props) => {
                         <Text dynamicTypeRamp="subheadline" className="text-[15px] text-primary">
                             <Trans>Recurring income</Trans>
                         </Text>
-                        <ProtectedText dynamicTypeRamp="headline" className="text-[15px] font-semibold text-positive-strong tabular-nums">
+                        <ProtectedText
+                            dynamicTypeRamp="headline"
+                            className="text-[15px] font-semibold text-positive-foreground tabular-nums"
+                        >
                             {t`+${incomeAmount} / month`}
                         </ProtectedText>
                     </View>

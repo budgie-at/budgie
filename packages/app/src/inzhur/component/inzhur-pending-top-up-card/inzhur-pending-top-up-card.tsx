@@ -40,7 +40,7 @@ export const InzhurPendingTopUpCard = ({ topUp }: Props) => {
             testID={InzhurSelector.PendingTopUp(transactionId)}
         >
             <ListRow
-                leading={<NeutralIconTile icon={UserIconNameEnum.ArrowDown} iconClassName="text-warning-strong" />}
+                leading={<NeutralIconTile icon={UserIconNameEnum.ArrowDown} iconClassName="text-warning-foreground" />}
                 title={<Text className="text-[17px] font-semibold text-primary">{summary}</Text>}
                 detail={<ListRowDetail segments={promptSegments} />}
             />

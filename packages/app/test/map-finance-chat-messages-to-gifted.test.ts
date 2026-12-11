@@ -1,4 +1,4 @@
-import { AiLanguageModelEnum } from '@budgie/contracts';
+import { AiLanguageModelEnum, DEFAULT_LIGHT_PALETTE, ThemePresetEnum } from '@budgie/contracts';
 import { FinanceChatFailureEnum, FinanceChatMessageKindEnum } from '@budgie/finance-chat';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -157,5 +157,27 @@ describe('mapFinanceChatMessagesToGifted', () => {
 
         expect(ready[0]?.quickReplies?.values.map(reply => reply.value)).not.toContain('What did I spend the most on this month?');
         expect(notReady[0]?.quickReplies).toBeUndefined();
+    });
+
+    it('offers an Undo reply on an answer that changed the theme and none on a plain answer', () => {
+        const themeUndo = {
+            previousSelection: { presetKey: ThemePresetEnum.DEFAULT_LIGHT },
+            previousPalette: DEFAULT_LIGHT_PALETTE,
+            createdCustomThemeIds: [5],
+            appliedSelection: { customThemeId: 5 },
+            appliedPalette: DEFAULT_LIGHT_PALETTE
+        };
+        const messages: readonly FinanceChatMessage[] = [
+            { kind: FinanceChatMessageKindEnum.USER, id: 'm1', text: 'Make it teal' },
+            { kind: FinanceChatMessageKindEnum.ASSISTANT, id: 'm2', text: 'Done.', sources: [], isPartial: false, themeUndo }
+        ];
+        const [changed] = mapFinanceChatMessagesToGifted(messages, context);
+        const [plain] = mapFinanceChatMessagesToGifted(
+            [{ kind: FinanceChatMessageKindEnum.ASSISTANT, id: 'm3', text: '$42.00', sources: [], isPartial: false }],
+            context
+        );
+
+        expect(changed.quickReplies?.values).toEqual([{ title: 'Undo theme change', value: FinanceChatQuickReplyEnum.UNDO_THEME }]);
+        expect(plain.quickReplies).toBeUndefined();
     });
 });

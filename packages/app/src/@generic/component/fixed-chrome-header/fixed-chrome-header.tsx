@@ -10,9 +10,10 @@ import type { ReactNode } from 'react';
 interface Props {
     readonly title: string;
     readonly leading?: ReactNode;
+    readonly trailing?: ReactNode;
 }
 
-export const FixedChromeHeader = ({ title, leading }: Props) => {
+export const FixedChromeHeader = ({ title, leading, trailing }: Props) => {
     const style = useResolveClassNames('bg-surface');
 
     return (
@@ -30,6 +31,7 @@ export const FixedChromeHeader = ({ title, leading }: Props) => {
                 </Text>
             </View>
             {leading}
+            {trailing}
         </ScreenChromeHeader>
     );
 };

@@ -23,10 +23,10 @@ interface Props {
     readonly account: AccountWithInstrumentEntityInterface;
 }
 
-const rowVariants = cva('flex-row items-center gap-x-xl px-xl py-lg border-t border-secondary-corner/50', {
+const rowVariants = cva('flex-row items-center gap-x-xl px-xl py-lg border-t border-corner/50', {
     variants: {
         isSelected: {
-            true: 'bg-secondary-corner/40',
+            true: 'bg-corner/40',
             false: 'bg-transparent'
         }
     }

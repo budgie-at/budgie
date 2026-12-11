@@ -48,7 +48,7 @@ export const SplitEntryRow = (props: Props) => {
 
     const categoryIcon = hasCategorySelected && isDefined(category) ? category.icon : UserIconNameEnum.Circle;
     const categoryTitle = isDefined(category) ? category.title : t`Select category`;
-    const titleClassName = hasCategorySelected ? 'text-primary' : 'text-warning-strong';
+    const titleClassName = hasCategorySelected ? 'text-primary' : 'text-warning-foreground';
     const iconVariant = hasCategorySelected ? 'ghost' : 'warning';
 
     return (

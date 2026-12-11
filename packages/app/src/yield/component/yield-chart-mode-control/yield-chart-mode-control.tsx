@@ -24,7 +24,7 @@ export const YieldChartModeControl = () => {
     const handleRunning = () => void setMode(YieldChartModeEnum.RUNNING_TOTAL);
 
     return (
-        <View className="h-[32px] flex-row rounded-full bg-segmented-track p-[2px]">
+        <View className="h-[32px] flex-row rounded-full bg-surface-fill p-[2px]">
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t`Per period`}

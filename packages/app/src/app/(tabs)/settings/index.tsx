@@ -9,6 +9,7 @@ import { MenuSpacer } from '../../../@generic/component/menu-spacer/menu-spacer'
 import { AiFeaturesSettingsCard } from '../../../ai/component/ai-features-settings-card/ai-features-settings-card';
 import { RunwaySettingsRows } from '../../../runway/component/runway-settings-rows/runway-settings-rows';
 import { AccountsSettingsRows } from '../../../settings/components/accounts-settings-rows/accounts-settings-rows';
+import { AppearanceRow } from '../../../settings/components/appearance-row/appearance-row';
 import { AutoAssignMccCategory } from '../../../settings/components/auto-assign-mcc-category/auto-assign-mcc-category';
 import { BudgetManagementCard } from '../../../settings/components/budget-management-card/budget-management-card';
 import { BudgetPushToggle } from '../../../settings/components/budget-push-toggle/budget-push-toggle';
@@ -21,7 +22,6 @@ import { SecurityCard } from '../../../settings/components/security-card/securit
 import { SettingsAboutFooter } from '../../../settings/components/settings-about-footer/settings-about-footer';
 import { ShowCentsRow } from '../../../settings/components/show-cents-row/show-cents-row';
 import { SupportSettingsRows } from '../../../settings/components/support-settings-rows/support-settings-rows';
-import { ThemeSwitch } from '../../../settings/components/theme-switch/theme-switch';
 import { YourDataCard } from '../../../settings/components/your-data-card/your-data-card';
 import { useScrollToAnchor } from '../../../settings/hook/use-scroll-to-anchor.hook';
 import { ApplePayCaptureSettingsCard } from '../../../wallet-capture/component/apple-pay-capture-settings-card/apple-pay-capture-settings-card';
@@ -61,7 +61,7 @@ export default function SettingsPage() {
                 <View {...anchorLayout('appearance')}>
                     <Animated.View {...anchorHighlight('appearance')}>
                         <GroupedListSection title={t`Display`}>
-                            <ThemeSwitch testID={SettingsPageSelector.DarkModeCard} />
+                            <AppearanceRow />
                             <ShowCentsRow />
                         </GroupedListSection>
                     </Animated.View>

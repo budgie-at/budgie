@@ -30,7 +30,7 @@ export const BudgetPaceTrack = ({ scope, tone: variant }: Props) => {
 
     return (
         <View className="h-4 justify-center" importantForAccessibility="no-hide-descendants">
-            <View className="h-2 flex-row overflow-hidden rounded-full bg-secondary-corner">
+            <View className="h-2 flex-row overflow-hidden rounded-full bg-corner">
                 <View className={cn('h-full', BUDGET_BAR_FILL_CLASS_NAME[variant])} style={spentStyle} />
                 <View className={cn('h-full', BUDGET_PACE_RESERVED_CLASS_NAME[variant])} style={upcomingStyle} />
             </View>

@@ -38,7 +38,7 @@ export const FilterSheetBulkToggle = (props: Props) => {
             testID={testID}
             style={pressableStyle}
             disabled={disabled}
-            className={`h-[52px] items-center justify-center rounded-3xl border border-secondary-corner bg-ghost-background px-xl ${disabledClassName}`}
+            className={`h-[52px] items-center justify-center rounded-3xl border border-corner bg-surface-row px-xl ${disabledClassName}`}
         >
             <Animated.Text key={textKey} entering={ENTERING} className="text-md font-semibold text-secondary-foreground">
                 {label}

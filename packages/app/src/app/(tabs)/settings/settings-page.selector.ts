@@ -25,7 +25,8 @@ export const SettingsPageSelector = {
             ? (`SettingsPage.DefaultAccountCard.Selected.${normalizePart(account.id)}.${normalizePart(account.title)}` as const)
             : ('SettingsPage.DefaultAccountCard.None' as const),
     ApplePayCaptureCard: 'SettingsPage.ApplePayCaptureCard',
-    DarkModeCard: 'SettingsPage.DarkModeCard',
+    AppearanceCard: 'SettingsPage.AppearanceCard',
+    AppearanceValue: 'SettingsPage.AppearanceValue',
     ShowCentsCard: 'SettingsPage.ShowCentsCard',
     ShowCentsSwitch: 'SettingsPage.ShowCentsSwitch',
     ManageCategoriesCard: 'SettingsPage.ManageCategoriesCard',

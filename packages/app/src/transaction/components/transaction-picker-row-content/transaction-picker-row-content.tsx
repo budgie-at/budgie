@@ -21,7 +21,7 @@ export const TransactionPickerRowContent = ({ item, title, amount, date, selecti
     const largeText = useIsAccessibilityTextSize();
     const amountClassName =
         item.type === TransactionTypeEnum.INCOME
-            ? 'text-[17px] font-semibold tabular-nums text-positive-strong'
+            ? 'text-[17px] font-semibold tabular-nums text-positive-foreground'
             : 'text-[17px] font-semibold tabular-nums text-primary';
     const icon = item.categoryIcon ?? UserIconNameEnum.ReceiptText;
 

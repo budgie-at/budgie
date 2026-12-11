@@ -31,7 +31,7 @@ export const EnableBankingKeyStep = ({ applicationId, isKeyPicked, error, onAppl
     const handleOpenTerms = () => void Linking.openURL(TERMS_URL);
     const keyFooter = isDefined(error) ? (
         <Text
-            className="text-destructive-strong px-3xl pt-md pb-md text-[13px] leading-[18px]"
+            className="text-destructive-foreground px-3xl pt-md pb-md text-[13px] leading-[18px]"
             maxFontSizeMultiplier={1.5}
             testID={EnableBankingKeyStepSelector.Error}
         >

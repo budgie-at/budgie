@@ -1,8 +1,11 @@
-import { SpendingKindEnum } from '@budgie/contracts';
+import { SpendingKindEnum, ThemePresetEnum } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyString, isNumber, isString } from '@rnw-community/shared';
 
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
+import { ThemeDensityLevelEnum } from '../../tool/enum/theme-density-level.enum';
+import { ThemeRadiusLevelEnum } from '../../tool/enum/theme-radius-level.enum';
+import { ThemeTextSizeLevelEnum } from '../../tool/enum/theme-text-size-level.enum';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinancePeriodEnum } from '../enum/finance-period.enum';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
@@ -11,7 +14,8 @@ const TOKEN_SEPARATOR_PATTERN = /[\s-]+/gu;
 const ZERO_ARG_TOOLS = new Set<FinanceChatToolEnum>([
     FinanceChatToolEnum.RECURRING_CHARGES,
     FinanceChatToolEnum.ACCOUNT_BALANCES,
-    FinanceChatToolEnum.NET_WORTH_AND_RUNWAY
+    FinanceChatToolEnum.NET_WORTH_AND_RUNWAY,
+    FinanceChatToolEnum.DESCRIBE_THEME
 ]);
 const FILTER_ALIASES = ['category', 'tag', 'account', 'merchant', 'shop', 'name', 'keyword', 'search', 'query'] as const;
 const QUERY_ALIASES = ['filter', 'merchant', 'shop', 'name', 'keyword', 'search', 'title'] as const;
@@ -47,6 +51,75 @@ const KIND_SYNONYMS: Readonly<Record<string, SpendingKindEnum>> = {
     EXPENSES: SpendingKindEnum.EXPENSE,
     EARNINGS: SpendingKindEnum.INCOME,
     REVENUE: SpendingKindEnum.INCOME
+};
+const THEME_PRESET_ALIASES = ['theme', 'theme_name', 'themeName', 'name'] as const;
+const THEME_ACCENT_ALIASES = [
+    'color',
+    'colour',
+    'accent_color',
+    'accentColor',
+    'primary_color',
+    'primaryColor',
+    'main_color',
+    'theme_color'
+] as const;
+const THEME_BACKGROUND_ALIASES = ['background_color', 'backgroundColor', 'bg'] as const;
+const THEME_TEXT_ALIASES = ['text_color', 'textColor', 'font_color'] as const;
+const THEME_RADIUS_ALIASES = ['corners', 'corner_radius', 'cornerRadius', 'roundness'] as const;
+const THEME_DENSITY_ALIASES = ['spacing', 'padding'] as const;
+const THEME_TEXT_SIZE_ALIASES = ['text_size', 'font_size', 'fontSize'] as const;
+const PRESET_SYNONYMS: Readonly<Record<string, ThemePresetEnum>> = {
+    DARK: ThemePresetEnum.DEFAULT_DARK,
+    DARK_MODE: ThemePresetEnum.DEFAULT_DARK,
+    LIGHT: ThemePresetEnum.DEFAULT_LIGHT,
+    LIGHT_MODE: ThemePresetEnum.DEFAULT_LIGHT,
+    SYSTEM: ThemePresetEnum.DEFAULT_SYSTEM,
+    DEFAULT: ThemePresetEnum.DEFAULT_SYSTEM,
+    AUTO: ThemePresetEnum.DEFAULT_SYSTEM,
+    MONOCHROME: ThemePresetEnum.MONO,
+    BLACK_AND_WHITE: ThemePresetEnum.MONO,
+    CONTRAST: ThemePresetEnum.HIGH_CONTRAST
+};
+const RADIUS_SYNONYMS: Readonly<Record<string, ThemeRadiusLevelEnum>> = {
+    SQUARE: ThemeRadiusLevelEnum.SHARP,
+    SQUARED: ThemeRadiusLevelEnum.SHARP,
+    ANGULAR: ThemeRadiusLevelEnum.SHARP,
+    ROUNDED: ThemeRadiusLevelEnum.ROUND,
+    ROUNDER: ThemeRadiusLevelEnum.ROUND,
+    CIRCULAR: ThemeRadiusLevelEnum.ROUND,
+    NORMAL: ThemeRadiusLevelEnum.DEFAULT,
+    STANDARD: ThemeRadiusLevelEnum.DEFAULT,
+    MEDIUM: ThemeRadiusLevelEnum.DEFAULT,
+    RESET: ThemeRadiusLevelEnum.DEFAULT
+};
+const DENSITY_SYNONYMS: Readonly<Record<string, ThemeDensityLevelEnum>> = {
+    TIGHT: ThemeDensityLevelEnum.COMPACT,
+    TIGHTER: ThemeDensityLevelEnum.COMPACT,
+    DENSE: ThemeDensityLevelEnum.COMPACT,
+    SMALL: ThemeDensityLevelEnum.COMPACT,
+    SPACIOUS: ThemeDensityLevelEnum.COMFORTABLE,
+    ROOMY: ThemeDensityLevelEnum.COMFORTABLE,
+    LOOSE: ThemeDensityLevelEnum.COMFORTABLE,
+    AIRY: ThemeDensityLevelEnum.COMFORTABLE,
+    RELAXED: ThemeDensityLevelEnum.COMFORTABLE,
+    LARGE: ThemeDensityLevelEnum.COMFORTABLE,
+    BIG: ThemeDensityLevelEnum.COMFORTABLE,
+    NORMAL: ThemeDensityLevelEnum.DEFAULT,
+    STANDARD: ThemeDensityLevelEnum.DEFAULT,
+    MEDIUM: ThemeDensityLevelEnum.DEFAULT,
+    RESET: ThemeDensityLevelEnum.DEFAULT
+};
+const TEXT_SIZE_SYNONYMS: Readonly<Record<string, ThemeTextSizeLevelEnum>> = {
+    SMALLER: ThemeTextSizeLevelEnum.SMALL,
+    TINY: ThemeTextSizeLevelEnum.SMALL,
+    LARGER: ThemeTextSizeLevelEnum.LARGE,
+    BIG: ThemeTextSizeLevelEnum.LARGE,
+    BIGGER: ThemeTextSizeLevelEnum.LARGE,
+    HUGE: ThemeTextSizeLevelEnum.LARGE,
+    NORMAL: ThemeTextSizeLevelEnum.DEFAULT,
+    STANDARD: ThemeTextSizeLevelEnum.DEFAULT,
+    MEDIUM: ThemeTextSizeLevelEnum.DEFAULT,
+    RESET: ThemeTextSizeLevelEnum.DEFAULT
 };
 const MAX_DAYS = 366;
 const MAX_TRANSACTION_LIMIT = 8;
@@ -128,6 +201,14 @@ const applyToolAliases = (entries: Map<string, unknown>, toolName: FinanceChatTo
         remapAlias(entries, 'query', QUERY_ALIASES);
     } else if (toolName === FinanceChatToolEnum.BUDGET_STATUS) {
         remapAlias(entries, 'budget', BUDGET_ALIASES);
+    } else if (toolName === FinanceChatToolEnum.UPDATE_THEME) {
+        remapAlias(entries, 'preset', THEME_PRESET_ALIASES);
+        remapAlias(entries, 'accent', THEME_ACCENT_ALIASES);
+        remapAlias(entries, 'background', THEME_BACKGROUND_ALIASES);
+        remapAlias(entries, 'text', THEME_TEXT_ALIASES);
+        remapAlias(entries, 'radius', THEME_RADIUS_ALIASES);
+        remapAlias(entries, 'density', THEME_DENSITY_ALIASES);
+        remapAlias(entries, 'textSize', THEME_TEXT_SIZE_ALIASES);
     }
 };
 
@@ -166,6 +247,10 @@ const normalizeKnownFields = (entries: Map<string, unknown>, toolName: FinanceCh
 
     normalizeEnumField(entries, 'groupBy', GROUP_BY_SYNONYMS);
     normalizeEnumField(entries, 'kind', KIND_SYNONYMS);
+    normalizeEnumField(entries, 'preset', PRESET_SYNONYMS);
+    normalizeEnumField(entries, 'radius', RADIUS_SYNONYMS);
+    normalizeEnumField(entries, 'density', DENSITY_SYNONYMS);
+    normalizeEnumField(entries, 'textSize', TEXT_SIZE_SYNONYMS);
 
     if (toolName === FinanceChatToolEnum.FIND_TRANSACTIONS && entries.has('limit')) {
         entries.set('limit', parseClampedInt(entries.get('limit'), 1, MAX_TRANSACTION_LIMIT));

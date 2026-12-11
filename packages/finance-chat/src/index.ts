@@ -63,6 +63,7 @@ export { AccountBalancesTool } from './tool/service/account-balances-tool.servic
 export { BudgetStatusTool } from './tool/service/budget-status-tool.service';
 export { ComparePeriodsTool } from './tool/service/compare-periods-tool.service';
 export { FinanceChatHostConfig } from './tool/service/finance-chat-host-config.service';
+export { FinanceChatSystemMode } from './tool/service/finance-chat-system-mode.service';
 export { FindTransactionsTool } from './tool/service/find-transactions-tool.service';
 export { NetWorthAndRunwayTool } from './tool/service/net-worth-and-runway-tool.service';
 export { RecurringChargesTool } from './tool/service/recurring-charges-tool.service';
