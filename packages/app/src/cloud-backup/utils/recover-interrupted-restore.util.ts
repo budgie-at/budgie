@@ -18,39 +18,38 @@ export const recoverInterruptedRestore = Effect.gen(function* () {
         return;
     }
 
-    const existingNames = new Set(DATABASE_DIRECTORY.list().map(entry => entry.name));
-    const hasPending = existingNames.has(RESTORE_SAFETY_FILES.pending);
-    const hasSafetyCopy = existingNames.has(RESTORE_SAFETY_FILES.copy);
-    const cleanupNames = [
-        RESTORE_SAFETY_FILES.pending,
-        RESTORE_SAFETY_FILES.source,
-        RESTORE_SAFETY_FILES.target,
-        RESTORE_SAFETY_FILES.partial
-    ].filter(name => existingNames.has(name));
+    const pendingFile = new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.pending);
+    const safetyCopy = new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.copy);
+    const hasPending = pendingFile.exists;
+    const hasSafetyCopy = safetyCopy.exists;
+    const cleanupFiles = [
+        new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.source),
+        new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.target),
+        new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.partial)
+    ].filter(file => file.exists);
 
-    if (!hasPending && !hasSafetyCopy && isEmptyArray(cleanupNames)) {
+    if (hasPending) {
+        cleanupFiles.unshift(pendingFile);
+    }
+
+    if (!hasPending && !hasSafetyCopy && isEmptyArray(cleanupFiles)) {
         return;
     }
 
-    const safetyCopy = yield* Effect.gen(function* () {
+    yield* Effect.gen(function* () {
         const database = new File(DATABASE_DIRECTORY, DB_NAME);
-        const recoverySafetyCopy = new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.copy);
 
         if (hasPending && !database.exists && hasSafetyCopy) {
             const recovering = new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.recovering);
             [recovering, new File(DATABASE_DIRECTORY, `${DB_NAME}-wal`), new File(DATABASE_DIRECTORY, `${DB_NAME}-shm`)].forEach(
                 deleteIfExists
             );
-            yield* Effect.tryPromise({ try: () => recoverySafetyCopy.copy(recovering), catch: cause => DatabaseOpenError.make({ cause }) });
+            yield* Effect.tryPromise({ try: () => safetyCopy.copy(recovering), catch: cause => DatabaseOpenError.make({ cause }) });
             yield* Effect.tryPromise({ try: () => recovering.move(database), catch: cause => DatabaseOpenError.make({ cause }) });
         }
-
-        return recoverySafetyCopy;
     }).pipe(Effect.catchDefect(cause => Effect.fail(DatabaseOpenError.make({ cause }))));
 
-    cleanupNames.forEach(name => {
-        deleteIfExists(new File(DATABASE_DIRECTORY, name));
-    });
+    cleanupFiles.forEach(deleteIfExists);
 
     if (!hasSafetyCopy) {
         return;

@@ -1,9 +1,10 @@
 import { AccountTypeEnum, InstrumentTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { router } from 'expo-router';
-import { use } from 'react';
+import { Suspense, use } from 'react';
+import { View } from 'react-native';
 
-import { CryptoCurrencyIcon } from '../../../@generic/component/crypto-currency-icon/crypto-currency-icon';
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
+import { LazyCryptoCurrencyIcon } from '../../../@generic/component/lazy-crypto-currency-icon/lazy-crypto-currency-icon';
 import { TransactionRowSurface } from '../../../transaction/components/transaction-row-surface/transaction-row-surface';
 import { YieldScreenContext } from '../../context/yield-screen.context';
 import { useYieldPositionRowText } from '../../hook/use-yield-position-row-text.hook';
@@ -35,6 +36,7 @@ interface Props {
 }
 
 const CRYPTO_ICON_SIZE = 36;
+const CRYPTO_ICON_FALLBACK_STYLE = { width: CRYPTO_ICON_SIZE, height: CRYPTO_ICON_SIZE } as const;
 
 export const YieldPositionRow = ({ position, rangeCaption, rowPosition }: Props) => {
     const { screenKey } = use(YieldScreenContext);
@@ -51,7 +53,9 @@ export const YieldPositionRow = ({ position, rangeCaption, rowPosition }: Props)
             ? UserIconNameEnum.PiggyBank
             : UserIconNameEnum.Landmark;
     const left = isCrypto ? (
-        <CryptoCurrencyIcon code={position.instrumentCode} size={CRYPTO_ICON_SIZE} />
+        <Suspense fallback={<View className="rounded-full bg-surface-disc" style={CRYPTO_ICON_FALLBACK_STYLE} />}>
+            <LazyCryptoCurrencyIcon code={position.instrumentCode} size={CRYPTO_ICON_SIZE} />
+        </Suspense>
     ) : (
         <GroupedListIcon icon={accountIcon} />
     );

@@ -21,9 +21,10 @@ vi.mock('../src/@generic/runtime/app.runtime', async () => {
         inertDbLayer,
         ReactivityModule.layer,
         LayerModule.mock(Contracts.SettingsRepository)({
-            find: EffectModule.sync(() => ({
+            findWithDefaultInstrument: EffectModule.sync(() => ({
                 ...Contracts.DEFAULT_SETTINGS,
-                isOnboardingCompleted: queryState.isOnboardingCompleted
+                isOnboardingCompleted: queryState.isOnboardingCompleted,
+                defaultInstrument: null
             }))
         }),
         LayerModule.mock(Contracts.AccountRepository)({

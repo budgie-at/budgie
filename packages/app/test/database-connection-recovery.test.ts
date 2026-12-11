@@ -24,7 +24,10 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 import type { CloudSyncStateInterface } from '@budgie/cloud-sync';
 
 const closeWrites = vi.hoisted(() => new Map<string, string>());
-const capturedStatements = vi.hoisted<{ current: string[][] | null }>(() => ({ current: null }));
+const capturedStatements = vi.hoisted<{ current: string[][] | null; existingVectorTables: readonly string[] }>(() => ({
+    current: null,
+    existingVectorTables: []
+}));
 
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('expo-secure-store', () => import('./fixture/expo-secure-store-fake'));
@@ -69,7 +72,15 @@ vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
                     const clientStatements: string[] = [];
                     capturedStatements.current?.push(clientStatements);
 
-                    return makeInertSqlClient(sql => clientStatements.push(sql));
+                    return makeInertSqlClient(sql => {
+                        clientStatements.push(sql);
+
+                        if (sql.includes('FROM sqlite_master')) {
+                            return capturedStatements.existingVectorTables.map(name => ({ name }));
+                        }
+
+                        return [];
+                    });
                 });
             }
 
@@ -172,6 +183,7 @@ describe('connection startup recovery', () => {
         resetStorage();
         secrets.clear();
         capturedStatements.current = null;
+        capturedStatements.existingVectorTables = [];
         vi.mocked(openSqliteClient).mockClear();
     });
 
@@ -393,17 +405,31 @@ describe('connection startup recovery', () => {
 
             const connection = yield* startup;
             capturedStatements.current = null;
+            capturedStatements.existingVectorTables = [];
 
             expect(statements).toHaveLength(3);
             expect(connection.db.$replicas).toHaveLength(2);
             expect(statements[0]).toContain('PRAGMA cache_size = -20000');
-            expect(statements[0].some(sql => sql.includes('merchant_embedding_vec'))).toBe(true);
-            expect(statements[0].some(sql => sql.includes('comment_embedding_vec'))).toBe(true);
+            expect(statements[0].some(sql => sql.includes('CREATE VIRTUAL TABLE') && sql.includes('merchant_embedding_vec'))).toBe(true);
+            expect(statements[0].some(sql => sql.includes('CREATE VIRTUAL TABLE') && sql.includes('comment_embedding_vec'))).toBe(true);
             expect(statements[0].some(sql => sql.includes('title_embedding_vec'))).toBe(false);
             expect(statements[1]).toContain('PRAGMA query_only = 1');
             expect(statements[1]).toContain('PRAGMA cache_size = -12000');
             expect(statements[2]).toContain('PRAGMA query_only = 1');
             expect(statements[2]).toContain('PRAGMA cache_size = -12000');
+        })
+    );
+
+    it.effect('skips creating vec0 virtual tables when they already exist in sqlite_master', () =>
+        Effect.gen(function* () {
+            const statements: string[][] = [];
+            capturedStatements.current = statements;
+            capturedStatements.existingVectorTables = ['merchant_embedding_vec', 'comment_embedding_vec'];
+
+            yield* startup;
+            capturedStatements.current = null;
+
+            expect(statements[0].some(sql => sql.includes('CREATE VIRTUAL TABLE'))).toBe(false);
         })
     );
 });
