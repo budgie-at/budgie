@@ -44,10 +44,13 @@ export const DeletableRow = ({ children, onDelete, id, confirmation, label, isDi
     const actionLabel = label ?? t`Delete`;
 
     useEffect(() => {
-        if (previousIdRef.current !== id) {
+        const previousId = previousIdRef.current;
+
+        if (previousId !== id) {
             previousIdRef.current = id;
-            ref.current?.close();
+            ref.current?.reset();
             translation.set(0);
+            setOpenId(currentOpenId => (currentOpenId === previousId ? null : currentOpenId));
         }
     }, [id, translation]);
 

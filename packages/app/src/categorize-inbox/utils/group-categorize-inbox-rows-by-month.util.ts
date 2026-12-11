@@ -8,7 +8,7 @@ import type { CategorizeInboxRowInterface } from '@budgie/categorization';
 const toLocalMonthKey = (date: Date): string => {
     const month = date.getMonth() + 1;
 
-    return `${date.getFullYear()}-${month < 10 ? `0${month}` : month}`;
+    return `${String(date.getFullYear()).padStart(4, '0')}-${month < 10 ? `0${month}` : month}`;
 };
 
 export const groupCategorizeInboxRowsByMonth = (rows: readonly CategorizeInboxRowInterface[]): CategorizeInboxMonthGroupInterface[] => {

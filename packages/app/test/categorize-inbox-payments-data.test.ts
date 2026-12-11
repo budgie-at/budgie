@@ -26,17 +26,23 @@ const createPaymentRow = (transactionId: number, operatedAt: Date): CategorizeIn
 
 describe('groupCategorizeInboxRowsByMonth', () => {
     it('groups rows by local month in descending chronological order', () => {
+        const earlyYearDate = new Date(0);
+        earlyYearDate.setFullYear(42, 0, 15);
+        earlyYearDate.setHours(12, 0, 0, 0);
+
         const groups = groupCategorizeInboxRowsByMonth([
             createPaymentRow(1, new Date(2026, 0, 5, 10, 0)),
             createPaymentRow(2, new Date(2026, 2, 12, 9, 0)),
             createPaymentRow(3, new Date(2026, 2, 20, 14, 0)),
-            createPaymentRow(4, new Date(2025, 11, 31, 23, 30))
+            createPaymentRow(4, new Date(2025, 11, 31, 23, 30)),
+            createPaymentRow(5, earlyYearDate)
         ]);
 
         expect(groups.map(group => [group.month.getFullYear(), group.month.getMonth(), group.rows.map(row => row.transactionId)])).toEqual([
             [2026, 2, [3, 2]],
             [2026, 0, [1]],
-            [2025, 11, [4]]
+            [2025, 11, [4]],
+            [42, 0, [5]]
         ]);
     });
 });

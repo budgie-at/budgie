@@ -3,6 +3,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
+import { LoadingScreen } from '../../../@generic/component/loading-screen/loading-screen';
 import { RevealGate } from '../../../@generic/component/reveal-gate/reveal-gate';
 import { IdParamInterface } from '../../../@generic/interface/id-param.interface';
 import { InstitutionDetailsPage } from '../../../account/component/institution-details-page/institution-details-page';
@@ -32,15 +33,17 @@ export default function Institution() {
 
     return (
         <GroupedSurface testID={InstitutionSelector.Page}>
-            <RevealGate isLoading={!isReady}>
-                {isReady ? (
+            {isReady ? (
+                <RevealGate isLoading={false}>
                     <InstitutionDetailsPage
                         integration={integration}
                         institution={institution}
                         balancesByAccountId={balanceSummary.balancesByAccountId}
                     />
-                ) : null}
-            </RevealGate>
+                </RevealGate>
+            ) : (
+                <LoadingScreen />
+            )}
         </GroupedSurface>
     );
 }

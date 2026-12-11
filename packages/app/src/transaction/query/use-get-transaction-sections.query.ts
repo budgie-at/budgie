@@ -38,7 +38,8 @@ import type {
 const DEFAULT_LIMIT = 20;
 
 const padTwo = (value: number): string => (value < 10 ? `0${value}` : `${value}`);
-const toLocalDayKey = (date: Date): string => `${date.getFullYear()}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}`;
+const toLocalDayKey = (date: Date): string =>
+    `${String(date.getFullYear()).padStart(4, '0')}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}`;
 
 const dayNetAmountsAtom = databaseQueryFamily(
     [TransactionEntityTable, TransactionEntryEntityTable, AccountEntityTable, InstrumentEntityTable],
