@@ -36,6 +36,22 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
 
         yield* Effect.addFinalizer(exit => Scope.close(scope, exit));
 
+        const ensureVectorTables = (client: SqlClient.SqlClient) =>
+            Effect.gen(function* () {
+                const existingVectorTables = yield* client<{ readonly name: string }>`
+                    SELECT name FROM sqlite_master
+                    WHERE type = 'table' AND name IN ('merchant_embedding_vec', 'comment_embedding_vec')
+                `;
+                const existingVectorTableNames = new Set(existingVectorTables.map(row => row.name));
+                const missingVectorTableNames = vectorTableNames.filter(tableName => !existingVectorTableNames.has(tableName));
+
+                yield* Effect.forEach(
+                    missingVectorTableNames,
+                    tableName => client`CREATE VIRTUAL TABLE IF NOT EXISTS ${client(tableName)} USING vec0(embedding float[768])`.raw,
+                    { discard: true }
+                );
+            }).pipe(Effect.catch(vecError => Effect.logError('sqlite:vec-init-error', { errorMessage: getErrorMessage(vecError) })));
+
         const applyPragmas = (client: SqlClient.SqlClient, pragmas: ReadonlyArray<Effect.Effect<unknown, SqlError>>) =>
             Effect.all([...pragmas, client`PRAGMA mmap_size = 268435456`.raw, client`PRAGMA temp_store = MEMORY`.raw], {
                 discard: true
@@ -130,11 +146,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         ]);
         yield* Effect.all(
             [
-                Effect.forEach(
-                    vectorTableNames,
-                    tableName => writer`CREATE VIRTUAL TABLE IF NOT EXISTS ${writer(tableName)} USING vec0(embedding float[768])`.raw,
-                    { discard: true }
-                ).pipe(Effect.catch(vecError => Effect.logError('sqlite:vec-init-error', { errorMessage: getErrorMessage(vecError) }))),
+                ensureVectorTables(writer),
                 Effect.forEach(
                     [readerPrimary, readerSecondary],
                     reader => applyPragmas(reader, [reader`PRAGMA query_only = 1`.raw, reader`PRAGMA cache_size = -12000`.raw]),

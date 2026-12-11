@@ -153,7 +153,6 @@ import { InzhurPendingTopUpService } from '../../inzhur/service/inzhur-pending-t
 import { InzhurStatementReminderService } from '../../inzhur/service/inzhur-statement-reminder.service';
 import { HistoricalMarketDataDrainerService } from '../../market-data/service/historical-market-data-drainer.service';
 import { OnboardingService } from '../../onboarding/service/onboarding.service';
-import { ReceiptScanService } from '../../receipt/service/receipt-scan.service';
 import { RecurringReminderService } from '../../recurring/service/recurring-reminder.service';
 import { RuleApplicationDrainerService } from '../../rule/service/rule-application-drainer.service';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
@@ -262,7 +261,6 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     AiTranslationStatusService.layer,
     VoiceReviewBatchCreateService.layer,
     ReceiptMatchService.layer,
-    ReceiptScanService.layer,
     VoiceLlmService.layer.pipe(Layer.provide(chatInvokerRouterLayer)),
     EmbeddingSuggestionService.layer.pipe(Layer.provide(LocalEmbeddingService.invokerLayer)),
     EmbeddingIndexService.layer.pipe(Layer.provide(LocalEmbeddingService.invokerLayer)),

@@ -5,6 +5,7 @@ import { getLocales } from 'expo-localization';
 
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { isEnumValue } from '../../@generic/type-guard/is-enum-value.type-guard';
+import { ensureIntlLocalePolyfills, needsIntlPolyfill } from '../../@generic/utils/intl-polyfill';
 import { messages as enMessages } from '../locales/en/messages';
 
 import type { Messages } from '@lingui/core';
@@ -22,14 +23,20 @@ const loadedLanguages = new Set<LanguageEnum>([LanguageEnum.EN]);
 i18n.load(LanguageEnum.EN, enMessages);
 i18n.activate(LanguageEnum.EN);
 
-export const isLanguageLoaded = (language: LanguageEnum): boolean => loadedLanguages.has(language);
+export const isLanguageLoaded = (language: LanguageEnum): boolean => loadedLanguages.has(language) && !needsIntlPolyfill(language);
 
 export const i18nLoadLanguageMessages = (language: LanguageEnum) =>
-    Effect.tryPromise({ try: languageCatalogLoaders[language], catch: cause => NativeCallError.make({ cause }) }).pipe(
-        Effect.map(catalogModule => catalogModule.messages)
-    );
+    Effect.all(
+        [
+            Effect.tryPromise({ try: languageCatalogLoaders[language], catch: cause => NativeCallError.make({ cause }) }),
+            ensureIntlLocalePolyfills(language)
+        ],
+        { concurrency: 'unbounded' }
+    ).pipe(Effect.map(([catalogModule]) => catalogModule.messages));
 
 export const i18nEnsureLanguageActivated = Effect.fn('i18n.ensureLanguageActivated')(function* (language: LanguageEnum) {
+    yield* ensureIntlLocalePolyfills(language);
+
     if (loadedLanguages.has(language)) {
         if (!isEnumValue(i18n.locale, LanguageEnum) || i18n.locale !== language) {
             i18n.activate(language);

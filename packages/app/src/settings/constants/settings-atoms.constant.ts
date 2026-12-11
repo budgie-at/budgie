@@ -3,6 +3,9 @@ import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import * as Atom from 'effect/reactivity/Atom';
+import * as Struct from 'effect/Struct';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
@@ -10,13 +13,13 @@ import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-plac
 import { DEFAULT_INSTRUMENT } from './default-instrument.constant';
 
 export const settingsResultAtom = databaseQueryAtom(
-    [SettingsEntityTable],
-    Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.find)
+    [SettingsEntityTable, InstrumentEntityTable],
+    Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.findWithDefaultInstrument)
 );
 
-export const defaultInstrumentResultAtom = databaseQueryAtom(
-    [SettingsEntityTable, InstrumentEntityTable],
-    Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.findDefaultInstrument)
+export const defaultInstrumentResultAtom = Atom.map(
+    settingsResultAtom,
+    AsyncResult.map(settings => settings?.defaultInstrument ?? null)
 );
 
 export const defaultAccountResultAtom = databaseQueryAtom(
@@ -24,16 +27,13 @@ export const defaultAccountResultAtom = databaseQueryAtom(
     Effect.flatMap(SettingsRepository, settingsRepository => settingsRepository.findDefaultAccount)
 );
 
-export const isSettingsLoadingAtom = Atom.make(
-    get =>
-        AsyncResult.isInitial(get(settingsResultAtom)) ||
-        AsyncResult.isInitial(get(defaultInstrumentResultAtom)) ||
-        AsyncResult.isInitial(get(defaultAccountResultAtom))
-);
+export const isSettingsLoadingAtom = Atom.make(get => AsyncResult.isInitial(get(settingsResultAtom)));
 
-export const settingsAtom = Atom.map(settingsResultAtom, result => AsyncResult.getOrElse(result, () => null) ?? DEFAULT_SETTINGS).pipe(
-    Atom.withEquality(Equal.equals)
-);
+export const settingsAtom = Atom.map(settingsResultAtom, result => {
+    const value = AsyncResult.getOrElse(result, () => null);
+
+    return isDefined(value) ? Struct.omit(value, ['defaultInstrument']) : DEFAULT_SETTINGS;
+}).pipe(Atom.withEquality(Equal.equals));
 
 export const decimalPlacesAtom = Atom.map(settingsAtom, settings => (settings.showCents ? DEFAULT_DECIMAL_PLACES : 0));
 

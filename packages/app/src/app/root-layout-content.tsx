@@ -18,9 +18,9 @@ import { isDefined } from '@rnw-community/shared';
 import '../global.css';
 import { AppToastHost } from '../@generic/component/app-toast-host/app-toast-host';
 import { DatabaseRestoreScreen } from '../@generic/component/database-restore-screen/database-restore-screen';
+import { DeferredRootHandlers } from '../@generic/component/deferred-root-handlers/deferred-root-handlers';
 import { DevMenuController } from '../@generic/component/dev-menu-controller/dev-menu-controller';
 import { ErrorBoundary } from '../@generic/component/error-boundary/error-boundary';
-import { NotificationLaunchHandler } from '../@generic/component/notification-launch-handler/notification-launch-handler';
 import { ScreenLayout } from '../@generic/component/screen-layout/screen-layout';
 import { ScreenshotProtectionController } from '../@generic/component/screenshot-protection-controller/screenshot-protection-controller';
 import { appAtomRegistry } from '../@generic/constant/app-atom-registry.constant';
@@ -36,18 +36,12 @@ import { ScreenChromeThemeProvider } from '../@generic/provider/screen-chrome-th
 import { appRuntime } from '../@generic/runtime/app.runtime';
 import { Workload } from '../@generic/service/workload.service';
 import { fitToContentsSheetOptions } from '../@generic/utils/fit-to-contents-sheet-options.util';
-import { isAiEnabled } from '../@generic/utils/is-ai-enabled.util';
 import { AiProvider } from '../ai/provider/ai.provider';
 import { VoiceInputProvider } from '../ai/provider/voice-input.provider';
 import { AuthGuard } from '../auth/provider/auth.guard';
 import { AuthProvider } from '../auth/provider/auth.provider';
-import { IS_CLOUD_BACKUP_SUPPORTED } from '../cloud-backup/constant/is-cloud-backup-supported.constant';
-import { CloudSyncLineagePrompt } from '../cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt';
-import { FinanceChatSessionGuard } from '../finance-chat/component/finance-chat-session-guard/finance-chat-session-guard';
-import { HouseholdJoinNavigator } from '../household/component/household-join-navigator/household-join-navigator';
 import { I18nProvider } from '../i18n/provider/i18n.provider';
 import { HistoricalMarketDataDrainerService } from '../market-data/service/historical-market-data-drainer.service';
-import { ReceiptLaunchHandler } from '../receipt/components/receipt-launch-handler/receipt-launch-handler';
 import { AppDataSyncService } from '../sync/service/app-data-sync.service';
 import { BackgroundSyncSessionService } from '../sync/service/background-sync-session.service';
 import { ThemeProvider } from '../theme/provider/theme.provider';
@@ -246,11 +240,7 @@ export const RootLayoutContent = () => {
                                                             </VoiceInputProvider>
                                                         </ModalProvider>
                                                         <AppToastHost />
-                                                        <ReceiptLaunchHandler />
-                                                        <NotificationLaunchHandler />
-                                                        {isAiEnabled() ? <FinanceChatSessionGuard /> : null}
-                                                        {IS_CLOUD_BACKUP_SUPPORTED ? <CloudSyncLineagePrompt /> : null}
-                                                        {IS_CLOUD_BACKUP_SUPPORTED ? <HouseholdJoinNavigator /> : null}
+                                                        <DeferredRootHandlers />
                                                     </AiProvider>
                                                 </CreateActionProvider>
                                             </AuthGuard>

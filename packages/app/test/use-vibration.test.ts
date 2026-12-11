@@ -22,9 +22,10 @@ vi.mock('../src/@generic/runtime/app.runtime', async () => {
 
     return createTestAtomRuntime(({ Contracts, Effect: EffectModule, Layer: LayerModule }) =>
         LayerModule.mock(Contracts.SettingsRepository)({
-            find: EffectModule.sync(() => ({
+            findWithDefaultInstrument: EffectModule.sync(() => ({
                 ...Contracts.DEFAULT_SETTINGS,
-                isVibrationEnabled: vibrationState.isVibrationEnabled
+                isVibrationEnabled: vibrationState.isVibrationEnabled,
+                defaultInstrument: null
             }))
         })
     );

@@ -20,8 +20,7 @@ export const createTestAtomRuntime = <ROut, E>(
             inertDbLayer,
             Reactivity.layer,
             Layer.mock(Contracts.SettingsRepository)({
-                find: Effect.succeed(Contracts.DEFAULT_SETTINGS),
-                findDefaultInstrument: Effect.succeed(null)
+                findWithDefaultInstrument: Effect.succeed({ ...Contracts.DEFAULT_SETTINGS, defaultInstrument: null })
             }),
             buildLayer({ Contracts, Effect, Layer })
         )

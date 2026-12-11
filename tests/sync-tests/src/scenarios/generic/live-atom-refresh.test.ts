@@ -44,7 +44,7 @@ import { allRulesAtom } from '@app/rule/query/use-get-all-rules.query';
 import { ruleByIdAtom } from '@app/rule/query/use-get-rule-by-id.query';
 import { liquidBalanceAtom } from '@app/runway/query/use-liquid-balance.query';
 import { runwayDriverSeriesAtom, runwaySeriesAtom } from '@app/runway/query/use-runway.query';
-import { defaultAccountResultAtom, defaultInstrumentResultAtom, settingsResultAtom } from '@app/settings/constants/settings-atoms.constant';
+import { defaultAccountResultAtom, settingsAtom, settingsResultAtom } from '@app/settings/constants/settings-atoms.constant';
 import { updateSettingsMutation } from '@app/settings/mutation/update-settings.mutation';
 import { accountSyncAtom } from '@app/sync/hook/use-account-sync.hook';
 import { syncTokenAtom } from '@app/sync/hook/use-sync-token.hook';
@@ -230,7 +230,6 @@ const liveAtoms = ({
     runwaySeries: runwaySeriesAtom([BASE_INSTRUMENT_ID, true]),
     runwayDriverSeries: runwayDriverSeriesAtom([BASE_INSTRUMENT_ID, RunwayDriverDimensionEnum.CATEGORY, EN, true]),
     settings: settingsResultAtom,
-    defaultInstrument: defaultInstrumentResultAtom,
     defaultAccount: defaultAccountResultAtom,
     accountSync: accountSyncAtom(account.id),
     syncToken: syncTokenAtom(account.id),
@@ -390,13 +389,21 @@ describe('generic/live-atom-refresh', () => {
         withLiveRegistry(registry =>
             Effect.gen(function* () {
                 registry.mount(settingsResultAtom);
+                registry.mount(settingsAtom);
                 yield* settle(registry, [settingsResultAtom]);
-                const before = registry.get(settingsResultAtom);
+                const beforeResult = registry.get(settingsResultAtom);
+                const beforeSettings = registry.get(settingsAtom);
 
-                yield* inLiveRuntime(registry, Effect.all([touch(AccountEntityTable), touch(InstrumentEntityTable)]));
+                yield* inLiveRuntime(registry, touch(AccountEntityTable));
                 yield* settle(registry, [settingsResultAtom]);
 
-                expect(registry.get(settingsResultAtom)).toBe(before);
+                expect(registry.get(settingsResultAtom)).toBe(beforeResult);
+                expect(registry.get(settingsAtom)).toBe(beforeSettings);
+
+                yield* inLiveRuntime(registry, touch(InstrumentEntityTable));
+                yield* settle(registry, [settingsResultAtom]);
+
+                expect(registry.get(settingsAtom)).toBe(beforeSettings);
             })
         ).pipe(Effect.provide(TestClockLayer))
     );
