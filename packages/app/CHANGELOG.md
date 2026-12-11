@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.10](https://github.com/budgie-at/budgie/compare/v6.202.9...v6.202.10) (2026-12-11)
+
+### Performance Improvements
+
+* **app:** fix LegendList recycling, getItemType, screen waterfalls, and unvirtualized lists ([#2383](https://github.com/budgie-at/budgie/issues/2383)) ([5e9f23a](https://github.com/budgie-at/budgie/commit/5e9f23a411a57686759fbb857f9c83f497c6e203))
+
+
 ## [6.202.9](https://github.com/budgie-at/budgie/compare/v6.202.8...v6.202.9) (2026-12-11)
 
 ### Performance Improvements
