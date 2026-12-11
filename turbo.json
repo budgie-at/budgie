@@ -98,7 +98,7 @@
         },
         "@budgie-at/test-kit#ts": {
             "dependsOn": ["^build"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/latest-migration.json"],
             "outputs": []
         },
         "@budgie/ai#test": {
