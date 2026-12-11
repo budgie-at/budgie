@@ -1,4 +1,4 @@
-import { count, eq, max } from 'drizzle-orm';
+import { and, count, eq, max } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -76,8 +76,13 @@ export class TagRepository extends Context.Service<TagRepository>()('@budgie/con
                     lastUsedAt: max(TransactionEntityTable.operatedAt)
                 })
                 .from(TransactionTagsEntityTable)
-                .innerJoin(TransactionEntityTable, eq(TransactionEntityTable.id, TransactionTagsEntityTable.transactionId))
-                .where(transactionFilters.buildVisibleTransactionCondition())
+                .crossJoin(TransactionEntityTable)
+                .where(
+                    and(
+                        eq(TransactionEntityTable.id, TransactionTagsEntityTable.transactionId),
+                        transactionFilters.buildVisibleTransactionCondition()
+                    )
+                )
                 .groupBy(TransactionTagsEntityTable.tagId)
         ),
         findByIds: (ids: number[]) => Db.query(db => db.query.TagEntityTable.findMany({ where: { id: { in: ids } } })),

@@ -27,7 +27,7 @@ export const TransactionTagsEntityTable = sqliteTable(
     ({ transactionId, tagId, isPrimary, source, syncZone, syncId }) => [
         syncIdentityUniqueIndex('transaction_tags', { syncZone, syncId }),
         primaryKey({ columns: [transactionId, tagId] }),
-        index('transaction_tags_tag_idx').on(tagId),
+        index('transaction_tags_tag_idx').on(tagId, transactionId),
         index('transaction_tags_source_tx_tag_idx').on(source, transactionId, tagId),
         uniqueIndex('transaction_tags_primary_idx')
             .on(transactionId)

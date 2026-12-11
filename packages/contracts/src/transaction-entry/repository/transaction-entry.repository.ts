@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, exists, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -132,21 +132,24 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                     externalIds: string[],
                     accountId: number
                 ) {
-                    return isNotEmptyArray(externalIds)
-                        ? yield* Db.query(db =>
-                              db
-                                  .select()
-                                  .from(TransactionEntryEntityTable)
-                                  .where(
-                                      and(
-                                          inArray(TransactionEntryEntityTable.externalId, externalIds),
-                                          eq(TransactionEntryEntityTable.accountId, accountId),
-                                          isNull(TransactionEntryEntityTable.deletedAt)
-                                      )
-                                  )
-                                  .orderBy(asc(TransactionEntryEntityTable.id))
-                          )
-                        : [];
+                    if (!isNotEmptyArray(externalIds)) {
+                        return [];
+                    }
+
+                    const rows = yield* Db.query(db =>
+                        db
+                            .select()
+                            .from(TransactionEntryEntityTable)
+                            .where(
+                                and(
+                                    inArray(TransactionEntryEntityTable.externalId, externalIds),
+                                    eq(TransactionEntryEntityTable.accountId, accountId),
+                                    isNull(TransactionEntryEntityTable.deletedAt)
+                                )
+                            )
+                    );
+
+                    return [...rows].sort((left, right) => left.id - right.id);
                 }),
                 deleteLedgerByTransactionIds: (transactionIds: number[]) =>
                     Db.query(db =>
