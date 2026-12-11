@@ -37,6 +37,8 @@ test('56 theme editor accent', { tags: ['settings'], platforms: PENDING_ANDROID_
     await b.phase('the edit created a custom theme and is persisted', async () => {
         await b.expectId(ctx, 'ThemeEditor.MenuButton', 10_000);
         await b.openLink(ctx, 'budgie://settings/appearance');
+        await b.expectId(ctx, 'AppearancePage.Container', 10_000);
+        await b.scrollToCentre(ctx, 'AppearancePage.CustomTheme.1');
         await b.expectText(ctx, /\(edited\)/u, 10_000);
         await b.openLink(ctx, 'budgie://settings/appearance/editor');
         await b.expectId(ctx, 'ThemeEditor.Container', 15_000);
