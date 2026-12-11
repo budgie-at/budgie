@@ -6,13 +6,15 @@ import * as Atom from 'effect/reactivity/Atom';
 import { isPositiveNumber } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
+import { bootAtomRuntime } from '../../@generic/runtime/app.runtime';
 import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
 import { settingsAtom } from '../../settings/constants/settings-atoms.constant';
 import { useSetting } from '../../settings/hook/use-setting.hook';
 
 export const accountCountAtom = databaseQueryAtom(
     [AccountEntityTable],
-    Effect.flatMap(AccountRepository, accountRepository => accountRepository.count)
+    Effect.flatMap(AccountRepository, accountRepository => accountRepository.count),
+    bootAtomRuntime
 );
 
 const COMPLETED_ACCOUNT_COUNT_RESULT: Atom.Type<typeof accountCountAtom> = AsyncResult.success([]);

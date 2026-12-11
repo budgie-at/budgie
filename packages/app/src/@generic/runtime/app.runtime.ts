@@ -1,4 +1,12 @@
-import { Db, makeLoggerLayer, SettingsRepository } from '@budgie/contracts';
+import { BudgetRepository } from '@budgie/budget';
+import {
+    AccountBalanceRepository,
+    AccountRepository,
+    Db,
+    makeLoggerLayer,
+    SettingsRepository,
+    StatisticsRepository
+} from '@budgie/contracts';
 import { installE2eFakeApi } from '@budgie/sync/e2e';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
@@ -47,9 +55,16 @@ const appAtomContext = Atom.context({ memoMap: appMemoMap });
 
 export const appRuntime = ManagedRuntime.make(appLayer, { memoMap: appMemoMap });
 
-export const bootAtomRuntime = appAtomContext(
-    Layer.mergeAll(DatabaseMigrationService.layer, SettingsRepository.layer).pipe(Layer.provideMerge(platformLayer))
-);
+const bootLayer = Layer.mergeAll(
+    DatabaseMigrationService.layer,
+    SettingsRepository.layer,
+    AccountRepository.layer,
+    AccountBalanceRepository.layer,
+    BudgetRepository.layer,
+    StatisticsRepository.layer
+).pipe(Layer.provideMerge(platformLayer));
+
+export const bootAtomRuntime = appAtomContext(bootLayer);
 
 export const appAtomRuntime = appRuntime.contextEffect.pipe(Layer.effectContext, appAtomContext);
 

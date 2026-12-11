@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { appStateChanges } from '../../@generic/constant/app-state-changes.constant';
 import { FINANCIAL_SNAPSHOT_TABLES } from '../../@generic/drizzle/constant/financial-snapshot-tables.constant';
 import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
 import { Workload } from '../../@generic/service/workload.service';
@@ -71,6 +72,7 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
         };
         const writeSemaphore = yield* Semaphore.make(1);
         const isLocked = yield* Ref.make(false);
+        const hasPendingPublish = yield* Ref.make(false);
         const publishedSnapshotKey = yield* Ref.make('');
         const forkFiberSet = yield* FiberSet.make();
         const runFork = yield* FiberSet.runtime(forkFiberSet)();
@@ -144,6 +146,8 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
         });
 
         const writeIfUnlocked = Effect.fn('WidgetSnapshotService.writeIfUnlocked')(function* () {
+            yield* Ref.set(hasPendingPublish, false);
+
             return !(yield* Ref.get(isLocked)) && (yield* write(false));
         });
 
@@ -152,15 +156,26 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
         });
 
         const debouncePublish = Effect.fn('WidgetSnapshotService.debouncePublish')(function* () {
+            yield* Ref.set(hasPendingPublish, true);
             yield* workload.schedule(publishKey, Effect.andThen(Effect.sleep(publishDebounceMs), publish()).pipe(Effect.ignore), {
                 replace: true
             });
+        });
+
+        const flushPendingPublish = Effect.fn('WidgetSnapshotService.flushPendingPublish')(function* () {
+            if (!(yield* Ref.get(hasPendingPublish))) {
+                return;
+            }
+
+            yield* workload.cancelScheduled(publishKey);
+            yield* workload.schedule(publishKey, publish().pipe(Effect.ignore), { replace: true });
         });
 
         return {
             publish,
             mask: Effect.fn('WidgetSnapshotService.mask')(function* () {
                 yield* Ref.set(isLocked, true);
+                yield* Ref.set(hasPendingPublish, false);
                 yield* workload.cancelScheduled(publishKey);
                 yield* Effect.all(
                     [siriCatalogService.mask().pipe(logAndContinue, Effect.uninterruptible), writeSemaphore.withPermits(1)(write(true))],
@@ -179,6 +194,12 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
                     databaseChangeService.changes.pipe(
                         Stream.filter(changedTables => changedTables.some(table => FINANCIAL_SNAPSHOT_TABLES.has(table))),
                         Stream.runForEach(() => debouncePublish())
+                    )
+                );
+                runFork(
+                    appStateChanges.pipe(
+                        Stream.filter(nextState => nextState !== 'active'),
+                        Stream.runForEach(() => flushPendingPublish())
                     )
                 );
                 yield* debouncePublish();

@@ -7,14 +7,16 @@ import type { AppServices } from '../runtime/app.runtime';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type * as Context from 'effect/Context';
 
-export const databaseQueryFamily = <Key, Identifier extends AppServices, Shape, A, E>(
+export const databaseQueryFamily = <Key, Identifier extends NoInfer<R>, Shape, A, E, R extends AppServices = AppServices, ER = never>(
     tables: readonly SQLiteTable[],
     service: Context.Key<Identifier, Shape>,
-    query: (service: Shape, key: Key) => Effect.Effect<A, E, AppServices>
+    query: (service: Shape, key: Key) => Effect.Effect<A, E, NoInfer<R>>,
+    runtime?: Atom.AtomRuntime<R, ER>
 ) =>
     Atom.family((key: Key) =>
         databaseQueryAtom(
             tables,
-            Effect.flatMap(service, resolvedService => query(resolvedService, key))
+            Effect.flatMap(service, resolvedService => query(resolvedService, key)),
+            runtime
         )
     );

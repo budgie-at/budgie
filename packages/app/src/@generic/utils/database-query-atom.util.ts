@@ -7,7 +7,14 @@ import type { AppServices } from '../runtime/app.runtime';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type * as Effect from 'effect/Effect';
 
-export const databaseQueryAtom = <A, E>(tables: readonly SQLiteTable[], effect: Effect.Effect<A, E, AppServices>) =>
-    appAtomRuntime.factory
-        .withReactivity(tables.map(table => getTableName(table)))(appAtomRuntime.atom(effect))
+export const databaseQueryAtom = <A, E, R extends AppServices = AppServices, ER = never>(
+    tables: readonly SQLiteTable[],
+    effect: Effect.Effect<A, E, NoInfer<R>>,
+    runtime?: Atom.AtomRuntime<R, ER>
+) => {
+    const resolvedRuntime = runtime ?? appAtomRuntime;
+
+    return resolvedRuntime.factory
+        .withReactivity(tables.map(table => getTableName(table)))(resolvedRuntime.atom(effect))
         .pipe(Atom.setIdleTTL(30_000));
+};
