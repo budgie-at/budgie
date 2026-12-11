@@ -53,7 +53,9 @@ test('56 theme editor accent', { tags: ['settings'], platforms: PENDING_ANDROID_
     });
 
     await b.phase('My themes duplicates and deletes the custom theme', async () => {
-        await b.tapId(ctx, 'PageHeader.BackButton');
+        await b.openLink(ctx, 'budgie://settings?anchor=appearance');
+        await b.scrollToCentre(ctx, 'SettingsPage.AppearanceCard');
+        await b.tapId(ctx, 'SettingsPage.AppearanceCard');
         await b.expectId(ctx, 'AppearancePage.Container', 10_000);
         await b.scrollToCentre(ctx, 'AppearancePage.CustomThemeMenu.1');
         await b.tapId(ctx, 'AppearancePage.CustomThemeMenu.1');
