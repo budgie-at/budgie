@@ -3783,6 +3783,10 @@ msgstr "Umwandlung in Überweisungen fehlgeschlagen"
 msgid "Could not create a backup"
 msgstr "Backup konnte nicht erstellt werden"
 
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Could not create a theme"
+msgstr "Design konnte nicht erstellt werden"
+
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not create budget"
 msgstr "Budget konnte nicht erstellt werden"
@@ -5157,8 +5161,8 @@ msgid "Edit Transfer"
 msgstr "Überweisung bearbeiten"
 
 #: src/theme/component/customize-theme-section/customize-theme-section.tsx
-msgid "Editing a built-in theme saves your changes as a new theme."
-msgstr "Wenn du ein integriertes Design bearbeitest, werden deine Änderungen als neues Design gespeichert."
+msgid "Editing a built-in theme or generating a random one saves it as a new theme."
+msgstr "Wenn du ein integriertes Design bearbeitest oder ein zufälliges erzeugst, wird es als neues Design gespeichert."
 
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Edits the total of the plan"
@@ -9121,6 +9125,10 @@ msgstr "Erhöhe den Gesamtbetrag oder wähle weniger Zahlungen"
 #: src/budget/components/budget-limit-change-row/budget-limit-change-row.tsx
 msgid "Raised {dateLabel} · over the limit {count} periods in a row"
 msgstr "Erhöht am {dateLabel} · {count} Zeiträume in Folge über dem Limit"
+
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Random theme"
+msgstr "Zufälliges Design"
 
 #: src/yield/component/yield-range-control/yield-range-control.tsx
 msgid "Range, {currentLabel}"

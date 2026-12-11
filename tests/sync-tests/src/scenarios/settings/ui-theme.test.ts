@@ -6,6 +6,7 @@ import {
     UiThemeNotFoundError,
     UiThemeRepository,
     UiThemeService,
+    contrastRatio,
     decodeStoredPalette,
     rgb
 } from '@budgie/contracts';
@@ -164,6 +165,46 @@ describe('settings/ui-theme', () => {
 
             expect(error).toBeInstanceOf(UiThemeNotFoundError);
             expect(error).toMatchObject({ customThemeId: 9999 });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('creates a readable random theme and selects it', () =>
+        Effect.gen(function* () {
+            const uiThemeService = yield* UiThemeService;
+            const uiThemeRepository = yield* UiThemeRepository;
+
+            const customThemeId = yield* uiThemeService.createRandom('Random theme');
+            const theme = yield* uiThemeRepository.findById(customThemeId);
+            const settings = yield* selectedSettings;
+            const palette = decodeStoredPalette(
+                theme?.palette,
+                theme?.basePresetKey ?? ThemePresetEnum.DEFAULT_LIGHT,
+                theme?.mode ?? ThemeModeEnum.LIGHT
+            );
+
+            expect(theme).toMatchObject({ name: 'Random theme' });
+            expect([ThemePresetEnum.DEFAULT_LIGHT, ThemePresetEnum.DEFAULT_DARK]).toContain(settings.activeThemeKey);
+            expect(settings.activeCustomThemeId).toBe(customThemeId);
+
+            for (const role of [ColorRoleEnum.TEXT, ColorRoleEnum.TEXT_SECONDARY]) {
+                expect(contrastRatio(palette.roles[role], palette.roles[ColorRoleEnum.BACKGROUND])).toBeGreaterThanOrEqual(4.5);
+            }
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('creates a distinct theme on every random call', () =>
+        Effect.gen(function* () {
+            const uiThemeService = yield* UiThemeService;
+            const uiThemeRepository = yield* UiThemeRepository;
+
+            const firstId = yield* uiThemeService.createRandom('Random theme');
+            const secondId = yield* uiThemeService.createRandom('Random theme');
+            const first = yield* uiThemeRepository.findById(firstId);
+            const second = yield* uiThemeRepository.findById(secondId);
+
+            expect(secondId).not.toBe(firstId);
+            expect(second?.palette).not.toEqual(first?.palette);
+            expect(yield* selectedSettings).toMatchObject({ activeCustomThemeId: secondId });
         }).pipe(Effect.provide(TestLayer))
     );
 });

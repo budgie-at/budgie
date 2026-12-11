@@ -35,4 +35,12 @@ test('55 appearance themes', { tags: ['settings'], platforms: PENDING_ANDROID_PO
         await b.tapId(ctx, 'AppearancePage.Theme.DEFAULT_SYSTEM');
         await b.expectId(ctx, 'AppearancePage.Theme.DEFAULT_SYSTEM.Selected', 5_000);
     });
+
+    await b.phase('random theme creates and selects a custom theme', async () => {
+        await b.scrollToCentre(ctx, 'AppearancePage.RandomThemeCard', 'up');
+        await b.tapId(ctx, 'AppearancePage.RandomThemeCard');
+        await b.scrollToCentre(ctx, 'AppearancePage.CustomTheme.1');
+        await b.expectText(ctx, /^Random theme$/u, 10_000);
+        await b.scrollToCentre(ctx, 'AppearancePage.CustomTheme.1.Selected');
+    });
 });

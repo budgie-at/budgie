@@ -9,5 +9,6 @@ export const AppearancePageSelector = {
     MenuRename: 'AppearancePage.Menu.Rename',
     MenuDuplicate: 'AppearancePage.Menu.Duplicate',
     MenuDelete: 'AppearancePage.Menu.Delete',
-    CustomizeCard: 'AppearancePage.CustomizeCard'
+    CustomizeCard: 'AppearancePage.CustomizeCard',
+    RandomThemeCard: 'AppearancePage.RandomThemeCard'
 } as const;

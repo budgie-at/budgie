@@ -3783,6 +3783,10 @@ msgstr "Не вдалося перетворити на перекази"
 msgid "Could not create a backup"
 msgstr "Не вдалося створити резервну копію"
 
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Could not create a theme"
+msgstr "Не вдалося створити тему"
+
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not create budget"
 msgstr "Не вдалося створити бюджет"
@@ -5157,8 +5161,8 @@ msgid "Edit Transfer"
 msgstr "Редагувати переказ"
 
 #: src/theme/component/customize-theme-section/customize-theme-section.tsx
-msgid "Editing a built-in theme saves your changes as a new theme."
-msgstr "Якщо змінити вбудовану тему, зміни збережуться як нова тема."
+msgid "Editing a built-in theme or generating a random one saves it as a new theme."
+msgstr "Редагування вбудованої теми або створення випадкової зберігає її як нову тему."
 
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Edits the total of the plan"
@@ -9121,6 +9125,10 @@ msgstr "Збільште суму або виберіть менше плате�
 #: src/budget/components/budget-limit-change-row/budget-limit-change-row.tsx
 msgid "Raised {dateLabel} · over the limit {count} periods in a row"
 msgstr "Підвищено {dateLabel} · понад ліміт {count} періодів поспіль"
+
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Random theme"
+msgstr "Випадкова тема"
 
 #: src/yield/component/yield-range-control/yield-range-control.tsx
 msgid "Range, {currentLabel}"

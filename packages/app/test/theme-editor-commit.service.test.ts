@@ -38,6 +38,7 @@ const dependenciesLayer = (customThemeId: Ref.Ref<number | null>, calls: Ref.Ref
 
                     return COPY_ID;
                 }),
+            createRandom: () => unused,
             resetToBase: () => unused,
             rename: () => unused,
             duplicate: () => unused,

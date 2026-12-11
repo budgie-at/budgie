@@ -3783,6 +3783,10 @@ msgstr "No se pudieron convertir en transferencias"
 msgid "Could not create a backup"
 msgstr "No se pudo crear la copia"
 
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Could not create a theme"
+msgstr "No se pudo crear un tema"
+
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not create budget"
 msgstr "No se pudo crear el presupuesto"
@@ -5157,8 +5161,8 @@ msgid "Edit Transfer"
 msgstr "Editar transferencia"
 
 #: src/theme/component/customize-theme-section/customize-theme-section.tsx
-msgid "Editing a built-in theme saves your changes as a new theme."
-msgstr "Al editar un tema integrado, tus cambios se guardan como un tema nuevo."
+msgid "Editing a built-in theme or generating a random one saves it as a new theme."
+msgstr "Al editar un tema integrado o generar uno aleatorio, se guarda como un tema nuevo."
 
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Edits the total of the plan"
@@ -9121,6 +9125,10 @@ msgstr "Aumenta el total o elige menos pagos"
 #: src/budget/components/budget-limit-change-row/budget-limit-change-row.tsx
 msgid "Raised {dateLabel} · over the limit {count} periods in a row"
 msgstr "Aumentado el {dateLabel} · por encima del límite {count} periodos seguidos"
+
+#: src/theme/component/customize-theme-section/customize-theme-section.tsx
+msgid "Random theme"
+msgstr "Tema aleatorio"
 
 #: src/yield/component/yield-range-control/yield-range-control.tsx
 msgid "Range, {currentLabel}"
