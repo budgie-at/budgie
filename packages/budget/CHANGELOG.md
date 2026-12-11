@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.9](https://github.com/budgie-at/budgie/compare/v6.202.8...v6.202.9) (2026-12-11)
+
+### Performance Improvements
+
+* tighten table invalidations, fix Atom.family keys, and batch sync/import/domain SQL ([#2382](https://github.com/budgie-at/budgie/issues/2382)) ([e860423](https://github.com/budgie-at/budgie/commit/e8604232a03fbf3862e1808bd8aafbac891357b6))
+
+
 ## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
 
 **Note:** Version bump only for package @budgie/budget
