@@ -570,6 +570,8 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
                 const isAsciiQuery = /^\p{ASCII}*$/u.test(trimmedQuery);
                 const needle = trimmedQuery.toLowerCase();
+                const matchesTitleNeedle = (row: { readonly title: string | null; readonly comment: string | null }) =>
+                    [row.title, row.comment].some(text => isNotEmptyString(text) && text.toLowerCase().includes(needle));
                 const baseWhere = and(
                     buildStatisticsWhere(filters),
                     transactionFilters.buildCategorizableEntryCondition(),
@@ -577,77 +579,75 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                     transactionFilters.buildNonDebtAccountCondition()
                 );
 
-                const matchedTransactionIds = isAsciiQuery
-                    ? []
-                    : yield* Db.query(db =>
-                          buildLedgerEntriesQuery(db, {
-                              transactionId: TransactionEntityTable.id,
-                              title: TransactionEntityTable.title,
-                              comment: TransactionEntityTable.comment
-                          })
-                              .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
-                              .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
-                              .where(baseWhere)
-                              .groupBy(TransactionEntityTable.id, AccountEntityTable.id)
-                              .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
-                      ).pipe(
-                          Effect.map(candidates => [
-                              ...new Set(
-                                  candidates
-                                      .filter(row =>
-                                          [row.title, row.comment].some(
-                                              text => isNotEmptyString(text) && text.toLowerCase().includes(needle)
-                                          )
-                                      )
-                                      .map(row => row.transactionId)
-                              )
-                          ])
-                      );
+                const queryDetails = (matchedIds: number[] | null) =>
+                    Db.query(db => {
+                        const categoryTitleSql = sql<
+                            string | null
+                        >`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`;
 
-                if (!isAsciiQuery && !isNotEmptyArray(matchedTransactionIds)) {
-                    return [];
+                        return buildLedgerEntriesQuery(db, {
+                            transactionId: TransactionEntityTable.id,
+                            type: TransactionEntityTable.type,
+                            title: TransactionEntityTable.title,
+                            comment: TransactionEntityTable.comment,
+                            operatedAt: TransactionEntityTable.operatedAt,
+                            amount: sql<number>`SUM(${TransactionEntryEntityTable.amount})`.as('amount'),
+                            baseAmount: sql<number>`SUM(${buildEntryBaseValueSql(defaultInstrumentId)})`.as('base_amount'),
+                            instrumentId: InstrumentEntityTable.id,
+                            instrumentCode: InstrumentEntityTable.code,
+                            instrumentSymbol: InstrumentEntityTable.symbol,
+                            instrumentType: InstrumentEntityTable.type,
+                            categoryTitle: sql<
+                                string | null
+                            >`CASE WHEN COUNT(DISTINCT ${TransactionEntryEntityTable.categoryId}) = 1 THEN MIN(${categoryTitleSql}) END`.as(
+                                'category_title'
+                            )
+                        })
+                            .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                            .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
+                            .innerJoin(InstrumentEntityTable, eq(AccountEntityTable.instrumentId, InstrumentEntityTable.id))
+                            .leftJoin(CategoryEntityTable, eq(TransactionEntryEntityTable.categoryId, CategoryEntityTable.id))
+                            .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(language))
+                            .where(
+                                and(
+                                    baseWhere,
+                                    isDefined(matchedIds)
+                                        ? inArray(TransactionEntityTable.id, matchedIds.slice(0, limit))
+                                        : buildAsciiTitleMatchCondition(trimmedQuery)
+                                )
+                            )
+                            .groupBy(TransactionEntityTable.id, AccountEntityTable.id)
+                            .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
+                            .limit(limit);
+                    });
+
+                if (isAsciiQuery) {
+                    return yield* queryDetails(null);
                 }
 
-                return yield* Db.query(db => {
-                    const categoryTitleSql = sql<
-                        string | null
-                    >`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`;
+                return yield* Db.transaction(
+                    Effect.gen(function* () {
+                        const candidates = yield* Db.query(db =>
+                            buildLedgerEntriesQuery(db, {
+                                transactionId: TransactionEntityTable.id,
+                                title: TransactionEntityTable.title,
+                                comment: TransactionEntityTable.comment
+                            })
+                                .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                                .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
+                                .where(baseWhere)
+                                .groupBy(TransactionEntityTable.id, AccountEntityTable.id)
+                                .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
+                        );
+                        const matchedTransactionIds = [...new Set(candidates.filter(matchesTitleNeedle).map(row => row.transactionId))];
 
-                    return buildLedgerEntriesQuery(db, {
-                        transactionId: TransactionEntityTable.id,
-                        type: TransactionEntityTable.type,
-                        title: TransactionEntityTable.title,
-                        comment: TransactionEntityTable.comment,
-                        operatedAt: TransactionEntityTable.operatedAt,
-                        amount: sql<number>`SUM(${TransactionEntryEntityTable.amount})`.as('amount'),
-                        baseAmount: sql<number>`SUM(${buildEntryBaseValueSql(defaultInstrumentId)})`.as('base_amount'),
-                        instrumentId: InstrumentEntityTable.id,
-                        instrumentCode: InstrumentEntityTable.code,
-                        instrumentSymbol: InstrumentEntityTable.symbol,
-                        instrumentType: InstrumentEntityTable.type,
-                        categoryTitle: sql<
-                            string | null
-                        >`CASE WHEN COUNT(DISTINCT ${TransactionEntryEntityTable.categoryId}) = 1 THEN MIN(${categoryTitleSql}) END`.as(
-                            'category_title'
-                        )
+                        if (!isNotEmptyArray(matchedTransactionIds)) {
+                            return [];
+                        }
+
+                        return (yield* queryDetails(matchedTransactionIds)).filter(matchesTitleNeedle);
                     })
-                        .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
-                        .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
-                        .innerJoin(InstrumentEntityTable, eq(AccountEntityTable.instrumentId, InstrumentEntityTable.id))
-                        .leftJoin(CategoryEntityTable, eq(TransactionEntryEntityTable.categoryId, CategoryEntityTable.id))
-                        .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(language))
-                        .where(
-                            and(
-                                baseWhere,
-                                isAsciiQuery
-                                    ? buildAsciiTitleMatchCondition(trimmedQuery)
-                                    : inArray(TransactionEntityTable.id, matchedTransactionIds.slice(0, limit))
-                            )
-                        )
-                        .groupBy(TransactionEntityTable.id, AccountEntityTable.id)
-                        .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
-                        .limit(limit);
-                });
+                );
             }),
 
             getNettedRefundsQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
