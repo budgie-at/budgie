@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.202.6](https://github.com/budgie-at/budgie/compare/v6.202.5...v6.202.6) (2026-12-11)
+
+### Performance Improvements
+
+* optimize Categorize Inbox, CSV import, Budget projection, Rules, and Settings ([#2379](https://github.com/budgie-at/budgie/issues/2379)) ([1047284](https://github.com/budgie-at/budgie/commit/1047284c3e081ffb9c3acfa6f1f495f090180eeb))
+
+
 ## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
 
 **Note:** Version bump only for package @budgie/categorization
