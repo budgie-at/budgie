@@ -8,17 +8,6 @@
         },
         "ts": {
             "dependsOn": ["^build"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"],
-            "outputs": []
-        },
-        "@budgie/categorization#ts": {
-            "dependsOn": ["^build", "build"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"],
-            "outputs": []
-        },
-        "@budgie/rules#ts": {
-            "dependsOn": ["^build", "build"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"],
             "outputs": []
         },
         "ts:native": {
@@ -30,13 +19,89 @@
         },
         "build": {
             "dependsOn": ["^build"],
-            "env": [
-                "ADMIN_SECRET",
-                "INDEXNOW_KEY"
-            ],
-            "outputs": ["dist/**", ".next/**", "node_modules/.cache/tsbuildinfo.json"]
+            "inputs": ["src/**", "package.json", "tsconfig.json"],
+            "outputs": ["dist/**", "node_modules/.cache/tsbuildinfo.json"]
+        },
+        "@budgie/amount-input#build": {
+            "dependsOn": ["^build"],
+            "inputs": ["src/**", "package.json", "tsconfig.json", "tsconfig.build.json", "babel.config.bob.js"],
+            "outputs": ["dist/**"]
+        },
+        "@budgie-at/landing#build": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "!CHANGELOG.md"],
+            "env": ["ADMIN_SECRET", "INDEXNOW_KEY"],
+            "outputs": [".next/**", "!.next/cache/**"]
         },
         "test": {
+            "dependsOn": ["^build"]
+        },
+        "@budgie/ai#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie/categorization#ts": {
+            "dependsOn": ["^build", "build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie/cloud-sync#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie/finance-chat#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie/import-export#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie/ledger#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie/market#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie/recurring#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie/rules#ts": {
+            "dependsOn": ["^build", "build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie-at/budget-tests#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie-at/consolidation-tests#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie-at/sync-tests#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie-at/test-kit#ts": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
+            "outputs": []
+        },
+        "@budgie/ai#test": {
             "dependsOn": ["^build"],
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
         },
@@ -44,8 +109,44 @@
             "dependsOn": ["^build", "build"],
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
         },
+        "@budgie/cloud-sync#test": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+        },
+        "@budgie/finance-chat#test": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+        },
+        "@budgie/import-export#test": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+        },
+        "@budgie/ledger#test": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+        },
+        "@budgie/market#test": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+        },
+        "@budgie/recurring#test": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+        },
         "@budgie/rules#test": {
             "dependsOn": ["^build", "build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+        },
+        "@budgie-at/budget-tests#test": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+        },
+        "@budgie-at/consolidation-tests#test": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+        },
+        "@budgie-at/sync-tests#test": {
+            "dependsOn": ["^build"],
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
         }
     },

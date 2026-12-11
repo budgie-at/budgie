@@ -308,7 +308,7 @@ jobs:
             # Gate on the turbo graph as well as detect-mobile-impact's path
             # list: iOS E2E runs only when the app, its workspace
             # dependencies or the e2e suite changed.
-            turbo-version: 2.11.5
+            turbo-version: 2.11.10
             target-packages: |
                 @budgie-at/app
                 @budgie-at/app-tests
@@ -373,7 +373,7 @@ jobs:
         uses: rnw-community/mobile-ci/.github/workflows/android-maestro.yml@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
-            turbo-version: 2.11.5
+            turbo-version: 2.11.10
             target-packages: |
                 @budgie-at/app
                 @budgie-at/app-tests
