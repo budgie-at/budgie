@@ -11,12 +11,14 @@ interface Props {
     readonly loadingIndicator?: ReactNode;
 }
 
+const DEFAULT_LOADING_INDICATOR = <ActivityIndicator size="small" style={StyleSheet.absoluteFill} />;
+
 export const LoadingContent = ({
     children,
     isLoading,
     className,
     containerClassName,
-    loadingIndicator = <ActivityIndicator size="small" style={StyleSheet.absoluteFill} />
+    loadingIndicator = DEFAULT_LOADING_INDICATOR
 }: Props) => {
     const contentPointerEvents = isLoading ? 'none' : 'auto';
     const contentImportantForAccessibility = isLoading ? 'no-hide-descendants' : 'auto';

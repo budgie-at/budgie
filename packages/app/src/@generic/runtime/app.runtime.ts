@@ -12,6 +12,7 @@ import Constants from 'expo-constants';
 import { syncRequestSignerLayer } from '../../sync/layer/sync-request-signer.layer';
 import { DatabaseChangeService } from '../drizzle/service/database-change.service';
 import { DatabaseConnectionService } from '../drizzle/service/database-connection.service';
+import { DatabaseMigrationService } from '../drizzle/service/database-migration.service';
 import { LazyServiceScope } from '../service/lazy-service-scope.service';
 import { isLoggingEnabled } from '../utils/is-logging-enabled.util';
 
@@ -42,8 +43,12 @@ const platformLayer = Layer.mergeAll(
 
 const appLayer = appServicesLayer.pipe(Layer.provideMerge(platformLayer));
 
+const appAtomContext = Atom.context({ memoMap: appMemoMap });
+
 export const appRuntime = ManagedRuntime.make(appLayer, { memoMap: appMemoMap });
 
-export const appAtomRuntime = appRuntime.contextEffect.pipe(Layer.effectContext, Atom.context({ memoMap: appMemoMap }));
+export const bootAtomRuntime = appAtomContext(DatabaseMigrationService.layer.pipe(Layer.provideMerge(platformLayer)));
+
+export const appAtomRuntime = appRuntime.contextEffect.pipe(Layer.effectContext, appAtomContext);
 
 export type AppServices = ManagedRuntime.ManagedRuntime.Services<typeof appRuntime>;

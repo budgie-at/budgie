@@ -97,7 +97,7 @@ describe('WidgetSnapshotService change filtering', () => {
             const databaseChangeService = yield* DatabaseChangeService;
 
             yield* widgetSnapshotService.start();
-            yield* TestClock.adjust('2 seconds');
+            yield* TestClock.adjust('11 seconds');
             expect(widgetSpies.buildCount).toBe(1);
 
             yield* databaseChangeService.record({
@@ -109,17 +109,17 @@ describe('WidgetSnapshotService change filtering', () => {
                 ]
             });
             yield* TestClock.adjust('100 millis');
-            yield* TestClock.adjust('3 seconds');
+            yield* TestClock.adjust('11 seconds');
             expect(widgetSpies.buildCount).toBe(1);
 
             yield* databaseChangeService.record({ type: 'update', tables: [getTableName(AccountBalanceEntityTable)] });
             yield* TestClock.adjust('100 millis');
-            yield* TestClock.adjust('3 seconds');
+            yield* TestClock.adjust('11 seconds');
             expect(widgetSpies.buildCount).toBe(2);
 
             yield* databaseChangeService.record({ type: 'insert', tables: [getTableName(TransactionEntityTable)] });
             yield* TestClock.adjust('100 millis');
-            yield* TestClock.adjust('3 seconds');
+            yield* TestClock.adjust('11 seconds');
             expect(widgetSpies.buildCount).toBe(3);
         }).pipe(Effect.provide(widgetSnapshotTestLayer))
     );

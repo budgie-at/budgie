@@ -29,7 +29,7 @@ export class WidgetSnapshotService extends Context.Service<WidgetSnapshotService
         const databaseChangeService = yield* DatabaseChangeService;
         const widgetSnapshotBuilderService = yield* WidgetSnapshotBuilderService;
         const siriCatalogService = yield* SiriCatalogService;
-        const publishDebounceMs = 2_000;
+        const publishDebounceMs = 10_000;
         const publishKey = 'widget-snapshot-publish';
         const budgetUrl = 'budgie://budget';
         const createBudgetUrl = 'budgie://budget/create';
