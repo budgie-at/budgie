@@ -1,8 +1,10 @@
 import { Db, HistoricalExchangeRateEntityTable } from '@budgie/contracts';
-import { and, asc, eq, gte, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+
+import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { buildUpsertSet } from '../../@generic/utils/build-upsert-set.util';
 import { bulkUpsert } from '../../@generic/utils/bulk-upsert.util';
@@ -31,6 +33,15 @@ export class HistoricalExchangeRateRepository extends Context.Service<Historical
                         inputs,
                         buildUpsertSet(HistoricalExchangeRateEntityTable, ['rate'], [])
                     ),
+                findByRateDates: (rateDates: readonly string[]) =>
+                    isNotEmptyArray(rateDates)
+                        ? Db.query(db =>
+                              db
+                                  .select()
+                                  .from(HistoricalExchangeRateEntityTable)
+                                  .where(inArray(HistoricalExchangeRateEntityTable.rateDate, [...rateDates]))
+                          )
+                        : Effect.succeed([]),
                 findForDateOrBefore: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) =>
                     Db.query(db =>
                         db.query.HistoricalExchangeRateEntityTable.findFirst({

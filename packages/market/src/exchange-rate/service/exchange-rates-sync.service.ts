@@ -17,7 +17,7 @@ import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { fetchJson } from '../../@generic/utils/fetch-json.util';
 import { HistoricalExchangeRateRepository } from '../../historical-exchange-rate/repository/historical-exchange-rate.repository';
@@ -99,14 +99,11 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
             });
         };
 
-        const syncFiatRates = Effect.fn('ExchangeRatesSyncService.syncFiatRates')(function* (baseInstrument: InstrumentEntityInterface) {
+        const fetchFiatRates = Effect.fn('ExchangeRatesSyncService.fetchFiatRates')(function* (baseInstrument: InstrumentEntityInterface) {
             const instruments = yield* instrumentRepository.findByType(InstrumentTypeEnum.FIAT);
             const euroInstrument = yield* instrumentRepository.findByCode(CurrencyEnum.EUR);
-            const { latestInputs, historicalInputs } = yield* fetchJson(
-                `${exchangeRateApiUrl}/${baseInstrument.code}`,
-                exchangeRateApiResponseSchema,
-                fetchTimeoutMs
-            ).pipe(
+
+            return yield* fetchJson(`${exchangeRateApiUrl}/${baseInstrument.code}`, exchangeRateApiResponseSchema, fetchTimeoutMs).pipe(
                 Effect.map(apiData => ({
                     latestInputs: buildLatestFiatRateInputs(baseInstrument, instruments, apiData.rates),
                     historicalInputs: buildHistoricalEuroRateInputs(euroInstrument, instruments, apiData.rates, apiData.date)
@@ -115,15 +112,6 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                     latestInputs: buildLatestFiatRateInputs(baseInstrument, instruments, { USD: 1 }),
                     historicalInputs: []
                 }))
-            );
-
-            yield* Db.transaction(
-                Effect.all(
-                    [exchangeRateRepository.bulkUpsert(latestInputs), historicalExchangeRateRepository.bulkUpsert(historicalInputs)],
-                    {
-                        discard: true
-                    }
-                )
             );
         });
 
@@ -150,7 +138,7 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
             });
         });
 
-        const syncCryptoRates = Effect.fn('ExchangeRatesSyncService.syncCryptoRates')(function* (
+        const fetchCryptoRates = Effect.fn('ExchangeRatesSyncService.fetchCryptoRates')(function* (
             baseInstrument: InstrumentEntityInterface
         ) {
             const instruments = yield* instrumentRepository.findByTypeAndPriceProviderWithProviderInstrumentId(
@@ -163,10 +151,10 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                 { concurrency: httpFetchConcurrency }
             );
 
-            yield* exchangeRateRepository.bulkUpsert(batches.flat());
+            return batches.flat();
         });
 
-        const syncYahooRates = Effect.fnUntraced(function* () {
+        const fetchYahooRates = Effect.fnUntraced(function* () {
             const accounts = yield* accountRepository.getAllActiveAccounts;
             const instruments = (yield* instrumentRepository.getAll).filter(
                 instrument =>
@@ -192,7 +180,50 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                 { concurrency: httpFetchConcurrency }
             );
 
-            yield* exchangeRateRepository.bulkUpsert(fetched.flat());
+            return fetched.flat();
+        });
+
+        const deduplicateLatestInputs = (inputs: readonly ExchangeRateCreateEntityInterface[]): ExchangeRateCreateEntityInterface[] => {
+            const byPair = new Map<string, ExchangeRateCreateEntityInterface>();
+
+            for (const input of inputs) {
+                byPair.set(`${input.baseInstrumentId}:${input.quoteInstrumentId}`, input);
+            }
+
+            return [...byPair.values()];
+        };
+
+        const filterChangedLatestInputs = Effect.fnUntraced(function* (inputs: ExchangeRateCreateEntityInterface[]) {
+            if (isEmptyArray(inputs)) {
+                return [];
+            }
+
+            const existingRows = yield* exchangeRateRepository.findAllPairs;
+            const existingByPair = new Map(existingRows.map(row => [`${row.baseInstrumentId}:${row.quoteInstrumentId}`, row] as const));
+
+            return inputs.filter(input => {
+                const existing = existingByPair.get(`${input.baseInstrumentId}:${input.quoteInstrumentId}`);
+
+                return !isDefined(existing) || existing.rate !== input.rate || (existing.source ?? null) !== (input.source ?? null);
+            });
+        });
+
+        const filterChangedHistoricalInputs = Effect.fnUntraced(function* (inputs: HistoricalExchangeRateEntityInterface[]) {
+            if (isEmptyArray(inputs)) {
+                return [];
+            }
+
+            const rateDates = [...new Set(inputs.map(input => input.rateDate))];
+            const existingRows = yield* historicalExchangeRateRepository.findByRateDates(rateDates);
+            const existingByKey = new Map(
+                existingRows.map(row => [`${row.sourceInstrumentId}:${row.targetInstrumentId}:${row.rateDate}`, row.rate] as const)
+            );
+
+            return inputs.filter(input => {
+                const existingRate = existingByKey.get(`${input.sourceInstrumentId}:${input.targetInstrumentId}:${input.rateDate}`);
+
+                return !isDefined(existingRate) || existingRate !== input.rate;
+            });
         });
 
         return {
@@ -210,10 +241,29 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                         return;
                     }
 
-                    yield* syncFiatRates(baseInstrument);
+                    const fiatRates = yield* fetchFiatRates(baseInstrument);
                     yield* Effect.sleep(1);
-                    yield* syncCryptoRates(baseInstrument);
-                    yield* syncYahooRates();
+                    const cryptoInputs = yield* fetchCryptoRates(baseInstrument);
+                    const yahooInputs = yield* fetchYahooRates();
+
+                    const mergedLatestInputs = deduplicateLatestInputs([...fiatRates.latestInputs, ...cryptoInputs, ...yahooInputs]);
+                    const [changedLatestInputs, changedHistoricalInputs] = yield* Effect.all([
+                        filterChangedLatestInputs(mergedLatestInputs),
+                        filterChangedHistoricalInputs(fiatRates.historicalInputs)
+                    ]);
+
+                    if (isNotEmptyArray(changedLatestInputs) || isNotEmptyArray(changedHistoricalInputs)) {
+                        yield* Db.transaction(
+                            Effect.all(
+                                [
+                                    exchangeRateRepository.bulkUpsert(changedLatestInputs),
+                                    historicalExchangeRateRepository.bulkUpsert(changedHistoricalInputs)
+                                ],
+                                { discard: true }
+                            )
+                        );
+                    }
+
                     const syncedAtMs = yield* Clock.currentTimeMillis;
                     yield* Ref.set(lastSyncedAtMs, syncedAtMs);
                 },

@@ -1,15 +1,16 @@
 import { Db, InstrumentDailyMarketPriceEntityTable } from '@budgie/contracts';
-import { and, count, eq, isNull, max, min } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, isNull, lte, max, min, or, sql } from 'drizzle-orm';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { buildUpsertSet } from '../../@generic/utils/build-upsert-set.util';
 import { bulkUpsert } from '../../@generic/utils/bulk-upsert.util';
 
-import type { InstrumentDailyMarketPriceCreateEntityInterface } from '@budgie/contracts';
+import type { InstrumentDailyMarketPriceCreateEntityInterface, InstrumentDailyMarketPriceEntityInterface } from '@budgie/contracts';
 
 export class InstrumentDailyMarketPriceRepository extends Context.Service<InstrumentDailyMarketPriceRepository>()(
     '@budgie/market/InstrumentDailyMarketPriceRepository',
@@ -120,6 +121,81 @@ export class InstrumentDailyMarketPriceRepository extends Context.Service<Instru
                             limit
                         })
                     ),
+                findRecentByPairs: Effect.fn('InstrumentDailyMarketPriceRepository.findRecentByPairs')(function* (
+                    pairs: ReadonlyArray<readonly [number, number]>,
+                    limit: number
+                ) {
+                    if (isEmptyArray(pairs) || !isPositiveNumber(limit)) {
+                        return new Map<string, InstrumentDailyMarketPriceEntityInterface[]>();
+                    }
+
+                    const uniquePairs = [
+                        ...new Map(
+                            pairs.map(([instrumentId, quoteInstrumentId]) => [
+                                `${instrumentId}:${quoteInstrumentId}`,
+                                [instrumentId, quoteInstrumentId] as const
+                            ])
+                        ).values()
+                    ];
+                    const chunkRows = yield* Effect.forEach(Arr.chunksOf(uniquePairs, 200), chunk =>
+                        Db.query(db => {
+                            const ranked = db
+                                .select({
+                                    ...getTableColumns(InstrumentDailyMarketPriceEntityTable),
+                                    rowNumber:
+                                        sql<number>`ROW_NUMBER() OVER (PARTITION BY ${InstrumentDailyMarketPriceEntityTable.instrumentId}, ${InstrumentDailyMarketPriceEntityTable.quoteInstrumentId} ORDER BY ${InstrumentDailyMarketPriceEntityTable.priceDate} DESC)`.as(
+                                            'row_number'
+                                        )
+                                })
+                                .from(InstrumentDailyMarketPriceEntityTable)
+                                .where(
+                                    and(
+                                        isNull(InstrumentDailyMarketPriceEntityTable.deletedAt),
+                                        or(
+                                            ...chunk.map(([instrumentId, quoteInstrumentId]) =>
+                                                and(
+                                                    eq(InstrumentDailyMarketPriceEntityTable.instrumentId, instrumentId),
+                                                    eq(InstrumentDailyMarketPriceEntityTable.quoteInstrumentId, quoteInstrumentId)
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                                .as('ranked');
+
+                            return db
+                                .select({
+                                    id: ranked.id,
+                                    createdAt: ranked.createdAt,
+                                    updatedAt: ranked.updatedAt,
+                                    deletedAt: ranked.deletedAt,
+                                    instrumentId: ranked.instrumentId,
+                                    quoteInstrumentId: ranked.quoteInstrumentId,
+                                    priceDate: ranked.priceDate,
+                                    price: ranked.price,
+                                    adjustedPrice: ranked.adjustedPrice,
+                                    marketCap: ranked.marketCap,
+                                    volume: ranked.volume,
+                                    source: ranked.source
+                                })
+                                .from(ranked)
+                                .where(lte(ranked.rowNumber, limit))
+                                .orderBy(desc(ranked.priceDate));
+                        })
+                    );
+
+                    const byPair = new Map<string, InstrumentDailyMarketPriceEntityInterface[]>();
+
+                    for (const row of chunkRows.flat()) {
+                        const key = `${row.instrumentId}:${row.quoteInstrumentId}`;
+                        const existing = byPair.get(key) ?? [];
+
+                        existing.push(row);
+                        byPair.set(key, existing);
+                    }
+
+                    return byPair;
+                }),
                 countByInstrumentAndQuote: (instrumentId: number, quoteInstrumentId: number) =>
                     Db.query(db =>
                         db
