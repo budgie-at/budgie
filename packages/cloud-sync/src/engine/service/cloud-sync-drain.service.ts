@@ -165,17 +165,26 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 );
             };
 
+            const pushScopedItem = <T>(target: Map<ICloudSyncScope, T[]>, itemScope: ICloudSyncScope, item: T): void => {
+                const existing = target.get(itemScope);
+
+                if (isDefined(existing)) {
+                    existing.push(item);
+                } else {
+                    target.set(itemScope, [item]);
+                }
+            };
+
             const collectDeleteIds = (targets: readonly { readonly recordName: string; readonly zone: string }[]): void => {
                 for (const target of targets) {
                     const zone = state.zones.get(target.zone);
 
                     if (isDefined(zone)) {
-                        const targetScope = state.scopeOf(target.zone);
-
-                        deleteIdsByScope.set(targetScope, [
-                            ...(deleteIdsByScope.get(targetScope) ?? []),
-                            { zoneName: zone.zoneName, ownerName: zone.ownerName, recordName: target.recordName }
-                        ]);
+                        pushScopedItem(deleteIdsByScope, state.scopeOf(target.zone), {
+                            zoneName: zone.zoneName,
+                            ownerName: zone.ownerName,
+                            recordName: target.recordName
+                        });
                     }
                 }
             };
@@ -193,9 +202,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                         const payload = yield* buildPayload(record, listClearedSyncFields(record));
 
                         if (isDefined(payload)) {
-                            const payloadScope = state.scopeOf(record.zone);
-
-                            payloadsByScope.set(payloadScope, [...(payloadsByScope.get(payloadScope) ?? []), payload]);
+                            pushScopedItem(payloadsByScope, state.scopeOf(record.zone), payload);
                         }
                     }
 
