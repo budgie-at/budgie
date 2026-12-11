@@ -163,7 +163,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                 isDefined(seedPoint) && isDefined(seedPoint.price) && !seedPoint.isEstimated ? seedPoint : null;
             let lastOwnDay: string | null = isDefined(lastOwnPoint) ? (lastOwnPoint.sourceDay ?? seedDay) : null;
 
-            const days = dailyValuationService.buildDailyUnits([], fromDay, toDay).map(({ day }) => day);
+            const days = dailyValuationService.buildDayRange(fromDay, toDay);
             const points = yield* dailyValuationService.resolveDays(series, days);
 
             for (const [index, day] of days.entries()) {
@@ -185,30 +185,67 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
 
         const isDebt = (account: Pick<AccountEntityInterface, 'type'>) => account.type === AccountTypeEnum.DEBT;
 
-        const toCurrentBasis = (adjustments: readonly RecognisedSplitAdjustmentInterface[], day: string, units: number) => {
-            const shares = adjustments.flatMap(adjustment => adjustment.splits.map(split => ({ split, day: adjustment.day })));
-            const splits = [...new Map(shares.map(share => [share.split.eventDate, share.split])).values()].sort((left, right) =>
-                left.eventDate.localeCompare(right.eventDate)
-            );
+        const prepareSplitBasis = (adjustments: readonly RecognisedSplitAdjustmentInterface[]) => {
+            if (!isNotEmptyArray(adjustments)) {
+                return null;
+            }
 
-            return splits.reduce((basisUnits, split) => {
-                if (day >= split.eventDate) {
-                    return (
-                        basisUnits +
-                        sumNumbers(
-                            shares
-                                .filter(share => share.split.eventDate === split.eventDate && day < share.day)
-                                .map(share => share.split.units)
-                        )
-                    );
+            const sharesByEventDate = new Map<string, { readonly day: string; readonly units: number }[]>();
+            const splitByEventDate = new Map<string, RecognisedSplitAdjustmentInterface['splits'][number]>();
+
+            for (const adjustment of adjustments) {
+                for (const split of adjustment.splits) {
+                    splitByEventDate.set(split.eventDate, split);
+                    const eventShares = sharesByEventDate.get(split.eventDate);
+
+                    if (isDefined(eventShares)) {
+                        eventShares.push({ day: adjustment.day, units: split.units });
+                    } else {
+                        sharesByEventDate.set(split.eventDate, [{ day: adjustment.day, units: split.units }]);
+                    }
                 }
+            }
 
-                const postSplitBasisUnits = sumNumbers(
-                    split.postSplitBasisEntries.filter(entry => entry.day <= day).map(entry => entry.units)
-                );
+            return [...splitByEventDate.values()]
+                .sort((left, right) => left.eventDate.localeCompare(right.eventDate))
+                .map(split => ({
+                    split,
+                    shares: sharesByEventDate.get(split.eventDate) ?? []
+                }));
+        };
 
-                return (basisUnits - postSplitBasisUnits) * split.value + postSplitBasisUnits;
-            }, units);
+        const toCurrentBasis = (preparedSplits: ReturnType<typeof prepareSplitBasis>, day: string, units: number) => {
+            if (!isDefined(preparedSplits)) {
+                return units;
+            }
+
+            let basisUnits = units;
+
+            for (const { split, shares } of preparedSplits) {
+                if (day >= split.eventDate) {
+                    let pendingUnits = 0;
+
+                    for (const share of shares) {
+                        if (day < share.day) {
+                            pendingUnits += share.units;
+                        }
+                    }
+
+                    basisUnits += pendingUnits;
+                } else {
+                    let postSplitBasisUnits = 0;
+
+                    for (const entry of split.postSplitBasisEntries) {
+                        if (entry.day <= day) {
+                            postSplitBasisUnits += entry.units;
+                        }
+                    }
+
+                    basisUnits = (basisUnits - postSplitBasisUnits) * split.value + postSplitBasisUnits;
+                }
+            }
+
+            return basisUnits;
         };
 
         const loadFrom = Effect.fn('WealthSeriesService.loadFrom')(function* (
@@ -298,6 +335,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                     return holders.map((account): WealthAccountSeriesInterface => {
                         const movements = movementsByAccount.get(account.accountId) ?? [];
                         const splitAdjustments = adjustmentsByAccount.get(account.accountId) ?? [];
+                        const preparedSplitBasis = prepareSplitBasis(splitAdjustments);
                         const points = buildBackwardUnits(movements, account.balance, startDay, todayDay).map(
                             ({ day, units }): WealthSeriesPointInterface => {
                                 if (day === todayDay) {
@@ -310,7 +348,7 @@ export class WealthSeriesService extends Context.Service<WealthSeriesService>()(
                                 }
 
                                 const point = prices.get(day);
-                                const basisUnits = toCurrentBasis(splitAdjustments, day, units);
+                                const basisUnits = toCurrentBasis(preparedSplitBasis, day, units);
 
                                 return basisUnits === 0 || !isDefined(point)
                                     ? { day, units, value: 0, isEstimated: basisUnits !== 0 }

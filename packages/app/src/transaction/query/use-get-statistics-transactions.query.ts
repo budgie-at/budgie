@@ -1,11 +1,11 @@
-import { StatisticsRepository } from '@budgie/contracts';
+import { StatisticsRepository, TransactionTypeEnum } from '@budgie/contracts';
 import * as Option from 'effect/Option';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { TRANSACTION_LIST_TABLES } from '../constant/transaction-list-tables.constant';
 import { buildTransactionFilterKey } from '../utils/build-transaction-filter-key.util';
+import { transactionFilterQueryFamily } from '../utils/transaction-filter-query-family.util';
 
 import { useGetTransactionSectionsQuery } from './use-get-transaction-sections.query';
 
@@ -20,12 +20,36 @@ const buildTransactionFilter = (filters: StatisticsFilterInterface): Transaction
     types: isDefined(filters.type) ? [filters.type] : null
 });
 
-export const statisticsTransactionsAtom = databaseQueryFamily(
+const statisticsTransactionsFamily = transactionFilterQueryFamily(
     TRANSACTION_LIST_TABLES,
     StatisticsRepository,
-    (statisticsRepository, [filters, language, limit]: readonly [StatisticsFilterInterface, LanguageEnum, number]) =>
-        statisticsRepository.getTransactions(filters, limit, language)
+    (
+        statisticsRepository,
+        baseFilters,
+        [type, excludedCategoryIds, language, limit]: readonly [
+            TransactionTypeEnum.INCOME | TransactionTypeEnum.EXPENSE | null,
+            readonly number[] | null,
+            LanguageEnum,
+            number
+        ]
+    ) =>
+        statisticsRepository.getTransactions(
+            {
+                type,
+                date: baseFilters.date,
+                categoryIds: baseFilters.categoryIds,
+                excludedCategoryIds: isDefined(excludedCategoryIds) ? [...excludedCategoryIds] : null,
+                tagIds: baseFilters.tagIds,
+                accountIds: baseFilters.accountIds,
+                amount: baseFilters.amount
+            },
+            limit,
+            language
+        )
 );
+
+export const statisticsTransactionsAtom = ([filters, language, limit]: readonly [StatisticsFilterInterface, LanguageEnum, number]) =>
+    statisticsTransactionsFamily(buildTransactionFilter(filters), [filters.type, filters.excludedCategoryIds, language, limit]);
 
 export const useGetStatisticsTransactionsQuery = (filters: StatisticsFilterInterface) => {
     const excludedCategoryKey = filters.excludedCategoryIds?.join(',') ?? 'null';

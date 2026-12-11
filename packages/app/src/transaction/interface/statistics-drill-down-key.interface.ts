@@ -1,11 +1,10 @@
 import type { CategorizeInboxKindEnum } from '../../categorize-inbox/enum/categorize-inbox-kind.enum';
-import type { TransactionFilterInterface, TransactionTypeEnum } from '@budgie/contracts';
+import type { TransactionTypeEnum } from '@budgie/contracts';
 
 export interface StatisticsDrillDownKeyInterface {
     readonly kind: CategorizeInboxKindEnum;
     readonly entityId: number;
     readonly type: TransactionTypeEnum.INCOME | TransactionTypeEnum.EXPENSE;
-    readonly filters: TransactionFilterInterface;
-    readonly trendMonths: readonly Date[];
+    readonly referenceMonthMs: number;
     readonly defaultInstrumentId: number;
 }

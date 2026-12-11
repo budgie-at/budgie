@@ -31,21 +31,18 @@ export const useMarketChartAccessibility = (
     const { formatDayAndMonthAndYear } = useFormatDate();
     const { isMasked, format } = useMarketChartValueFormatter(values, valueKind);
 
-    const currentIndex = Math.min(selectedIndex ?? values.length - 1, values.length - 1);
-    const [fromLabel, toLabel, highLabel, lowLabel, priceLabel] = [
-        values.at(0) ?? 0,
-        values.at(-1) ?? 0,
-        Math.max(...values),
-        Math.min(...values),
-        values.at(currentIndex) ?? 0
-    ].map(value => format(value, symbol));
-    const dateLabel = formatDayAndMonthAndYear(parseISO(prices.at(currentIndex)?.priceDate ?? ''));
-    const pointLabel = isMasked ? dateLabel : t`${dateLabel}, ${priceLabel}`;
-
+    const [fromLabel, toLabel, highLabel, lowLabel] = [values.at(0) ?? 0, values.at(-1) ?? 0, Math.max(...values), Math.min(...values)].map(
+        value => format(value, symbol)
+    );
     const chartLabel =
         valueKind === MarketChartValueKindEnum.NET_WORTH
             ? t`Net worth chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`
             : t`Price chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`;
+
+    const currentIndex = Math.min(selectedIndex ?? values.length - 1, values.length - 1);
+    const priceLabel = format(values.at(currentIndex) ?? 0, symbol);
+    const dateLabel = formatDayAndMonthAndYear(parseISO(prices.at(currentIndex)?.priceDate ?? ''));
+    const pointLabel = isMasked ? dateLabel : t`${dateLabel}, ${priceLabel}`;
 
     const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
         const step = event.nativeEvent.actionName === 'increment' ? 1 : -1;

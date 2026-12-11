@@ -1,7 +1,7 @@
 import { AccountTypeEnum, YieldKindEnum, YieldRepository, convertFromMicroUnits } from '@budgie/contracts';
-import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { parseISO } from 'date-fns/parseISO';
 import { subDays } from 'date-fns/subDays';
+import * as Cache from 'effect/Cache';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -9,6 +9,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { countDays } from '../../@generic/utils/count-days.util';
+import { dayToEpochDay } from '../../@generic/utils/day-to-epoch-day.util';
 import { formatLocalDay } from '../../@generic/utils/format-local-day.util';
 import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
 import { DailyValuationService } from '../../valuation/service/daily-valuation.service';
@@ -21,6 +22,7 @@ import { toYieldPriceDay } from '../utils/to-yield-price-day.util';
 
 import type { DailyUnitsInterface } from '../../valuation/interface/daily-units.interface';
 import type { PriceSeriesInterface } from '../../valuation/interface/price-series.interface';
+import type { PricedInstrumentType } from '../../valuation/type/priced-instrument.type';
 import type { YieldCombinedYieldInterface } from '../interface/yield-combined-yield.interface';
 import type { YieldEstimatedFigureInterface } from '../interface/yield-estimated-figure.interface';
 import type { YieldFactInterface } from '../interface/yield-fact.interface';
@@ -182,7 +184,7 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
         ) {
             const first = rewards.at(0);
             const last = rewards.at(-1);
-            const days = isDefined(first) && isDefined(last) ? differenceInCalendarDays(parseISO(last.day), parseISO(first.day)) : 0;
+            const days = isDefined(first) && isDefined(last) ? dayToEpochDay(last.day) - dayToEpochDay(first.day) : 0;
 
             if (rewards.length < MIN_LUMPY_PAYOUTS || !isDefined(first) || !isDefined(last) || !isPositiveNumber(days)) {
                 return unavailable(YieldUnavailableReasonEnum.AWAITING_SECOND_PAYOUT);
@@ -241,7 +243,7 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
 
             const deadlineDay = isDefined(row.deadline) ? formatLocalDay(row.deadline) : todayDay;
             const endDay = deadlineDay < todayDay ? deadlineDay : todayDay;
-            const days = Math.max(differenceInCalendarDays(parseISO(endDay), parseISO(firstInflowDay)), 0);
+            const days = Math.max(dayToEpochDay(endDay) - dayToEpochDay(firstInflowDay), 0);
 
             return {
                 value: ((holdings.currentUnits * interestRate) / PERCENT) * (days / YIELD_WINDOW_DAYS) * (latest.price ?? 0),
@@ -264,14 +266,7 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
         };
 
         const buildPositionContext = Effect.fnUntraced(function* (row: YieldPositionRowInterface, input: YieldPositionInputInterface) {
-            const instrument = { id: row.instrumentId, code: row.instrumentCode, type: row.instrumentType };
-            const series = yield* dailyValuationService.loadSeries(
-                instrument,
-                input.baseInstrumentId,
-                toYieldPriceDay(input.yieldWindowStart),
-                toYieldPriceDay(input.todayDay)
-            );
-            const latest = yield* dailyValuationService.findLatestPrice(instrument, input.baseInstrumentId);
+            const { series, latest } = input;
             const holdings = yield* computeHoldings(input.movements, series, input.yieldWindowStart, input.todayDay);
             const rewards = input.facts.filter(
                 fact => RATE_KINDS.has(fact.kind) && fact.day >= input.yieldWindowStart && fact.day <= input.todayDay
@@ -388,17 +383,80 @@ export class YieldHoldingService extends Context.Service<YieldHoldingService>()(
             ) {
                 const positionIds = [...new Set(facts.map(fact => fact.positionAccountId).filter(isDefined))];
                 const rows = yield* yieldRepository.findPositions(positionIds, scope);
-                const movements = yield* yieldRepository.findPositionMovements(rows.map(row => row.id));
-                const yieldWindowStart = formatLocalDay(subDays(parseISO(todayDay), YIELD_WINDOW_DAYS - 1));
 
-                return yield* Effect.forEach(rows, row =>
-                    buildPositionContext(row, {
-                        facts: facts.filter(fact => fact.positionAccountId === row.id),
-                        movements: movements.filter(movement => movement.accountId === row.id).map(toMovement),
-                        baseInstrumentId,
-                        todayDay,
-                        yieldWindowStart
-                    })
+                if (!isNotEmptyArray(rows)) {
+                    return [];
+                }
+
+                const yieldWindowStart = formatLocalDay(subDays(parseISO(todayDay), YIELD_WINDOW_DAYS - 1));
+                const { movements, seriesLoader } = yield* Effect.all(
+                    {
+                        movements: yieldRepository.findPositionMovements(rows.map(row => row.id)),
+                        seriesLoader: dailyValuationService.makeSeriesLoader(
+                            baseInstrumentId,
+                            toYieldPriceDay(yieldWindowStart),
+                            toYieldPriceDay(todayDay)
+                        )
+                    },
+                    { concurrency: 'unbounded' }
+                );
+                const latestPriceCache = yield* Cache.make({
+                    capacity: Number.MAX_SAFE_INTEGER,
+                    lookup: (instrument: PricedInstrumentType) => dailyValuationService.findLatestPrice(instrument, baseInstrumentId)
+                });
+                const factsByPositionId = new Map<number, YieldFactInterface[]>();
+
+                for (const fact of facts) {
+                    if (isDefined(fact.positionAccountId)) {
+                        const group = factsByPositionId.get(fact.positionAccountId);
+
+                        if (isDefined(group)) {
+                            group.push(fact);
+                        } else {
+                            factsByPositionId.set(fact.positionAccountId, [fact]);
+                        }
+                    }
+                }
+
+                const movementsByAccountId = new Map<number, DailyUnitsInterface[]>();
+
+                for (const movement of movements) {
+                    const converted = toMovement(movement);
+                    const group = movementsByAccountId.get(movement.accountId);
+
+                    if (isDefined(group)) {
+                        group.push(converted);
+                    } else {
+                        movementsByAccountId.set(movement.accountId, [converted]);
+                    }
+                }
+
+                return yield* Effect.forEach(
+                    rows,
+                    Effect.fnUntraced(function* (row) {
+                        const instrument: PricedInstrumentType = {
+                            id: row.instrumentId,
+                            code: row.instrumentCode,
+                            type: row.instrumentType
+                        };
+                        const { series, latest } = yield* Effect.all(
+                            {
+                                series: seriesLoader.loadUnbridged(instrument),
+                                latest: Cache.get(latestPriceCache, instrument)
+                            },
+                            { concurrency: 'unbounded' }
+                        );
+
+                        return yield* buildPositionContext(row, {
+                            facts: factsByPositionId.get(row.id) ?? [],
+                            movements: movementsByAccountId.get(row.id) ?? [],
+                            series,
+                            latest,
+                            todayDay,
+                            yieldWindowStart
+                        });
+                    }),
+                    { concurrency: 'unbounded' }
                 );
             }),
 

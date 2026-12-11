@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
-import { isNumber } from '@rnw-community/shared';
+import { isNotEmptyString, isNumber } from '@rnw-community/shared';
 
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
@@ -64,20 +64,35 @@ export const CurrencyMarketChart = ({
     const { width: windowWidth } = useWindowDimensions();
     const isAmountProtected = useIsAmountProtected();
     const [width, setWidth] = useState(windowWidth - SCREEN_PADDING_X);
-    const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, prices.length, onScrub);
-    const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
+    const [lastScrubDate, setLastScrubDate] = useState<string | null>(null);
     const isNetWorth = valueKind === MarketChartValueKindEnum.NET_WORTH;
+    const handleScrub = (index: number | null) => {
+        if (!isNetWorth && isNumber(index)) {
+            const nextDate = prices.at(index)?.priceDate ?? null;
+
+            if (isNotEmptyString(nextDate)) {
+                setLastScrubDate(nextDate);
+            }
+        }
+
+        onScrub(index);
+    };
+    const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, prices.length, handleScrub);
+    const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
     const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height, layout.minHalfSpanShare);
-    const tone = useMarketChartTone(prices, selectedIndex, isNetWorth ? isAmountProtected : geometry.isFlat);
-    const isFlat = isNetWorth ? tone.isRangeNeutral : geometry.isFlat;
-    const scrubDate = isNumber(selectedIndex) ? (prices.at(selectedIndex)?.priceDate ?? null) : null;
+    const { activeTone, futureTone, isRangeNeutral, futureOpacity } = useMarketChartTone(
+        prices,
+        selectedIndex,
+        isNetWorth ? isAmountProtected : geometry.isFlat
+    );
+    const chipDate = (isNumber(selectedIndex) ? prices.at(selectedIndex)?.priceDate : null) ?? lastScrubDate;
     const svgTheme = {
-        isFlat,
+        isFlat: isNetWorth ? isRangeNeutral : geometry.isFlat,
         showFutureFill: selectedIndex === 0,
-        activeTone: tone.activeTone,
-        futureTone: tone.futureTone,
-        futureOpacity: tone.futureOpacity
+        activeTone,
+        futureTone,
+        futureOpacity
     };
 
     const handleLayout = (event: LayoutChangeEvent) => void setWidth(event.nativeEvent.layout.width);
@@ -96,14 +111,14 @@ export const CurrencyMarketChart = ({
                     />
 
                     {isNetWorth ? null : (
-                        <CurrencyMarketChartDateChip activeIndex={activeIndex} xs={geometry.xs} chartWidth={width} priceDate={scrubDate} />
+                        <CurrencyMarketChartDateChip activeIndex={activeIndex} xs={geometry.xs} chartWidth={width} priceDate={chipDate} />
                     )}
 
                     <CurrencyMarketChartCursor
                         activeIndex={activeIndex}
                         xs={geometry.xs}
                         ys={geometry.ys}
-                        dotClassName={tone.activeTone.dotClassName}
+                        dotClassName={activeTone.dotClassName}
                     />
                 </View>
             </GestureDetector>

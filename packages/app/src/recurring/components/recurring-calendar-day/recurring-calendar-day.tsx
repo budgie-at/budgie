@@ -62,8 +62,9 @@ export const RecurringCalendarDay = (props: Props) => {
     const actualDots = Math.min(entryCount, isPositiveNumber(forecastedCount) ? MAX_DOTS - 1 : MAX_DOTS);
     const dayTestID = isCurrentMonth ? RecurringCalendarSelector.CurrentMonthDay(dayOfMonth) : null;
 
-    const formattedDate = getCachedDateTimeFormat(languageTag, { dateStyle: 'full' }).format(day.date);
-    const accessibilityLabel = isLoading ? formattedDate : t`${formattedDate}. Paid: ${entryCount}. Still to pay: ${forecastedCount}.`;
+    const formattedDate = isCurrentMonth ? getCachedDateTimeFormat(languageTag, { dateStyle: 'full' }).format(day.date) : '';
+    const accessibilityLabel =
+        !isCurrentMonth || isLoading ? formattedDate : t`${formattedDate}. Paid: ${entryCount}. Still to pay: ${forecastedCount}.`;
     const accessibilityState = { selected: isSelected, disabled: day.isDisabled, busy: isLoading };
     const handlePress = () => {
         onSelectDay(dayOfMonth);
