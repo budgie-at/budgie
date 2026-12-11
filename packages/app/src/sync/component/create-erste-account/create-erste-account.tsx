@@ -1,9 +1,8 @@
 import { ExternalSourceEnum, UserIconNameEnum } from '@budgie/contracts';
-import { ErsteSyncService } from '@budgie/sync';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 
 import { PDF_MIME_TYPE } from '../../constant/pdf-mime-type.constant';
+import { withErsteSyncService } from '../../utils/with-erste-sync-service.util';
 import { CreateFileBankAccount } from '../create-file-bank-account/create-file-bank-account';
 
 import type { CreateFileBankAccountConfigInterface } from '../../interface/create-file-bank-account-config.interface';
@@ -20,11 +19,11 @@ export const CreateErsteAccount = () => {
         fileIcon: UserIconNameEnum.FileText,
         fileTypeLabel: t`PDF statement`,
         selectFileText: t`Select the downloaded PDF file`,
-        importPreview: uri => Effect.flatMap(ErsteSyncService, ersteSyncService => ersteSyncService.importPreview(uri)),
+        importPreview: uri => withErsteSyncService(ersteSyncService => ersteSyncService.importPreview(uri)),
         reviewImport: (uri, selectedAccountIds) =>
-            Effect.flatMap(ErsteSyncService, ersteSyncService => ersteSyncService.reviewImport(uri, selectedAccountIds)),
+            withErsteSyncService(ersteSyncService => ersteSyncService.reviewImport(uri, selectedAccountIds)),
         executeImportForSelectedAccounts: (uri, selectedAccountIds) =>
-            Effect.flatMap(ErsteSyncService, ersteSyncService => ersteSyncService.executeImportForSelectedAccounts(uri, selectedAccountIds))
+            withErsteSyncService(ersteSyncService => ersteSyncService.executeImportForSelectedAccounts(uri, selectedAccountIds))
     };
 
     return <CreateFileBankAccount config={config} />;

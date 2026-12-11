@@ -1,8 +1,38 @@
 import { DatabaseChangeService } from '@app/@generic/drizzle/service/database-change.service';
 import { appServicesLayer, appServicesWithoutDrainerLayer } from '@app/@generic/runtime/app-services.layer';
+import { DatabaseExportService } from '@app/export/service/database-export.service';
+import { financeChatLayer } from '@app/finance-chat/layer/finance-chat.layer';
+import { FinanceChatSessionService } from '@app/finance-chat/service/finance-chat-session.service';
+import { BalanceQueryService } from '@app/finance-query/service/balance-query.service';
+import { BudgetStatusQueryService } from '@app/finance-query/service/budget-status-query.service';
+import { RecurringQueryService } from '@app/finance-query/service/recurring-query.service';
+import { SpendingQueryService } from '@app/finance-query/service/spending-query.service';
+import { DatabaseImportService } from '@app/import/service/database-import.service';
+import { InzhurStatementReminderService } from '@app/inzhur/service/inzhur-statement-reminder.service';
 import { makeTestDatabase, makeTestPlatformLayer } from '@budgie-at/test-kit';
 import { Db } from '@budgie/contracts';
-import { BinanceRateLimitMs, MONOBANK_RATE_LIMIT_MS, MonobankRetryBaseDelayMs } from '@budgie/sync';
+import { ExporterService, ImporterService } from '@budgie/import-export';
+import {
+    AccountReissueMergeService,
+    BinanceRateLimitMs,
+    ErsteSyncService,
+    FileImportAccountService,
+    InzhurGainService,
+    InzhurOperationsImportService,
+    InzhurSetupService,
+    MONOBANK_RATE_LIMIT_MS,
+    MonobankRetryBaseDelayMs,
+    OwnTransferRepairService,
+    PrivatbankCategoryMatcherService,
+    PrivatbankSyncService,
+    ResyncService,
+    SyncBalanceReconciliationService,
+    SyncOperationMetadataService,
+    SyncProviderRegistryService,
+    SyncRepairService,
+    UnpairedOwnCardTransferRepairService,
+    WiseStatementImportService
+} from '@budgie/sync';
 import * as Clock from 'effect/Clock';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
@@ -55,11 +85,42 @@ const platformLayer = Layer.mergeAll(
     testSyncRequestSignerLayer
 );
 
-const servicesLayer = appServicesWithoutDrainerLayer.pipe(
+const lazyAppServicesForTestsLayer = Layer.mergeAll(
+    DatabaseExportService.layer,
+    DatabaseImportService.layer,
+    ExporterService.layer,
+    ImporterService.layer,
+    financeChatLayer,
+    FinanceChatSessionService.layer,
+    SpendingQueryService.layer,
+    BalanceQueryService.layer,
+    BudgetStatusQueryService.layer,
+    RecurringQueryService.layer,
+    UnpairedOwnCardTransferRepairService.layer,
+    AccountReissueMergeService.layer,
+    SyncRepairService.layer,
+    OwnTransferRepairService.layer,
+    SyncBalanceReconciliationService.layer,
+    FileImportAccountService.layer,
+    SyncOperationMetadataService.layer,
+    PrivatbankCategoryMatcherService.layer,
+    ErsteSyncService.layer,
+    WiseStatementImportService.layer,
+    PrivatbankSyncService.layer,
+    SyncProviderRegistryService.layer,
+    InzhurStatementReminderService.layer,
+    InzhurSetupService.layer,
+    InzhurOperationsImportService.layer,
+    InzhurGainService.layer,
+    ResyncService.layer
+);
+
+const servicesLayer = lazyAppServicesForTestsLayer.pipe(
+    Layer.provideMerge(appServicesWithoutDrainerLayer),
     Layer.provideMerge(Layer.merge(fakeTransferConsolidationDrainerLayer, platformLayer))
 );
 
-const realDrainerServicesLayer = appServicesLayer.pipe(Layer.provideMerge(platformLayer));
+const realDrainerServicesLayer = lazyAppServicesForTestsLayer.pipe(Layer.provideMerge(appServicesLayer), Layer.provideMerge(platformLayer));
 
 export type Services = Layer.Success<typeof servicesLayer>;
 
@@ -83,9 +144,13 @@ const livePlatformLayer = Layer.mergeAll(
 
 export const liveAtomClock = Atom.make<Clock.Clock>(Clock.Clock.defaultValue());
 
-export const testAtomRuntime = Atom.context({ memoMap: Layer.makeMemoMapUnsafe() })(get =>
-    appServicesWithoutDrainerLayer.pipe(
+const testAtomMemoMap = Layer.makeMemoMapUnsafe();
+
+export const testAtomRuntime = Atom.context({ memoMap: testAtomMemoMap })(get =>
+    lazyAppServicesForTestsLayer.pipe(
+        Layer.provideMerge(appServicesWithoutDrainerLayer),
         Layer.provideMerge(Layer.merge(fakeTransferConsolidationDrainerLayer, livePlatformLayer)),
+        Layer.provideMerge(Layer.succeed(Layer.CurrentMemoMap, testAtomMemoMap)),
         Layer.provideMerge(Layer.succeed(Clock.Clock, get(liveAtomClock)))
     )
 );

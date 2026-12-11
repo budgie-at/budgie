@@ -37,6 +37,7 @@ export class AiModelResidencyService extends Context.Service<AiModelResidencySer
         const idleTimers = new Map<AiSubsystemNameEnum, Fiber.Fiber<void, NativeCallError>>();
         const lock = yield* Semaphore.make(1);
         const drainLock = yield* Semaphore.make(1);
+        let isCompletionsWatching = false;
         let isSuspended = false;
         let enabledSubsystems: ReadonlySet<AiSubsystemNameEnum> = new Set();
 
@@ -87,13 +88,23 @@ export class AiModelResidencyService extends Context.Service<AiModelResidencySer
             idleTimers.set(subsystem, idleReleaseFiber);
         });
 
-        yield* Effect.forkScoped(
-            Stream.runForEach(aiModelDownloadService.completions, subsystem => lock.withPermit(loadDownloadedWhileLeased(subsystem)))
-        );
+        const ensureCompletionsWatching = Effect.suspend(() => {
+            if (!isAiEnabled() || isCompletionsWatching) {
+                return Effect.void;
+            }
+
+            isCompletionsWatching = true;
+
+            return Effect.forkIn(
+                Stream.runForEach(aiModelDownloadService.completions, subsystem => lock.withPermit(loadDownloadedWhileLeased(subsystem))),
+                layerScope
+            ).pipe(Effect.asVoid);
+        });
 
         return {
             drainLock,
             acquire: Effect.fn('AiModelResidencyService.acquire')(function* (subsystem: AiSubsystemNameEnum) {
+                yield* ensureCompletionsWatching;
                 clearIdleTimer(subsystem);
                 leases.set(subsystem, getLeaseCount(subsystem) + 1);
                 if (
@@ -109,6 +120,7 @@ export class AiModelResidencyService extends Context.Service<AiModelResidencySer
                 return getStatus(subsystem) === AiSubsystemStatusEnum.READY;
             }),
             acquireDownloaded: Effect.fn('AiModelResidencyService.acquireDownloaded')(function* (subsystem: AiSubsystemNameEnum) {
+                yield* ensureCompletionsWatching;
                 if (
                     !isAiEnabled() ||
                     isSuspended ||
@@ -147,6 +159,7 @@ export class AiModelResidencyService extends Context.Service<AiModelResidencySer
                 );
             }),
             resume: Effect.fn('AiModelResidencyService.resume')(function* (subsystemsToEnable: ReadonlySet<AiSubsystemNameEnum>) {
+                yield* ensureCompletionsWatching;
                 isSuspended = false;
                 enabledSubsystems = subsystemsToEnable;
                 yield* lock.withPermit(

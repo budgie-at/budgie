@@ -17,7 +17,6 @@ import { BrokerageService } from '../../brokerage/service/brokerage.service';
 import { CategoryIconBackfillService } from '../../category/service/category-icon-backfill.service';
 import { CloudBackupTriggerService } from '../../cloud-backup/service/cloud-backup-trigger.service';
 import { InzhurPendingTopUpService } from '../../inzhur/service/inzhur-pending-top-up.service';
-import { InzhurStatementReminderService } from '../../inzhur/service/inzhur-statement-reminder.service';
 import { HistoricalMarketDataDrainerService } from '../../market-data/service/historical-market-data-drainer.service';
 import { OnboardingService } from '../../onboarding/service/onboarding.service';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
@@ -30,7 +29,13 @@ import { DatabaseMaintenanceService } from '../drizzle/service/database-maintena
 import { appRuntime } from '../runtime/app.runtime';
 import { BackgroundTaskCoordinatorService } from '../service/background-task-coordinator.service';
 import { Workload } from '../service/workload.service';
+import { createLazyServiceLoader } from '../utils/create-lazy-service-loader.util';
 import { waitForIdle } from '../utils/wait-for-idle.util';
+
+const withInzhurStatementReminderService = createLazyServiceLoader(
+    () => import('../../inzhur/service/inzhur-statement-reminder.service'),
+    ({ InzhurStatementReminderService }) => ({ service: InzhurStatementReminderService, layer: InzhurStatementReminderService.layer })
+);
 
 const ICON_BACKFILL_DELAY_MS = 10_000;
 const MAINTENANCE_DELAY_MS = 15_000;
@@ -53,14 +58,13 @@ const waitForNextFrame: Effect.Effect<void> = Effect.suspend(() =>
 const registerBackgroundTasks = Effect.gen(function* () {
     const authService = yield* AuthService;
     const backgroundTaskCoordinatorService = yield* BackgroundTaskCoordinatorService;
-    const inzhurStatementReminderService = yield* InzhurStatementReminderService;
     const inzhurPendingTopUpService = yield* InzhurPendingTopUpService;
 
     yield* Effect.forEach(
         [
             authService.ensurePinBackgroundAccessibility(),
             backgroundTaskCoordinatorService.register(),
-            inzhurStatementReminderService.start,
+            withInzhurStatementReminderService(service => service.start),
             inzhurPendingTopUpService.start
         ],
         logAndContinue,

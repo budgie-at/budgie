@@ -7,11 +7,13 @@ import {
     TransactionEntityTable,
     TransactionEntryEntityTable
 } from '@budgie/contracts';
-import { InzhurGainService, toKyivDay } from '@budgie/sync';
+import { toKyivDay } from '@budgie/sync';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
+import * as Atom from 'effect/reactivity/Atom';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
-import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
+import { createLazyServiceLoader } from '../../@generic/utils/create-lazy-service-loader.util';
+import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
 
 const GAIN_TABLES = [
     AccountEntityTable,
@@ -23,20 +25,34 @@ const GAIN_TABLES = [
     InstrumentEntityTable
 ];
 
-const institutionReportAtom = databaseQueryFamily(GAIN_TABLES, InzhurGainService, (inzhurGainService, today: string) =>
-    inzhurGainService.getInstitutionReport(today)
+const withInzhurGainService = createLazyServiceLoader(
+    () => import('@budgie/sync'),
+    ({ InzhurGainService }) => ({ service: InzhurGainService, layer: InzhurGainService.layer })
 );
 
-const fundReportAtom = databaseQueryFamily(GAIN_TABLES, InzhurGainService, (inzhurGainService, key: string) => {
+const institutionReportAtom = Atom.family((today: string) =>
+    databaseQueryAtom(
+        GAIN_TABLES,
+        withInzhurGainService(inzhurGainService => inzhurGainService.getInstitutionReport(today))
+    )
+);
+
+const fundReportAtom = Atom.family((key: string) => {
     const [accountId, today] = key.split('|');
 
-    return inzhurGainService.getFundReport(Number(accountId), today);
+    return databaseQueryAtom(
+        GAIN_TABLES,
+        withInzhurGainService(inzhurGainService => inzhurGainService.getFundReport(Number(accountId), today))
+    );
 });
 
-const fundCostReturnAtom = databaseQueryFamily(GAIN_TABLES, InzhurGainService, (inzhurGainService, key: string) => {
+const fundCostReturnAtom = Atom.family((key: string) => {
     const [accountId, today] = key.split('|');
 
-    return inzhurGainService.getFundCostReturn(Number(accountId), today);
+    return databaseQueryAtom(
+        GAIN_TABLES,
+        withInzhurGainService(inzhurGainService => inzhurGainService.getFundCostReturn(Number(accountId), today))
+    );
 });
 
 const getToday = () => toKyivDay(new Date());

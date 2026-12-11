@@ -1,4 +1,3 @@
-// eslint-disable max-lines -- approved by liaugust: appServicesLayer is the single registration point
 import { VoiceLlmService } from '@budgie/ai';
 import {
     BudgetCategoryLimitRepository,
@@ -48,7 +47,6 @@ import {
     SyncZoneRegistryRepository,
     YieldRepository
 } from '@budgie/contracts';
-import { ExporterService, ImporterService } from '@budgie/import-export';
 import {
     AccountArchiveService,
     AccountBalanceIncrementalService,
@@ -87,28 +85,12 @@ import { RuleEngineService, RuleMatcherService, RuleRepository, RuleService, Tra
 import {
     AtmCashMoveService,
     BinanceSyncService,
-    ErsteSyncService,
-    WiseStatementImportService,
     ExternalAccountService,
-    AccountReissueMergeService,
-    InzhurGainService,
     InzhurManualPurchaseService,
-    InzhurOperationsImportService,
-    InzhurSetupService,
     MonobankSyncService,
-    PrivatbankCategoryMatcherService,
-    PrivatbankSyncService,
-    ResyncService,
-    SyncBalanceReconciliationService,
-    FileImportAccountService,
-    SyncOperationMetadataService,
-    SyncProviderRegistryService,
-    SyncRepairService,
     EnableBankingTitleRepairService,
     YieldTagRepairService,
-    transferConsolidationBankFlowLayer,
-    OwnTransferRepairService,
-    UnpairedOwnCardTransferRepairService
+    transferConsolidationBankFlowLayer
 } from '@budgie/sync';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -141,16 +123,7 @@ import { cloudBackupLayer } from '../../cloud-backup/layer/cloud-backup.layer';
 import { InstallIdService } from '../../cloud-backup/service/install-id.service';
 import { cloudSyncLayer } from '../../cloud-sync/layer/cloud-sync.layer';
 import { ExchangeRateBackgroundService } from '../../exchange-rate/service/exchange-rate-background.service';
-import { DatabaseExportService } from '../../export/service/database-export.service';
-import { financeChatLayer } from '../../finance-chat/layer/finance-chat.layer';
-import { FinanceChatSessionService } from '../../finance-chat/service/finance-chat-session.service';
-import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
-import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
-import { RecurringQueryService } from '../../finance-query/service/recurring-query.service';
-import { SpendingQueryService } from '../../finance-query/service/spending-query.service';
-import { DatabaseImportService } from '../../import/service/database-import.service';
 import { InzhurPendingTopUpService } from '../../inzhur/service/inzhur-pending-top-up.service';
-import { InzhurStatementReminderService } from '../../inzhur/service/inzhur-statement-reminder.service';
 import { HistoricalMarketDataDrainerService } from '../../market-data/service/historical-market-data-drainer.service';
 import { OnboardingService } from '../../onboarding/service/onboarding.service';
 import { RecurringReminderService } from '../../recurring/service/recurring-reminder.service';
@@ -212,13 +185,8 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     DatabaseRekeyService.layer,
     SiriCatalogService.layer,
     WidgetSnapshotService.layer,
-    InzhurStatementReminderService.layer,
     InzhurPendingTopUpService.layer,
     AppResetService.layer,
-    DatabaseExportService.layer,
-    DatabaseImportService.layer,
-    ExporterService.layer,
-    ImporterService.layer,
     TagRepository.layer,
     TagService.layer,
     SyncIdentityRepository.layer,
@@ -247,8 +215,6 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     AiModelDownloadService.layer,
     SttService.layer,
     AiModelResidencyService.layer,
-    financeChatLayer,
-    FinanceChatSessionService.layer,
     AppleFoundationModelsAvailabilityService.layer,
     TranslationProgressStore.layer,
     EmbeddingProgressStore.layer,
@@ -279,42 +245,22 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     WealthSeriesService.layer,
     BrokerageService.layer,
     TransferConsolidationService.layer,
-    UnpairedOwnCardTransferRepairService.layer,
     ExternalAccountService.layer,
-    AccountReissueMergeService.layer,
-    SyncRepairService.layer,
     YieldTagRepairService.layer,
     EnableBankingTitleRepairService.layer,
-    OwnTransferRepairService.layer,
-    SyncBalanceReconciliationService.layer,
-    FileImportAccountService.layer,
-    SyncOperationMetadataService.layer,
-    PrivatbankCategoryMatcherService.layer,
     MonobankSyncService.layer,
     BinanceSyncService.layer,
     EnableBankingConnectionService.layer,
-    ErsteSyncService.layer,
-    WiseStatementImportService.layer,
-    PrivatbankSyncService.layer,
-    SyncProviderRegistryService.layer,
-    InzhurSetupService.layer,
-    InzhurOperationsImportService.layer,
     InzhurManualPurchaseService.layer,
-    InzhurGainService.layer,
     InvestmentReturnRepository.layer,
     YieldRepository.layer,
     YieldService.layer,
-    ResyncService.layer,
     AppDataSyncService.layer,
     BackgroundSyncSessionService.layer,
     PinAttemptService.layer,
     AuthService.layer,
     BudgetAlertMonitorService.layer,
     BudgetProjectionService.layer,
-    SpendingQueryService.layer,
-    BalanceQueryService.layer,
-    BudgetStatusQueryService.layer,
-    RecurringQueryService.layer,
     BudgetFundSuggestionService.layer,
     OnboardingService.layer,
     TransactionRepository.layer,
@@ -345,7 +291,7 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     InstallIdService.layer,
     cloudBackupLayer,
     cloudSyncLayer
-).pipe(Layer.provideMerge(Layer.mergeAll(syncWorkloadLayer, syncFileReaderLayer)), Layer.provide(ledgerPortsLayer));
+).pipe(Layer.provideMerge(Layer.mergeAll(syncWorkloadLayer, syncFileReaderLayer, ledgerPortsLayer)));
 export const appServicesLayer = appServicesWithoutDrainerLayer.pipe(
     Layer.provideMerge(transferConsolidationDrainerLayer.pipe(Layer.provide(ledgerPortsLayer)))
 );

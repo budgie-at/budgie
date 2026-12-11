@@ -8,7 +8,6 @@ import {
     SyncEntityTable
 } from '@budgie/contracts';
 import { InstrumentDailyMarketPriceRepository } from '@budgie/market';
-import { InzhurSetupService } from '@budgie/sync';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
@@ -16,13 +15,14 @@ import { isDefined } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { databaseQueryAtom } from '../../@generic/utils/database-query-atom.util';
+import { withInzhurSetupService } from '../utils/with-inzhur-setup-service.util';
 
 import type { InzhurFreshnessInterface } from '../interface/inzhur-freshness.interface';
 
 const inzhurFreshnessAtom = databaseQueryAtom(
     [AccountEntityTable, BankIntegrationEntityTable, SyncEntityTable, InstrumentEntityTable, InstrumentDailyMarketPriceEntityTable],
     Effect.gen(function* () {
-        const setup = yield* Effect.flatMap(InzhurSetupService, inzhurSetupService => inzhurSetupService.findSetup());
+        const setup = yield* withInzhurSetupService(inzhurSetupService => inzhurSetupService.findSetup());
         const hryvnia = yield* Effect.flatMap(InstrumentRepository, instrumentRepository =>
             instrumentRepository.findByCode(CurrencyEnum.UAH)
         );

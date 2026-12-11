@@ -31,6 +31,7 @@ const platformLayer = Layer.mergeAll(
     syncRequestSignerLayer,
     makeLoggerLayer(isLoggingEnabled()),
     Layer.succeed(References.TracerEnabled, isLoggingEnabled()),
+    Layer.succeed(Layer.CurrentMemoMap, appMemoMap),
     Layer.effect(
         Db.TransactionBoundary,
         Effect.map(DatabaseChangeService, databaseChangeService => databaseChangeService.transactionBoundary)

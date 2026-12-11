@@ -1,5 +1,4 @@
 import { logAndContinue } from '@budgie/contracts';
-import { ResyncService } from '@budgie/sync';
 import { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -15,11 +14,17 @@ import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet
 import { MORPHING_SHEET_SELECTOR_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useMorphingSheetDismiss } from '../../../@generic/context/morphing-sheet.context';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { createLazyServiceLoader } from '../../../@generic/utils/create-lazy-service-loader.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useGetAccountByIdQuery } from '../../../account/query/use-get-account-by-id.query';
 import { RESYNC_WINDOW_OPTIONS } from '../../constant/resync-window-options.constant';
 import { BackgroundSyncSessionService } from '../../service/background-sync-session.service';
 import { ResyncWindowOptionRow } from '../resync-window-option-row/resync-window-option-row';
+
+const withResyncService = createLazyServiceLoader(
+    () => import('@budgie/sync'),
+    ({ ResyncService }) => ({ service: ResyncService, layer: ResyncService.layer })
+);
 
 const WINDOW_SUCCESS_MESSAGES: Record<string, MessageDescriptor> = {
     null: msg`Entire history will be re-synced on next sync.`,
@@ -46,7 +51,7 @@ export const ResyncWindowPickerModalContent = ({ accountId }: Props) => {
 
     const resync = (sinceDays: number | null) => {
         void run(
-            Effect.flatMap(ResyncService, resyncService => resyncService.resync({ accountId, sinceDays })).pipe(
+            withResyncService(resyncService => resyncService.resync({ accountId, sinceDays })).pipe(
                 Effect.tap(() =>
                     Effect.flatMap(BackgroundSyncSessionService, sessionService => sessionService.ensureActive(true)).pipe(logAndContinue)
                 ),
