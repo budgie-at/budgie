@@ -241,10 +241,10 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                         return;
                     }
 
-                    const fiatRates = yield* fetchFiatRates(baseInstrument);
-                    yield* Effect.sleep(1);
-                    const cryptoInputs = yield* fetchCryptoRates(baseInstrument);
-                    const yahooInputs = yield* fetchYahooRates();
+                    const [fiatRates, cryptoInputs, yahooInputs] = yield* Effect.all(
+                        [fetchFiatRates(baseInstrument), fetchCryptoRates(baseInstrument), fetchYahooRates()],
+                        { concurrency: 'unbounded' }
+                    );
 
                     const mergedLatestInputs = deduplicateLatestInputs([...fiatRates.latestInputs, ...cryptoInputs, ...yahooInputs]);
                     const [changedLatestInputs, changedHistoricalInputs] = yield* Effect.all([
