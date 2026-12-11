@@ -61,6 +61,8 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
                 GROUP BY bank_rows.account_id
             )
             SELECT
+                successor.provider AS provider,
+                successor.instrument_id AS instrumentId,
                 predecessor.title AS predecessorTitle,
                 predecessor.account_id AS predecessorAccountId,
                 predecessor.external_id AS predecessorExternalId,
@@ -422,24 +424,26 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
             effect => Db.transaction(effect)
         );
 
+        const buildConflictKey = (candidate: AccountReissueCandidateInterface): string =>
+            candidate.provider === ExternalSourceEnum.PRIVATBANK
+                ? `${candidate.provider}:${candidate.instrumentId}`
+                : `${candidate.provider}:${candidate.instrumentId}:${candidate.iban ?? ''}`;
+
         const selectDisjointWave = (candidates: readonly AccountReissueCandidateInterface[]): AccountReissueCandidateInterface[] => {
             const usedAccountIds = new Set<number>();
-            const usedIbans = new Set<string>();
+            const usedConflictKeys = new Set<string>();
             const wave: AccountReissueCandidateInterface[] = [];
 
             for (const candidate of candidates) {
+                const conflictKey = buildConflictKey(candidate);
                 const isAccountUsed =
                     usedAccountIds.has(candidate.predecessorAccountId) || usedAccountIds.has(candidate.successorAccountId);
-                const isIbanUsed = isDefined(candidate.iban) && usedIbans.has(candidate.iban);
 
-                if (!isAccountUsed && !isIbanUsed) {
+                if (!isAccountUsed && !usedConflictKeys.has(conflictKey)) {
                     wave.push(candidate);
                     usedAccountIds.add(candidate.predecessorAccountId);
                     usedAccountIds.add(candidate.successorAccountId);
-
-                    if (isDefined(candidate.iban)) {
-                        usedIbans.add(candidate.iban);
-                    }
+                    usedConflictKeys.add(conflictKey);
                 }
             }
 

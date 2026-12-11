@@ -281,8 +281,10 @@ export class TransactionImportService extends Context.Service<TransactionImportS
                 return;
             }
 
-            yield* transactionEntryRepository.deleteLiveLedgerByTransactionIds(replacements.map(({ transactionId }) => transactionId));
-            yield* transactionEntryRepository.bulkCreate(replacements.flatMap(({ entries }) => entries));
+            const latestReplacements = new Map(replacements.map(({ transactionId, entries }) => [transactionId, entries]));
+
+            yield* transactionEntryRepository.deleteLiveLedgerByTransactionIds([...latestReplacements.keys()]);
+            yield* transactionEntryRepository.bulkCreate([...latestReplacements.values()].flat());
         });
 
         const needsRematch = (

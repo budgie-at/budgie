@@ -25,7 +25,7 @@ export const instrumentPositionEntriesAtom = ([instrumentIds, baseInstrumentId]:
 export const useInstrumentPositionsQuery = (instrumentIds: readonly number[], baseInstrumentId: number, accountIds?: readonly number[]) => {
     const result = useLiveAtomValue(instrumentPositionEntriesAtom([instrumentIds, baseInstrumentId]));
 
-    if (!AsyncResult.isSuccess(result)) {
+    if (!AsyncResult.isSuccess(result) || instrumentIds.some(instrumentId => !result.value.has(instrumentId))) {
         return [];
     }
 
