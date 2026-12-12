@@ -2847,6 +2847,7 @@ msgstr "Не знайшли свій банк?"
 #: src/budget/hooks/use-budget-fund-form.hook.ts
 #: src/category/hooks/use-delete-category.hook.ts
 #: src/cloud-backup/hook/use-restore-cloud-backup.hook.ts
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 #: src/household/component/household-leave-row/household-leave-row.tsx
 #: src/household/component/household-remove-button/household-remove-button.tsx
 #: src/household/component/household-stop-sharing-row/household-stop-sharing-row.tsx
@@ -3056,6 +3057,10 @@ msgstr "Чати не зберігаються."
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Check iCloud settings"
 msgstr "Перевірте налаштування iCloud"
+
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Check that both devices use the same Apple Account, then try again."
+msgstr "Перевірте, чи на обох пристроях використовується той самий обліковий запис Apple, і спробуйте ще раз."
 
 #: src/budget/constant/budget-save-blocker-label.constant.ts
 msgid "Check the form to continue"
@@ -3869,6 +3874,7 @@ msgstr "Не вдалося відкрити інструкції"
 msgid "Could not open Shortcuts"
 msgstr "Не вдалося відкрити Shortcuts"
 
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "Could not open the link"
 msgstr "Не вдалося відкрити посилання"
@@ -3925,7 +3931,7 @@ msgstr "Не вдалося скинути синхронізацію з бан�
 msgid "Could not resolve the iCloud conflict"
 msgstr "Не вдалося розв'язати конфлікт iCloud"
 
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 msgid "Could not restart iCloud sync"
 msgstr "Не вдалося перезапустити синхронізацію з iCloud"
 
@@ -4002,6 +4008,10 @@ msgstr "Не вдалося налаштувати синхронізацію"
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
 msgid "Could not set your Budgie PIN"
 msgstr "Не вдалося встановити PIN-код Budgie"
+
+#: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
+msgid "Could not start iCloud sync"
+msgstr "Не вдалося запустити синхронізацію з iCloud"
 
 #: src/sync/component/bank-integration-new-account-row/bank-integration-new-account-row.tsx
 msgid "Could not start syncing"
@@ -5862,6 +5872,10 @@ msgstr "Готую {modelName}…"
 msgid "Getting ready on this iPhone"
 msgstr "Готується на цьому iPhone"
 
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "GitHub opens with only this code. Nothing is posted until you submit."
+msgstr "На GitHub передається лише цей код. Допис з’явиться, лише коли ви його надішлете."
+
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
 msgstr "Назад"
@@ -6031,6 +6045,10 @@ msgstr "iCloud зайнятий"
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "iCloud storage full"
 msgstr "Сховище iCloud заповнене"
+
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+msgid "iCloud sync"
+msgstr "Синхронізація iCloud"
 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "iCloud sync error"
@@ -9251,6 +9269,10 @@ msgstr "Замінити ключ Enable Banking, збережений на ць
 msgid "Replaces all Budgie data"
 msgstr "Замінює всі дані Budgie"
 
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Report a bug"
+msgstr "Повідомити про помилку"
+
 #: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 msgid "Report a Bug"
 msgstr "Повідомити про помилку"
@@ -10495,11 +10517,19 @@ msgstr "Синхронізувати автоматично"
 msgid "Sync controls this adjustment. Only the note can be edited."
 msgstr "Це коригування керується синхронізацією. Можна змінити лише нотатку."
 
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Sync details"
+msgstr "Деталі синхронізації"
+
 #: src/account/constant/account-sync-state-label.constant.ts
 #: src/sync/component/account-sync-toggle-row/account-sync-toggle-row.tsx
 #: src/sync/component/bank-integration-account-row/bank-integration-account-row.tsx
 msgid "Sync failed"
 msgstr "Синхронізація не вдалась"
+
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
+msgid "Sync failed again"
+msgstr "Синхронізація знову не вдалася"
 
 #: src/sync/component/bank-integration-account-row/bank-integration-account-row.tsx
 msgid "Sync failed for {title}"
@@ -10588,6 +10618,7 @@ msgstr "Синхронізація відновиться автоматично
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "Синхронізація всіх рахунків відновиться, щойно ви оновите ключ."
 
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
 #: src/sync/component/bank-integration-status-line/bank-integration-status-line.tsx
@@ -11469,7 +11500,9 @@ msgstr "Спробуйте налаштувати фільтри, щоб поб�
 #: src/auth/components/forgot-pin-footer/forgot-pin-footer.tsx
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
@@ -11482,6 +11515,10 @@ msgstr "Спробувати ще раз"
 #: src/ai/component/voice-input-error/voice-input-error.tsx
 msgid "Try Again"
 msgstr "Спробувати знову"
+
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Try again later. If sync still fails, report the issue."
+msgstr "Спробуйте пізніше. Якщо синхронізація знову не вдасться, повідомте про проблему."
 
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "Try another name, phone number or email."

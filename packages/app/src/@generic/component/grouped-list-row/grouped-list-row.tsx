@@ -69,7 +69,14 @@ export const GroupedListRow = (props: Props) => {
     const accessory = right ?? chevron;
     const leftNode = isDefined(left) ? <View className={cn(layout.leftClassName, disabledClassName)}>{left}</View> : null;
     const accessoryNode = isDefined(accessory) ? (
-        <View className={cn(layout.accessoryClassName, disabledClassName)}>{accessory}</View>
+        <View
+            className={cn(
+                layout.accessoryClassName,
+                (!isDefined(right) || pressableProps?.accessibilityState?.busy !== true) && disabledClassName
+            )}
+        >
+            {accessory}
+        </View>
     ) : null;
     const separatorClassName = isDefined(left) ? 'left-[64px]' : 'left-[16px]';
     const subtitleNode = isNotEmptyString(subtitle) ? (

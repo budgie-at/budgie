@@ -9,6 +9,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
+import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
 
 import { isDefined } from '@rnw-community/shared';
@@ -19,6 +20,7 @@ import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
 import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
+import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
@@ -46,6 +48,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             isQuotaExceeded: false,
             isFetching: false,
             blocked: null,
+            diagnostic: null,
             errorReason: CloudSyncErrorReasonEnum.UNKNOWN,
             lastSyncedAt: null,
             fetchedRecordCount: 0,
@@ -69,6 +72,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             yield* host.publishHouseholdOwnerName(storedOwnerName);
         });
 
+        const isErrorCode = Schema.is(Schema.Enum(ICloudErrorCode));
         const errorReasonByCode: Partial<Record<ICloudErrorCode, CloudSyncErrorReasonEnum>> = {
             [ICloudErrorCode.NETWORK_UNAVAILABLE]: CloudSyncErrorReasonEnum.NETWORK_UNAVAILABLE,
             [ICloudErrorCode.SERVICE_BUSY]: CloudSyncErrorReasonEnum.ICLOUD_BUSY,
@@ -77,6 +81,8 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             [ICloudErrorCode.BACKUP_KEY_UNAVAILABLE]: CloudSyncErrorReasonEnum.ACCOUNT_NEEDS_ATTENTION,
             [ICloudErrorCode.PERMISSION_FAILURE]: CloudSyncErrorReasonEnum.ACCOUNT_NEEDS_ATTENTION,
             [ICloudErrorCode.PARTICIPANT_NEEDS_VERIFICATION]: CloudSyncErrorReasonEnum.ACCOUNT_NEEDS_ATTENTION,
+            [ICloudErrorCode.INVALID_ARGUMENTS]: CloudSyncErrorReasonEnum.CHANGES_REJECTED,
+            [ICloudErrorCode.SERVER_REJECTED_REQUEST]: CloudSyncErrorReasonEnum.CHANGES_REJECTED,
             [ICloudErrorCode.CONSTRAINT_VIOLATION]: CloudSyncErrorReasonEnum.CHANGES_REJECTED
         };
 
@@ -89,17 +95,22 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             return host
                 .publishStatus({
                     status:
-                        current.blocked ?? (current.isFetching || pushed.size > 0 ? CloudSyncStatusEnum.SYNCING : CloudSyncStatusEnum.IDLE),
+                        current.blocked ??
+                        (current.isAwaitingMeta || current.isFetching || pushed.size > 0
+                            ? CloudSyncStatusEnum.SYNCING
+                            : CloudSyncStatusEnum.IDLE),
                     lastSyncedAt: current.lastSyncedAt,
                     fetchedRecordCount: current.fetchedRecordCount,
                     isInitialFetchComplete: current.isInitialFetchComplete,
                     isQuotaExceeded: current.isQuotaExceeded,
+                    diagnostic: current.blocked === CloudSyncStatusEnum.ERROR ? current.diagnostic : null,
                     errorReason: current.blocked === CloudSyncStatusEnum.ERROR ? current.errorReason : null
                 })
                 .pipe(Effect.andThen(host.publishHousehold(isReady)));
         });
 
         return {
+            isErrorCode,
             privateOwnerName,
             ownerTransferRetries,
             trackOwnerTransferRetries: Effect.fn('CloudSyncSessionState.trackOwnerTransferRetries')(
@@ -134,16 +145,41 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             labelOf: (id: Pick<ICloudRecordId, 'ownerName' | 'zoneName'>): string | undefined =>
                 labelByZone.get(buildCloudSyncKey(id.ownerName, id.zoneName)),
             patch: (partial: Partial<CloudSyncSessionInterface>) =>
-                Ref.update(session, current => ({ ...current, ...partial })).pipe(Effect.andThen(publish)),
-            failurePatch: (code: ICloudErrorCode): Pick<CloudSyncSessionInterface, 'blocked' | 'errorReason'> => ({
-                blocked: CloudSyncStatusEnum.ERROR,
-                errorReason: errorReasonByCode[code] ?? CloudSyncErrorReasonEnum.UNKNOWN
-            }),
+                Ref.update(session, current => ({
+                    ...current,
+                    ...partial,
+                    diagnostic: 'blocked' in partial ? (partial.diagnostic ?? null) : current.diagnostic
+                })).pipe(Effect.andThen(publish)),
+            failurePatch: (
+                stage: CloudSyncStageEnum,
+                nativeCode: ICloudErrorCode
+            ): Pick<CloudSyncSessionInterface, 'blocked' | 'errorReason' | 'diagnostic'> => {
+                const code = isErrorCode(nativeCode) ? nativeCode : ICloudErrorCode.UNKNOWN;
+                const reason = errorReasonByCode[code] ?? CloudSyncErrorReasonEnum.UNKNOWN;
+
+                return {
+                    blocked: CloudSyncStatusEnum.ERROR,
+                    diagnostic: { stage, code },
+                    errorReason:
+                        stage === CloudSyncStageEnum.START && reason === CloudSyncErrorReasonEnum.CHANGES_REJECTED
+                            ? CloudSyncErrorReasonEnum.UNKNOWN
+                            : reason
+                };
+            },
             dropItem: (itemKey: string): void => {
                 const item = pushed.get(itemKey);
 
-                item?.records.forEach(record => itemKeyByRecordKey.delete(buildCloudSyncKey(record.zone, record.recordName)));
-                item?.deleteTargets.forEach(target => itemKeyByRecordKey.delete(buildCloudSyncKey(target.zone, target.recordName)));
+                if (isDefined(item)) {
+                    for (const target of [...item.records, ...item.deleteTargets]) {
+                        const recordKey = buildCloudSyncKey(target.zone, target.recordName);
+
+                        if (itemKeyByRecordKey.get(recordKey) === itemKey) {
+                            itemKeyByRecordKey.delete(recordKey);
+                        }
+                    }
+                }
+
+                failedKeys.delete(itemKey);
                 pushed.delete(itemKey);
             },
             clearTracking: (): void => {

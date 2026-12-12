@@ -82,10 +82,10 @@ enum ICloudDatabase {
   }
 
   static func itemError(_ error: Error) -> Error {
-    guard let cloudError = error as? CKError, cloudError.code == .partialFailure, let first = cloudError.partialErrorsByItemID?.values.first else {
+    guard let cloudError = error as? CKError, cloudError.code == .partialFailure, let failures = cloudError.partialErrorsByItemID?.values, let first = failures.first else {
       return error
     }
-    return first
+    return failures.first { ($0 as? CKError)?.code != .batchRequestFailed } ?? first
   }
 
   static func syncErrorCode(_ error: Error) -> String {
@@ -101,6 +101,12 @@ enum ICloudDatabase {
     case .some(.permissionFailure): return "PERMISSION_FAILURE"
     case .some(.unknownItem): return "UNKNOWN_ITEM"
     case .some(.limitExceeded): return "LIMIT_EXCEEDED"
+    case .some(.invalidArguments): return "INVALID_ARGUMENTS"
+    case .some(.serverRejectedRequest): return "SERVER_REJECTED_REQUEST"
+    case .some(.badContainer): return "BAD_CONTAINER"
+    case .some(.missingEntitlement): return "MISSING_ENTITLEMENT"
+    case .some(.badDatabase): return "BAD_DATABASE"
+    case .some(.batchRequestFailed): return "BATCH_REQUEST_FAILED"
     case .some(.constraintViolation): return "CONSTRAINT_VIOLATION"
     case .some(.zoneBusy), .some(.requestRateLimited), .some(.serviceUnavailable), .some(.operationCancelled): return "SERVICE_BUSY"
     case .some(.notAuthenticated), .some(.accountTemporarilyUnavailable), .some(.managedAccountRestricted): return "ACCOUNT_UNAVAILABLE"

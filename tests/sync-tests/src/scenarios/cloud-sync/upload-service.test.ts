@@ -65,7 +65,11 @@ describe('cloud-sync/upload-service', () => {
                 expect(batch.rejections).toHaveLength(0);
                 expect(batch.saves).toHaveLength(1);
                 expect(batch.saves[0].records).toHaveLength(1);
-                expect(batch.saves[0].records[0]).toMatchObject({ recordType: 'Transaction', zone: PERSONAL_SYNC_ZONE });
+                expect(batch.saves[0].records[0]).toMatchObject({
+                    recordType: 'Transaction',
+                    zone: PERSONAL_SYNC_ZONE,
+                    encryptedFields: { refundAutoPairDisabled: false }
+                });
                 expect(batch.saves[0].records[0].recordName).toBe(batch.saves[0].syncId);
             })
         )

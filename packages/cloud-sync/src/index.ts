@@ -108,10 +108,12 @@ export { CloudSyncDatabaseChanges } from './engine/port/cloud-sync-database-chan
 export { CloudSyncHost } from './engine/port/cloud-sync-host.port';
 export { CloudSyncTransportError } from './engine/error/cloud-sync-transport.error';
 export { CloudSyncErrorReasonEnum } from './engine/enum/cloud-sync-error-reason.enum';
+export { CloudSyncStageEnum } from './engine/enum/cloud-sync-stage.enum';
 export { CloudSyncStatusEnum } from './engine/enum/cloud-sync-status.enum';
 export { CloudSyncRestorePhaseEnum } from './engine/enum/cloud-sync-restore-phase.enum';
 export { CloudSyncLineageChoiceEnum } from './engine/enum/cloud-sync-lineage-choice.enum';
 export type { CloudSyncStateInterface } from './engine/interface/cloud-sync-state.interface';
+export type { CloudSyncDiagnosticInterface } from './engine/interface/cloud-sync-diagnostic.interface';
 export type { CloudSyncStatusInterface } from './engine/interface/cloud-sync-status.interface';
 export type { CloudSyncEventType } from './engine/type/cloud-sync-event.type';
 export { CloudSyncEventKindEnum } from './engine/enum/cloud-sync-event-kind.enum';

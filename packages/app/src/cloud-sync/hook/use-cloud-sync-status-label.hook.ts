@@ -1,4 +1,4 @@
-import { CloudSyncErrorReasonEnum, CloudSyncStatusEnum } from '@budgie/cloud-sync';
+import { CloudSyncErrorReasonEnum, CloudSyncStageEnum, CloudSyncStatusEnum } from '@budgie/cloud-sync';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
@@ -20,6 +20,11 @@ const CLOUD_SYNC_ERROR_MESSAGE: Record<CloudSyncErrorReasonEnum, MessageDescript
     [CloudSyncErrorReasonEnum.UNKNOWN]: msg`iCloud sync error`
 };
 
+const CLOUD_SYNC_STAGE_MESSAGE: Record<CloudSyncStageEnum, MessageDescriptor> = {
+    [CloudSyncStageEnum.START]: msg`Could not start iCloud sync`,
+    [CloudSyncStageEnum.SEND]: msg`Changes not uploaded`
+};
+
 const CLOUD_SYNC_STATUS_MESSAGE: Record<
     Exclude<CloudSyncStatusEnum, CloudSyncStatusEnum.IDLE | CloudSyncStatusEnum.ERROR>,
     MessageDescriptor
@@ -34,19 +39,24 @@ const CLOUD_SYNC_STATUS_MESSAGE: Record<
 export const useCloudSyncStatusLabel = () => {
     const { t } = useLingui();
     const { formatRelativeToNow } = useFormatDate();
-    const { status, lastSyncedAt, isQuotaExceeded, errorReason } = useAtomValue(cloudSyncStatusAtom);
+    const syncStatus = useAtomValue(cloudSyncStatusAtom);
+    const { status, lastSyncedAt, isQuotaExceeded, errorReason, diagnostic } = syncStatus;
     const now = AsyncResult.getOrElse(useAtomValue(minuteClockAtom), Date.now);
 
     const relative = isDefined(lastSyncedAt) ? formatRelativeToNow(new Date(lastSyncedAt), now) : '';
     const idleLabel = isDefined(lastSyncedAt) ? t`Synced ${relative}` : t`Not synced yet`;
 
     const isFailed = status === CloudSyncStatusEnum.ERROR;
-    const failedMessage = CLOUD_SYNC_ERROR_MESSAGE[errorReason ?? CloudSyncErrorReasonEnum.UNKNOWN];
+    const failedMessage =
+        errorReason === CloudSyncErrorReasonEnum.UNKNOWN && isDefined(diagnostic)
+            ? CLOUD_SYNC_STAGE_MESSAGE[diagnostic.stage]
+            : CLOUD_SYNC_ERROR_MESSAGE[errorReason ?? CloudSyncErrorReasonEnum.UNKNOWN];
     const statusLabel = status === CloudSyncStatusEnum.IDLE ? idleLabel : t(isFailed ? failedMessage : CLOUD_SYNC_STATUS_MESSAGE[status]);
     const isActive = status === CloudSyncStatusEnum.IDLE || status === CloudSyncStatusEnum.SYNCING;
     const isQuotaBlocking = isQuotaExceeded && isActive;
 
     return {
+        syncStatus,
         label: isQuotaBlocking ? t`iCloud storage full` : statusLabel,
         isHealthy: isActive && !isQuotaExceeded,
         isSignedOut: status === CloudSyncStatusEnum.PAUSED_SIGNED_OUT,
