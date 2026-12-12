@@ -3932,7 +3932,7 @@ msgstr "Could not reset bank sync"
 msgid "Could not resolve the iCloud conflict"
 msgstr "Could not resolve the iCloud conflict"
 
-#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 msgid "Could not restart iCloud sync"
 msgstr "Could not restart iCloud sync"
 
@@ -5872,6 +5872,10 @@ msgstr "Getting {modelName} ready…"
 #: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Getting ready on this iPhone"
 msgstr "Getting ready on this iPhone"
+
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "GitHub opens with only this code. Nothing is posted until you submit."
+msgstr "GitHub opens with only this code. Nothing is posted until you submit."
 
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
@@ -9275,10 +9279,6 @@ msgstr "Report a Bug"
 msgid "Report a bug or idea"
 msgstr "Report a bug or idea"
 
-#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
-msgid "Reporting opens GitHub with only this code filled in. You decide whether to submit."
-msgstr "Reporting opens GitHub with only this code filled in. You decide whether to submit."
-
 #: src/sync/component/enable-banking-connection-card/enable-banking-connection-card.tsx
 msgid "Requests go from this phone to Enable Banking and your bank. Budgie has no server."
 msgstr "Requests go from this phone to Enable Banking and your bank. Budgie has no server."
@@ -10612,7 +10612,7 @@ msgstr "Syncing resumes automatically."
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "Syncing resumes for all accounts once you update the key."
 
-#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
 #: src/sync/component/bank-integration-status-line/bank-integration-status-line.tsx
@@ -11496,6 +11496,7 @@ msgstr "Try adjusting your filters to see more results"
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
 #: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 #: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx

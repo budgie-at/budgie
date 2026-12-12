@@ -39,7 +39,8 @@ const CLOUD_SYNC_STATUS_MESSAGE: Record<
 export const useCloudSyncStatusLabel = () => {
     const { t } = useLingui();
     const { formatRelativeToNow } = useFormatDate();
-    const { status, lastSyncedAt, isQuotaExceeded, errorReason, diagnostic } = useAtomValue(cloudSyncStatusAtom);
+    const syncStatus = useAtomValue(cloudSyncStatusAtom);
+    const { status, lastSyncedAt, isQuotaExceeded, errorReason, diagnostic } = syncStatus;
     const now = AsyncResult.getOrElse(useAtomValue(minuteClockAtom), Date.now);
 
     const relative = isDefined(lastSyncedAt) ? formatRelativeToNow(new Date(lastSyncedAt), now) : '';
@@ -55,6 +56,7 @@ export const useCloudSyncStatusLabel = () => {
     const isQuotaBlocking = isQuotaExceeded && isActive;
 
     return {
+        syncStatus,
         label: isQuotaBlocking ? t`iCloud storage full` : statusLabel,
         isHealthy: isActive && !isQuotaExceeded,
         isSignedOut: status === CloudSyncStatusEnum.PAUSED_SIGNED_OUT,

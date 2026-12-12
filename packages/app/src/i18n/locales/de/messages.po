@@ -3931,7 +3931,7 @@ msgstr "Bank-Synchronisation konnte nicht zurückgesetzt werden"
 msgid "Could not resolve the iCloud conflict"
 msgstr "iCloud-Konflikt konnte nicht gelöst werden"
 
-#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 msgid "Could not restart iCloud sync"
 msgstr "iCloud-Synchronisierung konnte nicht neu gestartet werden"
 
@@ -5871,6 +5871,10 @@ msgstr "{modelName} wird vorbereitet…"
 #: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Getting ready on this iPhone"
 msgstr "Wird auf diesem iPhone vorbereitet"
+
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "GitHub opens with only this code. Nothing is posted until you submit."
+msgstr "GitHub erhält nur diesen Code. Erst beim Absenden wird die Meldung veröffentlicht."
 
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
@@ -9274,10 +9278,6 @@ msgstr "Fehler melden"
 msgid "Report a bug or idea"
 msgstr "Fehler oder Idee melden"
 
-#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
-msgid "Reporting opens GitHub with only this code filled in. You decide whether to submit."
-msgstr "Auf GitHub wird nur dieser Code eingetragen. Du entscheidest, ob du die Meldung absendest."
-
 #: src/sync/component/enable-banking-connection-card/enable-banking-connection-card.tsx
 msgid "Requests go from this phone to Enable Banking and your bank. Budgie has no server."
 msgstr "Anfragen gehen von diesem Telefon an Enable Banking und deine Bank. Budgie hat keinen Server."
@@ -10611,7 +10611,7 @@ msgstr "Die Synchronisierung wird automatisch fortgesetzt."
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "Die Synchronisierung aller Konten wird fortgesetzt, sobald du den Schlüssel aktualisierst."
 
-#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
 #: src/sync/component/bank-integration-status-line/bank-integration-status-line.tsx
@@ -11495,6 +11495,7 @@ msgstr "Versuchen Sie, Ihre Filter anzupassen, um mehr Ergebnisse zu sehen"
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
 #: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 #: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx

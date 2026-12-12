@@ -18,7 +18,7 @@ import { SettingsRow } from '../../../settings/components/settings-row/settings-
 import { SettingsRowAccessoryKindEnum } from '../../../settings/enum/settings-row-accessory-kind.enum';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
-import { useCloudSyncStatusLabel } from '../../hook/use-cloud-sync-status-label.hook';
+import { useCloudSyncRetry } from '../../hook/use-cloud-sync-retry.hook';
 import { CloudSyncDetailsRow } from '../cloud-sync-details-row/cloud-sync-details-row';
 
 import { CloudSyncRowSelector } from './cloud-sync-row.selector';
@@ -26,7 +26,7 @@ import { CloudSyncRowSelector } from './cloud-sync-row.selector';
 export const CloudSyncRow = () => {
     const { t } = useLingui();
     const { isAvailable } = useICloudAccount();
-    const { label, isHealthy, isSignedOut, isFailed } = useCloudSyncStatusLabel();
+    const { label, isHealthy, isSignedOut, isRetryVisible, isRetrying, details, handleRetry } = useCloudSyncRetry();
     const { run, isLoading } = useSingleFlight();
 
     const title = useIsAccessibilityTextSize() ? t`iCloud sync` : t`Sync across devices`;
@@ -42,28 +42,19 @@ export const CloudSyncRow = () => {
         );
     };
 
-    const handleRetry = () => {
-        void run(
-            Effect.flatMap(CloudSyncService, cloudSyncService => cloudSyncService.retry).pipe(
-                toastOnFailure(t`Could not restart iCloud sync`, t`Try again`)
-            )
-        );
-    };
-
     const offLabel = isAccountUnavailable ? t`Sign in to iCloud to turn on` : t`Turned off`;
-    const status = isHealthy ? (
-        label
-    ) : (
+    const status = (
         <View className="flex-row items-start gap-x-xs">
-            <Icon icon={UserIconNameEnum.TriangleAlert} size={13} className="mt-xxs text-warning-strong" />
-            <Text className={cn('shrink text-warning-strong', GROUPED_LIST_SUBTITLE_CLASSNAME)} maxFontSizeMultiplier={2}>
+            {!isHealthy ? <Icon icon={UserIconNameEnum.TriangleAlert} size={13} className="mt-xxs text-warning-strong" /> : null}
+            <Text className={cn('shrink text-primary', GROUPED_LIST_SUBTITLE_CLASSNAME)} maxFontSizeMultiplier={2}>
                 {label}
             </Text>
         </View>
     );
-    const onLabel = isLoading ? t`Syncing…` : status;
-    const subtitle = isOn ? onLabel : offLabel;
-    const isRetryVisible = isOn && isFailed && !isLoading;
+    const subtitle = isOn ? status : offLabel;
+    const isBusy = isLoading || isRetrying;
+    const showActions = isOn && isRetryVisible && !isLoading;
+    const actionProps = isRetrying ? { pointerEvents: 'none' as const, accessibilityElementsHidden: true, className: 'opacity-50' } : {};
 
     return (
         <>
@@ -72,13 +63,13 @@ export const CloudSyncRow = () => {
                 title={title}
                 subtitle={subtitle}
                 value={isOn}
-                isLoading={isLoading}
+                isLoading={isBusy}
                 testID={CloudSyncRowSelector.Card}
                 switchTestID={CloudSyncRowSelector.Switch}
-                {...(!isAccountUnavailable && !isLoading && { onChange: handleChange })}
+                {...(!isAccountUnavailable && !isBusy && { onChange: handleChange })}
             />
-            {isRetryVisible ? (
-                <>
+            {showActions ? (
+                <View {...actionProps}>
                     <SettingsRow
                         icon={UserIconNameEnum.RotateCcw}
                         variant="ghost"
@@ -87,8 +78,8 @@ export const CloudSyncRow = () => {
                         onPress={handleRetry}
                         testID={CloudSyncRowSelector.Retry}
                     />
-                    <CloudSyncDetailsRow />
-                </>
+                    <CloudSyncDetailsRow diagnostic={details.diagnostic} errorReason={details.errorReason} />
+                </View>
             ) : null}
         </>
     );
