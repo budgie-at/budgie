@@ -8,7 +8,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
-import { SettingsRow } from '../../../settings/components/settings-row/settings-row';
+import { SettingsActionRow } from '../../../settings/components/settings-action-row/settings-action-row';
 import { CloudSyncRowSelector } from '../cloud-sync-row/cloud-sync-row.selector';
 
 import type { CloudSyncStatusInterface } from '@budgie/cloud-sync';
@@ -44,17 +44,9 @@ export const CloudSyncDetailsRow = ({ diagnostic, errorReason }: Props) => {
 
         Alert.alert(title, `${guidance}\n\n${disclosure}\n\n${displayCode}`, [
             { text: t`Cancel`, style: 'cancel' },
-            { text: t`Report a Bug`, onPress: handleReport }
+            { text: t`Report a bug`, onPress: handleReport }
         ]);
     };
 
-    return (
-        <SettingsRow
-            icon={UserIconNameEnum.Info}
-            variant="ghost"
-            title={title}
-            onPress={handlePress}
-            testID={CloudSyncRowSelector.Details}
-        />
-    );
+    return <SettingsActionRow icon={UserIconNameEnum.Info} title={title} onPress={handlePress} testID={CloudSyncRowSelector.Details} />;
 };

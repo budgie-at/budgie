@@ -8,6 +8,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
+import { useSetting } from '../../settings/hook/use-setting.hook';
 
 import { useCloudSyncStatusLabel } from './use-cloud-sync-status-label.hook';
 
@@ -15,20 +16,21 @@ import type { CloudSyncStatusInterface } from '@budgie/cloud-sync';
 
 export const useCloudSyncRetry = () => {
     const { t } = useLingui();
+    const isEnabled = useSetting('cloudSyncEnabled');
     const { run, isLoading } = useSingleFlight();
     const { syncStatus, label, isFailed, isHealthy, isSignedOut } = useCloudSyncStatusLabel();
     const [retryStatus, setRetryStatus] = useState<CloudSyncStatusInterface | null>(null);
-    const isRetrying = isDefined(retryStatus) && (isLoading || syncStatus.status === CloudSyncStatusEnum.SYNCING);
+    const isRetrying = isEnabled && isDefined(retryStatus) && (isLoading || syncStatus.status === CloudSyncStatusEnum.SYNCING);
 
     useEffect(() => {
         if (isDefined(retryStatus) && !isRetrying) {
             setRetryStatus(null);
 
-            if (syncStatus.status !== CloudSyncStatusEnum.IDLE || syncStatus.lastSyncedAt !== retryStatus.lastSyncedAt) {
+            if (isEnabled && (syncStatus.status !== CloudSyncStatusEnum.IDLE || syncStatus.lastSyncedAt !== retryStatus.lastSyncedAt)) {
                 AccessibilityInfo.announceForAccessibilityWithOptions(label, { queue: true });
             }
         }
-    }, [isRetrying, label, retryStatus, syncStatus]);
+    }, [isEnabled, isRetrying, label, retryStatus, syncStatus]);
 
     const handleRetry = () => {
         setRetryStatus(syncStatus);
@@ -45,6 +47,8 @@ export const useCloudSyncRetry = () => {
         isHealthy: isRetrying || isHealthy,
         isSignedOut,
         isRetrying,
+        isEnabled,
+        isRetryPending: isLoading,
         isRetryVisible: isRetrying || isFailed,
         details: retryStatus ?? syncStatus,
         handleRetry

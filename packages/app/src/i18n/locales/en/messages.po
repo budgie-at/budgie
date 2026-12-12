@@ -9270,8 +9270,11 @@ msgstr "Replace the Enable Banking key saved on this phone"
 msgid "Replaces all Budgie data"
 msgstr "Replaces all Budgie data"
 
-#: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 #: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Report a bug"
+msgstr "Report a bug"
+
+#: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 msgid "Report a Bug"
 msgstr "Report a Bug"
 

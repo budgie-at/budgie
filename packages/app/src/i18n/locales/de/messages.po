@@ -9269,8 +9269,11 @@ msgstr "Den auf diesem Handy gespeicherten Enable-Banking-Schlüssel ersetzen"
 msgid "Replaces all Budgie data"
 msgstr "Ersetzt alle Budgie-Daten"
 
-#: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 #: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Report a bug"
+msgstr "Fehler melden"
+
+#: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 msgid "Report a Bug"
 msgstr "Fehler melden"
 

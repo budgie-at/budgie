@@ -12,11 +12,8 @@ import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { cn } from '../../../@generic/utils/cn.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useICloudAccount } from '../../../cloud-backup/hook/use-icloud-account.hook';
-import { SettingsRowAccessory } from '../../../settings/components/settings-row-accessory/settings-row-accessory';
+import { SettingsActionRow } from '../../../settings/components/settings-action-row/settings-action-row';
 import { SettingsRowIcon } from '../../../settings/components/settings-row-icon/settings-row-icon';
-import { SettingsRow } from '../../../settings/components/settings-row/settings-row';
-import { SettingsRowAccessoryKindEnum } from '../../../settings/enum/settings-row-accessory-kind.enum';
-import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { useCloudSyncRetry } from '../../hook/use-cloud-sync-retry.hook';
 import { CloudSyncDetailsRow } from '../cloud-sync-details-row/cloud-sync-details-row';
@@ -26,12 +23,13 @@ import { CloudSyncRowSelector } from './cloud-sync-row.selector';
 export const CloudSyncRow = () => {
     const { t } = useLingui();
     const { isAvailable } = useICloudAccount();
-    const { label, isHealthy, isSignedOut, isRetryVisible, isRetrying, details, handleRetry } = useCloudSyncRetry();
+    const { label, isHealthy, isSignedOut, isRetryVisible, isRetrying, isRetryPending, isEnabled, details, handleRetry } =
+        useCloudSyncRetry();
     const { run, isLoading } = useSingleFlight();
 
     const title = useIsAccessibilityTextSize() ? t`iCloud sync` : t`Sync across devices`;
     const isAccountUnavailable = !isAvailable || isSignedOut;
-    const isOn = useSetting('cloudSyncEnabled') && !isAccountUnavailable;
+    const isOn = isEnabled && !isAccountUnavailable;
 
     const handleChange = (next: boolean) => {
         void run(
@@ -52,9 +50,9 @@ export const CloudSyncRow = () => {
         </View>
     );
     const subtitle = isOn ? status : offLabel;
-    const isBusy = isLoading || isRetrying;
+    const isBusy = isLoading || isRetryPending;
     const showActions = isOn && isRetryVisible && !isLoading;
-    const actionProps = isRetrying ? { pointerEvents: 'none' as const, accessibilityElementsHidden: true, className: 'opacity-50' } : {};
+    const detailsProps = isRetrying ? { pointerEvents: 'none' as const, accessibilityElementsHidden: true, className: 'opacity-50' } : {};
 
     return (
         <>
@@ -63,23 +61,24 @@ export const CloudSyncRow = () => {
                 title={title}
                 subtitle={subtitle}
                 value={isOn}
-                isLoading={isBusy}
+                isLoading={isLoading}
                 testID={CloudSyncRowSelector.Card}
                 switchTestID={CloudSyncRowSelector.Switch}
                 {...(!isAccountUnavailable && !isBusy && { onChange: handleChange })}
             />
             {showActions ? (
-                <View {...actionProps}>
-                    <SettingsRow
+                <>
+                    <SettingsActionRow
                         icon={UserIconNameEnum.RotateCcw}
-                        variant="ghost"
                         title={t`Try again`}
-                        right={<SettingsRowAccessory kind={SettingsRowAccessoryKindEnum.ACTION} />}
+                        isLoading={isRetrying}
                         onPress={handleRetry}
                         testID={CloudSyncRowSelector.Retry}
                     />
-                    <CloudSyncDetailsRow diagnostic={details.diagnostic} errorReason={details.errorReason} />
-                </View>
+                    <View {...detailsProps}>
+                        <CloudSyncDetailsRow diagnostic={details.diagnostic} errorReason={details.errorReason} />
+                    </View>
+                </>
             ) : null}
         </>
     );

@@ -9269,8 +9269,11 @@ msgstr "Замінити ключ Enable Banking, збережений на ць
 msgid "Replaces all Budgie data"
 msgstr "Замінює всі дані Budgie"
 
-#: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 #: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Report a bug"
+msgstr "Повідомити про помилку"
+
+#: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 msgid "Report a Bug"
 msgstr "Повідомити про помилку"
 

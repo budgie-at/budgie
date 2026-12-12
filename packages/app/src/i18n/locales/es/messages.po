@@ -9269,8 +9269,11 @@ msgstr "Sustituye la clave de Enable Banking guardada en este teléfono"
 msgid "Replaces all Budgie data"
 msgstr "Sustituye todos los datos de Budgie"
 
-#: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 #: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Report a bug"
+msgstr "Informar de un error"
+
+#: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
 msgid "Report a Bug"
 msgstr "Informar de un error"
 
