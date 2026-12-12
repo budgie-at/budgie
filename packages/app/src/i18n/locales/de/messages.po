@@ -8601,7 +8601,7 @@ msgstr "Personal finance tracking"
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
 #: src/onboarding/hook/use-onboarding-file-state.hook.ts
 msgid "Phone lock"
-msgstr "Handysperre"
+msgstr "Gerätesperre"
 
 #: src/auth/components/security-lock-button/security-lock-button.tsx
 msgid "Phone lock only. Make a PIN to encrypt your data."
