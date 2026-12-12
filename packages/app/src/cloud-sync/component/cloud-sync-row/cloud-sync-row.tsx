@@ -25,14 +25,13 @@ import { CloudSyncRowSelector } from './cloud-sync-row.selector';
 
 export const CloudSyncRow = () => {
     const { t } = useLingui();
-    const isEnabled = useSetting('cloudSyncEnabled');
     const { isAvailable } = useICloudAccount();
     const { label, isHealthy, isSignedOut, isFailed } = useCloudSyncStatusLabel();
     const { run, isLoading } = useSingleFlight();
 
     const title = useIsAccessibilityTextSize() ? t`iCloud sync` : t`Sync across devices`;
     const isAccountUnavailable = !isAvailable || isSignedOut;
-    const isOn = isEnabled && !isAccountUnavailable;
+    const isOn = useSetting('cloudSyncEnabled') && !isAccountUnavailable;
 
     const handleChange = (next: boolean) => {
         void run(
@@ -52,7 +51,9 @@ export const CloudSyncRow = () => {
     };
 
     const offLabel = isAccountUnavailable ? t`Sign in to iCloud to turn on` : t`Turned off`;
-    const warning = (
+    const status = isHealthy ? (
+        label
+    ) : (
         <View className="flex-row items-start gap-x-xs">
             <Icon icon={UserIconNameEnum.TriangleAlert} size={13} className="mt-xxs text-warning-strong" />
             <Text className={cn('shrink text-warning-strong', GROUPED_LIST_SUBTITLE_CLASSNAME)} maxFontSizeMultiplier={2}>
@@ -60,7 +61,6 @@ export const CloudSyncRow = () => {
             </Text>
         </View>
     );
-    const status = isHealthy ? label : warning;
     const onLabel = isLoading ? t`Syncing…` : status;
     const subtitle = isOn ? onLabel : offLabel;
     const isRetryVisible = isOn && isFailed && !isLoading;
