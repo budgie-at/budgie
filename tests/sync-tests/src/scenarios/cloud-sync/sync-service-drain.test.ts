@@ -113,6 +113,7 @@ describe('cloud-sync/sync-service drain', () => {
                     const account = yield* seed.account({ title: 'Waiting for meta' });
                     yield* service.reconfigure;
                     const [meta] = context.transport.calls.savedBatches;
+                    const publishStatus = vi.spyOn(yield* CloudSyncHost, 'publishStatus');
                     expect.soft(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
                     yield* service.handleSentChanges(
                         sentEvent({
@@ -122,6 +123,9 @@ describe('cloud-sync/sync-service drain', () => {
                             }))
                         })
                     );
+                    expect(
+                        publishStatus.mock.calls.every(([status]) => status.isQuotaExceeded || status.status === CloudSyncStatusEnum.ERROR)
+                    ).toBe(true);
                     expect(context.transport.calls.stopped).toBeGreaterThan(0);
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).status).not.toBe(CloudSyncStatusEnum.SYNCING);
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).isQuotaExceeded).toBe(code === ICloudErrorCode.QUOTA_EXCEEDED);
@@ -141,7 +145,7 @@ describe('cloud-sync/sync-service drain', () => {
                     expect(retryMeta).toHaveLength(1);
                     expect.soft(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
                     const beforeData = context.transport.calls.savedBatches.length;
-                    const publishStatus = vi.spyOn(yield* CloudSyncHost, 'publishStatus');
+                    publishStatus.mockClear();
                     yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(retryMeta, 'retry-meta') }));
                     expect(publishStatus.mock.calls.map(([status]) => status.status)).not.toContain(CloudSyncStatusEnum.IDLE);
                     const data = flattenBatches(context.transport.calls.savedBatches.slice(beforeData));
