@@ -11508,6 +11508,10 @@ msgstr "Erneut versuchen"
 msgid "Try Again"
 msgstr "Erneut versuchen"
 
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Try again later. If sync still fails, report the issue."
+msgstr "Versuche es später erneut. Falls der Sync wieder fehlschlägt, melde das Problem."
+
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "Try another name, phone number or email."
 msgstr "Versuche einen anderen Namen, eine Telefonnummer oder E-Mail-Adresse."

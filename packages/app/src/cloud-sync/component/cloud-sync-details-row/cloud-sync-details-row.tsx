@@ -34,10 +34,14 @@ export const CloudSyncDetailsRow = () => {
         void run(Effect.promise(() => Linking.openURL(url)).pipe(toastOnFailure(t`Could not open the link`, t`Try again`)));
     };
     const handlePress = () => {
-        const guidance = t`Check that both devices use the same Apple Account, then try again.`;
+        const guidance =
+            errorReason === CloudSyncErrorReasonEnum.ACCOUNT_NEEDS_ATTENTION
+                ? t`Check that both devices use the same Apple Account, then try again.`
+                : t`Try again later. If sync still fails, report the issue.`;
+        const displayCode = code.replaceAll('_', '_\u200B');
         const disclosure = t`Reporting opens GitHub with only this code filled in. You decide whether to submit.`;
 
-        Alert.alert(title, `${guidance}\n\n${code}\n\n${disclosure}`, [
+        Alert.alert(title, `${guidance}\n\n${displayCode}\n\n${disclosure}`, [
             { text: t`Cancel`, style: 'cancel' },
             { text: t`Report a Bug`, onPress: handleReport }
         ]);
