@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.204.0](https://github.com/budgie-at/budgie/compare/v6.203.2...v6.204.0) (2026-12-12)
+
+### Features
+
+* **app:** show spending examples before onboarding setup ([#2387](https://github.com/budgie-at/budgie/issues/2387)) ([932e037](https://github.com/budgie-at/budgie/commit/932e03792222bedf6fff6fbd9603d80fbac89a26))
+
+
 ## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
 
 ### Performance Improvements
