@@ -235,6 +235,9 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
                 const unreservedRows = rows.filter(
                     row => !reservedTransactionIds.has(row.expenseTransactionId) && !reservedTransactionIds.has(row.incomeTransactionId)
                 );
+                if (unreservedRows.length < rows.length) {
+                    hadSelectionContention = true;
+                }
                 const atomicCandidates = selectCandidates([...buildBuyCandidates(unreservedRows), ...buildSellCandidates(unreservedRows)]);
 
                 return [...authoritativeCandidates, ...atomicCandidates];

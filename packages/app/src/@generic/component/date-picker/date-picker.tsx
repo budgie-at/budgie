@@ -1,5 +1,5 @@
 import { UserIconNameEnum } from '@budgie/contracts';
-import { ComponentProps, useMemo } from 'react';
+import { ComponentProps } from 'react';
 import { ColorValue, Text, TextStyle, ViewStyle } from 'react-native';
 import DateTimePicker, { CalendarComponents, CalendarDay, useDefaultClassNames } from 'react-native-ui-datepicker';
 import { useResolveClassNames } from 'uniwind';
@@ -113,35 +113,29 @@ export const DatePicker = (props: ComponentProps<typeof DateTimePicker>) => {
     const header = useResolveClassNames(HEADER_CLASSNAME);
     const defaultClassNames = useDefaultClassNames();
     const shouldShowTodayIndicator = mode !== 'range';
-    const mergedComponents = useMemo<CalendarComponents>(
-        () => ({
-            IconNext: ICON_NEXT,
-            IconPrev: ICON_PREV,
-            Day: day => renderDay(day, shouldShowTodayIndicator),
-            Weekday: weekday => (
-                <Text className="text-[11px] text-secondary-foreground font-semibold" maxFontSizeMultiplier={1.3} numberOfLines={1}>
-                    {weekday.name[weekdaysFormat]}
-                </Text>
-            ),
-            Month: month => <DatePickerGridLabel isSelected={month.isSelected}>{month.name[monthsFormat]}</DatePickerGridLabel>,
-            Year: year => <DatePickerGridLabel isSelected={year.isSelected}>{year.text}</DatePickerGridLabel>,
-            MonthSelector: month => (
-                <DatePickerHeaderButton label={month.text} onPress={month.onPress} disabled={disableMonthPicker} testID="btn-month" />
-            ),
-            YearSelector: year => {
-                const label = year.isOpen ? year.yearRange : year.year;
+    const mergedComponents: CalendarComponents = {
+        IconNext: ICON_NEXT,
+        IconPrev: ICON_PREV,
+        Day: day => renderDay(day, shouldShowTodayIndicator),
+        Weekday: weekday => (
+            <Text className="text-[11px] text-secondary-foreground font-semibold" maxFontSizeMultiplier={1.3} numberOfLines={1}>
+                {weekday.name[weekdaysFormat]}
+            </Text>
+        ),
+        Month: month => <DatePickerGridLabel isSelected={month.isSelected}>{month.name[monthsFormat]}</DatePickerGridLabel>,
+        Year: year => <DatePickerGridLabel isSelected={year.isSelected}>{year.text}</DatePickerGridLabel>,
+        MonthSelector: month => (
+            <DatePickerHeaderButton label={month.text} onPress={month.onPress} disabled={disableMonthPicker} testID="btn-month" />
+        ),
+        YearSelector: year => {
+            const label = year.isOpen ? year.yearRange : year.year;
 
-                return <DatePickerHeaderButton label={label} onPress={year.onPress} disabled={disableYearPicker} testID="btn-year" />;
-            },
-            ...components
-        }),
-        [shouldShowTodayIndicator, weekdaysFormat, monthsFormat, disableMonthPicker, disableYearPicker, components]
-    );
-    const themedStyles = useMemo(
-        () => buildStyles(primary, rangeFill, header, shouldShowTodayIndicator),
-        [primary, rangeFill, header, shouldShowTodayIndicator]
-    );
-    const classNames = useMemo(() => ({ ...defaultClassNames, ...CLASS_NAME_OVERRIDES }), [defaultClassNames]);
+            return <DatePickerHeaderButton label={label} onPress={year.onPress} disabled={disableYearPicker} testID="btn-year" />;
+        },
+        ...components
+    };
+    const themedStyles = buildStyles(primary, rangeFill, header, shouldShowTodayIndicator);
+    const classNames = { ...defaultClassNames, ...CLASS_NAME_OVERRIDES };
 
     return (
         <DateTimePicker

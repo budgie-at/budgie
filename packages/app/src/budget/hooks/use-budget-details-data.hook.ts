@@ -1,5 +1,4 @@
 import { getInclusiveEnd } from '@budgie/budget';
-import { useMemo } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -15,16 +14,8 @@ export const useBudgetDetailsData = (budget: BudgetEntityInterface) => {
     const { formatMonthAndDay } = useFormatDate();
     const { projection, isLoading, isError, today } = useGetBudgetProjectionQuery(budget);
     const { instrument } = useGetInstrumentByIdQuery(budget.instrumentId);
-    const { kind, period, periodStartDay, useLastDayOfMonth, periodAnchorDate, startsAt, endsAt } = budget;
-    const todayTimestamp = today.getTime();
-    const { periodStart, periodEnd } = useMemo(() => {
-        const window = resolveBudgetWindow(
-            { kind, period, periodStartDay, useLastDayOfMonth, periodAnchorDate, startsAt, endsAt },
-            new Date(todayTimestamp)
-        );
-
-        return { periodStart: window.periodStart, periodEnd: getInclusiveEnd(window.nextPeriodStart) };
-    }, [kind, period, periodStartDay, useLastDayOfMonth, periodAnchorDate, startsAt, endsAt, todayTimestamp]);
+    const { periodStart, nextPeriodStart } = resolveBudgetWindow(budget, today);
+    const periodEnd = getInclusiveEnd(nextPeriodStart);
 
     return {
         projection,

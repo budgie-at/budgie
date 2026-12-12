@@ -10,6 +10,7 @@ import {
 } from '@budgie/contracts';
 import { and, count, desc, eq, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -86,14 +87,8 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
                     .where(transactionFilters.buildUncategorizedEntryCondition())
             );
 
-            const updateInChunks = Effect.fnUntraced(function* (
-                ids: number[],
-                update: (chunk: number[]) => Effect.Effect<unknown, DbError, Db>
-            ) {
-                for (let start = 0; start < ids.length; start += CHUNK_SIZE) {
-                    yield* update(ids.slice(start, start + CHUNK_SIZE));
-                }
-            });
+            const updateInChunks = (ids: number[], update: (chunk: number[]) => Effect.Effect<unknown, DbError, Db>) =>
+                Effect.forEach(Arr.chunksOf(ids, CHUNK_SIZE), update, { discard: true });
 
             const clearFlagsWhere = Effect.fnUntraced(function* (condition: SQL | undefined) {
                 const flaggedCondition = and(
@@ -140,25 +135,22 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
                         )
                     ),
 
-                markForEmbeddingByIds: Effect.fn('TransactionEmbeddingRepository.markForEmbeddingByIds')(function* (ids: number[]) {
-                    if (isEmptyArray(ids)) {
-                        return;
-                    }
-
-                    yield* Db.query(db =>
-                        db
-                            .update(TransactionEntityTable)
-                            .set({ needsEmbedding: true })
-                            .where(
-                                and(
-                                    inArray(TransactionEntityTable.id, ids),
-                                    eq(TransactionEntityTable.needsEmbedding, false),
-                                    isNull(TransactionEntityTable.deletedAt),
-                                    notInArray(TransactionEntityTable.type, NON_INDEXABLE_EMBEDDING_TYPES)
+                markForEmbeddingByIds: (ids: number[]) =>
+                    updateInChunks(ids, chunk =>
+                        Db.query(db =>
+                            db
+                                .update(TransactionEntityTable)
+                                .set({ needsEmbedding: true })
+                                .where(
+                                    and(
+                                        inArray(TransactionEntityTable.id, chunk),
+                                        eq(TransactionEntityTable.needsEmbedding, false),
+                                        isNull(TransactionEntityTable.deletedAt),
+                                        notInArray(TransactionEntityTable.type, NON_INDEXABLE_EMBEDDING_TYPES)
+                                    )
                                 )
-                            )
-                    );
-                }),
+                        )
+                    ),
 
                 clearNeedsEmbedding: (ids: number[]) =>
                     updateInChunks(ids, chunk =>

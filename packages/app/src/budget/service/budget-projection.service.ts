@@ -30,6 +30,7 @@ import {
 import { ExchangeRateRepository } from '@budgie/market';
 import { RecurringService } from '@budgie/recurring';
 import * as Context from 'effect/Context';
+import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -311,16 +312,14 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
 
         return {
             project,
-            projectActiveMainWidget: Effect.fn('BudgetProjectionService.projectActiveMainWidget')(function* (
-                now: Date,
-                language: LanguageEnum
-            ) {
+            projectActiveMainWidget: Effect.fn('BudgetProjectionService.projectActiveMainWidget')(function* (language: LanguageEnum) {
                 const budget = yield* budgetRepository.findMain;
 
                 if (!isDefined(budget)) {
                     return null;
                 }
 
+                const now = yield* DateTime.nowAsDate;
                 const { projection, instrument } = yield* Effect.all(
                     {
                         projection: project(budget, now),

@@ -25,7 +25,7 @@ import { BackgroundSyncSessionService } from '../../sync/service/background-sync
 import { WidgetSnapshotService } from '../../widget/service/widget-snapshot.service';
 import { appAtomRegistry } from '../constant/app-atom-registry.constant';
 import { splashScreenHiddenAtom } from '../constant/splash-screen-hidden-atom.constant';
-import { appRuntime } from '../runtime/app.runtime';
+import { appRuntime, bootLoggerLayer } from '../runtime/app.runtime';
 import { BackgroundTaskCoordinatorService } from '../service/background-task-coordinator.service';
 import { Workload } from '../service/workload.service';
 import { createLazyServiceLoader } from '../utils/create-lazy-service-loader.util';
@@ -192,6 +192,7 @@ export const useAppInitialization = (success: boolean) => {
                     );
                 })
             ),
+            Effect.provide(bootLoggerLayer),
             Effect.runFork
         );
 

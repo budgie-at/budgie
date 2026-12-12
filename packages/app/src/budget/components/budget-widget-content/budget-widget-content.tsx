@@ -7,9 +7,9 @@ import { BudgetEmptyState } from '../budget-empty-state/budget-empty-state';
 import { BudgetWidgetCard } from '../budget-widget-card/budget-widget-card';
 
 export const BudgetWidgetContent = () => {
-    const { data, isLoading } = useGetActiveBudgetWidgetQuery();
+    const { data, isLoading, isError } = useGetActiveBudgetWidgetQuery();
 
-    if (isLoading) {
+    if (isLoading || isError) {
         return null;
     }
 

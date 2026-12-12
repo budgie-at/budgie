@@ -33,6 +33,8 @@ if (Constants.expoConfig?.extra?.['appVariant'] === 'e2e') {
 
 const appMemoMap = Layer.makeMemoMapUnsafe();
 
+export const bootLoggerLayer = makeLoggerLayer(isLoggingEnabled());
+
 const platformLayer = Layer.mergeAll(
     Layer.effect(
         Db,
@@ -40,7 +42,7 @@ const platformLayer = Layer.mergeAll(
     ).pipe(Layer.provideMerge(DatabaseConnectionService.layer)),
     FetchHttpClient.layer,
     syncRequestSignerLayer,
-    makeLoggerLayer(isLoggingEnabled()),
+    bootLoggerLayer,
     Layer.succeed(References.TracerEnabled, isLoggingEnabled()),
     Layer.succeed(Layer.CurrentMemoMap, appMemoMap),
     Layer.effect(LazyServiceScope, Effect.scope),

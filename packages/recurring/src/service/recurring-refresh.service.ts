@@ -110,8 +110,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
         const settingsRepository = yield* SettingsRepository;
         const permit = yield* Semaphore.make(1);
         const lastDetectionAt = yield* Ref.make<number | null>(null);
-        const lastMatchWatermark = yield* Ref.make<string | null>(null);
-        const lastMatchedAt = yield* Ref.make<number | null>(null);
+        const lastMatchState = yield* Ref.make<{ readonly db: object; readonly revision: string; readonly matchedAt: number } | null>(null);
         const initialPermit = yield* Semaphore.make(1);
         const isInitialDone = yield* Ref.make(false);
 
@@ -425,7 +424,9 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             );
 
             if (isEmptyArray(rows)) {
-                return { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language };
+                const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+                return { result: { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language }, watermark };
             }
 
             const linkedTransactions = new Set(links.filter(link => !link.isExcluded).map(link => link.transactionId));
@@ -439,7 +440,9 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             const matches = matchRecurringTransactions(candidates, buildMatchSeries(rows, links, linkedCharges));
 
             if (isEmptyArray(matches)) {
-                return { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language };
+                const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+                return { result: { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language }, watermark };
             }
 
             yield* recurringRepository.upsertAutoLinks(
@@ -470,32 +473,29 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                 }
             }
 
-            return null;
+            const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+            return { result: null, watermark };
         });
 
         const matchRecentUnlocked = Effect.fnUntraced(function* (now: Date) {
             const { defaultInstrumentId, language } = yield* settingsRepository.getSettings();
-            const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
-            const previousWatermark = yield* Ref.get(lastMatchWatermark);
-            const previousMatchedAt = yield* Ref.get(lastMatchedAt);
+            const current = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+            const previous = yield* Ref.get(lastMatchState);
 
             if (
-                isDefined(previousWatermark) &&
-                isDefined(previousMatchedAt) &&
-                previousWatermark === watermark &&
-                now.getTime() >= previousMatchedAt &&
-                toUtcDayKey(now.getTime()) === toUtcDayKey(previousMatchedAt)
+                isDefined(previous) &&
+                previous.db === current.db &&
+                previous.revision === current.revision &&
+                now.getTime() >= previous.matchedAt &&
+                toUtcDayKey(now.getTime()) === toUtcDayKey(previous.matchedAt)
             ) {
                 return null;
             }
 
-            const result = yield* Db.transaction(matchInTransaction(now, defaultInstrumentId, language));
-            const nextWatermark = isDefined(result)
-                ? watermark
-                : yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+            const { result, watermark } = yield* Db.transaction(matchInTransaction(now, defaultInstrumentId, language));
 
-            yield* Ref.set(lastMatchWatermark, nextWatermark);
-            yield* Ref.set(lastMatchedAt, now.getTime());
+            yield* Ref.set(lastMatchState, { ...watermark, matchedAt: now.getTime() });
 
             return result;
         });

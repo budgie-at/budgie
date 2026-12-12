@@ -3,7 +3,7 @@ import { createIntl, createIntlCache } from '@formatjs/intl';
 import { i18n } from '@lingui/core';
 import { I18nProvider as LinguiProvider } from '@lingui/react';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
-import { ReactNode, useEffect, useMemo } from 'react';
+import { ReactNode, useEffect } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -19,6 +19,15 @@ interface Props {
 const intlCache = createIntlCache();
 let hasMarkedReady = false;
 
+const markI18nReady = () => {
+    if (hasMarkedReady) {
+        return;
+    }
+
+    hasMarkedReady = true;
+    performance.mark('budgie:i18n-ready');
+};
+
 export const I18nProvider = ({ children }: Props) => {
     const targetLanguage = useAtomValue(targetLanguageAtom);
     const activatedLanguageResult = useAtomValue(activatedLanguageAtom);
@@ -26,16 +35,13 @@ export const I18nProvider = ({ children }: Props) => {
         isLanguageLoaded(targetLanguage) ? targetLanguage : null
     );
     const locale = isDefined(activatedLanguage) ? languageToLocale(activatedLanguage) : null;
-    const intl = useMemo(() => (isDefined(locale) ? createIntl({ locale }, intlCache) : null), [locale]);
-    const value = useMemo(() => (isDefined(intl) ? { intl } : null), [intl]);
+    const intl = isDefined(locale) ? createIntl({ locale }, intlCache) : null;
+    const value = isDefined(intl) ? { intl } : null;
 
     useEffect(() => {
-        if (!isDefined(activatedLanguage) || hasMarkedReady) {
-            return;
+        if (isDefined(activatedLanguage)) {
+            markI18nReady();
         }
-
-        hasMarkedReady = true;
-        performance.mark('budgie:i18n-ready');
     }, [activatedLanguage]);
 
     if (!isDefined(value)) {

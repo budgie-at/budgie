@@ -45,8 +45,12 @@ const replaceEmbeddingTagsBatch = Effect.fn('EmbeddingRepository.replaceTagsBatc
         return;
     }
 
-    const uniqueEmbeddingIds = [...new Set(entries.map(([embeddingId]) => embeddingId))];
-    const tagRows = collectUniqueTagRows(entries, config.createTagRow);
+    const latestTagIdsByEmbeddingId = new Map<number, readonly number[]>();
+    for (const [embeddingId, tagIds] of entries) {
+        latestTagIdsByEmbeddingId.set(embeddingId, tagIds);
+    }
+    const uniqueEmbeddingIds = [...latestTagIdsByEmbeddingId.keys()];
+    const tagRows = collectUniqueTagRows([...latestTagIdsByEmbeddingId], config.createTagRow);
 
     for (const idChunk of Arr.chunksOf(uniqueEmbeddingIds, DELETE_CHUNK_SIZE)) {
         yield* Db.query(db => db.delete(config.tagTable).where(inArray(config.foreignKeyColumn, idChunk)));

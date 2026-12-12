@@ -138,16 +138,10 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
             Db.query(db => db.select().from(RecurringSeriesTransactionEntityTable).where(condition));
 
         return Effect.succeed({
-            findCharges: (
-                defaultInstrumentId: number | null,
-                since: Date,
-                kind: RecurringSeriesKindEnum = RecurringSeriesKindEnum.EXPENSE
-            ) => queryCharges(false, defaultInstrumentId, kind)(gte(TransactionEntityTable.operatedAt, since)),
-            findHistoricalCharges: (
-                defaultInstrumentId: number | null,
-                since: Date,
-                kind: RecurringSeriesKindEnum = RecurringSeriesKindEnum.EXPENSE
-            ) => queryCharges(true, defaultInstrumentId, kind)(gte(TransactionEntityTable.operatedAt, since)),
+            findCharges: (defaultInstrumentId: number | null, since: Date, kind = RecurringSeriesKindEnum.EXPENSE) =>
+                queryCharges(false, defaultInstrumentId, kind)(gte(TransactionEntityTable.operatedAt, since)),
+            findHistoricalCharges: (defaultInstrumentId: number | null, since: Date, kind = RecurringSeriesKindEnum.EXPENSE) =>
+                queryCharges(true, defaultInstrumentId, kind)(gte(TransactionEntityTable.operatedAt, since)),
             findLinkedCharges: (defaultInstrumentId: number | null) =>
                 Effect.forEach(RECURRING_TRACKED_KINDS, kind => queryCharges(true, defaultInstrumentId, kind)(liveLinkedTransactions), {
                     concurrency: 'unbounded'
@@ -159,10 +153,14 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                     kind
                 )(eq(TransactionEntityTable.id, transactionId)).pipe(Effect.map(([charge]) => charge)),
             findMatchWatermark: (defaultInstrumentId: number | null, language: LanguageEnum) =>
-                Db.unsafeRead<{ readonly watermark: string }>(
-                    `SELECT COALESCE(tx.u, 'null') || '|' || tx.c || '|' || COALESCE(tx.m, 'null') || '|' || COALESCE(tx.a, 0) || '|' || COALESCE(rs.u, 'null') || '|' || COALESCE(rs.a, 0) || '|' || COALESCE(rs.m, 'null') || '|' || COALESCE(rst.u, 'null') || '|' || COALESCE(rst.a, 0) AS watermark FROM (SELECT MAX(updated_at) AS u, COUNT(id) AS c, MAX(id) AS m, SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS a FROM transactions) tx CROSS JOIN (SELECT MAX(updated_at) AS u, SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS a, MAX(id) AS m FROM recurring_series) rs CROSS JOIN (SELECT MAX(updated_at) AS u, SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS a FROM recurring_series_transaction) rst`,
-                    []
-                ).pipe(Effect.map(([row]) => `${defaultInstrumentId ?? 'null'}|${language}|${row.watermark}`)),
+                Db.query(db =>
+                    db.get<{ readonly totalChanges: number }>(sql`SELECT total_changes() AS totalChanges`).pipe(
+                        Effect.map(row => ({
+                            db: db.$client,
+                            revision: `${defaultInstrumentId ?? 'null'}:${language}:${row.totalChanges}`
+                        }))
+                    )
+                ),
             findAllSeries: Db.query(db =>
                 db
                     .select()

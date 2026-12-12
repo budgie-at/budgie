@@ -203,7 +203,7 @@ const liveAtoms = ({
     suggestedBudgetTemplate: suggestedBudgetTemplateAtom({ nowTimestamp: NOW, baseInstrumentId: BASE_INSTRUMENT_ID }),
     genericBudgetTemplate: genericBudgetTemplateAtom('USD'),
     activeBudget: activeBudgetAtom,
-    activeBudgetWidget: activeBudgetWidgetAtom([NOW, EN]),
+    activeBudgetWidget: activeBudgetWidgetAtom(EN),
     budgetCategoryLimits: budgetCategoryLimitsAtom(1),
     budgetProjection: budgetProjectionAtom(BUDGET_KEY),
     budgetSpent: budgetSpentAtom(BUDGET_KEY),

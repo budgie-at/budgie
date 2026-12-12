@@ -2,7 +2,7 @@ import { BudgetAlertScopeEnum } from '@budgie/budget';
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
 
@@ -26,35 +26,23 @@ export const useBudgetDetailsReveal = (isLoading: boolean, hint: BudgetHighlight
         Option.getOrNull(decodeHighlightParams(searchParams))
     );
 
-    const handleReveal = useCallback(
-        (view: View) => {
-            if (!isDefined(contentRef.current)) {
-                return;
-            }
+    const handleReveal = (view: View) => {
+        if (!isDefined(contentRef.current)) {
+            return;
+        }
 
-            view.measureLayout(
-                contentRef.current,
-                (_left, top) => {
-                    scrollRef.current?.scrollTo({ y: Math.max(top - REVEAL_TOP_MARGIN, 0), animated: !reducedMotion });
-                    setHighlightTarget(null);
-                },
-                emptyFn
-            );
-        },
-        [reducedMotion]
-    );
+        view.measureLayout(
+            contentRef.current,
+            (_left, top) => {
+                scrollRef.current?.scrollTo({ y: Math.max(top - REVEAL_TOP_MARGIN, 0), animated: !reducedMotion });
+                setHighlightTarget(null);
+            },
+            emptyFn
+        );
+    };
 
-    const hintScope = hint?.scope ?? null;
-    const hintCategoryId = hint?.categoryId;
-    const stableHint = useMemo<BudgetHighlightTargetInterface | null>(
-        () => (isDefined(hintScope) ? { scope: hintScope, ...(isDefined(hintCategoryId) && { categoryId: hintCategoryId }) } : null),
-        [hintScope, hintCategoryId]
-    );
     const activeTarget = isLoading ? null : highlightTarget;
-    const highlightContextValue = useMemo(
-        () => ({ target: activeTarget, hint: stableHint, reveal: handleReveal }),
-        [activeTarget, stableHint, handleReveal]
-    );
+    const highlightContextValue = { target: activeTarget, hint, reveal: handleReveal };
 
     return {
         scrollRef,

@@ -14,7 +14,7 @@ import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 import { AppState, Platform } from 'react-native';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { BackgroundSyncModule } from '../../../modules/background-sync';
 import { appStateChanges } from '../../@generic/constant/app-state-changes.constant';
@@ -116,7 +116,7 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                     return false;
                 });
 
-            const applySyncSession = (syncs: readonly SyncEntityInterface[], forceRestart: boolean) =>
+            const applySyncSession = (syncs: readonly SyncEntityInterface[], forceRestart: boolean, skipStopIfInactive = false) =>
                 updateSemaphore.withPermit(
                     Effect.gen(function* () {
                         const nativeModule = BackgroundSyncModule;
@@ -128,6 +128,12 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                         }
 
                         if (!isNotEmptyArray(syncs)) {
+                            if (skipStopIfInactive && !(yield* Ref.get(activeRef))) {
+                                yield* Ref.set(progressRef, { completedBatches: 0, positions: new Map() });
+
+                                return false;
+                            }
+
                             return yield* stopSession(nativeModule);
                         }
 
@@ -175,8 +181,10 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                     : Effect.void
             );
 
-            const syncSession = (syncs: readonly SyncEntityInterface[], forceRestart: boolean) =>
-                applySyncSession(syncs, forceRestart).pipe(Effect.tap(isActive => (isActive ? startHeartbeat : Effect.void)));
+            const syncSession = (syncs: readonly SyncEntityInterface[], forceRestart: boolean, skipStopIfInactive = false) =>
+                applySyncSession(syncs, forceRestart, skipStopIfInactive).pipe(
+                    Effect.tap(isActive => (isActive ? startHeartbeat : Effect.void))
+                );
 
             const ensureActive = Effect.fn('BackgroundSyncSessionService.ensureActive')(function* (forceRestart: boolean = false) {
                 const syncs = yield* syncRepository.getAllPendingBackwardSyncs;
@@ -216,15 +224,7 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                     );
 
                     yield* reactivity.stream([getTableName(SyncEntityTable)], syncRepository.getAllPendingBackwardSyncs).pipe(
-                        Stream.runForEach(syncs =>
-                            Effect.gen(function* () {
-                                if (isEmptyArray(syncs) && !(yield* Ref.get(activeRef))) {
-                                    return;
-                                }
-
-                                yield* logAndContinue(syncSession(syncs, false));
-                            })
-                        ),
+                        Stream.runForEach(syncs => logAndContinue(syncSession(syncs, false, true))),
                         logAndContinue,
                         Effect.forkDetach
                     );

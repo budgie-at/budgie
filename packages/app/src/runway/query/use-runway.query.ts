@@ -27,7 +27,7 @@ import type { UseRunwayQueryParams } from '../interface/use-runway-query-params.
 import type { LanguageEnum, RunwayDriverSeriesRowInterface, RunwaySeriesRowInterface } from '@budgie/contracts';
 
 const emptyRunwaySeriesAtom = Atom.make(AsyncResult.success<RunwaySeriesRowInterface[]>([]));
-const emptyRunwayDriverSeriesAtom = Atom.make(AsyncResult.success<RunwayDriverSeriesRowInterface[]>([]));
+const idleRunwayDriverSeriesAtom = Atom.make(AsyncResult.initial<RunwayDriverSeriesRowInterface[]>());
 
 export const runwaySeriesAtom = databaseQueryFamily(
     STATISTICS_TABLES,
@@ -65,7 +65,7 @@ export const useRunwayQuery = (params: UseRunwayQueryParams) => {
     const categoryDriverResult = useLiveAtomValue(
         needsCategoryDrivers
             ? runwayDriverSeriesAtom([defaultInstrumentId, RunwayDriverDimensionEnum.CATEGORY, language, isCryptoIncluded])
-            : emptyRunwayDriverSeriesAtom
+            : idleRunwayDriverSeriesAtom
     );
     const today = useToday();
     const seriesRows = fillRunwaySeriesMonths(
