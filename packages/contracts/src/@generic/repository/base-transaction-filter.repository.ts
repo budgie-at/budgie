@@ -1,4 +1,4 @@
-import { SQL, and, eq, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or } from 'drizzle-orm';
+import { SQL, and, eq, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
@@ -233,14 +233,7 @@ class BaseTransactionFilterRepository {
     private buildUncategorizedCondition() {
         return and(
             this.buildCategorizableTypeCondition(null),
-            inArray(
-                TransactionEntityTable.id,
-                this.queryBuilder
-                    .select({ transactionId: TransactionEntryEntityTable.transactionId })
-                    .from(TransactionEntryEntityTable)
-                    .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, TransactionEntryEntityTable.accountId))
-                    .where(this.buildUncategorizedEntryCondition())
-            )
+            sql`EXISTS (SELECT 1 FROM ${TransactionEntryEntityTable} INNER JOIN ${AccountEntityTable} ON ${AccountEntityTable.id} = ${TransactionEntryEntityTable.accountId} WHERE ${TransactionEntryEntityTable.transactionId} = ${TransactionEntityTable.id} AND ${this.buildUncategorizedEntryCondition()})`
         );
     }
 

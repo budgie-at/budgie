@@ -1,5 +1,3 @@
-// This file is required for Expo/React Native SQLite migrations - https://orm.drizzle.team/quick-sqlite/expo
-
 import m0000 from './20261001084501_baseline/migration.sql';
 import m0001 from './20261002214604_recurring_series/migration.sql';
 import m0002 from './20261004064254_transaction_import_fingerprint/migration.sql';
@@ -44,6 +42,7 @@ import m0040 from './20261210005147_perf_query_indexes/migration.sql';
 import m0041 from './20261210071802_perf_wave2_query_indexes/migration.sql';
 import m0042 from './20261211201725_drop_redundant_entry_indexes/migration.sql';
 import m0043 from './20261211204406_perf_wave3_query_indexes/migration.sql';
+import m0044 from './20261212055248_perf_wave5_query_indexes/migration.sql';
 
   export default {
     migrations: {
@@ -90,7 +89,8 @@ import m0043 from './20261211204406_perf_wave3_query_indexes/migration.sql';
 "20261210005147_perf_query_indexes": m0040,
 "20261210071802_perf_wave2_query_indexes": m0041,
 "20261211201725_drop_redundant_entry_indexes": m0042,
-"20261211204406_perf_wave3_query_indexes": m0043
+"20261211204406_perf_wave3_query_indexes": m0043,
+"20261212055248_perf_wave5_query_indexes": m0044
 }
   }
   

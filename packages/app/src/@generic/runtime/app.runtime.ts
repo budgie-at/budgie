@@ -17,6 +17,7 @@ import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as References from 'effect/References';
 import Constants from 'expo-constants';
 
+import { BudgetProjectionService } from '../../budget/service/budget-projection.service';
 import { syncRequestSignerLayer } from '../../sync/layer/sync-request-signer.layer';
 import { DatabaseChangeService } from '../drizzle/service/database-change.service';
 import { DatabaseConnectionService } from '../drizzle/service/database-connection.service';
@@ -61,6 +62,7 @@ const bootLayer = Layer.mergeAll(
     AccountRepository.layer,
     AccountBalanceRepository.layer,
     BudgetRepository.layer,
+    BudgetProjectionService.layer,
     StatisticsRepository.layer
 ).pipe(Layer.provideMerge(platformLayer));
 

@@ -1,6 +1,6 @@
 {
-    "name": "20261211204406_perf_wave3_query_indexes",
-    "createdAt": 1797021846000,
+    "name": "20261212055248_perf_wave5_query_indexes",
+    "createdAt": 1797054768000,
     "names": [
         "20261001084501_baseline",
         "20261002214604_recurring_series",
@@ -45,6 +45,7 @@
         "20261210005147_perf_query_indexes",
         "20261210071802_perf_wave2_query_indexes",
         "20261211201725_drop_redundant_entry_indexes",
-        "20261211204406_perf_wave3_query_indexes"
+        "20261211204406_perf_wave3_query_indexes",
+        "20261212055248_perf_wave5_query_indexes"
     ]
 }

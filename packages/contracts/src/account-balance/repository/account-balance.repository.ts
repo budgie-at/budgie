@@ -137,7 +137,6 @@ const buildInstrumentRatesCte = (db: DB, defaultInstrumentId: number) => {
                 ).as('strict_rate')
             })
             .from(distinctInstruments)
-            .groupBy(distinctInstruments.instrumentId)
     );
 
     return { distinctInstruments, instrumentRates };
@@ -162,7 +161,6 @@ const buildResolvedAccountBalancesCte = (db: DB) => {
             .leftJoin(AccountBalanceEntityTable, eq(AccountBalanceEntityTable.accountId, AccountEntityTable.id))
             .leftJoin(SyncEntityTable, and(eq(SyncEntityTable.accountId, AccountEntityTable.id), isNull(SyncEntityTable.deletedAt)))
             .where(isNull(AccountEntityTable.deletedAt))
-            .groupBy(AccountEntityTable.id)
     );
 };
 

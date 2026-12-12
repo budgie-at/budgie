@@ -2,18 +2,18 @@ import { isDefined } from '@rnw-community/shared';
 
 import { EntranceReveal } from '../../../@generic/component/entrance-reveal/entrance-reveal';
 import { BudgetSelector } from '../../budget.selector';
-import { useGetActiveBudgetQuery } from '../../query/use-get-active-budget.query';
+import { useGetActiveBudgetWidgetQuery } from '../../query/use-get-active-budget-widget.query';
 import { BudgetEmptyState } from '../budget-empty-state/budget-empty-state';
 import { BudgetWidgetCard } from '../budget-widget-card/budget-widget-card';
 
 export const BudgetWidgetContent = () => {
-    const { budget, isLoading } = useGetActiveBudgetQuery();
+    const { data, isLoading } = useGetActiveBudgetWidgetQuery();
 
     if (isLoading) {
         return null;
     }
 
-    if (!isDefined(budget)) {
+    if (!isDefined(data)) {
         return (
             <EntranceReveal step={2}>
                 <BudgetEmptyState testID={BudgetSelector.WidgetEmptyState} />
@@ -23,7 +23,12 @@ export const BudgetWidgetContent = () => {
 
     return (
         <EntranceReveal step={2}>
-            <BudgetWidgetCard budget={budget} />
+            <BudgetWidgetCard
+                budget={data.budget}
+                projection={data.projection}
+                instrument={data.instrument}
+                categoryTitlesById={data.categoryTitlesById}
+            />
         </EntranceReveal>
     );
 };

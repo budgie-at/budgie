@@ -10,7 +10,7 @@ import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/fo
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { shiftDateRange } from '../../../@generic/utils/date/shift-date-range.util';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
-import { useGetTotalIncomeAndExpensesQuery } from '../../query/use-get-total-income-and-expenses.query';
+import { useGetPeriodComparisonIncomeAndExpensesQuery } from '../../query/use-get-total-income-and-expenses.query';
 import { checkIfFiltersSelected } from '../../utils/check-if-filters-selected.util';
 import { StatisticsCashFlowRow } from '../statistics-cash-flow-row/statistics-cash-flow-row';
 import { StatisticsChangeLabel } from '../statistics-change-label/statistics-change-label';
@@ -33,10 +33,9 @@ export const StatisticsSpendingHero = ({ filters, children }: Props) => {
     const isAmountProtected = useIsAmountProtected();
 
     const previousRange = shiftDateRange(filters.date, -1);
-    const { expense, income, isLoading } = useGetTotalIncomeAndExpensesQuery(filters);
-    const previous = useGetTotalIncomeAndExpensesQuery({ ...filters, date: previousRange }, isDefined(previousRange));
+    const { expense, income, previousExpense, isLoading } = useGetPeriodComparisonIncomeAndExpensesQuery(filters, previousRange);
 
-    const hasComparison = isDefined(previousRange) && isPositiveNumber(previous.expense) && isPositiveNumber(expense) && !isAmountProtected;
+    const hasComparison = isDefined(previousRange) && isPositiveNumber(previousExpense) && isPositiveNumber(expense) && !isAmountProtected;
     const hasCashFlow = isPositiveNumber(income) || isPositiveNumber(expense);
     const isIncomeOnly = !isPositiveNumber(expense) && isPositiveNumber(income);
     const noSpendingLabel = checkIfFiltersSelected(null, { ...filters, date: null })
@@ -62,7 +61,7 @@ export const StatisticsSpendingHero = ({ filters, children }: Props) => {
                     />
 
                     {hasComparison ? (
-                        <StatisticsChangeLabel current={expense} previous={previous.expense} previousRange={previousRange} />
+                        <StatisticsChangeLabel current={expense} previous={previousExpense} previousRange={previousRange} />
                     ) : null}
 
                     {isIncomeOnly ? (

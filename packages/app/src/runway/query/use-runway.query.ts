@@ -24,9 +24,10 @@ import { fillRunwaySeriesMonths } from '../utils/fill-runway-series-months.util'
 
 import type { RunwayComputationInterface } from '../interface/runway-computation.interface';
 import type { UseRunwayQueryParams } from '../interface/use-runway-query-params.interface';
-import type { LanguageEnum, RunwaySeriesRowInterface } from '@budgie/contracts';
+import type { LanguageEnum, RunwayDriverSeriesRowInterface, RunwaySeriesRowInterface } from '@budgie/contracts';
 
 const emptyRunwaySeriesAtom = Atom.make(AsyncResult.success<RunwaySeriesRowInterface[]>([]));
+const emptyRunwayDriverSeriesAtom = Atom.make(AsyncResult.success<RunwayDriverSeriesRowInterface[]>([]));
 
 export const runwaySeriesAtom = databaseQueryFamily(
     STATISTICS_TABLES,
@@ -58,10 +59,13 @@ export const useRunwayQuery = (params: UseRunwayQueryParams) => {
     const language = useSetting('language');
     const isCryptoIncluded = useSetting('isRunwayCryptoIncluded');
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
+    const needsCategoryDrivers = !isAllIn && dimension !== RunwayDriverDimensionEnum.CATEGORY;
     const seriesResult = useLiveAtomValue(runwaySeriesAtom([defaultInstrumentId, isCryptoIncluded]));
     const driverResult = useLiveAtomValue(runwayDriverSeriesAtom([defaultInstrumentId, dimension, language, isCryptoIncluded]));
     const categoryDriverResult = useLiveAtomValue(
-        runwayDriverSeriesAtom([defaultInstrumentId, RunwayDriverDimensionEnum.CATEGORY, language, isCryptoIncluded])
+        needsCategoryDrivers
+            ? runwayDriverSeriesAtom([defaultInstrumentId, RunwayDriverDimensionEnum.CATEGORY, language, isCryptoIncluded])
+            : emptyRunwayDriverSeriesAtom
     );
     const today = useToday();
     const seriesRows = fillRunwaySeriesMonths(
@@ -73,14 +77,13 @@ export const useRunwayQuery = (params: UseRunwayQueryParams) => {
         seriesRows,
         isAllIn
     );
-    const categoryBreakdown =
-        dimension === RunwayDriverDimensionEnum.CATEGORY
-            ? breakdown
-            : aggregateRunwayDrivers(
-                  AsyncResult.getOrElse(categoryDriverResult, () => []),
-                  seriesRows,
-                  isAllIn
-              );
+    const categoryBreakdown = needsCategoryDrivers
+        ? aggregateRunwayDrivers(
+              AsyncResult.getOrElse(categoryDriverResult, () => []),
+              seriesRows,
+              isAllIn
+          )
+        : breakdown;
     const computation = computeRunway({
         series: seriesRows,
         liquid,
