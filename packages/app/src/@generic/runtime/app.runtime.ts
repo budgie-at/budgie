@@ -17,6 +17,7 @@ import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as References from 'effect/References';
 import Constants from 'expo-constants';
 
+import { BudgetProjectionService } from '../../budget/service/budget-projection.service';
 import { syncRequestSignerLayer } from '../../sync/layer/sync-request-signer.layer';
 import { DatabaseChangeService } from '../drizzle/service/database-change.service';
 import { DatabaseConnectionService } from '../drizzle/service/database-connection.service';
@@ -32,6 +33,8 @@ if (Constants.expoConfig?.extra?.['appVariant'] === 'e2e') {
 
 const appMemoMap = Layer.makeMemoMapUnsafe();
 
+export const bootLoggerLayer = makeLoggerLayer(isLoggingEnabled());
+
 const platformLayer = Layer.mergeAll(
     Layer.effect(
         Db,
@@ -39,7 +42,7 @@ const platformLayer = Layer.mergeAll(
     ).pipe(Layer.provideMerge(DatabaseConnectionService.layer)),
     FetchHttpClient.layer,
     syncRequestSignerLayer,
-    makeLoggerLayer(isLoggingEnabled()),
+    bootLoggerLayer,
     Layer.succeed(References.TracerEnabled, isLoggingEnabled()),
     Layer.succeed(Layer.CurrentMemoMap, appMemoMap),
     Layer.effect(LazyServiceScope, Effect.scope),
@@ -61,6 +64,7 @@ const bootLayer = Layer.mergeAll(
     AccountRepository.layer,
     AccountBalanceRepository.layer,
     BudgetRepository.layer,
+    BudgetProjectionService.layer,
     StatisticsRepository.layer
 ).pipe(Layer.provideMerge(platformLayer));
 

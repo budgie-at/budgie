@@ -21,7 +21,7 @@ export const InstrumentDailyMarketPriceEntityTable = sqliteTable(
             .on(table.instrumentId, table.quoteInstrumentId, sql`${table.priceDate} DESC`)
             .where(sql`${table.deletedAt} IS NULL`),
         index('instrument_daily_market_prices_inst_date_idx')
-            .on(table.instrumentId, sql`${table.priceDate} DESC`)
+            .on(table.instrumentId, sql`${table.priceDate} DESC`, table.quoteInstrumentId)
             .where(sql`${table.deletedAt} IS NULL`)
     ]
 );

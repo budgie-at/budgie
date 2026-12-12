@@ -20,13 +20,17 @@ import {
     AccountRepository,
     BudgetKindEnum,
     BudgetLimitSourceEnum,
+    CategoryRepository,
     InstallmentPlanRepository,
+    InstrumentRepository,
+    LanguageEnum,
     RecurringSeriesKindEnum,
     SettingsRepository
 } from '@budgie/contracts';
 import { ExchangeRateRepository } from '@budgie/market';
 import { RecurringService } from '@budgie/recurring';
 import * as Context from 'effect/Context';
+import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -47,8 +51,10 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
         const budgetPeriodSnapshotRepository = yield* BudgetPeriodSnapshotRepository;
         const budgetRepository = yield* BudgetRepository;
         const budgetSinkingFundRepository = yield* BudgetSinkingFundRepository;
+        const categoryRepository = yield* CategoryRepository;
         const exchangeRateRepository = yield* ExchangeRateRepository;
         const installmentPlanRepository = yield* InstallmentPlanRepository;
+        const instrumentRepository = yield* InstrumentRepository;
         const recurringService = yield* RecurringService;
         const settingsRepository = yield* SettingsRepository;
 
@@ -306,6 +312,31 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
 
         return {
             project,
+            projectActiveMainWidget: Effect.fn('BudgetProjectionService.projectActiveMainWidget')(function* (language: LanguageEnum) {
+                const budget = yield* budgetRepository.findMain;
+
+                if (!isDefined(budget)) {
+                    return null;
+                }
+
+                const now = yield* DateTime.nowAsDate;
+                const { projection, instrument } = yield* Effect.all(
+                    {
+                        projection: project(budget, now),
+                        instrument: instrumentRepository.findById(budget.instrumentId)
+                    },
+                    { concurrency: 'unbounded' }
+                );
+                const categoryIds = projection.categories.map(category => category.categoryId);
+                const categories = isNotEmptyArray(categoryIds) ? yield* categoryRepository.findByIdsLocalized(categoryIds, language) : [];
+
+                return {
+                    budget,
+                    projection,
+                    instrument: instrument ?? null,
+                    categoryTitlesById: Object.fromEntries(categories.map(category => [category.id, category.title]))
+                };
+            }),
             projectEvents: Effect.fn('BudgetProjectionService.projectEvents')(function* (now: Date) {
                 const events = yield* budgetRepository.findActiveEvents(now);
 
@@ -361,8 +392,10 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
             BudgetPeriodSnapshotRepository.layer,
             BudgetRepository.layer,
             BudgetSinkingFundRepository.layer,
+            CategoryRepository.layer,
             ExchangeRateRepository.layer,
             InstallmentPlanRepository.layer,
+            InstrumentRepository.layer,
             RecurringService.layer,
             SettingsRepository.layer
         ])

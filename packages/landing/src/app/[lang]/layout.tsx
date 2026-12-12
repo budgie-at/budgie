@@ -41,7 +41,7 @@ const fixelDisplay = localFont({
         }
     ],
     display: 'swap',
-    preload: false
+    preload: true
 });
 
 interface Props extends PageLangParam {

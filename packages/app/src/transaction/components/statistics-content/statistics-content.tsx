@@ -1,5 +1,6 @@
 import { TransactionFilterInterface, UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
+import { Suspense } from 'react';
 import { View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
@@ -10,7 +11,7 @@ import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-access
 import { useOpenModal } from '../../../@generic/hook/use-open-modal/use-open-modal.hook';
 import { AnalyticsTabType } from '../../../@generic/type/analytics-tab.type';
 import { AnalyticsPageSelector } from '../../../app/(tabs)/analytics-page.selector';
-import { RunwayContent } from '../../../runway/component/runway-content/runway-content';
+import { LazyRunwayContent } from '../../../runway/component/lazy-runway-content/lazy-runway-content';
 import { AnalyticsHistoryBoundary } from '../../../sync/component/analytics-history-boundary/analytics-history-boundary';
 import { useHasIncomeOrExpenseQuery } from '../../query/use-has-income-or-expense.query';
 import { checkIfFiltersSelected } from '../../utils/check-if-filters-selected.util';
@@ -49,7 +50,11 @@ export const StatisticsContent = ({ activeTab, filters, onChangeFilters: setFilt
     const hasNonDateFilters = checkIfFiltersSelected(null, { ...filters, date: null });
 
     if (activeTab === 'runway') {
-        return <RunwayContent />;
+        return (
+            <Suspense fallback={null}>
+                <LazyRunwayContent />
+            </Suspense>
+        );
     }
 
     if (!isHistoryLoading && !hasIncomeOrExpense) {

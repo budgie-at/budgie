@@ -75,10 +75,6 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
             }
         }
 
-        if (isDefined(pendingSync)) {
-            yield* syncRepository.setStatus(pendingSync.id, SyncStatusEnum.SYNCING);
-        }
-
         return pendingSync;
     });
 
@@ -98,17 +94,23 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
             return false;
         }
 
-        const result = yield* Effect.ensuring(
-            definition.executeSyncBatch(pendingSync, token),
-            rateGate.recordCompletion(token, definition.rateLimitMs)
-        );
-        yield* applyProgressUpdate(pendingSync, result);
-        if (pendingSync.mode === SyncModeEnum.FORWARD && result.completed) {
-            processedForwardSyncIds.add(pendingSync.id);
-        }
-        failedSyncId = null;
+        return yield* Effect.onExit(
+            Effect.gen(function* () {
+                yield* syncRepository.setStatus(pendingSync.id, SyncStatusEnum.SYNCING);
+                const result = yield* Effect.ensuring(
+                    definition.executeSyncBatch(pendingSync, token),
+                    rateGate.recordCompletion(token, definition.rateLimitMs)
+                );
+                yield* applyProgressUpdate(pendingSync, result);
+                if (pendingSync.mode === SyncModeEnum.FORWARD && result.completed) {
+                    processedForwardSyncIds.add(pendingSync.id);
+                }
+                failedSyncId = null;
 
-        return true;
+                return true;
+            }),
+            exit => (Exit.isSuccess(exit) && exit.value ? Effect.void : syncRepository.setStatus(pendingSync.id, pendingSync.status))
+        );
     });
 
     const shouldYieldAfterBatch = Effect.fnUntraced(function* (rateLimitMs: number = definition.rateLimitMs) {
@@ -135,13 +137,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         }
 
         const pendingSync = yield* getNextPendingSync();
-        if (!isDefined(pendingSync)) {
-            return true;
-        }
-
-        const restoreStatus = (exit: Exit.Exit<boolean, unknown>) =>
-            Exit.isSuccess(exit) && exit.value ? Effect.void : syncRepository.setStatus(pendingSync.id, pendingSync.status);
-        if (!(yield* Effect.onExit(processPendingSync(pendingSync), restoreStatus))) {
+        if (!isDefined(pendingSync) || !(yield* processPendingSync(pendingSync))) {
             return true;
         }
 

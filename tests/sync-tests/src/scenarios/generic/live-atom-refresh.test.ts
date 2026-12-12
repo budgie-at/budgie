@@ -12,6 +12,7 @@ import { accountCountAtom, searchAccountsAtom } from '@app/account/query/use-sea
 import { searchAccountsSortedAtom } from '@app/account/query/use-search-accounts-sorted.query';
 import { unitInstrumentBalanceAtom } from '@app/account/query/use-unit-instrument-balance.query';
 import { genericBudgetTemplateAtom, suggestedBudgetTemplateAtom } from '@app/budget/hooks/use-budget-template-draft.hook';
+import { activeBudgetWidgetAtom } from '@app/budget/query/use-get-active-budget-widget.query';
 import { activeBudgetAtom } from '@app/budget/query/use-get-active-budget.query';
 import { budgetCategoryLimitsAtom } from '@app/budget/query/use-get-budget-category-limits.query';
 import { budgetProjectionAtom } from '@app/budget/query/use-get-budget-projection.query';
@@ -59,7 +60,10 @@ import { consolidationSourcesAtom } from '@app/transaction/query/use-get-consoli
 import { statisticsByCategoryAtom } from '@app/transaction/query/use-get-statistics-by-category.query';
 import { statisticsByTagAtom } from '@app/transaction/query/use-get-statistics-by-tag.query';
 import { statisticsTransactionsAtom } from '@app/transaction/query/use-get-statistics-transactions.query';
-import { totalIncomeAndExpensesAtom } from '@app/transaction/query/use-get-total-income-and-expenses.query';
+import {
+    periodComparisonIncomeAndExpensesAtom,
+    totalIncomeAndExpensesAtom
+} from '@app/transaction/query/use-get-total-income-and-expenses.query';
 import { transactionByIdAtom } from '@app/transaction/query/use-get-transaction-by-id.query';
 import { transactionCountAtom } from '@app/transaction/query/use-get-transaction-count.query';
 import { transactionsAtom } from '@app/transaction/query/use-get-transactions.query';
@@ -199,6 +203,7 @@ const liveAtoms = ({
     suggestedBudgetTemplate: suggestedBudgetTemplateAtom({ nowTimestamp: NOW, baseInstrumentId: BASE_INSTRUMENT_ID }),
     genericBudgetTemplate: genericBudgetTemplateAtom('USD'),
     activeBudget: activeBudgetAtom,
+    activeBudgetWidget: activeBudgetWidgetAtom(EN),
     budgetCategoryLimits: budgetCategoryLimitsAtom(1),
     budgetProjection: budgetProjectionAtom(BUDGET_KEY),
     budgetSpent: budgetSpentAtom(BUDGET_KEY),
@@ -249,6 +254,10 @@ const liveAtoms = ({
         20
     ]),
     totalIncomeAndExpenses: totalIncomeAndExpensesAtom(DEFAULT_TRANSACTION_FILTER, BASE_INSTRUMENT_ID),
+    periodComparisonIncomeAndExpenses: periodComparisonIncomeAndExpensesAtom(
+        { ...DEFAULT_TRANSACTION_FILTER, date: { from: new Date(NOW - 86_400_000), to: new Date(NOW) } },
+        [BASE_INSTRUMENT_ID, NOW - 172_800_000, NOW - 86_400_000]
+    ),
     transactionById: transactionByIdAtom([expense.id, EN]),
     transactionCount: transactionCountAtom(DEFAULT_TRANSACTION_FILTER),
     transactions: transactionsAtom(DEFAULT_TRANSACTION_FILTER, [EN, 20]),

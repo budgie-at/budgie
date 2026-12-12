@@ -33,6 +33,7 @@ import { TransactionEntityTable } from '../../transaction/table/transaction-enti
 import { StatisticsDrillDownKindEnum } from '../enum/statistics-drill-down-kind.enum';
 import { StatisticsFilterInterface } from '../interface/statistics-filter.interface';
 
+import type { DateRangeInterface } from '../../@generic/interface/date-range.interface';
 import type { DB } from '../../@generic/type/db.type';
 import type { StatisticsDrillDownQueryInterface } from '../interface/statistics-drill-down-query.interface';
 import type { StatisticsDrillDownTrendQueryInterface } from '../interface/statistics-drill-down-trend-query.interface';
@@ -341,6 +342,9 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             expense: buildExpenseTotalSql(defaultInstrumentId).as('expense')
         });
 
+        const buildPeriodConditionalSumSql = (condition: SQL | undefined, valueSql: SQL<number>) =>
+            sql<number>`COALESCE(SUM(CASE WHEN ${condition} THEN ${valueSql} ELSE 0 END), 0)`;
+
         const buildRunwayDriverFields = (monthSql: SQL<string>, amountSql: SQL<number>) => ({
             month: monthSql.as('month'),
             amount: amountSql.as('amount')
@@ -348,6 +352,18 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
         const buildStatisticsLedgerWhere = (filters: TransactionFilterInterface, extraCondition?: SQL) =>
             and(buildStatisticsWhere(filters), transactionFilters.buildPrimaryLedgerEntryCondition(), extraCondition);
+
+        const buildPeriodComparisonQuery = (
+            db: DB,
+            fields: Record<'currentIncome' | 'currentExpense' | 'previousIncome' | 'previousExpense', SQL.Aliased<number>>,
+            filters: TransactionFilterInterface
+        ) =>
+            db
+                .select(fields)
+                .from(TransactionEntryEntityTable)
+                .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
+                .where(buildStatisticsLedgerWhere(filters));
 
         const buildRunwayMonthSql = () => sql<string>`strftime('%Y-%m', ${TransactionEntityTable.operatedAt}, 'unixepoch', 'localtime')`;
 
@@ -442,6 +458,60 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
                         .where(buildStatisticsLedgerWhere(filters))
                 ),
+
+            getPeriodComparisonIncomeAndExpenseQuery: (
+                currentFilters: TransactionFilterInterface,
+                previousRange: DateRangeInterface | null,
+                defaultInstrumentId: number
+            ) =>
+                Db.query(db => {
+                    const currentFrom = currentFilters.date?.from;
+                    const currentTo = currentFilters.date?.to;
+                    const previousFrom = previousRange?.from;
+                    const previousTo = previousRange?.to;
+
+                    if (!isDefined(currentFrom) || !isDefined(currentTo) || !isDefined(previousFrom) || !isDefined(previousTo)) {
+                        return buildPeriodComparisonQuery(
+                            db,
+                            {
+                                currentIncome: buildIncomeTotalSql(defaultInstrumentId).as('current_income'),
+                                currentExpense: buildExpenseTotalSql(defaultInstrumentId).as('current_expense'),
+                                previousIncome: sql<number>`0`.mapWith(Number).as('previous_income'),
+                                previousExpense: sql<number>`0`.mapWith(Number).as('previous_expense')
+                            },
+                            currentFilters
+                        );
+                    }
+
+                    const combinedFilters: TransactionFilterInterface = {
+                        ...currentFilters,
+                        date: {
+                            from: previousFrom.getTime() <= currentFrom.getTime() ? previousFrom : currentFrom,
+                            to: currentTo.getTime() >= previousTo.getTime() ? currentTo : previousTo
+                        }
+                    };
+                    const currentCondition = and(
+                        gte(TransactionEntityTable.operatedAt, currentFrom),
+                        lte(TransactionEntityTable.operatedAt, currentTo)
+                    );
+                    const previousCondition = and(
+                        gte(TransactionEntityTable.operatedAt, previousFrom),
+                        lte(TransactionEntityTable.operatedAt, previousTo)
+                    );
+                    const incomeValueSql = buildIncomeEntryValueSql(defaultInstrumentId);
+                    const expenseValueSql = buildExpenseEntryValueSql(defaultInstrumentId);
+
+                    return buildPeriodComparisonQuery(
+                        db,
+                        {
+                            currentIncome: buildPeriodConditionalSumSql(currentCondition, incomeValueSql).as('current_income'),
+                            currentExpense: buildPeriodConditionalSumSql(currentCondition, expenseValueSql).as('current_expense'),
+                            previousIncome: buildPeriodConditionalSumSql(previousCondition, incomeValueSql).as('previous_income'),
+                            previousExpense: buildPeriodConditionalSumSql(previousCondition, expenseValueSql).as('previous_expense')
+                        },
+                        combinedFilters
+                    );
+                }),
 
             hasIncomeOrExpenseQuery: (filters: TransactionFilterInterface) =>
                 Db.query(db =>

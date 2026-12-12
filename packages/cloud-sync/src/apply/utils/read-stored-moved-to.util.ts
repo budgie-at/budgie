@@ -8,7 +8,10 @@ import { SYNC_MOVED_TO_FIELD } from '../constant/sync-moved-fields.constant';
 
 import { readMovedField } from './read-moved-field.util';
 
-export const readStoredMovedTo = (payload: string | null): string | null =>
-    isString(payload)
-        ? readMovedField(Option.getOrNull(Schema.decodeOption(SYNC_JSON_UNKNOWN_SCHEMA)(payload)), SYNC_MOVED_TO_FIELD)
-        : null;
+export const readStoredMovedTo = (payload: string | null): string | null => {
+    if (!isString(payload) || !payload.includes(SYNC_MOVED_TO_FIELD)) {
+        return null;
+    }
+
+    return readMovedField(Option.getOrNull(Schema.decodeOption(SYNC_JSON_UNKNOWN_SCHEMA)(payload)), SYNC_MOVED_TO_FIELD);
+};

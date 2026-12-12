@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { DatabaseMigrationService } from '@app/@generic/drizzle/service/database-migration.service';
 import { Db } from '@budgie/contracts';
+import * as Clock from 'effect/Clock';
 import * as Effect from 'effect/Effect';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 
@@ -185,7 +186,7 @@ const ensurePersistedBaselineSnapshot = (snapshotPath: string): Effect.Effect<Ba
             if (isLockStale(lockPath)) {
                 rmSync(lockPath, { force: true });
             } else {
-                yield* Effect.sleep(`${LOCK_POLL_MS} millis`);
+                yield* Effect.sleep(`${LOCK_POLL_MS} millis`).pipe(Effect.provideService(Clock.Clock, Clock.Clock.defaultValue()));
             }
         }
 

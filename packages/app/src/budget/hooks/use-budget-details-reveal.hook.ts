@@ -41,10 +41,13 @@ export const useBudgetDetailsReveal = (isLoading: boolean, hint: BudgetHighlight
         );
     };
 
+    const activeTarget = isLoading ? null : highlightTarget;
+    const highlightContextValue = { target: activeTarget, hint, reveal: handleReveal };
+
     return {
         scrollRef,
         contentRef,
         setHighlightTarget,
-        highlightContextValue: { target: isLoading ? null : highlightTarget, hint, reveal: handleReveal }
+        highlightContextValue
     };
 };

@@ -13,15 +13,10 @@ import { LanguageSwitcherItem } from '../language-switcher-item/language-switche
 export const LanguageSwitcher = () => {
     const pathname = usePathname();
     const { lang } = useParams<{ lang: string }>();
-    const [isOpen, setIsOpen] = useState(false);
-    const [lastPathname, setLastPathname] = useState(pathname);
+    const [openedAtPathname, setOpenedAtPathname] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
-
-    if (lastPathname !== pathname) {
-        setLastPathname(pathname);
-        setIsOpen(false);
-    }
+    const isOpen = openedAtPathname === pathname;
 
     const segments = pathname.split('/');
 
@@ -34,13 +29,13 @@ export const LanguageSwitcher = () => {
             const container = containerRef.current;
 
             if (isDefined(container) && event.target instanceof Node && !container.contains(event.target)) {
-                setIsOpen(false);
+                setOpenedAtPathname(null);
             }
         };
 
         const handleKeyDown = (event: KeyboardEvent): void => {
             if (event.key.toLowerCase() === 'escape') {
-                setIsOpen(false);
+                setOpenedAtPathname(null);
                 buttonRef.current?.focus();
             }
         };
@@ -55,11 +50,11 @@ export const LanguageSwitcher = () => {
     }, [isOpen]);
 
     const handleToggle = (): void => {
-        setIsOpen(previous => !previous);
+        setOpenedAtPathname(current => (current === pathname ? null : pathname));
     };
 
     const handleClose = (): void => {
-        setIsOpen(false);
+        setOpenedAtPathname(null);
     };
 
     return (

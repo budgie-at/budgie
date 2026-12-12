@@ -4,15 +4,18 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isNumber, isString } from '@rnw-community/shared';
 
 import { SYNC_NATURAL_KEY_PROPERTIES } from '../../mapping/constant/sync-natural-key-properties.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
+import { decodeSyncRecord } from '../../mapping/utils/decode-sync-record.util';
 import { joinSplitTransactions } from '../../mapping/utils/join-split-transactions.util';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
 import { SYNC_CHILD_NATURAL_KEYS } from '../constant/sync-child-natural-keys.constant';
 import { SYNC_INSERT_PLACEHOLDERS } from '../constant/sync-insert-placeholders.constant';
+import { SYNC_JSON_UNKNOWN_SCHEMA } from '../constant/sync-json-unknown-schema.constant';
 import { SYNC_SEARCH_TITLE_TABLES, SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { diffSyncCells } from '../utils/diff-sync-cells.util';
@@ -23,13 +26,12 @@ import { normalizeSyncCell } from '../utils/normalize-sync-cell.util';
 import { readSyncReferenceId } from '../utils/read-sync-reference-id.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
 import { toServerCells } from '../utils/to-server-cells.util';
-import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
+import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
 import type { SyncTableDescriptorInterface } from '../../mapping/interface/sync-table-descriptor.interface';
 import type { ChildSyncContextInterface } from '../interface/child-sync-context.interface';
-import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncPreResolutionInterface } from '../interface/sync-pre-resolution.interface';
@@ -370,32 +372,32 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             return { missing: null, resolutions } satisfies SyncPreResolutionInterface;
         });
 
+        const decodeStoredRecord = (payload: string) =>
+            Schema.decodeEffect(SYNC_JSON_UNKNOWN_SCHEMA)(payload).pipe(Effect.andThen(decodeSyncRecord));
+
         const loadBaseRows = Effect.fn('SyncChildApplyService.loadBaseRows')(function* (unit: SyncApplyUnitInterface) {
             const storedRecords = yield* recordRepository.findByKeys(
                 unit.sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
             );
             const storedByKey = new Map(storedRecords.map(record => [`${record.syncZone}|${record.syncId}`, record]));
-            const baseItems: SyncApplyItemInterface[] = [];
+            const baseRecords: DecodedSyncRecordInterface[] = [];
 
             for (const source of unit.sources) {
                 const stored = storedByKey.get(`${source.decoded.zone}|${source.decoded.recordName}`);
 
                 if (isDefined(stored) && isString(stored.payload)) {
-                    const baseItem = yield* Effect.result(toStoredSyncApplyItem(stored.payload, stored.systemFields));
+                    const baseRecord = yield* Effect.result(decodeStoredRecord(stored.payload));
 
-                    if (Result.isSuccess(baseItem)) {
-                        baseItems.push(baseItem.success);
+                    if (Result.isSuccess(baseRecord)) {
+                        baseRecords.push(baseRecord.success);
                     }
                 }
             }
 
-            const baseRecords =
-                baseItems.length === unit.sources.length
-                    ? joinSplitTransactions(baseItems.map(({ decoded }) => decoded)).joined
-                    : baseItems.map(({ decoded }) => decoded);
+            const joinedBaseRecords = baseRecords.length === unit.sources.length ? joinSplitTransactions(baseRecords).joined : baseRecords;
 
             return new Map<string, SyncRowInterface>(
-                baseRecords.flatMap(({ rows }) => rows).map(row => [getSyncRowKey(row.tableName, row.syncId), row])
+                joinedBaseRecords.flatMap(({ rows }) => rows).map(row => [getSyncRowKey(row.tableName, row.syncId), row])
             );
         });
 

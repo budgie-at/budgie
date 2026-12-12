@@ -1,13 +1,17 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 
-import { AppResetService } from '../../../@generic/service/app-reset.service';
+import { createLazyServiceLoader } from '../../../@generic/utils/create-lazy-service-loader.util';
 import { SettingsPageSelector } from '../../../app/(tabs)/settings/settings-page.selector';
 import { SettingsRowAccessoryKindEnum } from '../../enum/settings-row-accessory-kind.enum';
 import { useConfirmedSettingsAction } from '../../hook/use-confirmed-settings-action.hook';
 import { SettingsRowAccessory } from '../settings-row-accessory/settings-row-accessory';
 import { SettingsRow } from '../settings-row/settings-row';
+
+const withAppResetService = createLazyServiceLoader(
+    () => import('../../../@generic/service/app-reset.service'),
+    ({ AppResetService }) => ({ service: AppResetService, layer: AppResetService.layer })
+);
 
 export const TruncateData = () => {
     const { t } = useLingui();
@@ -22,7 +26,7 @@ export const TruncateData = () => {
         t`Could not delete data`
     );
 
-    const handlePress = () => void run(Effect.flatMap(AppResetService, appResetService => appResetService.clearAllDataAndRestart()));
+    const handlePress = () => void run(withAppResetService(appResetService => appResetService.clearAllDataAndRestart()));
 
     return (
         <SettingsRow

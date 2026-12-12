@@ -1,0 +1,320 @@
+import { makeTestDbLayer } from '@budgie-at/test-kit';
+import { Db, PERSONAL_SYNC_ZONE, SyncRecordRepository, SyncZoneRegistryRepository } from '@budgie/contracts';
+import { expect, it } from '@effect/vitest';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
+
+import { SyncApplyService } from '../src/apply/service/sync-apply.service';
+import { SyncAutomationService } from '../src/automation/service/sync-automation.service';
+import { CloudSyncRestorePhaseEnum } from '../src/engine/enum/cloud-sync-restore-phase.enum';
+import { CloudSyncHost } from '../src/engine/port/cloud-sync-host.port';
+import { CloudSyncStateStore } from '../src/engine/port/cloud-sync-state-store.port';
+import { CloudSyncTransport } from '../src/engine/port/cloud-sync-transport.port';
+import { BankOwnershipService } from '../src/engine/service/bank-ownership.service';
+import { CloudSyncDrainService } from '../src/engine/service/cloud-sync-drain.service';
+import { CloudSyncFetchService } from '../src/engine/service/cloud-sync-fetch.service';
+import { CloudSyncHouseholdService } from '../src/engine/service/cloud-sync-household.service';
+import { CloudSyncSessionState } from '../src/engine/service/cloud-sync-session-state.service';
+import { SyncRestoreReconciliationService } from '../src/reconciliation/service/sync-restore-reconciliation.service';
+import { ICloudSyncScope } from '../src/transport/enum/icloud-sync-scope.enum';
+
+import type { SyncApplyResultInterface } from '../src/apply/interface/sync-apply-result.interface';
+import type { CloudSyncStateInterface } from '../src/engine/interface/cloud-sync-state.interface';
+import type { ICloudFetchedChangesEvent } from '../src/transport/interface/icloud-fetched-changes-event.interface';
+
+const makeBatchResult = (patch: Partial<SyncApplyResultInterface>): SyncApplyResultInterface => ({
+    ownerTransferRetries: [],
+    touched: {},
+    touchedRows: {},
+    deleted: {},
+    accountIds: [],
+    heldBack: 0,
+    skipped: 0,
+    rejected: [],
+    pausedZones: [],
+    reenqueued: [],
+    merged: [],
+    ...patch
+});
+
+const makeFetchedEvent = (scope: ICloudSyncScope = ICloudSyncScope.PRIVATE): ICloudFetchedChangesEvent => ({
+    scope,
+    records: [],
+    deletions: [],
+    changedShares: []
+});
+
+const makeTestContext = (resultsQueue: SyncApplyResultInterface[]) => {
+    const afterApplyCalls: SyncApplyResultInterface[] = [];
+    const stateStoreUpdates: Partial<CloudSyncStateInterface>[] = [];
+    const callOrder: string[] = [];
+    let drainCalls = 0;
+
+    const hostLayer = Layer.mock(CloudSyncHost, {
+        deviceName: 'test-device',
+        publishStatus: () => Effect.void,
+        publishHousehold: () => Effect.void,
+        publishHouseholdOwnerName: () => Effect.void,
+        bumpHouseholdRefresh: Effect.void
+    });
+    const dbLayer = makeTestDbLayer(null);
+    const stateStoreLayer = Layer.mock(CloudSyncStateStore, {
+        read: Effect.succeed({
+            boundUserRecordName: null,
+            stateSerialization: null,
+            sharedStateSerialization: null,
+            resolvedLineageId: null,
+            restorePhase: CloudSyncRestorePhaseEnum.NONE,
+            isHouseholdCleanupPending: false,
+            householdOwnerDisplayName: null
+        }),
+        update: patch =>
+            Effect.sync(() => {
+                callOrder.push('stateStore.update');
+                stateStoreUpdates.push(patch);
+            })
+    });
+    const zoneRegistryLayer = Layer.mock(SyncZoneRegistryRepository, {
+        upsert: () => Effect.void,
+        findAll: Effect.succeed([])
+    });
+    const sessionStateLayer = CloudSyncSessionState.layer.pipe(
+        Layer.provide(Layer.mergeAll(hostLayer, stateStoreLayer, zoneRegistryLayer))
+    );
+    const applyLayer = Layer.mock(SyncApplyService, {
+        apply: () => Effect.sync(() => resultsQueue.shift() ?? makeBatchResult({})),
+        enqueueOwnerTransfers: () => Effect.void,
+        findPausedZones: Effect.succeed([])
+    });
+    const automationLayer = Layer.mock(SyncAutomationService, {
+        afterApply: result =>
+            Effect.sync(() => {
+                callOrder.push('afterApply');
+                afterApplyCalls.push(result);
+
+                return { consolidated: 0, ruleTransactionCount: 0, embeddingQueuedCount: 0, isRecurringDetected: false };
+            })
+    });
+    const transportLayer = Layer.mock(CloudSyncTransport, {
+        fetchZoneInventory: () => Effect.succeed([])
+    });
+    const recordRepoLayer = Layer.mock(SyncRecordRepository, {
+        find: () => Effect.undefined
+    });
+    const reconciliationLayer = Layer.mock(SyncRestoreReconciliationService, {
+        complete: () => Effect.succeed([])
+    });
+    const bankOwnershipLayer = Layer.mock(BankOwnershipService, {
+        evaluate: () => Effect.void
+    });
+    const drainLayer = Layer.mock(CloudSyncDrainService, {
+        drainUnlocked: () =>
+            Effect.sync(() => {
+                drainCalls += 1;
+            }),
+        storeSideRecord: () => Effect.void
+    });
+    const householdLayer = Layer.mock(CloudSyncHouseholdService, {
+        isHouseholdShareActive: () => Effect.succeed(false),
+        endHouseholdUnlocked: () => Effect.void
+    });
+    const fetchLayer = Layer.effect(CloudSyncFetchService, CloudSyncFetchService.make).pipe(
+        Layer.provide(
+            Layer.mergeAll(
+                transportLayer,
+                stateStoreLayer,
+                hostLayer,
+                applyLayer,
+                recordRepoLayer,
+                reconciliationLayer,
+                bankOwnershipLayer,
+                automationLayer,
+                sessionStateLayer,
+                drainLayer,
+                householdLayer
+            )
+        ),
+        Layer.provideMerge(dbLayer)
+    );
+
+    const run = <A, E>(body: (fetchService: Context.Service.Shape<typeof CloudSyncFetchService>) => Effect.Effect<A, E, Db>) =>
+        Effect.flatMap(CloudSyncFetchService, body).pipe(Effect.provide(fetchLayer), Effect.as({ afterApplyCalls, drainCalls }));
+
+    return { afterApplyCalls, callOrder, stateStoreUpdates, run };
+};
+
+it.effect('coalesces afterApply across multi-batch PRIVATE fetch and merges every result field', () => {
+    const context = makeTestContext([
+        makeBatchResult({
+            ownerTransferRetries: [{ linkId: 'link-1', zone: PERSONAL_SYNC_ZONE }],
+            touched: { Transaction: ['tx-1'], Account: ['acc-1'] },
+            touchedRows: { transactions: ['tx-1'], accounts: ['acc-1'] },
+            deleted: { Transaction: ['tx-del-1'] },
+            accountIds: [1, 2],
+            heldBack: 5,
+            skipped: 3,
+            rejected: [{ recordType: 'Transaction', recordName: 'bad-1', reason: 'invalid' }],
+            pausedZones: [{ syncZone: PERSONAL_SYNC_ZONE, requiredSchemaVersion: 2 }],
+            reenqueued: [{ recordType: 'Transaction', syncZone: PERSONAL_SYNC_ZONE, syncId: 'tx-re-1', changedColumns: ['title'] }],
+            merged: [{ recordType: 'RecurringSeries', keptSyncId: 'rs-1', droppedSyncIds: ['rs-2'] }]
+        }),
+        makeBatchResult({
+            ownerTransferRetries: [
+                { linkId: 'link-1', zone: PERSONAL_SYNC_ZONE },
+                { linkId: 'link-2', zone: PERSONAL_SYNC_ZONE }
+            ],
+            touched: { Transaction: ['tx-2'] },
+            touchedRows: { transactions: ['tx-2'], recurring_series: ['rs-1'] },
+            deleted: { Transaction: ['tx-del-2'] },
+            accountIds: [2, 3],
+            heldBack: 2,
+            skipped: 4,
+            rejected: [{ recordType: 'Category', recordName: 'bad-2', reason: 'schema' }],
+            pausedZones: [{ syncZone: PERSONAL_SYNC_ZONE, requiredSchemaVersion: 2 }],
+            reenqueued: [{ recordType: 'Transaction', syncZone: PERSONAL_SYNC_ZONE, syncId: 'tx-re-1', changedColumns: ['comment'] }],
+            merged: []
+        }),
+        makeBatchResult({
+            touched: { Transaction: ['tx-3'] },
+            touchedRows: { transactions: ['tx-3'] },
+            accountIds: [4],
+            heldBack: 0,
+            skipped: 1,
+            pausedZones: [],
+            merged: [{ recordType: 'RecurringSeries', keptSyncId: 'rs-3', droppedSyncIds: ['rs-4'] }]
+        })
+    ]);
+
+    return Effect.gen(function* () {
+        yield* context.run(fetchService =>
+            Effect.gen(function* () {
+                yield* fetchService.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+                yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+                yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+                yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+
+                expect(context.afterApplyCalls).toHaveLength(0);
+
+                yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+            })
+        );
+
+        expect(context.afterApplyCalls).toHaveLength(1);
+        expect(context.afterApplyCalls[0]).toEqual({
+            ownerTransferRetries: [
+                { linkId: 'link-1', zone: PERSONAL_SYNC_ZONE },
+                { linkId: 'link-2', zone: PERSONAL_SYNC_ZONE }
+            ],
+            touched: { Account: ['acc-1'], Transaction: ['tx-1', 'tx-2', 'tx-3'] },
+            touchedRows: {
+                accounts: ['acc-1'],
+                recurring_series: ['rs-1'],
+                transactions: ['tx-1', 'tx-2', 'tx-3']
+            },
+            deleted: { Transaction: ['tx-del-1', 'tx-del-2'] },
+            accountIds: [1, 2, 3, 4],
+            heldBack: 0,
+            skipped: 8,
+            rejected: [
+                { recordType: 'Transaction', recordName: 'bad-1', reason: 'invalid' },
+                { recordType: 'Category', recordName: 'bad-2', reason: 'schema' }
+            ],
+            pausedZones: [],
+            reenqueued: [
+                {
+                    recordType: 'Transaction',
+                    syncZone: PERSONAL_SYNC_ZONE,
+                    syncId: 'tx-re-1',
+                    changedColumns: ['comment', 'title']
+                }
+            ],
+            merged: [
+                { recordType: 'RecurringSeries', keptSyncId: 'rs-1', droppedSyncIds: ['rs-2'] },
+                { recordType: 'RecurringSeries', keptSyncId: 'rs-3', droppedSyncIds: ['rs-4'] }
+            ]
+        });
+    });
+});
+
+it.effect('invokes afterApply immediately for direct handleFetchedChanges without handleWillFetch', () => {
+    const context = makeTestContext([
+        makeBatchResult({ touchedRows: { transactions: ['tx-a'] }, accountIds: [10] }),
+        makeBatchResult({ touchedRows: { transactions: ['tx-b'] }, accountIds: [20] })
+    ]);
+
+    return Effect.gen(function* () {
+        yield* context.run(fetchService =>
+            Effect.gen(function* () {
+                yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+                yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+            })
+        );
+
+        expect(context.afterApplyCalls).toHaveLength(2);
+        expect(context.afterApplyCalls.map(call => call.touchedRows)).toEqual([{ transactions: ['tx-a'] }, { transactions: ['tx-b'] }]);
+    });
+});
+
+it.effect('keeps SHARED fetches immediate and does not flush PRIVATE pending automation on SHARED didFetch', () => {
+    const context = makeTestContext([
+        makeBatchResult({ touchedRows: { transactions: ['tx-private-1'] } }),
+        makeBatchResult({ touchedRows: { transactions: ['tx-shared'] } }),
+        makeBatchResult({ touchedRows: { transactions: ['tx-private-2'] } })
+    ]);
+
+    return context.run(fetchService =>
+        Effect.gen(function* () {
+            yield* fetchService.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent(ICloudSyncScope.PRIVATE));
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent(ICloudSyncScope.SHARED));
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.SHARED });
+
+            expect(context.afterApplyCalls).toHaveLength(1);
+            expect(context.afterApplyCalls[0].touchedRows).toEqual({ transactions: ['tx-shared'] });
+
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent(ICloudSyncScope.PRIVATE));
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+
+            expect(context.afterApplyCalls).toHaveLength(2);
+            expect(context.afterApplyCalls[1].touchedRows).toEqual({ transactions: ['tx-private-1', 'tx-private-2'] });
+
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent(ICloudSyncScope.PRIVATE));
+
+            expect(Option.some(context.afterApplyCalls).pipe(Option.map(list => list.length))).toEqual(Option.some(3));
+        })
+    );
+});
+
+it.effect('defers PRIVATE stateSerialization until afterApply completes while persisting SHARED immediately', () => {
+    const context = makeTestContext([makeBatchResult({ touchedRows: { transactions: ['tx-1'] } })]);
+
+    return context.run(fetchService =>
+        Effect.gen(function* () {
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'initial-token' });
+            expect(context.stateStoreUpdates).toEqual([{ stateSerialization: 'initial-token' }]);
+
+            yield* fetchService.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'token-1' });
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'token-2' });
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.SHARED, stateSerialization: 'shared-token' });
+
+            expect(context.stateStoreUpdates).toEqual([
+                { stateSerialization: 'initial-token' },
+                { sharedStateSerialization: 'shared-token' }
+            ]);
+            expect(context.callOrder).toEqual(['stateStore.update', 'stateStore.update']);
+
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+
+            expect(context.callOrder).toEqual(['stateStore.update', 'stateStore.update', 'afterApply', 'stateStore.update']);
+            expect(context.stateStoreUpdates).toEqual([
+                { stateSerialization: 'initial-token' },
+                { sharedStateSerialization: 'shared-token' },
+                { stateSerialization: 'token-2' }
+            ]);
+        })
+    );
+});

@@ -10,12 +10,17 @@ import { GroupedListSection } from '../../../@generic/component/grouped-list-sec
 import { DB_NAME } from '../../../@generic/drizzle/constant/db-name.constant';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
-import { AppResetService } from '../../../@generic/service/app-reset.service';
 import { confirmAlert } from '../../../@generic/utils/confirm-alert/confirm-alert.util';
+import { createLazyServiceLoader } from '../../../@generic/utils/create-lazy-service-loader.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useRestoreBackup } from '../../../import/hook/use-restore-backup.hook';
 import { ForgotPinRecoveryRow } from '../forgot-pin-recovery-row/forgot-pin-recovery-row';
 import { ForgotPinSheetSelector } from '../forgot-pin-sheet/forgot-pin-sheet.selector';
+
+const withAppResetService = createLazyServiceLoader(
+    () => import('../../../@generic/service/app-reset.service'),
+    ({ AppResetService }) => ({ service: AppResetService, layer: AppResetService.layer })
+);
 
 const eraseAllDataAndRestart = (onBeforeErase: () => void, onEraseFailed: () => void) =>
     Effect.gen(function* () {
@@ -32,8 +37,7 @@ const eraseAllDataAndRestart = (onBeforeErase: () => void, onEraseFailed: () => 
         }
 
         yield* Effect.sync(onBeforeErase);
-        const appResetService = yield* AppResetService;
-        yield* appResetService.clearAllDataAndRestart().pipe(
+        yield* withAppResetService(appResetService => appResetService.clearAllDataAndRestart()).pipe(
             Effect.tapCause(() => Effect.sync(onEraseFailed)),
             toastOnFailure(i18n._(msg`Could not erase the data`))
         );

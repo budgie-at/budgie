@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
+import { useI18nContext } from '../../../i18n/context/i18n.context';
 import { resolveDisplayDecimalPlaces } from '../../../i18n/utils/resolve-display-decimal-places.util';
 import { decimalPlacesAtom } from '../../../settings/constants/settings-atoms.constant';
 import { FOREGROUND_COLOR_PALETTE } from '../../constant/foreground-color-palette.constant';
@@ -14,6 +14,7 @@ import { MoneyTextVariantEnum } from '../../enum/money-text-variant.enum';
 import { useIsAmountProtected } from '../../hook/use-is-amount-protected.hook';
 import { ColorPaletteVariant } from '../../type/color-palette-variant.type';
 import { cn } from '../../utils/cn.util';
+import { formatDigits } from '../../utils/format-digits.util';
 import { toTrueMinus } from '../../utils/to-true-minus.util';
 
 interface Props {
@@ -59,10 +60,9 @@ export const MoneyText = ({
     maxFontSizeMultiplier = ROW_MAX_FONT_SIZE_MULTIPLIER,
     decimalPlaces: decimalPlacesOverride
 }: Props) => {
+    const { intl } = useI18nContext();
     const displayDecimalPlaces = resolveDisplayDecimalPlaces(amount, useAtomValue(decimalPlacesAtom));
     const decimalPlaces = decimalPlacesOverride ?? displayDecimalPlaces;
-    const formatDigits = useFormatDigits(decimalPlaces);
-    const formatDisplayDigits = useFormatDigits(displayDecimalPlaces);
     const isAmountProtected = useIsAmountProtected();
 
     const isZero = Math.abs(amount) < 0.5 / 10 ** decimalPlaces;
@@ -83,13 +83,15 @@ export const MoneyText = ({
             };
         }
 
-        const rawFormatted = isZero ? formatDigits(0, instrumentSymbol) : formatDigits(amount, instrumentSymbol);
+        const rawFormatted = formatDigits(intl, isZero ? 0 : amount, instrumentSymbol, decimalPlaces);
         const formatted = isZero ? rawFormatted : toTrueMinus(rawFormatted);
         const fractionStart =
             isPositiveNumber(decimalPlaces) && Math.abs(amount) >= 1 ? formatted.length - decimalPlaces - 1 : formatted.length;
         const isDisplayZero = Math.abs(amount) < 0.5 / 10 ** displayDecimalPlaces;
         const accessibilityAmount =
-            decimalPlaces === displayDecimalPlaces ? rawFormatted : formatDisplayDigits(isDisplayZero ? 0 : amount, instrumentSymbol);
+            decimalPlaces === displayDecimalPlaces
+                ? rawFormatted
+                : formatDigits(intl, isDisplayZero ? 0 : amount, instrumentSymbol, displayDecimalPlaces);
 
         return {
             accessibilityLabel: `${prefix}${accessibilityAmount}`,

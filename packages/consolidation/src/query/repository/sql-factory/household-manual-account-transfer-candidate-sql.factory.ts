@@ -1,10 +1,20 @@
 import { HOUSEHOLD_SYNC_ZONE, TransactionEntryKindEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
 
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+
 import { buildConsolidationScanScopeSql } from '../../utils/build-consolidation-scan-scope-sql.util';
 
 import type { ConsolidationScanScopeInterface } from '@budgie/contracts';
 
-export const buildHouseholdManualAccountTransferCandidatesSql = (scope: ConsolidationScanScopeInterface | null): string => `
+const MAX_SCOPED_TRANSACTION_IDS = 500;
+
+export const buildHouseholdManualAccountTransferCandidatesSql = (scope: ConsolidationScanScopeInterface | null): string => {
+    const scopedTransactionIdsSql =
+        isDefined(scope) && isNotEmptyArray(scope.transactionIds) && scope.transactionIds.length <= MAX_SCOPED_TRANSACTION_IDS
+            ? `AND source.id IN (${scope.transactionIds.join(',')})`
+            : '';
+
+    return `
     SELECT entry.transaction_id AS transactionId, target.id AS targetAccountId
     FROM transaction_entries entry
     INNER JOIN transactions source ON source.id = entry.transaction_id
@@ -31,5 +41,7 @@ export const buildHouseholdManualAccountTransferCandidatesSql = (scope: Consolid
             SELECT 1 FROM accounts rival
             WHERE rival.iban = entry.to_iban AND rival.deleted_at IS NULL AND rival.is_active = 1 AND rival.id != target.id
         )
+        ${scopedTransactionIdsSql}
         ${buildConsolidationScanScopeSql(scope, 'source.operated_at')}
 `;
+};

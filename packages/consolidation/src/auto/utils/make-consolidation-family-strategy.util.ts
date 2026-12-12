@@ -15,7 +15,10 @@ const EMPTY_PREPARE_RESULT: ConsolidationFamilyPrepareResultInterface = {
     releasedTransactionIds: []
 };
 
-export const makeConsolidationFamilyStrategy = <Candidate>(definition: ConsolidationFamilyDefinitionInterface<Candidate>) => {
+export const makeConsolidationFamilyStrategy = <Candidate>(
+    definition: ConsolidationFamilyDefinitionInterface<Candidate>,
+    shouldRepeatPass?: () => boolean
+) => {
     const getScopeTransactionIds = definition.getScopeTransactionIds ?? definition.getSourceTransactionIds;
     const prepareProcess = definition.prepareProcess ?? (() => Effect.succeed(EMPTY_PREPARE_RESULT));
 
@@ -164,7 +167,8 @@ export const makeConsolidationFamilyStrategy = <Candidate>(definition: Consolida
 
                 consolidated += consolidatedInPass;
                 found = foundAfterPass;
-                shouldContinue = definition.shouldRepeatAfterSuccessfulPass === true && consolidatedInPass > 0;
+                shouldContinue =
+                    definition.shouldRepeatAfterSuccessfulPass === true && consolidatedInPass > 0 && (shouldRepeatPass?.() ?? true);
             }
 
             return {

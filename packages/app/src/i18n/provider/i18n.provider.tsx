@@ -8,7 +8,7 @@ import { ReactNode, useEffect } from 'react';
 import { isDefined } from '@rnw-community/shared';
 
 import { activatedLanguageAtom, targetLanguageAtom } from '../constant/activated-language-atom.constant';
-import { I18nContext, I18nContextInterface } from '../context/i18n.context';
+import { I18nContext } from '../context/i18n.context';
 import { isLanguageLoaded } from '../utils/i18n.util';
 import { languageToLocale } from '../utils/language-to-locale.util';
 
@@ -19,29 +19,34 @@ interface Props {
 const intlCache = createIntlCache();
 let hasMarkedReady = false;
 
+const markI18nReady = () => {
+    if (hasMarkedReady) {
+        return;
+    }
+
+    hasMarkedReady = true;
+    performance.mark('budgie:i18n-ready');
+};
+
 export const I18nProvider = ({ children }: Props) => {
     const targetLanguage = useAtomValue(targetLanguageAtom);
     const activatedLanguageResult = useAtomValue(activatedLanguageAtom);
     const activatedLanguage = AsyncResult.getOrElse(activatedLanguageResult, () =>
         isLanguageLoaded(targetLanguage) ? targetLanguage : null
     );
+    const locale = isDefined(activatedLanguage) ? languageToLocale(activatedLanguage) : null;
+    const intl = isDefined(locale) ? createIntl({ locale }, intlCache) : null;
+    const value = isDefined(intl) ? { intl } : null;
 
     useEffect(() => {
-        if (!isDefined(activatedLanguage) || hasMarkedReady) {
-            return;
+        if (isDefined(activatedLanguage)) {
+            markI18nReady();
         }
-
-        hasMarkedReady = true;
-        performance.mark('budgie:i18n-ready');
     }, [activatedLanguage]);
 
-    if (!isDefined(activatedLanguage)) {
+    if (!isDefined(value)) {
         return null;
     }
-
-    const intl = createIntl({ locale: languageToLocale(activatedLanguage) }, intlCache);
-
-    const value: I18nContextInterface = { intl };
 
     return (
         <I18nContext.Provider value={value}>

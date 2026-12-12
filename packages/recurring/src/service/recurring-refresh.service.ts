@@ -50,6 +50,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
     make: Effect.gen(function* () {
         const MATCH_WINDOW_DAYS = 60;
         const FULL_DETECTION_INTERVAL_MS = 86_400_000;
+        const toUtcDayKey = (timestampMs: number): number => Math.floor(timestampMs / FULL_DETECTION_INTERVAL_MS);
         const valuesEqual = (first: unknown, second: unknown): boolean =>
             first instanceof Date && second instanceof Date ? first.getTime() === second.getTime() : first === second;
 
@@ -109,6 +110,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
         const settingsRepository = yield* SettingsRepository;
         const permit = yield* Semaphore.make(1);
         const lastDetectionAt = yield* Ref.make<number | null>(null);
+        const lastMatchState = yield* Ref.make<{ readonly db: object; readonly revision: string; readonly matchedAt: number } | null>(null);
         const initialPermit = yield* Semaphore.make(1);
         const isInitialDone = yield* Ref.make(false);
 
@@ -422,7 +424,9 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             );
 
             if (isEmptyArray(rows)) {
-                return { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language };
+                const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+                return { result: { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language }, watermark };
             }
 
             const linkedTransactions = new Set(links.filter(link => !link.isExcluded).map(link => link.transactionId));
@@ -436,7 +440,9 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             const matches = matchRecurringTransactions(candidates, buildMatchSeries(rows, links, linkedCharges));
 
             if (isEmptyArray(matches)) {
-                return { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language };
+                const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+                return { result: { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language }, watermark };
             }
 
             yield* recurringRepository.upsertAutoLinks(
@@ -467,13 +473,31 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                 }
             }
 
-            return null;
+            const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+            return { result: null, watermark };
         });
 
         const matchRecentUnlocked = Effect.fnUntraced(function* (now: Date) {
             const { defaultInstrumentId, language } = yield* settingsRepository.getSettings();
+            const current = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+            const previous = yield* Ref.get(lastMatchState);
 
-            return yield* Db.transaction(matchInTransaction(now, defaultInstrumentId, language));
+            if (
+                isDefined(previous) &&
+                previous.db === current.db &&
+                previous.revision === current.revision &&
+                now.getTime() >= previous.matchedAt &&
+                toUtcDayKey(now.getTime()) === toUtcDayKey(previous.matchedAt)
+            ) {
+                return null;
+            }
+
+            const { result, watermark } = yield* Db.transaction(matchInTransaction(now, defaultInstrumentId, language));
+
+            yield* Ref.set(lastMatchState, { ...watermark, matchedAt: now.getTime() });
+
+            return result;
         });
 
         const detectUnlocked = Effect.fnUntraced(function* (now: Date) {

@@ -86,6 +86,7 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
         });
         let run = freshRunState(Number.POSITIVE_INFINITY, 0);
         const fiatSyncedAtMsByToken = new Map<string, number>();
+        const persistedCapitalPendingFromAtBySyncId = new Map<number, Date | null>();
 
         const isRunDeferred = () => run.isDeferred;
 
@@ -209,7 +210,13 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
             );
             const pendingFromAts = [client.getCapitalPendingFromAt(), isRunDeferred() ? pendingFromAt : null].filter(isDefined);
             const capitalPendingFromAt = isNotEmptyArray(pendingFromAts) ? min(pendingFromAts) : null;
-            yield* databaseLock.withPermit(syncRepository.update(sync.id, { binanceCapitalPendingFromAt: capitalPendingFromAt }));
+            const persistedCapitalPendingFromAt = persistedCapitalPendingFromAtBySyncId.has(sync.id)
+                ? (persistedCapitalPendingFromAtBySyncId.get(sync.id) ?? null)
+                : pendingFromAt;
+            if ((persistedCapitalPendingFromAt?.getTime() ?? null) !== (capitalPendingFromAt?.getTime() ?? null)) {
+                yield* databaseLock.withPermit(syncRepository.update(sync.id, { binanceCapitalPendingFromAt: capitalPendingFromAt }));
+                persistedCapitalPendingFromAtBySyncId.set(sync.id, capitalPendingFromAt);
+            }
 
             return committedCount + removedCount;
         });
@@ -289,21 +296,13 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
 
             const tailAt = progress?.tailAt ?? Number.POSITIVE_INFINITY;
             committedCount += yield* fetchRange(lookbackSeconds, isDefined(progress) ? Math.ceil(progress.tailAt / 1000) : null);
-            if (client.isSourceSkipped(source)) {
-                yield* databaseLock.withPermit(
-                    binanceHistoryProgressService.save(integration.id, source, {
-                        headAt: run.startedAtMs,
-                        tailAt: Math.min(tailAt, run.startedAtMs)
-                    })
-                );
-
-                return committedCount;
-            }
-            const reachedAt = client.getDeferredFrontierMs(source) ?? lookbackSeconds * 1000;
+            const nextTailAt = client.isSourceSkipped(source)
+                ? run.startedAtMs
+                : (client.getDeferredFrontierMs(source) ?? lookbackSeconds * 1000);
             yield* databaseLock.withPermit(
                 binanceHistoryProgressService.save(integration.id, source, {
                     headAt: run.startedAtMs,
-                    tailAt: Math.min(tailAt, reachedAt)
+                    tailAt: Math.min(tailAt, nextTailAt)
                 })
             );
 
@@ -367,10 +366,12 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
                 source: BinanceHistorySourceEnum,
                 runSource: (from: number, to: number | null) => Effect.Effect<number, E, R>
             ) => client.isolateSourceFailure(syncHistorySource(sync, token, source, runSource));
+            persistedCapitalPendingFromAtBySyncId.set(sync.id, sync.binanceCapitalPendingFromAt);
             yield* fetchExchangeAccounts(token);
             const committedCounts = yield* Effect.forEach(historySources, ({ source, run }) => runHistorySource(source, run), {
                 concurrency: 'unbounded'
             });
+            persistedCapitalPendingFromAtBySyncId.delete(sync.id);
             const fiatCount = yield* runHistorySource(BinanceHistorySourceEnum.FIAT, (from, to) => commitFiatRange(token, from, to));
             if (!isRunDeferred() && !client.hasSourceFailure()) {
                 patchTokenRun(token, { sourcesSynced: true });
@@ -385,17 +386,12 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
             token: string
         ) {
             let changedCount = 0;
-            const addChangedCount = (count: number) => {
-                changedCount += count;
-            };
 
-            yield* processSources(sync, token).pipe(
-                Effect.map(addChangedCount),
-                Effect.andThen(Effect.yieldNow),
-                Effect.andThen(() => processTrades(sync, externalAccountId, token)),
-                Effect.map(addChangedCount),
-                Effect.catchTag('SyncDeferredError', () => markRunDeferred)
-            );
+            yield* Effect.gen(function* () {
+                changedCount += yield* processSources(sync, token);
+                yield* Effect.yieldNow;
+                changedCount += yield* processTrades(sync, externalAccountId, token);
+            }).pipe(Effect.catchTag('SyncDeferredError', () => markRunDeferred));
 
             return changedCount;
         });
@@ -479,6 +475,7 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
                 }),
             afterSyncRun: () => {
                 run = freshRunState(Number.POSITIVE_INFINITY, 0);
+                persistedCapitalPendingFromAtBySyncId.clear();
             },
             isRunWorkComplete: () =>
                 run.tokenRuns.size > 0 && [...run.tokenRuns.values()].every(tokenRun => tokenRun.sourcesSynced && tokenRun.transfersSynced),

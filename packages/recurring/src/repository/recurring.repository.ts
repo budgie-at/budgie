@@ -138,16 +138,10 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
             Db.query(db => db.select().from(RecurringSeriesTransactionEntityTable).where(condition));
 
         return Effect.succeed({
-            findCharges: (
-                defaultInstrumentId: number | null,
-                since: Date,
-                kind: RecurringSeriesKindEnum = RecurringSeriesKindEnum.EXPENSE
-            ) => queryCharges(false, defaultInstrumentId, kind)(gte(TransactionEntityTable.operatedAt, since)),
-            findHistoricalCharges: (
-                defaultInstrumentId: number | null,
-                since: Date,
-                kind: RecurringSeriesKindEnum = RecurringSeriesKindEnum.EXPENSE
-            ) => queryCharges(true, defaultInstrumentId, kind)(gte(TransactionEntityTable.operatedAt, since)),
+            findCharges: (defaultInstrumentId: number | null, since: Date, kind = RecurringSeriesKindEnum.EXPENSE) =>
+                queryCharges(false, defaultInstrumentId, kind)(gte(TransactionEntityTable.operatedAt, since)),
+            findHistoricalCharges: (defaultInstrumentId: number | null, since: Date, kind = RecurringSeriesKindEnum.EXPENSE) =>
+                queryCharges(true, defaultInstrumentId, kind)(gte(TransactionEntityTable.operatedAt, since)),
             findLinkedCharges: (defaultInstrumentId: number | null) =>
                 Effect.forEach(RECURRING_TRACKED_KINDS, kind => queryCharges(true, defaultInstrumentId, kind)(liveLinkedTransactions), {
                     concurrency: 'unbounded'
@@ -158,6 +152,15 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                     defaultInstrumentId,
                     kind
                 )(eq(TransactionEntityTable.id, transactionId)).pipe(Effect.map(([charge]) => charge)),
+            findMatchWatermark: (defaultInstrumentId: number | null, language: LanguageEnum) =>
+                Db.query(db =>
+                    db.get<{ readonly totalChanges: number }>(sql`SELECT total_changes() AS totalChanges`).pipe(
+                        Effect.map(row => ({
+                            db: db.$client,
+                            revision: `${defaultInstrumentId ?? 'null'}:${language}:${row.totalChanges}`
+                        }))
+                    )
+                ),
             findAllSeries: Db.query(db =>
                 db
                     .select()

@@ -52,13 +52,13 @@ export const ListRowDetail = ({ segments, className, testID }: Props) => {
 
     return (
         <View accessible accessibilityLabel={segments.join(', ')} testID={testID}>
-            {brokenLines?.map(line => (
-                <Text key={line} className={textClassName} maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}>
-                    {line}
+            {isDefined(brokenLines) ? (
+                <Text accessible={false} className={textClassName} maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}>
+                    {brokenLines.join('\n')}
                 </Text>
-            ))}
+            ) : null}
             <Text
-                className={cn(textClassName, brokenLines && 'absolute inset-x-0 opacity-0')}
+                className={cn(textClassName, isDefined(brokenLines) && 'absolute inset-x-0 opacity-0')}
                 accessible={false}
                 maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}
                 onTextLayout={handleTextLayout}
