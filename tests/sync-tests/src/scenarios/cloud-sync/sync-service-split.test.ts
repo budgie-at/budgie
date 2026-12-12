@@ -60,6 +60,7 @@ const prepareStaleLeg = Effect.fnUntraced(function* (...[context, service]: Para
 
     return {
         readTransfer,
+        transferId: transfer.syncId,
         staleTarget: { zoneName: 'Household', ownerName: ICLOUD_DEFAULT_OWNER_NAME, recordName: leg?.recordName },
         batchesBefore: context.transport.calls.savedBatches.length
     };
@@ -92,18 +93,25 @@ describe('cloud-sync/sync-service split transactions', () => {
     ])('retries only the stale leg delete after enqueue fails and commits both acknowledgements ($first first)', ({ isSaveFirst }) =>
         runSyncService((context, service) =>
             Effect.gen(function* () {
-                const { readTransfer, staleTarget, batchesBefore } = yield* prepareStaleLeg(context, service);
+                const { readTransfer, transferId, staleTarget, batchesBefore } = yield* prepareStaleLeg(context, service);
                 const { calls, behavior } = context.transport;
                 behavior.isDeleteFailing = true;
                 expect(Exit.isFailure(yield* Effect.exit(service.drain))).toBe(true);
                 expect(calls.deletedBatches).toHaveLength(0);
                 behavior.isDeleteFailing = false;
 
-                const accepted = calls.savedBatches.slice(batchesBefore).flat();
+                const transferSaves = () =>
+                    calls.savedBatches
+                        .slice(batchesBefore)
+                        .flat()
+                        .filter(record => record.recordName === transferId);
+                const accepted = transferSaves();
+                expect(accepted).toHaveLength(1);
                 expect(accepted.some(record => record.recordType === 'Transaction' && record.zoneName === 'Personal')).toBe(true);
                 const saved = sentEvent({ savedRecords: savedFrom(accepted, 'system-2') });
                 if (isSaveFirst) {
                     yield* service.handleSentChanges(saved);
+                    expect(calls.deletedBatches).toHaveLength(0);
                 }
 
                 yield* service.retry;
@@ -113,7 +121,7 @@ describe('cloud-sync/sync-service split transactions', () => {
                     yield* service.handleSentChanges(deleted);
                 }
 
-                expect.soft(calls.savedBatches.slice(batchesBefore).flat()).toEqual(accepted);
+                expect.soft(transferSaves()).toEqual(accepted);
                 expect(yield* readTransfer).toEqual([{ systemFields: 'system-1', pending: 1 }]);
                 expect(yield* countLegRecords).toBe(1);
 
@@ -122,7 +130,7 @@ describe('cloud-sync/sync-service split transactions', () => {
                 expect(yield* readTransfer).toEqual([{ systemFields: 'system-2', pending: 0 }]);
                 expect(yield* countLegRecords).toBe(0);
                 expect(calls.deletedBatches.flat()).toEqual([staleTarget]);
-                expect(calls.savedBatches.slice(batchesBefore).flat()).toEqual(accepted);
+                expect(transferSaves()).toEqual(accepted);
             })
         )
     );
