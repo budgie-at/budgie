@@ -4,7 +4,7 @@ import * as Effect from 'effect/Effect';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 
-import { isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
@@ -71,11 +71,11 @@ export const OnboardingSeal = () => {
         appRuntime.runFork(
             logAndContinue(
                 Effect.gen(function* () {
-                    const nextStep = isNotEmptyArray(accountDraft) ? OnboardingStepEnum.BALANCES : OnboardingStepEnum.SEALED;
+                    let nextStep = isDefined(accountDraft) ? OnboardingStepEnum.SEALED : OnboardingStepEnum.ACCOUNTS;
 
-                    if (nextStep === OnboardingStepEnum.BALANCES) {
-                        const onboardingService = yield* OnboardingService;
-                        yield* onboardingService.provisionAccounts(accountDraft);
+                    if (isNotEmptyArray(accountDraft)) {
+                        yield* Effect.flatMap(OnboardingService, service => service.provisionAccounts(accountDraft));
+                        nextStep = OnboardingStepEnum.BALANCES;
                     }
 
                     const authService = yield* AuthService;

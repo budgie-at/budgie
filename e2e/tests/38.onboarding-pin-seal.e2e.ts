@@ -12,7 +12,9 @@ test('38 onboarding PIN seal', { tags: ['onboarding'] }, async ({ budgie }) => {
         await b.expectId(ctx, 'OnboardingAccounts.CASH', 3_000);
         await b.tapId(ctx, 'OnboardingAccounts.CASH');
         await b.tapId(ctx, 'OnboardingAccounts.AddButton');
-        await b.expectId(ctx, 'OnboardingKey.PinOption', 3_000);
+        await b.expectSettledId(ctx, 'OnboardingKey.PinOption');
+        await ctx.app.restart();
+        await b.expectId(ctx, 'OnboardingKey.PinOption', 30_000);
         await b.tapId(ctx, 'OnboardingKey.PinOption');
         await b.expectId(ctx, 'PinPage.Digit.1', 3_000);
         await enterPin(ctx, '1234');
@@ -35,6 +37,14 @@ test('38 onboarding PIN seal', { tags: ['onboarding'] }, async ({ budgie }) => {
         await b.alertButton(ctx.screen, 'Cancel').tap();
         await b.expectId(ctx, 'OnboardingSeal.HoldButton');
         await b.expectNoId(ctx, 'OnboardingBalances.SaveButton');
+    });
+
+    await b.phase('restart before sealing keeps Cash but forgets the PIN', async () => {
+        await ctx.app.restart();
+        await b.expectText(ctx, 'Create a Budgie PIN', 30_000);
+        await enterPin(ctx, '1234');
+        await enterPin(ctx, '1234');
+        await b.expectId(ctx, 'OnboardingSeal.HoldButton', 3_000);
         await b.tapId(ctx, 'OnboardingSeal.HoldButton');
         await b.expectText(ctx, 'Use this PIN for Budgie?');
         await b.alertButton(ctx.screen, 'Use PIN').tap();

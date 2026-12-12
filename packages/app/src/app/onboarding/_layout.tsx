@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ScreenLayout } from '../../@generic/component/screen-layout/screen-layout';
 import { DEFAULT_STACK_OPTIONS } from '../../@generic/constant/default-stack-options.constant';
 import { OnboardingDraftContext } from '../../onboarding/context/onboarding-draft.context';
+import { useInitialOnboardingDraft } from '../../onboarding/hook/use-initial-onboarding-draft.hook';
 import { useSetting } from '../../settings/hook/use-setting.hook';
 
 import type { OnboardingAccountOptionInterface } from '../../onboarding/interface/onboarding-account-option.interface';
@@ -14,7 +15,9 @@ export default function OnboardingLayout() {
     const isOnboardingCompleted = useSetting('isOnboardingCompleted');
     const [isCompletedOnMount] = useState(isOnboardingCompleted);
     const [pin, setPin] = useState<string | null>(null);
-    const [accountDraft, setAccountDraft] = useState<readonly OnboardingAccountOptionInterface[]>([]);
+    const [submitted, setAccountDraft] = useState<readonly OnboardingAccountOptionInterface[] | null>(null);
+    const { restoredDraft, isLoading } = useInitialOnboardingDraft();
+    const accountDraft = submitted ?? restoredDraft;
     const router = useRouter();
 
     const draftContextValue = { pin, setPin, accountDraft, setAccountDraft };
@@ -27,6 +30,10 @@ export default function OnboardingLayout() {
 
     if (isCompletedOnMount) {
         return <Redirect href="/" />;
+    }
+
+    if (isLoading) {
+        return null;
     }
 
     return (

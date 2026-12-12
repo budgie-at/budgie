@@ -7,7 +7,7 @@ import type { OnboardingDraftContextInterface } from '../interface/onboarding-dr
 export const OnboardingDraftContext = createContext<OnboardingDraftContextInterface>({
     pin: null,
     setPin: emptyFn,
-    accountDraft: [],
+    accountDraft: null,
     setAccountDraft: emptyFn
 });
 

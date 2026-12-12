@@ -1,7 +1,6 @@
 import { Children, ReactNode, useRef, useState } from 'react';
 import { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
 
-import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { OnboardingStepFooter } from '../onboarding-step-footer/onboarding-step-footer';
 import { OnboardingWelcomeActions } from '../onboarding-welcome-actions/onboarding-welcome-actions';
 import { OnboardingWelcomeDot } from '../onboarding-welcome-dot/onboarding-welcome-dot';
@@ -12,7 +11,6 @@ interface Props {
 }
 
 export const OnboardingWelcomePager = ({ titles, children }: Props) => {
-    const reducedMotion = useReducedMotion();
     const pager = useRef<ScrollView>(null);
     const [page, setPage] = useState(0);
     const [width, setWidth] = useState(0);
@@ -24,7 +22,7 @@ export const OnboardingWelcomePager = ({ titles, children }: Props) => {
     };
     const handleSelect = (index: number) => {
         setPage(index);
-        pager.current?.scrollTo({ x: width * index, animated: !reducedMotion });
+        pager.current?.scrollTo({ x: width * index, animated: false });
     };
 
     return (

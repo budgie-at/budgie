@@ -6,5 +6,6 @@ export enum OnboardingStepEnum {
     PHONE_LOCK = 'PHONE_LOCK',
     ACCOUNTS = 'ACCOUNTS',
     BALANCES = 'BALANCES',
-    AI = 'AI'
+    AI = 'AI',
+    PROTECTION = 'PROTECTION'
 }

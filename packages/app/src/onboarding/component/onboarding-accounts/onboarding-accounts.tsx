@@ -31,12 +31,14 @@ import type { OnboardingAccountOptionInterface } from '../../interface/onboardin
 export const OnboardingAccounts = () => {
     const { t } = useLingui();
 
-    const [selectedTypes, setSelectedTypes] = useState<ReadonlySet<AccountTypeEnum>>(new Set());
+    const { accountDraft, setAccountDraft } = useOnboardingDraftContext();
+    const [selectedTypes, setSelectedTypes] = useState<ReadonlySet<AccountTypeEnum>>(
+        () => new Set(accountDraft?.map(account => account.type))
+    );
     const [isSaving, setIsSaving] = useState(false);
 
     const { goToStep, completeOnboarding } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery();
-    const { setAccountDraft } = useOnboardingDraftContext();
     const isPinEnabled = useSetting('isPinEnabled');
 
     const accountOptions: readonly OnboardingAccountOptionInterface[] = ONBOARDING_ACCOUNT_OPTIONS.map(option => ({
@@ -66,21 +68,12 @@ export const OnboardingAccounts = () => {
         });
     };
 
-    const handleSkipPress = () => {
-        if (isPinEnabled) {
-            completeOnboarding();
-
+    const handleContinue = (selection: readonly OnboardingAccountOptionInterface[]) => {
+        if (isSaving) {
             return;
         }
-
-        setAccountDraft([]);
-        goToStep(OnboardingStepEnum.KEY);
-    };
-
-    const handleAddPress = () => {
-        if (!isPinEnabled) {
-            setAccountDraft(selectedAccounts);
-            goToStep(OnboardingStepEnum.KEY);
+        if (isPinEnabled && !isNotEmptyArray(selection)) {
+            completeOnboarding();
 
             return;
         }
@@ -88,15 +81,29 @@ export const OnboardingAccounts = () => {
         setIsSaving(true);
         appRuntime.runFork(
             logAndContinue(
-                Effect.flatMap(OnboardingService, onboardingService => onboardingService.provisionAccounts(selectedAccounts)).pipe(
+                Effect.gen(function* () {
+                    const service = yield* OnboardingService;
+                    if (isPinEnabled) {
+                        yield* service.provisionAccounts(selection);
+                    } else {
+                        yield* service.saveAccountDraft(selection.map(account => account.type));
+                    }
+                }).pipe(
                     toastOnFailure(t`Something went wrong`),
-                    Effect.andThen(Effect.sync(() => void goToStep(OnboardingStepEnum.BALANCES))),
+                    Effect.andThen(
+                        Effect.sync(() => {
+                            setAccountDraft(selection);
+                            goToStep(isPinEnabled ? OnboardingStepEnum.BALANCES : OnboardingStepEnum.PROTECTION);
+                        })
+                    ),
                     Effect.ensuring(Effect.sync(() => void setIsSaving(false)))
                 )
             )
         );
     };
 
+    const handleAddPress = () => void handleContinue(selectedAccounts);
+    const handleSkipPress = () => void handleContinue([]);
     const isAddDisabled = !isNotEmptyArray(selectedAccounts);
 
     return (

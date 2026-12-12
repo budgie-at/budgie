@@ -3,12 +3,17 @@ import { AccountService } from '@budgie/ledger';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
 import { getLocales } from 'expo-localization';
 
 import { isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
+import { NativeCallError } from '../../@generic/error/native-call.error';
+import { makeLazyStorage } from '../../@generic/utils/make-lazy-storage.util';
 import { i18nGetOSLocale } from '../../i18n/utils/i18n.util';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
+import { ONBOARDING_STEP_ORDER } from '../constant/onboarding-step-order.constant';
+import { OnboardingStepEnum } from '../enum/onboarding-step.enum';
 
 import type { OnboardingAccountOptionInterface } from '../interface/onboarding-account-option.interface';
 import type { OnboardingBalanceInputInterface } from '../interface/onboarding-balance-input.interface';
@@ -19,6 +24,18 @@ export class OnboardingService extends Context.Service<OnboardingService>()('@bu
         const instrumentRepository = yield* InstrumentRepository;
         const settingsRepository = yield* SettingsRepository;
         const accountService = yield* AccountService;
+        const getStorage = yield* makeLazyStorage('onboarding.sqlite');
+        const draftKey = 'account-types';
+        const DraftSchema = Schema.fromJsonString(
+            Schema.Struct({
+                createdAt: Schema.Finite,
+                types: Schema.Array(Schema.Enum(AccountTypeEnum))
+            })
+        );
+        const clearDraft = Effect.tryPromise({
+            try: () => getStorage().removeItem(draftKey),
+            catch: cause => NativeCallError.make({ cause })
+        }).pipe(Effect.ignore({ log: true }));
 
         const detectDeviceInstrumentCode = (): string | null => {
             for (const locale of getLocales()) {
@@ -54,6 +71,53 @@ export class OnboardingService extends Context.Service<OnboardingService>()('@bu
         });
 
         return {
+            clearAccountDraft: clearDraft,
+            readAccountDraft: Effect.fn('OnboardingService.readAccountDraft')(function* () {
+                const settings = yield* settingsRepository.getSettings();
+                const step = ONBOARDING_STEP_ORDER.at(settings.onboardingStep);
+
+                if (settings.isOnboardingCompleted || settings.isPinEnabled || step === OnboardingStepEnum.BALANCES) {
+                    yield* clearDraft;
+
+                    return null;
+                }
+
+                if (
+                    step !== OnboardingStepEnum.PROTECTION &&
+                    step !== OnboardingStepEnum.PIN &&
+                    step !== OnboardingStepEnum.SEAL &&
+                    step !== OnboardingStepEnum.ACCOUNTS
+                ) {
+                    return null;
+                }
+
+                const stored = yield* Effect.tryPromise({
+                    try: () => getStorage().getItem(draftKey),
+                    catch: cause => NativeCallError.make({ cause })
+                });
+                if (!isNotEmptyString(stored)) {
+                    return null;
+                }
+
+                const draft = yield* Schema.decodeEffect(DraftSchema)(stored).pipe(Effect.orElseSucceed(() => null));
+
+                if (draft?.createdAt !== settings.createdAt.getTime()) {
+                    yield* clearDraft;
+
+                    return null;
+                }
+
+                return draft.types;
+            }),
+            saveAccountDraft: Effect.fn('OnboardingService.saveAccountDraft')(function* (types: readonly AccountTypeEnum[]) {
+                const { createdAt } = yield* settingsRepository.getSettings();
+                const encoded = yield* Schema.encodeEffect(DraftSchema)({ createdAt: createdAt.getTime(), types }).pipe(Effect.orDie);
+
+                yield* Effect.tryPromise({
+                    try: () => getStorage().setItem(draftKey, encoded),
+                    catch: cause => NativeCallError.make({ cause })
+                });
+            }),
             initializeLocale: Effect.fn('OnboardingService.initializeLocale')(function* () {
                 const { onboardingStep, isOnboardingCompleted } = yield* settingsRepository.getSettings();
                 const [{ count }] = yield* accountRepository.count;
@@ -89,7 +153,7 @@ export class OnboardingService extends Context.Service<OnboardingService>()('@bu
                         }
                     )
                 ),
-            complete: Db.transaction(settingsRepository.update({ isOnboardingCompleted: true }))
+            complete: Db.transaction(settingsRepository.update({ isOnboardingCompleted: true })).pipe(Effect.tap(() => clearDraft))
         };
     })
 }) {

@@ -1,10 +1,11 @@
 import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
 import { Trans, useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
@@ -37,9 +38,9 @@ export const OnboardingKey = () => {
 
         setIsSaving(true);
         const finish = isNotEmptyArray(accountDraft)
-            ? Effect.flatMap(OnboardingService, service => service.provisionAccounts(accountDraft)).pipe(
-                  Effect.andThen(Effect.sync(() => void replaceWithStep(OnboardingStepEnum.BALANCES)))
-              )
+            ? Effect.flatMap(OnboardingService, service =>
+                  service.provisionAccounts(accountDraft).pipe(Effect.andThen(service.clearAccountDraft))
+              ).pipe(Effect.andThen(Effect.sync(() => void replaceWithStep(OnboardingStepEnum.BALANCES))))
             : completion;
         appRuntime.runFork(
             logAndContinue(
@@ -51,8 +52,12 @@ export const OnboardingKey = () => {
         ? t`Budgie works offline. Backups and sync use your iCloud.`
         : t`Budgie works offline and saves your entries on this phone.`;
 
+    if (!isDefined(accountDraft)) {
+        return <Redirect href="/onboarding/accounts" />;
+    }
+
     return (
-        <OnboardingStepLayout step={OnboardingStepEnum.ACCOUNTS}>
+        <OnboardingStepLayout step={OnboardingStepEnum.PROTECTION}>
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     title={t`How do you want to unlock Budgie?`}
