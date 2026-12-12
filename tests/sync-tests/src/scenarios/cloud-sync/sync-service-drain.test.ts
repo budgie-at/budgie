@@ -46,6 +46,16 @@ const readSystemFields = (recordName: string) =>
         ])
         .pipe(Effect.map(rows => rows.at(0)?.systemFields ?? null));
 
+const registerOwnedHousehold = Effect.flatMap(SyncZoneRegistryRepository, registry =>
+    registry.upsert({
+        zoneLabel: HOUSEHOLD_SYNC_ZONE,
+        zoneName: 'Household',
+        ownerName: '__defaultOwner__',
+        databaseScope: SyncDatabaseScopeEnum.PRIVATE,
+        role: SyncZoneRoleEnum.OWNER
+    })
+);
+
 const enqueueAccounts = Effect.fnUntraced(function* (...[context, service]: Parameters<typeof reconfigureAndAcknowledgeMeta>) {
     yield* reconfigureAndAcknowledgeMeta(context, service);
     yield* seed.account({ title: 'First' });
@@ -110,9 +120,13 @@ describe('cloud-sync/sync-service drain', () => {
         code =>
             runSyncService((context, service) =>
                 Effect.gen(function* () {
+                    yield* registerOwnedHousehold;
+                    const publishHousehold = vi.spyOn(yield* CloudSyncHost, 'publishHousehold');
                     const account = yield* seed.account({ title: 'Waiting for meta' });
                     yield* service.reconfigure;
                     const [meta] = context.transport.calls.savedBatches;
+                    expect(publishHousehold).toHaveBeenLastCalledWith(true);
+                    publishHousehold.mockClear();
                     const publishStatus = vi.spyOn(yield* CloudSyncHost, 'publishStatus');
                     expect.soft(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
                     yield* service.handleSentChanges(
@@ -123,9 +137,12 @@ describe('cloud-sync/sync-service drain', () => {
                             }))
                         })
                     );
+                    const expectedStatus = code === ICloudErrorCode.QUOTA_EXCEEDED ? CloudSyncStatusEnum.IDLE : CloudSyncStatusEnum.ERROR;
+                    expect.soft(new Set(publishStatus.mock.calls.map(([status]) => status.status))).toEqual(new Set([expectedStatus]));
                     expect(
-                        publishStatus.mock.calls.every(([status]) => status.isQuotaExceeded || status.status === CloudSyncStatusEnum.ERROR)
+                        publishStatus.mock.calls.every(([status]) => status.isQuotaExceeded === (code === ICloudErrorCode.QUOTA_EXCEEDED))
                     ).toBe(true);
+                    expect(new Set(publishHousehold.mock.calls.map(([isReady]) => isReady))).toEqual(new Set([false]));
                     expect(context.transport.calls.stopped).toBeGreaterThan(0);
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).status).not.toBe(CloudSyncStatusEnum.SYNCING);
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).isQuotaExceeded).toBe(code === ICloudErrorCode.QUOTA_EXCEEDED);
@@ -178,9 +195,13 @@ describe('cloud-sync/sync-service drain', () => {
     ])('publishes only the blocked status after startup metadata enqueue fails with $code', ({ code, expectedStatus }) =>
         runSyncService((context, service) =>
             Effect.gen(function* () {
+                yield* registerOwnedHousehold;
+                const publishHousehold = vi.spyOn(yield* CloudSyncHost, 'publishHousehold');
                 const publishStatus = vi.spyOn(yield* CloudSyncHost, 'publishStatus');
                 vi.spyOn(yield* CloudSyncTransport, 'addPendingSaves').mockImplementationOnce(() => {
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
+                    expect(publishHousehold).toHaveBeenLastCalledWith(true);
+                    publishHousehold.mockClear();
                     publishStatus.mockClear();
 
                     return Effect.fail(CloudSyncTransportError.make({ code, message: 'enqueue failed' }));
@@ -188,7 +209,8 @@ describe('cloud-sync/sync-service drain', () => {
                 yield* service.reconfigure;
                 expect(context.transport.calls.isRunning).toBe(false);
                 expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(expectedStatus);
-                expect(new Set(publishStatus.mock.calls.map(([status]) => status.status))).toEqual(new Set([expectedStatus]));
+                expect.soft(publishStatus.mock.calls.map(([status]) => status.status)).toEqual([expectedStatus]);
+                expect(publishHousehold.mock.calls).toEqual([[false]]);
             })
         )
     );
@@ -648,16 +670,9 @@ describe('cloud-sync/sync-service drain', () => {
     it.live('moves new data on shared accounts to the household zone before every drain', () =>
         runSyncService((context, service) =>
             Effect.gen(function* () {
-                const registry = yield* SyncZoneRegistryRepository;
                 const householdShareService = yield* HouseholdShareService;
 
-                yield* registry.upsert({
-                    zoneLabel: HOUSEHOLD_SYNC_ZONE,
-                    zoneName: 'Household',
-                    ownerName: '__defaultOwner__',
-                    databaseScope: SyncDatabaseScopeEnum.PRIVATE,
-                    role: SyncZoneRoleEnum.OWNER
-                });
+                yield* registerOwnedHousehold;
                 yield* householdShareService.setShareEverything(true);
 
                 const account = yield* seed.account({ title: 'Joint' });

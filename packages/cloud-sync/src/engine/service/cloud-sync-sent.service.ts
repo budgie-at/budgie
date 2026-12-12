@@ -167,12 +167,11 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
             }
 
             if (failure.recordType === CLOUD_SYNC_RECORDS.metaRecordType && (yield* Ref.get(state.session)).isAwaitingMeta) {
-                yield* patch(
+                yield* engineService.stopEngineUnlocked(
                     failure.code === ICloudErrorCode.QUOTA_EXCEEDED
                         ? { isQuotaExceeded: true }
                         : state.failurePatch(CloudSyncStageEnum.SEND, failure.code)
                 );
-                yield* engineService.stopEngineUnlocked();
 
                 return;
             }

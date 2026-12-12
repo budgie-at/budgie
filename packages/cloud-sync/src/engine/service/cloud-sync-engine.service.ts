@@ -43,6 +43,7 @@ import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
 import type { ICloudAccountChangeEvent } from '../../transport/interface/icloud-account-change-event.interface';
 import type { ICloudZoneChangeEvent } from '../../transport/interface/icloud-zone-change-event.interface';
+import type { CloudSyncSessionInterface } from '../interface/cloud-sync-session.interface';
 
 export class CloudSyncEngineService extends Context.Service<CloudSyncEngineService>()('@budgie/cloud-sync/CloudSyncEngineService', {
     make: Effect.gen(function* () {
@@ -65,7 +66,9 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
         const { drainUnlocked, pushSideRecord } = drainService;
         const { endHouseholdUnlocked, startSharedEngineUnlocked, discoverHouseholdUnlocked } = householdService;
 
-        const stopEngineUnlocked = Effect.fnUntraced(function* () {
+        const stopEngineUnlocked = Effect.fnUntraced(function* (
+            terminalStatus?: Partial<Pick<CloudSyncSessionInterface, 'blocked' | 'diagnostic' | 'errorReason' | 'isQuotaExceeded'>>
+        ) {
             yield* transport.stopSync(scope).pipe(Effect.catchTags({ CloudSyncTransportError: () => Effect.void }));
 
             if ((yield* Ref.get(state.session)).isSharedEngineRunning) {
@@ -74,6 +77,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
 
             state.clearTracking();
             yield* patch({
+                ...terminalStatus,
                 isEngineRunning: false,
                 isSharedEngineRunning: false,
                 isAwaitingMeta: false,
@@ -259,11 +263,11 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 effect.pipe(
                     Effect.catchTags({
                         CloudSyncTransportError: error =>
-                            patch(
+                            stopEngineUnlocked(
                                 error.code === ICloudErrorCode.ACCOUNT_UNAVAILABLE
                                     ? { blocked: CloudSyncStatusEnum.PAUSED_SIGNED_OUT }
                                     : state.failurePatch(CloudSyncStageEnum.START, error.code)
-                            ).pipe(Effect.andThen(stopEngineUnlocked()))
+                            )
                     })
                 )
         );
