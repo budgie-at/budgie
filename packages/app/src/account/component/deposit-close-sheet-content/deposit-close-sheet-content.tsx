@@ -1,5 +1,4 @@
 import { UserIconNameEnum } from '@budgie/contracts';
-import { DepositPayoutService } from '@budgie/ledger';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { useState } from 'react';
@@ -15,6 +14,7 @@ import { ScrollableSheetCard } from '../../../@generic/component/scrollable-shee
 import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { MORPHING_SHEET_SELECTOR_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { createLazyServiceLoader } from '../../../@generic/utils/create-lazy-service-loader.util';
 import { dismissAllOrReplace } from '../../../@generic/utils/dismiss-all-or-replace.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { DepositCloseSelector } from '../../../app/deposit-close.selector';
@@ -23,6 +23,11 @@ import { useGetAccountByIdQuery } from '../../query/use-get-account-by-id.query'
 import { getDepositCloseDelta } from '../../utils/get-deposit-close-delta.util';
 import { DepositCloseDeltaLine } from '../deposit-close-delta-line/deposit-close-delta-line';
 import { DepositCloseLinkPayoutsButton } from '../deposit-close-link-payouts-button/deposit-close-link-payouts-button';
+
+const withDepositPayoutService = createLazyServiceLoader(
+    () => import('@budgie/ledger'),
+    ({ DepositPayoutService }) => ({ service: DepositPayoutService, layer: DepositPayoutService.layer })
+);
 
 interface Props {
     readonly depositAccountId: number;
@@ -43,9 +48,10 @@ export const DepositCloseSheetContent = ({ depositAccountId, destinationAccountI
 
     const handleClose = () => {
         void run(
-            Effect.flatMap(DepositPayoutService, service =>
-                service.closeDepositTo(depositAccountId, destinationAccountId, amountReceived)
-            ).pipe(Effect.andThen(Effect.sync(() => void dismissAllOrReplace('/'))), toastOnFailure(t`Could not close deposit`))
+            withDepositPayoutService(service => service.closeDepositTo(depositAccountId, destinationAccountId, amountReceived)).pipe(
+                Effect.andThen(Effect.sync(() => void dismissAllOrReplace('/'))),
+                toastOnFailure(t`Could not close deposit`)
+            )
         );
     };
 

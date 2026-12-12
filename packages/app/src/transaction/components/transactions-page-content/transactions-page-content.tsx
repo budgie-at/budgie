@@ -1,11 +1,11 @@
-import { Activity, useState } from 'react';
+import { Activity, Suspense, useState } from 'react';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { TransactionsPageChrome } from '../../../@generic/component/transactions-page-chrome/transactions-page-chrome';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { tabSwipeGesture } from '../../../@generic/utils/tab-swipe-gesture.util';
-import { RecurringPane } from '../../../recurring/components/recurring-pane/recurring-pane';
+import { LazyRecurringPane } from '../../../recurring/components/lazy-recurring-pane/lazy-recurring-pane';
 import { TransactionList } from '../transaction-list/transaction-list';
 
 import type { TransactionsTabType } from '../../../@generic/type/transactions-tab.type';
@@ -40,7 +40,9 @@ export const TransactionsPageContent = ({ activeTab, tabs, onChangeTab }: Props)
                 {hasVisitedRecurring ? (
                     <Activity mode={recurringActivityMode}>
                         <TransactionsPageChrome activeTab={activeTab} onChangeTab={onChangeTab}>
-                            <RecurringPane />
+                            <Suspense fallback={null}>
+                                <LazyRecurringPane />
+                            </Suspense>
                         </TransactionsPageChrome>
                     </Activity>
                 ) : null}

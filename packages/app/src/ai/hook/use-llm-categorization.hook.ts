@@ -1,4 +1,4 @@
-import { AITransactionInterface, VoiceLlmService, findAccountByCurrency } from '@budgie/ai';
+import { AITransactionInterface, findAccountByCurrency } from '@budgie/ai';
 import { EmbeddingSuggestionService } from '@budgie/categorization';
 import {
     AccountWithInstrumentEntityInterface,
@@ -9,10 +9,12 @@ import {
 } from '@budgie/contracts';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
 import { useReducer } from 'react';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
+import { createLazyServiceLoader } from '../../@generic/utils/create-lazy-service-loader.util';
 import { useSearchAccountsSortedQuery } from '../../account/query/use-search-accounts-sorted.query';
 import { useNonSystemCategoriesQuery } from '../../category/query/use-non-system-categories.query';
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
@@ -27,6 +29,14 @@ import type { AppServices } from '../../@generic/runtime/app.runtime';
 
 const QWEN_VOICE_SUBSYSTEMS = [AiSubsystemNameEnum.CHAT, AiSubsystemNameEnum.EMBEDDING] as const;
 const APPLE_VOICE_SUBSYSTEMS = [AiSubsystemNameEnum.EMBEDDING] as const;
+
+const withVoiceLlmService = createLazyServiceLoader(
+    () => Promise.all([import('@budgie/ai'), import('../layer/chat-invoker-router.layer')]),
+    ([{ VoiceLlmService }, { chatInvokerRouterLayer }]) => ({
+        service: VoiceLlmService,
+        layer: VoiceLlmService.layer.pipe(Layer.provide(chatInvokerRouterLayer))
+    })
+);
 
 interface UseLlmCategorizationReturnInterface {
     readonly status: VoiceInputStateEnum;
@@ -67,8 +77,7 @@ const extractAndMapTransactions = Effect.fn('useLlmCategorization.extractAndMapT
     accounts: AccountWithInstrumentEntityInterface[],
     categories: CategoryEntityInterface[]
 ) {
-    const voiceLlmService = yield* VoiceLlmService;
-    const extracted = yield* voiceLlmService.extractTransactions(text);
+    const extracted = yield* withVoiceLlmService(voiceLlmService => voiceLlmService.extractTransactions(text));
 
     if (!isNotEmptyArray(extracted)) {
         return yield* Effect.die(new Error('Failed to extract transactions from text'));

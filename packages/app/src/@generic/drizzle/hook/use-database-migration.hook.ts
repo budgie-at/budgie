@@ -5,7 +5,7 @@ import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import * as Atom from 'effect/reactivity/Atom';
 import * as Schema from 'effect/Schema';
 
-import { appRuntime, bootAtomRuntime } from '../../runtime/app.runtime';
+import { bootAtomRuntime } from '../../runtime/app.runtime';
 import { DatabaseMigrationStatusEnum } from '../enum/database-migration-status.enum';
 import { DatabaseOpenError } from '../error/database-open.error';
 import { DatabaseMigrationService } from '../service/database-migration.service';
@@ -16,9 +16,6 @@ const databaseMigrationAtom = bootAtomRuntime
             const databaseMigrationService = yield* DatabaseMigrationService;
 
             performance.mark('budgie:database-ready');
-            yield* Effect.sync(() => {
-                appRuntime.runFork(Effect.sync(() => performance.mark('budgie:runtime-ready')).pipe(Effect.tapCause(Effect.logError)));
-            });
             yield* databaseMigrationService.migrate().pipe(Effect.tap(Effect.sync(() => performance.mark('budgie:migrations-done'))));
         })
     )

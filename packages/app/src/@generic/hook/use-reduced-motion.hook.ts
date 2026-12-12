@@ -7,13 +7,11 @@ import { useReducedMotion as useInitialReducedMotion } from 'react-native-reanim
 
 import { isDefined } from '@rnw-community/shared';
 
-import { appRuntime } from '../runtime/app.runtime';
-
 const reducedMotionAtom = Atom.make<boolean | null>(context => {
     const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', isReducedMotion => {
         context.setSelf(isReducedMotion);
     });
-    const fiber = appRuntime.runFork(
+    const fiber = Effect.runFork(
         Effect.promise(() => AccessibilityInfo.isReduceMotionEnabled()).pipe(
             Effect.tap(isReducedMotion => Effect.sync(() => void context.setSelf(isReducedMotion)))
         )
@@ -21,7 +19,7 @@ const reducedMotionAtom = Atom.make<boolean | null>(context => {
 
     context.addFinalizer(() => {
         subscription.remove();
-        void appRuntime.runFork(Fiber.interrupt(fiber));
+        void fiber.pipe(Fiber.interrupt, Effect.runFork);
     });
 
     return null;

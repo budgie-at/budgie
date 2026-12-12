@@ -4,8 +4,6 @@ import * as Fiber from 'effect/Fiber';
 import * as Atom from 'effect/reactivity/Atom';
 import { AccessibilityInfo, Platform } from 'react-native';
 
-import { appRuntime } from '../runtime/app.runtime';
-
 const IS_IOS = Platform.OS === 'ios';
 
 const increaseContrastAtom = Atom.make<boolean>(context => {
@@ -13,7 +11,7 @@ const increaseContrastAtom = Atom.make<boolean>(context => {
     const subscription = IS_IOS
         ? AccessibilityInfo.addEventListener('darkerSystemColorsChanged', handleChange)
         : AccessibilityInfo.addEventListener('highTextContrastChanged', handleChange);
-    const fiber = appRuntime.runFork(
+    const fiber = Effect.runFork(
         Effect.promise(() =>
             IS_IOS ? AccessibilityInfo.isDarkerSystemColorsEnabled() : AccessibilityInfo.isHighTextContrastEnabled()
         ).pipe(Effect.tap(isEnabled => Effect.sync(() => void context.setSelf(isEnabled))))
@@ -21,7 +19,7 @@ const increaseContrastAtom = Atom.make<boolean>(context => {
 
     context.addFinalizer(() => {
         subscription.remove();
-        void appRuntime.runFork(Fiber.interrupt(fiber));
+        void fiber.pipe(Fiber.interrupt, Effect.runFork);
     });
 
     return false;

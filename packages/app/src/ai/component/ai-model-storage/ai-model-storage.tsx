@@ -13,11 +13,16 @@ import { GroupedListSection } from '../../../@generic/component/grouped-list-sec
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { createLazyServiceLoader } from '../../../@generic/utils/create-lazy-service-loader.util';
 import { isAiEnabled } from '../../../@generic/utils/is-ai-enabled.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { SettingsPillButton } from '../../../settings/components/settings-pill-button/settings-pill-button';
 import { aiModelStorageAtom } from '../../constant/ai-model-storage-atom.constant';
-import { AiModelStorageService } from '../../service/ai-model-storage.service';
+
+const withAiModelStorageService = createLazyServiceLoader(
+    () => import('../../service/ai-model-storage.service'),
+    ({ AiModelStorageService }) => ({ service: AiModelStorageService, layer: AiModelStorageService.layer })
+);
 
 export const AiModelStorage = () => {
     const { t } = useLingui();
@@ -31,7 +36,7 @@ export const AiModelStorage = () => {
     };
     const handleDelete = () =>
         void runDelete(
-            Effect.flatMap(AiModelStorageService, service => service.deleteUnused()).pipe(
+            withAiModelStorageService(service => service.deleteUnused()).pipe(
                 Effect.ensuring(Effect.sync(refresh)),
                 toastOnFailure(t`Could not remove unused downloads`)
             )

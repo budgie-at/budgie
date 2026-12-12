@@ -5,14 +5,19 @@ import { useReducer, useState } from 'react';
 import { isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
+import { createLazyServiceLoader } from '../../@generic/utils/create-lazy-service-loader.util';
 import { VoiceReviewActionTypeEnum } from '../enum/voice-review-action-type.enum';
 import { UseVoiceReviewReturnInterface } from '../interface/use-voice-review-return.interface';
 import { VoiceReviewActionInterface } from '../interface/voice-review-action.interface';
 import { VoiceReviewCreateResultInterface } from '../interface/voice-review-create-result.interface';
 import { VoiceReviewRowInterface } from '../interface/voice-review-row.interface';
-import { VoiceReviewBatchCreateService } from '../service/voice-review-batch-create.service';
 
 import type { AppServices } from '../../@generic/runtime/app.runtime';
+
+const withVoiceReviewBatchCreateService = createLazyServiceLoader(
+    () => import('../service/voice-review-batch-create.service'),
+    ({ VoiceReviewBatchCreateService }) => ({ service: VoiceReviewBatchCreateService, layer: VoiceReviewBatchCreateService.layer })
+);
 
 const reducer = (state: VoiceReviewRowInterface[], action: VoiceReviewActionInterface): VoiceReviewRowInterface[] => {
     if (action.type === VoiceReviewActionTypeEnum.EDIT_AMOUNT) {
@@ -47,9 +52,7 @@ export const useVoiceReview = (initialRows: VoiceReviewRowInterface[]): UseVoice
     const saveAll = (accountId: number): Effect.Effect<VoiceReviewCreateResultInterface | null, never, AppServices> =>
         Effect.sync(() => void setIsSaving(true)).pipe(
             Effect.andThen(
-                Effect.flatMap(VoiceReviewBatchCreateService, voiceReviewBatchCreateService =>
-                    voiceReviewBatchCreateService.create(rows, accountId)
-                )
+                withVoiceReviewBatchCreateService(voiceReviewBatchCreateService => voiceReviewBatchCreateService.create(rows, accountId))
             ),
             Effect.tap(() => Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success))),
             Effect.tapCause(Effect.logError),

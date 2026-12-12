@@ -1,13 +1,17 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
-import * as Effect from 'effect/Effect';
 
+import { createLazyServiceLoader } from '../../../@generic/utils/create-lazy-service-loader.util';
 import { aiTranslationStatusAtom } from '../../constant/ai-translation-status-atom.constant';
-import { AiTranslationStatusService } from '../../service/ai-translation-status.service';
 import { AiSubsystemCard } from '../ai-subsystem-card/ai-subsystem-card';
 
-const rebuildEffect = Effect.flatMap(AiTranslationStatusService, aiTranslationStatusService => aiTranslationStatusService.rebuild());
+const withAiTranslationStatusService = createLazyServiceLoader(
+    () => import('../../service/ai-translation-status.service'),
+    ({ AiTranslationStatusService }) => ({ service: AiTranslationStatusService, layer: AiTranslationStatusService.layer })
+);
+
+const rebuildEffect = withAiTranslationStatusService(aiTranslationStatusService => aiTranslationStatusService.rebuild());
 
 export const AiTranslationStatusCard = () => {
     const snapshot = useAtomValue(aiTranslationStatusAtom);

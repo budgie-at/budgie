@@ -1,10 +1,11 @@
 import { BudgetPeriodCloseService } from '@budgie/budget';
 import { CloudSyncService } from '@budgie/cloud-sync';
 import { SyncIdentityRepository, logAndContinue } from '@budgie/contracts';
-import { EnableBankingTitleRepairService, YieldTagRepairService } from '@budgie/sync';
+import { YieldTagRepairService } from '@budgie/sync';
 import { i18n } from '@lingui/core';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import * as Option from 'effect/Option';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -14,7 +15,6 @@ import { emptyFn, isDefined } from '@rnw-community/shared';
 import { AuthService } from '../../auth/service/auth.service';
 import { BROKERAGE_FUNDING_TITLE } from '../../brokerage/constant/brokerage-funding-title.constant';
 import { BrokerageService } from '../../brokerage/service/brokerage.service';
-import { CategoryIconBackfillService } from '../../category/service/category-icon-backfill.service';
 import { CloudBackupTriggerService } from '../../cloud-backup/service/cloud-backup-trigger.service';
 import { InzhurPendingTopUpService } from '../../inzhur/service/inzhur-pending-top-up.service';
 import { HistoricalMarketDataDrainerService } from '../../market-data/service/historical-market-data-drainer.service';
@@ -25,7 +25,6 @@ import { BackgroundSyncSessionService } from '../../sync/service/background-sync
 import { WidgetSnapshotService } from '../../widget/service/widget-snapshot.service';
 import { appAtomRegistry } from '../constant/app-atom-registry.constant';
 import { splashScreenHiddenAtom } from '../constant/splash-screen-hidden-atom.constant';
-import { DatabaseMaintenanceService } from '../drizzle/service/database-maintenance.service';
 import { appRuntime } from '../runtime/app.runtime';
 import { BackgroundTaskCoordinatorService } from '../service/background-task-coordinator.service';
 import { Workload } from '../service/workload.service';
@@ -35,6 +34,21 @@ import { waitForIdle } from '../utils/wait-for-idle.util';
 const withInzhurStatementReminderService = createLazyServiceLoader(
     () => import('../../inzhur/service/inzhur-statement-reminder.service'),
     ({ InzhurStatementReminderService }) => ({ service: InzhurStatementReminderService, layer: InzhurStatementReminderService.layer })
+);
+const withCategoryIconBackfillService = createLazyServiceLoader(
+    () => import('../../category/service/category-icon-backfill.service'),
+    ({ CategoryIconBackfillService }) => ({ service: CategoryIconBackfillService, layer: CategoryIconBackfillService.layer })
+);
+const withDatabaseMaintenanceService = createLazyServiceLoader(
+    () => import('../drizzle/service/database-maintenance.service'),
+    ({ DatabaseMaintenanceService }) => ({ service: DatabaseMaintenanceService, layer: DatabaseMaintenanceService.layer })
+);
+const withEnableBankingTitleRepairService = createLazyServiceLoader(
+    () => import('@budgie/sync'),
+    ({ EnableBankingTitleRepairService }) => ({
+        service: EnableBankingTitleRepairService,
+        layer: EnableBankingTitleRepairService.layer
+    })
 );
 
 const ICON_BACKFILL_DELAY_MS = 10_000;
@@ -90,19 +104,20 @@ const startCloudServices = Effect.gen(function* () {
 
 const scheduleDeferredStartupTasks = Effect.gen(function* () {
     const workload = yield* Workload;
-    const categoryIconBackfillService = yield* CategoryIconBackfillService;
-    const databaseMaintenanceService = yield* DatabaseMaintenanceService;
 
     yield* workload.schedule(
         'category-icon-backfill',
-        Effect.andThen(Effect.sleep(ICON_BACKFILL_DELAY_MS), workload.run(categoryIconBackfillService.applyConfidentIcons())).pipe(
-            logAndContinue
-        ),
+        Effect.andThen(
+            Effect.sleep(ICON_BACKFILL_DELAY_MS),
+            workload.run(withCategoryIconBackfillService(service => service.applyConfidentIcons()))
+        ).pipe(logAndContinue),
         { replace: true }
     );
     yield* workload.schedule(
         'database-maintenance-compact',
-        Effect.andThen(Effect.sleep(MAINTENANCE_DELAY_MS), workload.run(databaseMaintenanceService.compact())).pipe(logAndContinue),
+        Effect.andThen(Effect.sleep(MAINTENANCE_DELAY_MS), workload.run(withDatabaseMaintenanceService(service => service.compact()))).pipe(
+            logAndContinue
+        ),
         { replace: true }
     );
 });
@@ -119,7 +134,7 @@ const initializeAppServices = Effect.gen(function* () {
     yield* Effect.flatMap(BackgroundSyncSessionService, service => service.start());
     yield* startCloudServices;
 
-    yield* logAndContinue(Effect.flatMap(EnableBankingTitleRepairService, service => workload.run(service.runOnce()))).pipe(
+    yield* logAndContinue(workload.run(withEnableBankingTitleRepairService(service => service.runOnce()))).pipe(
         Effect.andThen(logAndContinue(workload.run(appDataSyncService.sync())))
     );
     yield* logAndContinue(
@@ -159,19 +174,30 @@ const hideSplashScreen = Effect.andThen(waitForNextFrame, waitForNextFrame).pipe
     )
 );
 
-const startup = Effect.all([logAndContinue(scheduleAppServicesInitialization), logAndContinue(hideSplashScreen)], {
-    concurrency: 'unbounded',
-    discard: true
-});
-
 export const useAppInitialization = (success: boolean) => {
     useEffect(() => {
         if (!success) {
             return emptyFn;
         }
 
-        const startupFiber = appRuntime.runFork(startup);
+        let runtimeFiber: Fiber.Fiber<void> | null = null;
+        const splashFiber = logAndContinue(hideSplashScreen).pipe(
+            Effect.andThen(
+                Effect.sync(() => {
+                    runtimeFiber = appRuntime.runFork(
+                        Effect.sync(() => performance.mark('budgie:runtime-ready')).pipe(
+                            Effect.andThen(scheduleAppServicesInitialization),
+                            Effect.asVoid
+                        )
+                    );
+                })
+            ),
+            Effect.runFork
+        );
 
-        return () => void startupFiber.interruptUnsafe();
+        return () => {
+            splashFiber.interruptUnsafe();
+            runtimeFiber?.interruptUnsafe();
+        };
     }, [success]);
 };
