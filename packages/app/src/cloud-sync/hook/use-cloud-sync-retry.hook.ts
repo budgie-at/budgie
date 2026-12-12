@@ -65,7 +65,7 @@ export const useCloudSyncRetry = () => {
         isRetryPending: isLoading,
         retryFeedback,
         isRetryVisible: isRetrying || isFailed,
-        details: retryStatus ?? syncStatus,
+        details: isRetrying && isDefined(retryStatus) ? retryStatus : syncStatus,
         handleRetry
     };
 };

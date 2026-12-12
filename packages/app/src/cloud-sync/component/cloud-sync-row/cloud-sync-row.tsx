@@ -41,14 +41,17 @@ export const CloudSyncRow = () => {
     };
 
     const offLabel = isAccountUnavailable ? t`Sign in to iCloud to turn on` : t`Turned off`;
-    const status = (
-        <View className="flex-row items-start gap-x-xs">
-            {isHealthy ? null : <Icon icon={UserIconNameEnum.TriangleAlert} size={13} className="mt-xxs text-warning-strong" />}
-            <Text className={cn('shrink text-primary', GROUPED_LIST_SUBTITLE_CLASSNAME)} maxFontSizeMultiplier={2}>
-                {label}
-            </Text>
-        </View>
-    );
+    const status =
+        isHealthy && !isRetrying ? (
+            label
+        ) : (
+            <View className="flex-row items-start gap-x-xs">
+                {isHealthy ? null : <Icon icon={UserIconNameEnum.TriangleAlert} size={13} className="mt-xxs text-warning-strong" />}
+                <Text className={cn('shrink text-primary', GROUPED_LIST_SUBTITLE_CLASSNAME)} maxFontSizeMultiplier={2}>
+                    {label}
+                </Text>
+            </View>
+        );
     const subtitle = isOn ? status : offLabel;
     const isBusy = isLoading || isRetryPending;
     const showActions = isOn && isRetryVisible && !isLoading;
