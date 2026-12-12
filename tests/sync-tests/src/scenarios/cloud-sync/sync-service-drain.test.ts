@@ -2,6 +2,7 @@ import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.consta
 import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
 import {
     CloudSyncErrorReasonEnum,
+    CloudSyncHost,
     CloudSyncStageEnum,
     CloudSyncStatusEnum,
     CloudSyncTransport,
@@ -112,6 +113,7 @@ describe('cloud-sync/sync-service drain', () => {
                     const account = yield* seed.account({ title: 'Waiting for meta' });
                     yield* service.reconfigure;
                     const [meta] = context.transport.calls.savedBatches;
+                    expect.soft(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
                     yield* service.handleSentChanges(
                         sentEvent({
                             failedSaves: meta.map(record => ({
@@ -121,6 +123,7 @@ describe('cloud-sync/sync-service drain', () => {
                         })
                     );
                     expect(context.transport.calls.stopped).toBeGreaterThan(0);
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom).status).not.toBe(CloudSyncStatusEnum.SYNCING);
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).isQuotaExceeded).toBe(code === ICloudErrorCode.QUOTA_EXCEEDED);
                     if (code === ICloudErrorCode.ACCOUNT_UNAVAILABLE) {
                         expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.ERROR);
@@ -136,10 +139,16 @@ describe('cloud-sync/sync-service drain', () => {
                         record => record.recordType === 'SyncMeta'
                     );
                     expect(retryMeta).toHaveLength(1);
+                    expect.soft(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
+                    const beforeData = context.transport.calls.savedBatches.length;
+                    const publishStatus = vi.spyOn(yield* CloudSyncHost, 'publishStatus');
                     yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(retryMeta, 'retry-meta') }));
-                    expect(flattenBatches(context.transport.calls.savedBatches).some(record => record.recordName === account.syncId)).toBe(
-                        true
-                    );
+                    expect(publishStatus.mock.calls.map(([status]) => status.status)).not.toContain(CloudSyncStatusEnum.IDLE);
+                    const data = flattenBatches(context.transport.calls.savedBatches.slice(beforeData));
+                    expect(data.some(record => record.recordName === account.syncId)).toBe(true);
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
+                    yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(data, 'retry-data') }));
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.IDLE);
                 })
             )
     );

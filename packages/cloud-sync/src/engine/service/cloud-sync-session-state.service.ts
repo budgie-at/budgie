@@ -95,7 +95,10 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             return host
                 .publishStatus({
                     status:
-                        current.blocked ?? (current.isFetching || pushed.size > 0 ? CloudSyncStatusEnum.SYNCING : CloudSyncStatusEnum.IDLE),
+                        current.blocked ??
+                        (current.isAwaitingMeta || current.isFetching || pushed.size > 0
+                            ? CloudSyncStatusEnum.SYNCING
+                            : CloudSyncStatusEnum.IDLE),
                     lastSyncedAt: current.lastSyncedAt,
                     fetchedRecordCount: current.fetchedRecordCount,
                     isInitialFetchComplete: current.isInitialFetchComplete,

@@ -211,7 +211,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                                 const lineageId = yield* identityRepository.ensureLineageId();
 
                                 yield* stateStore.update({ resolvedLineageId: lineageId });
-                                yield* patch({ isAwaitingMeta: false });
+                                yield* Ref.update(state.session, current => ({ ...current, isAwaitingMeta: false }));
                             }
                         } else {
                             const itemKey = state.itemKeyByRecordKey.get(recordKey);
@@ -255,14 +255,10 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                 yield* acknowledgeComplete(touched);
 
                 if (isNotEmptyArray(event.savedRecords) && state.quotaKeys.size === 0) {
-                    yield* patch({ isQuotaExceeded: false });
+                    yield* Ref.update(state.session, current => ({ ...current, isQuotaExceeded: false }));
                 }
 
-                if (state.pushed.size <= uploadLowWaterMark) {
-                    yield* drainUnlocked();
-                }
-
-                yield* state.publish;
+                yield* Effect.ensuring(state.pushed.size <= uploadLowWaterMark ? drainUnlocked() : Effect.void, state.publish);
             }, lockedBatch)
         };
     })
