@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.204.1](https://github.com/budgie-at/budgie/compare/v6.204.0...v6.204.1) (2026-12-12)
+
+### Bug Fixes
+
+* **app:** recover failed iCloud sync uploads and explain retry errors ([#2389](https://github.com/budgie-at/budgie/issues/2389)) ([0f95b08](https://github.com/budgie-at/budgie/commit/0f95b08247eeed6a76f8700587b96018e3b96f24))
+
+
 ## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
 
 ### Performance Improvements
