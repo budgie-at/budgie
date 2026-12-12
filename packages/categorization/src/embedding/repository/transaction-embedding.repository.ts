@@ -14,7 +14,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isEmptyArray } from '@rnw-community/shared';
+import { isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import type { DbError } from '@budgie/contracts';
 import type { SQL } from 'drizzle-orm';
@@ -112,7 +112,14 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
                 yield* Db.query(db => db.update(TransactionEntityTable).set({ needsEmbedding: false }).where(flaggedCondition));
             });
 
+            const hasAnyPendingEmbedding = Db.unsafeRead<{ readonly hasAny: number }>(
+                'SELECT EXISTS (SELECT 1 FROM transactions WHERE needs_embedding = 1 AND deleted_at IS NULL LIMIT 1) AS hasAny',
+                []
+            ).pipe(Effect.map(([row]) => isPositiveNumber(row.hasAny)));
+
             return {
+                hasAnyPendingEmbedding,
+
                 countPending: Db.query(db =>
                     db
                         .select({ value: count() })
@@ -194,14 +201,21 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
                             .limit(limit)
                     ),
 
-                countAwaitingAutoCategory: Db.query(db =>
-                    db
-                        .select({ value: count() })
-                        .from(TransactionEntityTable)
-                        .innerJoin(TransactionEntryEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
-                        .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, TransactionEntryEntityTable.accountId))
-                        .where(AWAITING_AUTO_CATEGORY_WHERE)
-                ).pipe(Effect.map(([row]) => row.value)),
+                countAwaitingAutoCategory: Effect.flatMap(hasAnyPendingEmbedding, hasAny =>
+                    hasAny
+                        ? Db.query(db =>
+                              db
+                                  .select({ value: count() })
+                                  .from(TransactionEntityTable)
+                                  .innerJoin(
+                                      TransactionEntryEntityTable,
+                                      eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id)
+                                  )
+                                  .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, TransactionEntryEntityTable.accountId))
+                                  .where(AWAITING_AUTO_CATEGORY_WHERE)
+                          ).pipe(Effect.map(([row]) => row.value))
+                        : Effect.succeed(0)
+                ),
 
                 markAllForEmbedding: Db.query(db =>
                     db.update(TransactionEntityTable).set({ needsEmbedding: true }).where(isNull(TransactionEntityTable.deletedAt))

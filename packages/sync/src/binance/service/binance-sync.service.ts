@@ -209,7 +209,9 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
             );
             const pendingFromAts = [client.getCapitalPendingFromAt(), isRunDeferred() ? pendingFromAt : null].filter(isDefined);
             const capitalPendingFromAt = isNotEmptyArray(pendingFromAts) ? min(pendingFromAts) : null;
-            yield* databaseLock.withPermit(syncRepository.update(sync.id, { binanceCapitalPendingFromAt: capitalPendingFromAt }));
+            if ((pendingFromAt?.getTime() ?? null) !== (capitalPendingFromAt?.getTime() ?? null)) {
+                yield* databaseLock.withPermit(syncRepository.update(sync.id, { binanceCapitalPendingFromAt: capitalPendingFromAt }));
+            }
 
             return committedCount + removedCount;
         });
@@ -385,17 +387,12 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
             token: string
         ) {
             let changedCount = 0;
-            const addChangedCount = (count: number) => {
-                changedCount += count;
-            };
 
-            yield* processSources(sync, token).pipe(
-                Effect.map(addChangedCount),
-                Effect.andThen(Effect.yieldNow),
-                Effect.andThen(() => processTrades(sync, externalAccountId, token)),
-                Effect.map(addChangedCount),
-                Effect.catchTag('SyncDeferredError', () => markRunDeferred)
-            );
+            yield* Effect.gen(function* () {
+                changedCount += yield* processSources(sync, token);
+                yield* Effect.yieldNow;
+                changedCount += yield* processTrades(sync, externalAccountId, token);
+            }).pipe(Effect.catchTag('SyncDeferredError', () => markRunDeferred));
 
             return changedCount;
         });

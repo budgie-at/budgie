@@ -16,6 +16,7 @@ import { buildConsolidationScanScopeSql } from '../../utils/build-consolidation-
 
 import type { ConsolidationScanScopeInterface } from '@budgie/contracts';
 
+const MAX_SCOPED_TRANSACTION_IDS = 500;
 const ERSTE_ATM_WITHDRAWAL_TITLE_GLOB = 'AUTOMAT [0-9]* K[0-9]* *';
 const ERSTE_ATM_TERMINAL_TOKENS_SQL = `substr(expense_tx.title, 9)`;
 const ERSTE_ATM_CARD_PREFIX_SQL = `substr(${ERSTE_ATM_TERMINAL_TOKENS_SQL}, instr(${ERSTE_ATM_TERMINAL_TOKENS_SQL}, ' ') + 1, 1)`;
@@ -121,12 +122,19 @@ export const buildAtmCashWithdrawalCandidatesSql = (
     transactionIds?: readonly number[]
 ): string => buildCandidatesSql(scope, buildTransactionIdsConditionSql(transactionIds));
 
-export const buildAutoAtmCashWithdrawalCandidatesSql = (scope: ConsolidationScanScopeInterface | null): string =>
-    buildCandidatesSql(
+export const buildAutoAtmCashWithdrawalCandidatesSql = (scope: ConsolidationScanScopeInterface | null): string => {
+    const scopedTransactionIdsSql =
+        isDefined(scope) && isNotEmptyArray(scope.transactionIds) && scope.transactionIds.length <= MAX_SCOPED_TRANSACTION_IDS
+            ? buildTransactionIdsConditionSql(scope.transactionIds)
+            : '';
+
+    return buildCandidatesSql(
         scope,
         `AND expense_tx.operated_at >= target_cash_account.created_at
                 AND (
                     expense_entry.category_id IS NULL
                     OR expense_entry.category_source IN ('${CategorySourceEnum.AI}', '${CategorySourceEnum.MCC_DEFAULT}')
-                )`
+                )
+                ${scopedTransactionIdsSql}`
     );
+};

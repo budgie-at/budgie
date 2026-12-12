@@ -35,7 +35,7 @@ export class WiseStatementImportService extends Context.Service<WiseStatementImp
 
         const parseFile = Effect.fn('WiseStatementImportService.parseFile')(function* (uri: string) {
             const text = yield* syncFileReader.readText(uri);
-            const transactionsByCurrency = yield* Effect.fromResult(parseWiseCsv(text)).pipe(
+            const transactionsByCurrency = yield* parseWiseCsv(text).pipe(
                 Effect.mapError(message => SyncInvalidResponseError.make({ provider: SyncProviderEnum.WISE, message }))
             );
             const bankAccounts = [...transactionsByCurrency.keys()].map(currencyCode => buildBankAccount(currencyCode, currencyCode));

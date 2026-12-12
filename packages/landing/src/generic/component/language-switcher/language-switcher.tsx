@@ -14,14 +14,8 @@ export const LanguageSwitcher = () => {
     const pathname = usePathname();
     const { lang } = useParams<{ lang: string }>();
     const [isOpen, setIsOpen] = useState(false);
-    const [lastPathname, setLastPathname] = useState(pathname);
     const containerRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
-
-    if (lastPathname !== pathname) {
-        setLastPathname(pathname);
-        setIsOpen(false);
-    }
 
     const segments = pathname.split('/');
 
@@ -45,12 +39,18 @@ export const LanguageSwitcher = () => {
             }
         };
 
+        const handlePopState = (): void => {
+            setIsOpen(false);
+        };
+
         document.addEventListener('pointerdown', handlePointerDown);
         document.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('popstate', handlePopState);
 
         return (): void => {
             document.removeEventListener('pointerdown', handlePointerDown);
             document.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('popstate', handlePopState);
         };
     }, [isOpen]);
 

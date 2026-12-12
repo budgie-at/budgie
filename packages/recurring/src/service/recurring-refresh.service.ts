@@ -50,6 +50,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
     make: Effect.gen(function* () {
         const MATCH_WINDOW_DAYS = 60;
         const FULL_DETECTION_INTERVAL_MS = 86_400_000;
+        const toUtcDayKey = (timestampMs: number): number => Math.floor(timestampMs / FULL_DETECTION_INTERVAL_MS);
         const valuesEqual = (first: unknown, second: unknown): boolean =>
             first instanceof Date && second instanceof Date ? first.getTime() === second.getTime() : first === second;
 
@@ -109,6 +110,8 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
         const settingsRepository = yield* SettingsRepository;
         const permit = yield* Semaphore.make(1);
         const lastDetectionAt = yield* Ref.make<number | null>(null);
+        const lastMatchWatermark = yield* Ref.make<string | null>(null);
+        const lastMatchedAt = yield* Ref.make<number | null>(null);
         const initialPermit = yield* Semaphore.make(1);
         const isInitialDone = yield* Ref.make(false);
 
@@ -472,8 +475,29 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
 
         const matchRecentUnlocked = Effect.fnUntraced(function* (now: Date) {
             const { defaultInstrumentId, language } = yield* settingsRepository.getSettings();
+            const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+            const previousWatermark = yield* Ref.get(lastMatchWatermark);
+            const previousMatchedAt = yield* Ref.get(lastMatchedAt);
 
-            return yield* Db.transaction(matchInTransaction(now, defaultInstrumentId, language));
+            if (
+                isDefined(previousWatermark) &&
+                isDefined(previousMatchedAt) &&
+                previousWatermark === watermark &&
+                now.getTime() >= previousMatchedAt &&
+                toUtcDayKey(now.getTime()) === toUtcDayKey(previousMatchedAt)
+            ) {
+                return null;
+            }
+
+            const result = yield* Db.transaction(matchInTransaction(now, defaultInstrumentId, language));
+            const nextWatermark = isDefined(result)
+                ? watermark
+                : yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+            yield* Ref.set(lastMatchWatermark, nextWatermark);
+            yield* Ref.set(lastMatchedAt, now.getTime());
+
+            return result;
         });
 
         const detectUnlocked = Effect.fnUntraced(function* (now: Date) {

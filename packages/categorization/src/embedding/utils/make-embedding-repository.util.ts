@@ -1,5 +1,6 @@
 import { transactionFilters, Db, MccCategoryEntityTable, TransactionEntityTable, TransactionEntryEntityTable } from '@budgie/contracts';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
 
 import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
@@ -12,6 +13,49 @@ import type { CategoryScoreResultInterface } from '../interface/category-score-r
 import type { EmbeddingQueryConfigInterface } from '../interface/embedding-query-config.interface';
 import type { SimilarTagsParamsInterface } from '../interface/similar-tags-params.interface';
 import type { TagScoreResultInterface } from '../interface/tag-score-result.interface';
+
+const DELETE_CHUNK_SIZE = 500;
+const INSERT_CHUNK_SIZE = 450;
+
+const collectUniqueTagRows = (
+    entries: readonly (readonly [number, readonly number[]])[],
+    createTagRow: (embeddingId: number, tagId: number) => Record<string, number>
+): Record<string, number>[] => {
+    const seenPairs = new Set<string>();
+    const tagRows: Record<string, number>[] = [];
+
+    for (const [embeddingId, tagIds] of entries) {
+        for (const tagId of tagIds) {
+            const pairKey = `${embeddingId}:${tagId}`;
+            if (!seenPairs.has(pairKey)) {
+                seenPairs.add(pairKey);
+                tagRows.push(createTagRow(embeddingId, tagId));
+            }
+        }
+    }
+
+    return tagRows;
+};
+
+const replaceEmbeddingTagsBatch = Effect.fn('EmbeddingRepository.replaceTagsBatch')(function* <TUpsert>(
+    config: EmbeddingQueryConfigInterface<TUpsert>,
+    entries: readonly (readonly [number, readonly number[]])[]
+) {
+    if (isEmptyArray(entries)) {
+        return;
+    }
+
+    const uniqueEmbeddingIds = [...new Set(entries.map(([embeddingId]) => embeddingId))];
+    const tagRows = collectUniqueTagRows(entries, config.createTagRow);
+
+    for (const idChunk of Arr.chunksOf(uniqueEmbeddingIds, DELETE_CHUNK_SIZE)) {
+        yield* Db.query(db => db.delete(config.tagTable).where(inArray(config.foreignKeyColumn, idChunk)));
+    }
+
+    for (const rowChunk of Arr.chunksOf(tagRows, INSERT_CHUNK_SIZE)) {
+        yield* Db.query(db => db.insert(config.tagTable).values(rowChunk));
+    }
+});
 
 const selectStaleIds = <TUpsert>(config: EmbeddingQueryConfigInterface<TUpsert>, transactionId: number, previousCategoryIds: number[]) =>
     Db.query(db =>
@@ -86,6 +130,7 @@ export const makeEmbeddingRepository = <TUpsert extends { readonly dimensions: n
             yield* Db.query(db => db.insert(config.tagTable).values(tagIds.map(tagId => config.createTagRow(embeddingId, tagId))));
         }
     }),
+    replaceTagsBatch: (entries: readonly (readonly [number, readonly number[]])[]) => replaceEmbeddingTagsBatch(config, entries),
     deleteStaleCategories: Effect.fn('EmbeddingRepository.deleteStaleCategories')(function* (
         transactionId: number,
         previousCategoryIds: number[]

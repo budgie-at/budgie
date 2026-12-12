@@ -158,6 +158,11 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                     defaultInstrumentId,
                     kind
                 )(eq(TransactionEntityTable.id, transactionId)).pipe(Effect.map(([charge]) => charge)),
+            findMatchWatermark: (defaultInstrumentId: number | null, language: LanguageEnum) =>
+                Db.unsafeRead<{ readonly watermark: string }>(
+                    `SELECT COALESCE(tx.u, 'null') || '|' || tx.c || '|' || COALESCE(tx.m, 'null') || '|' || COALESCE(tx.a, 0) || '|' || COALESCE(rs.u, 'null') || '|' || COALESCE(rs.a, 0) || '|' || COALESCE(rs.m, 'null') || '|' || COALESCE(rst.u, 'null') || '|' || COALESCE(rst.a, 0) AS watermark FROM (SELECT MAX(updated_at) AS u, COUNT(id) AS c, MAX(id) AS m, SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS a FROM transactions) tx CROSS JOIN (SELECT MAX(updated_at) AS u, SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS a, MAX(id) AS m FROM recurring_series) rs CROSS JOIN (SELECT MAX(updated_at) AS u, SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS a FROM recurring_series_transaction) rst`,
+                    []
+                ).pipe(Effect.map(([row]) => `${defaultInstrumentId ?? 'null'}|${language}|${row.watermark}`)),
             findAllSeries: Db.query(db =>
                 db
                     .select()

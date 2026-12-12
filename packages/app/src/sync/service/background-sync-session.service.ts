@@ -14,7 +14,7 @@ import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 import { AppState, Platform } from 'react-native';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { BackgroundSyncModule } from '../../../modules/background-sync';
 import { appStateChanges } from '../../@generic/constant/app-state-changes.constant';
@@ -216,7 +216,15 @@ export class BackgroundSyncSessionService extends Context.Service<BackgroundSync
                     );
 
                     yield* reactivity.stream([getTableName(SyncEntityTable)], syncRepository.getAllPendingBackwardSyncs).pipe(
-                        Stream.runForEach(syncs => logAndContinue(syncSession(syncs, false))),
+                        Stream.runForEach(syncs =>
+                            Effect.gen(function* () {
+                                if (isEmptyArray(syncs) && !(yield* Ref.get(activeRef))) {
+                                    return;
+                                }
+
+                                yield* logAndContinue(syncSession(syncs, false));
+                            })
+                        ),
                         logAndContinue,
                         Effect.forkDetach
                     );
