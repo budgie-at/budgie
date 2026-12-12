@@ -20,16 +20,18 @@ export const useCloudSyncRetry = () => {
     const { run, isLoading } = useSingleFlight();
     const { syncStatus, label, isFailed, isHealthy, isSignedOut } = useCloudSyncStatusLabel();
     const [retryStatus, setRetryStatus] = useState<CloudSyncStatusInterface | null>(null);
-    const [failedRetry, setFailedRetry] = useState<CloudSyncStatusInterface | null>(null);
+    const [hasRetryFailed, setHasRetryFailed] = useState(false);
     const pendingAnnouncement = useRef<CloudSyncStatusInterface | null>(null);
     const isRetrying = isEnabled && isDefined(retryStatus) && (isLoading || syncStatus.status === CloudSyncStatusEnum.SYNCING);
 
     if (isDefined(retryStatus) && !isRetrying) {
         setRetryStatus(null);
-        setFailedRetry(isEnabled && isFailed && syncStatus !== retryStatus ? syncStatus : null);
+        setHasRetryFailed(isEnabled && isFailed && syncStatus !== retryStatus);
+    } else if (hasRetryFailed && (!isEnabled || !isFailed)) {
+        setHasRetryFailed(false);
     }
 
-    const retryFeedback = failedRetry === syncStatus && !isRetrying ? t`Sync failed again` : null;
+    const retryFeedback = hasRetryFailed ? t`Sync failed again` : null;
 
     useEffect(() => {
         const previous = pendingAnnouncement.current;
@@ -37,24 +39,19 @@ export const useCloudSyncRetry = () => {
         if (isDefined(previous) && !isRetrying) {
             pendingAnnouncement.current = null;
 
-            if (isEnabled && (syncStatus.status !== CloudSyncStatusEnum.IDLE || syncStatus.lastSyncedAt !== previous.lastSyncedAt)) {
+            if (
+                isEnabled &&
+                syncStatus !== previous &&
+                (syncStatus.status !== CloudSyncStatusEnum.IDLE ||
+                    syncStatus.isQuotaExceeded ||
+                    syncStatus.lastSyncedAt !== previous.lastSyncedAt)
+            ) {
                 const announcement = isDefined(retryFeedback) ? `${retryFeedback}. ${label}` : label;
 
                 AccessibilityInfo.announceForAccessibilityWithOptions(announcement, { queue: true });
             }
         }
     }, [isEnabled, isRetrying, label, retryFeedback, syncStatus]);
-
-    const handleRetry = () => {
-        pendingAnnouncement.current = syncStatus;
-        setRetryStatus(syncStatus);
-        AccessibilityInfo.announceForAccessibility(t`Syncing…`);
-        void run(
-            Effect.flatMap(CloudSyncService, cloudSyncService => cloudSyncService.retry).pipe(
-                toastOnFailure(t`Could not restart iCloud sync`, t`Try again`)
-            )
-        );
-    };
 
     return {
         label: isRetrying ? t`Syncing…` : label,
@@ -65,6 +62,16 @@ export const useCloudSyncRetry = () => {
         retryFeedback,
         isRetryVisible: isRetrying || isFailed,
         details: isRetrying && isDefined(retryStatus) ? retryStatus : syncStatus,
-        handleRetry
+        handleRetry: () => {
+            pendingAnnouncement.current = syncStatus;
+            setRetryStatus(syncStatus);
+            setHasRetryFailed(false);
+            AccessibilityInfo.announceForAccessibility(t`Syncing…`);
+            void run(
+                Effect.flatMap(CloudSyncService, cloudSyncService => cloudSyncService.retry).pipe(
+                    toastOnFailure(t`Could not restart iCloud sync`, t`Try again`)
+                )
+            );
+        }
     };
 };
