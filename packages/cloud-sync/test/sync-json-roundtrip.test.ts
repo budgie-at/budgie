@@ -1,0 +1,85 @@
+import { makeTestDbLayer } from '@budgie-at/test-kit';
+import { PERSONAL_SYNC_ZONE, SyncRecordRepository, SyncRecordTypeEnum, TransactionEntryBaseValuationRepository } from '@budgie/contracts';
+import { expect, it, vi } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+
+import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
+import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.service';
+import { readStoredMovedTo } from '../src/apply/utils/read-stored-moved-to.util';
+import * as stringifySyncJsonModule from '../src/apply/utils/stringify-sync-json.util';
+import { toSyncApplyItem } from '../src/apply/utils/to-sync-apply-item.util';
+import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
+
+it.effect('readStoredMovedTo skips JSON parsing when movedTo marker is absent and reads it when present', () =>
+    Effect.sync(() => {
+        expect(readStoredMovedTo(null)).toBeNull();
+        expect(readStoredMovedTo('not-even-json-without-marker')).toBeNull();
+        expect(readStoredMovedTo('{"encryptedFields":{"title":"Groceries"}}')).toBeNull();
+        expect(readStoredMovedTo('{"encryptedFields":{"movedTo":"Household"}}')).toBe('Household');
+    })
+);
+
+it.effect('loadBaseRows decodes stored records without invoking stringifySyncJson', () => {
+    const stringifySpy = vi.spyOn(stringifySyncJsonModule, 'stringifySyncJson');
+    const storedPayload = JSON.stringify({
+        recordType: SyncRecordTypeEnum.TAG,
+        recordName: 'tag-1',
+        zone: PERSONAL_SYNC_ZONE,
+        schemaVersion: SYNC_RECORD_SCHEMA_VERSION,
+        encryptedFields: { title: 'Travel' }
+    });
+
+    const layer = Layer.effect(SyncChildApplyService, SyncChildApplyService.make).pipe(
+        Layer.provide(
+            Layer.mergeAll(
+                Layer.mock(SyncApplyRepository, {}),
+                Layer.mock(SyncRecordRepository, {
+                    findByKeys: () =>
+                        Effect.succeed([
+                            {
+                                id: 1,
+                                syncZone: PERSONAL_SYNC_ZONE,
+                                syncId: 'tag-1',
+                                recordType: SyncRecordTypeEnum.TAG,
+                                systemFields: 'sys-1',
+                                payload: storedPayload,
+                                schemaVersion: SYNC_RECORD_SCHEMA_VERSION,
+                                updatedAt: new Date(0)
+                            }
+                        ])
+                }),
+                Layer.mock(TransactionEntryBaseValuationRepository, {})
+            )
+        ),
+        Layer.provideMerge(makeTestDbLayer(null))
+    );
+
+    return Effect.gen(function* () {
+        const incomingItem = yield* toSyncApplyItem(
+            {
+                recordType: SyncRecordTypeEnum.TAG,
+                recordName: 'tag-1',
+                zone: PERSONAL_SYNC_ZONE,
+                schemaVersion: SYNC_RECORD_SCHEMA_VERSION,
+                encryptedFields: { title: 'Travel Updated' }
+            },
+            null
+        );
+
+        stringifySpy.mockClear();
+
+        const childApplyService = yield* SyncChildApplyService;
+        const baseRows = yield* childApplyService.loadBaseRows({
+            incoming: [incomingItem],
+            sources: [incomingItem],
+            decoded: incomingItem.decoded,
+            movedTo: null,
+            movedFrom: null
+        });
+
+        expect(stringifySpy).not.toHaveBeenCalled();
+        expect(baseRows.get('tags|tag-1')?.values['title']).toBe('Travel');
+        stringifySpy.mockRestore();
+    }).pipe(Effect.provide(layer));
+});

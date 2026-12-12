@@ -28,6 +28,7 @@ import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
 import { SyncApplyTracker } from '../utils/sync-apply-tracker.util';
+import { SyncHeldQueue } from '../utils/sync-held-queue.util';
 import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 import { toSyncApplyItem } from '../utils/to-sync-apply-item.util';
 
@@ -40,7 +41,6 @@ import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row
 import type { SyncApplyBatchInterface } from '../interface/sync-apply-batch.interface';
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
-import type { SyncHeldItemInterface } from '../interface/sync-held-item.interface';
 import type { SyncIncomingDeletionInterface } from '../interface/sync-incoming-deletion.interface';
 import type { SyncIncomingRecordInterface } from '../interface/sync-incoming-record.interface';
 import type { SyncOwnerTransferRetryInterface } from '../interface/sync-owner-transfer-retry.interface';
@@ -221,7 +221,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         });
 
         const processItems = Effect.fnUntraced(function* (fresh: readonly SyncApplyItemInterface[], tracker: SyncApplyTracker) {
-            const held = new Map<string, SyncHeldItemInterface>();
+            const held = new SyncHeldQueue();
             let queue: readonly SyncApplyItemInterface[] = fresh;
 
             while (isNotEmptyArray(queue)) {
@@ -230,7 +230,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 let isProgressed = false;
 
                 for (const item of incomplete) {
-                    held.set(itemKey(item), { item, missing: linkMissing(item) });
+                    held.set(item, linkMissing(item));
                 }
 
                 for (const rawUnit of units) {
@@ -239,7 +239,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                     if (Result.isFailure(attempt)) {
                         for (const item of unit.incoming) {
-                            held.delete(itemKey(item));
+                            held.delete(item);
                             yield* holdPaused(item.envelopeJson, item.systemFields, item.decoded);
                         }
                         tracker.reject({
@@ -250,12 +250,19 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     } else if (isDefined(attempt.success.missing)) {
                         const { missing } = attempt.success;
 
-                        unit.incoming.forEach(item => held.set(itemKey(item), { item, missing }));
+                        for (const item of unit.incoming) {
+                            held.set(item, missing);
+                        }
                     } else {
                         const outcome = attempt.success;
 
                         yield* persistApplied(unit);
-                        unit.sources.forEach(source => held.delete(itemKey(source)));
+
+                        for (const source of unit.sources) {
+                            held.delete(source);
+                            arrivals.add(source.decoded.recordName);
+                        }
+
                         isProgressed = true;
                         unit.decoded.rows.forEach(row => arrivals.add(row.syncId));
                         arrivals.add(unit.decoded.recordName);
@@ -280,12 +287,18 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     }
                 }
 
-                const waiting = isProgressed ? yield* loadWaiting(arrivals, new Set(held.keys())) : [];
+                if (isProgressed) {
+                    const { woken, knownKeys } = held.pullWokenFromArrivals(arrivals);
+                    const waiting = yield* loadWaiting(arrivals, knownKeys);
+                    const wokenFromLinks = held.pullWokenForLinks([...woken, ...waiting]);
 
-                queue = isProgressed ? [...[...held.values()].map(({ item }) => item), ...waiting] : [];
+                    queue = [...woken, ...wokenFromLinks, ...waiting];
+                } else {
+                    queue = [];
+                }
             }
 
-            for (const { item, missing } of held.values()) {
+            for (const { item, missing } of held.values) {
                 yield* repository.addPending({
                     syncZone: item.decoded.zone,
                     syncId: item.decoded.recordName,
