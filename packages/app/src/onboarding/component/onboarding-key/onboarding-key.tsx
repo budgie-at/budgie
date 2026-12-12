@@ -44,8 +44,8 @@ export const OnboardingKey = () => {
         <OnboardingStepLayout step={OnboardingStepEnum.KEY} fileState={t`Not created yet`} fileLock={OnboardingFileLockEnum.OPEN}>
             <OnboardingStepScroll>
                 <OnboardingStepIntro
-                    title={t`Who holds the key?`}
-                    description={t`Your money will live in one file on this phone. Choose who can open it.`}
+                    title={t`Who can open Budgie?`}
+                    description={t`Budgie saves your income and expense records on this phone. No bank connection required.`}
                 />
 
                 <GroupedListSection footer={privacyFooter}>

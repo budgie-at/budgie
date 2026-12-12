@@ -2734,6 +2734,10 @@ msgstr "Budgie reconstruye a partir de él tu efectivo, compras y dividendos"
 msgid "Budgie removes repeated bank imports and fixes transfers that landed on inactive accounts. Manual transactions are never changed."
 msgstr "Budgie elimina las importaciones bancarias repetidas y corrige las transferencias que llegaron a cuentas inactivas. Las transacciones manuales nunca se modifican."
 
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Budgie saves your income and expense records on this phone. No bank connection required."
+msgstr "Budgie guarda el registro de tus ingresos y gastos en este teléfono. No necesitas conectar tu cuenta bancaria."
+
 #: src/budget/hooks/use-budget-fund-form.hook.ts
 msgid "Budgie stops setting money aside for it. Your transactions are not affected."
 msgstr "Budgie deja de reservar dinero para esto. Tus transacciones no se ven afectadas."
@@ -7992,10 +7996,6 @@ msgstr "Solo se pueden convertir ingresos de una sola entrada"
 msgid "Only when a category is missing"
 msgstr "Solo cuando falta la categoría"
 
-#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "Only you hold the key."
-msgstr "Solo tú tienes la llave."
-
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Open <0>API applications</0>, then <1>Add a new application</1>."
 msgstr "Abre <0>API applications</0> y luego <1>Add a new application</1>."
@@ -11267,6 +11267,10 @@ msgstr "Touch ID no se completó. Inténtalo de nuevo o continúa sin él."
 msgid "Track a trip or project with its own limit. Tagged expenses still count in this budget."
 msgstr "Controla un viaje o proyecto con su propio límite. Los gastos con etiqueta siguen contando en este presupuesto."
 
+#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
+msgid "Track income and expenses."
+msgstr "Registra tus ingresos y gastos."
+
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Trade Republic, N26 and other EU banks, read-only."
 msgstr "Trade Republic, N26 y otros bancos de la UE, solo lectura."
@@ -12076,13 +12080,13 @@ msgstr "Dónde se hizo el pago"
 msgid "Which bank is the statement from?"
 msgstr "¿De qué banco es el extracto?"
 
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Who can open Budgie?"
+msgstr "¿Quién puede abrir Budgie?"
+
 #: src/account/component/debt-account-contact-field/debt-account-contact-field.tsx
 msgid "Who do you owe?"
 msgstr "¿A quién le debes?"
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Who holds the key?"
-msgstr "¿Quién tiene la llave?"
 
 #: src/account/component/debt-account-contact-field/debt-account-contact-field.tsx
 msgid "Who owes you?"
@@ -12173,6 +12177,10 @@ msgstr "Puedes añadir un PIN en cualquier momento en Configuración. Budgie cif
 #: src/account/component/create-account-options-section/create-account-options-section.tsx
 msgid "You can rename it and change options later."
 msgstr "Podrás cambiar el nombre y las opciones más tarde."
+
+#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
+msgid "You control who has access."
+msgstr "Tú decides quién tiene acceso."
 
 #: src/account/component/account-dept-type-card/account-dept-type-card.tsx
 msgid "You gave money"
@@ -12347,14 +12355,6 @@ msgstr "Tu clave permanece en el almacenamiento seguro de este teléfono."
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 msgid "Your limit grows as income arrives this period"
 msgstr "Tu límite crece a medida que llegan ingresos en este periodo"
-
-#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "Your money in one file."
-msgstr "Tu dinero en un solo archivo."
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Your money will live in one file on this phone. Choose who can open it."
-msgstr "Tu dinero vivirá en un archivo en este teléfono. Elige quién puede abrirlo."
 
 #: src/siri/service/siri-catalog.service.ts
 msgid "Your net worth is {formattedNetWorth}."
