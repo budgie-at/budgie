@@ -1,21 +1,19 @@
-import { AccountTypeEnum, logAndContinue } from '@budgie/contracts';
+import { AccountTypeEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
-import { useFocusEffect, useNavigation } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
-import { appRuntime } from '../../../@generic/runtime/app.runtime';
-import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useSearchAccountsSortedQuery } from '../../../account/query/use-search-accounts-sorted.query';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { ONBOARDING_ACCOUNT_OPTIONS } from '../../constant/onboarding-account-options.constant';
 import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
+import { useOnboardingSave } from '../../hook/use-onboarding-save.hook';
 import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingAccountRow } from '../onboarding-account-row/onboarding-account-row';
 import { OnboardingCurrencyRow } from '../onboarding-currency-row/onboarding-currency-row';
@@ -27,7 +25,6 @@ import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-
 import { OnboardingAccountsSelector } from './onboarding-accounts.selector';
 
 import type { OnboardingAccountOptionInterface } from '../../interface/onboarding-account-option.interface';
-import type * as Fiber from 'effect/Fiber';
 
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const OnboardingAccounts = () => {
@@ -37,13 +34,8 @@ export const OnboardingAccounts = () => {
     const [selectedTypes, setSelectedTypes] = useState<ReadonlySet<AccountTypeEnum>>(
         () => new Set(accountDraft?.map(account => account.type))
     );
-    const [isSaving, setIsSaving] = useState(false);
-    const saveFiber = useRef<Fiber.Fiber<void> | null>(null);
-    const navigation = useNavigation();
-
-    useFocusEffect(useCallback(() => () => saveFiber.current?.interruptUnsafe(), []));
-
-    const { goToStep, completeOnboarding } = useOnboardingNavigation();
+    const { isSaving, save } = useOnboardingSave();
+    const { goToStep, completion } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery();
     const isPinEnabled = useSetting('isPinEnabled');
 
@@ -75,40 +67,25 @@ export const OnboardingAccounts = () => {
     };
 
     const handleContinue = (selection: readonly OnboardingAccountOptionInterface[]) => {
-        if (isSaving) {
-            return;
-        }
         if (isPinEnabled && !isNotEmptyArray(selection)) {
-            completeOnboarding();
+            save(completion);
 
             return;
         }
 
-        setIsSaving(true);
-        saveFiber.current = appRuntime.runFork(
-            logAndContinue(
-                Effect.gen(function* () {
-                    const service = yield* OnboardingService;
-                    if (isPinEnabled) {
-                        yield* service.provisionAccounts(selection);
-                    } else {
-                        yield* service.saveAccountDraft(selection.map(account => account.type));
-                    }
-                }).pipe(
-                    toastOnFailure(t`Something went wrong`),
-                    Effect.andThen(
-                        Effect.sync(() => {
-                            if (!navigation.isFocused()) {
-                                return;
-                            }
-
-                            setAccountDraft(selection);
-                            goToStep(isPinEnabled ? OnboardingStepEnum.BALANCES : OnboardingStepEnum.PROTECTION);
-                        })
-                    ),
-                    Effect.ensuring(Effect.sync(() => void setIsSaving(false)))
-                )
-            )
+        save(
+            Effect.gen(function* () {
+                const service = yield* OnboardingService;
+                if (isPinEnabled) {
+                    yield* service.provisionAccounts(selection);
+                } else {
+                    yield* service.saveAccountDraft(selection.map(account => account.type));
+                }
+            }),
+            () => {
+                setAccountDraft(selection);
+                goToStep(isPinEnabled ? OnboardingStepEnum.BALANCES : OnboardingStepEnum.PROTECTION);
+            }
         );
     };
 

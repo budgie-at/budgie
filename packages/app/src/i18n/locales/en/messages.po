@@ -10171,8 +10171,7 @@ msgstr "something"
 #: src/account/hooks/use-account-entity-form.hook.ts
 #: src/ai/component/voice-input-error/voice-input-error.tsx
 #: src/app/onboarding/provision.tsx
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+#: src/onboarding/hook/use-onboarding-save.hook.ts
 msgid "Something went wrong"
 msgstr "Something went wrong"
 

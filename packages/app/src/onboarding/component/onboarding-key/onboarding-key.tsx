@@ -1,8 +1,7 @@
-import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
+import { UserIconNameEnum } from '@budgie/contracts';
 import { Trans, useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { Redirect } from 'expo-router';
-import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
@@ -11,12 +10,11 @@ import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/g
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
-import { appRuntime } from '../../../@generic/runtime/app.runtime';
-import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { IS_CLOUD_BACKUP_SUPPORTED } from '../../../cloud-backup/constant/is-cloud-backup-supported.constant';
 import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
+import { useOnboardingSave } from '../../hook/use-onboarding-save.hook';
 import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
@@ -28,24 +26,25 @@ export const OnboardingKey = () => {
     const { t } = useLingui();
     const { goToStep, replaceWithStep, completion } = useOnboardingNavigation();
     const { accountDraft } = useOnboardingDraftContext();
-    const [isSaving, setIsSaving] = useState(false);
+    const { isSaving, canProceed, save } = useOnboardingSave();
     const choiceProps = { disabled: isSaving, accessibilityState: { disabled: isSaving, busy: isSaving } };
-    const handlePinPress = () => void goToStep(OnboardingStepEnum.PIN);
+    const handlePinPress = () => {
+        if (canProceed()) {
+            goToStep(OnboardingStepEnum.PIN);
+        }
+    };
     const handlePhoneLockPress = () => {
-        if (isSaving) {
+        if (!isNotEmptyArray(accountDraft)) {
+            save(completion);
+
             return;
         }
 
-        setIsSaving(true);
-        const finish = isNotEmptyArray(accountDraft)
-            ? Effect.flatMap(OnboardingService, service =>
-                  service.provisionAccounts(accountDraft).pipe(Effect.andThen(service.clearAccountDraft))
-              ).pipe(Effect.andThen(Effect.sync(() => void replaceWithStep(OnboardingStepEnum.BALANCES))))
-            : completion;
-        appRuntime.runFork(
-            logAndContinue(
-                finish.pipe(toastOnFailure(t`Something went wrong`), Effect.ensuring(Effect.sync(() => void setIsSaving(false))))
-            )
+        save(
+            Effect.flatMap(OnboardingService, service =>
+                service.provisionAccounts(accountDraft).pipe(Effect.andThen(service.clearAccountDraft))
+            ),
+            () => void replaceWithStep(OnboardingStepEnum.BALANCES)
         );
     };
     const privacyFooter = IS_CLOUD_BACKUP_SUPPORTED
