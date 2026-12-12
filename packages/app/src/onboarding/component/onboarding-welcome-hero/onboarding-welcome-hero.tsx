@@ -16,10 +16,10 @@ export const OnboardingWelcomeHero = () => (
             </Text>
             <View className="items-center">
                 <Text maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-lg font-medium text-center">
-                    <Trans>Track income and expenses manually.</Trans>
+                    <Trans>See where your money goes.</Trans>
                 </Text>
                 <Text maxFontSizeMultiplier={INTRO_MAX_FONT_SIZE_MULTIPLIER} className="text-secondary-foreground text-lg text-center">
-                    <Trans>Connect a bank later if you like.</Trans>
+                    <Trans>Log expenses by hand. No bank access needed.</Trans>
                 </Text>
             </View>
         </View>

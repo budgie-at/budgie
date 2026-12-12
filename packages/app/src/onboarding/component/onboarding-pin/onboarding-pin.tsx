@@ -80,11 +80,9 @@ export const OnboardingPin = () => {
 
     const isMismatch = phase === OnboardingPinPhaseEnum.MISMATCH;
     const isConfirming = phase !== OnboardingPinPhaseEnum.CREATE;
-    const fileState = isMismatch ? t`Didn't match` : t`Waiting for a key`;
-    const title = isConfirming ? t`Confirm your PIN` : t`Choose a PIN`;
-    const description = isConfirming
-        ? t`Enter the same PIN again.`
-        : t`It encrypts everything in Budgie. Pick one you'll remember but others won't guess.`;
+    const fileState = isMismatch ? t`Didn't match` : t`PIN setup`;
+    const title = isConfirming ? t`Confirm your PIN` : t`Create a Budgie PIN`;
+    const description = isConfirming ? t`Enter the same PIN again.` : t`Choose a new PIN to encrypt your entries. Never use your bank PIN.`;
     const error = isMismatch && !isNotEmptyString(input) ? t`PINs don't match. Try again.` : null;
     const handleBack = isConfirming ? handleChooseDifferentPinPress : goBack;
     const pinFormFooter = isConfirming ? <PinRestartButton onPress={handleChooseDifferentPinPress} /> : <PinForgottenWarning />;

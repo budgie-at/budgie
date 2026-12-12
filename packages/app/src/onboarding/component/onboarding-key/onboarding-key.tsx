@@ -30,8 +30,8 @@ export const OnboardingKey = () => {
     const handlePinPress = () => void goToStep(OnboardingStepEnum.PIN);
     const handlePhoneLockPress = () => void goToStep(OnboardingStepEnum.PHONE_LOCK);
     const privacyFooter = IS_CLOUD_BACKUP_SUPPORTED
-        ? t`No account to sign up for. Backed up and synced to your own iCloud. Works with no connection at all.`
-        : t`No account to sign up for. Never synced or uploaded. Works with no connection at all.`;
+        ? t`Budgie works offline. Backups and sync use your iCloud.`
+        : t`Budgie works offline and saves your entries on this phone.`;
     const restoreAccessory = (
         <LoadingContent isLoading={isLoading}>
             <Icon icon={UserIconNameEnum.ChevronRight} size={16} className="text-secondary-foreground" />
@@ -41,11 +41,11 @@ export const OnboardingKey = () => {
     const restorePressableProps = { disabled: isLoading, accessibilityState: { disabled: isLoading, busy: isLoading } };
 
     return (
-        <OnboardingStepLayout step={OnboardingStepEnum.KEY} fileState={t`Not created yet`} fileLock={OnboardingFileLockEnum.OPEN}>
+        <OnboardingStepLayout step={OnboardingStepEnum.KEY} fileState={t`Getting started`} fileLock={OnboardingFileLockEnum.OPEN}>
             <OnboardingStepScroll>
                 <OnboardingStepIntro
-                    title={t`Who can open Budgie?`}
-                    description={t`Budgie saves your income and expense records on this phone. No bank connection required.`}
+                    title={t`How do you want to unlock Budgie?`}
+                    description={t`Choose how to protect the entries you save on this phone.`}
                 />
 
                 <GroupedListSection footer={privacyFooter}>
@@ -54,7 +54,7 @@ export const OnboardingKey = () => {
                         left={<GroupedListIcon icon={UserIconNameEnum.KeyRound} />}
                         title={
                             <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
-                                <Trans>Only me, with a PIN</Trans>
+                                <Trans>Create a Budgie PIN</Trans>
                             </Text>
                         }
                         subtitle={
@@ -62,7 +62,7 @@ export const OnboardingKey = () => {
                                 maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
                                 className="text-secondary-foreground text-[13px] leading-[18px]"
                             >
-                                <Trans>The PIN becomes the encryption key</Trans>
+                                <Trans>Encrypt your entries with a new PIN just for Budgie.</Trans>
                             </Text>
                         }
                         onPress={handlePinPress}
@@ -72,7 +72,7 @@ export const OnboardingKey = () => {
                         left={<GroupedListIcon icon={UserIconNameEnum.Smartphone} />}
                         title={
                             <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
-                                <Trans>Anyone who can unlock this phone</Trans>
+                                <Trans>Use my phone’s lock</Trans>
                             </Text>
                         }
                         subtitle={
@@ -80,7 +80,7 @@ export const OnboardingKey = () => {
                                 maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
                                 className="text-secondary-foreground text-[13px] leading-[18px]"
                             >
-                                <Trans>Less secure · Add a PIN any time later</Trans>
+                                <Trans>Anyone who unlocks this phone can open Budgie.</Trans>
                             </Text>
                         }
                         onPress={handlePhoneLockPress}
@@ -95,7 +95,7 @@ export const OnboardingKey = () => {
                         left={<GroupedListIcon icon={UserIconNameEnum.ArchiveRestore} />}
                         title={
                             <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
-                                <Trans>I have a Budgie backup</Trans>
+                                <Trans>Restore from a backup file</Trans>
                             </Text>
                         }
                         right={restoreAccessory}

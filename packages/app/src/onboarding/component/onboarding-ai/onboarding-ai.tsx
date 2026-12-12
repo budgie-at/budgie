@@ -67,8 +67,8 @@ export const OnboardingAi = () => {
     const totalSize = formatGigabytes(totalBytes);
     const missingSize = formatGigabytes(missingBytes);
     const downloadCaption = hasEnoughSpace
-        ? t`${totalSize} GB one-time download over Wi‑Fi. You can turn this on later in Settings.`
-        : t`Needs ${missingSize} GB more free space first. You can turn this on later in Settings.`;
+        ? t`Turning on AI requires a one-time ${totalSize} GB download over Wi‑Fi.`
+        : t`To turn on AI, free up ${missingSize} GB more space.`;
 
     return (
         <OnboardingStepLayout
@@ -89,7 +89,7 @@ export const OnboardingAi = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     title={t`Want help sorting your expenses?`}
-                    description={t`Language and voice models run only on this phone, so your data never leaves it.`}
+                    description={t`Optional AI features run on this phone. You can turn them on later in Settings.`}
                 />
 
                 <GroupedListSection>

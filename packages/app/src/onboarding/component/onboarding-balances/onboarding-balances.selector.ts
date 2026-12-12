@@ -1,4 +1,5 @@
 export const OnboardingBalancesSelector = {
+    ImportToggle: 'OnboardingBalances.ImportToggle',
     MonobankOption: 'OnboardingBalances.MonobankOption',
     EuBanksOption: 'OnboardingBalances.EuBanksOption',
     StatementOption: 'OnboardingBalances.StatementOption',

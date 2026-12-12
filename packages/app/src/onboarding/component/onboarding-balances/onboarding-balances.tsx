@@ -23,6 +23,7 @@ import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingBalanceRow } from '../onboarding-balance-row/onboarding-balance-row';
 import { OnboardingBankGroup } from '../onboarding-bank-group/onboarding-bank-group';
 import { OnboardingImportRow } from '../onboarding-import-row/onboarding-import-row';
+import { OnboardingImportSection } from '../onboarding-import-section/onboarding-import-section';
 import { OnboardingKeyboardCommitButton } from '../onboarding-keyboard-commit-button/onboarding-keyboard-commit-button';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
@@ -199,7 +200,7 @@ export const OnboardingBalances = () => {
                     />
                 ))}
 
-                <GroupedListSection title={t`Bank sync and imports (optional)`}>
+                <OnboardingImportSection>
                     {isMonobankConnected ? null : (
                         <OnboardingImportRow
                             testID={OnboardingBalancesSelector.MonobankOption}
@@ -223,7 +224,7 @@ export const OnboardingBalances = () => {
                         subtitle={t`Erste (PDF) or PrivatBank (XLSX), read on this phone.`}
                         onPress={handleStatementPress}
                     />
-                </GroupedListSection>
+                </OnboardingImportSection>
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

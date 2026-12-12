@@ -26,7 +26,7 @@ export const OnboardingSealedBadge = () => {
 
     const signalSealed = useEffectEvent(() => {
         hapticNotification();
-        AccessibilityInfo.announceForAccessibility(t`Sealed. Only your PIN opens this file.`);
+        AccessibilityInfo.announceForAccessibility(t`Your PIN is set. Your entries are encrypted.`);
     });
 
     useEffect(() => {

@@ -25,19 +25,19 @@ export const OnboardingAiActions = ({ caption, hasEnoughSpace, isSaving, onTurnO
                 {caption}
             </Text>
             <PillButton
-                testID={OnboardingAiSelector.TurnOnButton}
-                label={t`Turn on`}
+                testID={OnboardingAiSelector.NoThanksButton}
+                label={t`Continue without AI`}
                 variant="primary"
+                isDisabled={isSaving}
+                onPress={onNotNow}
+            />
+            <PillButton
+                testID={OnboardingAiSelector.TurnOnButton}
+                label={t`Turn on AI`}
+                variant="quiet"
                 isDisabled={!hasEnoughSpace}
                 isLoading={isSaving}
                 onPress={onTurnOn}
-            />
-            <PillButton
-                testID={OnboardingAiSelector.NoThanksButton}
-                label={t`Not now`}
-                variant="quiet"
-                isDisabled={isSaving}
-                onPress={onNotNow}
             />
         </View>
     );

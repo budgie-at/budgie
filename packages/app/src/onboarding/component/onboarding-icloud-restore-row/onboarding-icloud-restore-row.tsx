@@ -21,8 +21,7 @@ export const OnboardingICloudRestoreRow = () => {
     const { isFetching } = useCloudSyncInitialFetch();
     const { goToICloudRestore } = useOnboardingNavigation();
     const hasFailed = isAvailable && status === CloudBackupListingStatusEnum.FAILED;
-    const title = hasFailed ? t`Couldn't check iCloud backups` : t`Restore from iCloud`;
-    const subtitle = hasFailed ? t`Try again` : t`Backups from your devices on this Apple Account`;
+    const subtitle = hasFailed ? t`Couldn’t check for backups. Tap to retry.` : t`Backups from your devices on this Apple Account`;
     const handlePress = hasFailed ? refresh : goToICloudRestore;
 
     if ((!isNotEmptyArray(groups) && !hasFailed) || isFetching) {
@@ -35,7 +34,7 @@ export const OnboardingICloudRestoreRow = () => {
             left={<GroupedListIcon icon={UserIconNameEnum.CloudDownload} />}
             title={
                 <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
-                    {title}
+                    {t`Restore from iCloud`}
                 </Text>
             }
             subtitle={

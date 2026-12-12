@@ -16,7 +16,7 @@ export const useOnboardingFileState = (): OnboardingFileStateInterface => {
     const isPinEnabled = useSetting('isPinEnabled');
     const accountCount = AsyncResult.getOrElse(useLiveAtomValue(searchAccountsSortedAtom(['', { onlyActive: true }])), () => []).length;
 
-    const state = isPinEnabled ? t`Sealed` : t`Phone lock`;
+    const state = isPinEnabled ? t`PIN protected` : t`Phone lock`;
 
     return {
         state,

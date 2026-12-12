@@ -72,7 +72,7 @@ export const OnboardingSeal = () => {
                 Effect.flatMap(AuthService, authService =>
                     authService.sealOnboarding(pin, isBiometricEnabled, ONBOARDING_STEP_ORDER.indexOf(OnboardingStepEnum.SEALED))
                 ).pipe(
-                    toastOnFailure(t`Could not seal the file`),
+                    toastOnFailure(t`Could not set your Budgie PIN`),
                     Effect.tapCause(() => Effect.sync(() => void setIsSealing(false)))
                 )
             )
@@ -85,7 +85,6 @@ export const OnboardingSeal = () => {
 
     const biometricIcon = BIOMETRIC_KIND_ICON[biometricKind ?? BiometricKindEnum.BIOMETRICS];
     const biometricFooter = isSomeAvailable ? t`You’ll still need the PIN after a restart.` : null;
-    const noResetSentence = t`If you forget it, nobody can open this file, including you and us.`;
 
     return (
         <OnboardingStepLayout
@@ -97,15 +96,15 @@ export const OnboardingSeal = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     icon={UserIconNameEnum.KeyRound}
-                    title={t`There is no “forgot PIN”.`}
-                    description={t`We never see your PIN, and there’s no account to reset it through. ${noResetSentence}`}
+                    title={t`Keep your PIN safe`}
+                    description={t`Budgie can’t reset your PIN. If you forget it, you’ll lose access to your encrypted entries.`}
                 />
 
                 <GroupedListSection footer={biometricFooter}>
                     <GroupedListRow
                         left={<GroupedListIcon icon={UserIconNameEnum.NotebookPen} />}
-                        title={t`Keep your PIN safe`}
-                        subtitle={t`Write it down or keep it in a password manager.`}
+                        title={t`Save your PIN somewhere private`}
+                        subtitle={t`A password manager is a good place to keep it.`}
                     />
 
                     {isSomeAvailable ? (

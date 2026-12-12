@@ -1145,10 +1145,6 @@ msgstr "{totalCount, plural, one {en {holdingCount} de # posición} other {en {h
 msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
 msgstr "{totalCount, plural, one {Dentro del presupuesto {onBudgetCount} de # periodo} other {Dentro del presupuesto {onBudgetCount} de # periodos}}"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "{totalSize} GB one-time download over Wi‑Fi. You can turn this on later in Settings."
-msgstr "Descarga única de {totalSize} GB con wifi. Puedes activarlo más tarde en Ajustes."
-
 #: src/category/utils/get-category-delete-copy.util.ts
 msgid "{transactionCount, plural, one {# transaction will move to the category you pick.} other {# transactions will move to the category you pick.}}"
 msgstr "{transactionCount, plural, one {# transacción se moverá a la categoría que elijas.} other {# transacciones se moverán a la categoría que elijas.}}"
@@ -1356,6 +1352,10 @@ msgstr "Un PIN olvidado no se puede restablecer."
 #: src/budget/constant/budget-period-rate-label.constant.ts
 msgid "a month"
 msgstr "al mes"
+
+#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
+msgid "A password manager is a good place to keep it."
+msgstr "Un gestor de contraseñas es un buen lugar para guardarlo."
 
 #: src/rule/components/rule-conditions-section/rule-conditions-section.tsx
 msgid "A payment has to match every condition."
@@ -1994,9 +1994,13 @@ msgstr "Cualquier cuenta"
 msgid "Any condition"
 msgstr "Cualquier condición"
 
+#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
+msgid "Anyone who can unlock this phone can see your entries without a separate PIN."
+msgstr "Quien pueda desbloquear este teléfono podrá ver tus registros sin otro PIN."
+
 #: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Anyone who can unlock this phone"
-msgstr "Cualquiera que pueda desbloquear este teléfono"
+msgid "Anyone who unlocks this phone can open Budgie."
+msgstr "Quien desbloquee este teléfono podrá abrir Budgie."
 
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Anything except this value"
@@ -2445,10 +2449,6 @@ msgstr "Extracto bancario"
 msgid "Bank sync"
 msgstr "Sincronización bancaria"
 
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Bank sync and imports (optional)"
-msgstr "Sincronización bancaria e importaciones (opcional)"
-
 #: src/sync/component/resync-window-picker-modal-content/resync-window-picker-modal-content.tsx
 msgid "Bank sync reset"
 msgstr "Sincronización bancaria restablecida"
@@ -2665,6 +2665,10 @@ msgstr "Budgie trae el último mes de historial y luego pide a Monobank las nuev
 msgid "Budgie can't reset your PIN"
 msgstr "Budgie no puede restablecer tu PIN"
 
+#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
+msgid "Budgie can’t reset your PIN. If you forget it, you’ll lose access to your encrypted entries."
+msgstr "Budgie no puede restablecer tu PIN. Si lo olvidas, perderás el acceso a tus registros cifrados."
+
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "Budgie could not read the application ID from the file name. Enter it above."
 msgstr "Budgie no pudo leer el ID de la aplicación del nombre del archivo. Escríbelo arriba."
@@ -2737,10 +2741,6 @@ msgstr "Budgie reconstruye a partir de él tu efectivo, compras y dividendos"
 msgid "Budgie removes repeated bank imports and fixes transfers that landed on inactive accounts. Manual transactions are never changed."
 msgstr "Budgie elimina las importaciones bancarias repetidas y corrige las transferencias que llegaron a cuentas inactivas. Las transacciones manuales nunca se modifican."
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Budgie saves your income and expense records on this phone. No bank connection required."
-msgstr "Budgie guarda el registro de tus ingresos y gastos en este teléfono. No necesitas conectar tu cuenta bancaria."
-
 #: src/budget/hooks/use-budget-fund-form.hook.ts
 msgid "Budgie stops setting money aside for it. Your transactions are not affected."
 msgstr "Budgie deja de reservar dinero para esto. Tus transacciones no se ven afectadas."
@@ -2760,6 +2760,14 @@ msgstr "Budgie fusionará coincidencias de transferencias y reembolsos de alta c
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "Budgie will notify you when it finishes"
 msgstr "Budgie te avisará cuando termine"
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Budgie works offline and saves your entries on this phone."
+msgstr "Budgie funciona sin conexión y guarda tus registros en este teléfono."
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Budgie works offline. Backups and sync use your iCloud."
+msgstr "Budgie funciona sin conexión. Las copias de seguridad y la sincronización usan tu iCloud."
 
 #: src/onboarding/component/onboarding-ai-model-row/onboarding-ai-model-row.tsx
 msgid "Built into this iPhone"
@@ -3180,6 +3188,10 @@ msgstr "Elige una categoría de comercio"
 msgid "Choose a new PIN"
 msgstr "Elige un PIN nuevo"
 
+#: src/onboarding/component/onboarding-pin/onboarding-pin.tsx
+msgid "Choose a new PIN to encrypt your entries. Never use your bank PIN."
+msgstr "Elige un PIN nuevo para cifrar tus registros. Nunca uses el PIN de tu banco."
+
 #: src/transaction/components/statistics-period-control/statistics-period-control.tsx
 msgid "Choose a period"
 msgstr "Elegir un periodo"
@@ -3190,7 +3202,6 @@ msgstr "Elige un período para volver a sincronizar las transacciones pasadas."
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 #: src/auth/utils/get-pin-setup-meta.util.ts
-#: src/onboarding/component/onboarding-pin/onboarding-pin.tsx
 msgid "Choose a PIN"
 msgstr "Elige un PIN"
 
@@ -3219,7 +3230,6 @@ msgstr "Elige un tipo"
 msgid "Choose account"
 msgstr "Elige una cuenta"
 
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/transaction/components/statistics-content/statistics-content.tsx
 msgid "Choose accounts"
@@ -3286,6 +3296,10 @@ msgstr "Elegir de Fotos"
 #: src/sync/component/sync-history-step/sync-history-step.tsx
 msgid "Choose how far back to import. Your bank sends it in one go, and it may keep less than you ask for."
 msgstr "Elige hasta cuándo importar. Tu banco lo envía de una vez y puede conservar menos de lo que pides."
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Choose how to protect the entries you save on this phone."
+msgstr "Elige cómo proteger los registros que guardas en este teléfono."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Choose key file"
@@ -3474,9 +3488,9 @@ msgstr "Conectar {preselectedBankName}"
 msgid "Connect a bank"
 msgstr "Conectar un banco"
 
-#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "Connect a bank later if you like."
-msgstr "Si quieres, conecta tu banco después."
+#: src/onboarding/component/onboarding-import-section/onboarding-import-section.tsx
+msgid "Connect a bank or import a statement"
+msgstr "Conectar un banco o importar un extracto"
 
 #: src/rule/components/rules-feature-intro/rules-feature-intro.tsx
 msgid "Connect a bank or import a statement first, then rules can categorise and tag every transaction as it arrives."
@@ -3574,12 +3588,16 @@ msgid "Continue"
 msgstr "Continuar"
 
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Continue without a PIN"
-msgstr "Continuar sin PIN"
+msgid "Continue with phone lock"
+msgstr "Continuar con el bloqueo del teléfono"
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Continue without accounts"
 msgstr "Continuar sin cuentas"
+
+#: src/onboarding/component/onboarding-ai-actions/onboarding-ai-actions.tsx
+msgid "Continue without AI"
+msgstr "Continuar sin IA"
 
 #: src/app/convert-to-transfer.tsx
 msgid "Conversion failed"
@@ -3968,10 +3986,6 @@ msgstr "No se pudo guardar la compra"
 msgid "Could not save the trade"
 msgstr "No se pudo guardar la operación"
 
-#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
-msgid "Could not seal the file"
-msgstr "No se pudo sellar el archivo"
-
 #: src/import/components/import-csv/import-csv.tsx
 msgid "Could not select CSV file"
 msgstr "No se pudo seleccionar el archivo CSV"
@@ -3988,6 +4002,10 @@ msgstr "No se pudieron separar las transacciones."
 #: src/sync/hook/use-sync-account-setup-flow.hook.ts
 msgid "Could not set up sync"
 msgstr "No se pudo configurar la sincronización"
+
+#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
+msgid "Could not set your Budgie PIN"
+msgstr "No se pudo configurar tu PIN de Budgie"
 
 #: src/sync/component/bank-integration-new-account-row/bank-integration-new-account-row.tsx
 msgid "Could not start syncing"
@@ -4112,8 +4130,8 @@ msgid "Could not verify the API key permissions"
 msgstr "No se pudieron verificar los permisos de la clave de API"
 
 #: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
-msgid "Couldn't check iCloud backups"
-msgstr "No se pudieron comprobar las copias de iCloud"
+msgid "Couldn’t check for backups. Tap to retry."
+msgstr "No se pudieron comprobar las copias de seguridad. Toca para reintentar."
 
 #: src/sync/component/bank-integration-new-accounts/bank-integration-new-accounts.tsx
 msgid "Couldn’t check Monobank for new accounts"
@@ -4165,6 +4183,15 @@ msgstr "Cubierto por tu saldo líquido."
 #: src/@generic/component/selector-no-results-state/selector-no-results-state.tsx
 msgid "Create “{query}”"
 msgstr "Crear «{query}»"
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+#: src/onboarding/component/onboarding-pin/onboarding-pin.tsx
+msgid "Create a Budgie PIN"
+msgstr "Crear un PIN para Budgie"
+
+#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
+msgid "Create a Budgie PIN instead"
+msgstr "Prefiero crear un PIN para Budgie"
 
 #: src/category/components/category-select-content/category-select-content.tsx
 msgid "Create a category to get started."
@@ -4731,8 +4758,8 @@ msgid "Done"
 msgstr "Listo"
 
 #: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
-msgid "Double-tap to seal"
-msgstr "Toca dos veces para sellar"
+msgid "Double-tap to set PIN"
+msgstr "Toca dos veces para configurar el PIN"
 
 #: src/account/component/home-section-return-pill/home-section-return-pill.tsx
 msgid "down {change}"
@@ -5056,6 +5083,10 @@ msgstr "Cifra con un PIN, desbloquea con {biometricLabel}"
 msgid "Encrypt your data with a PIN"
 msgstr "Cifra tus datos con un PIN"
 
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Encrypt your entries with a new PIN just for Budgie."
+msgstr "Cifra tus registros con un PIN nuevo solo para Budgie."
+
 #: src/settings/components/app-lock-row/app-lock-row.tsx
 msgid "Encrypted · PIN"
 msgstr "Cifrado · PIN"
@@ -5336,10 +5367,6 @@ msgstr "Todo funciona de forma privada en tu teléfono."
 msgid "Everything runs privately on your phone. Budgie Lite and voice notes need a one-time download, best on Wi‑Fi."
 msgstr "Todo funciona de forma privada en tu teléfono. Budgie Lite y las notas de voz necesitan una descarga única, mejor con wifi."
 
-#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Everything still stays on this device and nothing is uploaded. But anyone who can unlock your phone can open Budgie."
-msgstr "Todo sigue en este dispositivo y no se sube nada. Pero cualquiera que pueda desbloquear tu teléfono puede abrir Budgie."
-
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Exact match, any letter case"
 msgstr "Coincidencia exacta, sin distinguir mayúsculas"
@@ -5526,10 +5553,6 @@ msgstr "Menos meses"
 msgid "Field: {label}"
 msgstr "Campo: {label}"
 
-#: src/onboarding/hook/use-onboarding-receipt-rows.hook.ts
-msgid "File"
-msgstr "Archivo"
-
 #: src/categorize-inbox/components/categorize-inbox-group-row-file-button/categorize-inbox-group-row-file-button.tsx
 msgctxt "Categorize action"
 msgid "File"
@@ -5582,10 +5605,6 @@ msgstr "Filtros · {activeCount}"
 #: src/brokerage/component/security-selector-modal-content/security-selector-modal-content.tsx
 msgid "Find a stock or ETF"
 msgstr "Busca una acción o un ETF"
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Find this file any time in Settings › Your data."
-msgstr "Encuentra este archivo cuando quieras en Configuración › Tus datos."
 
 #: src/import/components/import-preset-options/import-preset-options.tsx
 #: src/import/components/import-preset-picker/import-preset-picker.tsx
@@ -5843,13 +5862,13 @@ msgstr "Preparando {modelName}…"
 msgid "Getting ready on this iPhone"
 msgstr "Preparándose en este iPhone"
 
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Getting started"
+msgstr "Primeros pasos"
+
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
 msgstr "Volver"
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Go straight to Budgie"
-msgstr "Ir directamente a Budgie"
 
 #: src/installment-plan/component/convert-to-installment-total/convert-to-installment-total.tsx
 msgid "Goes back to the total worked out from the payments and fee"
@@ -5929,8 +5948,8 @@ msgid "History import paused"
 msgstr "Importación del historial en pausa"
 
 #: src/onboarding/component/onboarding-seal-footer/onboarding-seal-footer.tsx
-msgid "Hold to seal with this PIN"
-msgstr "Mantén pulsado para sellar con este PIN"
+msgid "Hold to set PIN"
+msgstr "Mantén pulsado para configurar el PIN"
 
 #: src/brokerage/component/brokerage-holdings/brokerage-holdings.tsx
 msgid "Holdings · {holdingsCount}"
@@ -5939,6 +5958,10 @@ msgstr "Posiciones · {holdingsCount}"
 #: src/app/(tabs)/settings/index.tsx
 msgid "Home screen"
 msgstr "Pantalla de inicio"
+
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "How do you want to unlock Budgie?"
+msgstr "¿Cómo quieres desbloquear Budgie?"
 
 #: src/yield/component/yield-empty-state/yield-empty-state.tsx
 msgid "How is this calculated?"
@@ -5977,10 +6000,6 @@ msgstr "No pude leer tus datos."
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "I couldn’t work that out. Try asking another way, or pick a question below."
 msgstr "No he podido resolverlo. Pregunta de otra forma o elige una pregunta abajo."
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "I have a Budgie backup"
-msgstr "Tengo una copia de Budgie"
 
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 msgid "I have my key file"
@@ -6044,10 +6063,6 @@ msgstr "Si otra regla también asigna una categoría o transferencia, gana la m�
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "If Privat24 emails you the file instead of downloading it, save the attachment from your inbox"
 msgstr "Si Privat24 te envía el archivo por correo en lugar de descargarlo, guarda el adjunto desde tu bandeja de entrada"
-
-#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
-msgid "If you forget it, nobody can open this file, including you and us."
-msgstr "Si lo olvidas, nadie podrá abrir este archivo, ni tú ni nosotros."
 
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
 msgid "Ignores the minus sign."
@@ -6362,7 +6377,6 @@ msgid "Is not"
 msgstr "No es"
 
 #: src/auth/utils/get-pin-setup-meta.util.ts
-#: src/onboarding/component/onboarding-pin/onboarding-pin.tsx
 msgid "It encrypts everything in Budgie. Pick one you'll remember but others won't guess."
 msgstr "Cifra todo lo que hay en Budgie. Elige uno que recuerdes y que otros no adivinen."
 
@@ -6474,10 +6488,6 @@ msgstr "Etiqueta los pagos que coincidan"
 #: src/settings/components/language-selector/language-selector.tsx
 msgid "Language"
 msgstr "Idioma"
-
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Language and voice models run only on this phone, so your data never leaves it."
-msgstr "Los modelos de lenguaje y de voz funcionan solo en este teléfono, así que tus datos nunca salen de él."
 
 #: src/inzhur/component/inzhur-import-statement-action/inzhur-import-statement-action.tsx
 msgid "Last {statementDate}"
@@ -6602,10 +6612,6 @@ msgstr "disponible de {formattedLimit}"
 msgid "Lent"
 msgstr "Prestado"
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Less secure · Add a PIN any time later"
-msgstr "Menos seguro · Puedes añadir un PIN cuando quieras"
-
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Less than"
 msgstr "Menor que"
@@ -6681,10 +6687,6 @@ msgctxt "Country"
 msgid "Lithuania"
 msgstr "Lituania"
 
-#: src/onboarding/hook/use-onboarding-receipt-rows.hook.ts
-msgid "Lives on"
-msgstr "Se guarda en"
-
 #: src/account/component/home-section-return-pill/home-section-return-pill.tsx
 msgid "loading"
 msgstr "cargando"
@@ -6716,6 +6718,10 @@ msgstr "Vuelve a cargar la lista de bancos"
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Lock Budgie with a PIN"
 msgstr "Bloquea Budgie con un PIN"
+
+#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
+msgid "Log expenses by hand. No bank access needed."
+msgstr "Anota tus gastos a mano. No hace falta acceder a tu banco."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Looking at recurring charges…"
@@ -7161,10 +7167,6 @@ msgstr "Los nombres están al día. Toca para reintentar."
 msgid "Navigate to Account → Statements"
 msgstr "Navega a Cuenta → Extractos"
 
-#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
-msgid "Needs {missingSize} GB more free space first. You can turn this on later in Settings."
-msgstr "Primero necesita {missingSize} GB más de espacio libre. Puedes activarlo más tarde en Ajustes."
-
 #: src/ai/constant/ai-language-model-text.constant.ts
 msgid "Needs a newer version of iOS"
 msgstr "Requiere una versión más reciente de iOS"
@@ -7321,14 +7323,6 @@ msgstr "Periodo siguiente"
 #: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
 msgid "No {groupLabel} in this range"
 msgstr "Sin {groupLabel} en este periodo"
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "No account to sign up for. Backed up and synced to your own iCloud. Works with no connection at all."
-msgstr "Sin necesidad de registrarte. Las copias y la sincronización se realizan en tu propio iCloud. Funciona sin conexión."
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "No account to sign up for. Never synced or uploaded. Works with no connection at all."
-msgstr "Sin cuenta que crear. Nunca se sincroniza ni se sube. Funciona sin ninguna conexión."
 
 #: src/transaction/components/transaction-account-filter-content/transaction-account-filter-content.tsx
 msgid "No accounts found"
@@ -7683,7 +7677,6 @@ msgid "Not counted in your total"
 msgstr "No se incluye en tu total"
 
 #: src/onboarding/component/onboarding-icloud-restore/onboarding-icloud-restore.tsx
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
 msgid "Not created yet"
 msgstr "Aún no creada"
 
@@ -7726,7 +7719,6 @@ msgid "Not linked to a holding"
 msgstr "Sin vincular a una posición"
 
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
-#: src/onboarding/component/onboarding-ai-actions/onboarding-ai-actions.tsx
 msgid "Not now"
 msgstr "Ahora no"
 
@@ -7981,10 +7973,6 @@ msgstr "Solo se pueden convertir transacciones de gasto"
 msgid "Only income transactions can be converted"
 msgstr "Solo se pueden convertir transacciones de ingreso"
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Only me, with a PIN"
-msgstr "Solo yo, con un PIN"
-
 #: src/recurring/hook/use-recurring-schedule-preview.hook.ts
 msgid "Only one payment"
 msgstr "Solo un pago"
@@ -8116,12 +8104,17 @@ msgstr "Operaciones importadas"
 
 #: src/app/(main)/import-csv.tsx
 #: src/brokerage/component/security-trade-form/security-trade-form.tsx
+#: src/onboarding/component/onboarding-import-section/onboarding-import-section.tsx
 msgid "Optional"
 msgstr "Opcional"
 
 #: src/account/component/debt-opening-account-row/debt-opening-account-row.tsx
 msgid "Optional — without it the amount stays manual"
 msgstr "Opcional: sin ella el importe sigue siendo manual"
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Optional AI features run on this phone. You can turn them on later in Settings."
+msgstr "Las funciones opcionales de IA se ejecutan en este teléfono. Puedes activarlas más tarde en Ajustes."
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Optional. Bank balances are already filled in."
@@ -8647,6 +8640,14 @@ msgstr "Elige la app que exportó este archivo o asigna las columnas tú mismo."
 msgid "Pick the cash account"
 msgstr "Elige la cuenta de efectivo"
 
+#: src/onboarding/hook/use-onboarding-file-state.hook.ts
+msgid "PIN protected"
+msgstr "Protegido con PIN"
+
+#: src/onboarding/component/onboarding-pin/onboarding-pin.tsx
+msgid "PIN setup"
+msgstr "Configurar PIN"
+
 #: src/auth/components/pin-form-dots/pin-form-dots.tsx
 msgid "PIN, {enteredCount} of {PIN_LENGTH} digits entered"
 msgstr "PIN, {enteredCount} de {PIN_LENGTH} dígitos introducidos"
@@ -8757,8 +8758,8 @@ msgid "Preparing conversions"
 msgstr "Preparando conversiones"
 
 #: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
-msgid "Press and hold to seal"
-msgstr "Mantén pulsado para sellar"
+msgid "Press and hold to set PIN"
+msgstr "Mantén pulsado para configurar el PIN"
 
 #: src/recurring/components/recurring-calendar-toolbar/recurring-calendar-toolbar.tsx
 msgid "Previous month"
@@ -9299,6 +9300,10 @@ msgstr "Restaurar una copia"
 msgid "Restore backup?"
 msgstr "¿Restaurar copia?"
 
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Restore from a backup file"
+msgstr "Restaurar desde un archivo de copia de seguridad"
+
 #: src/cloud-backup/component/cloud-backup-restore-file-link/cloud-backup-restore-file-link.tsx
 msgid "Restore from a file instead"
 msgstr "Restaurar desde un archivo"
@@ -9537,9 +9542,17 @@ msgstr "Guarda la automatización. Budgie asigna los nombres de tarjeta a las cu
 msgid "Save up for yearly bills a little each period so they never surprise you"
 msgstr "Ahorra un poco cada periodo para las facturas anuales y que nunca te sorprendan"
 
+#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
+msgid "Save your PIN somewhere private"
+msgstr "Guarda tu PIN en un lugar privado"
+
 #: src/settings/components/backup-row/backup-row.tsx
 msgid "Saved {savedAgo}"
 msgstr "Guardada {savedAgo}"
+
+#: src/onboarding/hook/use-onboarding-receipt-rows.hook.ts
+msgid "Saved on"
+msgstr "Guardado en"
 
 #: src/export/hook/use-backup-actions.hook.ts
 msgid "Saved to your chosen folder."
@@ -9571,29 +9584,9 @@ msgstr "Escanear recibo"
 msgid "Scan with camera"
 msgstr "Escanear con la cámara"
 
-#: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
-msgid "Seal"
-msgstr "Sellar"
-
-#: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
-msgid "Seal with this PIN"
-msgstr "Sellar con este PIN"
-
-#: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
-msgid "Seal with this PIN?"
-msgstr "¿Sellar con este PIN?"
-
-#: src/onboarding/hook/use-onboarding-file-state.hook.ts
-msgid "Sealed"
-msgstr "Sellado"
-
 #: src/auth/components/add-pin-sheet/add-pin-sheet.tsx
 msgid "Sealed. Only your PIN opens it."
 msgstr "Sellado. Solo tu PIN lo abre."
-
-#: src/onboarding/component/onboarding-sealed-badge/onboarding-sealed-badge.tsx
-msgid "Sealed. Only your PIN opens this file."
-msgstr "Sellado. Solo tu PIN abre este archivo."
 
 #: src/categorize-inbox/components/categorize-inbox-transfer-screen/categorize-inbox-transfer-screen.tsx
 #: src/transaction/components/transaction-account-filter-content/transaction-account-filter-content.tsx
@@ -9715,6 +9708,10 @@ msgstr "Ver todo el tiempo"
 #: src/tag/components/tags-feature-intro/tags-feature-intro.tsx
 msgid "See spending by context, not just category"
 msgstr "Ver gastos por contexto, no solo por categoría"
+
+#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
+msgid "See where your money goes."
+msgstr "Descubre en qué gastas tu dinero."
 
 #: src/recurring/components/recurring-list-row-content/recurring-list-row-content.tsx
 msgid "Seen {seenCount}× · {cadence}"
@@ -9857,9 +9854,17 @@ msgstr "Crear presupuesto"
 msgid "Set Maturity Date"
 msgstr "Establecer fecha de vencimiento"
 
+#: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
+msgid "Set PIN"
+msgstr "Configurar PIN"
+
 #: src/account/component/account-form-date-picker/account-form-date-picker.tsx
 msgid "Set Return Date"
 msgstr "Establecer fecha de devolución"
+
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Set up manual tracking"
+msgstr "Configurar el registro manual"
 
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Set up once, about 5 minutes"
@@ -10096,6 +10101,10 @@ msgstr "desde el {startLabel}"
 #: src/rule/hooks/use-rule-form.hook.ts
 msgid "Skip"
 msgstr "Saltar"
+
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Skip setup for now"
+msgstr "Omitir la configuración por ahora"
 
 #: src/inzhur/component/inzhur-operations-details/inzhur-operations-details.tsx
 msgid "Skipped, not recognised"
@@ -10772,10 +10781,6 @@ msgstr "Las transacciones combinadas vuelven a ser entradas separadas."
 msgid "The note on a payment"
 msgstr "La nota de un pago"
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "The PIN becomes the encryption key"
-msgstr "El PIN se convierte en la clave de cifrado"
-
 #: src/recurring/hook/use-recurring-alert-message.hook.ts
 msgid "The price changed."
 msgstr "El precio ha cambiado."
@@ -10827,10 +10832,6 @@ msgstr "Luego {dates}…"
 #: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 msgid "There are no linked transactions to show."
 msgstr "No hay transacciones vinculadas que mostrar."
-
-#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
-msgid "There is no “forgot PIN”."
-msgstr "No existe «olvidé el PIN»."
 
 #: src/sync/component/enable-banking-accounts-step/enable-banking-accounts-step.tsx
 msgid "These accounts already exist in Budgie or use a currency Budgie does not support. To continue an existing account, open it and tap Connect to bank."
@@ -11175,6 +11176,10 @@ msgstr "Por pagar"
 msgid "To set aside this period"
 msgstr "Por reservar este periodo"
 
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "To turn on AI, free up {missingSize} GB more space."
+msgstr "Para activar la IA, libera {missingSize} GB más de espacio."
+
 #: src/@generic/constant/date-period.constant.ts
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
 #: src/budget/components/budget-day-strip-key/budget-day-strip-key.tsx
@@ -11268,10 +11273,6 @@ msgstr "Touch ID no se completó. Inténtalo de nuevo o continúa sin él."
 #: src/budget/components/budget-events-section/budget-events-section.tsx
 msgid "Track a trip or project with its own limit. Tagged expenses still count in this budget."
 msgstr "Controla un viaje o proyecto con su propio límite. Los gastos con etiqueta siguen contando en este presupuesto."
-
-#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "Track income and expenses manually."
-msgstr "Anota tus ingresos y gastos a mano."
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Trade Republic, N26 and other EU banks, read-only."
@@ -11436,7 +11437,6 @@ msgstr "Intenta ajustar tus filtros para ver más resultados"
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
 #: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-#: src/onboarding/component/onboarding-icloud-restore-row/onboarding-icloud-restore-row.tsx
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
@@ -11479,13 +11479,16 @@ msgid "Turn off to remove it from family devices."
 msgstr "Desactívalo para quitarla de los dispositivos de la familia."
 
 #: src/finance-chat/component/finance-chat-enable-card/finance-chat-enable-card.tsx
-#: src/onboarding/component/onboarding-ai-actions/onboarding-ai-actions.tsx
 msgid "Turn on"
 msgstr "Activar"
 
 #: src/household/component/household-sync-required-notice/household-sync-required-notice.tsx
 msgid "Turn on \"Sync across devices\" to share with family."
 msgstr "Activa \"Sincronizar entre dispositivos\" para compartir con la familia."
+
+#: src/onboarding/component/onboarding-ai-actions/onboarding-ai-actions.tsx
+msgid "Turn on AI"
+msgstr "Activar IA"
 
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 msgid "Turn on iCloud backup in Settings. Your first backup appears here."
@@ -11515,6 +11518,10 @@ msgstr "Desactivado en Ajustes del iPhone"
 #: src/auth/components/pin-sealing-state/pin-sealing-state.tsx
 msgid "Turning off app lock"
 msgstr "Desactivando el bloqueo de la app"
+
+#: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
+msgid "Turning on AI requires a one-time {totalSize} GB download over Wi‑Fi."
+msgstr "Activar la IA requiere una descarga única de {totalSize} GB por wifi."
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "Turns a voice note into an expense"
@@ -11804,10 +11811,6 @@ msgstr "Usa de 1 a {CATEGORY_TITLE_MAX_LENGTH} caracteres"
 msgid "Use 1 to {TAG_TITLE_MAX_LENGTH} characters"
 msgstr "Usa de 1 a {TAG_TITLE_MAX_LENGTH} caracteres"
 
-#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Use a PIN instead"
-msgstr "Usar un PIN"
-
 #: src/sync/component/enable-banking-change-key-row/enable-banking-change-key-row.tsx
 msgid "Use another key"
 msgstr "Usar otra clave"
@@ -11837,6 +11840,14 @@ msgstr "Usar datos de iCloud"
 msgid "Use mobile data for {remaining} GB"
 msgstr "Usar datos móviles para {remaining} GB"
 
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+msgid "Use my phone’s lock"
+msgstr "Usar el bloqueo de mi teléfono"
+
+#: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
+msgid "Use PIN"
+msgstr "Usar PIN"
+
 #: src/auth/components/biometric-configuration/biometric-configuration.tsx
 msgid "Use PIN only"
 msgstr "Usar solo el PIN"
@@ -11849,6 +11860,10 @@ msgstr "Usa el PIN con el que se selló esta copia. Sin él, no se puede abrir."
 msgid "Use these only if conversions, imports or balances look wrong."
 msgstr "Úsalas solo si las conversiones, importaciones o saldos parecen incorrectos."
 
+#: src/onboarding/component/onboarding-hold-to-seal-button/onboarding-hold-to-seal-button.tsx
+msgid "Use this PIN for Budgie?"
+msgstr "¿Usar este PIN para Budgie?"
+
 #: src/auth/hook/use-biometric-enable-label.hook.ts
 msgid "Use Touch ID"
 msgstr "Usar Touch ID"
@@ -11856,6 +11871,10 @@ msgstr "Usar Touch ID"
 #: src/sync/component/enable-banking-public-bank-list/enable-banking-public-bank-list.tsx
 msgid "Use your own Enable Banking key"
 msgstr "Usar tu propia clave de Enable Banking"
+
+#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
+msgid "Use your phone’s lock?"
+msgstr "¿Usar el bloqueo del teléfono?"
 
 #: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
 msgid "Used for Ask Budgie, voice notes and translations."
@@ -11942,10 +11961,6 @@ msgstr "Esperando"
 msgid "Waiting for a connection"
 msgstr "Esperando conexión"
 
-#: src/onboarding/component/onboarding-pin/onboarding-pin.tsx
-msgid "Waiting for a key"
-msgstr "Esperando una clave"
-
 #: src/cloud-backup/constant/cloud-backup-status-message.constant.ts
 #: src/cloud-backup/hook/use-restore-cloud-backup.hook.ts
 msgid "Waiting for network"
@@ -11979,10 +11994,6 @@ msgstr "¿Quieres ayuda para ordenar tus gastos?"
 #: src/sync/component/account-sync-warning-row/account-sync-warning-row.tsx
 msgid "Warning"
 msgstr "Advertencia"
-
-#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
-msgid "We never see your PIN, and there’s no account to reset it through. {noResetSentence}"
-msgstr "Nunca vemos tu PIN y no hay ninguna cuenta con la que restablecerlo. {noResetSentence}"
 
 #: src/runway/component/runway-content/runway-content.tsx
 msgid "We’re still importing transaction history for your Runway accounts. Your forecast will appear when their history is ready."
@@ -12082,10 +12093,6 @@ msgstr "Dónde se hizo el pago"
 msgid "Which bank is the statement from?"
 msgstr "¿De qué banco es el extracto?"
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Who can open Budgie?"
-msgstr "¿Quién puede abrir Budgie?"
-
 #: src/account/component/debt-account-contact-field/debt-account-contact-field.tsx
 msgid "Who do you owe?"
 msgstr "¿A quién le debes?"
@@ -12129,10 +12136,6 @@ msgstr "Funciona en inglés y en los idiomas compatibles con Apple; otros idioma
 msgid "Works on any phone"
 msgstr "Funciona en cualquier teléfono"
 
-#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
-msgid "Write it down or keep it in a password manager."
-msgstr "Apúntalo o guárdalo en un gestor de contraseñas."
-
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Wrong or missing account"
 msgstr "Cuenta incorrecta o ausente"
@@ -12173,8 +12176,8 @@ msgid "You"
 msgstr "Tú"
 
 #: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
-msgstr "Puedes añadir un PIN en cualquier momento en Configuración. Budgie cifrará entonces el archivo con él."
+msgid "You can add a Budgie PIN in Settings at any time to encrypt your entries."
+msgstr "En cualquier momento puedes crear un PIN para Budgie en Ajustes y cifrar tus registros."
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "You can add accounts manually later or import them now."
@@ -12306,6 +12309,7 @@ msgstr "Budgie no podrá volver a abrir tus datos actuales."
 msgid "Your current key was rejected. Paste a new one to resume syncing."
 msgstr "Tu clave actual fue rechazada. Pega una nueva para reanudar la sincronización."
 
+#: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
 #: src/settings/components/your-data-card/your-data-card.tsx
 msgid "Your data"
 msgstr "Tus datos"
@@ -12338,6 +12342,10 @@ msgstr "Tus datos: {accessibleState}"
 msgid "Your device clock is out of sync. Enable automatic date and time, then try again."
 msgstr "El reloj de tu dispositivo no está sincronizado. Activa la fecha y hora automáticas y vuelve a intentarlo."
 
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Your entries are encrypted. Next, choose what to track by hand."
+msgstr "Tus registros están cifrados. Ahora elige qué quieres registrar a mano."
+
 #: src/household/utils/get-household-summary-labels.util.ts
 msgid "Your family"
 msgstr "Tu familia"
@@ -12345,10 +12353,6 @@ msgstr "Tu familia"
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Your family can see and edit the accounts you share. Sharing all includes accounts you add later."
 msgstr "Tu familia puede ver y editar las cuentas que compartes. Compartir todas incluye las cuentas que añadas después."
-
-#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
-msgid "Your file. Your PIN."
-msgstr "Tu archivo. Tu PIN."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Your key stays in this phone's secure storage."
@@ -12362,10 +12366,6 @@ msgstr "Tu límite crece a medida que llegan ingresos en este periodo"
 msgid "Your net worth is {formattedNetWorth}."
 msgstr "Tu patrimonio neto es {formattedNetWorth}."
 
-#: src/onboarding/component/onboarding-phone-lock/onboarding-phone-lock.tsx
-msgid "Your phone’s lock will be the only lock."
-msgstr "El bloqueo de tu teléfono será el único bloqueo."
-
 #: src/onboarding/hook/use-onboarding-receipt-rows.hook.ts
 msgid "Your PIN"
 msgstr "Tu PIN"
@@ -12373,6 +12373,14 @@ msgstr "Tu PIN"
 #: src/onboarding/hook/use-onboarding-receipt-rows.hook.ts
 msgid "Your PIN · {biometricLabel}"
 msgstr "Tu PIN · {biometricLabel}"
+
+#: src/onboarding/component/onboarding-receipt/onboarding-receipt.tsx
+msgid "Your PIN is set"
+msgstr "Tu PIN está configurado"
+
+#: src/onboarding/component/onboarding-sealed-badge/onboarding-sealed-badge.tsx
+msgid "Your PIN is set. Your entries are encrypted."
+msgstr "Tu PIN está configurado. Tus registros están cifrados."
 
 #: src/auth/components/biometric-configuration/biometric-configuration.tsx
 msgid "Your PIN still works any time"

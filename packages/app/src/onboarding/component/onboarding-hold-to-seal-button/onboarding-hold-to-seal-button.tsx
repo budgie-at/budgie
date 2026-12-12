@@ -36,7 +36,7 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
     const progress = useSharedValue(0);
 
     const reducedMotion = useReducedMotion();
-    const visibleLabel = reducedMotion ? t`Seal with this PIN` : label;
+    const visibleLabel = reducedMotion ? t`Set PIN` : label;
     const [, hapticImpact] = useVibration();
 
     const handleTick = () => void hapticImpact(ImpactFeedbackStyle.Soft);
@@ -44,8 +44,8 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
     const handleConfirmPress = () => {
         appRuntime.runFork(
             confirmAlert({
-                title: t`Seal with this PIN?`,
-                confirmText: t`Seal`,
+                title: t`Use this PIN for Budgie?`,
+                confirmText: t`Use PIN`,
                 cancelText: t`Cancel`,
                 isPreferred: true
             }).pipe(Effect.flatMap(isConfirmed => (isConfirmed ? Effect.sync(onComplete) : Effect.void)))
@@ -91,7 +91,7 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
 
     const accessibilityState = { disabled: isDisabled, busy: isDisabled };
     const gesture = reducedMotion ? tapGesture : holdGesture;
-    const accessibilityHint = reducedMotion ? t`Double-tap to seal` : t`Press and hold to seal`;
+    const accessibilityHint = reducedMotion ? t`Double-tap to set PIN` : t`Press and hold to set PIN`;
 
     return (
         <GestureDetector gesture={gesture}>

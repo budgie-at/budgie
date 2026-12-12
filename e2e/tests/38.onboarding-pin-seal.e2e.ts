@@ -17,10 +17,10 @@ test('38 onboarding PIN seal', { tags: ['onboarding'] }, async ({ budgie }) => {
         await enterPin(ctx, '4321');
         await b.expectText(ctx, "PINs don't match. Try again.", 3_000);
         await b.tapId(ctx, 'OnboardingStepLayout.BackButton');
-        await b.expectText(ctx, 'Choose a PIN', 3_000);
+        await b.expectText(ctx, 'Create a Budgie PIN', 3_000);
         await enterPin(ctx, '1234');
         await ctx.screen.getByRole('button', { name: 'Choose a different PIN', exact: true }).first().tap();
-        await b.expectText(ctx, 'Choose a PIN', 3_000);
+        await b.expectText(ctx, 'Create a Budgie PIN', 3_000);
         await enterPin(ctx, '1234');
         await enterPin(ctx, '1234');
     });
@@ -28,15 +28,15 @@ test('38 onboarding PIN seal', { tags: ['onboarding'] }, async ({ budgie }) => {
     await b.phase('seal and review receipt', async () => {
         await b.expectId(ctx, 'OnboardingSeal.HoldButton', 3_000);
         await b.tapId(ctx, 'OnboardingSeal.HoldButton');
-        await b.expectText(ctx, 'Seal with this PIN?');
+        await b.expectText(ctx, 'Use this PIN for Budgie?');
         await b.alertButton(ctx.screen, 'Cancel').tap();
         await b.expectId(ctx, 'OnboardingSeal.HoldButton');
         await b.expectNoId(ctx, 'OnboardingReceipt.GoToBudgieButton');
         await b.tapId(ctx, 'OnboardingSeal.HoldButton');
-        await b.expectText(ctx, 'Seal with this PIN?');
-        await b.alertButton(ctx.screen, 'Seal').tap();
+        await b.expectText(ctx, 'Use this PIN for Budgie?');
+        await b.alertButton(ctx.screen, 'Use PIN').tap();
         await b.expectId(ctx, 'OnboardingReceipt.GoToBudgieButton', 30_000);
-        await b.expectText(ctx, 'Your file. Your PIN.');
+        await b.expectText(ctx, 'Your PIN is set');
         await b.expectSettledId(ctx, 'OnboardingReceipt.GoToBudgieButton');
         await b.tapId(ctx, 'OnboardingReceipt.GoToBudgieButton');
         await b.expectId(ctx, 'AccountsEmptyState.AddAccountButton', 30_000);

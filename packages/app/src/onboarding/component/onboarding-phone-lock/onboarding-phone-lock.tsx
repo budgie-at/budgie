@@ -29,12 +29,12 @@ export const OnboardingPhoneLock = () => {
                 <>
                     <PillButton
                         testID={OnboardingPhoneLockSelector.ContinueButton}
-                        label={t`Continue without a PIN`}
+                        label={t`Continue with phone lock`}
                         onPress={handleContinuePress}
                     />
                     <OnboardingFooterAction
                         testID={OnboardingPhoneLockSelector.MakePinButton}
-                        label={t`Use a PIN instead`}
+                        label={t`Create a Budgie PIN instead`}
                         onPress={handleMakePinPress}
                     />
                 </>
@@ -43,11 +43,11 @@ export const OnboardingPhoneLock = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     icon={UserIconNameEnum.Smartphone}
-                    title={t`Your phone’s lock will be the only lock.`}
-                    description={t`Everything still stays on this device and nothing is uploaded. But anyone who can unlock your phone can open Budgie.`}
+                    title={t`Use your phone’s lock?`}
+                    description={t`Anyone who can unlock this phone can see your entries without a separate PIN.`}
                 />
 
-                <OnboardingReceiptSection footer={t`You can add a PIN any time in Settings. Budgie then encrypts the file with it.`} />
+                <OnboardingReceiptSection footer={t`You can add a Budgie PIN in Settings at any time to encrypt your entries.`} />
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

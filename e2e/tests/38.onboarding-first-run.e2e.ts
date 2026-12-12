@@ -20,7 +20,27 @@ test('38 onboarding first run', { tags: ['onboarding'], platforms: PENDING_ANDRO
         await b.tapId(ctx, 'OnboardingAccounts.BANK');
         await b.tapId(ctx, 'OnboardingAccounts.AddButton');
         await b.expectId(ctx, 'OnboardingBalances.SaveButton', 3_000);
-        await b.expectId(ctx, 'OnboardingBalances.EuBanksOption');
+        const importToggle = 'OnboardingBalances.ImportToggle';
+        const importOptions = [
+            'OnboardingBalances.MonobankOption',
+            'OnboardingBalances.EuBanksOption',
+            'OnboardingBalances.StatementOption'
+        ];
+        await b.scrollTo(ctx, importToggle);
+        for (const option of importOptions) {
+            await b.expectNoId(ctx, option);
+        }
+        await b.tapId(ctx, importToggle);
+        for (const option of importOptions) {
+            await b.scrollTo(ctx, option);
+            await b.expectId(ctx, option);
+        }
+        await b.scrollTo(ctx, importToggle, 'up');
+        await b.tapId(ctx, importToggle);
+        for (const option of importOptions) {
+            await b.expectNoId(ctx, option);
+        }
+        await b.scrollTo(ctx, 'OnboardingBalanceRow.1.Amount', 'up');
         await b.fillId(ctx, 'OnboardingBalanceRow.1.Amount', '1234567');
         await b.expectId(ctx, 'OnboardingBalances.KeyboardSaveButton', 3_000);
         await b.expectText(ctx, 'Next', 3_000);
