@@ -259,15 +259,11 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 effect.pipe(
                     Effect.catchTags({
                         CloudSyncTransportError: error =>
-                            stopEngineUnlocked().pipe(
-                                Effect.andThen(
-                                    patch(
-                                        error.code === ICloudErrorCode.ACCOUNT_UNAVAILABLE
-                                            ? { blocked: CloudSyncStatusEnum.PAUSED_SIGNED_OUT }
-                                            : state.failurePatch(CloudSyncStageEnum.START, error.code)
-                                    )
-                                )
-                            )
+                            patch(
+                                error.code === ICloudErrorCode.ACCOUNT_UNAVAILABLE
+                                    ? { blocked: CloudSyncStatusEnum.PAUSED_SIGNED_OUT }
+                                    : state.failurePatch(CloudSyncStageEnum.START, error.code)
+                            ).pipe(Effect.andThen(stopEngineUnlocked()))
                     })
                 )
         );

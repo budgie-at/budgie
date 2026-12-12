@@ -172,6 +172,26 @@ describe('cloud-sync/sync-service drain', () => {
                 })
             )
     );
+    it.effect.each([
+        { code: ICloudErrorCode.NETWORK_UNAVAILABLE, expectedStatus: CloudSyncStatusEnum.ERROR },
+        { code: ICloudErrorCode.ACCOUNT_UNAVAILABLE, expectedStatus: CloudSyncStatusEnum.PAUSED_SIGNED_OUT }
+    ])('publishes only the blocked status after startup metadata enqueue fails with $code', ({ code, expectedStatus }) =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const publishStatus = vi.spyOn(yield* CloudSyncHost, 'publishStatus');
+                vi.spyOn(yield* CloudSyncTransport, 'addPendingSaves').mockImplementationOnce(() => {
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
+                    publishStatus.mockClear();
+
+                    return Effect.fail(CloudSyncTransportError.make({ code, message: 'enqueue failed' }));
+                });
+                yield* service.reconfigure;
+                expect(context.transport.calls.isRunning).toBe(false);
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(expectedStatus);
+                expect(new Set(publishStatus.mock.calls.map(([status]) => status.status))).toEqual(new Set([expectedStatus]));
+            })
+        )
+    );
     it.effect('reports a startup transport failure without its message and clears it on retry', () =>
         runSyncService((context, service) =>
             Effect.gen(function* () {
