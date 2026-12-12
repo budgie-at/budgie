@@ -7,6 +7,7 @@ import { DatabaseMigrationService } from '@app/@generic/drizzle/service/database
 import { Db } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import * as Reactivity from 'effect/reactivity/Reactivity';
+import * as TestClock from 'effect/testing/TestClock';
 
 import { getErrorMessage, isDefined, isPositiveNumber } from '@rnw-community/shared';
 
@@ -185,7 +186,7 @@ const ensurePersistedBaselineSnapshot = (snapshotPath: string): Effect.Effect<Ba
             if (isLockStale(lockPath)) {
                 rmSync(lockPath, { force: true });
             } else {
-                yield* Effect.sleep(`${LOCK_POLL_MS} millis`);
+                yield* TestClock.withLive(Effect.sleep(`${LOCK_POLL_MS} millis`));
             }
         }
 
