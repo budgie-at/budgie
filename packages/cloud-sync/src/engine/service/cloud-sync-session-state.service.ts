@@ -20,6 +20,7 @@ import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
 import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
+import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
@@ -27,7 +28,6 @@ import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
 
 import type { SyncOwnerTransferRetryInterface } from '../../apply/interface/sync-owner-transfer-retry.interface';
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
-import type { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
 import type { CloudSyncSessionInterface } from '../interface/cloud-sync-session.interface';
@@ -107,6 +107,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         });
 
         return {
+            isErrorCode,
             privateOwnerName,
             ownerTransferRetries,
             trackOwnerTransferRetries: Effect.fn('CloudSyncSessionState.trackOwnerTransferRetries')(
@@ -151,11 +152,15 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 nativeCode: ICloudErrorCode
             ): Pick<CloudSyncSessionInterface, 'blocked' | 'errorReason' | 'diagnostic'> => {
                 const code = isErrorCode(nativeCode) ? nativeCode : ICloudErrorCode.UNKNOWN;
+                const reason = errorReasonByCode[code] ?? CloudSyncErrorReasonEnum.UNKNOWN;
 
                 return {
                     blocked: CloudSyncStatusEnum.ERROR,
                     diagnostic: { stage, code },
-                    errorReason: errorReasonByCode[code] ?? CloudSyncErrorReasonEnum.UNKNOWN
+                    errorReason:
+                        stage === CloudSyncStageEnum.START && reason === CloudSyncErrorReasonEnum.CHANGES_REJECTED
+                            ? CloudSyncErrorReasonEnum.UNKNOWN
+                            : reason
                 };
             },
             dropItem: (itemKey: string): void => {

@@ -76,10 +76,52 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
         });
 
         const isGenericFailure = (code: ICloudErrorCode) =>
-            code === ICloudErrorCode.UNKNOWN || code === ICloudErrorCode.BATCH_REQUEST_FAILED;
+            !state.isErrorCode(code) || code === ICloudErrorCode.UNKNOWN || code === ICloudErrorCode.BATCH_REQUEST_FAILED;
+
+        const batchRecoveryByZone = (event: ICloudSentChangesEvent) => {
+            const recovery = new Map<string, boolean>();
+
+            for (const failure of [...event.failedSaves, ...event.failedDeletes]) {
+                const label = state.labelOf(failure);
+
+                if (isDefined(label) && failure.code !== ICloudErrorCode.BATCH_REQUEST_FAILED) {
+                    const canRecover =
+                        state.isErrorCode(failure.code) &&
+                        (failure.isRetried ||
+                            failure.code === ICloudErrorCode.UNKNOWN_ITEM ||
+                            (failure.code === ICloudErrorCode.SERVER_RECORD_CHANGED &&
+                                'serverRecord' in failure &&
+                                isDefined(failure.serverRecord)));
+
+                    recovery.set(label, recovery.get(label) !== false && canRecover);
+                }
+            }
+
+            return recovery;
+        };
+
+        const markFailed = Effect.fnUntraced(function* (itemKey: string, code: ICloudErrorCode, isBatchRecovering: boolean) {
+            const current = yield* Ref.get(state.session);
+
+            if (isBatchRecovering && !isDefined(current.blocked) && state.quotaKeys.size === 0) {
+                return;
+            }
+
+            state.failedKeys.add(itemKey);
+            if (code === ICloudErrorCode.QUOTA_EXCEEDED) {
+                state.quotaKeys.add(itemKey);
+                yield* patch({ isQuotaExceeded: true });
+            } else if (
+                code !== ICloudErrorCode.UNKNOWN_ITEM &&
+                !(isGenericFailure(code) && (isDefined(current.blocked) || state.quotaKeys.size > 0))
+            ) {
+                yield* patch(state.failurePatch(CloudSyncStageEnum.SEND, code));
+            }
+        });
 
         const handleFailure = Effect.fnUntraced(function* (
-            failure: Omit<ICloudFailedSave, 'recordType' | 'serverRecord'> & Partial<Pick<ICloudFailedSave, 'recordType' | 'serverRecord'>>
+            failure: Omit<ICloudFailedSave, 'recordType' | 'serverRecord'> & Partial<Pick<ICloudFailedSave, 'recordType' | 'serverRecord'>>,
+            batchRecovery: ReadonlyMap<string, boolean>
         ) {
             const label = state.labelOf(failure);
 
@@ -140,24 +182,12 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
             if (isDefined(itemKey)) {
                 state.dropItem(itemKey);
 
-                if (failure.code === ICloudErrorCode.QUOTA_EXCEEDED) {
-                    state.failedKeys.add(itemKey);
-                    state.quotaKeys.add(itemKey);
-                    yield* patch({ isQuotaExceeded: true });
-                } else if (failure.code !== ICloudErrorCode.SERVER_RECORD_CHANGED) {
-                    state.failedKeys.add(itemKey);
-
-                    if (failure.code === ICloudErrorCode.UNKNOWN_ITEM) {
-                        return;
-                    }
-
-                    const current = yield* Ref.get(state.session);
-
-                    if (isGenericFailure(failure.code) && (isDefined(current.blocked) || state.quotaKeys.size > 0)) {
-                        return;
-                    }
-
-                    yield* patch(state.failurePatch(CloudSyncStageEnum.SEND, failure.code));
+                if (failure.code !== ICloudErrorCode.SERVER_RECORD_CHANGED || !isDefined(failure.serverRecord)) {
+                    yield* markFailed(
+                        itemKey,
+                        failure.code,
+                        failure.code === ICloudErrorCode.BATCH_REQUEST_FAILED && batchRecovery.get(label) === true
+                    );
                 }
             }
         });
@@ -217,8 +247,9 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
 
                 failures.sort((left, right) => Number(isGenericFailure(left.code)) - Number(isGenericFailure(right.code)));
 
+                const batchRecovery = batchRecoveryByZone(event);
                 for (const failure of failures) {
-                    yield* handleFailure(failure);
+                    yield* handleFailure(failure, batchRecovery);
                 }
 
                 yield* acknowledgeComplete(touched);

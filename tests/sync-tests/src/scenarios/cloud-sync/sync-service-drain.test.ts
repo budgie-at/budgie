@@ -4,6 +4,8 @@ import {
     CloudSyncErrorReasonEnum,
     CloudSyncStageEnum,
     CloudSyncStatusEnum,
+    CloudSyncTransport,
+    CloudSyncTransportError,
     HouseholdShareService,
     ICloudErrorCode,
     ICloudSyncScope
@@ -20,6 +22,7 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as TestClock from 'effect/testing/TestClock';
+import { vi } from 'vitest';
 
 import {
     seed,
@@ -41,6 +44,15 @@ const readSystemFields = (recordName: string) =>
             recordName
         ])
         .pipe(Effect.map(rows => rows.at(0)?.systemFields ?? null));
+
+const enqueueAccounts = Effect.fnUntraced(function* (...[context, service]: Parameters<typeof reconfigureAndAcknowledgeMeta>) {
+    yield* reconfigureAndAcknowledgeMeta(context, service);
+    yield* seed.account({ title: 'First' });
+    yield* seed.account({ title: 'Second' });
+    yield* service.drain;
+
+    return flattenBatches(context.transport.calls.savedBatches).filter(record => record.recordType === 'Account');
+});
 
 describe('cloud-sync/sync-service drain', () => {
     it.effect('pushes a due heartbeat while every data zone is paused', () =>
@@ -131,6 +143,22 @@ describe('cloud-sync/sync-service drain', () => {
                 })
             )
     );
+    it.effect.each([ICloudErrorCode.INVALID_ARGUMENTS, ICloudErrorCode.SERVER_REJECTED_REQUEST, ICloudErrorCode.CONSTRAINT_VIOLATION])(
+        'does not describe a startup failure as rejected user changes for %s',
+        code =>
+            runSyncService((_context, service) =>
+                Effect.gen(function* () {
+                    vi.spyOn(yield* CloudSyncTransport, 'ensureZone').mockReturnValueOnce(
+                        Effect.fail(CloudSyncTransportError.make({ code, message: 'private details' }))
+                    );
+                    yield* service.reconfigure;
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom)).toMatchObject({
+                        errorReason: CloudSyncErrorReasonEnum.UNKNOWN,
+                        diagnostic: { stage: CloudSyncStageEnum.START, code }
+                    });
+                })
+            )
+    );
     it.effect('reports a startup transport failure without its message and clears it on retry', () =>
         runSyncService((context, service) =>
             Effect.gen(function* () {
@@ -189,26 +217,86 @@ describe('cloud-sync/sync-service drain', () => {
             })
         )
     );
-    it.effect.each([ICloudErrorCode.UNKNOWN, ICloudErrorCode.BATCH_REQUEST_FAILED])(
+    it.effect.each([true, false])('requeues only the batch companion of a native retry (companion first: %s)', companionFirst =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const [first, second] = yield* enqueueAccounts(context, service);
+                const cause = failedSaveOf(first, ICloudErrorCode.SERVICE_BUSY, 'busy', null);
+                const companion = failedSaveOf(second, ICloudErrorCode.BATCH_REQUEST_FAILED, 'atomic', null);
+                yield* service.handleSentChanges(sentEvent({ failedSaves: companionFirst ? [companion, cause] : [cause, companion] }));
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toBeNull();
+                expect(context.transport.calls.savedBatches.at(-1)).toEqual([second]);
+                yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom([first, second], 'ok') }));
+                expect(yield* readSystemFields(first.recordName)).toBe('ok');
+                expect(yield* readSystemFields(second.recordName)).toBe('ok');
+            })
+        )
+    );
+    it.effect('requeues a save when an already deleted record aborted the same batch', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const deleted = yield* syncAccount(context, service, 'Already deleted');
+                yield* testDb.$client.unsafe('DELETE FROM accounts WHERE id = ?', [deleted.id]);
+                yield* seed.account({ title: 'Companion' });
+                yield* service.drain;
+                const [[added]] = context.transport.calls.savedBatches.slice(-1);
+                const [target] = context.transport.calls.deletedBatches.flat();
+                const before = context.transport.calls.savedBatches.length;
+                yield* service.handleSentChanges(
+                    sentEvent({
+                        failedSaves: [failedSaveOf(added, ICloudErrorCode.BATCH_REQUEST_FAILED, 'atomic', null)],
+                        failedDeletes: [{ ...target, code: ICloudErrorCode.UNKNOWN_ITEM, isRetried: false, message: 'deleted' }]
+                    })
+                );
+                expect(context.transport.calls.savedBatches.slice(before)).toEqual([[added]]);
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toBeNull();
+                expect(yield* readOutboxCount).toBe(1);
+            })
+        )
+    );
+    it.effect.each([
+        ICloudErrorCode.BATCH_REQUEST_FAILED,
+        ICloudErrorCode.UNKNOWN,
+        ICloudErrorCode.SERVER_RECORD_CHANGED,
+        ICloudErrorCode.QUOTA_EXCEEDED
+    ])('does not repeatedly enqueue batch companions without a recoverable cause for %s', code =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const [first, second] = yield* enqueueAccounts(context, service);
+                const before = context.transport.calls.savedBatches.length;
+                yield* service.handleSentChanges(
+                    sentEvent({
+                        failedSaves: [
+                            failedSaveOf(first, ICloudErrorCode.BATCH_REQUEST_FAILED, 'atomic', null),
+                            failedSaveOf(second, code, 'unhandled', null),
+                            { ...failedSaveOf(second, ICloudErrorCode.SERVICE_BUSY, 'busy', null), zoneName: 'Household' }
+                        ]
+                    })
+                );
+                yield* service.drain;
+                expect(context.transport.calls.savedBatches).toHaveLength(before);
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).isQuotaExceeded).toBe(code === ICloudErrorCode.QUOTA_EXCEEDED);
+            })
+        )
+    );
+    it.effect.each([ICloudErrorCode.UNKNOWN, ICloudErrorCode.BATCH_REQUEST_FAILED, null])(
         'keeps the specific upload failure over %s',
         companionCode =>
             runSyncService((context, service) =>
                 Effect.gen(function* () {
-                    yield* reconfigureAndAcknowledgeMeta(context, service);
-                    yield* seed.account({ title: 'First' });
-                    yield* seed.account({ title: 'Second' });
-                    yield* service.drain;
-                    const [first, second] = flattenBatches(context.transport.calls.savedBatches).filter(
-                        record => record.recordType === 'Account'
-                    );
+                    const [first, second] = yield* enqueueAccounts(context, service);
+                    const cause = failedSaveOf(first, ICloudErrorCode.SERVER_REJECTED_REQUEST, 'private details', null);
+                    const companion = failedSaveOf(second, companionCode ?? ICloudErrorCode.UNKNOWN, 'batch companion', null);
+                    if (companionCode === null) {
+                        Reflect.set(companion, 'code', 'untrusted native value');
+                    }
+                    const before = context.transport.calls.savedBatches.length;
                     yield* service.handleSentChanges(
                         sentEvent({
-                            failedSaves: [
-                                failedSaveOf(first, ICloudErrorCode.SERVER_REJECTED_REQUEST, 'private details', null),
-                                failedSaveOf(second, companionCode, 'batch companion', null)
-                            ]
+                            failedSaves: companionCode === ICloudErrorCode.BATCH_REQUEST_FAILED ? [companion, cause] : [cause, companion]
                         })
                     );
+                    expect(context.transport.calls.savedBatches).toHaveLength(before);
                     const failed = appAtomRegistry.get(cloudSyncStatusAtom);
                     expect(failed.errorReason).toBe(CloudSyncErrorReasonEnum.CHANGES_REJECTED);
                     expect(failed.diagnostic).toEqual({ stage: CloudSyncStageEnum.SEND, code: ICloudErrorCode.SERVER_REJECTED_REQUEST });
@@ -217,6 +305,33 @@ describe('cloud-sync/sync-service drain', () => {
                     expect(context.transport.calls.savedBatches.at(-1)).toHaveLength(2);
                 })
             )
+    );
+    it.effect('requeues recoverable batch companions after retry releases a previous quota block', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const [first, second] = yield* enqueueAccounts(context, service);
+                yield* service.handleSentChanges(
+                    sentEvent({
+                        failedSaves: [
+                            failedSaveOf(first, ICloudErrorCode.QUOTA_EXCEEDED, 'full', null),
+                            failedSaveOf(second, ICloudErrorCode.BATCH_REQUEST_FAILED, 'atomic', null)
+                        ]
+                    })
+                );
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).isQuotaExceeded).toBe(true);
+                yield* service.retry;
+                yield* service.handleSentChanges(
+                    sentEvent({
+                        failedSaves: [
+                            failedSaveOf(first, ICloudErrorCode.NETWORK_UNAVAILABLE, 'offline', null),
+                            failedSaveOf(second, ICloudErrorCode.BATCH_REQUEST_FAILED, 'atomic', null)
+                        ]
+                    })
+                );
+                expect(context.transport.calls.savedBatches.at(-1)).toEqual([second]);
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toBeNull();
+            })
+        )
     );
     it.effect('surfaces a new failure when a successful sibling clears a previous quota error', () =>
         runSyncService((context, service) =>
@@ -402,14 +517,20 @@ describe('cloud-sync/sync-service drain', () => {
                     record => record.recordName === account.syncId && record.systemFields === 'saved'
                 );
                 expect(edited).toHaveLength(1);
+                yield* seed.account({ title: 'Unrelated' });
+                yield* service.drain;
+                const [[companion]] = context.transport.calls.savedBatches.slice(-1);
+                const before = context.transport.calls.savedBatches.length;
                 yield* service.handleSentChanges(
                     sentEvent({
-                        failedSaves: edited.map(record => ({
-                            ...failedSaveOf(record, ICloudErrorCode.UNKNOWN_ITEM, 'deleted', null),
-                            isRetried: false
-                        }))
+                        failedSaves: [
+                            failedSaveOf(edited[0], ICloudErrorCode.UNKNOWN_ITEM, 'deleted', null),
+                            failedSaveOf(companion, ICloudErrorCode.BATCH_REQUEST_FAILED, 'atomic', null)
+                        ]
                     })
                 );
+                expect(context.transport.calls.savedBatches.slice(before)).toEqual([[companion]]);
+                yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom([companion], 'ok') }));
                 expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.IDLE);
                 const other = yield* seed.account({ title: 'Still syncing' });
                 yield* service.drain;
@@ -552,6 +673,9 @@ describe('cloud-sync/sync-service drain', () => {
                     return yield* Effect.die('account was not pushed');
                 }
 
+                yield* seed.account({ title: 'In the same batch' });
+                yield* service.drain;
+                const [[companion]] = context.transport.calls.savedBatches.slice(-1);
                 const batchesBeforeConflict = context.transport.calls.savedBatches.length;
                 const serverFields = Object.fromEntries(
                     Object.entries(firstPush.encryptedFields).flatMap(([field, value]) => (value === null ? [] : [[field, value] as const]))
@@ -560,6 +684,7 @@ describe('cloud-sync/sync-service drain', () => {
                 yield* service.handleSentChanges(
                     sentEvent({
                         failedSaves: [
+                            failedSaveOf(companion, ICloudErrorCode.BATCH_REQUEST_FAILED, 'atomic', null),
                             {
                                 ...failedSaveOf(firstPush, ICloudErrorCode.SERVER_RECORD_CHANGED, 'changed', null),
                                 serverRecord: {
@@ -576,9 +701,10 @@ describe('cloud-sync/sync-service drain', () => {
                     })
                 );
 
-                const rePush = flattenBatches(context.transport.calls.savedBatches.slice(batchesBeforeConflict)).find(
-                    ({ recordType }) => recordType === 'Account'
-                );
+                const retried = flattenBatches(context.transport.calls.savedBatches.slice(batchesBeforeConflict));
+                const rePush = retried.find(record => record.recordName === firstPush.recordName);
+                expect(retried).toContainEqual(companion);
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toBeNull();
 
                 expect(rePush?.systemFields).toBe('system-server');
                 expect(rePush?.recordName).toBe(firstPush.recordName);
