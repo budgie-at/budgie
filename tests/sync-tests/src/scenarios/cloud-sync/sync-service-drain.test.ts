@@ -147,6 +147,48 @@ describe('cloud-sync/sync-service drain', () => {
             })
         )
     );
+    it.effect('restarts the engine and submits a pending account once after startup enqueue fails', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                yield* reconfigureAndAcknowledgeMeta(context, service);
+                yield* service.stopEngine;
+                const account = yield* seed.account({ title: 'Pending at startup' });
+                context.transport.behavior.isSaveFailing = true;
+                yield* service.reconfigure;
+                expect.soft(context.transport.calls.isRunning).toBe(false);
+                context.transport.behavior.isSaveFailing = false;
+                yield* service.retry;
+                expect(
+                    flattenBatches(context.transport.calls.savedBatches).filter(record => record.recordName === account.syncId)
+                ).toHaveLength(1);
+            })
+        )
+    );
+    it.effect('keeps a rejected account retryable when the next native enqueue fails', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                yield* reconfigureAndAcknowledgeMeta(context, service);
+                yield* seed.account({ title: 'Pending on retry' });
+                yield* service.drain;
+                const [[account]] = context.transport.calls.savedBatches.slice(-1);
+                yield* service.handleSentChanges(
+                    sentEvent({ failedSaves: [failedSaveOf(account, ICloudErrorCode.SERVER_REJECTED_REQUEST, 'private details', null)] })
+                );
+                context.transport.behavior.isSaveFailing = true;
+                expect(Exit.isFailure(yield* Effect.exit(service.retry))).toBe(true);
+                expect.soft(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toEqual({
+                    stage: CloudSyncStageEnum.SEND,
+                    code: ICloudErrorCode.NETWORK_UNAVAILABLE
+                });
+                context.transport.behavior.isSaveFailing = false;
+                yield* service.retry;
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toBeNull();
+                expect(
+                    flattenBatches(context.transport.calls.savedBatches).filter(record => record.recordName === account.recordName)
+                ).toHaveLength(2);
+            })
+        )
+    );
     it.effect.each([ICloudErrorCode.UNKNOWN, ICloudErrorCode.BATCH_REQUEST_FAILED])(
         'keeps the specific upload failure over %s',
         companionCode =>
@@ -292,6 +334,31 @@ describe('cloud-sync/sync-service drain', () => {
                 yield* service.drain;
                 expect(context.transport.calls.savedBatches).toHaveLength(batches);
                 expect(yield* readOutboxCount).toBe(pendingBefore + 1);
+            })
+        )
+    );
+
+    it.effect('acknowledges accepted saves once when an independent delete fails to enqueue', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const deleted = yield* syncAccount(context, service, 'Deleted');
+                yield* testDb.$client.unsafe('DELETE FROM accounts WHERE id = ?', [deleted.id]);
+                const added = yield* seed.account({ title: 'Added' });
+                context.transport.behavior.isDeleteFailing = true;
+                expect(Exit.isFailure(yield* Effect.exit(service.drain))).toBe(true);
+                const [accepted] = context.transport.calls.savedBatches.slice(-1);
+                expect(accepted.map(record => record.recordName)).toEqual([added.syncId]);
+                context.transport.behavior.isDeleteFailing = false;
+                yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(accepted, 'accepted') }));
+                yield* service.retry;
+                expect.soft(yield* readSystemFields(accepted[0].recordName)).toBe('accepted');
+                expect
+                    .soft(flattenBatches(context.transport.calls.savedBatches).filter(record => record.recordName === added.syncId))
+                    .toHaveLength(1);
+                const targets = context.transport.calls.deletedBatches.flat();
+                expect(targets.map(target => target.recordName)).toEqual([deleted.syncId]);
+                yield* service.handleSentChanges(sentEvent({ deletedRecords: targets }));
+                expect(yield* readOutboxCount).toBe(0);
             })
         )
     );

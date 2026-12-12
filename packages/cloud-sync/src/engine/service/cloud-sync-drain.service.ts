@@ -18,6 +18,7 @@ import { SyncUploadService } from '../../upload/service/sync-upload.service';
 import { CloudSyncDeviceRecordSchema } from '../constant/cloud-sync-device-record-schema.constant';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
 import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
+import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
@@ -29,6 +30,7 @@ import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
 import type { ICloudRecordPayload } from '../../transport/interface/icloud-record-payload.interface';
+import type { CloudSyncTransportError } from '../error/cloud-sync-transport.error';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
 
@@ -45,6 +47,8 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         const scope = ICloudSyncScope.PRIVATE;
         const uploadBatchSize = 200;
         const heartbeatIntervalMilliseconds = 24 * 60 * 60 * 1000;
+
+        const reportSendFailure = (error: CloudSyncTransportError) => state.patch(state.failurePatch(CloudSyncStageEnum.SEND, error.code));
 
         const storeSideRecord = (envelope: CloudSyncEnvelopeInterface, systemFields: string | null) =>
             recordRepository.upsert({
@@ -96,8 +100,8 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
             const payload = buildPayload(envelope, [], stored?.systemFields ?? null);
 
             if (isDefined(payload)) {
-                state.sidePending.set(buildCloudSyncKey(envelope.zone, recordName), envelope);
                 yield* transport.addPendingSaves(scope, [payload]);
+                state.sidePending.set(buildCloudSyncKey(envelope.zone, recordName), envelope);
             }
         });
 
@@ -157,7 +161,15 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 yield* state.patch({ blocked: CloudSyncStatusEnum.ERROR, errorReason: CloudSyncErrorReasonEnum.CHANGES_REJECTED });
             }
 
-            const register = (item: CloudSyncPushedItemInterface): void => {
+            const stagedItems: CloudSyncPushedItemInterface[] = [];
+            const registerAccepted = (item: CloudSyncPushedItemInterface): void => {
+                if (
+                    item.records.some(record => payloadsByScope.has(state.scopeOf(record.zone))) ||
+                    item.deleteTargets.some(target => deleteIdsByScope.has(state.scopeOf(target.zone)))
+                ) {
+                    return;
+                }
+
                 const itemKey = buildCloudSyncKey(item.syncZone, item.syncId);
 
                 state.pushed.set(itemKey, item);
@@ -230,7 +242,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 }
 
                 collectDeleteIds(save.staleTargets);
-                register({
+                stagedItems.push({
                     syncZone: save.syncZone,
                     syncId: save.syncId,
                     syncRevision: save.syncRevision,
@@ -251,7 +263,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                     state.heldKeys.add(itemKey);
                 } else {
                     collectDeleteIds(deletion.targets);
-                    register({
+                    stagedItems.push({
                         syncZone: deletion.syncZone,
                         syncId: deletion.syncId,
                         syncRevision: deletion.syncRevision,
@@ -263,16 +275,27 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 }
             }
 
-            for (const [targetScope, payloads] of payloadsByScope) {
-                yield* transport.addPendingSaves(targetScope, payloads);
-            }
+            yield* Effect.gen(function* () {
+                for (const [targetScope, payloads] of payloadsByScope) {
+                    yield* transport.addPendingSaves(targetScope, payloads);
+                    payloadsByScope.delete(targetScope);
+                }
 
-            for (const [targetScope, deleteIds] of deleteIdsByScope) {
-                yield* transport.addPendingDeletes(targetScope, deleteIds);
-            }
+                for (const [targetScope, deleteIds] of deleteIdsByScope) {
+                    yield* transport.addPendingDeletes(targetScope, deleteIds);
+                    deleteIdsByScope.delete(targetScope);
+                }
+            }).pipe(
+                Effect.ensuring(
+                    Effect.sync(() => {
+                        stagedItems.forEach(registerAccepted);
+                    })
+                ),
+                Effect.tapError(reportSendFailure)
+            );
 
             if (isPrivateReady) {
-                yield* pushHeartbeat();
+                yield* pushHeartbeat().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
             }
 
             yield* state.publish;

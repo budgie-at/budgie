@@ -77,6 +77,7 @@ interface FakeTransportBehaviorInterface {
     isInventoryFailing: boolean;
     failingInventoryZone: string | null;
     isSaveFailing: boolean;
+    isDeleteFailing: boolean;
     isParticipantLookupFailing: boolean;
     isStateInvalid: boolean;
     participants: readonly ICloudShareParticipant[];
@@ -112,6 +113,7 @@ const makeFakeTransport = () => {
         isInventoryFailing: false,
         failingInventoryZone: null,
         isSaveFailing: false,
+        isDeleteFailing: false,
         isParticipantLookupFailing: false,
         isStateInvalid: false,
         participants: [],
@@ -180,9 +182,11 @@ const makeFakeTransport = () => {
                       (saveScope === ICloudSyncScope.SHARED ? calls.sharedSavedBatches : calls.savedBatches).push([...records]);
                   }),
         addPendingDeletes: (deleteScope: ICloudSyncScope, recordIds: readonly ICloudRecordId[]) =>
-            Effect.sync(() => {
-                (deleteScope === ICloudSyncScope.SHARED ? calls.sharedDeletedBatches : calls.deletedBatches).push([...recordIds]);
-            }),
+            behavior.isDeleteFailing
+                ? Effect.fail(CloudSyncTransportError.make({ code: ICloudErrorCode.NETWORK_UNAVAILABLE, message: 'delete failed' }))
+                : Effect.sync(() => {
+                      (deleteScope === ICloudSyncScope.SHARED ? calls.sharedDeletedBatches : calls.deletedBatches).push([...recordIds]);
+                  }),
         createHouseholdShare: (zoneName: string) =>
             Effect.sync(() => {
                 calls.createdShares.push(zoneName);
