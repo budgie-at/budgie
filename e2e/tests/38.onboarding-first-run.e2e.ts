@@ -5,20 +5,29 @@ test('38 onboarding first run', { tags: ['onboarding'], platforms: PENDING_ANDRO
     const ctx = budgie.ctx;
     await budgie.start({ fixture: '38-onboarding.db', wait: 'none' });
 
-    await b.phase('welcome, key, phone lock', async () => {
+    await b.phase('preview the budget and return from restore', async () => {
         await b.expectId(ctx, 'OnboardingWelcome.StartButton', 30_000);
-        await b.tapId(ctx, 'OnboardingWelcome.StartButton');
-        await b.expectId(ctx, 'OnboardingKey.PhoneLockOption', 3_000);
-        await b.tapId(ctx, 'OnboardingKey.PhoneLockOption');
-        await b.expectId(ctx, 'OnboardingPhoneLock.ContinueButton', 3_000);
-        await b.tapId(ctx, 'OnboardingPhoneLock.ContinueButton');
+        await b.tapId(ctx, 'OnboardingWelcome.Page.1');
+        await b.expectText(ctx, 'Left for groceries', 3_000);
+        await b.tapId(ctx, 'OnboardingWelcome.RestoreButton');
+        await b.expectId(ctx, 'OnboardingKey.RestoreButton', 3_000);
+        await b.expectNoId(ctx, 'OnboardingKey.PinOption');
+        await b.tapId(ctx, 'OnboardingStepLayout.BackButton');
+        await b.expectId(ctx, 'OnboardingWelcome.StartButton', 3_000);
     });
 
-    await b.phase('accounts and balances', async () => {
+    await b.phase('choose accounts before protection', async () => {
+        await b.tapId(ctx, 'OnboardingWelcome.StartButton');
         await b.expectId(ctx, 'OnboardingAccounts.CASH', 3_000);
         await b.tapId(ctx, 'OnboardingAccounts.CASH');
         await b.tapId(ctx, 'OnboardingAccounts.BANK');
         await b.tapId(ctx, 'OnboardingAccounts.AddButton');
+        await b.expectId(ctx, 'OnboardingKey.PhoneLockOption', 3_000);
+        await b.expectNoId(ctx, 'OnboardingBalances.ImportToggle');
+        await b.tapId(ctx, 'OnboardingKey.PhoneLockOption');
+    });
+
+    await b.phase('optional bank imports and manual balances', async () => {
         await b.expectId(ctx, 'OnboardingBalances.SaveButton', 3_000);
         const importToggle = 'OnboardingBalances.ImportToggle';
         const importOptions = [
@@ -47,15 +56,21 @@ test('38 onboarding first run', { tags: ['onboarding'], platforms: PENDING_ANDRO
         await b.tapId(ctx, 'OnboardingStepLayout.BackButton');
         await b.expectId(ctx, 'OnboardingAccounts.CASH', 3_000);
         await b.tapId(ctx, 'OnboardingAccounts.AddButton');
+        await b.expectId(ctx, 'OnboardingKey.PhoneLockOption', 3_000);
+        await b.tapId(ctx, 'OnboardingKey.PhoneLockOption');
+        await b.expectId(ctx, 'OnboardingBalances.SaveButton', 3_000);
+        await b.fillId(ctx, 'OnboardingBalanceRow.1.Amount', '125');
+        await b.tapId(ctx, 'OnboardingBalances.KeyboardSaveButton');
+        await b.expectText(ctx, 'Done', 3_000);
+        await b.tapId(ctx, 'OnboardingBalances.KeyboardSaveButton');
         await b.expectId(ctx, 'OnboardingBalances.SaveButton', 3_000);
         await b.tapId(ctx, 'OnboardingBalances.SaveButton');
     });
 
-    await b.phase('ai step, home', async () => {
-        await b.expectId(ctx, 'OnboardingAi.NoThanksButton', 3_000);
-        await b.tapId(ctx, 'OnboardingAi.NoThanksButton');
+    await b.phase('home without an AI setup prompt', async () => {
         await b.expectId(ctx, 'HomePage.TotalBalance', 30_000);
         await b.expectId(ctx, 'SecurityLockButton.Root');
+        await b.expectId(ctx, 'AccountCard.Balance.Cash.125');
         await b.expectNoId(ctx, 'AccountsEmptyState.AddAccountButton');
     });
 

@@ -9,6 +9,9 @@ test('38 onboarding PIN seal', { tags: ['onboarding'] }, async ({ budgie }) => {
     await b.phase('create and confirm PIN', async () => {
         await b.expectId(ctx, 'OnboardingWelcome.StartButton', 30_000);
         await b.tapId(ctx, 'OnboardingWelcome.StartButton');
+        await b.expectId(ctx, 'OnboardingAccounts.CASH', 3_000);
+        await b.tapId(ctx, 'OnboardingAccounts.CASH');
+        await b.tapId(ctx, 'OnboardingAccounts.AddButton');
         await b.expectId(ctx, 'OnboardingKey.PinOption', 3_000);
         await b.tapId(ctx, 'OnboardingKey.PinOption');
         await b.expectId(ctx, 'PinPage.Digit.1', 3_000);
@@ -25,20 +28,22 @@ test('38 onboarding PIN seal', { tags: ['onboarding'] }, async ({ budgie }) => {
         await enterPin(ctx, '1234');
     });
 
-    await b.phase('seal and review receipt', async () => {
+    await b.phase('seal and resume at the chosen account', async () => {
         await b.expectId(ctx, 'OnboardingSeal.HoldButton', 3_000);
         await b.tapId(ctx, 'OnboardingSeal.HoldButton');
         await b.expectText(ctx, 'Use this PIN for Budgie?');
         await b.alertButton(ctx.screen, 'Cancel').tap();
         await b.expectId(ctx, 'OnboardingSeal.HoldButton');
-        await b.expectNoId(ctx, 'OnboardingReceipt.GoToBudgieButton');
+        await b.expectNoId(ctx, 'OnboardingBalances.SaveButton');
         await b.tapId(ctx, 'OnboardingSeal.HoldButton');
         await b.expectText(ctx, 'Use this PIN for Budgie?');
         await b.alertButton(ctx.screen, 'Use PIN').tap();
-        await b.expectId(ctx, 'OnboardingReceipt.GoToBudgieButton', 30_000);
-        await b.expectText(ctx, 'Your PIN is set');
-        await b.expectSettledId(ctx, 'OnboardingReceipt.GoToBudgieButton');
-        await b.tapId(ctx, 'OnboardingReceipt.GoToBudgieButton');
-        await b.expectId(ctx, 'AccountsEmptyState.AddAccountButton', 30_000);
+        await b.expectId(ctx, 'OnboardingBalances.SaveButton', 30_000);
+        await b.expectId(ctx, 'OnboardingBalanceRow.1.Amount');
+        await b.expectNoId(ctx, 'OnboardingStepLayout.BackButton');
+        await b.expectSettledId(ctx, 'OnboardingBalances.SaveButton');
+        await b.tapId(ctx, 'OnboardingBalances.SaveButton');
+        await b.expectId(ctx, 'HomePage.TotalBalance', 30_000);
+        await b.expectId(ctx, 'AccountCard.Balance.Cash.0');
     });
 });

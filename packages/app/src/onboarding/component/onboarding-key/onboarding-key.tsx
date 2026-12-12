@@ -1,21 +1,22 @@
-import { UserIconNameEnum } from '@budgie/contracts';
+import { UserIconNameEnum, logAndContinue } from '@budgie/contracts';
 import { Trans, useLingui } from '@lingui/react/macro';
+import * as Effect from 'effect/Effect';
+import { useState } from 'react';
 import { Text } from 'react-native';
+
+import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
-import { Icon } from '../../../@generic/component/icon/icon';
-import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
+import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { IS_CLOUD_BACKUP_SUPPORTED } from '../../../cloud-backup/constant/is-cloud-backup-supported.constant';
-import { CloudSyncInitialFetchRow } from '../../../cloud-sync/component/cloud-sync-initial-fetch-row/cloud-sync-initial-fetch-row';
-import { useCloudSyncInitialFetch } from '../../../cloud-sync/hook/use-cloud-sync-initial-fetch.hook';
-import { useRestoreBackup } from '../../../import/hook/use-restore-backup.hook';
-import { OnboardingFileLockEnum } from '../../enum/onboarding-file-lock.enum';
+import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
-import { OnboardingICloudRestoreRow } from '../onboarding-icloud-restore-row/onboarding-icloud-restore-row';
+import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
 import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
@@ -24,24 +25,34 @@ import { OnboardingKeySelector } from './onboarding-key.selector';
 
 export const OnboardingKey = () => {
     const { t } = useLingui();
-    const { goToStep } = useOnboardingNavigation();
-    const { selectAndRestore, isLoading } = useRestoreBackup();
-    const { isFetching } = useCloudSyncInitialFetch();
+    const { goToStep, replaceWithStep, completion } = useOnboardingNavigation();
+    const { accountDraft } = useOnboardingDraftContext();
+    const [isSaving, setIsSaving] = useState(false);
+    const choiceProps = { disabled: isSaving, accessibilityState: { disabled: isSaving, busy: isSaving } };
     const handlePinPress = () => void goToStep(OnboardingStepEnum.PIN);
-    const handlePhoneLockPress = () => void goToStep(OnboardingStepEnum.PHONE_LOCK);
+    const handlePhoneLockPress = () => {
+        if (isSaving) {
+            return;
+        }
+
+        setIsSaving(true);
+        const finish = isNotEmptyArray(accountDraft)
+            ? Effect.flatMap(OnboardingService, service => service.provisionAccounts(accountDraft)).pipe(
+                  Effect.andThen(Effect.sync(() => void replaceWithStep(OnboardingStepEnum.BALANCES)))
+              )
+            : completion;
+        appRuntime.runFork(
+            logAndContinue(
+                finish.pipe(toastOnFailure(t`Something went wrong`), Effect.ensuring(Effect.sync(() => void setIsSaving(false))))
+            )
+        );
+    };
     const privacyFooter = IS_CLOUD_BACKUP_SUPPORTED
         ? t`Budgie works offline. Backups and sync use your iCloud.`
         : t`Budgie works offline and saves your entries on this phone.`;
-    const restoreAccessory = (
-        <LoadingContent isLoading={isLoading}>
-            <Icon icon={UserIconNameEnum.ChevronRight} size={16} className="text-secondary-foreground" />
-        </LoadingContent>
-    );
-
-    const restorePressableProps = { disabled: isLoading, accessibilityState: { disabled: isLoading, busy: isLoading } };
 
     return (
-        <OnboardingStepLayout step={OnboardingStepEnum.KEY} fileState={t`Getting started`} fileLock={OnboardingFileLockEnum.OPEN}>
+        <OnboardingStepLayout step={OnboardingStepEnum.ACCOUNTS}>
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     title={t`How do you want to unlock Budgie?`}
@@ -65,6 +76,7 @@ export const OnboardingKey = () => {
                                 <Trans>Encrypt your entries with a new PIN just for Budgie.</Trans>
                             </Text>
                         }
+                        pressableProps={choiceProps}
                         onPress={handlePinPress}
                     />
                     <GroupedListRow
@@ -83,24 +95,8 @@ export const OnboardingKey = () => {
                                 <Trans>Anyone who unlocks this phone can open Budgie.</Trans>
                             </Text>
                         }
+                        pressableProps={choiceProps}
                         onPress={handlePhoneLockPress}
-                    />
-                </GroupedListSection>
-
-                <GroupedListSection title={t`Already use Budgie?`}>
-                    {isFetching ? <CloudSyncInitialFetchRow /> : null}
-                    <OnboardingICloudRestoreRow />
-                    <GroupedListRow
-                        testID={OnboardingKeySelector.RestoreButton}
-                        left={<GroupedListIcon icon={UserIconNameEnum.ArchiveRestore} />}
-                        title={
-                            <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
-                                <Trans>Restore from a backup file</Trans>
-                            </Text>
-                        }
-                        right={restoreAccessory}
-                        pressableProps={restorePressableProps}
-                        onPress={selectAndRestore}
                     />
                 </GroupedListSection>
             </OnboardingStepScroll>

@@ -813,10 +813,6 @@ msgstr "{name} raised to {amountLabel}"
 msgid "{net} after tax"
 msgstr "{net} after tax"
 
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "{newAccountCount, plural, one {Add # account} other {Add # accounts}}"
-msgstr "{newAccountCount, plural, one {Add # account} other {Add # accounts}}"
-
 #: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
 msgid "{newTransactionCount, plural, one {Import # transaction} other {Import # transactions}}"
 msgstr "{newTransactionCount, plural, one {Import # transaction} other {Import # transactions}}"
@@ -1586,8 +1582,8 @@ msgid "Add Account"
 msgstr "Add Account"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "Add accounts"
-msgstr "Add accounts"
+msgid "Add accounts later"
+msgstr "Add accounts later"
 
 #: src/rule/components/rule-actions-section/rule-actions-section.tsx
 msgid "Add action"
@@ -1692,6 +1688,10 @@ msgstr "Add your first transaction to see where your money goes."
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 msgid "Add your key"
 msgstr "Add your key"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Added by hand"
+msgstr "Added by hand"
 
 #: src/app/make-recurring.tsx
 msgid "Added to {title}"
@@ -1878,10 +1878,6 @@ msgstr "Already syncing"
 #: src/categorize-inbox/components/categorize-inbox-group-primary-bar/categorize-inbox-group-primary-bar.tsx
 msgid "Already tracked"
 msgstr "Already tracked"
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Already use Budgie?"
-msgstr "Already use Budgie?"
 
 #: src/@generic/component/ai-translation-fields/ai-translation-fields.tsx
 msgid "Also found as “{englishTitle}”"
@@ -2605,6 +2601,7 @@ msgstr "Browse icons"
 #: src/app/(tabs)/settings/index.tsx
 #: src/budget/components/budget-data-state/budget-data-state.tsx
 #: src/budget/hooks/use-budget-form.hook.ts
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Budget"
 msgstr "Budget"
@@ -3429,6 +3426,10 @@ msgstr "Closed"
 msgid "Closing balance · {title}"
 msgstr "Closing balance · {title}"
 
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Coffee"
+msgstr "Coffee"
+
 #: src/account/constant/bank-provider-title.constant.ts
 #: src/rule/constant/external-source.constant.ts
 msgid "Coinbase"
@@ -3581,7 +3582,6 @@ msgid "Contains"
 msgstr "Contains"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/sync/component/create-file-bank-account-footer/create-file-bank-account-footer.tsx
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
@@ -5372,6 +5372,10 @@ msgstr "Everything runs privately on your phone. Budgie Lite and voice notes nee
 msgid "Exact match, any letter case"
 msgstr "Exact match, any letter case"
 
+#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
+msgid "Example"
+msgstr "Example"
+
 #: src/app/(main)/create-account/index.tsx
 msgid "Excel statement from Inzhur"
 msgstr "Excel statement from Inzhur"
@@ -5863,10 +5867,6 @@ msgstr "Getting {modelName} ready…"
 msgid "Getting ready on this iPhone"
 msgstr "Getting ready on this iPhone"
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Getting started"
-msgstr "Getting started"
-
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
 msgstr "Go back"
@@ -5879,6 +5879,10 @@ msgstr "Goes back to the total worked out from the payments and fee"
 msgctxt "Country"
 msgid "Greece"
 msgstr "Greece"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Groceries"
+msgstr "Groceries"
 
 #: src/inzhur/component/inzhur-fund-returns-card/inzhur-fund-returns-card.tsx
 msgid "Gross, {netLabel} after tax"
@@ -6477,6 +6481,10 @@ msgstr "Key updated"
 msgid "Kind"
 msgstr "Kind"
 
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Know what’s left to spend"
+msgstr "Know what’s left to spend"
+
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Know what’s safe to spend"
 msgstr "Know what’s safe to spend"
@@ -6591,10 +6599,6 @@ msgstr "Leave"
 msgid "Leave family"
 msgstr "Leave family"
 
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "Leave it empty for now"
-msgstr "Leave it empty for now"
-
 #: src/household/component/household-leave-row/household-leave-row.tsx
 msgid "Leave this family?"
 msgstr "Leave this family?"
@@ -6603,6 +6607,10 @@ msgstr "Leave this family?"
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 msgid "Left"
 msgstr "Left"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Left for groceries"
+msgstr "Left for groceries"
 
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "left of {formattedLimit}"
@@ -6720,9 +6728,9 @@ msgstr "Loads the bank list again"
 msgid "Lock Budgie with a PIN"
 msgstr "Lock Budgie with a PIN"
 
-#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "Log expenses by hand. No bank access needed."
-msgstr "Log expenses by hand. No bank access needed."
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Log expenses by hand and see weekly totals. No bank required."
+msgstr "Log expenses by hand and see weekly totals. No bank required."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Looking at recurring charges…"
@@ -6735,6 +6743,10 @@ msgstr "Lower category limits to continue"
 #: src/budget/components/budget-limit-change-row/budget-limit-change-row.tsx
 msgid "Lowered {dateLabel} · under 80% for {count} periods"
 msgstr "Lowered {dateLabel} · under 80% for {count} periods"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Lunch"
+msgstr "Lunch"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -7548,10 +7560,6 @@ msgstr "No rules match “{search}”"
 msgid "No shared contacts"
 msgstr "No shared contacts"
 
-#: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
-msgid "No sign-up needed · Takes about a minute"
-msgstr "No sign-up needed · Takes about a minute"
-
 #: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 msgid "No source transactions"
 msgstr "No source transactions"
@@ -7676,10 +7684,6 @@ msgstr "Not counted in totals yet"
 #: src/account/component/family-section-header/family-section-header.tsx
 msgid "Not counted in your total"
 msgstr "Not counted in your total"
-
-#: src/onboarding/component/onboarding-icloud-restore/onboarding-icloud-restore.tsx
-msgid "Not created yet"
-msgstr "Not created yet"
 
 #: src/ai/constant/ai-download-card-visuals.constant.ts
 msgid "Not downloaded"
@@ -9294,6 +9298,8 @@ msgid "Restore {accountTitle}"
 msgstr "Restore {accountTitle}"
 
 #: src/auth/components/forgot-pin-recovery-options/forgot-pin-recovery-options.tsx
+#: src/onboarding/component/onboarding-restore/onboarding-restore.tsx
+#: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
 msgid "Restore a backup"
 msgstr "Restore a backup"
 
@@ -9301,7 +9307,7 @@ msgstr "Restore a backup"
 msgid "Restore backup?"
 msgstr "Restore backup?"
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+#: src/onboarding/component/onboarding-restore/onboarding-restore.tsx
 msgid "Restore from a backup file"
 msgstr "Restore from a backup file"
 
@@ -9710,9 +9716,9 @@ msgstr "See all time"
 msgid "See spending by context, not just category"
 msgstr "See spending by context, not just category"
 
-#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "See where your money goes."
-msgstr "See where your money goes."
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "See where your money goes"
+msgstr "See where your money goes"
 
 #: src/recurring/components/recurring-list-row-content/recurring-list-row-content.tsx
 msgid "Seen {seenCount}× · {cadence}"
@@ -9813,6 +9819,10 @@ msgstr "Separate transactions?"
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Set <0>Environment</0> to <1>Production</1>, not Sandbox. Keep the key option on <2>Generate in the browser</2>."
 msgstr "Set <0>Environment</0> to <1>Production</1>, not Sandbox. Keep the key option on <2>Generate in the browser</2>."
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Set a budget and see how much you can still spend."
+msgstr "Set a budget and see how much you can still spend."
 
 #: src/budget/components/budget-missing-currency-guard/budget-missing-currency-guard.tsx
 msgid "Set a default currency in Settings first"
@@ -10164,6 +10174,8 @@ msgstr "something"
 #: src/account/component/start-deposit-form/start-deposit-form.tsx
 #: src/account/hooks/use-account-entity-form.hook.ts
 #: src/ai/component/voice-input-error/voice-input-error.tsx
+#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
 msgid "Something went wrong"
 msgstr "Something went wrong"
 
@@ -10222,6 +10234,7 @@ msgid "Spending left below your balance"
 msgstr "Spending left below your balance"
 
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 #: src/transaction/components/statistics-drill-down-summary/statistics-drill-down-summary.tsx
 #: src/transaction/components/statistics-spending-hero/statistics-spending-hero.tsx
 msgid "Spent"
@@ -10234,6 +10247,10 @@ msgstr "Spent <0>{formattedExpense}</0> · Income <1>{formattedIncome}</1>"
 #: src/budget/components/budget-safe-to-spend-summary/budget-safe-to-spend-summary.tsx
 msgid "Spent so far"
 msgstr "Spent so far"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Spent today"
+msgstr "Spent today"
 
 #: src/transaction/components/split-entries-step/split-entries-step.tsx
 #: src/transaction/components/transaction-split-field-icon/transaction-split-field-icon.tsx
@@ -10259,6 +10276,10 @@ msgstr "Staking"
 #: src/yield/constant/yield-group-label.constant.ts
 msgid "Staking & Earn"
 msgstr "Staking & Earn"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Start by hand. You can sync a supported bank later."
+msgstr "Start by hand. You can sync a supported bank later."
 
 #: src/account/component/start-deposit-form/start-deposit-form.tsx
 #: src/transaction/components/transaction-list-start-deposit-menu-item/transaction-list-start-deposit-menu-item.tsx
@@ -10542,6 +10563,10 @@ msgstr "Synced data looks consistent now."
 #: src/settings/components/sync-repairs-empty-state-card/sync-repairs-empty-state-card.tsx
 msgid "Synced data looks consistent."
 msgstr "Synced data looks consistent."
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Synced from bank"
+msgstr "Synced from bank"
 
 #: src/account/constant/account-sync-state-label.constant.ts
 msgid "Syncing"
@@ -11047,6 +11072,10 @@ msgstr "This top-up is no longer waiting for a purchase"
 msgid "this week"
 msgstr "this week"
 
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "This week"
+msgstr "This week"
+
 #: src/@generic/constant/date-period.constant.ts
 msgid "This Week"
 msgstr "This Week"
@@ -11275,6 +11304,10 @@ msgstr "Touch ID wasn't completed. Try again or continue without it."
 msgid "Track a trip or project with its own limit. Tagged expenses still count in this budget."
 msgstr "Track a trip or project with its own limit. Tagged expenses still count in this budget."
 
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Track expenses your way"
+msgstr "Track expenses your way"
+
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Trade Republic, N26 and other EU banks, read-only."
 msgstr "Trade Republic, N26 and other EU banks, read-only."
@@ -11406,6 +11439,10 @@ msgstr "Translation"
 #: src/ai/constant/ai-translation-status-atom.constant.ts
 msgid "Translations ready"
 msgstr "Translations ready"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Transport"
+msgstr "Transport"
 
 #: src/app/(tabs)/settings/apple-pay-capture.tsx
 msgid "Troubleshooting"

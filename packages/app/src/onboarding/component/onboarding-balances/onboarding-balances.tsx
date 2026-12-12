@@ -42,7 +42,7 @@ export const OnboardingBalances = () => {
     const [focusedAccountId, setFocusedAccountId] = useState<number | null>(null);
     const inputsRef = useRef(new Map<number, TextInput>());
 
-    const { goToStep } = useOnboardingNavigation();
+    const { completion, completeOnboarding } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery('', { onlyActive: true });
     const { state, detail, lock } = useOnboardingFileState();
     const isKeyboardVisible = useKeyboardState(keyboardState => keyboardState.isVisible);
@@ -82,14 +82,12 @@ export const OnboardingBalances = () => {
         }
     };
 
-    const handleLaterPress = () => void goToStep(OnboardingStepEnum.AI);
-
     const handleSavePress = () => {
         setIsSaving(true);
         appRuntime.runFork(
             logAndContinue(
                 Effect.flatMap(OnboardingService, onboardingService => onboardingService.saveBalances(enteredBalances)).pipe(
-                    Effect.andThen(Effect.sync(() => void goToStep(OnboardingStepEnum.AI))),
+                    Effect.andThen(completion),
                     Effect.ensuring(Effect.sync(() => void setIsSaving(false)))
                 )
             )
@@ -124,8 +122,8 @@ export const OnboardingBalances = () => {
 
     const isMonobankConnected = bankGroups.some(group => group.source === ExternalSourceEnum.MONOBANK);
 
-    const continueLabel = hasAccounts ? t`Continue` : t`Continue without accounts`;
-    const handleContinuePress = hasEnteredBalances ? handleSavePress : handleLaterPress;
+    const continueLabel = hasAccounts ? t`Done` : t`Continue without accounts`;
+    const handleContinuePress = hasEnteredBalances ? handleSavePress : completeOnboarding;
     const focusedIndex = manualAccounts.findIndex(account => account.id === focusedAccountId);
     const nextAccount = focusedIndex === -1 ? null : manualAccounts.at(focusedIndex + 1);
     const handleNextPress = () => {

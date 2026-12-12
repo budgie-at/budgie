@@ -4,7 +4,7 @@ import * as Effect from 'effect/Effect';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 
-import { isNotEmptyString } from '@rnw-community/shared';
+import { isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
@@ -19,10 +19,11 @@ import { useBiometricEnableLabel } from '../../../auth/hook/use-biometric-enable
 import { AuthService } from '../../../auth/service/auth.service';
 import { ONBOARDING_STEP_ORDER } from '../../constant/onboarding-step-order.constant';
 import { ONBOARDING_STEP_ROUTE } from '../../constant/onboarding-step-route.constant';
-import { useOnboardingPinContext } from '../../context/onboarding-pin.context';
+import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingFileLockEnum } from '../../enum/onboarding-file-lock.enum';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
+import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingSealFooter } from '../onboarding-seal-footer/onboarding-seal-footer';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
@@ -36,7 +37,7 @@ export const OnboardingSeal = () => {
     const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
     const [isSealing, setIsSealing] = useState(false);
 
-    const { pin } = useOnboardingPinContext();
+    const { pin, accountDraft } = useOnboardingDraftContext();
     const { goBack } = useOnboardingNavigation();
     const { isSomeAvailable, biometricKind, isPending: isBiometricPending } = useBiometricAvailability();
     const biometricLabel = useBiometricEnableLabel();
@@ -62,16 +63,24 @@ export const OnboardingSeal = () => {
     };
 
     const handleSeal = () => {
-        if (!isNotEmptyString(pin) || isBiometricPending) {
+        if (!isNotEmptyString(pin) || isBiometricPending || isSealing) {
             return;
         }
 
         setIsSealing(true);
         appRuntime.runFork(
             logAndContinue(
-                Effect.flatMap(AuthService, authService =>
-                    authService.sealOnboarding(pin, isBiometricEnabled, ONBOARDING_STEP_ORDER.indexOf(OnboardingStepEnum.SEALED))
-                ).pipe(
+                Effect.gen(function* () {
+                    const nextStep = isNotEmptyArray(accountDraft) ? OnboardingStepEnum.BALANCES : OnboardingStepEnum.SEALED;
+
+                    if (nextStep === OnboardingStepEnum.BALANCES) {
+                        const onboardingService = yield* OnboardingService;
+                        yield* onboardingService.provisionAccounts(accountDraft);
+                    }
+
+                    const authService = yield* AuthService;
+                    yield* authService.sealOnboarding(pin, isBiometricEnabled, ONBOARDING_STEP_ORDER.indexOf(nextStep));
+                }).pipe(
                     toastOnFailure(t`Could not set your Budgie PIN`),
                     Effect.tapCause(() => Effect.sync(() => void setIsSealing(false)))
                 )

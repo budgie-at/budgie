@@ -15,7 +15,7 @@ import { PinForm } from '../../../auth/components/pin-form/pin-form';
 import { PinRestartButton } from '../../../auth/components/pin-restart-button/pin-restart-button';
 import { PIN_LENGTH } from '../../../auth/constant/pin-length.constant';
 import { PinFormStatusEnum } from '../../../auth/enum/pin-form-status.enum';
-import { useOnboardingPinContext } from '../../context/onboarding-pin.context';
+import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingFileLockEnum } from '../../enum/onboarding-file-lock.enum';
 import { OnboardingPinActionTypeEnum } from '../../enum/onboarding-pin-action-type.enum';
 import { OnboardingPinPhaseEnum } from '../../enum/onboarding-pin-phase.enum';
@@ -37,7 +37,7 @@ export const OnboardingPin = () => {
         firstPin: ''
     });
 
-    const { setPin } = useOnboardingPinContext();
+    const { setPin } = useOnboardingDraftContext();
     const { goToStep, goBack } = useOnboardingNavigation();
 
     const restartEntry = (nextPhase: OnboardingPinPhaseEnum, nextFirstPin: string) => {

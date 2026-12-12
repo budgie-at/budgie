@@ -812,10 +812,6 @@ msgstr "{name} підвищено до {amountLabel}"
 msgid "{net} after tax"
 msgstr "{net} після податку"
 
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "{newAccountCount, plural, one {Add # account} other {Add # accounts}}"
-msgstr "{newAccountCount, plural, one {Додати # рахунок} few {Додати # рахунки} many {Додати # рахунків} other {Додати # рахунку}}"
-
 #: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
 msgid "{newTransactionCount, plural, one {Import # transaction} other {Import # transactions}}"
 msgstr "{newTransactionCount, plural, one {Імпортувати # транзакцію} few {Імпортувати # транзакції} many {Імпортувати # транзакцій} other {Імпортувати # транзакції}}"
@@ -1585,8 +1581,8 @@ msgid "Add Account"
 msgstr "Додати рахунок"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "Add accounts"
-msgstr "Додати рахунки"
+msgid "Add accounts later"
+msgstr "Додати рахунки пізніше"
 
 #: src/rule/components/rule-actions-section/rule-actions-section.tsx
 msgid "Add action"
@@ -1691,6 +1687,10 @@ msgstr "Додайте першу транзакцію, щоб побачити,
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 msgid "Add your key"
 msgstr "Додайте свій ключ"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Added by hand"
+msgstr "Додано вручну"
 
 #: src/app/make-recurring.tsx
 msgid "Added to {title}"
@@ -1877,10 +1877,6 @@ msgstr "Вже синхронізується"
 #: src/categorize-inbox/components/categorize-inbox-group-primary-bar/categorize-inbox-group-primary-bar.tsx
 msgid "Already tracked"
 msgstr "Уже враховано"
-
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Already use Budgie?"
-msgstr "Уже користуєтесь Budgie?"
 
 #: src/@generic/component/ai-translation-fields/ai-translation-fields.tsx
 msgid "Also found as “{englishTitle}”"
@@ -2604,6 +2600,7 @@ msgstr "Переглянути значки"
 #: src/app/(tabs)/settings/index.tsx
 #: src/budget/components/budget-data-state/budget-data-state.tsx
 #: src/budget/hooks/use-budget-form.hook.ts
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Budget"
 msgstr "Бюджет"
@@ -3428,6 +3425,10 @@ msgstr "Закритий"
 msgid "Closing balance · {title}"
 msgstr "Кінцевий баланс · {title}"
 
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Coffee"
+msgstr "Кава"
+
 #: src/account/constant/bank-provider-title.constant.ts
 #: src/rule/constant/external-source.constant.ts
 msgid "Coinbase"
@@ -3580,7 +3581,6 @@ msgid "Contains"
 msgstr "Містить"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/sync/component/create-enable-banking-account/create-enable-banking-account.tsx
 #: src/sync/component/create-file-bank-account-footer/create-file-bank-account-footer.tsx
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
@@ -5371,6 +5371,10 @@ msgstr "Усе працює приватно на вашому телефоні.
 msgid "Exact match, any letter case"
 msgstr "Точний збіг, регістр не важливий"
 
+#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
+msgid "Example"
+msgstr "Приклад"
+
 #: src/app/(main)/create-account/index.tsx
 msgid "Excel statement from Inzhur"
 msgstr "Excel-виписка від Inzhur"
@@ -5862,10 +5866,6 @@ msgstr "Готую {modelName}…"
 msgid "Getting ready on this iPhone"
 msgstr "Готується на цьому iPhone"
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
-msgid "Getting started"
-msgstr "Початок роботи"
-
 #: src/@generic/component/go-back-button/go-back-button.tsx
 msgid "Go back"
 msgstr "Назад"
@@ -5878,6 +5878,10 @@ msgstr "Повертає суму, розраховану з платежів і
 msgctxt "Country"
 msgid "Greece"
 msgstr "Греція"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Groceries"
+msgstr "Продукти"
 
 #: src/inzhur/component/inzhur-fund-returns-card/inzhur-fund-returns-card.tsx
 msgid "Gross, {netLabel} after tax"
@@ -6476,6 +6480,10 @@ msgstr "Ключ оновлено"
 msgid "Kind"
 msgstr "Тип"
 
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Know what’s left to spend"
+msgstr "Знайте, скільки ще можна витратити"
+
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Know what’s safe to spend"
 msgstr "Знайте, скільки можна витратити"
@@ -6590,10 +6598,6 @@ msgstr "Вийти"
 msgid "Leave family"
 msgstr "Вийти з родини"
 
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "Leave it empty for now"
-msgstr "Поки залишити порожнім"
-
 #: src/household/component/household-leave-row/household-leave-row.tsx
 msgid "Leave this family?"
 msgstr "Вийти з цієї родини?"
@@ -6602,6 +6606,10 @@ msgstr "Вийти з цієї родини?"
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 msgid "Left"
 msgstr "Залишилось"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Left for groceries"
+msgstr "Залишилося на продукти"
 
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "left of {formattedLimit}"
@@ -6719,9 +6727,9 @@ msgstr "Завантажує список банків знову"
 msgid "Lock Budgie with a PIN"
 msgstr "Заблокуйте Budgie PIN‑кодом"
 
-#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "Log expenses by hand. No bank access needed."
-msgstr "Записуйте витрати вручну. Доступ до банку не потрібен."
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Log expenses by hand and see weekly totals. No bank required."
+msgstr "Записуйте витрати вручну й переглядайте підсумки за тиждень. Підключати банк не потрібно."
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Looking at recurring charges…"
@@ -6734,6 +6742,10 @@ msgstr "Зменште ліміти категорій, щоб продовжи�
 #: src/budget/components/budget-limit-change-row/budget-limit-change-row.tsx
 msgid "Lowered {dateLabel} · under 80% for {count} periods"
 msgstr "Знижено {dateLabel} · менше 80% протягом {count} періодів"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Lunch"
+msgstr "Обід"
 
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
@@ -7547,10 +7559,6 @@ msgstr "Немає правил для «{search}»"
 msgid "No shared contacts"
 msgstr "Немає доступних контактів"
 
-#: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
-msgid "No sign-up needed · Takes about a minute"
-msgstr "Без реєстрації · Близько хвилини"
-
 #: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 msgid "No source transactions"
 msgstr "Немає вихідних транзакцій"
@@ -7675,10 +7683,6 @@ msgstr "Поки не враховано в підсумках"
 #: src/account/component/family-section-header/family-section-header.tsx
 msgid "Not counted in your total"
 msgstr "Не враховується у вашому підсумку"
-
-#: src/onboarding/component/onboarding-icloud-restore/onboarding-icloud-restore.tsx
-msgid "Not created yet"
-msgstr "Ще не створено"
 
 #: src/ai/constant/ai-download-card-visuals.constant.ts
 msgid "Not downloaded"
@@ -9293,6 +9297,8 @@ msgid "Restore {accountTitle}"
 msgstr "Відновити {accountTitle}"
 
 #: src/auth/components/forgot-pin-recovery-options/forgot-pin-recovery-options.tsx
+#: src/onboarding/component/onboarding-restore/onboarding-restore.tsx
+#: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
 msgid "Restore a backup"
 msgstr "Відновити з резервної копії"
 
@@ -9300,7 +9306,7 @@ msgstr "Відновити з резервної копії"
 msgid "Restore backup?"
 msgstr "Відновити з копії?"
 
-#: src/onboarding/component/onboarding-key/onboarding-key.tsx
+#: src/onboarding/component/onboarding-restore/onboarding-restore.tsx
 msgid "Restore from a backup file"
 msgstr "Відновити з файлу резервної копії"
 
@@ -9709,9 +9715,9 @@ msgstr "Показати весь час"
 msgid "See spending by context, not just category"
 msgstr "Дивіться витрати за контекстом, а не лише за категорією"
 
-#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "See where your money goes."
-msgstr "Дізнайтеся, на що йдуть ваші гроші."
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "See where your money goes"
+msgstr "Побачте, куди йдуть гроші"
 
 #: src/recurring/components/recurring-list-row-content/recurring-list-row-content.tsx
 msgid "Seen {seenCount}× · {cadence}"
@@ -9812,6 +9818,10 @@ msgstr "Розділити транзакції?"
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Set <0>Environment</0> to <1>Production</1>, not Sandbox. Keep the key option on <2>Generate in the browser</2>."
 msgstr "Встановіть <0>Environment</0> на <1>Production</1>, не Sandbox. Залиште опцію ключа на <2>Generate in the browser</2>."
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Set a budget and see how much you can still spend."
+msgstr "Встановіть бюджет і стежте за тим, скільки ще можна витратити."
 
 #: src/budget/components/budget-missing-currency-guard/budget-missing-currency-guard.tsx
 msgid "Set a default currency in Settings first"
@@ -10163,6 +10173,8 @@ msgstr "щось"
 #: src/account/component/start-deposit-form/start-deposit-form.tsx
 #: src/account/hooks/use-account-entity-form.hook.ts
 #: src/ai/component/voice-input-error/voice-input-error.tsx
+#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
+#: src/onboarding/component/onboarding-key/onboarding-key.tsx
 msgid "Something went wrong"
 msgstr "Щось пішло не так"
 
@@ -10221,6 +10233,7 @@ msgid "Spending left below your balance"
 msgstr "Залишок витрат під балансом"
 
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 #: src/transaction/components/statistics-drill-down-summary/statistics-drill-down-summary.tsx
 #: src/transaction/components/statistics-spending-hero/statistics-spending-hero.tsx
 msgid "Spent"
@@ -10233,6 +10246,10 @@ msgstr "Витрати <0>{formattedExpense}</0> · Дохід <1>{formattedInco
 #: src/budget/components/budget-safe-to-spend-summary/budget-safe-to-spend-summary.tsx
 msgid "Spent so far"
 msgstr "Витрачено досі"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Spent today"
+msgstr "Витрачено сьогодні"
 
 #: src/transaction/components/split-entries-step/split-entries-step.tsx
 #: src/transaction/components/transaction-split-field-icon/transaction-split-field-icon.tsx
@@ -10258,6 +10275,10 @@ msgstr "Стейкінг"
 #: src/yield/constant/yield-group-label.constant.ts
 msgid "Staking & Earn"
 msgstr "Стейкінг і Earn"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Start by hand. You can sync a supported bank later."
+msgstr "Почніть із ручного обліку. Якщо ваш банк підтримується, синхронізацію можна ввімкнути пізніше."
 
 #: src/account/component/start-deposit-form/start-deposit-form.tsx
 #: src/transaction/components/transaction-list-start-deposit-menu-item/transaction-list-start-deposit-menu-item.tsx
@@ -10541,6 +10562,10 @@ msgstr "Синхронізовані дані тепер узгоджені."
 #: src/settings/components/sync-repairs-empty-state-card/sync-repairs-empty-state-card.tsx
 msgid "Synced data looks consistent."
 msgstr "Синхронізовані дані виглядають узгодженими."
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Synced from bank"
+msgstr "Синхронізовано з банком"
 
 #: src/account/constant/account-sync-state-label.constant.ts
 msgid "Syncing"
@@ -11046,6 +11071,10 @@ msgstr "Це поповнення більше не очікує покупки"
 msgid "this week"
 msgstr "цього тижня"
 
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "This week"
+msgstr "Цього тижня"
+
 #: src/@generic/constant/date-period.constant.ts
 msgid "This Week"
 msgstr "Цього тижня"
@@ -11274,6 +11303,10 @@ msgstr "Touch ID не завершено. Спробуйте ще раз або 
 msgid "Track a trip or project with its own limit. Tagged expenses still count in this budget."
 msgstr "Відстежуйте поїздку чи проєкт з окремим лімітом. Витрати з тегом усе одно враховуються в цьому бюджеті."
 
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Track expenses your way"
+msgstr "Ведіть облік, як вам зручно"
+
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Trade Republic, N26 and other EU banks, read-only."
 msgstr "Trade Republic, N26 та інші банки ЄС, лише читання."
@@ -11405,6 +11438,10 @@ msgstr "Переклад"
 #: src/ai/constant/ai-translation-status-atom.constant.ts
 msgid "Translations ready"
 msgstr "Переклади готові"
+
+#: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
+msgid "Transport"
+msgstr "Транспорт"
 
 #: src/app/(tabs)/settings/apple-pay-capture.tsx
 msgid "Troubleshooting"

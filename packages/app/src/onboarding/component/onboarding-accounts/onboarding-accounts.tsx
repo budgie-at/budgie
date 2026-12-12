@@ -1,18 +1,19 @@
 import { AccountTypeEnum, logAndContinue } from '@budgie/contracts';
-import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { useState } from 'react';
 
-import { isPositiveNumber } from '@rnw-community/shared';
+import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
+import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useSearchAccountsSortedQuery } from '../../../account/query/use-search-accounts-sorted.query';
+import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { ONBOARDING_ACCOUNT_OPTIONS } from '../../constant/onboarding-account-options.constant';
+import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
-import { useOnboardingFileState } from '../../hook/use-onboarding-file-state.hook';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
 import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingAccountRow } from '../onboarding-account-row/onboarding-account-row';
@@ -35,7 +36,8 @@ export const OnboardingAccounts = () => {
 
     const { goToStep, completeOnboarding } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery();
-    const { state, detail, lock } = useOnboardingFileState();
+    const { setAccountDraft } = useOnboardingDraftContext();
+    const isPinEnabled = useSetting('isPinEnabled');
 
     const accountOptions: readonly OnboardingAccountOptionInterface[] = ONBOARDING_ACCOUNT_OPTIONS.map(option => ({
         ...option,
@@ -44,9 +46,7 @@ export const OnboardingAccounts = () => {
 
     const existingTypes = new Set(accounts.map(account => account.type));
     const isTypeSelected = (type: AccountTypeEnum) => selectedTypes.has(type) || existingTypes.has(type);
-    const newOptions = accountOptions.filter(option => selectedTypes.has(option.type) && !existingTypes.has(option.type));
-    const newAccountCount = newOptions.length;
-    const hasExistingAccounts = isPositiveNumber(existingTypes.size);
+    const selectedAccounts = accountOptions.filter(option => isTypeSelected(option.type));
 
     const handleToggleType = (type: AccountTypeEnum) => {
         if (existingTypes.has(type)) {
@@ -66,11 +66,30 @@ export const OnboardingAccounts = () => {
         });
     };
 
+    const handleSkipPress = () => {
+        if (isPinEnabled) {
+            completeOnboarding();
+
+            return;
+        }
+
+        setAccountDraft([]);
+        goToStep(OnboardingStepEnum.KEY);
+    };
+
     const handleAddPress = () => {
+        if (!isPinEnabled) {
+            setAccountDraft(selectedAccounts);
+            goToStep(OnboardingStepEnum.KEY);
+
+            return;
+        }
+
         setIsSaving(true);
         appRuntime.runFork(
             logAndContinue(
-                Effect.flatMap(OnboardingService, onboardingService => onboardingService.provisionAccounts(newOptions)).pipe(
+                Effect.flatMap(OnboardingService, onboardingService => onboardingService.provisionAccounts(selectedAccounts)).pipe(
+                    toastOnFailure(t`Something went wrong`),
                     Effect.andThen(Effect.sync(() => void goToStep(OnboardingStepEnum.BALANCES))),
                     Effect.ensuring(Effect.sync(() => void setIsSaving(false)))
                 )
@@ -78,31 +97,26 @@ export const OnboardingAccounts = () => {
         );
     };
 
-    const isAddDisabled = !isPositiveNumber(newAccountCount) && !hasExistingAccounts;
-    const addAccountsLabel = t({ message: plural(newAccountCount, { one: 'Add # account', other: 'Add # accounts' }) });
-    const enabledAddLabel = isPositiveNumber(newAccountCount) ? addAccountsLabel : t`Continue`;
-    const addLabel = isAddDisabled ? t`Add accounts` : enabledAddLabel;
+    const isAddDisabled = !isNotEmptyArray(selectedAccounts);
 
     return (
         <OnboardingStepLayout
             step={OnboardingStepEnum.ACCOUNTS}
-            fileState={state}
-            fileDetail={detail}
-            fileLock={lock}
             isLoading={isLoading}
             footer={
                 <>
                     <PillButton
                         testID={OnboardingAccountsSelector.AddButton}
-                        label={addLabel}
+                        label={t`Continue`}
                         isDisabled={isAddDisabled}
                         isLoading={isSaving}
                         onPress={handleAddPress}
                     />
                     <OnboardingFooterAction
                         testID={OnboardingAccountsSelector.LeaveEmptyButton}
-                        label={t`Leave it empty for now`}
-                        onPress={completeOnboarding}
+                        label={t`Add accounts later`}
+                        isDisabled={isSaving}
+                        onPress={handleSkipPress}
                     />
                 </>
             }
