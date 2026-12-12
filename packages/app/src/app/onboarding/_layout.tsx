@@ -44,6 +44,7 @@ export default function OnboardingLayout() {
                 <Stack.Screen name="restore" />
                 <Stack.Screen name="pin" />
                 <Stack.Screen name="seal" />
+                <Stack.Screen name="provision" options={SEALED_SCREEN_OPTIONS} />
                 <Stack.Screen name="sealed" options={SEALED_SCREEN_OPTIONS} />
                 <Stack.Screen name="phone-lock" />
                 <Stack.Screen name="accounts" />

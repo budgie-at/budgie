@@ -1349,10 +1349,6 @@ msgstr "Забутий PIN‑код не можна скинути."
 msgid "a month"
 msgstr "на місяць"
 
-#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
-msgid "A password manager is a good place to keep it."
-msgstr "Для цього добре підійде менеджер паролів."
-
 #: src/rule/components/rule-conditions-section/rule-conditions-section.tsx
 msgid "A payment has to match every condition."
 msgstr "Платіж має відповідати всім умовам."
@@ -9549,8 +9545,8 @@ msgid "Save up for yearly bills a little each period so they never surprise you"
 msgstr "Відкладайте потроху кожен період на річні рахунки, щоб вони не стали сюрпризом"
 
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
-msgid "Save your PIN somewhere private"
-msgstr "Збережіть PIN-код у надійному місці"
+msgid "Save your PIN in a password manager"
+msgstr "Збережіть PIN-код у менеджері паролів"
 
 #: src/settings/components/backup-row/backup-row.tsx
 msgid "Saved {savedAgo}"
@@ -10173,6 +10169,7 @@ msgstr "щось"
 #: src/account/component/start-deposit-form/start-deposit-form.tsx
 #: src/account/hooks/use-account-entity-form.hook.ts
 #: src/ai/component/voice-input-error/voice-input-error.tsx
+#: src/app/onboarding/provision.tsx
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
 #: src/onboarding/component/onboarding-key/onboarding-key.tsx
 msgid "Something went wrong"
@@ -11469,6 +11466,7 @@ msgstr "Спробуйте налаштувати фільтри, щоб поб�
 #: src/account/component/create-bank-search-retry-row/create-bank-search-retry-row.tsx
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
+#: src/app/onboarding/provision.tsx
 #: src/auth/components/forgot-pin-footer/forgot-pin-footer.tsx
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx

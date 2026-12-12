@@ -1349,10 +1349,6 @@ msgstr "Un PIN olvidado no se puede restablecer."
 msgid "a month"
 msgstr "al mes"
 
-#: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
-msgid "A password manager is a good place to keep it."
-msgstr "Un gestor de contraseñas es un buen lugar para guardarlo."
-
 #: src/rule/components/rule-conditions-section/rule-conditions-section.tsx
 msgid "A payment has to match every condition."
 msgstr "Un pago debe cumplir todas las condiciones."
@@ -9549,8 +9545,8 @@ msgid "Save up for yearly bills a little each period so they never surprise you"
 msgstr "Ahorra un poco cada periodo para las facturas anuales y que nunca te sorprendan"
 
 #: src/onboarding/component/onboarding-seal/onboarding-seal.tsx
-msgid "Save your PIN somewhere private"
-msgstr "Guarda tu PIN en un lugar privado"
+msgid "Save your PIN in a password manager"
+msgstr "Guarda tu PIN en un gestor de contraseñas"
 
 #: src/settings/components/backup-row/backup-row.tsx
 msgid "Saved {savedAgo}"
@@ -10173,6 +10169,7 @@ msgstr "algo"
 #: src/account/component/start-deposit-form/start-deposit-form.tsx
 #: src/account/hooks/use-account-entity-form.hook.ts
 #: src/ai/component/voice-input-error/voice-input-error.tsx
+#: src/app/onboarding/provision.tsx
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
 #: src/onboarding/component/onboarding-key/onboarding-key.tsx
 msgid "Something went wrong"
@@ -11469,6 +11466,7 @@ msgstr "Intenta ajustar tus filtros para ver más resultados"
 #: src/account/component/create-bank-search-retry-row/create-bank-search-retry-row.tsx
 #: src/ai/component/ai-download-progress-card/ai-download-progress-card.tsx
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
+#: src/app/onboarding/provision.tsx
 #: src/auth/components/forgot-pin-footer/forgot-pin-footer.tsx
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx

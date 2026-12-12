@@ -11,5 +11,6 @@ export const ONBOARDING_STEP_ROUTE: Record<OnboardingStepEnum, Href> = {
     [OnboardingStepEnum.PHONE_LOCK]: '/onboarding/phone-lock',
     [OnboardingStepEnum.ACCOUNTS]: '/onboarding/accounts',
     [OnboardingStepEnum.BALANCES]: '/onboarding/balances',
+    [OnboardingStepEnum.PROVISION]: '/onboarding/provision',
     [OnboardingStepEnum.AI]: '/onboarding/ai'
 };

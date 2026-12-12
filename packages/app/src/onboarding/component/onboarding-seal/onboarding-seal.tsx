@@ -23,7 +23,6 @@ import { useOnboardingDraftContext } from '../../context/onboarding-draft.contex
 import { OnboardingFileLockEnum } from '../../enum/onboarding-file-lock.enum';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
-import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingSealFooter } from '../onboarding-seal-footer/onboarding-seal-footer';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
@@ -67,20 +66,15 @@ export const OnboardingSeal = () => {
             return;
         }
 
+        const fallback = isDefined(accountDraft) ? OnboardingStepEnum.SEALED : OnboardingStepEnum.ACCOUNTS;
+        const nextStep = isNotEmptyArray(accountDraft) ? OnboardingStepEnum.PROVISION : fallback;
+
         setIsSealing(true);
         appRuntime.runFork(
             logAndContinue(
-                Effect.gen(function* () {
-                    let nextStep = isDefined(accountDraft) ? OnboardingStepEnum.SEALED : OnboardingStepEnum.ACCOUNTS;
-
-                    if (isNotEmptyArray(accountDraft)) {
-                        yield* Effect.flatMap(OnboardingService, service => service.provisionAccounts(accountDraft));
-                        nextStep = OnboardingStepEnum.BALANCES;
-                    }
-
-                    const authService = yield* AuthService;
-                    yield* authService.sealOnboarding(pin, isBiometricEnabled, ONBOARDING_STEP_ORDER.indexOf(nextStep));
-                }).pipe(
+                Effect.flatMap(AuthService, authService =>
+                    authService.sealOnboarding(pin, isBiometricEnabled, ONBOARDING_STEP_ORDER.indexOf(nextStep))
+                ).pipe(
                     toastOnFailure(t`Could not set your Budgie PIN`),
                     Effect.tapCause(() => Effect.sync(() => void setIsSealing(false)))
                 )
@@ -112,8 +106,7 @@ export const OnboardingSeal = () => {
                 <GroupedListSection footer={biometricFooter}>
                     <GroupedListRow
                         left={<GroupedListIcon icon={UserIconNameEnum.NotebookPen} />}
-                        title={t`Save your PIN somewhere private`}
-                        subtitle={t`A password manager is a good place to keep it.`}
+                        title={t`Save your PIN in a password manager`}
                     />
 
                     {isSomeAvailable ? (

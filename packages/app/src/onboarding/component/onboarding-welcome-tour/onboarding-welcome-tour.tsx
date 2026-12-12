@@ -1,9 +1,14 @@
-import { UserIconNameEnum } from '@budgie/contracts';
+import { CurrencyEnum, InstrumentTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
+import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { View } from 'react-native';
 
 import { ProgressTrack } from '../../../@generic/component/progress-track/progress-track';
+import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
+import { isEnumValue } from '../../../@generic/type-guard/is-enum-value.type-guard';
 import { useI18nContext } from '../../../i18n/context/i18n.context';
+import { DEFAULT_INSTRUMENT } from '../../../settings/constants/default-instrument.constant';
+import { defaultInstrumentResultAtom } from '../../../settings/constants/settings-atoms.constant';
 import { OnboardingWelcomeExampleRow } from '../onboarding-welcome-example-row/onboarding-welcome-example-row';
 import { OnboardingWelcomeHero } from '../onboarding-welcome-hero/onboarding-welcome-hero';
 import { OnboardingWelcomePager } from '../onboarding-welcome-pager/onboarding-welcome-pager';
@@ -16,7 +21,12 @@ const coffee = 4;
 export const OnboardingWelcomeTour = () => {
     const { t } = useLingui();
     const { intl } = useI18nContext();
-    const amount = (value: number) => intl.formatNumber(value, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+    const instrument = AsyncResult.getOrElse(useLiveAtomValue(defaultInstrumentResultAtom), () => null);
+    const currency =
+        instrument?.type === InstrumentTypeEnum.FIAT && isEnumValue(instrument.code, CurrencyEnum)
+            ? instrument.code
+            : DEFAULT_INSTRUMENT.code;
+    const amount = (value: number) => intl.formatNumber(value, { style: 'currency', currency, maximumFractionDigits: 0 });
     const spending = t`See where your money goes`;
     const budget = t`Know what’s left to spend`;
     const tracking = t`Track expenses your way`;
