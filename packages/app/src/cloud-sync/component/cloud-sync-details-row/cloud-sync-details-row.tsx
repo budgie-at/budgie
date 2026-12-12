@@ -6,6 +6,7 @@ import { Alert, Linking } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { SettingsActionRow } from '../../../settings/components/settings-action-row/settings-action-row';
@@ -18,6 +19,7 @@ type Props = Pick<CloudSyncStatusInterface, 'diagnostic' | 'errorReason'>;
 export const CloudSyncDetailsRow = ({ diagnostic, errorReason }: Props) => {
     const { t } = useLingui();
     const { run } = useSingleFlight();
+    const isAccessibilityTextSize = useIsAccessibilityTextSize();
 
     if (
         !isDefined(diagnostic) ||
@@ -39,7 +41,7 @@ export const CloudSyncDetailsRow = ({ diagnostic, errorReason }: Props) => {
             errorReason === CloudSyncErrorReasonEnum.ACCOUNT_NEEDS_ATTENTION
                 ? t`Check that both devices use the same Apple Account, then try again.`
                 : t`Try again later. If sync still fails, report the issue.`;
-        const displayCode = code.replaceAll('_', '_\u200B');
+        const displayCode = code.replaceAll(isAccessibilityTextSize ? /[A-Z]{4}(?=[A-Z])|_/gu : /_/gu, '$&\u200B');
         const disclosure = t`GitHub opens with only this code. Nothing is posted until you submit.`;
 
         Alert.alert(title, `${guidance}\n\n${disclosure}\n\n${displayCode}`, [

@@ -10528,6 +10528,10 @@ msgstr "Sync details"
 msgid "Sync failed"
 msgstr "Sync failed"
 
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
+msgid "Sync failed again"
+msgstr "Sync failed again"
+
 #: src/sync/component/bank-integration-account-row/bank-integration-account-row.tsx
 msgid "Sync failed for {title}"
 msgstr "Sync failed for {title}"

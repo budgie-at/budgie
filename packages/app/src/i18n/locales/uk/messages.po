@@ -10527,6 +10527,10 @@ msgstr "Деталі синхронізації"
 msgid "Sync failed"
 msgstr "Синхронізація не вдалась"
 
+#: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
+msgid "Sync failed again"
+msgstr "Синхронізація знову не вдалася"
+
 #: src/sync/component/bank-integration-account-row/bank-integration-account-row.tsx
 msgid "Sync failed for {title}"
 msgstr "Не вдалося синхронізувати {title}"

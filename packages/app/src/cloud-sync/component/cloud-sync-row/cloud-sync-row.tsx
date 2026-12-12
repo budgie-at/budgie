@@ -23,7 +23,7 @@ import { CloudSyncRowSelector } from './cloud-sync-row.selector';
 export const CloudSyncRow = () => {
     const { t } = useLingui();
     const { isAvailable } = useICloudAccount();
-    const { label, isHealthy, isSignedOut, isRetryVisible, isRetrying, isRetryPending, isEnabled, details, handleRetry } =
+    const { label, isHealthy, isSignedOut, isRetryVisible, isRetrying, isRetryPending, isEnabled, retryFeedback, details, handleRetry } =
         useCloudSyncRetry();
     const { run, isLoading } = useSingleFlight();
 
@@ -71,6 +71,7 @@ export const CloudSyncRow = () => {
                     <SettingsActionRow
                         icon={UserIconNameEnum.RotateCcw}
                         title={t`Try again`}
+                        subtitle={retryFeedback}
                         isLoading={isRetrying}
                         onPress={handleRetry}
                         testID={CloudSyncRowSelector.Retry}

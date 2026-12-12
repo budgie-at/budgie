@@ -20,12 +20,16 @@ export const useCloudSyncRetry = () => {
     const { run, isLoading } = useSingleFlight();
     const { syncStatus, label, isFailed, isHealthy, isSignedOut } = useCloudSyncStatusLabel();
     const [retryStatus, setRetryStatus] = useState<CloudSyncStatusInterface | null>(null);
+    const [failedRetry, setFailedRetry] = useState<CloudSyncStatusInterface | null>(null);
     const pendingAnnouncement = useRef<CloudSyncStatusInterface | null>(null);
     const isRetrying = isEnabled && isDefined(retryStatus) && (isLoading || syncStatus.status === CloudSyncStatusEnum.SYNCING);
 
     if (isDefined(retryStatus) && !isRetrying) {
         setRetryStatus(null);
+        setFailedRetry(isEnabled && isFailed && syncStatus !== retryStatus ? syncStatus : null);
     }
+
+    const retryFeedback = failedRetry === syncStatus && !isRetrying ? t`Sync failed again` : null;
 
     useEffect(() => {
         const previous = pendingAnnouncement.current;
@@ -34,10 +38,12 @@ export const useCloudSyncRetry = () => {
             pendingAnnouncement.current = null;
 
             if (isEnabled && (syncStatus.status !== CloudSyncStatusEnum.IDLE || syncStatus.lastSyncedAt !== previous.lastSyncedAt)) {
-                AccessibilityInfo.announceForAccessibilityWithOptions(label, { queue: true });
+                const announcement = isDefined(retryFeedback) ? `${retryFeedback}. ${label}` : label;
+
+                AccessibilityInfo.announceForAccessibilityWithOptions(announcement, { queue: true });
             }
         }
-    }, [isEnabled, isRetrying, label, syncStatus]);
+    }, [isEnabled, isRetrying, label, retryFeedback, syncStatus]);
 
     const handleRetry = () => {
         pendingAnnouncement.current = syncStatus;
@@ -57,6 +63,7 @@ export const useCloudSyncRetry = () => {
         isRetrying,
         isEnabled,
         isRetryPending: isLoading,
+        retryFeedback,
         isRetryVisible: isRetrying || isFailed,
         details: retryStatus ?? syncStatus,
         handleRetry
