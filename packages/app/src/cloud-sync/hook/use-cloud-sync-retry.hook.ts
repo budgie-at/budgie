@@ -62,7 +62,6 @@ export const useCloudSyncRetry = () => {
         isSignedOut,
         isRetrying,
         isEnabled,
-        isRetryPending: isLoading,
         retryFeedback,
         isRetryVisible: isRetrying || isFailed,
         details: isRetrying && isDefined(retryStatus) ? retryStatus : syncStatus,

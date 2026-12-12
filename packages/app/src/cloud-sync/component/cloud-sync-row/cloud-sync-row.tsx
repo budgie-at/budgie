@@ -23,7 +23,7 @@ import { CloudSyncRowSelector } from './cloud-sync-row.selector';
 export const CloudSyncRow = () => {
     const { t } = useLingui();
     const { isAvailable } = useICloudAccount();
-    const { label, isHealthy, isSignedOut, isRetryVisible, isRetrying, isRetryPending, isEnabled, retryFeedback, details, handleRetry } =
+    const { label, isHealthy, isSignedOut, isRetryVisible, isRetrying, isEnabled, retryFeedback, details, handleRetry } =
         useCloudSyncRetry();
     const { run, isLoading } = useSingleFlight();
 
@@ -53,9 +53,7 @@ export const CloudSyncRow = () => {
             </View>
         );
     const subtitle = isOn ? status : offLabel;
-    const isBusy = isLoading || isRetryPending;
     const showActions = isOn && isRetryVisible && !isLoading;
-    const detailsProps = isRetrying ? { pointerEvents: 'none' as const, accessibilityElementsHidden: true, className: 'opacity-50' } : {};
 
     return (
         <>
@@ -67,7 +65,7 @@ export const CloudSyncRow = () => {
                 isLoading={isLoading}
                 testID={CloudSyncRowSelector.Card}
                 switchTestID={CloudSyncRowSelector.Switch}
-                {...(!isAccountUnavailable && !isBusy && { onChange: handleChange })}
+                {...(!isAccountUnavailable && !isLoading && { onChange: handleChange })}
             />
             {showActions ? (
                 <>
@@ -79,9 +77,7 @@ export const CloudSyncRow = () => {
                         onPress={handleRetry}
                         testID={CloudSyncRowSelector.Retry}
                     />
-                    <View {...detailsProps}>
-                        <CloudSyncDetailsRow diagnostic={details.diagnostic} errorReason={details.errorReason} />
-                    </View>
+                    <CloudSyncDetailsRow diagnostic={details.diagnostic} errorReason={details.errorReason} disabled={isRetrying} />
                 </>
             ) : null}
         </>

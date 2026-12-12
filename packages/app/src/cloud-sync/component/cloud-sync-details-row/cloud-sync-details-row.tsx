@@ -6,20 +6,23 @@ import { Alert, Linking } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
+import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
-import { SettingsActionRow } from '../../../settings/components/settings-action-row/settings-action-row';
+import { SettingsRowAccessory } from '../../../settings/components/settings-row-accessory/settings-row-accessory';
+import { SettingsRowIcon } from '../../../settings/components/settings-row-icon/settings-row-icon';
+import { SettingsRowAccessoryKindEnum } from '../../../settings/enum/settings-row-accessory-kind.enum';
 import { CloudSyncRowSelector } from '../cloud-sync-row/cloud-sync-row.selector';
 
 import type { CloudSyncStatusInterface } from '@budgie/cloud-sync';
 
-type Props = Pick<CloudSyncStatusInterface, 'diagnostic' | 'errorReason'>;
+interface Props extends Pick<CloudSyncStatusInterface, 'diagnostic' | 'errorReason'> {
+    readonly disabled: boolean;
+}
 
-export const CloudSyncDetailsRow = ({ diagnostic, errorReason }: Props) => {
+export const CloudSyncDetailsRow = ({ diagnostic, errorReason, disabled }: Props) => {
     const { t } = useLingui();
     const { run } = useSingleFlight();
-    const isAccessibilityTextSize = useIsAccessibilityTextSize();
 
     if (
         !isDefined(diagnostic) ||
@@ -41,7 +44,7 @@ export const CloudSyncDetailsRow = ({ diagnostic, errorReason }: Props) => {
             errorReason === CloudSyncErrorReasonEnum.ACCOUNT_NEEDS_ATTENTION
                 ? t`Check that both devices use the same Apple Account, then try again.`
                 : t`Try again later. If sync still fails, report the issue.`;
-        const displayCode = code.replaceAll(isAccessibilityTextSize ? /[A-Z]{4}(?=[A-Z])|_/gu : /_/gu, '$&\u200B');
+        const displayCode = code.toLowerCase().replaceAll('_', ' ');
         const disclosure = t`GitHub opens with only this code. Nothing is posted until you submit.`;
 
         Alert.alert(title, `${guidance}\n\n${disclosure}\n\n${displayCode}`, [
@@ -50,5 +53,16 @@ export const CloudSyncDetailsRow = ({ diagnostic, errorReason }: Props) => {
         ]);
     };
 
-    return <SettingsActionRow icon={UserIconNameEnum.Info} title={title} onPress={handlePress} testID={CloudSyncRowSelector.Details} />;
+    const pressableProps = { disabled, accessibilityState: { disabled } };
+
+    return (
+        <GroupedListRow
+            left={<SettingsRowIcon icon={UserIconNameEnum.Info} variant="ghost" />}
+            title={title}
+            right={<SettingsRowAccessory kind={SettingsRowAccessoryKindEnum.ACTION} />}
+            onPress={handlePress}
+            pressableProps={pressableProps}
+            testID={CloudSyncRowSelector.Details}
+        />
+    );
 };
