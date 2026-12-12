@@ -63,7 +63,7 @@ export const useRunwayQuery = (params: UseRunwayQueryParams) => {
     const seriesResult = useLiveAtomValue(runwaySeriesAtom([defaultInstrumentId, isCryptoIncluded]));
     const driverResult = useLiveAtomValue(runwayDriverSeriesAtom([defaultInstrumentId, dimension, language, isCryptoIncluded]));
     const categoryDriverResult = useLiveAtomValue(
-        needsCategoryDrivers
+        !isAllIn || dimension === RunwayDriverDimensionEnum.CATEGORY
             ? runwayDriverSeriesAtom([defaultInstrumentId, RunwayDriverDimensionEnum.CATEGORY, language, isCryptoIncluded])
             : idleRunwayDriverSeriesAtom
     );
