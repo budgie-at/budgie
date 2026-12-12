@@ -56,7 +56,10 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                 }
 
                 for (const [itemKey, item] of state.pushed) {
-                    if (item.syncZone === HOUSEHOLD_SYNC_ZONE) {
+                    if (
+                        item.syncZone === HOUSEHOLD_SYNC_ZONE ||
+                        [...item.records, ...item.deleteTargets].some(target => target.zone === HOUSEHOLD_SYNC_ZONE)
+                    ) {
                         state.dropItem(itemKey);
                     }
                 }

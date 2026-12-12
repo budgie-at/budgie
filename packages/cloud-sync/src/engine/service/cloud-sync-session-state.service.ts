@@ -169,8 +169,17 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             dropItem: (itemKey: string): void => {
                 const item = pushed.get(itemKey);
 
-                item?.records.forEach(record => itemKeyByRecordKey.delete(buildCloudSyncKey(record.zone, record.recordName)));
-                item?.deleteTargets.forEach(target => itemKeyByRecordKey.delete(buildCloudSyncKey(target.zone, target.recordName)));
+                if (isDefined(item)) {
+                    for (const target of [...item.records, ...item.deleteTargets]) {
+                        const recordKey = buildCloudSyncKey(target.zone, target.recordName);
+
+                        if (itemKeyByRecordKey.get(recordKey) === itemKey) {
+                            itemKeyByRecordKey.delete(recordKey);
+                        }
+                    }
+                }
+
+                failedKeys.delete(itemKey);
                 pushed.delete(itemKey);
             },
             clearTracking: (): void => {

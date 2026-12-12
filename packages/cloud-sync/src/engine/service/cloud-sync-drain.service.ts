@@ -30,6 +30,7 @@ import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
 import type { ICloudRecordPayload } from '../../transport/interface/icloud-record-payload.interface';
+import type { SyncRecordTargetInterface } from '../../upload/interface/sync-record-target.interface';
 import type { CloudSyncTransportError } from '../error/cloud-sync-transport.error';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
@@ -161,22 +162,56 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 yield* state.patch({ blocked: CloudSyncStatusEnum.ERROR, errorReason: CloudSyncErrorReasonEnum.CHANGES_REJECTED });
             }
 
-            const stagedItems: CloudSyncPushedItemInterface[] = [];
-            const registerAccepted = (item: CloudSyncPushedItemInterface): void => {
-                if (
-                    item.records.some(record => payloadsByScope.has(state.scopeOf(record.zone))) ||
-                    item.deleteTargets.some(target => deleteIdsByScope.has(state.scopeOf(target.zone)))
-                ) {
-                    return;
+            const candidates: CloudSyncPushedItemInterface[] = [...state.pushed.values()];
+            for (const save of batch.saves) {
+                candidates.push({ ...save, deleteTargets: save.staleTargets, savedSystemFields: new Map(), deletedKeys: new Set() });
+            }
+            for (const deletion of batch.deletions) {
+                candidates.push({
+                    ...deletion,
+                    records: [],
+                    deleteTargets: deletion.targets,
+                    savedSystemFields: new Map(),
+                    deletedKeys: new Set()
+                });
+            }
+
+            const isMissing = (target: SyncRecordTargetInterface) =>
+                !state.itemKeyByRecordKey.has(buildCloudSyncKey(target.zone, target.recordName));
+            const stagedItems = candidates.flatMap(item => {
+                const itemKey = buildCloudSyncKey(item.syncZone, item.syncId);
+                const records = item.records.filter(isMissing);
+                const deleteTargets = item.deleteTargets.filter(isMissing);
+
+                if (state.failedKeys.has(itemKey) || (isEmptyArray(records) && isEmptyArray(deleteTargets))) {
+                    return [];
                 }
 
-                const itemKey = buildCloudSyncKey(item.syncZone, item.syncId);
+                if ([...records, ...deleteTargets].some(target => !sendableZones.includes(target.zone))) {
+                    state.heldKeys.add(itemKey);
 
-                state.pushed.set(itemKey, item);
-                item.records.forEach(record => state.itemKeyByRecordKey.set(buildCloudSyncKey(record.zone, record.recordName), itemKey));
-                item.deleteTargets.forEach(target =>
-                    state.itemKeyByRecordKey.set(buildCloudSyncKey(target.zone, target.recordName), itemKey)
-                );
+                    return [];
+                }
+
+                return [{ item, itemKey, records, deleteTargets }];
+            });
+
+            const registerAccepted = () => {
+                for (const { item, itemKey, records, deleteTargets } of stagedItems) {
+                    for (const [targets, pendingByScope] of [
+                        [records, payloadsByScope],
+                        [deleteTargets, deleteIdsByScope]
+                    ] as const) {
+                        for (const target of targets) {
+                            if (pendingByScope.has(state.scopeOf(target.zone))) {
+                                state.failedKeys.add(itemKey);
+                            } else {
+                                state.pushed.set(itemKey, item);
+                                state.itemKeyByRecordKey.set(buildCloudSyncKey(target.zone, target.recordName), itemKey);
+                            }
+                        }
+                    }
+                }
             };
 
             const pushScopedItem = <T>(target: Map<ICloudSyncScope, T[]>, itemScope: ICloudSyncScope, item: T): void => {
@@ -189,37 +224,10 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 }
             };
 
-            const collectDeleteIds = (targets: readonly { readonly recordName: string; readonly zone: string }[]): void => {
-                for (const target of targets) {
-                    const zone = state.zones.get(target.zone);
-
-                    if (isDefined(zone)) {
-                        pushScopedItem(deleteIdsByScope, state.scopeOf(target.zone), {
-                            zoneName: zone.zoneName,
-                            ownerName: zone.ownerName,
-                            recordName: target.recordName
-                        });
-                    }
-                }
-            };
-
-            const unblockedSaves = batch.saves.filter(save => {
-                const isBlocked = save.records.some(
-                    record => pausedZones.has(record.zone) || !state.zones.has(record.zone) || !canSendTo(record.zone)
-                );
-
-                if (isBlocked) {
-                    state.heldKeys.add(buildCloudSyncKey(save.syncZone, save.syncId));
-
-                    return false;
-                }
-
-                return true;
-            });
             const saveRecordKeys = [
                 ...new Map(
-                    unblockedSaves.flatMap(save =>
-                        save.records.map(record => [
+                    stagedItems.flatMap(({ records }) =>
+                        records.map(record => [
                             buildCloudSyncKey(record.zone, record.recordName),
                             { syncZone: record.zone, syncId: record.recordName }
                         ])
@@ -231,8 +239,8 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 storedRecords.map(stored => [buildCloudSyncKey(stored.syncZone, stored.syncId), stored.systemFields])
             );
 
-            for (const save of unblockedSaves) {
-                for (const record of save.records) {
+            for (const { records, deleteTargets } of stagedItems) {
+                for (const record of records) {
                     const systemFields = systemFieldsByKey.get(buildCloudSyncKey(record.zone, record.recordName)) ?? null;
                     const payload = buildPayload(record, listClearedSyncFields(record), systemFields);
 
@@ -241,37 +249,16 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                     }
                 }
 
-                collectDeleteIds(save.staleTargets);
-                stagedItems.push({
-                    syncZone: save.syncZone,
-                    syncId: save.syncId,
-                    syncRevision: save.syncRevision,
-                    records: save.records,
-                    deleteTargets: save.staleTargets,
-                    savedSystemFields: new Map(),
-                    deletedKeys: new Set()
-                });
-            }
+                for (const target of deleteTargets) {
+                    const zone = state.zones.get(target.zone);
 
-            for (const deletion of batch.deletions) {
-                const itemKey = buildCloudSyncKey(deletion.syncZone, deletion.syncId);
-                const isBlocked = deletion.targets.some(
-                    target => pausedZones.has(target.zone) || !state.zones.has(target.zone) || !canSendTo(target.zone)
-                );
-
-                if (isBlocked) {
-                    state.heldKeys.add(itemKey);
-                } else {
-                    collectDeleteIds(deletion.targets);
-                    stagedItems.push({
-                        syncZone: deletion.syncZone,
-                        syncId: deletion.syncId,
-                        syncRevision: deletion.syncRevision,
-                        records: [],
-                        deleteTargets: deletion.targets,
-                        savedSystemFields: new Map(),
-                        deletedKeys: new Set()
-                    });
+                    if (isDefined(zone)) {
+                        pushScopedItem(deleteIdsByScope, state.scopeOf(target.zone), {
+                            zoneName: zone.zoneName,
+                            ownerName: zone.ownerName,
+                            recordName: target.recordName
+                        });
+                    }
                 }
             }
 
@@ -285,14 +272,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                     yield* transport.addPendingDeletes(targetScope, deleteIds);
                     deleteIdsByScope.delete(targetScope);
                 }
-            }).pipe(
-                Effect.ensuring(
-                    Effect.sync(() => {
-                        stagedItems.forEach(registerAccepted);
-                    })
-                ),
-                Effect.tapError(reportSendFailure)
-            );
+            }).pipe(Effect.ensuring(Effect.sync(registerAccepted)), Effect.tapError(reportSendFailure));
 
             if (isPrivateReady) {
                 yield* pushHeartbeat().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
