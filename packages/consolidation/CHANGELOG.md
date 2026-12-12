@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, rendering, cloud-sync restore, and domain pipelines ([#2386](https://github.com/budgie-at/budgie/issues/2386)) ([465f618](https://github.com/budgie-at/budgie/commit/465f6180d95d8fb4ff7f0dfaf39b42e903559c22))
+
+
 ## [6.203.1](https://github.com/budgie-at/budgie/compare/v6.203.0...v6.203.1) (2026-12-11)
 
 **Note:** Version bump only for package @budgie/consolidation

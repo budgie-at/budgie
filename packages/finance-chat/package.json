@@ -1,6 +1,6 @@
 {
     "name": "@budgie/finance-chat",
-    "version": "6.203.1",
+    "version": "6.203.2",
     "private": true,
     "description": "On-device finance chat engine, tools, and conversation state for Budgie",
     "sideEffects": false,
