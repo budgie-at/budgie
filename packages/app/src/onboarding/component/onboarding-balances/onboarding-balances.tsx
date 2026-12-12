@@ -120,7 +120,6 @@ export const OnboardingBalances = () => {
 
     const hasBankAccounts = isNotEmptyArray(bankGroups);
     const hasEnteredBalances = isNotEmptyArray(enteredBalances);
-    const hasListedAccounts = hasManualAccounts || hasBankAccounts;
 
     const isMonobankConnected = bankGroups.some(group => group.source === ExternalSourceEnum.MONOBANK);
 
@@ -138,9 +137,10 @@ export const OnboardingBalances = () => {
     const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleDonePress;
     const title = hasAccounts ? t`Starting balances` : t`No accounts yet`;
     const bankDescription = hasManualAccounts ? t`Optional. Bank balances are already filled in.` : t`Bank balances are already filled in.`;
-    const accountsDescription = hasBankAccounts ? bankDescription : t`Optional. Change them any time.`;
-    const description = hasAccounts ? accountsDescription : t`Import accounts now, or add them later in Budgie.`;
-    const importTitle = hasListedAccounts ? t`Add accounts` : t`Import`;
+    const accountsDescription = hasBankAccounts
+        ? bankDescription
+        : t`Enter balances manually or skip this step. You can update them later.`;
+    const description = hasAccounts ? accountsDescription : t`You can add accounts manually later or import them now.`;
 
     const footer = isKeyboardVisible ? (
         <View className="flex-row justify-end">
@@ -199,7 +199,7 @@ export const OnboardingBalances = () => {
                     />
                 ))}
 
-                <GroupedListSection title={importTitle}>
+                <GroupedListSection title={t`Bank sync and imports (optional)`}>
                     {isMonobankConnected ? null : (
                         <OnboardingImportRow
                             testID={OnboardingBalancesSelector.MonobankOption}

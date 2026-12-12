@@ -1585,7 +1585,6 @@ msgid "Add Account"
 msgstr "Konto hinzufügen"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Add accounts"
 msgstr "Konten hinzufügen"
 
@@ -2446,6 +2445,10 @@ msgstr "Kontoauszug"
 msgid "Bank sync"
 msgstr "Bank-Synchronisation"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Bank sync and imports (optional)"
+msgstr "Banksynchronisierung und Importe (optional)"
+
 #: src/sync/component/resync-window-picker-modal-content/resync-window-picker-modal-content.tsx
 msgid "Bank sync reset"
 msgstr "Bank-Synchronisation zurückgesetzt"
@@ -3222,6 +3225,10 @@ msgstr "Konto wählen"
 msgid "Choose accounts"
 msgstr "Konten auswählen"
 
+#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
+msgid "Choose accounts to update by hand. This won’t connect to your bank."
+msgstr "Wähle die Konten, die du von Hand führen möchtest. Dabei wird keine Verbindung zu deiner Bank hergestellt."
+
 #: src/rule/components/rule-condition-account-selector/rule-condition-account-selector.tsx
 #: src/transaction/hook/use-quick-form-submit.hook.ts
 msgid "Choose an account"
@@ -3341,10 +3348,6 @@ msgstr "Wähle, welche Konten und Budgets du teilst. Familienmitglieder können 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Choose which data to keep"
 msgstr "Wähle, welche Daten bleiben"
-
-#: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "Choose your accounts. Rename them later."
-msgstr "Wähle deine Konten. Benenne sie später um."
 
 #: src/sync/component/enable-banking-bank-step/enable-banking-bank-step.tsx
 msgid "Choose your bank"
@@ -3470,6 +3473,10 @@ msgstr "Mit {preselectedBankName} verbinden"
 #: src/rule/components/rules-feature-intro/rules-feature-intro.tsx
 msgid "Connect a bank"
 msgstr "Bank verbinden"
+
+#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
+msgid "Connect a bank later if you like."
+msgstr "Verbinde auf Wunsch später deine Bank."
 
 #: src/rule/components/rules-feature-intro/rules-feature-intro.tsx
 msgid "Connect a bank or import a statement first, then rules can categorise and tag every transaction as it arrives."
@@ -5107,6 +5114,10 @@ msgstr "Alle Beträge eingeben"
 msgid "Enter an amount"
 msgstr "Betrag eingeben"
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "Enter balances manually or skip this step. You can update them later."
+msgstr "Gib die Kontostände von Hand ein oder überspringe diesen Schritt. Du kannst sie später ändern."
+
 #: src/app/(main)/create-account/index.tsx
 msgid "Enter balances yourself. No connection needed."
 msgstr "Gib die Kontostände selbst ein. Keine Verbindung nötig."
@@ -6043,7 +6054,6 @@ msgid "Ignores the minus sign."
 msgstr "Das Minuszeichen wird ignoriert."
 
 #: src/inzhur/component/inzhur-import-statement-action/inzhur-import-statement-action.tsx
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Import"
 msgstr "Importieren"
 
@@ -6062,10 +6072,6 @@ msgstr "Importiere einen Kontoauszug, um den Kontostand zu bestätigen"
 #: src/sync/component/create-erste-account/create-erste-account.tsx
 msgid "Import accounts and transactions from Erste Bank PDF statement"
 msgstr "Konten und Transaktionen aus Erste Bank PDF-Kontoauszug importieren"
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Import accounts now, or add them later in Budgie."
-msgstr "Importiere jetzt Konten oder füge sie später in Budgie hinzu."
 
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
 msgid "Import anyway"
@@ -7316,10 +7322,6 @@ msgstr "Nächster Zeitraum"
 msgid "No {groupLabel} in this range"
 msgstr "Kein Eintrag „{groupLabel}“ in diesem Zeitraum"
 
-#: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
-msgid "No account needed · Takes about a minute"
-msgstr "Kein Konto nötig · Dauert etwa eine Minute"
-
 #: src/onboarding/component/onboarding-key/onboarding-key.tsx
 msgid "No account to sign up for. Backed up and synced to your own iCloud. Works with no connection at all."
 msgstr "Keine Registrierung nötig. Sicherung und Synchronisierung über deine eigene iCloud. Funktioniert auch ganz ohne Verbindung."
@@ -7550,6 +7552,10 @@ msgstr "Keine Regeln für „{search}“"
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "No shared contacts"
 msgstr "Keine freigegebenen Kontakte"
+
+#: src/onboarding/component/onboarding-welcome-actions/onboarding-welcome-actions.tsx
+msgid "No sign-up needed · Takes about a minute"
+msgstr "Ohne Anmeldung · Dauert etwa eine Minute"
 
 #: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 msgid "No source transactions"
@@ -8120,10 +8126,6 @@ msgstr "Optional — ohne ihn bleibt der Betrag manuell"
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Optional. Bank balances are already filled in."
 msgstr "Optional. Kontostände der Banken sind bereits eingetragen."
-
-#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
-msgid "Optional. Change them any time."
-msgstr "Optional. Jederzeit änderbar."
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 msgid "Optional. Leave empty to track the event as a single limit."
@@ -11268,8 +11270,8 @@ msgid "Track a trip or project with its own limit. Tagged expenses still count i
 msgstr "Verfolge eine Reise oder ein Projekt mit eigenem Limit. Getaggte Ausgaben zählen weiterhin in diesem Budget."
 
 #: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "Track income and expenses."
-msgstr "Erfasse Einnahmen und Ausgaben."
+msgid "Track income and expenses manually."
+msgstr "Erfasse Einnahmen und Ausgaben von Hand."
 
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Trade Republic, N26 and other EU banks, read-only."
@@ -12028,8 +12030,8 @@ msgid "What did you buy?"
 msgstr "Was hast du gekauft?"
 
 #: src/onboarding/component/onboarding-accounts/onboarding-accounts.tsx
-msgid "What goes inside?"
-msgstr "Was kommt hinein?"
+msgid "What do you want to track?"
+msgstr "Was möchtest du erfassen?"
 
 #: src/categorize-inbox/components/categorize-inbox-group-options/categorize-inbox-group-options.tsx
 msgid "What is it?"
@@ -12174,13 +12176,13 @@ msgstr "Du"
 msgid "You can add a PIN any time in Settings. Budgie then encrypts the file with it."
 msgstr "Du kannst jederzeit in den Einstellungen eine PIN hinzufügen. Budgie verschlüsselt die Datei dann damit."
 
+#: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
+msgid "You can add accounts manually later or import them now."
+msgstr "Du kannst Konten später von Hand hinzufügen oder jetzt importieren."
+
 #: src/account/component/create-account-options-section/create-account-options-section.tsx
 msgid "You can rename it and change options later."
 msgstr "Name und Optionen kannst du später ändern."
-
-#: src/onboarding/component/onboarding-welcome-hero/onboarding-welcome-hero.tsx
-msgid "You control who has access."
-msgstr "Du entscheidest, wer Zugriff hat."
 
 #: src/account/component/account-dept-type-card/account-dept-type-card.tsx
 msgid "You gave money"

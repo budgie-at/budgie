@@ -108,7 +108,10 @@ export const OnboardingAccounts = () => {
             }
         >
             <OnboardingStepScroll>
-                <OnboardingStepIntro title={t`What goes inside?`} description={t`Choose your accounts. Rename them later.`} />
+                <OnboardingStepIntro
+                    title={t`What do you want to track?`}
+                    description={t`Choose accounts to update by hand. This won’t connect to your bank.`}
+                />
 
                 <OnboardingCurrencyRow />
 

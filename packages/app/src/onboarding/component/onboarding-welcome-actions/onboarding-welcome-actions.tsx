@@ -15,7 +15,7 @@ export const OnboardingWelcomeActions = ({ onStart }: Props) => {
         <View className="gap-y-lg">
             <PillButton testID={OnboardingWelcomeSelector.StartButton} label={t`Get started`} onPress={onStart} />
             <Text className="text-secondary-foreground text-[13px] text-center" maxFontSizeMultiplier={1.6}>
-                <Trans>No account needed · Takes about a minute</Trans>
+                <Trans>No sign-up needed · Takes about a minute</Trans>
             </Text>
         </View>
     );
