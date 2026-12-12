@@ -1,7 +1,8 @@
 import { AccountTypeEnum, logAndContinue } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
-import { useState } from 'react';
+import { useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
@@ -26,6 +27,7 @@ import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-
 import { OnboardingAccountsSelector } from './onboarding-accounts.selector';
 
 import type { OnboardingAccountOptionInterface } from '../../interface/onboarding-account-option.interface';
+import type * as Fiber from 'effect/Fiber';
 
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const OnboardingAccounts = () => {
@@ -36,6 +38,10 @@ export const OnboardingAccounts = () => {
         () => new Set(accountDraft?.map(account => account.type))
     );
     const [isSaving, setIsSaving] = useState(false);
+    const saveFiber = useRef<Fiber.Fiber<void> | null>(null);
+    const navigation = useNavigation();
+
+    useFocusEffect(useCallback(() => () => saveFiber.current?.interruptUnsafe(), []));
 
     const { goToStep, completeOnboarding } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery();
@@ -79,7 +85,7 @@ export const OnboardingAccounts = () => {
         }
 
         setIsSaving(true);
-        appRuntime.runFork(
+        saveFiber.current = appRuntime.runFork(
             logAndContinue(
                 Effect.gen(function* () {
                     const service = yield* OnboardingService;
@@ -92,6 +98,10 @@ export const OnboardingAccounts = () => {
                     toastOnFailure(t`Something went wrong`),
                     Effect.andThen(
                         Effect.sync(() => {
+                            if (!navigation.isFocused()) {
+                                return;
+                            }
+
                             setAccountDraft(selection);
                             goToStep(isPinEnabled ? OnboardingStepEnum.BALANCES : OnboardingStepEnum.PROTECTION);
                         })
