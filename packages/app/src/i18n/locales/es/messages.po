@@ -4003,6 +4003,10 @@ msgstr "No se pudo configurar la sincronización"
 msgid "Could not set your Budgie PIN"
 msgstr "No se pudo configurar tu PIN de Budgie"
 
+#: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
+msgid "Could not start iCloud sync"
+msgstr "No se pudo iniciar la sincronización con iCloud"
+
 #: src/sync/component/bank-integration-new-account-row/bank-integration-new-account-row.tsx
 msgid "Could not start syncing"
 msgstr "No se pudo iniciar la sincronización"
@@ -6063,6 +6067,10 @@ msgstr "Si otra regla también asigna una categoría o transferencia, gana la m�
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "If Privat24 emails you the file instead of downloading it, save the attachment from your inbox"
 msgstr "Si Privat24 te envía el archivo por correo en lugar de descargarlo, guarda el adjunto desde tu bandeja de entrada"
+
+#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+msgid "If sync still fails, include this code in “{reportBug}”."
+msgstr "Si la sincronización vuelve a fallar, incluye este código en «{reportBug}»."
 
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
 msgid "Ignores the minus sign."
@@ -9255,6 +9263,7 @@ msgstr "Sustituye todos los datos de Budgie"
 msgid "Report a Bug"
 msgstr "Informar de un error"
 
+#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "Report a bug or idea"
 msgstr "Informar de un error o idea"
@@ -10588,6 +10597,7 @@ msgstr "La sincronización se reanuda automáticamente."
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "La sincronización de todas las cuentas se reanuda cuando actualizas la clave."
 
+#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
 #: src/sync/component/bank-integration-status-line/bank-integration-status-line.tsx

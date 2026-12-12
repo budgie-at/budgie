@@ -10,6 +10,7 @@ import { SyncApplyService } from '../../apply/service/sync-apply.service';
 import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
 import { SyncUploadService } from '../../upload/service/sync-upload.service';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
+import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
@@ -74,6 +75,9 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
             }
         });
 
+        const isGenericFailure = (code: ICloudErrorCode) =>
+            code === ICloudErrorCode.UNKNOWN || code === ICloudErrorCode.BATCH_REQUEST_FAILED;
+
         const handleFailure = Effect.fnUntraced(function* (
             failure: Omit<ICloudFailedSave, 'recordType' | 'serverRecord'> & Partial<Pick<ICloudFailedSave, 'recordType' | 'serverRecord'>>
         ) {
@@ -123,7 +127,9 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
             if (failure.recordType === CLOUD_SYNC_RECORDS.metaRecordType && (yield* Ref.get(state.session)).isAwaitingMeta) {
                 yield* engineService.stopEngineUnlocked();
                 yield* patch(
-                    failure.code === ICloudErrorCode.QUOTA_EXCEEDED ? { isQuotaExceeded: true } : state.failurePatch(failure.code)
+                    failure.code === ICloudErrorCode.QUOTA_EXCEEDED
+                        ? { isQuotaExceeded: true }
+                        : state.failurePatch(CloudSyncStageEnum.SEND, failure.code)
                 );
 
                 return;
@@ -141,9 +147,17 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                 } else if (failure.code !== ICloudErrorCode.SERVER_RECORD_CHANGED) {
                     state.failedKeys.add(itemKey);
 
-                    if (failure.code !== ICloudErrorCode.UNKNOWN_ITEM) {
-                        yield* patch(state.failurePatch(failure.code));
+                    if (failure.code === ICloudErrorCode.UNKNOWN_ITEM) {
+                        return;
                     }
+
+                    const current = yield* Ref.get(state.session);
+
+                    if (isGenericFailure(failure.code) && (isDefined(current.blocked) || state.quotaKeys.size > 0)) {
+                        return;
+                    }
+
+                    yield* patch(state.failurePatch(CloudSyncStageEnum.SEND, failure.code));
                 }
             }
         });
@@ -196,14 +210,15 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                     }
                 }
 
-                for (const failure of event.failedSaves) {
-                    yield* handleFailure(failure);
-                }
+                const failures = [
+                    ...event.failedSaves,
+                    ...event.failedDeletes.filter(failure => failure.code !== ICloudErrorCode.UNKNOWN_ITEM)
+                ];
 
-                for (const failure of event.failedDeletes) {
-                    if (failure.code !== ICloudErrorCode.UNKNOWN_ITEM) {
-                        yield* handleFailure(failure);
-                    }
+                failures.sort((left, right) => Number(isGenericFailure(left.code)) - Number(isGenericFailure(right.code)));
+
+                for (const failure of failures) {
+                    yield* handleFailure(failure);
                 }
 
                 yield* acknowledgeComplete(touched);

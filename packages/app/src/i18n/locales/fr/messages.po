@@ -4003,6 +4003,10 @@ msgstr "Impossible de configurer la synchronisation"
 msgid "Could not set your Budgie PIN"
 msgstr "Impossible de définir ton code PIN Budgie"
 
+#: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
+msgid "Could not start iCloud sync"
+msgstr "Impossible de lancer la synchronisation iCloud"
+
 #: src/sync/component/bank-integration-new-account-row/bank-integration-new-account-row.tsx
 msgid "Could not start syncing"
 msgstr "Impossible de lancer la synchronisation"
@@ -6063,6 +6067,10 @@ msgstr "Si une autre règle définit aussi une catégorie ou un virement, la plu
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "If Privat24 emails you the file instead of downloading it, save the attachment from your inbox"
 msgstr "Si Privat24 vous envoie le fichier par e-mail au lieu de le télécharger, enregistrez la pièce jointe depuis votre boîte de réception"
+
+#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+msgid "If sync still fails, include this code in “{reportBug}”."
+msgstr "Si la synchronisation échoue à nouveau, indiquez ce code dans « {reportBug} »."
 
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
 msgid "Ignores the minus sign."
@@ -9255,6 +9263,7 @@ msgstr "Remplace toutes les données Budgie"
 msgid "Report a Bug"
 msgstr "Signaler un bug"
 
+#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "Report a bug or idea"
 msgstr "Signaler un bug ou une idée"
@@ -10588,6 +10597,7 @@ msgstr "La synchronisation reprend automatiquement."
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "La synchronisation reprend pour tous les comptes dès que vous mettez la clé à jour."
 
+#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
 #: src/sync/component/bank-integration-status-line/bank-integration-status-line.tsx

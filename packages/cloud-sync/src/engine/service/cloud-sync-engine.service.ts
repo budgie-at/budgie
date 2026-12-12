@@ -29,6 +29,7 @@ import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
 import { CloudSyncLineageChoiceEnum } from '../enum/cloud-sync-lineage-choice.enum';
 import { CloudSyncLineageDecisionEnum } from '../enum/cloud-sync-lineage-decision.enum';
 import { CloudSyncRestorePhaseEnum } from '../enum/cloud-sync-restore-phase.enum';
+import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
@@ -262,7 +263,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                                 isEngineRunning: false,
                                 ...(error.code === ICloudErrorCode.ACCOUNT_UNAVAILABLE
                                     ? { blocked: CloudSyncStatusEnum.PAUSED_SIGNED_OUT }
-                                    : state.failurePatch(error.code))
+                                    : state.failurePatch(CloudSyncStageEnum.START, error.code))
                             })
                     })
                 )

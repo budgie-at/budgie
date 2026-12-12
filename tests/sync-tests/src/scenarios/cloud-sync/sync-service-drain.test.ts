@@ -1,6 +1,13 @@
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
-import { CloudSyncErrorReasonEnum, CloudSyncStatusEnum, HouseholdShareService, ICloudErrorCode, ICloudSyncScope } from '@budgie/cloud-sync';
+import {
+    CloudSyncErrorReasonEnum,
+    CloudSyncStageEnum,
+    CloudSyncStatusEnum,
+    HouseholdShareService,
+    ICloudErrorCode,
+    ICloudSyncScope
+} from '@budgie/cloud-sync';
 import {
     PERSONAL_SYNC_ZONE,
     HOUSEHOLD_SYNC_ZONE,
@@ -123,6 +130,95 @@ describe('cloud-sync/sync-service drain', () => {
                     );
                 })
             )
+    );
+    it.effect('reports a startup transport failure without its message and clears it on retry', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                context.transport.behavior.isSaveFailing = true;
+                yield* service.reconfigure;
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toEqual({
+                    stage: CloudSyncStageEnum.START,
+                    code: ICloudErrorCode.NETWORK_UNAVAILABLE
+                });
+                context.transport.behavior.isSaveFailing = false;
+                yield* service.retry;
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toBeNull();
+                expect(context.transport.calls.savedBatches).toHaveLength(1);
+            })
+        )
+    );
+    it.effect.each([ICloudErrorCode.UNKNOWN, ICloudErrorCode.BATCH_REQUEST_FAILED])(
+        'keeps the specific upload failure over %s',
+        companionCode =>
+            runSyncService((context, service) =>
+                Effect.gen(function* () {
+                    yield* reconfigureAndAcknowledgeMeta(context, service);
+                    yield* seed.account({ title: 'First' });
+                    yield* seed.account({ title: 'Second' });
+                    yield* service.drain;
+                    const [first, second] = flattenBatches(context.transport.calls.savedBatches).filter(
+                        record => record.recordType === 'Account'
+                    );
+                    yield* service.handleSentChanges(
+                        sentEvent({
+                            failedSaves: [
+                                failedSaveOf(first, ICloudErrorCode.SERVER_REJECTED_REQUEST, 'private details', null),
+                                failedSaveOf(second, companionCode, 'batch companion', null)
+                            ]
+                        })
+                    );
+                    const failed = appAtomRegistry.get(cloudSyncStatusAtom);
+                    expect(failed.errorReason).toBe(CloudSyncErrorReasonEnum.CHANGES_REJECTED);
+                    expect(failed.diagnostic).toEqual({ stage: CloudSyncStageEnum.SEND, code: ICloudErrorCode.SERVER_REJECTED_REQUEST });
+                    yield* service.retry;
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toBeNull();
+                    expect(context.transport.calls.savedBatches.at(-1)).toHaveLength(2);
+                })
+            )
+    );
+    it.effect('surfaces a new failure when a successful sibling clears a previous quota error', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                yield* reconfigureAndAcknowledgeMeta(context, service);
+                yield* seed.account({ title: 'Retry' });
+                yield* service.drain;
+                const [[account]] = context.transport.calls.savedBatches.slice(-1);
+                yield* service.handleSentChanges(
+                    sentEvent({ failedSaves: [failedSaveOf(account, ICloudErrorCode.QUOTA_EXCEEDED, 'full', null)] })
+                );
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).isQuotaExceeded).toBe(true);
+                yield* seed.account({ title: 'Other' });
+                yield* service.retry;
+                const [[saved, failed]] = context.transport.calls.savedBatches.slice(-1);
+                yield* service.handleSentChanges(
+                    sentEvent({
+                        savedRecords: savedFrom([saved], 'saved'),
+                        failedSaves: [failedSaveOf(failed, ICloudErrorCode.UNKNOWN, 'unavailable', null)]
+                    })
+                );
+                expect(appAtomRegistry.get(cloudSyncStatusAtom)).toMatchObject({
+                    isQuotaExceeded: false,
+                    status: CloudSyncStatusEnum.ERROR,
+                    diagnostic: { stage: CloudSyncStageEnum.SEND, code: ICloudErrorCode.UNKNOWN }
+                });
+            })
+        )
+    );
+    it.effect('does not expose unrecognized native codes or messages in the diagnostic', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                yield* service.reconfigure;
+                const [[meta]] = context.transport.calls.savedBatches;
+                const failure = failedSaveOf(meta, ICloudErrorCode.UNKNOWN, 'private message', null);
+
+                Reflect.set(failure, 'code', 'untrusted native value');
+                yield* service.handleSentChanges(sentEvent({ failedSaves: [failure] }));
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toEqual({
+                    stage: CloudSyncStageEnum.SEND,
+                    code: ICloudErrorCode.UNKNOWN
+                });
+            })
+        )
     );
     it.effect('keeps the meta envelope across an engine retry', () =>
         runSyncService((context, service) =>

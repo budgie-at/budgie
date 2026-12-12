@@ -4003,6 +4003,10 @@ msgstr "Не вдалося налаштувати синхронізацію"
 msgid "Could not set your Budgie PIN"
 msgstr "Не вдалося встановити PIN-код Budgie"
 
+#: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
+msgid "Could not start iCloud sync"
+msgstr "Не вдалося запустити синхронізацію з iCloud"
+
 #: src/sync/component/bank-integration-new-account-row/bank-integration-new-account-row.tsx
 msgid "Could not start syncing"
 msgstr "Не вдалося почати синхронізацію"
@@ -6063,6 +6067,10 @@ msgstr "Якщо інше правило теж задає категорію ч
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "If Privat24 emails you the file instead of downloading it, save the attachment from your inbox"
 msgstr "Якщо Приват24 надсилає файл на пошту замість завантаження, збережіть вкладення зі своєї поштової скриньки"
+
+#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+msgid "If sync still fails, include this code in “{reportBug}”."
+msgstr "Якщо синхронізація знову не вдасться, укажіть цей код у розділі «{reportBug}»."
 
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
 msgid "Ignores the minus sign."
@@ -9255,6 +9263,7 @@ msgstr "Замінює всі дані Budgie"
 msgid "Report a Bug"
 msgstr "Повідомити про помилку"
 
+#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "Report a bug or idea"
 msgstr "Повідомити про помилку чи ідею"
@@ -10588,6 +10597,7 @@ msgstr "Синхронізація відновиться автоматично
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "Синхронізація всіх рахунків відновиться, щойно ви оновите ключ."
 
+#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
 #: src/sync/component/bank-integration-status-line/bank-integration-status-line.tsx

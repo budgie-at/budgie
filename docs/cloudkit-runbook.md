@@ -12,7 +12,7 @@ Run this before closing #1789, #1795 and #1803, and against the **Production** s
 | Dev container | `iCloud.com.vitalyiegorov.budgie.dev` (`APP_VARIANT=development`) |
 | Preview container | `iCloud.com.vitalyiegorov.budgie.preview` |
 | Production container | `iCloud.com.vitalyiegorov.budgie` |
-| Personal zone | `personal` (`PERSONAL_SYNC_ZONE`) |
+| Personal zone | `Personal` in CloudKit, `personal` in SQLite (`PERSONAL_SYNC_ZONE`) |
 | Household zone | the zone passed to `ensureZone`/`createHouseholdShare`, one `CKShare` record `cloudkit.share` per zone |
 | Backup records | private database, default zone, record type `Backup` |
 | Sync records | `Account`, `BankIntegration`, `Budget`, `Category`, `DebtEvent`, `RecurringSeries`, `Rule`, `Tag`, `Transaction`, `TransactionLeg`, `SyncMeta`, `SyncDevice` |
@@ -90,6 +90,15 @@ Expected: the exported Production schema is a superset of the checked-in schema.
 
 Resetting Development (`xcrun cktool reset-schema --team-id "$CK_TEAM" --container-id "$CK_CONTAINER"`) copies Production's schema over Development and **deletes every Development record**; use it to get back to a clean run, and expect the app to see `ZONE_NOT_FOUND` on the next save.
 
+### 1.5 Verify own-device sync after schema drift (#2388)
+
+At commit `932e037922`, a local SQLite test of a new manual expense produced `Transaction.refundAutoPairDisabled = false`. The checked-in schema lacked that encrypted INT64 and 17 other fields across five record types. Retrying sends the same incompatible record if Production lacks the field. The backup uses a separate record type in the default zone. The affected app builds, OS versions, Apple Account match, deployed schema and actual CloudKit failure remain unconfirmed.
+
+1. Run `pnpm --filter @budgie/cloud-sync test cloudkit-schema`. Export the live schema as in §1.4 and compare types and encryption as well as field names. Check the **Development environment of the production container** before deploying. A change to the `.dev` container or the repository alone cannot update Production.
+2. Validate only the missing additions against that container, preserving existing fields, indexes and grants. Stop on any type or encryption conflict. Obtain approval before promoting to Production and verify a fresh export afterwards. Never reset a schema, delete a zone or erase local data to recover sync.
+3. On a physical iPhone and iPad using one test Apple Account and signed TestFlight or App Store builds, record both build numbers and OS versions. On fresh setup, create one synthetic expense on each device. Verify both expenses arrive exactly once on each device, including after retry and relaunch. Check backup and restore separately with disposable fixtures.
+4. For a failure, record only the operation stage (start, send, fetch or apply) and typed error code. Omit raw errors, record contents, identifiers and tokens.
+
 ## 2. Native checks
 
 ### C1 Encrypted field round trip
@@ -104,7 +113,7 @@ xcrun cktool query-records --team-id "$CK_TEAM" --container-id "$CK_CONTAINER" \
   --environment development --database-type private --record-type Backup --limit 5
 ```
 
-5. Inspect the sync records: console → Private Database → zone `personal` → `Account`, `Transaction`.
+5. Inspect the sync records: console → Private Database → zone `Personal` → `Account`, `Transaction`.
 
 Expected: `createdAt`, `installId`, `deviceName`, `deviceModel`, `appVersion`, `schemaVersion` and the `archive` asset size are readable; `backupKey` and every `Account`/`Transaction` payload field show no value in either the console or the CLI output; the canary title appears in neither. Restore from iCloud on a second device of Apple ID A returns the canary transaction, which proves the encrypted value round-trips through `encryptedValues`.
 
@@ -115,13 +124,13 @@ Expected: `createdAt`, `installId`, `deviceName`, `deviceModel`, `appVersion`, `
 3. Rename the transaction to `conflict-from-A1` on A1 and to `conflict-from-A2` on A2.
 4. Let A1 sync, then take A2 out of airplane mode and sync.
 
-Expected: A2's save fails with `SERVER_RECORD_CHANGED` and carries the server record; the app merges the server record with A2's changed fields and resends; both devices end on `conflict-from-A2`, with one record in `personal` and no duplicate. `failedSaves` reports the code once, not on every retry.
+Expected: A2's save fails with `SERVER_RECORD_CHANGED` and carries the server record; the app merges the server record with A2's changed fields and resends; both devices end on `conflict-from-A2`, with one record in `Personal` and no duplicate. `failedSaves` reports the code once, not on every retry.
 
 The merge is per field. A field changed on only one side keeps that side's value. When both sides changed the same field, the local edit wins if both edits are user-authored, so A2 (the saving device) keeps `conflict-from-A2`; the server edit wins only when it is user-authored and the local change was automatic (a rule, import or sync repair). A `deletedAt` set on either side wins over a live row.
 
 ### C3 `ZONE_NOT_FOUND` and a user-deleted zone
 
-1. Sync a clean install so the `personal` zone exists and holds records.
+1. Sync a clean install so the `Personal` zone exists and holds records.
 2. Reset the Development environment (`xcrun cktool reset-schema …` as above), which deletes all data, or delete the zone from the console.
 3. Sync from the app.
 4. Separately, delete the zone from the console while the app is running and wait for the next fetch.
@@ -163,7 +172,7 @@ Expected: each send batch holds at most 100 records and at most 1.5 MB of estima
 2. Sync again with no local edits.
 3. Repeat with the persisted `stateSerialization` corrupted (replace the stored value with `{}`).
 
-Expected: on the clean relaunch `startSync` receives the stored serialization, no `INVALID_STATE` is thrown, no record is re-sent (the relaunch sends nothing and CloudKit `modificationDate` is unchanged), and no full refetch of `personal` happens. On the corrupted serialization the engine fails with `INVALID_STATE`, and the app discards the state, full-fetches the zone and continues without crashing or duplicating rows.
+Expected: on the clean relaunch `startSync` receives the stored serialization, no `INVALID_STATE` is thrown, no record is re-sent (the relaunch sends nothing and CloudKit `modificationDate` is unchanged), and no full refetch of `Personal` happens. On the corrupted serialization the engine fails with `INVALID_STATE`, and the app discards the state, full-fetches the zone and continues without crashing or duplicating rows.
 
 ### C8 Shared database identities
 

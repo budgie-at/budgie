@@ -9,6 +9,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
+import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
 
 import { isDefined } from '@rnw-community/shared';
@@ -26,6 +27,7 @@ import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
 
 import type { SyncOwnerTransferRetryInterface } from '../../apply/interface/sync-owner-transfer-retry.interface';
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
+import type { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
 import type { CloudSyncSessionInterface } from '../interface/cloud-sync-session.interface';
@@ -46,6 +48,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             isQuotaExceeded: false,
             isFetching: false,
             blocked: null,
+            diagnostic: null,
             errorReason: CloudSyncErrorReasonEnum.UNKNOWN,
             lastSyncedAt: null,
             fetchedRecordCount: 0,
@@ -69,6 +72,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             yield* host.publishHouseholdOwnerName(storedOwnerName);
         });
 
+        const isErrorCode = Schema.is(Schema.Enum(ICloudErrorCode));
         const errorReasonByCode: Partial<Record<ICloudErrorCode, CloudSyncErrorReasonEnum>> = {
             [ICloudErrorCode.NETWORK_UNAVAILABLE]: CloudSyncErrorReasonEnum.NETWORK_UNAVAILABLE,
             [ICloudErrorCode.SERVICE_BUSY]: CloudSyncErrorReasonEnum.ICLOUD_BUSY,
@@ -77,6 +81,8 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             [ICloudErrorCode.BACKUP_KEY_UNAVAILABLE]: CloudSyncErrorReasonEnum.ACCOUNT_NEEDS_ATTENTION,
             [ICloudErrorCode.PERMISSION_FAILURE]: CloudSyncErrorReasonEnum.ACCOUNT_NEEDS_ATTENTION,
             [ICloudErrorCode.PARTICIPANT_NEEDS_VERIFICATION]: CloudSyncErrorReasonEnum.ACCOUNT_NEEDS_ATTENTION,
+            [ICloudErrorCode.INVALID_ARGUMENTS]: CloudSyncErrorReasonEnum.CHANGES_REJECTED,
+            [ICloudErrorCode.SERVER_REJECTED_REQUEST]: CloudSyncErrorReasonEnum.CHANGES_REJECTED,
             [ICloudErrorCode.CONSTRAINT_VIOLATION]: CloudSyncErrorReasonEnum.CHANGES_REJECTED
         };
 
@@ -94,6 +100,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                     fetchedRecordCount: current.fetchedRecordCount,
                     isInitialFetchComplete: current.isInitialFetchComplete,
                     isQuotaExceeded: current.isQuotaExceeded,
+                    diagnostic: current.blocked === CloudSyncStatusEnum.ERROR ? current.diagnostic : null,
                     errorReason: current.blocked === CloudSyncStatusEnum.ERROR ? current.errorReason : null
                 })
                 .pipe(Effect.andThen(host.publishHousehold(isReady)));
@@ -134,11 +141,23 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             labelOf: (id: Pick<ICloudRecordId, 'ownerName' | 'zoneName'>): string | undefined =>
                 labelByZone.get(buildCloudSyncKey(id.ownerName, id.zoneName)),
             patch: (partial: Partial<CloudSyncSessionInterface>) =>
-                Ref.update(session, current => ({ ...current, ...partial })).pipe(Effect.andThen(publish)),
-            failurePatch: (code: ICloudErrorCode): Pick<CloudSyncSessionInterface, 'blocked' | 'errorReason'> => ({
-                blocked: CloudSyncStatusEnum.ERROR,
-                errorReason: errorReasonByCode[code] ?? CloudSyncErrorReasonEnum.UNKNOWN
-            }),
+                Ref.update(session, current => ({
+                    ...current,
+                    ...partial,
+                    diagnostic: 'blocked' in partial ? (partial.diagnostic ?? null) : current.diagnostic
+                })).pipe(Effect.andThen(publish)),
+            failurePatch: (
+                stage: CloudSyncStageEnum,
+                nativeCode: ICloudErrorCode
+            ): Pick<CloudSyncSessionInterface, 'blocked' | 'errorReason' | 'diagnostic'> => {
+                const code = isErrorCode(nativeCode) ? nativeCode : ICloudErrorCode.UNKNOWN;
+
+                return {
+                    blocked: CloudSyncStatusEnum.ERROR,
+                    diagnostic: { stage, code },
+                    errorReason: errorReasonByCode[code] ?? CloudSyncErrorReasonEnum.UNKNOWN
+                };
+            },
             dropItem: (itemKey: string): void => {
                 const item = pushed.get(itemKey);
 
