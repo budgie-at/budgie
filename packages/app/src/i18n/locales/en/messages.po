@@ -2848,6 +2848,7 @@ msgstr "Can't find your bank?"
 #: src/budget/hooks/use-budget-fund-form.hook.ts
 #: src/category/hooks/use-delete-category.hook.ts
 #: src/cloud-backup/hook/use-restore-cloud-backup.hook.ts
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 #: src/household/component/household-leave-row/household-leave-row.tsx
 #: src/household/component/household-remove-button/household-remove-button.tsx
 #: src/household/component/household-stop-sharing-row/household-stop-sharing-row.tsx
@@ -3057,6 +3058,10 @@ msgstr "Chats aren’t saved."
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Check iCloud settings"
 msgstr "Check iCloud settings"
+
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Check that both devices use the same Apple Account, then try again."
+msgstr "Check that both devices use the same Apple Account, then try again."
 
 #: src/budget/constant/budget-save-blocker-label.constant.ts
 msgid "Check the form to continue"
@@ -3870,6 +3875,7 @@ msgstr "Could not open instructions"
 msgid "Could not open Shortcuts"
 msgstr "Could not open Shortcuts"
 
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "Could not open the link"
 msgstr "Could not open the link"
@@ -3926,7 +3932,7 @@ msgstr "Could not reset bank sync"
 msgid "Could not resolve the iCloud conflict"
 msgstr "Could not resolve the iCloud conflict"
 
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
 msgid "Could not restart iCloud sync"
 msgstr "Could not restart iCloud sync"
 
@@ -6037,6 +6043,10 @@ msgstr "iCloud is busy"
 msgid "iCloud storage full"
 msgstr "iCloud storage full"
 
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+msgid "iCloud sync"
+msgstr "iCloud sync"
+
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "iCloud sync error"
 msgstr "iCloud sync error"
@@ -6068,10 +6078,6 @@ msgstr "If another rule also sets a category or transfer, the older rule wins."
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "If Privat24 emails you the file instead of downloading it, save the attachment from your inbox"
 msgstr "If Privat24 emails you the file instead of downloading it, save the attachment from your inbox"
-
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
-msgid "If sync still fails, include this code in “{reportBug}”."
-msgstr "If sync still fails, include this code in “{reportBug}”."
 
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
 msgid "Ignores the minus sign."
@@ -9261,13 +9267,17 @@ msgid "Replaces all Budgie data"
 msgstr "Replaces all Budgie data"
 
 #: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 msgid "Report a Bug"
 msgstr "Report a Bug"
 
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "Report a bug or idea"
 msgstr "Report a bug or idea"
+
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Reporting opens GitHub with only this code filled in. You decide whether to submit."
+msgstr "Reporting opens GitHub with only this code filled in. You decide whether to submit."
 
 #: src/sync/component/enable-banking-connection-card/enable-banking-connection-card.tsx
 msgid "Requests go from this phone to Enable Banking and your bank. Budgie has no server."
@@ -10505,6 +10515,10 @@ msgstr "Sync automatically"
 msgid "Sync controls this adjustment. Only the note can be edited."
 msgstr "Sync controls this adjustment. Only the note can be edited."
 
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Sync details"
+msgstr "Sync details"
+
 #: src/account/constant/account-sync-state-label.constant.ts
 #: src/sync/component/account-sync-toggle-row/account-sync-toggle-row.tsx
 #: src/sync/component/bank-integration-account-row/bank-integration-account-row.tsx
@@ -10598,7 +10612,7 @@ msgstr "Syncing resumes automatically."
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "Syncing resumes for all accounts once you update the key."
 
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
 #: src/sync/component/bank-integration-status-line/bank-integration-status-line.tsx
@@ -11480,7 +11494,8 @@ msgstr "Try adjusting your filters to see more results"
 #: src/auth/components/forgot-pin-footer/forgot-pin-footer.tsx
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx

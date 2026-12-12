@@ -2847,6 +2847,7 @@ msgstr "Vous ne trouvez pas votre banque ?"
 #: src/budget/hooks/use-budget-fund-form.hook.ts
 #: src/category/hooks/use-delete-category.hook.ts
 #: src/cloud-backup/hook/use-restore-cloud-backup.hook.ts
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 #: src/household/component/household-leave-row/household-leave-row.tsx
 #: src/household/component/household-remove-button/household-remove-button.tsx
 #: src/household/component/household-stop-sharing-row/household-stop-sharing-row.tsx
@@ -3056,6 +3057,10 @@ msgstr "Les conversations ne sont pas enregistrées."
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Check iCloud settings"
 msgstr "Vérifiez les réglages iCloud"
+
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Check that both devices use the same Apple Account, then try again."
+msgstr "Vérifiez que les deux appareils utilisent le même compte Apple, puis réessayez."
 
 #: src/budget/constant/budget-save-blocker-label.constant.ts
 msgid "Check the form to continue"
@@ -3869,6 +3874,7 @@ msgstr "Impossible d’ouvrir les instructions"
 msgid "Could not open Shortcuts"
 msgstr "Impossible d’ouvrir Shortcuts"
 
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "Could not open the link"
 msgstr "Impossible d’ouvrir le lien"
@@ -3925,7 +3931,7 @@ msgstr "Impossible de réinitialiser la synchronisation bancaire"
 msgid "Could not resolve the iCloud conflict"
 msgstr "Impossible de résoudre le conflit iCloud"
 
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
 msgid "Could not restart iCloud sync"
 msgstr "Impossible de relancer la synchronisation iCloud"
 
@@ -6036,6 +6042,10 @@ msgstr "iCloud est occupé"
 msgid "iCloud storage full"
 msgstr "Stockage iCloud plein"
 
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
+msgid "iCloud sync"
+msgstr "Synchro iCloud"
+
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "iCloud sync error"
 msgstr "Erreur de synchronisation iCloud"
@@ -6067,10 +6077,6 @@ msgstr "Si une autre règle définit aussi une catégorie ou un virement, la plu
 #: src/sync/component/create-privatbank-account/create-privatbank-account.tsx
 msgid "If Privat24 emails you the file instead of downloading it, save the attachment from your inbox"
 msgstr "Si Privat24 vous envoie le fichier par e-mail au lieu de le télécharger, enregistrez la pièce jointe depuis votre boîte de réception"
-
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
-msgid "If sync still fails, include this code in “{reportBug}”."
-msgstr "Si la synchronisation échoue à nouveau, indiquez ce code dans « {reportBug} »."
 
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
 msgid "Ignores the minus sign."
@@ -9260,13 +9266,17 @@ msgid "Replaces all Budgie data"
 msgstr "Remplace toutes les données Budgie"
 
 #: src/@generic/component/error-boundary-fallback/error-boundary-fallback.tsx
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
 msgid "Report a Bug"
 msgstr "Signaler un bug"
 
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "Report a bug or idea"
 msgstr "Signaler un bug ou une idée"
+
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Reporting opens GitHub with only this code filled in. You decide whether to submit."
+msgstr "Le formulaire GitHub s’ouvrira avec ce seul code prérempli. Vous décidez de l’envoyer ou non."
 
 #: src/sync/component/enable-banking-connection-card/enable-banking-connection-card.tsx
 msgid "Requests go from this phone to Enable Banking and your bank. Budgie has no server."
@@ -10504,6 +10514,10 @@ msgstr "Synchroniser automatiquement"
 msgid "Sync controls this adjustment. Only the note can be edited."
 msgstr "La synchronisation gère cet ajustement. Seule la note est modifiable."
 
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+msgid "Sync details"
+msgstr "Détails de la synchro"
+
 #: src/account/constant/account-sync-state-label.constant.ts
 #: src/sync/component/account-sync-toggle-row/account-sync-toggle-row.tsx
 #: src/sync/component/bank-integration-account-row/bank-integration-account-row.tsx
@@ -10597,7 +10611,7 @@ msgstr "La synchronisation reprend automatiquement."
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "La synchronisation reprend pour tous les comptes dès que vous mettez la clé à jour."
 
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
 #: src/sync/component/bank-integration-status-line/bank-integration-status-line.tsx
@@ -11479,7 +11493,8 @@ msgstr "Essayez d'ajuster vos filtres pour voir plus de résultats"
 #: src/auth/components/forgot-pin-footer/forgot-pin-footer.tsx
 #: src/cloud-backup/component/cloud-backup-list/cloud-backup-list.tsx
 #: src/cloud-backup/component/cloud-backup-row/cloud-backup-row.tsx
-#: src/cloud-sync/component/cloud-sync-retry-row/cloud-sync-retry-row.tsx
+#: src/cloud-sync/component/cloud-sync-details-row/cloud-sync-details-row.tsx
+#: src/cloud-sync/component/cloud-sync-row/cloud-sync-row.tsx
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/settings/components/sync-repairs-error-card/sync-repairs-error-card.tsx
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
