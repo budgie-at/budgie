@@ -1,5 +1,5 @@
 import { UserIconNameEnum } from '@budgie/contracts';
-import { ComponentProps } from 'react';
+import { ComponentProps, useMemo } from 'react';
 import { ColorValue, Text, TextStyle, ViewStyle } from 'react-native';
 import DateTimePicker, { CalendarComponents, CalendarDay, useDefaultClassNames } from 'react-native-ui-datepicker';
 import { useResolveClassNames } from 'uniwind';
@@ -34,6 +34,32 @@ const HEADER_CLASSNAME = 'py-md px-xl';
 const DAY_PILL_RADIUS = 9999;
 const DAY_PILL_SIZE = 44;
 const TODAY_BORDER_WIDTH = 1;
+const ICON_NEXT = <Icon icon={UserIconNameEnum.ChevronRight} className="text-primary" size={20} />;
+const ICON_PREV = <Icon icon={UserIconNameEnum.ChevronLeft} className="text-primary" size={20} />;
+
+/* oxlint-disable lingui/no-unlocalized-strings */
+const CLASS_NAME_OVERRIDES = {
+    header: '',
+    weekdays: 'border-b-0',
+    weekday_label: 'text-xxs text-secondary-foreground font-semibold uppercase tracking-widest',
+    day_cell: '',
+    day: '',
+    day_label: 'text-primary',
+    outside: '',
+    outside_label: 'text-secondary-foreground/40',
+    month: '',
+    month_label: 'text-primary text-sm font-medium',
+    selected_month: 'bg-primary rounded-full',
+    selected_month_label: 'text-primary-reverse font-semibold',
+    year: '',
+    year_label: 'text-primary text-sm font-medium',
+    selected_year: 'bg-primary rounded-full',
+    selected_year_label: 'text-primary-reverse font-semibold',
+    year_selector_label: 'text-secondary-foreground text-sm font-medium',
+    month_selector_label: 'text-primary text-lg font-semibold',
+    disabled_label: 'text-secondary-foreground/30'
+};
+/* oxlint-enable lingui/no-unlocalized-strings */
 
 const buildStyles = (
     primary: ColorValue | undefined,
@@ -80,59 +106,42 @@ const buildStyles = (
 };
 
 export const DatePicker = (props: ComponentProps<typeof DateTimePicker>) => {
+    const { mode, weekdaysFormat = 'min', monthsFormat = 'full', disableMonthPicker, disableYearPicker, components } = props;
     const { languageTag } = useLocaleInfo();
     const { backgroundColor: primary } = useResolveClassNames('bg-primary');
     const { backgroundColor: rangeFill } = useResolveClassNames(RANGE_FILL_CLASSNAME);
     const header = useResolveClassNames(HEADER_CLASSNAME);
     const defaultClassNames = useDefaultClassNames();
-    const shouldShowTodayIndicator = props.mode !== 'range';
-    const defaultComponents: CalendarComponents = {
-        IconNext: <Icon icon={UserIconNameEnum.ChevronRight} className="text-primary" size={20} />,
-        IconPrev: <Icon icon={UserIconNameEnum.ChevronLeft} className="text-primary" size={20} />,
-        Day: day => renderDay(day, shouldShowTodayIndicator),
-        Weekday: weekday => (
-            <Text className="text-[11px] text-secondary-foreground font-semibold" maxFontSizeMultiplier={1.3} numberOfLines={1}>
-                {weekday.name[props.weekdaysFormat ?? 'min']}
-            </Text>
-        ),
-        Month: month => <DatePickerGridLabel isSelected={month.isSelected}>{month.name[props.monthsFormat ?? 'full']}</DatePickerGridLabel>,
-        Year: year => <DatePickerGridLabel isSelected={year.isSelected}>{year.text}</DatePickerGridLabel>,
-        MonthSelector: month => (
-            <DatePickerHeaderButton label={month.text} onPress={month.onPress} disabled={props.disableMonthPicker} testID="btn-month" />
-        ),
-        YearSelector: year => {
-            const label = year.isOpen ? year.yearRange : year.year;
+    const shouldShowTodayIndicator = mode !== 'range';
+    const mergedComponents = useMemo<CalendarComponents>(
+        () => ({
+            IconNext: ICON_NEXT,
+            IconPrev: ICON_PREV,
+            Day: day => renderDay(day, shouldShowTodayIndicator),
+            Weekday: weekday => (
+                <Text className="text-[11px] text-secondary-foreground font-semibold" maxFontSizeMultiplier={1.3} numberOfLines={1}>
+                    {weekday.name[weekdaysFormat]}
+                </Text>
+            ),
+            Month: month => <DatePickerGridLabel isSelected={month.isSelected}>{month.name[monthsFormat]}</DatePickerGridLabel>,
+            Year: year => <DatePickerGridLabel isSelected={year.isSelected}>{year.text}</DatePickerGridLabel>,
+            MonthSelector: month => (
+                <DatePickerHeaderButton label={month.text} onPress={month.onPress} disabled={disableMonthPicker} testID="btn-month" />
+            ),
+            YearSelector: year => {
+                const label = year.isOpen ? year.yearRange : year.year;
 
-            return <DatePickerHeaderButton label={label} onPress={year.onPress} disabled={props.disableYearPicker} testID="btn-year" />;
-        }
-    };
-    const mergedComponents = { ...defaultComponents, ...props.components };
-    const themedStyles = buildStyles(primary, rangeFill, header, shouldShowTodayIndicator);
-
-    /* oxlint-disable lingui/no-unlocalized-strings */
-    const classNames = {
-        ...defaultClassNames,
-        header: '',
-        weekdays: 'border-b-0',
-        weekday_label: 'text-xxs text-secondary-foreground font-semibold uppercase tracking-widest',
-        day_cell: '',
-        day: '',
-        day_label: 'text-primary',
-        outside: '',
-        outside_label: 'text-secondary-foreground/40',
-        month: '',
-        month_label: 'text-primary text-sm font-medium',
-        selected_month: 'bg-primary rounded-full',
-        selected_month_label: 'text-primary-reverse font-semibold',
-        year: '',
-        year_label: 'text-primary text-sm font-medium',
-        selected_year: 'bg-primary rounded-full',
-        selected_year_label: 'text-primary-reverse font-semibold',
-        year_selector_label: 'text-secondary-foreground text-sm font-medium',
-        month_selector_label: 'text-primary text-lg font-semibold',
-        disabled_label: 'text-secondary-foreground/30'
-    };
-    /* oxlint-enable lingui/no-unlocalized-strings */
+                return <DatePickerHeaderButton label={label} onPress={year.onPress} disabled={disableYearPicker} testID="btn-year" />;
+            },
+            ...components
+        }),
+        [shouldShowTodayIndicator, weekdaysFormat, monthsFormat, disableMonthPicker, disableYearPicker, components]
+    );
+    const themedStyles = useMemo(
+        () => buildStyles(primary, rangeFill, header, shouldShowTodayIndicator),
+        [primary, rangeFill, header, shouldShowTodayIndicator]
+    );
+    const classNames = useMemo(() => ({ ...defaultClassNames, ...CLASS_NAME_OVERRIDES }), [defaultClassNames]);
 
     return (
         <DateTimePicker

@@ -18,6 +18,7 @@ interface UseGetBudgetProjectionResult {
     readonly projection: BudgetProjectionInterface;
     readonly isLoading: boolean;
     readonly isError: boolean;
+    readonly today: Date;
 }
 
 export const budgetProjectionAtom = databaseQueryFamily(
@@ -32,7 +33,7 @@ export const useGetBudgetProjectionQuery = (budget: BudgetEntityInterface): UseG
     const result = useLiveAtomValue(budgetProjectionAtom(toBudgetProjectionKey(budget, new Date(today).setHours(0, 0, 0, 0))));
 
     if (AsyncResult.isSuccess(result)) {
-        return { projection: result.value, isLoading: false, isError: false };
+        return { projection: result.value, isLoading: false, isError: false, today };
     }
 
     return {
@@ -47,6 +48,7 @@ export const useGetBudgetProjectionQuery = (budget: BudgetEntityInterface): UseG
             reservations: []
         }),
         isLoading: true,
-        isError: AsyncResult.isFailure(result)
+        isError: AsyncResult.isFailure(result),
+        today
     };
 };

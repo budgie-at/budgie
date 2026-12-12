@@ -14,6 +14,7 @@ import { SurfaceSettledSlot } from '../../../@generic/component/surface-settled-
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
 import { AccountsGroup } from '../../../account/component/accounts-group/accounts-group';
 import { useSearchAccountsGroupedQuery } from '../../../account/query/use-search-accounts-grouped.query';
+import { useAnalyticsHistorySyncsQuery } from '../../../sync/query/use-analytics-history-syncs.query';
 import { TransactionAccountFilterCommitKindEnum } from '../../enum/transaction-account-filter-commit-kind.enum';
 import { useFilterSheetSelection } from '../../hook/use-filter-sheet-selection.hook';
 import { SearchableFilterEmptyResult } from '../searchable-filter-empty-result/searchable-filter-empty-result';
@@ -47,15 +48,15 @@ export const TransactionAccountFilterContent = ({ value, onCommit }: Props) => {
     const deferredSearch = useDeferredValue(search);
     const commit = useMorphingSheetCommit(onCommit);
     const { accountsGrouped, total, isLoading } = useSearchAccountsGroupedQuery(deferredSearch);
+    const { syncs } = useAnalyticsHistorySyncsQuery();
+    const historySyncsByAccountId = new Map(syncs.map(row => [row.account.id, row.sync]));
 
     const showEmptySearch = isNotEmptyString(deferredSearch) && isPositiveNumber(total) && !isLoading;
-    const selectedIds = localValue ?? [];
     const accountGroups = ANALYTICS_ACCOUNT_FILTER_TYPES.map(type => ({ type, accounts: accountsGrouped[type] ?? [] })).filter(group =>
         isNotEmptyArray(group.accounts)
     );
-    const accountIds = accountGroups.flatMap(group => group.accounts).map(account => account.id);
 
-    const handleSelectAllAccounts = () => void handleSelectAll(accountIds);
+    const handleSelectAllAccounts = () => void handleSelectAll(accountGroups.flatMap(group => group.accounts).map(account => account.id));
 
     const handleCreateAccount = () => void commit({ kind: TransactionAccountFilterCommitKindEnum.CREATE_ACCOUNT });
 
@@ -103,7 +104,8 @@ export const TransactionAccountFilterContent = ({ value, onCommit }: Props) => {
                                     onSelect={handleSelect}
                                     type={group.type}
                                     accounts={group.accounts}
-                                    selectedAccountIds={selectedIds}
+                                    selectedAccountIds={localValue ?? []}
+                                    historySyncsByAccountId={historySyncsByAccountId}
                                 />
                             ))}
                         </View>

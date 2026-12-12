@@ -1,4 +1,4 @@
-import { AccountWithInstrumentEntityInterface } from '@budgie/contracts';
+import { AccountWithInstrumentEntityInterface, SyncEntityInterface } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { cva } from 'class-variance-authority';
 import { Text, View } from 'react-native';
@@ -11,7 +11,6 @@ import { HapticPressable } from '../../../@generic/component/haptic-pressable/ha
 import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
 import { HapticPressFeedbackEnum } from '../../../@generic/enum/haptic-press-feedback.enum';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
-import { useAnalyticsHistorySyncsQuery } from '../../../sync/query/use-analytics-history-syncs.query';
 import { getHistoryImportStatusMessage } from '../../../sync/utils/get-history-import-status-message.util';
 import { TransactionFiltersSelector } from '../../../transaction/components/transaction-filters/transaction-filters.selector';
 import { useAccountBalanceQuery } from '../../query/use-account-balance.query';
@@ -21,6 +20,7 @@ interface Props {
     readonly isSelected: boolean;
     readonly onSelect: (accountId: number) => void;
     readonly account: AccountWithInstrumentEntityInterface;
+    readonly historySync?: SyncEntityInterface;
 }
 
 const rowVariants = cva('flex-row items-center gap-x-xl px-xl py-lg border-t border-secondary-corner/50', {
@@ -32,15 +32,13 @@ const rowVariants = cva('flex-row items-center gap-x-xl px-xl py-lg border-t bor
     }
 });
 
-export const AccountFilterCard = ({ isSelected, account, onSelect }: Props) => {
+export const AccountFilterCard = ({ isSelected, account, historySync, onSelect }: Props) => {
     const { t } = useLingui();
-    const { syncs } = useAnalyticsHistorySyncsQuery();
-    const history = syncs.find(row => row.account.id === account.id);
     const formatDigits = useDisplayFormatDigits();
 
     const { balance } = useAccountBalanceQuery(account.id);
 
-    const historyStatus = isDefined(history) ? t(getHistoryImportStatusMessage(history.sync)) : null;
+    const historyStatus = isDefined(historySync) ? t(getHistoryImportStatusMessage(historySync)) : null;
 
     const handleSelect = () => void onSelect(account.id);
 

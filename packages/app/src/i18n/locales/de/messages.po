@@ -194,6 +194,7 @@ msgid "{0, plural, one {Waiting for # person to join} other {Waiting for # peopl
 msgstr "{0, plural, one {Warten auf # Person zum Beitreten} other {Warten auf # Personen zum Beitreten}}"
 
 #: src/i18n/hook/use-format-fund-quantity.hook.ts
+#: src/i18n/hook/use-format-instrument-amount.hook.ts
 msgid "{absoluteQuantity, plural, one {{count} certificate} other {{count} certificates}}"
 msgstr "{absoluteQuantity, plural, one {{count} Zertifikat} other {{count} Zertifikate}}"
 

@@ -1,4 +1,4 @@
-import { AccountTypeEnum, AccountWithInstrumentEntityInterface } from '@budgie/contracts';
+import { AccountTypeEnum, AccountWithInstrumentEntityInterface, SyncEntityInterface } from '@budgie/contracts';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
@@ -19,9 +19,10 @@ interface Props {
     readonly selectedAccountIds: number[];
     readonly onSelect: (...accountIds: number[]) => void;
     readonly accounts: AccountWithInstrumentEntityInterface[];
+    readonly historySyncsByAccountId: ReadonlyMap<number, SyncEntityInterface>;
 }
 
-export const AccountsGroup = ({ type, accounts, selectedAccountIds, onSelect }: Props) => {
+export const AccountsGroup = ({ type, accounts, selectedAccountIds, historySyncsByAccountId, onSelect }: Props) => {
     const { t } = useLingui();
 
     const accountIds = accounts.map(account => account.id);
@@ -73,6 +74,7 @@ export const AccountsGroup = ({ type, accounts, selectedAccountIds, onSelect }: 
                     key={account.id}
                     account={account}
                     isSelected={selectedAccountIdSet.has(account.id)}
+                    historySync={historySyncsByAccountId.get(account.id)}
                     onSelect={handleSelectSingle}
                 />
             ))}
