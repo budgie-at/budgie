@@ -44,6 +44,7 @@ test('38 onboarding PIN seal', { tags: ['onboarding'] }, async ({ budgie }) => {
         await b.expectSettledId(ctx, 'OnboardingBalances.SaveButton');
         await b.tapId(ctx, 'OnboardingBalances.SaveButton');
         await b.expectId(ctx, 'HomePage.TotalBalance', 30_000);
-        await b.expectId(ctx, 'AccountCard.Balance.Cash.0');
+        await b.expectId(ctx, 'AccountCard.Cash');
+        await b.expectId(ctx, 'AccountCard.AddBalance.Cash');
     });
 });
