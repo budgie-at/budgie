@@ -22,7 +22,7 @@ export const OnboardingSealFooter = ({ isSealing, isPending, onSeal, onBack }: P
         <>
             <OnboardingHoldToSealButton
                 testID={OnboardingSealSelector.HoldButton}
-                label={t`Hold to seal with this PIN`}
+                label={t`Hold to set PIN`}
                 isDisabled={isHoldDisabled}
                 onComplete={onSeal}
             />

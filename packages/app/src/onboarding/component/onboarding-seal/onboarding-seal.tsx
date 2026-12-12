@@ -4,7 +4,7 @@ import * as Effect from 'effect/Effect';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 
-import { isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
@@ -19,7 +19,7 @@ import { useBiometricEnableLabel } from '../../../auth/hook/use-biometric-enable
 import { AuthService } from '../../../auth/service/auth.service';
 import { ONBOARDING_STEP_ORDER } from '../../constant/onboarding-step-order.constant';
 import { ONBOARDING_STEP_ROUTE } from '../../constant/onboarding-step-route.constant';
-import { useOnboardingPinContext } from '../../context/onboarding-pin.context';
+import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingFileLockEnum } from '../../enum/onboarding-file-lock.enum';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
@@ -36,7 +36,7 @@ export const OnboardingSeal = () => {
     const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
     const [isSealing, setIsSealing] = useState(false);
 
-    const { pin } = useOnboardingPinContext();
+    const { pin, accountDraft } = useOnboardingDraftContext();
     const { goBack } = useOnboardingNavigation();
     const { isSomeAvailable, biometricKind, isPending: isBiometricPending } = useBiometricAvailability();
     const biometricLabel = useBiometricEnableLabel();
@@ -62,17 +62,20 @@ export const OnboardingSeal = () => {
     };
 
     const handleSeal = () => {
-        if (!isNotEmptyString(pin) || isBiometricPending) {
+        if (!isNotEmptyString(pin) || isBiometricPending || isSealing) {
             return;
         }
+
+        const fallback = isDefined(accountDraft) ? OnboardingStepEnum.SEALED : OnboardingStepEnum.ACCOUNTS;
+        const nextStep = isNotEmptyArray(accountDraft) ? OnboardingStepEnum.PROVISION : fallback;
 
         setIsSealing(true);
         appRuntime.runFork(
             logAndContinue(
                 Effect.flatMap(AuthService, authService =>
-                    authService.sealOnboarding(pin, isBiometricEnabled, ONBOARDING_STEP_ORDER.indexOf(OnboardingStepEnum.SEALED))
+                    authService.sealOnboarding(pin, isBiometricEnabled, ONBOARDING_STEP_ORDER.indexOf(nextStep))
                 ).pipe(
-                    toastOnFailure(t`Could not seal the file`),
+                    toastOnFailure(t`Could not set your Budgie PIN`),
                     Effect.tapCause(() => Effect.sync(() => void setIsSealing(false)))
                 )
             )
@@ -85,7 +88,6 @@ export const OnboardingSeal = () => {
 
     const biometricIcon = BIOMETRIC_KIND_ICON[biometricKind ?? BiometricKindEnum.BIOMETRICS];
     const biometricFooter = isSomeAvailable ? t`You’ll still need the PIN after a restart.` : null;
-    const noResetSentence = t`If you forget it, nobody can open this file, including you and us.`;
 
     return (
         <OnboardingStepLayout
@@ -97,15 +99,14 @@ export const OnboardingSeal = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     icon={UserIconNameEnum.KeyRound}
-                    title={t`There is no “forgot PIN”.`}
-                    description={t`We never see your PIN, and there’s no account to reset it through. ${noResetSentence}`}
+                    title={t`Keep your PIN safe`}
+                    description={t`Budgie can’t reset your PIN. If you forget it, you’ll lose access to your encrypted entries.`}
                 />
 
                 <GroupedListSection footer={biometricFooter}>
                     <GroupedListRow
                         left={<GroupedListIcon icon={UserIconNameEnum.NotebookPen} />}
-                        title={t`Keep your PIN safe`}
-                        subtitle={t`Write it down or keep it in a password manager.`}
+                        title={t`Save your PIN in a password manager`}
                     />
 
                     {isSomeAvailable ? (

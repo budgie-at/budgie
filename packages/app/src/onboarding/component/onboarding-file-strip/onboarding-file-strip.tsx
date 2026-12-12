@@ -9,7 +9,6 @@ import { FileChip } from '../../../@generic/component/file-chip/file-chip';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
 import { EASE_OUT } from '../../../@generic/constant/motion.constant';
-import { DB_NAME } from '../../../@generic/drizzle/constant/db-name.constant';
 import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { cn } from '../../../@generic/utils/cn.util';
 import { OnboardingFileLockEnum } from '../../enum/onboarding-file-lock.enum';
@@ -57,7 +56,7 @@ export const OnboardingFileStrip = ({ state, lock, detail }: Props) => {
         <FileChip
             testID={OnboardingFileStripSelector.Root}
             icon={UserIconNameEnum.Database}
-            name={DB_NAME}
+            name={t`Your data`}
             accessibilityLabel={t`Your data: ${accessibleState}`}
         >
             <Animated.View

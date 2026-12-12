@@ -23,6 +23,7 @@ import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingBalanceRow } from '../onboarding-balance-row/onboarding-balance-row';
 import { OnboardingBankGroup } from '../onboarding-bank-group/onboarding-bank-group';
 import { OnboardingImportRow } from '../onboarding-import-row/onboarding-import-row';
+import { OnboardingImportSection } from '../onboarding-import-section/onboarding-import-section';
 import { OnboardingKeyboardCommitButton } from '../onboarding-keyboard-commit-button/onboarding-keyboard-commit-button';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
@@ -41,7 +42,7 @@ export const OnboardingBalances = () => {
     const [focusedAccountId, setFocusedAccountId] = useState<number | null>(null);
     const inputsRef = useRef(new Map<number, TextInput>());
 
-    const { goToStep } = useOnboardingNavigation();
+    const { completion, completeOnboarding } = useOnboardingNavigation();
     const { accounts, isLoading } = useSearchAccountsSortedQuery('', { onlyActive: true });
     const { state, detail, lock } = useOnboardingFileState();
     const isKeyboardVisible = useKeyboardState(keyboardState => keyboardState.isVisible);
@@ -81,14 +82,12 @@ export const OnboardingBalances = () => {
         }
     };
 
-    const handleLaterPress = () => void goToStep(OnboardingStepEnum.AI);
-
     const handleSavePress = () => {
         setIsSaving(true);
         appRuntime.runFork(
             logAndContinue(
                 Effect.flatMap(OnboardingService, onboardingService => onboardingService.saveBalances(enteredBalances)).pipe(
-                    Effect.andThen(Effect.sync(() => void goToStep(OnboardingStepEnum.AI))),
+                    Effect.andThen(completion),
                     Effect.ensuring(Effect.sync(() => void setIsSaving(false)))
                 )
             )
@@ -120,12 +119,11 @@ export const OnboardingBalances = () => {
 
     const hasBankAccounts = isNotEmptyArray(bankGroups);
     const hasEnteredBalances = isNotEmptyArray(enteredBalances);
-    const hasListedAccounts = hasManualAccounts || hasBankAccounts;
 
     const isMonobankConnected = bankGroups.some(group => group.source === ExternalSourceEnum.MONOBANK);
 
-    const continueLabel = hasAccounts ? t`Continue` : t`Continue without accounts`;
-    const handleContinuePress = hasEnteredBalances ? handleSavePress : handleLaterPress;
+    const continueLabel = hasAccounts ? t`Done` : t`Continue without accounts`;
+    const handleContinuePress = hasEnteredBalances ? handleSavePress : completeOnboarding;
     const focusedIndex = manualAccounts.findIndex(account => account.id === focusedAccountId);
     const nextAccount = focusedIndex === -1 ? null : manualAccounts.at(focusedIndex + 1);
     const handleNextPress = () => {
@@ -138,9 +136,10 @@ export const OnboardingBalances = () => {
     const handleKeyboardPress = isDefined(nextAccount) ? handleNextPress : handleDonePress;
     const title = hasAccounts ? t`Starting balances` : t`No accounts yet`;
     const bankDescription = hasManualAccounts ? t`Optional. Bank balances are already filled in.` : t`Bank balances are already filled in.`;
-    const accountsDescription = hasBankAccounts ? bankDescription : t`Optional. Change them any time.`;
-    const description = hasAccounts ? accountsDescription : t`Import accounts now, or add them later in Budgie.`;
-    const importTitle = hasListedAccounts ? t`Add accounts` : t`Import`;
+    const accountsDescription = hasBankAccounts
+        ? bankDescription
+        : t`Enter balances manually or skip this step. You can update them later.`;
+    const description = hasAccounts ? accountsDescription : t`You can add accounts manually later or import them now.`;
 
     const footer = isKeyboardVisible ? (
         <View className="flex-row justify-end">
@@ -199,7 +198,7 @@ export const OnboardingBalances = () => {
                     />
                 ))}
 
-                <GroupedListSection title={importTitle}>
+                <OnboardingImportSection>
                     {isMonobankConnected ? null : (
                         <OnboardingImportRow
                             testID={OnboardingBalancesSelector.MonobankOption}
@@ -223,7 +222,7 @@ export const OnboardingBalances = () => {
                         subtitle={t`Erste (PDF) or PrivatBank (XLSX), read on this phone.`}
                         onPress={handleStatementPress}
                     />
-                </GroupedListSection>
+                </OnboardingImportSection>
             </OnboardingStepScroll>
         </OnboardingStepLayout>
     );

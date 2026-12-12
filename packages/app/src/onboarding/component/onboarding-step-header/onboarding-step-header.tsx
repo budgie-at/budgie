@@ -8,9 +8,9 @@ import { OnboardingFileStrip } from '../onboarding-file-strip/onboarding-file-st
 import { OnboardingStepLayoutSelector } from '../onboarding-step-layout/onboarding-step-layout.selector';
 
 interface Props {
-    readonly fileState: string;
+    readonly fileState?: string;
     readonly fileDetail?: string;
-    readonly fileLock: OnboardingFileLockEnum;
+    readonly fileLock?: OnboardingFileLockEnum;
     readonly onBack?: EmptyFn;
 }
 
@@ -20,8 +20,10 @@ export const OnboardingStepHeader = ({ fileState, fileDetail, fileLock, onBack }
             <GoBackButton testID={OnboardingStepLayoutSelector.BackButton} className="m-0 size-[44px]" onPress={onBack} />
         ) : null}
 
-        <View className="min-h-[44px] flex-1 flex-row items-center">
-            <OnboardingFileStrip state={fileState} lock={fileLock} {...(isDefined(fileDetail) && { detail: fileDetail })} />
-        </View>
+        {isDefined(fileState) && isDefined(fileLock) ? (
+            <View className="min-h-[44px] flex-1 flex-row items-center">
+                <OnboardingFileStrip state={fileState} lock={fileLock} {...(isDefined(fileDetail) && { detail: fileDetail })} />
+            </View>
+        ) : null}
     </View>
 );

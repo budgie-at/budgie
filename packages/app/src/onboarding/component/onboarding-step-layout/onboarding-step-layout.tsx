@@ -22,9 +22,9 @@ import { OnboardingStepLayoutSelector } from './onboarding-step-layout.selector'
 
 interface Props {
     readonly step: OnboardingStepEnum;
-    readonly fileState: string;
+    readonly fileState?: string;
     readonly fileDetail?: string;
-    readonly fileLock: OnboardingFileLockEnum;
+    readonly fileLock?: OnboardingFileLockEnum;
     readonly isLoading?: boolean;
     readonly footer?: ReactNode;
     readonly children: ReactNode;
@@ -45,7 +45,8 @@ export const OnboardingStepLayout = (props: Props) => {
         }
     });
 
-    const isBackVisible = step !== OnboardingStepEnum.SEALED;
+    const isPinEnabled = useSetting('isPinEnabled');
+    const isBackVisible = step !== OnboardingStepEnum.SEALED && !(step === OnboardingStepEnum.BALANCES && isPinEnabled);
     const headerRowStyle = { paddingHorizontal: 0 };
 
     return (
@@ -55,8 +56,7 @@ export const OnboardingStepLayout = (props: Props) => {
                     <ScreenChromeFrame>
                         <ScreenChromeHeader inFlow rowStyle={headerRowStyle}>
                             <OnboardingStepHeader
-                                fileState={fileState}
-                                fileLock={fileLock}
+                                {...(isDefined(fileState) && isDefined(fileLock) && { fileState, fileLock })}
                                 {...(isDefined(fileDetail) && { fileDetail })}
                                 {...(isBackVisible && { onBack: goBack })}
                             />

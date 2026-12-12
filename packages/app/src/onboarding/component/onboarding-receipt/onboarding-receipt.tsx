@@ -30,12 +30,12 @@ export const OnboardingReceipt = () => {
                 <>
                     <PillButton
                         testID={OnboardingReceiptSelector.ChooseContentsButton}
-                        label={t`Choose accounts`}
+                        label={t`Set up manual tracking`}
                         onPress={handleChooseAccountsPress}
                     />
                     <OnboardingFooterAction
                         testID={OnboardingReceiptSelector.GoToBudgieButton}
-                        label={t`Go straight to Budgie`}
+                        label={t`Skip setup for now`}
                         onPress={completeOnboarding}
                     />
                 </>
@@ -44,8 +44,8 @@ export const OnboardingReceipt = () => {
             <OnboardingStepScroll>
                 <OnboardingStepIntro
                     badge={<OnboardingSealedBadge />}
-                    title={t`Your file. Your PIN.`}
-                    description={t`Find this file any time in Settings › Your data.`}
+                    title={t`Your PIN is set`}
+                    description={t`Your entries are encrypted. Next, choose what to track by hand.`}
                 />
 
                 <OnboardingReceiptSection />
