@@ -1,7 +1,7 @@
 import { CloudSyncService, CloudSyncStatusEnum } from '@budgie/cloud-sync';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
@@ -20,19 +20,27 @@ export const useCloudSyncRetry = () => {
     const { run, isLoading } = useSingleFlight();
     const { syncStatus, label, isFailed, isHealthy, isSignedOut } = useCloudSyncStatusLabel();
     const [retryStatus, setRetryStatus] = useState<CloudSyncStatusInterface | null>(null);
+    const pendingAnnouncement = useRef<CloudSyncStatusInterface | null>(null);
     const isRetrying = isEnabled && isDefined(retryStatus) && (isLoading || syncStatus.status === CloudSyncStatusEnum.SYNCING);
 
-    useEffect(() => {
-        if (isDefined(retryStatus) && !isRetrying) {
-            setRetryStatus(null);
+    if (isDefined(retryStatus) && !isRetrying) {
+        setRetryStatus(null);
+    }
 
-            if (isEnabled && (syncStatus.status !== CloudSyncStatusEnum.IDLE || syncStatus.lastSyncedAt !== retryStatus.lastSyncedAt)) {
+    useEffect(() => {
+        const previous = pendingAnnouncement.current;
+
+        if (isDefined(previous) && !isRetrying) {
+            pendingAnnouncement.current = null;
+
+            if (isEnabled && (syncStatus.status !== CloudSyncStatusEnum.IDLE || syncStatus.lastSyncedAt !== previous.lastSyncedAt)) {
                 AccessibilityInfo.announceForAccessibilityWithOptions(label, { queue: true });
             }
         }
-    }, [isEnabled, isRetrying, label, retryStatus, syncStatus]);
+    }, [isEnabled, isRetrying, label, syncStatus]);
 
     const handleRetry = () => {
+        pendingAnnouncement.current = syncStatus;
         setRetryStatus(syncStatus);
         AccessibilityInfo.announceForAccessibility(t`Syncing…`);
         void run(

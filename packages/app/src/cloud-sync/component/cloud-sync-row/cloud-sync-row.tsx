@@ -43,7 +43,7 @@ export const CloudSyncRow = () => {
     const offLabel = isAccountUnavailable ? t`Sign in to iCloud to turn on` : t`Turned off`;
     const status = (
         <View className="flex-row items-start gap-x-xs">
-            {!isHealthy ? <Icon icon={UserIconNameEnum.TriangleAlert} size={13} className="mt-xxs text-warning-strong" /> : null}
+            {isHealthy ? null : <Icon icon={UserIconNameEnum.TriangleAlert} size={13} className="mt-xxs text-warning-strong" />}
             <Text className={cn('shrink text-primary', GROUPED_LIST_SUBTITLE_CLASSNAME)} maxFontSizeMultiplier={2}>
                 {label}
             </Text>
