@@ -92,7 +92,9 @@ Resetting Development (`xcrun cktool reset-schema --team-id "$CK_TEAM" --contain
 
 ### 1.5 Verify own-device sync after schema drift (#2388)
 
-At commit `932e037922`, a local SQLite test of a new manual expense produced `Transaction.refundAutoPairDisabled = false`. The checked-in schema lacked that encrypted INT64 and 17 other fields across five record types. Retrying sends the same incompatible record if Production lacks the field. The backup uses a separate record type in the default zone. The affected app builds, OS versions, Apple Account match, deployed schema and actual CloudKit failure remain unconfirmed.
+At commit `932e037922`, a local SQLite test of a new manual expense produced `Transaction.refundAutoPairDisabled = false`. The checked-in schema lacked 18 decoder fields across five record types, including that encrypted INT64. Retrying sends the same incompatible record if Production lacks the field. The backup uses a separate record type in the default zone. The affected app builds, OS versions, Apple Account match, deployed schema and actual CloudKit failure remain unconfirmed.
+
+The uploader also emits four markers outside the decoders. The schema lacked 17 encrypted STRING declarations for these markers. Both `movedFrom` and `movedTo` apply to Account, BankIntegration, Budget, DebtEvent, RecurringSeries, Rule and Transaction. Account and Budget also use `ownerId`, and TransactionLeg uses `privateOwnerName`. These declarations cover existing payloads and do not change the wire format.
 
 1. Run `pnpm --filter @budgie/cloud-sync test cloudkit-schema`. Export the live schema as in §1.4 and compare types and encryption as well as field names. Check the **Development environment of the production container** before deploying. A change to the `.dev` container or the repository alone cannot update Production.
 2. Validate only the missing additions against that container, preserving existing fields, indexes and grants. Stop on any type or encryption conflict. Obtain approval before promoting to Production and verify a fresh export afterwards. Never reset a schema, delete a zone or erase local data to recover sync.

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import { SyncRecordTypeEnum } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
@@ -33,6 +34,23 @@ it.effect('declares every sync field with the type and encryption used by ICloud
             });
         }
 
+        for (const name of [
+            SyncRecordTypeEnum.ACCOUNT,
+            SyncRecordTypeEnum.BANK_INTEGRATION,
+            SyncRecordTypeEnum.BUDGET,
+            SyncRecordTypeEnum.DEBT_EVENT,
+            SyncRecordTypeEnum.RECURRING_SERIES,
+            SyncRecordTypeEnum.RULE,
+            SyncRecordTypeEnum.TRANSACTION
+        ]) {
+            expect.soft(records[name], name).toMatchObject({ movedFrom: encryptedTypes.string, movedTo: encryptedTypes.string });
+        }
+
+        for (const name of [SyncRecordTypeEnum.ACCOUNT, SyncRecordTypeEnum.BUDGET]) {
+            expect.soft(records[name], name).toMatchObject({ ownerId: encryptedTypes.string });
+        }
+
+        expect.soft(records[SyncRecordTypeEnum.TRANSACTION_LEG]).toMatchObject({ privateOwnerName: encryptedTypes.string });
         expect(records[CLOUD_SYNC_RECORDS.metaRecordType]).toMatchObject({ ...metadata, lineageId: encryptedTypes.string });
         expect(records[CLOUD_SYNC_RECORDS.deviceRecordType]).toMatchObject({
             ...metadata,
