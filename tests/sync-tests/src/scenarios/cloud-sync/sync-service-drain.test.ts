@@ -1,5 +1,6 @@
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
+import { householdReadyAtom } from '@app/household/constant/household-ready-atom.constant';
 import {
     CloudSyncErrorReasonEnum,
     CloudSyncHost,
@@ -24,6 +25,8 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as TestClock from 'effect/testing/TestClock';
 import { vi } from 'vitest';
+
+import { isDefined } from '@rnw-community/shared';
 
 import {
     seed,
@@ -126,6 +129,7 @@ describe('cloud-sync/sync-service drain', () => {
                     yield* service.reconfigure;
                     const [meta] = context.transport.calls.savedBatches;
                     expect(publishHousehold).toHaveBeenLastCalledWith(true);
+                    expect(appAtomRegistry.get(householdReadyAtom)).toBe(true);
                     publishHousehold.mockClear();
                     const publishStatus = vi.spyOn(yield* CloudSyncHost, 'publishStatus');
                     expect.soft(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
@@ -143,6 +147,7 @@ describe('cloud-sync/sync-service drain', () => {
                         publishStatus.mock.calls.every(([status]) => status.isQuotaExceeded === (code === ICloudErrorCode.QUOTA_EXCEEDED))
                     ).toBe(true);
                     expect(new Set(publishHousehold.mock.calls.map(([isReady]) => isReady))).toEqual(new Set([false]));
+                    expect(appAtomRegistry.get(householdReadyAtom)).toBe(false);
                     expect(context.transport.calls.stopped).toBeGreaterThan(0);
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).status).not.toBe(CloudSyncStatusEnum.SYNCING);
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).isQuotaExceeded).toBe(code === ICloudErrorCode.QUOTA_EXCEEDED);
@@ -201,6 +206,7 @@ describe('cloud-sync/sync-service drain', () => {
                 vi.spyOn(yield* CloudSyncTransport, 'addPendingSaves').mockImplementationOnce(() => {
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
                     expect(publishHousehold).toHaveBeenLastCalledWith(true);
+                    expect(appAtomRegistry.get(householdReadyAtom)).toBe(true);
                     publishHousehold.mockClear();
                     publishStatus.mockClear();
 
@@ -211,6 +217,7 @@ describe('cloud-sync/sync-service drain', () => {
                 expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(expectedStatus);
                 expect.soft(publishStatus.mock.calls.map(([status]) => status.status)).toEqual([expectedStatus]);
                 expect(publishHousehold.mock.calls).toEqual([[false]]);
+                expect(appAtomRegistry.get(householdReadyAtom)).toBe(false);
             })
         )
     );
@@ -323,14 +330,38 @@ describe('cloud-sync/sync-service drain', () => {
                     sentEvent({
                         failedSaves: [
                             failedSaveOf(first, ICloudErrorCode.BATCH_REQUEST_FAILED, 'atomic', null),
-                            failedSaveOf(second, code, 'unhandled', null),
-                            { ...failedSaveOf(second, ICloudErrorCode.SERVICE_BUSY, 'busy', null), zoneName: 'Household' }
+                            failedSaveOf(second, code, 'unhandled', null)
                         ]
                     })
                 );
                 yield* service.drain;
                 expect(context.transport.calls.savedBatches).toHaveLength(before);
                 expect(appAtomRegistry.get(cloudSyncStatusAtom).isQuotaExceeded).toBe(code === ICloudErrorCode.QUOTA_EXCEEDED);
+            })
+        )
+    );
+    it.live('does not requeue a Personal batch companion for a retried Household save', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                yield* registerOwnedHousehold;
+                const household = yield* seed.account({ title: 'Joint' });
+                yield* (yield* HouseholdShareService).shareAccount(household.id);
+                const personal = yield* seed.account({ title: 'Personal' });
+                yield* reconfigureAndAcknowledgeMeta(context, service);
+                const records = flattenBatches(context.transport.calls.savedBatches);
+                const [cause] = records.filter(record => record.zoneName === 'Household' && record.recordName === household.syncId);
+                const [companion] = records.filter(record => record.zoneName === 'Personal' && record.recordName === personal.syncId);
+                const before = context.transport.calls.savedBatches.length;
+                yield* service.handleSentChanges(
+                    sentEvent({
+                        failedSaves: [
+                            failedSaveOf(companion, ICloudErrorCode.BATCH_REQUEST_FAILED, 'atomic', null),
+                            failedSaveOf(cause, ICloudErrorCode.SERVICE_BUSY, 'busy', null)
+                        ]
+                    })
+                );
+                yield* service.drain;
+                expect(context.transport.calls.savedBatches).toHaveLength(before);
             })
         )
     );
@@ -342,7 +373,7 @@ describe('cloud-sync/sync-service drain', () => {
                     const [first, second] = yield* enqueueAccounts(context, service);
                     const cause = failedSaveOf(first, ICloudErrorCode.SERVER_REJECTED_REQUEST, 'private details', null);
                     const companion = failedSaveOf(second, companionCode ?? ICloudErrorCode.UNKNOWN, 'batch companion', null);
-                    if (companionCode === null) {
+                    if (!isDefined(companionCode)) {
                         Reflect.set(companion, 'code', 'untrusted native value');
                     }
                     const before = context.transport.calls.savedBatches.length;
@@ -357,7 +388,9 @@ describe('cloud-sync/sync-service drain', () => {
                     expect(failed.diagnostic).toEqual({ stage: CloudSyncStageEnum.SEND, code: ICloudErrorCode.SERVER_REJECTED_REQUEST });
                     yield* service.retry;
                     expect(appAtomRegistry.get(cloudSyncStatusAtom).diagnostic).toBeNull();
-                    expect(context.transport.calls.savedBatches.at(-1)).toHaveLength(2);
+                    expect(
+                        context.transport.calls.savedBatches.slice(before).map(batch => batch.map(record => record.recordName).sort())
+                    ).toEqual([[first.recordName, second.recordName].sort()]);
                 })
             )
     );
