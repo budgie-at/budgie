@@ -3,12 +3,14 @@ import { Db, PERSONAL_SYNC_ZONE, SyncRecordRepository, SyncZoneRegistryRepositor
 import { expect, it } from '@effect/vitest';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
 import { SyncAutomationService } from '../src/automation/service/sync-automation.service';
 import { CloudSyncRestorePhaseEnum } from '../src/engine/enum/cloud-sync-restore-phase.enum';
+import { CloudSyncStatusEnum } from '../src/engine/enum/cloud-sync-status.enum';
 import { CloudSyncHost } from '../src/engine/port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../src/engine/port/cloud-sync-state-store.port';
 import { CloudSyncTransport } from '../src/engine/port/cloud-sync-transport.port';
@@ -21,7 +23,9 @@ import { SyncRestoreReconciliationService } from '../src/reconciliation/service/
 import { ICloudSyncScope } from '../src/transport/enum/icloud-sync-scope.enum';
 
 import type { SyncApplyResultInterface } from '../src/apply/interface/sync-apply-result.interface';
+import type { SyncOwnerTransferRetryInterface } from '../src/apply/interface/sync-owner-transfer-retry.interface';
 import type { CloudSyncStateInterface } from '../src/engine/interface/cloud-sync-state.interface';
+import type { CloudSyncStatusInterface } from '../src/engine/interface/cloud-sync-status.interface';
 import type { ICloudFetchedChangesEvent } from '../src/transport/interface/icloud-fetched-changes-event.interface';
 
 const makeBatchResult = (patch: Partial<SyncApplyResultInterface>): SyncApplyResultInterface => ({
@@ -46,15 +50,21 @@ const makeFetchedEvent = (scope: ICloudSyncScope = ICloudSyncScope.PRIVATE): ICl
     changedShares: []
 });
 
-const makeTestContext = (resultsQueue: SyncApplyResultInterface[]) => {
+const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchIndex: number | null = null) => {
     const afterApplyCalls: SyncApplyResultInterface[] = [];
+    const ownerTransferCalls: (readonly SyncOwnerTransferRetryInterface[])[] = [];
+    const publishedStatuses: CloudSyncStatusInterface[] = [];
     const stateStoreUpdates: Partial<CloudSyncStateInterface>[] = [];
     const callOrder: string[] = [];
+    let applyCount = 0;
     let drainCalls = 0;
 
     const hostLayer = Layer.mock(CloudSyncHost, {
         deviceName: 'test-device',
-        publishStatus: () => Effect.void,
+        publishStatus: status =>
+            Effect.sync(() => {
+                publishedStatuses.push(status);
+            }),
         publishHousehold: () => Effect.void,
         publishHouseholdOwnerName: () => Effect.void,
         bumpHouseholdRefresh: Effect.void
@@ -84,8 +94,20 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[]) => {
         Layer.provide(Layer.mergeAll(hostLayer, stateStoreLayer, zoneRegistryLayer))
     );
     const applyLayer = Layer.mock(SyncApplyService, {
-        apply: () => Effect.sync(() => resultsQueue.shift() ?? makeBatchResult({})),
-        enqueueOwnerTransfers: () => Effect.void,
+        apply: () =>
+            Effect.suspend(() => {
+                const currentIndex = applyCount;
+                applyCount += 1;
+
+                return currentIndex === failBatchIndex
+                    ? Effect.die('apply failed')
+                    : Effect.sync(() => resultsQueue.shift() ?? makeBatchResult({}));
+            }),
+        enqueueOwnerTransfers: retries =>
+            Effect.sync(() => {
+                callOrder.push('enqueueOwnerTransfers');
+                ownerTransferCalls.push(retries);
+            }),
         findPausedZones: Effect.succeed([])
     });
     const automationLayer = Layer.mock(SyncAutomationService, {
@@ -142,7 +164,7 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[]) => {
     const run = <A, E>(body: (fetchService: Context.Service.Shape<typeof CloudSyncFetchService>) => Effect.Effect<A, E, Db>) =>
         Effect.flatMap(CloudSyncFetchService, body).pipe(Effect.provide(fetchLayer), Effect.as({ afterApplyCalls, drainCalls }));
 
-    return { afterApplyCalls, callOrder, stateStoreUpdates, run };
+    return { afterApplyCalls, callOrder, ownerTransferCalls, publishedStatuses, stateStoreUpdates, run };
 };
 
 it.effect('coalesces afterApply across multi-batch PRIVATE fetch and merges every result field', () => {
@@ -315,6 +337,79 @@ it.effect('defers PRIVATE stateSerialization until afterApply completes while pe
                 { sharedStateSerialization: 'shared-token' },
                 { stateSerialization: 'token-2' }
             ]);
+        })
+    );
+});
+
+it.effect('persists deferred PRIVATE stateSerialization after flushing ownerTransferRetries and clears retries', () => {
+    const context = makeTestContext([makeBatchResult({ ownerTransferRetries: [{ linkId: 'link-1', zone: PERSONAL_SYNC_ZONE }] })]);
+
+    return context.run(fetchService =>
+        Effect.gen(function* () {
+            yield* fetchService.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'deferred-token' });
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+
+            expect(context.ownerTransferCalls).toEqual([]);
+            expect(context.stateStoreUpdates).toEqual([]);
+
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+
+            expect(context.ownerTransferCalls).toEqual([[{ linkId: 'link-1', zone: PERSONAL_SYNC_ZONE }]]);
+            expect(context.callOrder).toEqual(['afterApply', 'enqueueOwnerTransfers', 'stateStore.update']);
+            expect(context.stateStoreUpdates).toEqual([{ stateSerialization: 'deferred-token' }]);
+
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'next-token' });
+
+            expect(context.stateStoreUpdates).toEqual([{ stateSerialization: 'deferred-token' }, { stateSerialization: 'next-token' }]);
+        })
+    );
+});
+
+it.effect('flushes and clears ownerTransferRetries on SHARED didFetch so subsequent stateSerialization persists', () => {
+    const context = makeTestContext([makeBatchResult({ ownerTransferRetries: [{ linkId: 'link-shared', zone: PERSONAL_SYNC_ZONE }] })]);
+
+    return context.run(fetchService =>
+        Effect.gen(function* () {
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent(ICloudSyncScope.SHARED));
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.SHARED, stateSerialization: 'blocked-token' });
+
+            expect(context.ownerTransferCalls).toEqual([]);
+            expect(context.stateStoreUpdates).toEqual([]);
+
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.SHARED });
+
+            expect(context.ownerTransferCalls).toEqual([[{ linkId: 'link-shared', zone: PERSONAL_SYNC_ZONE }]]);
+
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.SHARED, stateSerialization: 'persisted-token' });
+
+            expect(context.stateStoreUpdates).toEqual([{ sharedStateSerialization: 'persisted-token' }]);
+        })
+    );
+});
+
+it.effect('clears isFetching without persisting stateSerialization or stamping completion when a PRIVATE batch failed', () => {
+    const context = makeTestContext([makeBatchResult({ touchedRows: { transactions: ['tx-1'] } })], 1);
+
+    return context.run(fetchService =>
+        Effect.gen(function* () {
+            yield* fetchService.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'deferred-token' });
+
+            const exit = yield* Effect.exit(fetchService.handleFetchedChanges(makeFetchedEvent()));
+
+            expect(Exit.isFailure(exit)).toBe(true);
+            expect(context.publishedStatuses.at(-1)?.status).toBe(CloudSyncStatusEnum.SYNCING);
+
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+
+            expect(context.stateStoreUpdates).toEqual([]);
+            expect(context.publishedStatuses.at(-1)).toMatchObject({
+                status: CloudSyncStatusEnum.IDLE,
+                lastSyncedAt: null,
+                isInitialFetchComplete: false
+            });
         })
     );
 });

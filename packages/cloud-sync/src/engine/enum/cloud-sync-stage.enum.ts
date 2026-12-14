@@ -1,4 +1,5 @@
 export enum CloudSyncStageEnum {
     START = 'START',
-    SEND = 'SEND'
+    SEND = 'SEND',
+    SYNC = 'SYNC'
 }

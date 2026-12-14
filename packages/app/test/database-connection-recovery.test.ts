@@ -100,6 +100,7 @@ const previousState: CloudSyncStateInterface = {
     isHouseholdCleanupPending: false,
     householdOwnerDisplayName: null
 };
+const encodedPreviousState = JSON.stringify(previousState);
 const importedState: CloudSyncStateInterface = {
     ...previousState,
     stateSerialization: null,
@@ -230,9 +231,11 @@ describe('connection startup recovery', () => {
             storage.files.set('documents/SQLite/budgie.db-wal', 'wal');
             storage.files.set('documents/SQLite/budgie.db.bak', 'backup@pin');
             storage.files.set('documents/SQLite/budgie.db.replaced-1700000000000', 'replaced@pin');
+            storage.files.set('documents/cloud-sync-state.json', encodedPreviousState);
+            storage.files.set('documents/cloud-sync-state.json.tmp', encodedPreviousState);
             secrets.set('user_pin', 'pin');
 
-            yield* setAsideUnopenableDatabase;
+            yield* setAsideUnopenableDatabase.pipe(Effect.provide(importDependenciesLayer));
             yield* startup;
 
             const setAside = [...storage.files].filter(([uri]) => uri.startsWith('documents/SQLite/budgie.db.unopenable-'));
@@ -246,6 +249,8 @@ describe('connection startup recovery', () => {
             ]);
             expect(openSqliteClient).toHaveBeenCalledWith('budgie.db', null);
             expect(secrets.has('user_pin')).toBe(false);
+            expect(storage.files.has('documents/cloud-sync-state.json')).toBe(false);
+            expect(storage.files.has('documents/cloud-sync-state.json.tmp')).toBe(false);
         })
     );
 
@@ -443,7 +448,7 @@ describe('database swap recovery after a kill', () => {
         storage.files.set('documents/SQLite/budgie.db', 'original@old-pin');
         storage.files.set('backup', 'imported@backup-pin');
         storage.files.set('backup-wal', 'wal-rows');
-        storage.files.set('documents/cloud-sync-state.json', JSON.stringify(previousState));
+        storage.files.set('documents/cloud-sync-state.json', encodedPreviousState);
     });
 
     it.effect('restores the original database, PIN and sync state when an import is killed after the move-aside', () =>

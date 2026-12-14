@@ -51,9 +51,11 @@ final class ICloudSyncEngineHost: CKSyncEngineDelegate, @unchecked Sendable {
     let current = try requireEngine()
     do {
       try await current.fetchChanges()
+    } catch let error as CKError where error.code == .partialFailure {
+    }
+    do {
       try await current.sendChanges()
     } catch let error as CKError where error.code == .partialFailure {
-      return
     }
   }
 
@@ -113,11 +115,30 @@ final class ICloudSyncEngineHost: CKSyncEngineDelegate, @unchecked Sendable {
         inFlightRevisions[key] = pending.revision
         return pending
       }
-      guard let pending, let record = try? ICloudRecordCodec.makeRecord(from: pending.payload) else {
+      guard let pending else {
         syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
         return nil
       }
-      return record
+      do {
+        return try ICloudRecordCodec.makeRecord(from: pending.payload)
+      } catch {
+        lock.withLock {
+          pendingSaves[key] = nil
+          inFlightRevisions[key] = nil
+        }
+        syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+        var failure = ICloudRecordCodec.recordIDDictionary(recordID)
+        failure["recordType"] = pending.payload.recordType
+        failure.merge(ICloudDatabase.failure(error)) { first, _ in first }
+        failure["serverRecord"] = NSNull()
+        emitBatches("onSentChanges", bodies: [[
+          "savedRecords": [[String: Any]](),
+          "failedSaves": [failure],
+          "deletedRecords": [[String: Any]](),
+          "failedDeletes": [[String: Any]]()
+        ]])
+        return nil
+      }
     }
   }
 
@@ -282,7 +303,7 @@ final class ICloudSyncEngineHost: CKSyncEngineDelegate, @unchecked Sendable {
     }
     let failedSaves = sent.failedRecordSaves.map { failure -> [String: Any] in
       let key = ICloudRecordCodec.key(failure.record.recordID)
-      if !ICloudDatabase.isRetriedByEngine(failure.error) {
+      if !ICloudDatabase.isRetriedByEngine(ICloudDatabase.itemError(failure.error)) {
         lock.withLock {
           pendingSaves[key] = nil
           inFlightRevisions[key] = nil

@@ -10618,6 +10618,10 @@ msgstr "La sincronización se reanuda automáticamente."
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "La sincronización de todas las cuentas se reanuda cuando actualizas la clave."
 
+#: src/sync/service/background-sync-session.service.ts
+msgid "Syncing with iCloud"
+msgstr "Sincronizando con iCloud"
+
 #: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
@@ -12404,6 +12408,10 @@ msgstr "Tus datos están sellados. Solo tu PIN los abre."
 #: src/@generic/component/database-restore-message/database-restore-message.tsx
 msgid "Your data is still on this phone. Try again, or restore a backup made on this phone."
 msgstr "Tus datos siguen en este teléfono. Vuelve a intentarlo o restaura una copia de seguridad hecha en este teléfono."
+
+#: src/sync/service/background-sync-session.service.ts
+msgid "Your data keeps syncing in the background"
+msgstr "Tus datos se siguen sincronizando en segundo plano"
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
 msgid "Your data: {accessibleState}"

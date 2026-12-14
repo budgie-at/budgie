@@ -1,3 +1,4 @@
+import { CloudSyncStateStore } from '@budgie/cloud-sync';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -9,6 +10,7 @@ import { isDefined } from '@rnw-community/shared';
 import { AiModelResidencyService } from '../../ai/service/ai-model-residency.service';
 import { AiStorageReplacementService } from '../../ai/service/ai-storage-replacement.service';
 import { AuthService } from '../../auth/service/auth.service';
+import { cloudSyncStateStoreLayer } from '../../cloud-sync/layer/cloud-sync-state-store.layer';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { EnableBankingSecureStore } from '../../sync/service/enable-banking-secure-store.service';
 import { PatternCacheService } from '../../transaction/service/pattern-cache/pattern-cache.service';
@@ -29,6 +31,7 @@ export class AppResetService extends Context.Service<AppResetService>()('@budgie
         const databaseLifecycleService = yield* DatabaseLifecycleService;
         const siriCatalogService = yield* SiriCatalogService;
         const enableBankingSecureStore = yield* EnableBankingSecureStore;
+        const cloudSyncStateStore = yield* CloudSyncStateStore;
         const databasePath = new File(DATABASE_DIRECTORY, DB_NAME).uri;
 
         const deleteFileIfExists = (file: File): void => {
@@ -67,6 +70,7 @@ export class AppResetService extends Context.Service<AppResetService>()('@budgie
 
             deleteDatabaseFiles(`${databasePath}.bak`);
             deleteDatabaseFiles(databasePath);
+            yield* cloudSyncStateStore.clear;
         });
 
         const deleteCacheContents = Effect.fn('AppResetService.deleteCacheContents')(function* () {
@@ -110,7 +114,8 @@ export class AppResetService extends Context.Service<AppResetService>()('@budgie
             PatternCacheService.layer,
             DatabaseLifecycleService.layer,
             SiriCatalogService.layer,
-            EnableBankingSecureStore.layer
+            EnableBankingSecureStore.layer,
+            cloudSyncStateStoreLayer
         ])
     );
 }

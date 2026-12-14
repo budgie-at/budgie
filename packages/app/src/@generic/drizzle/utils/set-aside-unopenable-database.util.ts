@@ -1,3 +1,4 @@
+import { CloudSyncStateStore } from '@budgie/cloud-sync';
 import * as Clock from 'effect/Clock';
 import * as Effect from 'effect/Effect';
 import { Directory, File } from 'expo-file-system';
@@ -16,4 +17,5 @@ export const setAsideUnopenableDatabase = Effect.gen(function* () {
 
     yield* Effect.forEach(databaseFiles, entry => Effect.promise(() => entry.move(setAsideDirectory)), { discard: true });
     yield* persistDatabaseKey(null);
+    yield* Effect.flatMap(CloudSyncStateStore, store => store.clear);
 });

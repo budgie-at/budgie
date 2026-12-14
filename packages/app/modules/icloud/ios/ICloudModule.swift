@@ -146,10 +146,14 @@ public final class ICloudModule: Module {
       try await ICloudSharing.removeParticipant(zoneName: zoneName, participantId: participantId)
     }
 
-    AsyncFunction("getAccountStatus") { () async -> [String: Any] in
-      let status = (try? await ICloudDatabase.container.accountStatus()) ?? .couldNotDetermine
-      let name = try? await ICloudDatabase.container.userRecordID().recordName
-      return ["status": ICloudDatabase.accountStatusName(status), "userRecordName": name as Any? ?? NSNull()]
+    AsyncFunction("getAccountStatus") { () async throws -> [String: Any] in
+      do {
+        let status = try await ICloudDatabase.container.accountStatus()
+        let name = status == .available ? try await ICloudDatabase.container.userRecordID().recordName : nil
+        return ["status": ICloudDatabase.accountStatusName(status), "userRecordName": name as Any? ?? NSNull()]
+      } catch {
+        throw ICloudDatabase.syncError(error)
+      }
     }
 
     AsyncFunction("saveBackup") { (fileUri: String, fields: [String: Any], encryptedFields: [String: Any]) async throws -> String in
