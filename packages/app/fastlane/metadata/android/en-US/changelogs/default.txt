@@ -1,1 +1,4 @@
-This build focuses on getting the numbers right: crypto sync with Binance is more reliable after interrupted runs, and own-card transfer repairs behave correctly after restoring an archived card. Also included: dozens of smaller translation and stability fixes across the app.
+Ask Budgie about your spending, budgets, and balances privately right on your device.
+- Track net worth over time, stocks and ETFs in manual brokerages, and passive income (dividends, interest, staking).
+- Scan receipts with your camera on Android, and connect Wise and EU banks with background sync.
+- Faster startup and smoother scrolling across every screen.

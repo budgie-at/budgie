@@ -99,7 +99,7 @@ The uploader also emits four markers outside the decoders. The schema lacked 17 
 1. Run `pnpm --filter @budgie/cloud-sync test cloudkit-schema`. Export the live schema as in §1.4 and compare types and encryption as well as field names. Check the **Development environment of the production container** before deploying. A change to the `.dev` container or the repository alone cannot update Production.
 2. Validate only the missing additions against that container, preserving existing fields, indexes and grants. Stop on any type or encryption conflict. Obtain approval before promoting to Production and verify a fresh export afterwards. Never reset a schema, delete a zone or erase local data to recover sync.
 3. On a physical iPhone and iPad using one test Apple Account and signed TestFlight or App Store builds, record both build numbers and OS versions. On fresh setup, create one synthetic expense on each device. Verify both expenses arrive exactly once on each device, including after retry and relaunch. Check backup and restore separately with disposable fixtures.
-4. For a failure, record only the operation stage (start, send, fetch or apply) and typed error code. Omit raw errors, record contents, identifiers and tokens.
+4. For a failure, record only the operation stage (`CloudSyncStageEnum`: `START`, `SEND`, `SYNC` for `syncNow()` failures, or fetch/apply) and typed error code (`getAccountStatus` surfaces native account and network errors directly). Omit raw errors, record contents, identifiers and tokens.
 
 ## 2. Native checks
 
@@ -166,7 +166,7 @@ Expected: backup stops with `QUOTA_EXCEEDED` → the status atom becomes `STORAG
 3. On A2, confirm the records arrive in more than one `onFetchedChanges` event.
 4. Create one transaction whose `entries` payload is close to CloudKit's 1 MB record limit (a transfer with a large entry set) and sync it.
 
-Expected: each send batch holds at most 100 records and at most 1.5 MB of estimated bytes, so 250 transactions arrive as at least three `onSentChanges` events and the upload resumes from the first unsent record after an interruption. A record over `SYNC_RECORD_MAX_BYTES` (900 KB) is rejected on the device and shows an ERROR status. `LIMIT_EXCEEDED` in `failedSaves` occurs only when CloudKit rejects a record.
+Expected: each send batch holds at most 100 records and at most 1.5 MB of estimated bytes, so 250 transactions arrive as at least three `onSentChanges` events and the upload resumes from the first unsent record after an interruption. A record over `SYNC_RECORD_MAX_BYTES` (900 KB) is rejected on the device and shows an ERROR status. `LIMIT_EXCEEDED` in `failedSaves` occurs only when CloudKit rejects a record. On iOS 26+, bulk syncs (initial sync/restore or `>= 25` pending outbox records) continue in the background with a native OS progress widget (`BGContinuedProcessingTask` via `BackgroundSyncSessionService`).
 
 ### C7 Engine state restored after relaunch
 
@@ -174,7 +174,7 @@ Expected: each send batch holds at most 100 records and at most 1.5 MB of estima
 2. Sync again with no local edits.
 3. Repeat with the persisted `stateSerialization` corrupted (replace the stored value with `{}`).
 
-Expected: on the clean relaunch `startSync` receives the stored serialization, no `INVALID_STATE` is thrown, no record is re-sent (the relaunch sends nothing and CloudKit `modificationDate` is unchanged), and no full refetch of `Personal` happens. On the corrupted serialization the engine fails with `INVALID_STATE`, and the app discards the state, full-fetches the zone and continues without crashing or duplicating rows.
+Expected: on the clean relaunch `startSync` receives the stored serialization, no `INVALID_STATE` is thrown, no record is re-sent (the relaunch sends nothing and CloudKit `modificationDate` is unchanged), and no full refetch of `Personal` happens. On the corrupted serialization the engine fails with `INVALID_STATE`, and the app discards the state, full-fetches the zone and continues without crashing or duplicating rows. `Clear all data` (`AppResetService`) and `Start fresh` (`setAsideUnopenableDatabase`) clear `cloud-sync-state.json`, so a freshly reset database fetches cleanly from iCloud instead of reusing a stale change token.
 
 ### C8 Shared database identities
 
@@ -205,7 +205,7 @@ Run three times, killing during apply, after the SQLite commit, and before state
 2. Relaunch A2 and let it sync.
 3. Repeat at the other two points.
 
-Expected: events are consumed one at a time by `Stream.runForEach`. A failed batch sets `isBatchFailed`, so `handleStateSerialization` skips persistence. The batch is fetched again after relaunch and applied without duplicates. Balances on A2 match A1.
+Expected: events are consumed one at a time by `Stream.runForEach`. A failed batch sets `isBatchFailed`, so `handleStateSerialization` skips persistence; retrying or foregrounding restarts the engine from the last persisted state serialization, and the batch is fetched again and applied without duplicates. Balances on A2 match A1.
 
 ### F3 Sign out of iCloud mid-sync
 
@@ -213,7 +213,7 @@ Expected: events are consumed one at a time by `Stream.runForEach`. A failed bat
 2. Sign back in to the same Apple ID.
 3. Sync.
 
-Expected: `onAccountChange` arrives with `SIGN_OUT` and the previous user record name; pending saves are dropped in the native layer; the app pauses sync and keeps all local data. The backup and sync rows read "Sign in to iCloud to turn on". Signing back in emits `SIGN_IN`, and the next sync converges with A2 without duplicates.
+Expected: `onAccountChange` arrives with `SIGN_OUT` and the previous user record name; pending saves are dropped in the native layer; the app pauses sync and keeps all local data. A transient `ACCOUNT_UNAVAILABLE` during `syncNow()` likewise stops the engine so retry or foregrounding recovers once the account returns. The backup and sync rows read "Sign in to iCloud to turn on". Signing back in emits `SIGN_IN`, and the next sync converges with A2 without duplicates.
 
 ### F4 Switch Apple ID
 

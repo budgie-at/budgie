@@ -44,7 +44,7 @@ Any change that adds or changes a synced record type, column or enum value bumps
 `CloudSyncService` is the public entry point. It owns scheduling (`start`, foreground, periodic fetch, local-write drain) and exposes the handlers of the services below, which share one `CloudSyncSessionState`:
 
 - `CloudSyncSessionState`: the single owner of mutable engine state (session `Ref`, zones, pushed/held/failed/quota keys, lock) and its publication to the host.
-- `CloudSyncDrainService`: outbox drain into the transport, side records (meta, device heartbeat).
+- `CloudSyncDrainService`: outbox drain into the transport, side records (meta, device heartbeat), `stopEngineUnlocked`, and `triggerSyncNow` (reporting non-transient `syncNow` failures under `CloudSyncStageEnum.SYNC`).
 - `CloudSyncHouseholdService`: household join, discovery, share events, end/leave/stop and the shared engine.
 - `CloudSyncEngineService`: engine start/stop, lineage decision and conflict resolution, reconfigure, account and zone events.
 - `CloudSyncSentService`: sent-changes events, failed saves, acknowledgement.
