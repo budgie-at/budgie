@@ -1,1 +1,4 @@
-Dieses Update macht die Krypto-Synchronisierung mit Binance nach Unterbrechungen zuverlässiger und korrigiert die Reparatur von Übertragungen zwischen eigenen Karten nach der Wiederherstellung einer archivierten Karte. Dazu kommen zahlreiche kleinere Übersetzungs- und Stabilitätsverbesserungen.
+Stell Budgie privat auf deinem Gerät Fragen zu deinen Ausgaben, Budgets und Kontoständen.
+- Verfolge dein Nettovermögen im Zeitverlauf, Aktien und ETFs in manuellen Depots sowie passives Einkommen (Dividenden, Zinsen, Staking).
+- Scanne Belege direkt mit deiner Android-Kamera und verbinde Wise sowie EU-Banken mit Hintergrund-Sync.
+- Schnellerer Start und flüssigeres Scrollen auf jedem Bildschirm.

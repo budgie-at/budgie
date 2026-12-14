@@ -1,1 +1,4 @@
-Cette mise à jour fiabilise la synchronisation des transactions crypto Binance après une interruption, et corrige la réparation des virements entre cartes propres après la restauration d'une carte archivée. De nombreuses corrections de traduction et de stabilité complètent cette version.
+Interrogez Budgie sur vos dépenses, budgets et soldes en toute confidentialité, directement sur votre appareil.
+- Suivez votre patrimoine net dans le temps, vos actions et ETF chez des courtiers manuels et vos revenus passifs (dividendes, intérêts, staking).
+- Scannez vos reçus sur Android et connectez Wise et vos banques de l'UE avec synchronisation en arrière-plan.
+- Démarrage plus rapide et défilement plus fluide sur chaque écran.
