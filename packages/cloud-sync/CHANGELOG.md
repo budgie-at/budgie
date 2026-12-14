@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.204.3](https://github.com/budgie-at/budgie/compare/v6.204.2...v6.204.3) (2026-12-14)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
 ## [6.204.2](https://github.com/budgie-at/budgie/compare/v6.204.1...v6.204.2) (2026-12-14)
 
 ### Bug Fixes
