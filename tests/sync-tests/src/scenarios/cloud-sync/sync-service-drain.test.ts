@@ -985,4 +985,61 @@ describe('cloud-sync/sync-service drain', () => {
             })
         )
     );
+
+    it.effect('stops engine on syncNow ACCOUNT_UNAVAILABLE and recovers on retry once account returns', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                yield* reconfigureAndAcknowledgeMeta(context, service);
+                const stopsBefore = context.transport.calls.stopped;
+                const startsBefore = context.transport.calls.started.length;
+
+                context.transport.behavior.syncNowError = ICloudErrorCode.ACCOUNT_UNAVAILABLE;
+                yield* service.retry;
+                yield* Effect.yieldNow;
+                yield* Effect.yieldNow;
+
+                expect(context.transport.calls.stopped).toBe(stopsBefore + 1);
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.PAUSED_SIGNED_OUT);
+
+                context.transport.behavior.syncNowError = null;
+                yield* service.retry;
+                yield* Effect.yieldNow;
+                yield* Effect.yieldNow;
+
+                expect(context.transport.calls.started).toHaveLength(startsBefore + 1);
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).not.toBe(CloudSyncStatusEnum.PAUSED_SIGNED_OUT);
+            })
+        )
+    );
+
+    it.effect('preserves private fetching indicator when shared syncNow fails with NETWORK_UNAVAILABLE', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const zones = yield* SyncZoneRegistryRepository;
+
+                yield* zones.upsert({
+                    zoneLabel: HOUSEHOLD_SYNC_ZONE,
+                    zoneName: 'Household',
+                    ownerName: 'owner-shared',
+                    databaseScope: SyncDatabaseScopeEnum.SHARED,
+                    role: SyncZoneRoleEnum.PARTICIPANT
+                });
+                yield* reconfigureAndAcknowledgeMeta(context, service);
+                yield* service.handleSentChanges(
+                    sentEvent({ savedRecords: savedFrom(flattenBatches(context.transport.calls.savedBatches.slice(1)), 'initial') })
+                );
+
+                yield* service.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
+
+                context.transport.behavior.syncNowError = ICloudErrorCode.NETWORK_UNAVAILABLE;
+                context.transport.behavior.syncNowErrorScope = ICloudSyncScope.SHARED;
+                yield* service.retry;
+                yield* Effect.yieldNow;
+                yield* Effect.yieldNow;
+
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
+            })
+        )
+    );
 });

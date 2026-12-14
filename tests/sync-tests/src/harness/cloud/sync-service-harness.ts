@@ -81,6 +81,7 @@ interface FakeTransportBehaviorInterface {
     isParticipantLookupFailing: boolean;
     isStateInvalid: boolean;
     syncNowError: ICloudErrorCode | null;
+    syncNowErrorScope: ICloudSyncScope | null;
     participants: readonly ICloudShareParticipant[];
     joinedHousehold: ICloudJoinedHousehold | null;
     ownedHousehold: ICloudOwnedHousehold | null;
@@ -118,6 +119,7 @@ const makeFakeTransport = () => {
         isParticipantLookupFailing: false,
         isStateInvalid: false,
         syncNowError: null,
+        syncNowErrorScope: null,
         participants: [],
         joinedHousehold: null,
         ownedHousehold: null,
@@ -154,9 +156,9 @@ const makeFakeTransport = () => {
                     calls.isRunning = false;
                 }
             }),
-        syncNow: () =>
+        syncNow: (syncScope: ICloudSyncScope) =>
             Effect.suspend(() =>
-                isDefined(behavior.syncNowError)
+                isDefined(behavior.syncNowError) && (!isDefined(behavior.syncNowErrorScope) || behavior.syncNowErrorScope === syncScope)
                     ? Effect.fail(CloudSyncTransportError.make({ code: behavior.syncNowError, message: 'syncNow failed' }))
                     : Effect.void
             ),

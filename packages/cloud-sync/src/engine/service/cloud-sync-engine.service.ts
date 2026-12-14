@@ -42,7 +42,6 @@ import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
 import type { ICloudAccountChangeEvent } from '../../transport/interface/icloud-account-change-event.interface';
 import type { ICloudZoneChangeEvent } from '../../transport/interface/icloud-zone-change-event.interface';
-import type { CloudSyncSessionInterface } from '../interface/cloud-sync-session.interface';
 
 export class CloudSyncEngineService extends Context.Service<CloudSyncEngineService>()('@budgie/cloud-sync/CloudSyncEngineService', {
     make: Effect.gen(function* () {
@@ -62,29 +61,8 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
         const scope = ICloudSyncScope.PRIVATE;
         const MetaFieldsSchema = Schema.Struct({ lineageId: Schema.String });
         const { locked, lockedBatch, patch, refreshZones } = state;
-        const { drainUnlocked, pushSideRecord, triggerSyncNow } = drainService;
+        const { drainUnlocked, pushSideRecord, stopEngineUnlocked, triggerSyncNow } = drainService;
         const { endHouseholdUnlocked, startSharedEngineUnlocked, discoverHouseholdUnlocked } = householdService;
-
-        const stopEngineUnlocked = Effect.fnUntraced(function* (
-            terminalStatus?: Partial<Pick<CloudSyncSessionInterface, 'blocked' | 'diagnostic' | 'errorReason' | 'isQuotaExceeded'>>
-        ) {
-            yield* transport.stopSync(scope).pipe(Effect.catchTags({ CloudSyncTransportError: () => Effect.void }));
-
-            if ((yield* Ref.get(state.session)).isSharedEngineRunning) {
-                yield* transport.stopSync(ICloudSyncScope.SHARED).pipe(Effect.catchTags({ CloudSyncTransportError: () => Effect.void }));
-            }
-
-            state.clearTracking();
-            yield* patch({
-                ...terminalStatus,
-                isEngineRunning: false,
-                isSharedEngineRunning: false,
-                isAwaitingMeta: false,
-                isReconciling: false,
-                isSharedReconciling: false,
-                isFetching: false
-            });
-        });
 
         const readZoneLineage = Effect.fnUntraced(function* () {
             const meta = yield* transport.fetchRecord(scope, CLOUD_SYNC_RECORDS.personalZoneName, CLOUD_SYNC_RECORDS.metaRecordName);
