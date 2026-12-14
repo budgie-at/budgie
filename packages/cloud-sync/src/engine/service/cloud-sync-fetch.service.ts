@@ -221,6 +221,17 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             }
         });
 
+        const flushOwnerTransferRetries = Effect.fnUntraced(function* () {
+            if (state.ownerTransferRetries.size === 0) {
+                return;
+            }
+
+            yield* applyService.enqueueOwnerTransfers(
+                [...state.ownerTransferRetries].flatMap(([linkId, targets]) => [...targets].map(zone => ({ linkId, zone })))
+            );
+            state.ownerTransferRetries.clear();
+        });
+
         const completeSharedReconciliation = Effect.fnUntraced(function* () {
             const household = state.zones.get(HOUSEHOLD_SYNC_ZONE);
 
@@ -261,14 +272,16 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 }
 
                 yield* stateStore.update({ stateSerialization: event.stateSerialization });
-            }),
-            handleWillFetch: (event: ICloudScopedEvent) =>
-                event.scope === ICloudSyncScope.SHARED
-                    ? Effect.void
-                    : Ref.set(pendingPrivateStateSerializationRef, null).pipe(
-                          Effect.andThen(Ref.set(isFetchingPrivateRef, true)),
-                          Effect.andThen(patch({ isFetching: true }))
-                      ),
+            }, locked),
+            handleWillFetch: Effect.fn('CloudSyncFetchService.handleWillFetch')(function* (event: ICloudScopedEvent) {
+                if (event.scope === ICloudSyncScope.SHARED) {
+                    return;
+                }
+
+                yield* Ref.set(pendingPrivateStateSerializationRef, null);
+                yield* Ref.set(isFetchingPrivateRef, true);
+                yield* patch({ isFetching: true });
+            }, locked),
             handleFetchedChanges: Effect.fn('CloudSyncFetchService.handleFetchedChanges')(function* (event: ICloudFetchedChangesEvent) {
                 const records: SyncIncomingRecordInterface[] = [];
                 const deletions: SyncIncomingDeletionInterface[] = [];
@@ -321,9 +334,15 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 yield* state.publish;
             }, lockedBatch),
             handleDidFetch: Effect.fn('CloudSyncFetchService.handleDidFetch')(function* (event: ICloudScopedEvent) {
+                const isBatchFailed = yield* Ref.get(state.isBatchFailed);
+
                 if (event.scope === ICloudSyncScope.SHARED) {
-                    if ((yield* Ref.get(state.session)).isSharedReconciling) {
-                        yield* completeSharedReconciliation();
+                    if (!isBatchFailed) {
+                        yield* flushOwnerTransferRetries();
+
+                        if ((yield* Ref.get(state.session)).isSharedReconciling) {
+                            yield* completeSharedReconciliation();
+                        }
                     }
 
                     yield* drainUnlocked();
@@ -334,20 +353,19 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 yield* flushPendingAutomation();
 
                 const deferredSerialization = yield* Ref.getAndSet(pendingPrivateStateSerializationRef, null);
-                const isBatchFailed = yield* Ref.get(state.isBatchFailed);
 
-                if (!isBatchFailed && state.ownerTransferRetries.size === 0 && isDefined(deferredSerialization)) {
+                if (isBatchFailed) {
+                    yield* patch({ isFetching: false });
+
+                    return;
+                }
+
+                yield* flushOwnerTransferRetries().pipe(Effect.onError(() => patch({ isFetching: false })));
+
+                if (isDefined(deferredSerialization)) {
                     yield* stateStore.update({ stateSerialization: deferredSerialization });
                 }
 
-                if (!isBatchFailed) {
-                    yield* applyService
-                        .enqueueOwnerTransfers(
-                            [...state.ownerTransferRetries].flatMap(([linkId, targets]) => [...targets].map(zone => ({ linkId, zone })))
-                        )
-                        .pipe(Effect.onError(() => patch({ isFetching: false })));
-                    state.ownerTransferRetries.clear();
-                }
                 yield* patch({
                     isFetching: false,
                     isInitialFetchComplete: true,

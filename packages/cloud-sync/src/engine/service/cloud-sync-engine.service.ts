@@ -4,8 +4,7 @@ import {
     SettingsRepository,
     SyncDatabaseScopeEnum,
     SyncIdentityRepository,
-    SyncResetRepository,
-    logAndContinue
+    SyncResetRepository
 } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -63,7 +62,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
         const scope = ICloudSyncScope.PRIVATE;
         const MetaFieldsSchema = Schema.Struct({ lineageId: Schema.String });
         const { locked, lockedBatch, patch, refreshZones } = state;
-        const { drainUnlocked, pushSideRecord } = drainService;
+        const { drainUnlocked, pushSideRecord, triggerSyncNow } = drainService;
         const { endHouseholdUnlocked, startSharedEngineUnlocked, discoverHouseholdUnlocked } = householdService;
 
         const stopEngineUnlocked = Effect.fnUntraced(function* (
@@ -216,7 +215,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 yield* drainUnlocked();
             }
 
-            yield* transport.syncNow(scope).pipe(logAndContinue, Effect.forkDetach);
+            yield* triggerSyncNow(scope);
             yield* startSharedEngineUnlocked(isRestoring);
         });
 

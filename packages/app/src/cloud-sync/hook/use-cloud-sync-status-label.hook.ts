@@ -22,7 +22,8 @@ const CLOUD_SYNC_ERROR_MESSAGE: Record<CloudSyncErrorReasonEnum, MessageDescript
 
 const CLOUD_SYNC_STAGE_MESSAGE: Record<CloudSyncStageEnum, MessageDescriptor> = {
     [CloudSyncStageEnum.START]: msg`Could not start iCloud sync`,
-    [CloudSyncStageEnum.SEND]: msg`Changes not uploaded`
+    [CloudSyncStageEnum.SEND]: msg`Changes not uploaded`,
+    [CloudSyncStageEnum.SYNC]: msg`iCloud sync error`
 };
 
 const CLOUD_SYNC_STATUS_MESSAGE: Record<

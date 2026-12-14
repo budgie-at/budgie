@@ -6,6 +6,7 @@ import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 
+import { cloudSyncStateStoreLayer } from '../../../cloud-sync/layer/cloud-sync-state-store.layer';
 import { databaseRestoreLanguageAtom } from '../../constant/database-restore-i18n.constant';
 import { restoreDatabaseFromPickedBackup } from '../../drizzle/utils/restore-database-from-picked-backup.util';
 import { setAsideUnopenableDatabase } from '../../drizzle/utils/set-aside-unopenable-database.util';
@@ -85,7 +86,10 @@ export const DatabaseRestoreScreen = () => {
                 confirmText: t`Start fresh`,
                 cancelText: t`Cancel`,
                 isDestructive: true
-            }).pipe(Effect.andThen(isConfirmed => (isConfirmed ? startFresh : Effect.void)))
+            }).pipe(
+                Effect.andThen(isConfirmed => (isConfirmed ? startFresh : Effect.void)),
+                Effect.provide(cloudSyncStateStoreLayer)
+            )
         );
     };
 

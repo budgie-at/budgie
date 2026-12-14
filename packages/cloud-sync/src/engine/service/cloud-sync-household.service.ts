@@ -1,10 +1,4 @@
-import {
-    HOUSEHOLD_SYNC_ZONE,
-    SyncDatabaseScopeEnum,
-    SyncZoneRegistryRepository,
-    SyncZoneRoleEnum,
-    logAndContinue
-} from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, SyncDatabaseScopeEnum, SyncZoneRegistryRepository, SyncZoneRoleEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -46,7 +40,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
             const drainService = yield* CloudSyncDrainService;
             const scope = ICloudSyncScope.PRIVATE;
             const { locked, patch, refreshZones } = state;
-            const { drainUnlocked } = drainService;
+            const { drainUnlocked, triggerSyncNow } = drainService;
 
             const endHouseholdUnlocked = Effect.fnUntraced(function* (mode: HouseholdEndModeEnum) {
                 if ((yield* Ref.get(state.session)).isSharedEngineRunning) {
@@ -142,7 +136,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                     isSharedReconciling: isRestoring && (yield* Ref.get(state.session)).isReconciling
                 });
                 yield* drainUnlocked();
-                yield* transport.syncNow(ICloudSyncScope.SHARED).pipe(logAndContinue, Effect.forkDetach);
+                yield* triggerSyncNow(ICloudSyncScope.SHARED);
             });
 
             const upsertOwnerHouseholdZone = () =>

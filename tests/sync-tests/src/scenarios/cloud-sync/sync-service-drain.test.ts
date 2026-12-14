@@ -10,7 +10,8 @@ import {
     CloudSyncTransportError,
     HouseholdShareService,
     ICloudErrorCode,
-    ICloudSyncScope
+    ICloudSyncScope,
+    SyncApplyService
 } from '@budgie/cloud-sync';
 import {
     PERSONAL_SYNC_ZONE,
@@ -903,6 +904,84 @@ describe('cloud-sync/sync-service drain', () => {
                 expect(
                     flattenBatches(context.transport.calls.savedBatches).filter(({ recordType }) => recordType === 'SyncDevice')
                 ).toHaveLength(1);
+            })
+        )
+    );
+
+    it.effect('restarts the engine on retry after a fetched batch failure so state serialization persists again', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                yield* reconfigureAndAcknowledgeMeta(context, service);
+                yield* service.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'state-before-failure' });
+                expect(context.store.holder.state.stateSerialization).toBe('state-before-failure');
+
+                vi.spyOn(yield* SyncApplyService, 'apply').mockReturnValueOnce(Effect.die('apply failed'));
+
+                const exit = yield* Effect.exit(service.handleFetchedChanges(fetchedEvent()));
+
+                expect(Exit.isFailure(exit)).toBe(true);
+
+                yield* service.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'state-while-failed' });
+                expect(context.store.holder.state.stateSerialization).toBe('state-before-failure');
+
+                const startsBefore = context.transport.calls.started.length;
+                const stopsBefore = context.transport.calls.stopped;
+
+                yield* service.retry;
+
+                expect(context.transport.calls.stopped).toBe(stopsBefore + 1);
+                expect(context.transport.calls.started).toHaveLength(startsBefore + 1);
+                expect(context.transport.calls.started.at(-1)).toBe('state-before-failure');
+
+                yield* service.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'state-after-retry' });
+                expect(context.store.holder.state.stateSerialization).toBe('state-after-retry');
+            })
+        )
+    );
+
+    it.effect.each([ICloudErrorCode.BAD_CONTAINER, ICloudErrorCode.INVALID_ARGUMENTS])(
+        'publishes ERROR with SYNC stage when syncNow fails with %s',
+        code =>
+            runSyncService((context, service) =>
+                Effect.gen(function* () {
+                    yield* reconfigureAndAcknowledgeMeta(context, service);
+                    context.transport.behavior.syncNowError = code;
+                    yield* service.retry;
+                    yield* Effect.yieldNow;
+                    yield* Effect.yieldNow;
+
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom)).toMatchObject({
+                        status: CloudSyncStatusEnum.ERROR,
+                        diagnostic: { stage: CloudSyncStageEnum.SYNC, code }
+                    });
+                })
+            )
+    );
+
+    it.effect.each([
+        { code: ICloudErrorCode.NETWORK_UNAVAILABLE, expectedStatus: CloudSyncStatusEnum.IDLE },
+        { code: ICloudErrorCode.SYNC_NOT_STARTED, expectedStatus: CloudSyncStatusEnum.SYNCING }
+    ])('handles syncNow $code without overwriting status into ERROR', ({ code, expectedStatus }) =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                yield* reconfigureAndAcknowledgeMeta(context, service);
+                yield* service.handleSentChanges(
+                    sentEvent({ savedRecords: savedFrom(flattenBatches(context.transport.calls.savedBatches.slice(1)), 'initial') })
+                );
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.IDLE);
+
+                yield* service.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
+
+                context.transport.behavior.syncNowError = code;
+                yield* service.retry;
+                yield* Effect.yieldNow;
+                yield* Effect.yieldNow;
+
+                expect(appAtomRegistry.get(cloudSyncStatusAtom)).toMatchObject({
+                    status: expectedStatus,
+                    diagnostic: null
+                });
             })
         )
     );

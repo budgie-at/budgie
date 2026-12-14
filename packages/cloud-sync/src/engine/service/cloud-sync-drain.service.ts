@@ -1,4 +1,4 @@
-import { PERSONAL_SYNC_ZONE, SyncRecordRepository } from '@budgie/contracts';
+import { PERSONAL_SYNC_ZONE, SyncRecordRepository, logAndContinue } from '@budgie/contracts';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -13,6 +13,7 @@ import { SyncApplyService } from '../../apply/service/sync-apply.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { listClearedSyncFields } from '../../mapping/utils/list-cleared-sync-fields.util';
 import { HouseholdShareService } from '../../share/service/household-share.service';
+import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { SyncUploadService } from '../../upload/service/sync-upload.service';
 import { CloudSyncDeviceRecordSchema } from '../constant/cloud-sync-device-record-schema.constant';
@@ -50,6 +51,52 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         const heartbeatIntervalMilliseconds = 24 * 60 * 60 * 1000;
 
         const reportSendFailure = (error: CloudSyncTransportError) => state.patch(state.failurePatch(CloudSyncStageEnum.SEND, error.code));
+
+        const handleSyncNowFailure = Effect.fnUntraced(function* (targetScope: ICloudSyncScope, error: CloudSyncTransportError) {
+            const current = yield* Ref.get(state.session);
+            const isRunning = targetScope === ICloudSyncScope.SHARED ? current.isSharedEngineRunning : current.isEngineRunning;
+
+            if (error.code === ICloudErrorCode.SYNC_NOT_STARTED || !isRunning) {
+                return;
+            }
+
+            if (error.code === ICloudErrorCode.QUOTA_EXCEEDED) {
+                yield* state.patch({ isQuotaExceeded: true, isFetching: false });
+
+                return;
+            }
+
+            if (error.code === ICloudErrorCode.ACCOUNT_UNAVAILABLE) {
+                yield* state.patch({ blocked: CloudSyncStatusEnum.PAUSED_SIGNED_OUT, isFetching: false });
+
+                return;
+            }
+
+            if (error.code === ICloudErrorCode.NETWORK_UNAVAILABLE || error.code === ICloudErrorCode.SERVICE_BUSY) {
+                yield* state.patch({ isFetching: false });
+
+                return;
+            }
+
+            if (
+                isDefined(current.blocked) &&
+                (error.code === ICloudErrorCode.UNKNOWN || error.code === ICloudErrorCode.BATCH_REQUEST_FAILED)
+            ) {
+                yield* state.patch({ isFetching: false });
+
+                return;
+            }
+
+            yield* state.patch({ ...state.failurePatch(CloudSyncStageEnum.SYNC, error.code), isFetching: false });
+        }, state.locked);
+
+        const triggerSyncNow = (targetScope: ICloudSyncScope): Effect.Effect<void> =>
+            transport.syncNow(targetScope).pipe(
+                Effect.catchTag('CloudSyncTransportError', error => handleSyncNowFailure(targetScope, error)),
+                logAndContinue,
+                Effect.forkDetach,
+                Effect.asVoid
+            );
 
         const storeSideRecord = (envelope: CloudSyncEnvelopeInterface, systemFields: string | null) =>
             recordRepository.upsert({
@@ -285,7 +332,8 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
             storeSideRecord,
             pushSideRecord,
             drainUnlocked,
-            drain: state.locked(drainUnlocked())
+            drain: state.locked(drainUnlocked()),
+            triggerSyncNow
         };
     })
 }) {
