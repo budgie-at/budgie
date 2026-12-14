@@ -99,7 +99,7 @@ The uploader also emits four markers outside the decoders. The schema lacked 17 
 1. Run `pnpm --filter @budgie/cloud-sync test cloudkit-schema`. Export the live schema as in §1.4 and compare types and encryption as well as field names. Check the **Development environment of the production container** before deploying. A change to the `.dev` container or the repository alone cannot update Production.
 2. Validate only the missing additions against that container, preserving existing fields, indexes and grants. Stop on any type or encryption conflict. Obtain approval before promoting to Production and verify a fresh export afterwards. Never reset a schema, delete a zone or erase local data to recover sync.
 3. On a physical iPhone and iPad using one test Apple Account and signed TestFlight or App Store builds, record both build numbers and OS versions. On fresh setup, create one synthetic expense on each device. Verify both expenses arrive exactly once on each device, including after retry and relaunch. Check backup and restore separately with disposable fixtures.
-4. For a failure, record only the operation stage (`CloudSyncStageEnum`: `START`, `SEND`, `SYNC` for `syncNow()` failures, or fetch/apply) and typed error code (`getAccountStatus` surfaces native account and network errors directly). Omit raw errors, record contents, identifiers and tokens.
+4. For a failure, record only the operation stage (`CloudSyncStageEnum`: `START`, `SEND`, or `SYNC` for non-transient `syncNow()` failures other than `ACCOUNT_UNAVAILABLE` and `QUOTA_EXCEEDED`, which map to `PAUSED_SIGNED_OUT` and `isQuotaExceeded` respectively) and typed error code (`getAccountStatus` surfaces native account and network errors directly). Omit raw errors, record contents, identifiers and tokens.
 
 ## 2. Native checks
 
@@ -166,7 +166,7 @@ Expected: backup stops with `QUOTA_EXCEEDED` → the status atom becomes `STORAG
 3. On A2, confirm the records arrive in more than one `onFetchedChanges` event.
 4. Create one transaction whose `entries` payload is close to CloudKit's 1 MB record limit (a transfer with a large entry set) and sync it.
 
-Expected: each send batch holds at most 100 records and at most 1.5 MB of estimated bytes, so 250 transactions arrive as at least three `onSentChanges` events and the upload resumes from the first unsent record after an interruption. A record over `SYNC_RECORD_MAX_BYTES` (900 KB) is rejected on the device and shows an ERROR status. `LIMIT_EXCEEDED` in `failedSaves` occurs only when CloudKit rejects a record. On iOS 26+, bulk syncs (initial sync/restore or `>= 25` pending outbox records) continue in the background with a native OS progress widget (`BGContinuedProcessingTask` via `BackgroundSyncSessionService`).
+Expected: each send batch holds at most 100 records and at most 1.5 MB of estimated bytes, so 250 transactions arrive as at least three `onSentChanges` events and the upload resumes from the first unsent record after an interruption. A record over `SYNC_RECORD_MAX_BYTES` (900 KB) is rejected on the device and shows an ERROR status. `LIMIT_EXCEEDED` in `failedSaves` occurs only when CloudKit rejects a record. On iOS 26+, when a bulk sync (initial sync/restore or `>= 25` pending outbox records) starts while the app is active, `BackgroundSyncModule` submits a `BGContinuedProcessingTask` via `BackgroundSyncSessionService` so it continues in the background with a native OS progress widget.
 
 ### C7 Engine state restored after relaunch
 

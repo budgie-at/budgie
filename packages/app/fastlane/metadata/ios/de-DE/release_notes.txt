@@ -3,5 +3,5 @@ Stell Budgie Fragen zu deinen Finanzen – prüfe Ausgaben, Budgets und Trends p
 - Nettovermögen: Verfolge auf einem eigenen Bildschirm, wie sich dein Gesamtvermögen entwickelt.
 - Aktien, ETFs & passives Einkommen: Manuelle Depots, gebündelte Positionen mit Rendite, Dividenden, Zinsen und Staking.
 - Überall schneller: Kürzerer Start und flüssigeres Scrollen in Start, Buchungen, Analyse und Budgets.
-- Besserer iCloud-Sync: Klarere Hinweise bei Wiederholung und Hintergrund-Fortschritt beim App-Wechsel.
+- Besserer iCloud-Sync: Klarere Hinweise bei Wiederholung und Hintergrund-Fortschritt für größere Syncs beim App-Wechsel.
 - Wise und EU-Banken nahtlos verbinden, mit Verlaufs-Sync im Hintergrund.

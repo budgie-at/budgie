@@ -3,5 +3,5 @@ Ask Budgie about your finances — check spending, budgets, and trends privately
 - Net worth history: see how your total net worth changes over time on its own screen.
 - Stocks, ETFs & passive income: track manual brokerages, grouped holdings with returns, dividends, interest, and staking.
 - Faster everywhere: quicker startup and smoother scrolling across Home, Transactions, Analytics, and Budgets.
-- Better iCloud sync: clearer recovery and retry details, plus background progress when you switch apps.
+- Better iCloud sync: clearer recovery and retry details, plus background progress for large syncs when you switch apps.
 - Smooth Wise and EU bank connections, with background history sync.

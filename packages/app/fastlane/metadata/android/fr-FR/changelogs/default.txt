@@ -1,4 +1,4 @@
 Interrogez Budgie sur vos dépenses, budgets et soldes en toute confidentialité, directement sur votre appareil.
 - Suivez votre patrimoine net dans le temps, vos actions et ETF chez des courtiers manuels et vos revenus passifs (dividendes, intérêts, staking).
-- Scannez vos reçus avec l'appareil photo sur Android et connectez Wise et vos banques de l'UE en arrière-plan.
+- Scannez vos reçus sur Android et connectez Wise et vos banques de l'UE avec synchronisation en arrière-plan.
 - Démarrage plus rapide et défilement plus fluide sur chaque écran.
