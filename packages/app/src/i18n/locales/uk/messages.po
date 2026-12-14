@@ -10618,6 +10618,10 @@ msgstr "Синхронізація відновиться автоматично
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "Синхронізація всіх рахунків відновиться, щойно ви оновите ключ."
 
+#: src/sync/service/background-sync-session.service.ts
+msgid "Syncing with iCloud"
+msgstr "Синхронізація з iCloud"
+
 #: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
@@ -12404,6 +12408,10 @@ msgstr "Ваші дані запечатано. Лише ваш PIN‑код ї�
 #: src/@generic/component/database-restore-message/database-restore-message.tsx
 msgid "Your data is still on this phone. Try again, or restore a backup made on this phone."
 msgstr "Ваші дані досі на цьому телефоні. Спробуйте ще раз або відновіть резервну копію, створену на цьому телефоні."
+
+#: src/sync/service/background-sync-session.service.ts
+msgid "Your data keeps syncing in the background"
+msgstr "Ваші дані й далі синхронізуються у фоновому режимі"
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
 msgid "Your data: {accessibleState}"

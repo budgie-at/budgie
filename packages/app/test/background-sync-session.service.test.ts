@@ -1,3 +1,4 @@
+import { CloudSyncStatusEnum, SyncOutboxRepository } from '@budgie/cloud-sync';
 import { SyncRepository } from '@budgie/contracts';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -7,12 +8,17 @@ import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as TestClock from 'effect/testing/TestClock';
 import { vi } from 'vitest';
 
+import { isDefined } from '@rnw-community/shared';
+
+import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { Workload } from '../src/@generic/service/workload.service';
+import { cloudSyncStatusAtom } from '../src/cloud-sync/constant/cloud-sync-status-atom.constant';
 import { BackgroundSyncSessionService } from '../src/sync/service/background-sync-session.service';
 
 import { buildPendingSync } from './fixture/build-pending-sync';
 import { inertDbLayer } from './fixture/inert-db-layer';
 
+import type { CloudSyncStatusInterface } from '@budgie/cloud-sync';
 import type { SyncEntityInterface } from '@budgie/contracts';
 
 const nativeState = vi.hoisted(() => {
@@ -62,7 +68,49 @@ vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (p
 
 const state = {
     pendingSyncs: [] as SyncEntityInterface[],
+    pendingCloudUploads: 0,
     interruptBackgroundCalls: 0
+};
+
+const buildCloudSyncStatus = (overrides: Partial<CloudSyncStatusInterface> = {}): CloudSyncStatusInterface => ({
+    status: CloudSyncStatusEnum.IDLE,
+    lastSyncedAt: null,
+    fetchedRecordCount: 0,
+    isInitialFetchComplete: false,
+    isQuotaExceeded: false,
+    diagnostic: null,
+    errorReason: null,
+    ...overrides
+});
+
+const publishCloudStatus = (overrides: Partial<CloudSyncStatusInterface>, pendingUploads?: number) => {
+    if (isDefined(pendingUploads)) {
+        state.pendingCloudUploads = pendingUploads;
+    }
+
+    appAtomRegistry.set(cloudSyncStatusAtom, buildCloudSyncStatus(overrides));
+};
+
+const expectCloudWidgetCall = (callIndex: number, completed: number, total: number, forceRestart = false) => {
+    expect(nativeState.backgroundSyncModule.update).toHaveBeenNthCalledWith(
+        callIndex,
+        'Syncing with iCloud',
+        'Your data keeps syncing in the background',
+        completed,
+        total,
+        forceRestart
+    );
+};
+
+const emitNativeExpire = () => {
+    nativeState.appState.currentState = 'background';
+    nativeState.expireListeners.forEach(listener => void listener());
+};
+
+const emitAppActive = () => {
+    nativeState.backgroundSyncModule.update.mockClear();
+    nativeState.appState.currentState = 'active';
+    nativeState.appStateListeners.forEach(listener => void listener('active'));
 };
 
 const expectNativeSessionRestarted = () => {
@@ -95,7 +143,11 @@ const syncRepositoryLayer = Layer.mock(SyncRepository)({
     getAllPendingBackwardSyncs: Effect.sync(() => [...state.pendingSyncs])
 });
 
-const baseLayer = Layer.mergeAll(Reactivity.layer, syncRepositoryLayer, workloadSpyLayer).pipe(
+const syncOutboxRepositoryLayer = Layer.mock(SyncOutboxRepository)({
+    countPending: Effect.sync(() => state.pendingCloudUploads)
+});
+
+const baseLayer = Layer.mergeAll(Reactivity.layer, syncRepositoryLayer, syncOutboxRepositoryLayer, workloadSpyLayer).pipe(
     Layer.provideMerge(Layer.mergeAll(inertDbLayer, FetchHttpClient.layer))
 );
 
@@ -112,10 +164,24 @@ const waitUntil = Effect.fnUntraced(function* (predicate: Effect.Effect<boolean>
     }
 });
 
+const expectCloudStoppedOnIdle = Effect.fnUntraced(function* (
+    isActiveEffect: Effect.Effect<boolean>,
+    overrides: Partial<CloudSyncStatusInterface>,
+    pendingUploads?: number
+) {
+    publishCloudStatus({ status: CloudSyncStatusEnum.IDLE, ...overrides }, pendingUploads);
+    yield* waitUntil(Effect.map(isActiveEffect, isActive => !isActive));
+
+    expect(nativeState.backgroundSyncModule.stop).toHaveBeenCalledTimes(1);
+    expect(yield* isActiveEffect).toBe(false);
+});
+
 describe('BackgroundSyncSessionService', () => {
     beforeEach(() => {
         state.pendingSyncs = [];
+        state.pendingCloudUploads = 0;
         state.interruptBackgroundCalls = 0;
+        appAtomRegistry.set(cloudSyncStatusAtom, buildCloudSyncStatus());
         nativeState.platform.OS = 'ios';
         nativeState.appState.currentState = 'active';
         nativeState.expireListeners.clear();
@@ -229,13 +295,10 @@ describe('BackgroundSyncSessionService', () => {
             yield* session.start();
             yield* waitUntil(session.isActive);
 
-            nativeState.appState.currentState = 'background';
-            nativeState.expireListeners.forEach(listener => void listener());
+            emitNativeExpire();
             yield* waitUntil(Effect.map(session.isActive, isActive => !isActive));
 
-            nativeState.backgroundSyncModule.update.mockClear();
-            nativeState.appState.currentState = 'active';
-            nativeState.appStateListeners.forEach(listener => void listener('active'));
+            emitAppActive();
             yield* waitUntil(session.isActive);
 
             expect(yield* session.isActive).toBe(true);
@@ -329,6 +392,117 @@ describe('BackgroundSyncSessionService', () => {
                 yield* TestClock.adjust('10 seconds');
                 expect(nativeState.backgroundSyncModule.update).toHaveBeenCalledTimes(expectedCalls);
             }
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
+
+    it.effect('does not start native widget for small everyday iCloud syncs below threshold', () =>
+        Effect.gen(function* () {
+            const session = yield* BackgroundSyncSessionService;
+
+            yield* session.start();
+            publishCloudStatus({ status: CloudSyncStatusEnum.SYNCING, isInitialFetchComplete: true }, 5);
+            yield* TestClock.withLive(Effect.sleep(20));
+
+            expect(yield* session.isActive).toBe(false);
+            expect(nativeState.backgroundSyncModule.update).not.toHaveBeenCalled();
+            expect(nativeState.backgroundSyncModule.stop).not.toHaveBeenCalled();
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
+
+    it.effect('tracks determinate iCloud upload progress across threshold drop and stops when idle', () =>
+        Effect.gen(function* () {
+            const session = yield* BackgroundSyncSessionService;
+
+            yield* session.start();
+            publishCloudStatus({ status: CloudSyncStatusEnum.SYNCING, isInitialFetchComplete: true }, 100);
+            yield* waitUntil(Effect.sync(() => nativeState.backgroundSyncModule.update.mock.calls.length === 1));
+            expectCloudWidgetCall(1, 0, 100);
+
+            publishCloudStatus({ status: CloudSyncStatusEnum.SYNCING, isInitialFetchComplete: true }, 40);
+            yield* waitUntil(Effect.sync(() => nativeState.backgroundSyncModule.update.mock.calls.length === 2));
+            expectCloudWidgetCall(2, 60, 100);
+
+            publishCloudStatus({ status: CloudSyncStatusEnum.SYNCING, isInitialFetchComplete: true }, 10);
+            yield* waitUntil(Effect.sync(() => nativeState.backgroundSyncModule.update.mock.calls.length === 3));
+            expectCloudWidgetCall(3, 90, 100);
+
+            yield* expectCloudStoppedOnIdle(session.isActive, { isInitialFetchComplete: true }, 0);
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
+
+    it.effect('shows indeterminate progress for initial iCloud fetch and stops when idle', () =>
+        Effect.gen(function* () {
+            const session = yield* BackgroundSyncSessionService;
+
+            yield* session.start();
+            publishCloudStatus({ status: CloudSyncStatusEnum.SYNCING, isInitialFetchComplete: false, fetchedRecordCount: 15 }, 0);
+            yield* waitUntil(Effect.sync(() => nativeState.backgroundSyncModule.update.mock.calls.length === 1));
+            expectCloudWidgetCall(1, 15, 0);
+
+            publishCloudStatus({ status: CloudSyncStatusEnum.SYNCING, isInitialFetchComplete: false, fetchedRecordCount: 45 });
+            yield* waitUntil(Effect.sync(() => nativeState.backgroundSyncModule.update.mock.calls.length === 2));
+            expectCloudWidgetCall(2, 45, 0);
+
+            yield* expectCloudStoppedOnIdle(session.isActive, { isInitialFetchComplete: true, fetchedRecordCount: 45 });
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
+
+    it.effect('prioritizes bank sync over iCloud sync and transitions seamlessly without stopping when bank finishes', () =>
+        Effect.gen(function* () {
+            state.pendingSyncs = [buildPendingSync({ backwardSyncLimitAt: null })];
+            publishCloudStatus({ status: CloudSyncStatusEnum.SYNCING, isInitialFetchComplete: true }, 100);
+            const session = yield* BackgroundSyncSessionService;
+
+            yield* session.ensureActive(false);
+
+            expect(nativeState.backgroundSyncModule.update).toHaveBeenNthCalledWith(
+                1,
+                'Syncing bank history',
+                'Your transactions keep importing in the background',
+                0,
+                0,
+                false
+            );
+
+            state.pendingSyncs = [];
+            state.pendingCloudUploads = 40;
+            yield* session.ensureActive(false);
+
+            expect(nativeState.backgroundSyncModule.stop).not.toHaveBeenCalled();
+            expectCloudWidgetCall(2, 60, 100);
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
+
+    it.effect('does not start native widget for iCloud sync on Android', () =>
+        Effect.gen(function* () {
+            nativeState.platform.OS = 'android';
+            publishCloudStatus({ status: CloudSyncStatusEnum.SYNCING, isInitialFetchComplete: false, fetchedRecordCount: 15 }, 100);
+            const session = yield* BackgroundSyncSessionService;
+
+            const isActive = yield* session.ensureActive(false);
+
+            expect(isActive).toBe(false);
+            expect(nativeState.backgroundSyncModule.update).not.toHaveBeenCalled();
+        }).pipe(Effect.provide(makeTestLayer()))
+    );
+
+    it.effect('restarts active iCloud widget with forceRestart on foreground resume', () =>
+        Effect.gen(function* () {
+            const session = yield* BackgroundSyncSessionService;
+
+            yield* session.start();
+            publishCloudStatus({ status: CloudSyncStatusEnum.SYNCING, isInitialFetchComplete: true }, 100);
+            yield* waitUntil(session.isActive);
+
+            emitNativeExpire();
+            yield* waitUntil(Effect.map(session.isActive, isActive => !isActive));
+
+            state.pendingCloudUploads = 15;
+            emitAppActive();
+            yield* waitUntil(session.isActive);
+
+            expect(yield* session.isActive).toBe(true);
+            expectCloudWidgetCall(1, 85, 100, true);
         }).pipe(Effect.provide(makeTestLayer()))
     );
 });

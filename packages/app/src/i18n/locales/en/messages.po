@@ -10619,6 +10619,10 @@ msgstr "Syncing resumes automatically."
 msgid "Syncing resumes for all accounts once you update the key."
 msgstr "Syncing resumes for all accounts once you update the key."
 
+#: src/sync/service/background-sync-session.service.ts
+msgid "Syncing with iCloud"
+msgstr "Syncing with iCloud"
+
 #: src/cloud-sync/hook/use-cloud-sync-retry.hook.ts
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 #: src/household/utils/get-household-summary-labels.util.ts
@@ -12405,6 +12409,10 @@ msgstr "Your data is sealed. Only your PIN opens it."
 #: src/@generic/component/database-restore-message/database-restore-message.tsx
 msgid "Your data is still on this phone. Try again, or restore a backup made on this phone."
 msgstr "Your data is still on this phone. Try again, or restore a backup made on this phone."
+
+#: src/sync/service/background-sync-session.service.ts
+msgid "Your data keeps syncing in the background"
+msgstr "Your data keeps syncing in the background"
 
 #: src/onboarding/component/onboarding-file-strip/onboarding-file-strip.tsx
 msgid "Your data: {accessibleState}"
