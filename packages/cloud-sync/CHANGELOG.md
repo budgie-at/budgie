@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.204.2](https://github.com/budgie-at/budgie/compare/v6.204.1...v6.204.2) (2026-12-14)
+
+### Bug Fixes
+
+* harden iCloud sync error recovery, reset state cleanup, and native transport ([#2390](https://github.com/budgie-at/budgie/issues/2390)) ([6f5d5fc](https://github.com/budgie-at/budgie/commit/6f5d5fcf472c353ca95481a9380064500f2dab8e))
+
+
 ## [6.204.1](https://github.com/budgie-at/budgie/compare/v6.204.0...v6.204.1) (2026-12-12)
 
 ### Bug Fixes
