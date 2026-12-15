@@ -66,7 +66,7 @@ minimumReleaseAgeExclude:
   - '@node-llama-cpp/win-x64@3.22.2'
   - eas-build-cache-provider@25.1.1
   - node-llama-cpp@3.22.2
-  - '@rnw-community/react-native-screen-chrome@3.0.6'
+  - '@rnw-community/react-native-screen-chrome@3.0.6 || 3.1.0'
   - '@rnw-community/shared@2.29.0 || 3.0.5'
 
 ignoredOptionalDependencies:
