@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.205.0](https://github.com/budgie-at/budgie/compare/v6.204.3...v6.205.0) (2026-12-15)
+
+### Features
+
+* **app:** redesign the quick action menu on platform colours ([#2392](https://github.com/budgie-at/budgie/issues/2392)) ([d51260d](https://github.com/budgie-at/budgie/commit/d51260dbf76172139bacf6311ccaea1a0d7426e5))
+
+
 ## [6.204.3](https://github.com/budgie-at/budgie/compare/v6.204.2...v6.204.3) (2026-12-14)
 
 **Note:** Version bump only for package @budgie-at/root
