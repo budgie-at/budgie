@@ -28,7 +28,6 @@ import { AiSystemStateEnum } from '../../../ai/enum/ai-system-state.enum';
 import { AskBudgieMenuRow } from '../../../finance-chat/component/ask-budgie-menu-row/ask-budgie-menu-row';
 import { ReceiptSourceMenu } from '../../../receipt/components/receipt-source-menu/receipt-source-menu';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { CREATE_MENU_LARGE_TEXT_FONT_SCALE } from '../../constant/create-menu-large-text-font-scale.constant';
 import { CreateMenuCloseButton } from '../create-menu-close-button/create-menu-close-button';
 import { CreateMenuPrimaryAction } from '../create-menu-primary-action/create-menu-primary-action';
 import { CreateMenuReveal } from '../create-menu-reveal/create-menu-reveal';
@@ -42,6 +41,7 @@ import type { RefObject } from 'react';
 const OPEN_SPRING = { ...SPRING_SETTLE, duration: 320 };
 const FADE_TIMING = { duration: MOTION_FAST_DURATION, easing: EASE_OUT };
 const REDUCED_MOTION_FADE_TIMING = { duration: MOTION_FAST_DURATION, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never };
+const LARGE_TEXT_FONT_SCALE = 1.3;
 const STACK_GAP_CLASSNAME = 'gap-lg';
 const LARGE_TEXT_STACK_GAP_CLASSNAME = 'gap-md';
 
@@ -126,7 +126,7 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
     const setupRowOrder = transactionRowOrder + 1;
     const topRowOrder = transactionRowOrder + 2;
     const closeButtonClassName = isPresented ? 'opacity-100' : 'opacity-0';
-    const stackGapClassName = fontScale >= CREATE_MENU_LARGE_TEXT_FONT_SCALE ? LARGE_TEXT_STACK_GAP_CLASSNAME : STACK_GAP_CLASSNAME;
+    const stackGapClassName = fontScale >= LARGE_TEXT_FONT_SCALE ? LARGE_TEXT_STACK_GAP_CLASSNAME : STACK_GAP_CLASSNAME;
 
     useEffect(() => {
         isOpenRef.current = isOpen;
