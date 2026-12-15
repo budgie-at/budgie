@@ -40,7 +40,6 @@ export const useRulesListPageActions = () => {
     useCreateAction({
         icon: UserIconNameEnum.Zap,
         label: t`Rule`,
-        variant: 'cyan',
         onPress: handleCreateRule,
         testID: RulesPageSelector.CreateButton
     });

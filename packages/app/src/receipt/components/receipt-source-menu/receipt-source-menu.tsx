@@ -39,12 +39,7 @@ export const ReceiptSourceMenu = ({ onClose }: Props) => {
     const photosLabel = t`Choose from Photos`;
     const filesLabel = t`Choose file`;
     const tile = (
-        <CreateMenuTileContent
-            icon={UserIconNameEnum.ScanText}
-            label={label}
-            testID={CreateTransactionMenuSelector.ScanReceipt}
-            variant="violet"
-        />
+        <CreateMenuTileContent icon={UserIconNameEnum.ScanText} label={label} testID={CreateTransactionMenuSelector.ScanReceipt} />
     );
 
     if (Platform.OS === 'android') {

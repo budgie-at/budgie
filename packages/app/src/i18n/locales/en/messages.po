@@ -1601,6 +1601,10 @@ msgstr "Add balance"
 msgid "Add both amounts to continue"
 msgstr "Add both amounts to continue"
 
+#: src/transaction/components/create-menu-voice-button/create-menu-voice-button.tsx
+msgid "Add by voice"
+msgstr "Add by voice"
+
 #: src/wallet-capture/component/apple-pay-capture-setup-card/apple-pay-capture-setup-card.tsx
 msgid "Add Capture contactless payment. Set Amount, Merchant and Card to Shortcut Input."
 msgstr "Add Capture contactless payment. Set Amount, Merchant and Card to Shortcut Input."
@@ -2159,7 +2163,7 @@ msgid "Ask about your money"
 msgstr "Ask about your money"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
-#: src/finance-chat/component/ask-budgie-menu-button/ask-budgie-menu-button.tsx
+#: src/finance-chat/component/ask-budgie-menu-row/ask-budgie-menu-row.tsx
 #: src/finance-chat/component/finance-chat-header-title/finance-chat-header-title.tsx
 msgid "Ask Budgie"
 msgstr "Ask Budgie"
@@ -3414,7 +3418,7 @@ msgid "Close Deposit"
 msgstr "Close Deposit"
 
 #: src/@generic/component/popover-menu-content/popover-menu-content.tsx
-#: src/transaction/components/create-transaction-menu/create-transaction-menu.tsx
+#: src/transaction/components/create-menu-close-button/create-menu-close-button.tsx
 msgid "Close menu"
 msgstr "Close menu"
 
@@ -12011,9 +12015,9 @@ msgstr "View transactions"
 msgid "View your payments in another month."
 msgstr "View your payments in another month."
 
-#: src/transaction/components/create-transaction-menu/create-transaction-menu.tsx
-msgid "Voice input"
-msgstr "Voice input"
+#: src/finance-chat/component/ask-budgie-menu-row/ask-budgie-menu-row.tsx
+msgid "Voice chat"
+msgstr "Voice chat"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 #: src/ai/component/voice-review-step/voice-review-step.tsx

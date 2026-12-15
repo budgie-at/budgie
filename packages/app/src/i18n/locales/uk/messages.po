@@ -1600,6 +1600,10 @@ msgstr "Додати баланс"
 msgid "Add both amounts to continue"
 msgstr "Додайте обидві суми, щоб продовжити"
 
+#: src/transaction/components/create-menu-voice-button/create-menu-voice-button.tsx
+msgid "Add by voice"
+msgstr "Додати голосом"
+
 #: src/wallet-capture/component/apple-pay-capture-setup-card/apple-pay-capture-setup-card.tsx
 msgid "Add Capture contactless payment. Set Amount, Merchant and Card to Shortcut Input."
 msgstr "Додайте дію Capture contactless payment. Передайте Суму, Продавця та Картку у вхідні дані Команд."
@@ -2158,7 +2162,7 @@ msgid "Ask about your money"
 msgstr "Запитайте про ваші гроші"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
-#: src/finance-chat/component/ask-budgie-menu-button/ask-budgie-menu-button.tsx
+#: src/finance-chat/component/ask-budgie-menu-row/ask-budgie-menu-row.tsx
 #: src/finance-chat/component/finance-chat-header-title/finance-chat-header-title.tsx
 msgid "Ask Budgie"
 msgstr "Запитати Budgie"
@@ -3413,7 +3417,7 @@ msgid "Close Deposit"
 msgstr "Закрити депозит"
 
 #: src/@generic/component/popover-menu-content/popover-menu-content.tsx
-#: src/transaction/components/create-transaction-menu/create-transaction-menu.tsx
+#: src/transaction/components/create-menu-close-button/create-menu-close-button.tsx
 msgid "Close menu"
 msgstr "Закрити меню"
 
@@ -12010,9 +12014,9 @@ msgstr "Переглянути транзакції"
 msgid "View your payments in another month."
 msgstr "Перегляньте платежі в іншому місяці."
 
-#: src/transaction/components/create-transaction-menu/create-transaction-menu.tsx
-msgid "Voice input"
-msgstr "Голосове введення"
+#: src/finance-chat/component/ask-budgie-menu-row/ask-budgie-menu-row.tsx
+msgid "Voice chat"
+msgstr "Голосовий чат"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 #: src/ai/component/voice-review-step/voice-review-step.tsx

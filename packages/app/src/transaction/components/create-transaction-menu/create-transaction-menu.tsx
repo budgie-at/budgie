@@ -2,49 +2,41 @@ import { AccountTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, {
-    Easing,
-    ReduceMotion,
-    useAnimatedStyle,
-    useReducedMotion,
-    useSharedValue,
-    withSpring,
-    withTiming
-} from 'react-native-reanimated';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { AccessibilityInfo, BackHandler, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Toast from 'react-native-toast-message';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { ReceiptScannerModule } from '../../../../modules/receipt-scanner';
-import { CircularActionButton } from '../../../@generic/component/circular-action-button/circular-action-button';
 import { EASE_OUT, MOTION_FAST_DURATION, SPRING_SETTLE } from '../../../@generic/constant/motion.constant';
 import { useCreateActionContext } from '../../../@generic/context/create-action.context';
+import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
+import { isAiEnabled } from '../../../@generic/utils/is-ai-enabled.util';
 import { aiSystemStatusAtom } from '../../../ai/constant/ai-system-status-atom.constant';
 import { useVoiceInputContext } from '../../../ai/context/voice-input.context';
 import { AiSystemStateEnum } from '../../../ai/enum/ai-system-state.enum';
-import { AskBudgieMenuButton } from '../../../finance-chat/component/ask-budgie-menu-button/ask-budgie-menu-button';
-import { useIsAskBudgieAvailable } from '../../../finance-chat/hook/use-is-ask-budgie-available.hook';
-import { useIsFinanceChatVoiceAvailable } from '../../../finance-chat/hook/use-is-finance-chat-voice-available.hook';
+import { AskBudgieMenuRow } from '../../../finance-chat/component/ask-budgie-menu-row/ask-budgie-menu-row';
 import { ReceiptSourceMenu } from '../../../receipt/components/receipt-source-menu/receipt-source-menu';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
-import { CREATE_MENU_LARGE_TEXT_FONT_SCALE } from '../../constant/create-menu-large-text-font-scale.constant';
-import { CreateMenuChip } from '../create-menu-chip/create-menu-chip';
+import { CreateMenuCloseButton } from '../create-menu-close-button/create-menu-close-button';
+import { CreateMenuPrimaryAction } from '../create-menu-primary-action/create-menu-primary-action';
 import { CreateMenuReveal } from '../create-menu-reveal/create-menu-reveal';
 import { CreateMenuTile } from '../create-menu-tile/create-menu-tile';
+import { CreateMenuVoiceButton } from '../create-menu-voice-button/create-menu-voice-button';
 
 import { CreateTransactionMenuSelector } from './create-transaction-menu.selector';
 
 import type { RefObject } from 'react';
 
-const CLOSE_ROTATION = 45;
 const OPEN_SPRING = { ...SPRING_SETTLE, duration: 320 };
 const FADE_TIMING = { duration: MOTION_FAST_DURATION, easing: EASE_OUT };
 const REDUCED_MOTION_FADE_TIMING = { duration: MOTION_FAST_DURATION, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never };
-const STACK_GAP_CLASSNAME = 'gap-xl';
-const LARGE_TEXT_STACK_GAP_CLASSNAME = 'gap-lg';
+const LARGE_TEXT_FONT_SCALE = 1.3;
+const STACK_GAP_CLASSNAME = 'gap-lg';
+const LARGE_TEXT_STACK_GAP_CLASSNAME = 'gap-md';
 
 interface Props {
     readonly isOpen: boolean;
@@ -67,8 +59,6 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
     const [hasOpened, setHasOpened] = useState(isOpen);
 
     const isVoiceInputEnabled = useSetting('isAiVoiceInputEnabled');
-    const isAskBudgieAvailable = useIsAskBudgieAvailable();
-    const isChatVoiceAvailable = useIsFinanceChatVoiceAvailable();
     const isAiAvailable = useAtomValue(aiSystemStatusAtom).state !== AiSystemStateEnum.DISABLED;
     const isReducedMotion = useReducedMotion();
     const progress = useSharedValue(0);
@@ -115,27 +105,21 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
         openVoiceInput();
     };
 
-    const handleAiLongPress = () => {
-        onClose();
-
-        if (isAskBudgieAvailable && isChatVoiceAvailable) {
-            router.push({ pathname: '/finance-chat', params: { voice: String(Date.now()) } });
-        } else {
-            openVoiceInput();
-        }
-    };
-
     const handleCreateAction = () => {
         onClose();
         createAction?.onPress();
     };
 
     const showAiButton = isVoiceInputEnabled && isAiAvailable && !isDefined(createAction);
+    const hasTopAction = isDefined(createAction) || isAiEnabled();
     const contextActionTestID = createAction?.testID ?? CreateTransactionMenuSelector.item(0);
     const pointerEvents = isOpen ? 'box-none' : 'none';
     const accessibilityVisibility = isOpen ? 'auto' : 'no-hide-descendants';
+    const transactionRowOrder = isDefined(ReceiptScannerModule) ? 2 : 1;
+    const setupRowOrder = transactionRowOrder + 1;
+    const topRowOrder = transactionRowOrder + 2;
     const closeButtonClassName = isPresented ? 'opacity-100' : 'opacity-0';
-    const stackGapClassName = fontScale >= CREATE_MENU_LARGE_TEXT_FONT_SCALE ? LARGE_TEXT_STACK_GAP_CLASSNAME : STACK_GAP_CLASSNAME;
+    const stackGapClassName = fontScale >= LARGE_TEXT_FONT_SCALE ? LARGE_TEXT_STACK_GAP_CLASSNAME : STACK_GAP_CLASSNAME;
 
     useEffect(() => {
         isOpenRef.current = isOpen;
@@ -184,12 +168,21 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
         }
     }, [isOpen, triggerRef]);
 
-    const closeButtonStyle = useAnimatedStyle(() => {
-        const value = progress.get();
-        const rotation = isReducedMotion ? CLOSE_ROTATION : CLOSE_ROTATION * value;
+    const handleHardwareBack = useEffectEvent(() => {
+        handleDismiss();
 
-        return { transform: [{ rotate: `${rotation}deg` }] };
+        return true;
     });
+
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => handleHardwareBack());
+
+        return () => void subscription.remove();
+    }, [isOpen]);
 
     const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
 
@@ -206,21 +199,36 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
             accessibilityViewIsModal={isOpen}
             onAccessibilityEscape={handleDismiss}
         >
-            <View className="absolute inset-x-0 bottom-0 gap-xl px-lg pb-safe-or-[12px]" pointerEvents="box-none">
-                <Animated.View className="absolute inset-x-0 -top-[80px] bottom-0" style={scrimStyle} pointerEvents="none">
-                    <View className="h-[56px] bg-linear-to-b from-grouped-surface/0 to-grouped-surface" />
-                    <View className="flex-1 bg-grouped-surface" />
+            <View className="absolute inset-x-0 bottom-0 gap-2xl px-lg pb-safe-or-[12px]" pointerEvents="box-none">
+                <Animated.View className="absolute inset-x-0 -top-[64px] bottom-0" style={scrimStyle} pointerEvents="none">
+                    <View className="h-[40px] bg-linear-to-b from-menu-wall/0 to-menu-wall" />
+                    <View className="flex-1 bg-menu-wall" />
                 </Animated.View>
 
                 <View className={stackGapClassName} pointerEvents="box-none">
-                    <CreateMenuReveal progress={progress} order={3} className="flex-row gap-xl">
-                        <CreateMenuChip
+                    {hasTopAction ? (
+                        <CreateMenuReveal progress={progress} order={topRowOrder} className="flex-row">
+                            {isDefined(createAction) ? (
+                                <CreateMenuTile
+                                    icon={createAction.icon}
+                                    label={createAction.label}
+                                    testID={contextActionTestID}
+                                    onPress={handleCreateAction}
+                                />
+                            ) : (
+                                <AskBudgieMenuRow onClose={onClose} />
+                            )}
+                        </CreateMenuReveal>
+                    ) : null}
+
+                    <CreateMenuReveal progress={progress} order={setupRowOrder} className="flex-row gap-lg">
+                        <CreateMenuTile
                             icon={UserIconNameEnum.Repeat}
                             label={t`Recurring`}
                             testID={CreateTransactionMenuSelector.Recurring}
                             onPress={handleCreateRecurring}
                         />
-                        <CreateMenuChip
+                        <CreateMenuTile
                             icon={UserIconNameEnum.Wallet}
                             label={t`Account`}
                             testID={CreateTransactionMenuSelector.AddAccount}
@@ -228,69 +236,42 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
                         />
                     </CreateMenuReveal>
 
-                    <View className={stackGapClassName} pointerEvents="box-none">
-                        <CreateMenuReveal progress={progress} order={2} className="flex-row gap-xl">
-                            <CreateMenuTile
-                                icon={UserIconNameEnum.ArrowLeftRight}
-                                label={t`Transfer`}
-                                testID={CreateTransactionMenuSelector.Transfer}
-                                variant="default"
-                                onPress={handleCreateTransfer}
-                            />
-                            <CreateMenuTile
-                                icon={UserIconNameEnum.TrendingUp}
-                                label={t`Income`}
-                                testID={CreateTransactionMenuSelector.Income}
-                                variant="positive"
-                                onPress={handleCreateIncome}
-                            />
-                        </CreateMenuReveal>
+                    <CreateMenuReveal progress={progress} order={transactionRowOrder} className="flex-row gap-lg">
+                        <CreateMenuTile
+                            icon={UserIconNameEnum.ArrowRightLeft}
+                            label={t`Transfer`}
+                            testID={CreateTransactionMenuSelector.Transfer}
+                            onPress={handleCreateTransfer}
+                        />
+                        <CreateMenuTile
+                            icon={UserIconNameEnum.ArrowDownLeft}
+                            label={t`Income`}
+                            testID={CreateTransactionMenuSelector.Income}
+                            onPress={handleCreateIncome}
+                        />
+                    </CreateMenuReveal>
 
-                        <CreateMenuReveal progress={progress} order={1} className="flex-row gap-xl">
-                            {isDefined(ReceiptScannerModule) ? <ReceiptSourceMenu onClose={onClose} /> : null}
-                            <CreateMenuTile
-                                ref={firstTileRef}
-                                icon={UserIconNameEnum.TrendingDown}
-                                label={t`Expense`}
-                                testID={CreateTransactionMenuSelector.Expense}
-                                variant="destructive"
-                                onPress={handleCreateExpense}
-                            />
+                    {isDefined(ReceiptScannerModule) ? (
+                        <CreateMenuReveal progress={progress} order={1} className="flex-row">
+                            <ReceiptSourceMenu onClose={onClose} />
                         </CreateMenuReveal>
-                    </View>
+                    ) : null}
                 </View>
 
-                <View className="flex-row items-end gap-xl" pointerEvents="box-none">
-                    <CreateMenuReveal progress={progress} order={0} className="flex-1 flex-row gap-xl">
-                        {isDefined(createAction) ? (
-                            <CreateMenuTile
-                                icon={createAction.icon}
-                                label={createAction.label}
-                                testID={contextActionTestID}
-                                variant={createAction.variant}
-                                onPress={handleCreateAction}
-                            />
-                        ) : null}
-                        {showAiButton ? (
-                            <CircularActionButton
-                                icon={UserIconNameEnum.Mic}
-                                label={t`Voice input`}
-                                onPress={handleAiPress}
-                                onLongPress={handleAiLongPress}
-                                testID={CreateTransactionMenuSelector.AiButton}
-                            />
-                        ) : null}
-                        <AskBudgieMenuButton onClose={onClose} />
+                <View className="flex-row items-center gap-lg" pointerEvents="box-none">
+                    <CreateMenuReveal progress={progress} order={0} className="flex-1 flex-row items-center gap-lg">
+                        {showAiButton ? <CreateMenuVoiceButton onPress={handleAiPress} /> : null}
+                        <CreateMenuPrimaryAction
+                            ref={firstTileRef}
+                            icon={UserIconNameEnum.ArrowUpRight}
+                            label={t`Expense`}
+                            testID={CreateTransactionMenuSelector.Expense}
+                            onPress={handleCreateExpense}
+                        />
                     </CreateMenuReveal>
 
                     <View className={closeButtonClassName}>
-                        <CircularActionButton
-                            icon={UserIconNameEnum.Plus}
-                            label={t`Close menu`}
-                            onPress={handleDismiss}
-                            animatedStyle={closeButtonStyle}
-                            testID={CreateTransactionMenuSelector.Close}
-                        />
+                        <CreateMenuCloseButton progress={progress} onPress={handleDismiss} />
                     </View>
                 </View>
             </View>
