@@ -3,6 +3,7 @@ export const CreateTransactionMenuSelector = {
     Close: 'ActionButton.Close',
     AiButton: 'ActionItem.AiButton',
     ChatButton: 'ActionItem.ChatButton',
+    ChatVoiceButton: 'ActionItem.ChatVoiceButton',
     Expense: 'ActionItem.Expense',
     Income: 'ActionItem.Income',
     Transfer: 'ActionItem.Transfer',

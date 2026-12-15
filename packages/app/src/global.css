@@ -169,7 +169,8 @@
 
             --color-corner: rgba(229, 229, 229, 1);
 
-            --color-menu-scrim: rgba(242, 242, 247, 0.92);
+            --color-menu-scrim: rgba(0, 0, 0, 0.35);
+            --color-menu-wall: rgb(158, 158, 161);
             --color-tile-foreground: rgb(255, 255, 255);
             --color-destructive-tile: rgb(203, 50, 56);
             --color-positive-tile: rgb(18, 124, 66);
@@ -299,6 +300,7 @@
             --color-corner: rgba(34, 34, 34, 1);
 
             --color-menu-scrim: rgba(0, 0, 0, 0.85);
+            --color-menu-wall: var(--color-grouped-surface);
             --color-tile-foreground: rgb(255, 255, 255);
             --color-destructive-tile: rgb(203, 50, 56);
             --color-positive-tile: rgb(18, 124, 66);
