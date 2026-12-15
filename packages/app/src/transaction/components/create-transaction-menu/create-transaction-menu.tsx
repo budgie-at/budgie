@@ -4,15 +4,7 @@ import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, {
-    Easing,
-    ReduceMotion,
-    useAnimatedStyle,
-    useReducedMotion,
-    useSharedValue,
-    withSpring,
-    withTiming
-} from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Toast from 'react-native-toast-message';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -21,6 +13,7 @@ import { isDefined } from '@rnw-community/shared';
 import { ReceiptScannerModule } from '../../../../modules/receipt-scanner';
 import { EASE_OUT, MOTION_FAST_DURATION, SPRING_SETTLE } from '../../../@generic/constant/motion.constant';
 import { useCreateActionContext } from '../../../@generic/context/create-action.context';
+import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { isAiEnabled } from '../../../@generic/utils/is-ai-enabled.util';
 import { aiSystemStatusAtom } from '../../../ai/constant/ai-system-status-atom.constant';
 import { useVoiceInputContext } from '../../../ai/context/voice-input.context';

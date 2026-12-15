@@ -1,10 +1,12 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { BUTTON_PRESSED_SCALE } from '../../../@generic/constant/motion.constant';
+import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
+import { createMenuButtonAccessibility } from '../../utils/create-menu-button-accessibility.util';
 import { CreateTransactionMenuSelector } from '../create-transaction-menu/create-transaction-menu.selector';
 
 import type { SharedValue } from 'react-native-reanimated';
@@ -31,11 +33,11 @@ export const CreateMenuCloseButton = ({ progress, onPress }: Props) => {
     });
 
     const primaryStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(progress.get(), [SETTLE_START, 1], [1, 0], Extrapolation.CLAMP)
+        opacity: isReducedMotion ? 0 : interpolate(progress.get(), [SETTLE_START, 1], [1, 0], Extrapolation.CLAMP)
     }));
 
     const neutralStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(progress.get(), [SETTLE_START, 1], [0, 1], Extrapolation.CLAMP)
+        opacity: isReducedMotion ? progress.get() : interpolate(progress.get(), [SETTLE_START, 1], [0, 1], Extrapolation.CLAMP)
     }));
 
     return (
@@ -44,10 +46,7 @@ export const CreateMenuCloseButton = ({ progress, onPress }: Props) => {
             className="h-18 w-18"
             hitSlop={0}
             testID={CreateTransactionMenuSelector.Close}
-            accessibilityLabel={label}
-            accessibilityRole="button"
-            accessibilityShowsLargeContentViewer
-            accessibilityLargeContentTitle={label}
+            {...createMenuButtonAccessibility(label)}
             collapsable={false}
             onPress={onPress}
         >

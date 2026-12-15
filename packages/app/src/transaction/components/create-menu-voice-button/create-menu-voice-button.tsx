@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { BUTTON_PRESSED_SCALE } from '../../../@generic/constant/motion.constant';
+import { createMenuButtonAccessibility } from '../../utils/create-menu-button-accessibility.util';
 import { CreateTransactionMenuSelector } from '../create-transaction-menu/create-transaction-menu.selector';
 
 interface Props {
@@ -20,10 +21,7 @@ export const CreateMenuVoiceButton = ({ onPress }: Props) => {
             pressedScale={BUTTON_PRESSED_SCALE}
             className="h-18 w-18"
             hitSlop={0}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityShowsLargeContentViewer
-            accessibilityLargeContentTitle={label}
+            {...createMenuButtonAccessibility(label)}
             collapsable={false}
             onPress={onPress}
             testID={CreateTransactionMenuSelector.AiButton}

@@ -1,4 +1,6 @@
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
+
+import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 
 import type { ReactNode } from 'react';
 import type { SharedValue } from 'react-native-reanimated';

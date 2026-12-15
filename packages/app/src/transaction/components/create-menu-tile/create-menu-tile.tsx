@@ -3,18 +3,11 @@ import { createMenuButtonAccessibility } from '../../utils/create-menu-button-ac
 import { CreateMenuTileContent } from '../create-menu-tile-content/create-menu-tile-content';
 
 import type { CreateMenuItemPropsInterface } from '../../interface/create-menu-item-props.interface';
-import type { Ref } from 'react';
-import type { View } from 'react-native';
 
 const HIT_SLOP = 4;
 
-interface Props extends CreateMenuItemPropsInterface {
-    readonly ref?: Ref<View>;
-}
-
-export const CreateMenuTile = ({ icon, label, testID, onPress, ref }: Props) => (
+export const CreateMenuTile = ({ icon, label, testID, onPress }: CreateMenuItemPropsInterface) => (
     <HapticPressable
-        ref={ref}
         className="flex-1"
         collapsable={false}
         hitSlop={HIT_SLOP}
