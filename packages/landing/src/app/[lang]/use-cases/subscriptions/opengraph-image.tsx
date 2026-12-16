@@ -7,4 +7,4 @@ export const alt = 'Subscription Tracker and Renewal Calendar — Budgie';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-export default createUseCaseOgRoute('offline-first-expense-tracker', SUBSCRIPTIONS_USE_CASE_METADATA);
+export default createUseCaseOgRoute(null, SUBSCRIPTIONS_USE_CASE_METADATA);

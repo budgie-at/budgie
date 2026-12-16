@@ -3072,16 +3072,16 @@ section[data-density='COMPACT'] .story-grid {
     max-width: 40rem;
 }
 
-.uc-chapter-media {
+.uc-chapter > .uc-scene {
     min-width: 0;
 }
 
-.uc-chapter .uc-scene-stage {
+.uc-chapter .uc-scene-stage[data-fit='CROP'] {
     height: 27.75rem;
     height: min(27.75rem, calc(5rem + 148cqw));
 }
 
-.uc-chapter .uc-scene-stage::after {
+.uc-chapter .uc-scene-stage[data-fit='CROP']::after {
     height: 2rem;
 }
 
@@ -3554,7 +3554,7 @@ section[data-density='COMPACT'] .story-grid {
         padding-block: 5rem;
     }
 
-    .uc-chapter .uc-scene-stage {
+    .uc-chapter .uc-scene-stage[data-fit='CROP'] {
         height: 36rem;
         height: min(36rem, calc(6.25rem + 148cqw));
     }

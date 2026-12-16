@@ -2652,10 +2652,6 @@ msgstr "Android preview build"
 msgid "Animated example: six bank transactions are grouped by merchant, two confident groups are categorized with one tap, and the bottom panel moves from 6 left to 1 left and 5 done, with Undo."
 msgstr "Animated example: six bank transactions are grouped by merchant, two confident groups are categorized with one tap, and the bottom panel moves from 6 left to 1 left and 5 done, with Undo."
 
-#: src/app/[lang]/use-cases/families/metadata.ts
-msgid "annual bills planner"
-msgstr "annual bills planner"
-
 #: src/app/[lang]/features/sinking-funds/page.tsx
 msgid "Annual bills without the surprise"
 msgstr "Annual bills without the surprise"
@@ -3525,8 +3521,8 @@ msgid "Bank, cash, deposit, crypto, and debt, all on one home screen, each with 
 msgstr "Bank, cash, deposit, crypto, and debt, all on one home screen, each with its own color."
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. There is no Budgie server in between and Budgie holds no credential. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
-msgstr "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. There is no Budgie server in between and Budgie holds no credential. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
+msgid "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. After sign-in, budgie.at sends the result back to the app. Your transactions go straight from Enable Banking to your phone. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
+msgstr "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. After sign-in, budgie.at sends the result back to the app. Your transactions go straight from Enable Banking to your phone. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
 
 #: src/app/[lang]/features/bank-fee-tracking/page.tsx
 msgid "Banks charge for moving your own money. Budgie keeps that charge attached to the transfer instead of inventing a second expense."
@@ -3868,20 +3864,8 @@ msgid "Budget alerts are off until you turn them on. Once enabled, a background 
 msgstr "Budget alerts are off until you turn them on. Once enabled, a background task periodically compares what you have spent against your overall limit, each category limit, and the cap for everything else, and posts a local notification the first time a limit reaches 80% and again when it reaches 100%."
 
 #: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "budget app for couples"
-msgstr "budget app for couples"
-
-#: src/app/[lang]/use-cases/couples/metadata.ts
 msgid "Budget App for Couples: Share Some Accounts — Budgie"
 msgstr "Budget App for Couples: Share Some Accounts — Budgie"
-
-#: src/app/[lang]/use-cases/expats/metadata.ts
-msgid "budget app for expats"
-msgstr "budget app for expats"
-
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "budget app for freelancers"
-msgstr "budget app for freelancers"
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
 msgid "Budget App for Freelancers and Irregular Income — Budgie"
@@ -3906,10 +3890,6 @@ msgstr "Budget App Security, PIN Lock and Backups"
 #: src/app/[lang]/use-cases/metadata.ts
 msgid "budget app use cases"
 msgstr "budget app use cases"
-
-#: src/app/[lang]/use-cases/privacy-first/metadata.ts
-msgid "budget app without account"
-msgstr "budget app without account"
 
 #: src/app/[lang]/privacy/metadata.ts
 msgid "budget app without bank login"
@@ -5938,8 +5918,8 @@ msgid "Cancel where you signed up"
 msgstr "Cancel where you signed up"
 
 #: src/app/[lang]/features/database-backup/page.tsx
-msgid "Capture the whole Budgie database as one compressed file, locked with your PIN when you set one, and put it back on another device. No Budgie account, no Budgie server."
-msgstr "Capture the whole Budgie database as one compressed file, locked with your PIN when you set one, and put it back on another device. No Budgie account, no Budgie server."
+msgid "Capture the whole Budgie database as one compressed file, locked with your PIN when you set one, and put it back on another device. You don't need a Budgie account. Budgie doesn't keep a copy of your backup."
+msgstr "Capture the whole Budgie database as one compressed file, locked with your PIN when you set one, and put it back on another device. You don't need a Budgie account. Budgie doesn't keep a copy of your backup."
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Card and operation amounts and currencies are kept"
@@ -5972,10 +5952,6 @@ msgstr "Cash for lunch, a card for groceries, a parking fee you already forgot. 
 #: src/app/[lang]/use-cases/personal-finances/page.tsx
 msgid "Cash only appears if you record it. No app can know about a banknote you never entered."
 msgstr "Cash only appears if you record it. No app can know about a banknote you never entered."
-
-#: src/app/[lang]/use-cases/personal-finances/metadata.ts
-msgid "cash spending tracker"
-msgstr "cash spending tracker"
 
 #: src/app/[lang]/page.tsx
 msgid "Cash, bank, savings, stocks, crypto and debt in one number, converted daily."
@@ -6359,6 +6335,10 @@ msgid "Check it on your own phone"
 msgstr "Check it on your own phone"
 
 #: src/app/[lang]/use-cases/expats/page.tsx
+msgid "Check that the amount sent plus the fee matches the total taken from your sending account. If the fee only reduced what arrived, enter the actual amount received and leave the fee field empty."
+msgstr "Check that the amount sent plus the fee matches the total taken from your sending account. If the fee only reduced what arrived, enter the actual amount received and leave the fee field empty."
+
+#: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Check the deposit on your receiving account statement. Enter that amount in Budgie so the recorded transfer reflects the rate your bank applied."
 msgstr "Check the deposit on your receiving account statement. Enter that amount in Budgie so the recorded transfer reflects the rate your bank applied."
 
@@ -6459,8 +6439,8 @@ msgid "Choose the trip tag, a currency and a spending limit. Set the start date 
 msgstr "Choose the trip tag, a currency and a spending limit. Set the start date early enough to cover your first booking and the end date to include your last day of travel."
 
 #: src/app/[lang]/use-cases/expats/page.tsx
-msgid "Choose the two accounts and enter the amount you sent. If Budgie has a saved rate, it can estimate the amount received. Switch to the receiving account to enter the amount that actually arrived."
-msgstr "Choose the two accounts and enter the amount you sent. If Budgie has a saved rate, it can estimate the amount received. Switch to the receiving account to enter the amount that actually arrived."
+msgid "Choose the two accounts and enter the amount you sent. If Budgie has a saved rate, it can estimate the amount received. Tap the converted amount and enter the amount that actually arrived."
+msgstr "Choose the two accounts and enter the amount you sent. If Budgie has a saved rate, it can estimate the amount received. Tap the converted amount and enter the amount that actually arrived."
 
 #: src/app/[lang]/features/net-worth-tracker/page.tsx
 msgid "Choose what counts"
@@ -6974,10 +6954,6 @@ msgstr "Counts that follow your filters"
 msgid "Couples"
 msgstr "Couples"
 
-#: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "couples money tracker"
-msgstr "couples money tracker"
-
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Covering a shared dinner or group receipt"
 msgstr "Covering a shared dinner or group receipt"
@@ -7000,8 +6976,8 @@ msgid "Create a cash account next to your cards. When you pay in cash, record it
 msgstr "Create a cash account next to your cards. When you pay in cash, record it from the plus button with the amount, the account and a category. It works without a signal."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Create a debt account for the person and say which way the money went, then record the amount on the day it changed hands."
-msgstr "Create a debt account for the person and say which way the money went, then record the amount on the day it changed hands."
+msgid "Create a debt account for the person, choose whether you lent or borrowed money and enter the amount."
+msgstr "Create a debt account for the person, choose whether you lent or borrowed money and enter the amount."
 
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Create a feature branch for your changes"
@@ -8797,10 +8773,6 @@ msgstr "Every transaction title, often more"
 msgid "Every transaction, account and category lives in a database on your phone, encrypted the moment you set a PIN — there is no backend to deploy."
 msgstr "Every transaction, account and category lives in a database on your phone, encrypted the moment you set a PIN — there is no backend to deploy."
 
-#: src/app/[lang]/use-cases/personal-finances/metadata.ts
-msgid "everyday expense tracker"
-msgstr "everyday expense tracker"
-
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Everyone keeps their own Apple ID"
 msgstr "Everyone keeps their own Apple ID"
@@ -9038,10 +9010,6 @@ msgstr "Families"
 #: src/app/[lang]/features/family-sharing/opengraph-image.tsx
 msgid "family"
 msgstr "family"
-
-#: src/app/[lang]/use-cases/families/metadata.ts
-msgid "family budget app"
-msgstr "family budget app"
 
 #: src/app/[lang]/use-cases/families/metadata.ts
 msgid "Family Budget App for Groceries and Bills — Budgie"
@@ -9543,10 +9511,6 @@ msgid "Free. No account. Start tracking in minutes."
 msgstr "Free. No account. Start tracking in minutes."
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "freelance expense tracker"
-msgstr "freelance expense tracker"
-
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
 msgid "Freelancers"
 msgstr "Freelancers"
 
@@ -9807,10 +9771,6 @@ msgstr "Google Play and the Google Play logo are trademarks of Google LLC."
 msgid "Groceries"
 msgstr "Groceries"
 
-#: src/app/[lang]/use-cases/families/metadata.ts
-msgid "grocery budget"
-msgstr "grocery budget"
-
 #: src/app/[lang]/features/bulk-categorize-transactions/opengraph-image.tsx
 msgid "Group by merchant. One tap per group."
 msgstr "Group by merchant. One tap per group."
@@ -9954,10 +9914,6 @@ msgstr "Holdings roll up into net worth alongside fiat accounts"
 #: src/app/[lang]/features/inzhur-fund-tracking/opengraph-image.tsx
 msgid "Holdings, value and return on what you paid."
 msgstr "Holdings, value and return on what you paid."
-
-#: src/app/[lang]/use-cases/travelers/metadata.ts
-msgid "holiday spending tracker"
-msgstr "holiday spending tracker"
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
@@ -10676,10 +10632,6 @@ msgstr "If your bank quoted a higher total because you stretched the term or add
 msgid "If your last export is more than 30 days old and money has moved since, Budgie reminds you to import a new one"
 msgstr "If your last export is more than 30 days old and money has moved since, Budgie reminds you to import a new one"
 
-#: src/app/[lang]/use-cases/expats/page.tsx
-msgid "If your statement lists a separate fee, enter it in the transfer fee box. Check whether the bank already deducted it from the amount received to avoid counting it twice."
-msgstr "If your statement lists a separate fee, enter it in the transfer fee box. Check whether the bank already deducted it from the amount received to avoid counting it twice."
-
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "Illustration of binding Wallet transaction fields to the Budgie action"
 msgstr "Illustration of binding Wallet transaction fields to the Budgie action"
@@ -11067,17 +11019,9 @@ msgstr "iOS & Android"
 msgid "iOS automation"
 msgstr "iOS automation"
 
-#: src/app/[lang]/use-cases/debts-and-loans/metadata.ts
-msgid "IOU tracker"
-msgstr "IOU tracker"
-
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "iPhone and iPad only, Android uses files"
 msgstr "iPhone and iPad only, Android uses files"
-
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "irregular income budgeting"
-msgstr "irregular income budgeting"
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
 msgid "Irregular income? Tag work costs and estimate how long eligible cash and bank balances cover a shortfall. Savings and Deposit accounts are not counted."
@@ -12213,10 +12157,6 @@ msgstr "Modify, reverse engineer, decompile, or disassemble the Application"
 msgid "Mon to Sun"
 msgstr "Mon to Sun"
 
-#: src/app/[lang]/use-cases/debts-and-loans/metadata.ts
-msgid "money lent to friends"
-msgstr "money lent to friends"
-
 #: src/app/[lang]/features/account-transfers/page.tsx
 msgid "Money moved between your own accounts is not income or expense. Treating transfers as expenses double-counts your spending. Budgie's first-class Transfer type keeps your stats accurate."
 msgstr "Money moved between your own accounts is not income or expense. Treating transfers as expenses double-counts your spending. Budgie's first-class Transfer type keeps your stats accurate."
@@ -12236,10 +12176,6 @@ msgstr "Money out, money in. First-class accounts with target balances, return d
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Money owed to you"
 msgstr "Money owed to you"
-
-#: src/app/[lang]/use-cases/expats/metadata.ts
-msgid "money sent home tracker"
-msgstr "money sent home tracker"
 
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Money you owe"
@@ -12593,10 +12529,6 @@ msgstr "Multi-currency budgets break silently when an app converts last year's s
 msgid "Multi-currency exchange rates cached locally for offline use"
 msgstr "Multi-currency exchange rates cached locally for offline use"
 
-#: src/app/[lang]/use-cases/expats/metadata.ts
-msgid "multi-currency expense tracker"
-msgstr "multi-currency expense tracker"
-
 #: src/generic/utils/build-landing-json-ld.util.ts
 msgid "Multi-currency net worth tracker with historical rates"
 msgstr "Multi-currency net worth tracker with historical rates"
@@ -12743,10 +12675,6 @@ msgid "Net Worth Tracker"
 msgstr "Net Worth Tracker"
 
 #: src/app/[lang]/use-cases/investors/metadata.ts
-msgid "net worth tracker for investors"
-msgstr "net worth tracker for investors"
-
-#: src/app/[lang]/use-cases/investors/metadata.ts
 msgid "Net Worth Tracker for Investors — Budgie"
 msgstr "Net Worth Tracker for Investors — Budgie"
 
@@ -12757,10 +12685,6 @@ msgstr "Net worth tracker for mobile"
 #: src/app/[lang]/features/net-worth-tracker/metadata.ts
 msgid "Net Worth Tracker for Mobile — Budgie"
 msgstr "Net Worth Tracker for Mobile — Budgie"
-
-#: src/app/[lang]/use-cases/investors/metadata.ts
-msgid "net worth with debts"
-msgstr "net worth with debts"
 
 #: src/app/[lang]/features/home-screen-widgets/page.tsx
 msgid "Net worth, budget, and a quick way to add a transaction, right on your iPhone Home Screen. No need to open Budgie to check where you stand."
@@ -12998,10 +12922,6 @@ msgstr "No server to maintain"
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "No server to patch, renew certificates for, or pay for — just a file in storage you control."
 msgstr "No server to patch, renew certificates for, or pay for — just a file in storage you control."
-
-#: src/app/[lang]/use-cases/privacy-first/metadata.ts
-msgid "no sign-up expense tracker"
-msgstr "no sign-up expense tracker"
 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "No sign-up, no email, no account — install and start logging"
@@ -13609,10 +13529,6 @@ msgstr "Offline expense tracker FAQ"
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Offline spreadsheets in LibreOffice Calc or Apple Numbers give unmatched formula flexibility at zero subscription cost, though manual entry, lack of mobile capture, and formula fragility make them tiring for daily expense tracking."
 msgstr "Offline spreadsheets in LibreOffice Calc or Apple Numbers give unmatched formula flexibility at zero subscription cost, though manual entry, lack of mobile capture, and formula fragility make them tiring for daily expense tracking."
-
-#: src/app/[lang]/use-cases/travelers/metadata.ts
-msgid "offline trip budget"
-msgstr "offline trip budget"
 
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "Offline use is often limited"
@@ -14477,6 +14393,10 @@ msgstr "Only the figures hide, the layout stays."
 msgid "Only the ones you created"
 msgstr "Only the ones you created"
 
+#: src/app/[lang]/use-cases/couples/page.tsx
+msgid "Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data on their device."
+msgstr "Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data on their device."
+
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Only the people you invite see what you share. It goes through iCloud, and Budgie runs no server that holds it or keeps a copy. See the privacy page for details."
 msgstr "Only the people you invite see what you share. It goes through iCloud, and Budgie runs no server that holds it or keeps a copy. See the privacy page for details."
@@ -14754,8 +14674,8 @@ msgid "Optional screen protection: blocks captures where your phone allows and h
 msgstr "Optional screen protection: blocks captures where your phone allows and hides amounts while Budgie is in the background"
 
 #: src/app/[lang]/privacy/page.tsx
-msgid "Optional, direct API tokens"
-msgstr "Optional, direct API tokens"
+msgid "Optional, with a token or your own Enable Banking app"
+msgstr "Optional, with a token or your own Enable Banking app"
 
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Optionally attach a person from your phone contacts (strictly for your own label—nothing is messaged or shared) and set an expected return date."
@@ -15107,10 +15027,6 @@ msgid "Permission is hereby granted, free of charge, to any person obtaining a c
 msgstr "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:"
 
 #: src/app/[lang]/use-cases/personal-finances/metadata.ts
-msgid "personal budget app"
-msgstr "personal budget app"
-
-#: src/app/[lang]/use-cases/personal-finances/metadata.ts
 msgid "Personal Budget App for Everyday Spending — Budgie"
 msgstr "Personal Budget App for Everyday Spending — Budgie"
 
@@ -15125,10 +15041,6 @@ msgstr "Personal Information Protection and Electronic Documents Act (PIPEDA) - 
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Personal IOUs almost never settle cleanly in one shot. You cover a friend's concert ticket, borrow cash from family for an apartment deposit, or spot someone at dinner—and weeks later repayments arrive in fragments across bank cards and cash. A plain text note quickly falls out of date, while a bank statement records only the transfer amount, not the agreement behind it."
 msgstr "Personal IOUs almost never settle cleanly in one shot. You cover a friend's concert ticket, borrow cash from family for an apartment deposit, or spot someone at dinner—and weeks later repayments arrive in fragments across bank cards and cash. A plain text note quickly falls out of date, while a bank statement records only the transfer amount, not the agreement behind it."
-
-#: src/app/[lang]/use-cases/debts-and-loans/metadata.ts
-msgid "personal loan tracker"
-msgstr "personal loan tracker"
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Personal spending mixes with household spending"
@@ -15680,10 +15592,6 @@ msgstr "private AI budget app"
 msgid "private alternative cloud budget app"
 msgstr "private alternative cloud budget app"
 
-#: src/app/[lang]/use-cases/privacy-first/metadata.ts
-msgid "private budget app"
-msgstr "private budget app"
-
 #: src/app/[lang]/privacy/page.tsx
 msgid "Private Budget App — An Alternative to Vendor Clouds"
 msgstr "Private Budget App — An Alternative to Vendor Clouds"
@@ -16167,8 +16075,8 @@ msgid "Record the loan"
 msgstr "Record the loan"
 
 #: src/app/[lang]/use-cases/expats/page.tsx
-msgid "Record the move as a transfer in Budgie so the amount stays out of your spending total. If the bank charges a fee, record that cost separately. Each balance stays in its original currency."
-msgstr "Record the move as a transfer in Budgie so the amount stays out of your spending total. If the bank charges a fee, record that cost separately. Each balance stays in its original currency."
+msgid "Record the move as a transfer in Budgie so the amount stays out of your spending total. If your bank charges a separate fee on the sending account, enter it in the transfer fee field. Each balance stays in its original currency."
+msgstr "Record the move as a transfer in Budgie so the amount stays out of your spending total. If your bank charges a separate fee on the sending account, enter it in the transfer fee field. Each balance stays in its original currency."
 
 #: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Record the transfer fee"
@@ -16223,10 +16131,6 @@ msgstr "Recurring monthly fees turn budgeting into another bill. Budgie is compl
 #: src/app/[lang]/changelog/page.tsx
 msgid "Recurring payments"
 msgstr "Recurring payments"
-
-#: src/app/[lang]/use-cases/subscriptions/metadata.ts
-msgid "recurring payments calendar"
-msgstr "recurring payments calendar"
 
 #: src/app/[lang]/page.tsx
 msgid "Recurring payments calendar"
@@ -16360,10 +16264,6 @@ msgstr "Renew a token once"
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
 msgid "Renew consent when it ends"
 msgstr "Renew consent when it ends"
-
-#: src/app/[lang]/use-cases/subscriptions/metadata.ts
-msgid "renewal reminder app"
-msgstr "renewal reminder app"
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "Reopen the Capture Apple Pay transaction action in Shortcuts and confirm you selected the dynamic Wallet transaction variables (Amount, Merchant, Card) rather than typing sample text or fixed numbers."
@@ -17517,10 +17417,6 @@ msgstr "Shared accounts appear in their own Family section. It shows the family 
 msgid "Shared accounts travel through iCloud, so they depend on the security of each person's Apple account."
 msgstr "Shared accounts travel through iCloud, so they depend on the security of each person's Apple account."
 
-#: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "shared accounts with partner"
-msgstr "shared accounts with partner"
-
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Shared data travels through iCloud"
 msgstr "Shared data travels through iCloud"
@@ -18213,10 +18109,6 @@ msgstr "Still to receive"
 msgid "Still, treat your token like a private financial statement key: anyone holding that string could inspect your purchase history. Never share screenshots of it or paste it into public chats. If you use multiple devices, each phone can either connect independently with the token or sync your ledger privately through your personal iCloud on iOS without exposing your credential to third-party servers."
 msgstr "Still, treat your token like a private financial statement key: anyone holding that string could inspect your purchase history. Never share screenshots of it or paste it into public chats. If you use multiple devices, each phone can either connect independently with the token or sync your ledger privately through your personal iCloud on iOS without exposing your credential to third-party servers."
 
-#: src/app/[lang]/use-cases/investors/metadata.ts
-msgid "stock and crypto portfolio tracker"
-msgstr "stock and crypto portfolio tracker"
-
 #: src/app/[lang]/features/stock-etf-tracking/metadata.ts
 msgid "Stock and ETF Tracker — Budgie"
 msgstr "Stock and ETF Tracker — Budgie"
@@ -18298,10 +18190,6 @@ msgstr "Subpoena risk"
 #: src/app/[lang]/privacy/page.tsx
 msgid "Subscription"
 msgstr "Subscription"
-
-#: src/app/[lang]/use-cases/subscriptions/metadata.ts
-msgid "subscription tracker"
-msgstr "subscription tracker"
 
 #: src/app/[lang]/use-cases/subscriptions/metadata.ts
 msgid "Subscription Tracker and Renewal Calendar — Budgie"
@@ -20478,10 +20366,6 @@ msgstr "Transparent Personal Finance Tools Compared"
 #: src/app/[lang]/open-source/page.tsx
 msgid "Transparent roadmap and public issue tracker"
 msgstr "Transparent roadmap and public issue tracker"
-
-#: src/app/[lang]/use-cases/travelers/metadata.ts
-msgid "travel expense tracker"
-msgstr "travel expense tracker"
 
 #: src/app/[lang]/use-cases/travelers/metadata.ts
 msgid "Travel Expense Tracker That Works Offline — Budgie"
@@ -23222,10 +23106,6 @@ msgstr "You can record expenses on your phone without giving Budgie an email add
 #: src/generic/component/proof-band/proof-band.tsx
 msgid "You can record expenses, check budgets and review spending offline. Budgie doesn’t keep a copy of your ledger. On iOS, backup and sync use your own iCloud account. You choose which accounts and budgets to share with family."
 msgstr "You can record expenses, check budgets and review spending offline. Budgie doesn’t keep a copy of your ledger. On iOS, backup and sync use your own iCloud account. You choose which accounts and budgets to share with family."
-
-#: src/app/[lang]/use-cases/couples/page.tsx
-msgid "You can stop sharing or remove a participant, but that does not undo what your partner has already seen."
-msgstr "You can stop sharing or remove a participant, but that does not undo what your partner has already seen."
 
 #: src/app/[lang]/use-cases/page.tsx
 msgid "You can track spending, set budgets, record debts, review recurring payments and save backup files on Android and iPhone. iCloud sync, iCloud backup and household sharing require an iPhone or iPad with iCloud. Everyone you invite needs one too."

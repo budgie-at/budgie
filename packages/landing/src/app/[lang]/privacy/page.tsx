@@ -155,7 +155,7 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                         label={<Trans>Account required</Trans>}
                     />
                     <FeaturePageCategoryComparison.Row
-                        budgieValue={<Trans>Optional, direct API tokens</Trans>}
+                        budgieValue={<Trans>Optional, with a token or your own Enable Banking app</Trans>}
                         competitorValue={<Trans>Required, via aggregator</Trans>}
                         label={<Trans>Bank login</Trans>}
                     />

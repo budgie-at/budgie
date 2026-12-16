@@ -10,7 +10,6 @@ export interface UseCaseMetadataInterface {
     readonly tagline: MessageDescriptor;
     readonly metaTitle: MessageDescriptor;
     readonly metaDescription: MessageDescriptor;
-    readonly seoKeywords: readonly MessageDescriptor[];
     readonly relatedFeatureSlugs: readonly string[];
     readonly publishedAt: string;
     readonly updatedAt: string;

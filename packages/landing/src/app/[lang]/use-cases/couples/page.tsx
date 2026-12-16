@@ -136,7 +136,10 @@ export default async function CouplesUseCasePage(props: PageLangParam) {
                     <Trans>Budgie does not split bills or send money between you. It shows the same accounts to both of you.</Trans>
                 </UseCaseBoundary.Item>
                 <UseCaseBoundary.Item>
-                    <Trans>You can stop sharing or remove a participant, but that does not undo what your partner has already seen.</Trans>
+                    <Trans>
+                        Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data
+                        on their device.
+                    </Trans>
                 </UseCaseBoundary.Item>
                 <UseCaseBoundary.Item>
                     <Trans>

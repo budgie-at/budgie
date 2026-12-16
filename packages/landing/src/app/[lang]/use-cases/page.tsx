@@ -2,7 +2,6 @@ import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 import { ArrowDown } from 'reicon-react';
 
-import { FeaturePageCta } from '../../../feature/component/feature-page-cta/feature-page-cta';
 import { FeaturePageFaqItem } from '../../../feature/component/feature-page-faq-item/feature-page-faq-item';
 import { FeaturePageFaqSection } from '../../../feature/component/feature-page-faq-section/feature-page-faq-section';
 import { FeaturePageHeading } from '../../../feature/component/feature-page-heading/feature-page-heading';
@@ -107,8 +106,6 @@ export default async function UseCasesHubPage(props: PageLangParam) {
             </FeaturePageFaqSection>
 
             <UpdatedDate className="container uc-updated" date={USE_CASES_HUB_METADATA.updatedAt} locale={lang} />
-
-            <FeaturePageCta locale={lang} />
         </PillarHubPageShell>
     );
 }

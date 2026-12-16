@@ -64,8 +64,9 @@ export default async function ExpatsUseCasePage(props: PageLangParam) {
                 </FeaturePageProse>
                 <FeaturePageProse>
                     <Trans>
-                        Record the move as a transfer in Budgie so the amount stays out of your spending total. If the bank charges a fee,
-                        record that cost separately. Each balance stays in its original currency.
+                        Record the move as a transfer in Budgie so the amount stays out of your spending total. If your bank charges a
+                        separate fee on the sending account, enter it in the transfer fee field. Each balance stays in its original
+                        currency.
                     </Trans>
                 </FeaturePageProse>
             </FeaturePageSection>
@@ -89,13 +90,13 @@ export default async function ExpatsUseCasePage(props: PageLangParam) {
                 <UseCaseRoutine.Step title={<Trans>Record transfers between your own accounts</Trans>}>
                     <Trans>
                         Choose the two accounts and enter the amount you sent. If Budgie has a saved rate, it can estimate the amount
-                        received. Switch to the receiving account to enter the amount that actually arrived.
+                        received. Tap the converted amount and enter the amount that actually arrived.
                     </Trans>
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Record the transfer fee</Trans>}>
                     <Trans>
-                        If your statement lists a separate fee, enter it in the transfer fee box. Check whether the bank already deducted it
-                        from the amount received to avoid counting it twice.
+                        Check that the amount sent plus the fee matches the total taken from your sending account. If the fee only reduced
+                        what arrived, enter the actual amount received and leave the fee field empty.
                     </Trans>
                 </UseCaseRoutine.Step>
             </UseCaseRoutine>

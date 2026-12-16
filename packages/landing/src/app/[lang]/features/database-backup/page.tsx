@@ -34,7 +34,7 @@ export default async function DatabaseBackupFeaturePage(props: PageLangParam) {
                 tagline={
                     <Trans>
                         Capture the whole Budgie database as one compressed file, locked with your PIN when you set one, and put it back on
-                        another device. No Budgie account, no Budgie server.
+                        another device. You don&apos;t need a Budgie account. Budgie doesn&apos;t keep a copy of your backup.
                     </Trans>
                 }
             >

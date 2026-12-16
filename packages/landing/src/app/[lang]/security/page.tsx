@@ -19,7 +19,6 @@ import { createPillarHubGenerateMetadata } from '../../../feature/utils/create-p
 import { AppShot } from '../../../generic/component/app-shot/app-shot';
 import { UpdatedDate } from '../../../generic/component/updated-date/updated-date';
 import { PageLangParam, initLingui } from '../../../i18n/init-lingui';
-import { UseCaseChapter } from '../../../use-case/component/use-case-chapter/use-case-chapter';
 import { UseCaseFreeSource } from '../../../use-case/component/use-case-free-source/use-case-free-source';
 import { UseCaseHero } from '../../../use-case/component/use-case-hero/use-case-hero';
 import { UseCaseSceneDetail } from '../../../use-case/component/use-case-scene-detail/use-case-scene-detail';
@@ -135,33 +134,34 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     </PillarHubChoiceList.Item>
                 </PillarHubChoiceList>
             </FeaturePageSection>
-            <UseCaseChapter
-                heading={<Trans>What your PIN protects</Trans>}
-                media={
-                    <UseCaseScene
-                        caption={<Trans>Budgie asks for your four-digit PIN on the lock screen.</Trans>}
-                        motif={UseCaseMotifEnum.SHIELD}
-                    >
-                        <AppShot
-                            alt={t(i18n)`Budgie lock screen with two of the four PIN dots filled`}
-                            locale={lang}
-                            scene="pin-app-lock-1"
-                            sizes="(min-width: 960px) 18.5rem, 14.5rem"
-                            slug="pin-app-lock"
-                        />
-                    </UseCaseScene>
-                }
-            >
-                <FeaturePageProse>
-                    <Trans>
-                        Budgie uses your PIN to encrypt the local database and keeps the PIN in secure storage on this device. The app locks
-                        when you leave it. After five incorrect attempts, Budgie makes you wait 30 seconds. Further attempts can extend the
-                        wait to an hour. These delays apply only inside Budgie. Someone with a copy of the database can try PIN combinations
-                        without waiting. With a PIN set, widgets, Siri responses and budget alerts hide amounts. Recurring payment reminders
-                        still include the amount, which may appear on your lock screen.
-                    </Trans>
-                </FeaturePageProse>
-            </UseCaseChapter>
+            <section className="container uc-chapter uc-chapter-grid">
+                <div className="uc-chapter-copy">
+                    <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-balance">
+                        <Trans>What your PIN protects</Trans>
+                    </h2>
+                    <FeaturePageProse>
+                        <Trans>
+                            Budgie uses your PIN to encrypt the local database and keeps the PIN in secure storage on this device. The app
+                            locks when you leave it. After five incorrect attempts, Budgie makes you wait 30 seconds. Further attempts can
+                            extend the wait to an hour. These delays apply only inside Budgie. Someone with a copy of the database can try
+                            PIN combinations without waiting. With a PIN set, widgets, Siri responses and budget alerts hide amounts.
+                            Recurring payment reminders still include the amount, which may appear on your lock screen.
+                        </Trans>
+                    </FeaturePageProse>
+                </div>
+                <UseCaseScene
+                    caption={<Trans>Budgie asks for your four-digit PIN on the lock screen.</Trans>}
+                    motif={UseCaseMotifEnum.SHIELD}
+                >
+                    <AppShot
+                        alt={t(i18n)`Budgie lock screen with two of the four PIN dots filled`}
+                        locale={lang}
+                        scene="pin-app-lock-1"
+                        sizes="(min-width: 960px) 18.5rem, 14.5rem"
+                        slug="pin-app-lock"
+                    />
+                </UseCaseScene>
+            </section>
             <FeaturePageSection>
                 <FeaturePageHeading>
                     <Trans>How manual and iCloud backups differ</Trans>

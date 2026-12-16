@@ -79,10 +79,7 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
                 lede={<Trans>The same steps work whether the money went out or came in.</Trans>}
             >
                 <UseCaseRoutine.Step title={<Trans>Record the loan</Trans>}>
-                    <Trans>
-                        Create a debt account for the person and say which way the money went, then record the amount on the day it changed
-                        hands.
-                    </Trans>
+                    <Trans>Create a debt account for the person, choose whether you lent or borrowed money and enter the amount.</Trans>
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Log repayments as they arrive</Trans>}>
                     <Trans>

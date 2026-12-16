@@ -2653,10 +2653,6 @@ msgstr "Version préliminaire pour Android"
 msgid "Animated example: six bank transactions are grouped by merchant, two confident groups are categorized with one tap, and the bottom panel moves from 6 left to 1 left and 5 done, with Undo."
 msgstr "Exemple animé : six transactions bancaires sont regroupées par commerçant, deux groupes fiables sont catégorisés d’un geste, et le panneau du bas passe de 6 restantes à 1 restante et 5 traitées, avec Annuler."
 
-#: src/app/[lang]/use-cases/families/metadata.ts
-msgid "annual bills planner"
-msgstr "planificateur de factures annuelles"
-
 #: src/app/[lang]/features/sinking-funds/page.tsx
 msgid "Annual bills without the surprise"
 msgstr "Des factures annuelles sans mauvaise surprise"
@@ -2991,7 +2987,7 @@ msgstr "Demandez au téléphone de bloquer les captures. Masquez les montants."
 #: src/app/[lang]/privacy/page.tsx
 #: src/app/[lang]/security/page.tsx
 msgid "Ask your phone to block screen capture and hide amounts in the app switcher with one switch in Settings."
-msgstr "Demandez à votre téléphone de bloquer la capture d'écran et masquez les montants dans le sélecteur d'apps avec un seul interrupteur dans les Réglages."
+msgstr "Demandez à votre téléphone de bloquer la capture d'écran et masquez les montants dans le sélecteur d'apps avec un seul interrupteur dans les Paramètres."
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "Asks your phone to block screenshots and screen recordings while it is on"
@@ -3204,7 +3200,7 @@ msgstr "De retour sur l'Accueil, Budgie sépare les engagements en cours en deux
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Back up and restore in Settings"
-msgstr "Sauvegardez et restaurez dans les Réglages"
+msgstr "Sauvegardez et restaurez dans les Paramètres"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Back up everything in one file"
@@ -3212,7 +3208,7 @@ msgstr "Sauvegardez tout dans un seul fichier"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Back up on one phone, restore on another"
-msgstr "Sauvegarde sur un téléphone, restaure sur un autre"
+msgstr "Sauvegardez sur un téléphone, restaurez sur un autre"
 
 #: src/app/[lang]/features/database-backup/metadata.ts
 msgid "Back up your entire Budgie database as one compressed file, PIN-locked if you set a PIN. Save it anywhere and restore by picking the file."
@@ -3526,8 +3522,8 @@ msgid "Bank, cash, deposit, crypto, and debt, all on one home screen, each with 
 msgstr "Banque, espèces, dépôt, crypto et dettes, tout sur un seul écran d'accueil, chacun avec sa propre couleur."
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. There is no Budgie server in between and Budgie holds no credential. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
-msgstr "Les banques de toute l’UE, comme Trade Republic et N26, se synchronisent sur l’appareil via votre propre application Enable Banking. Aucun serveur Budgie ne s’interpose et Budgie ne détient aucun identifiant. La connexion à une banque peut prolonger un compte existant, en conservant son historique et en synchronisant à partir de sa dernière transaction. Les banques affichent désormais leur logo."
+msgid "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. After sign-in, budgie.at sends the result back to the app. Your transactions go straight from Enable Banking to your phone. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
+msgstr "Les banques de toute l’UE, comme Trade Republic et N26, se synchronisent sur l’appareil via votre propre application Enable Banking. Après la connexion, budgie.at renvoie le résultat à l’application. Vos transactions vont directement d’Enable Banking à votre téléphone. La connexion à une banque peut prolonger un compte existant, en conservant son historique et en synchronisant à partir de sa dernière transaction. Les banques affichent désormais leur logo."
 
 #: src/app/[lang]/features/bank-fee-tracking/page.tsx
 msgid "Banks charge for moving your own money. Budgie keeps that charge attached to the transfer instead of inventing a second expense."
@@ -3869,20 +3865,8 @@ msgid "Budget alerts are off until you turn them on. Once enabled, a background 
 msgstr "Les alertes de budget sont désactivées jusqu'à ce que vous les activiez. Une fois activées, une tâche en arrière-plan compare régulièrement vos dépenses à votre limite globale, à chaque limite de catégorie et au plafond pour le reste, et publie une notification locale la première fois qu'une limite atteint 80 %, puis à nouveau à 100 %."
 
 #: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "budget app for couples"
-msgstr "appli de budget pour couples"
-
-#: src/app/[lang]/use-cases/couples/metadata.ts
 msgid "Budget App for Couples: Share Some Accounts — Budgie"
 msgstr "Budget en couple et comptes partagés — Budgie"
-
-#: src/app/[lang]/use-cases/expats/metadata.ts
-msgid "budget app for expats"
-msgstr "application de budget pour expatriés"
-
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "budget app for freelancers"
-msgstr "application de budget pour freelances"
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
 msgid "Budget App for Freelancers and Irregular Income — Budgie"
@@ -3907,10 +3891,6 @@ msgstr "Sécurité d’une appli de budget : code PIN et sauvegardes"
 #: src/app/[lang]/use-cases/metadata.ts
 msgid "budget app use cases"
 msgstr "cas d’usage application de budget"
-
-#: src/app/[lang]/use-cases/privacy-first/metadata.ts
-msgid "budget app without account"
-msgstr "application de budget sans compte"
 
 #: src/app/[lang]/privacy/metadata.ts
 msgid "budget app without bank login"
@@ -5050,7 +5030,7 @@ msgstr "Section Gestion des données des réglages de Budgie listant les lignes 
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Budgie Settings rows for Backup file, Share a backup file and Restore from file"
-msgstr "Lignes « Fichier de sauvegarde », « Partager un fichier de sauvegarde » et « Restaurer depuis un fichier » dans les réglages de Budgie"
+msgstr "Lignes « Fichier de sauvegarde », « Partager un fichier de sauvegarde » et « Restaurer depuis un fichier » dans les Paramètres de Budgie"
 
 #: src/app/[lang]/open-source/page.tsx
 msgid "Budgie settings screen listing the privacy, security and general options the app ships with"
@@ -5063,11 +5043,11 @@ msgstr "Écran des réglages de Budgie affichant la section Automatisation"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Budgie Settings screen showing Backup file with a Back up button, Share a backup file and Restore from file"
-msgstr "Réglages de Budgie affichant « Fichier de sauvegarde » avec le bouton « Sauvegarder », « Partager un fichier de sauvegarde » et « Restaurer depuis un fichier »"
+msgstr "Paramètres de Budgie affichant « Fichier de sauvegarde » avec le bouton « Sauvegarder », « Partager un fichier de sauvegarde » et « Restaurer depuis un fichier »"
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "Budgie Settings screen showing Storage, Backup file, Share a backup file and Restore from file, with App lock off and Hide screen captures switched off under Security"
-msgstr "Réglages de Budgie affichant « Stockage », « Fichier de sauvegarde », « Partager un fichier de sauvegarde » et « Restaurer depuis un fichier », avec sous « Sécurité » le « Verrouillage de l’app » désactivé et l'option « Masquer les captures d’écran » désactivée"
+msgstr "Paramètres de Budgie affichant « Stockage », « Fichier de sauvegarde », « Partager un fichier de sauvegarde » et « Restaurer depuis un fichier », avec sous « Sécurité » le « Verrouillage de l’app » désactivé et l'option « Masquer les captures d’écran » désactivée"
 
 #: src/app/[lang]/page.tsx
 msgid "Budgie settings screen showing the 100% offline and private card above app lock and screenshot protection"
@@ -5411,7 +5391,7 @@ msgstr "L'importateur Erste dédié de Budgie est conçu pour les comptes couran
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "Budgie's Settings screen has a group for your data and a Security group. Between them they show how it works. There is one local database, no sign-in, and a lock you turn on yourself."
-msgstr "Les réglages de Budgie comportent un groupe pour tes données et un groupe Sécurité. Ensemble, ils montrent comment cela fonctionne. Il y a une seule base de données locale, aucune connexion et un verrou que tu actives toi-même."
+msgstr "Les Paramètres de Budgie comportent un groupe « Tes données » et un groupe « Sécurité ». Ensemble, ils montrent comment cela fonctionne. Il y a une seule base de données locale, aucune connexion et un verrou que vous activez vous-même."
 
 #: src/app/[lang]/open-source/page.tsx
 msgid "Budgie's source code is hosted on GitHub. You can browse, fork, and contribute at github.com/budgie-at/budgie. The repository includes the full app, AI service layer, contracts, and landing page."
@@ -5939,8 +5919,8 @@ msgid "Cancel where you signed up"
 msgstr "Résiliez là où vous vous êtes abonné"
 
 #: src/app/[lang]/features/database-backup/page.tsx
-msgid "Capture the whole Budgie database as one compressed file, locked with your PIN when you set one, and put it back on another device. No Budgie account, no Budgie server."
-msgstr "Rassemblez toute la base de données Budgie dans un seul fichier compressé, verrouillé par votre code PIN si vous en avez un, et remettez-le sur un autre appareil. Aucun compte Budgie, aucun serveur Budgie."
+msgid "Capture the whole Budgie database as one compressed file, locked with your PIN when you set one, and put it back on another device. You don't need a Budgie account. Budgie doesn't keep a copy of your backup."
+msgstr "Rassemblez toute la base de données Budgie dans un seul fichier compressé, verrouillé par votre code PIN si vous en avez un, et remettez-le sur un autre appareil. Vous n’avez pas besoin de compte Budgie. Budgie ne conserve aucune copie de votre sauvegarde."
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Card and operation amounts and currencies are kept"
@@ -5973,10 +5953,6 @@ msgstr "Des espèces pour le déjeuner, une carte pour les courses, un ticket de
 #: src/app/[lang]/use-cases/personal-finances/page.tsx
 msgid "Cash only appears if you record it. No app can know about a banknote you never entered."
 msgstr "Les espèces n’apparaissent que si vous les enregistrez. Aucune appli ne peut deviner un billet que vous n’avez jamais saisi."
-
-#: src/app/[lang]/use-cases/personal-finances/metadata.ts
-msgid "cash spending tracker"
-msgstr "suivi des dépenses en espèces"
 
 #: src/app/[lang]/page.tsx
 msgid "Cash, bank, savings, stocks, crypto and debt in one number, converted daily."
@@ -6360,6 +6336,10 @@ msgid "Check it on your own phone"
 msgstr "Vérifiez-le sur votre propre téléphone"
 
 #: src/app/[lang]/use-cases/expats/page.tsx
+msgid "Check that the amount sent plus the fee matches the total taken from your sending account. If the fee only reduced what arrived, enter the actual amount received and leave the fee field empty."
+msgstr "Vérifiez que le montant envoyé, ajouté aux frais, correspond au total débité de votre compte émetteur. Si les frais ont seulement réduit la somme arrivée, saisissez le montant réellement reçu et laissez le champ des frais vide."
+
+#: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Check the deposit on your receiving account statement. Enter that amount in Budgie so the recorded transfer reflects the rate your bank applied."
 msgstr "Vérifiez le dépôt sur le relevé du compte qui reçoit l’argent. Saisissez ce montant dans Budgie pour que le virement enregistré reflète le taux appliqué par votre banque."
 
@@ -6460,8 +6440,8 @@ msgid "Choose the trip tag, a currency and a spending limit. Set the start date 
 msgstr "Choisissez l’étiquette du voyage, une devise et une limite de dépenses. Fixez la date de début assez tôt pour couvrir votre première réservation, et la date de fin pour inclure votre dernier jour de voyage."
 
 #: src/app/[lang]/use-cases/expats/page.tsx
-msgid "Choose the two accounts and enter the amount you sent. If Budgie has a saved rate, it can estimate the amount received. Switch to the receiving account to enter the amount that actually arrived."
-msgstr "Choisissez les deux comptes et saisissez le montant envoyé. Si Budgie dispose d’un taux enregistré, il peut estimer le montant reçu. Passez au compte destinataire pour saisir le montant effectivement crédité."
+msgid "Choose the two accounts and enter the amount you sent. If Budgie has a saved rate, it can estimate the amount received. Tap the converted amount and enter the amount that actually arrived."
+msgstr "Choisissez les deux comptes et saisissez le montant envoyé. Si Budgie dispose d’un taux enregistré, il peut estimer le montant reçu. Touchez le montant converti et saisissez le montant effectivement crédité."
 
 #: src/app/[lang]/features/net-worth-tracker/page.tsx
 msgid "Choose what counts"
@@ -6975,10 +6955,6 @@ msgstr "Des totaux qui suivent vos filtres"
 msgid "Couples"
 msgstr "Couples"
 
-#: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "couples money tracker"
-msgstr "suivi d'argent pour couples"
-
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Covering a shared dinner or group receipt"
 msgstr "Régler un dîner partagé ou une addition de groupe"
@@ -7001,8 +6977,8 @@ msgid "Create a cash account next to your cards. When you pay in cash, record it
 msgstr "Créez un compte espèces à côté de vos cartes. Pour enregistrer un achat en espèces, touchez le bouton « + », saisissez le montant, puis choisissez le compte et la catégorie. Vous pouvez le faire sans réseau."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Create a debt account for the person and say which way the money went, then record the amount on the day it changed hands."
-msgstr "Créez un compte de dette pour cette personne et précisez si vous lui avez prêté de l’argent ou si vous lui en avez emprunté. Enregistrez le montant le jour où l’argent a changé de mains."
+msgid "Create a debt account for the person, choose whether you lent or borrowed money and enter the amount."
+msgstr "Créez un compte de dette pour cette personne, choisissez si vous avez prêté ou emprunté de l’argent et saisissez le montant."
 
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Create a feature branch for your changes"
@@ -8596,7 +8572,7 @@ msgstr "Tous vos comptes, un seul écran d'accueil"
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "Every account, transaction and category lives in a database on your phone, and the Storage row shows its size. Budgie doesn't keep a copy."
-msgstr "Chaque compte, transaction et catégorie se trouve dans une base de données sur ton téléphone, et la ligne « Stockage » affiche sa taille. Budgie n'en garde aucune copie."
+msgstr "Chaque compte, transaction et catégorie se trouve dans une base de données sur votre téléphone, et la ligne « Stockage » affiche sa taille. Budgie n'en garde aucune copie."
 
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "Every action on a long-press"
@@ -8797,10 +8773,6 @@ msgstr "Chaque titre de transaction, souvent plus"
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "Every transaction, account and category lives in a database on your phone, encrypted the moment you set a PIN — there is no backend to deploy."
 msgstr "Chaque transaction, chaque compte et chaque catégorie se trouve dans une base de données sur votre téléphone, chiffrée dès que vous définissez un code PIN — il n'y a aucun backend à déployer."
-
-#: src/app/[lang]/use-cases/personal-finances/metadata.ts
-msgid "everyday expense tracker"
-msgstr "suivi des dépenses du quotidien"
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Everyone keeps their own Apple ID"
@@ -9039,10 +9011,6 @@ msgstr "Familles"
 #: src/app/[lang]/features/family-sharing/opengraph-image.tsx
 msgid "family"
 msgstr "famille"
-
-#: src/app/[lang]/use-cases/families/metadata.ts
-msgid "family budget app"
-msgstr "appli de budget familial"
 
 #: src/app/[lang]/use-cases/families/metadata.ts
 msgid "Family Budget App for Groceries and Bills — Budgie"
@@ -9544,10 +9512,6 @@ msgid "Free. No account. Start tracking in minutes."
 msgstr "Gratuit. Sans compte. Suivez vos dépenses en quelques minutes."
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "freelance expense tracker"
-msgstr "suivi des dépenses de freelance"
-
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
 msgid "Freelancers"
 msgstr "Freelances"
 
@@ -9808,10 +9772,6 @@ msgstr "Google Play et le logo Google Play sont des marques de Google LLC."
 msgid "Groceries"
 msgstr "Épicerie"
 
-#: src/app/[lang]/use-cases/families/metadata.ts
-msgid "grocery budget"
-msgstr "budget courses"
-
 #: src/app/[lang]/features/bulk-categorize-transactions/opengraph-image.tsx
 msgid "Group by merchant. One tap per group."
 msgstr "Regroupé par commerçant. Un toucher par groupe."
@@ -9955,10 +9915,6 @@ msgstr "Les positions se consolident dans le patrimoine net aux côtés des comp
 #: src/app/[lang]/features/inzhur-fund-tracking/opengraph-image.tsx
 msgid "Holdings, value and return on what you paid."
 msgstr "Placements, valeur et rendement sur ce que vous avez payé."
-
-#: src/app/[lang]/use-cases/travelers/metadata.ts
-msgid "holiday spending tracker"
-msgstr "suivi des dépenses de vacances"
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
@@ -10677,10 +10633,6 @@ msgstr "Si votre banque a appliqué un total plus élevé parce que vous avez al
 msgid "If your last export is more than 30 days old and money has moved since, Budgie reminds you to import a new one"
 msgstr "Si votre dernier export date de plus de 30 jours et que de l’argent a bougé depuis, Budgie vous rappelle d’importer un nouvel export"
 
-#: src/app/[lang]/use-cases/expats/page.tsx
-msgid "If your statement lists a separate fee, enter it in the transfer fee box. Check whether the bank already deducted it from the amount received to avoid counting it twice."
-msgstr "Si votre relevé indique des frais séparés, saisissez-les dans le champ des frais de transfert. Vérifiez si la banque les a déjà déduits du montant reçu afin de ne pas les compter deux fois."
-
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "Illustration of binding Wallet transaction fields to the Budgie action"
 msgstr "Illustration de l’association des champs de transaction Wallet à l’action Budgie"
@@ -11068,17 +11020,9 @@ msgstr "iOS et Android"
 msgid "iOS automation"
 msgstr "automatisation iOS"
 
-#: src/app/[lang]/use-cases/debts-and-loans/metadata.ts
-msgid "IOU tracker"
-msgstr "suivi de reconnaissances de dette"
-
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "iPhone and iPad only, Android uses files"
 msgstr "iPhone et iPad uniquement, Android utilise des fichiers"
-
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "irregular income budgeting"
-msgstr "budget avec revenus irréguliers"
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
 msgid "Irregular income? Tag work costs and estimate how long eligible cash and bank balances cover a shortfall. Savings and Deposit accounts are not counted."
@@ -12214,10 +12158,6 @@ msgstr "Modifier, désassembler, décompiler ou faire de l'ingénierie inverse d
 msgid "Mon to Sun"
 msgstr "Lun à dim"
 
-#: src/app/[lang]/use-cases/debts-and-loans/metadata.ts
-msgid "money lent to friends"
-msgstr "argent prêté à des amis"
-
 #: src/app/[lang]/features/account-transfers/page.tsx
 msgid "Money moved between your own accounts is not income or expense. Treating transfers as expenses double-counts your spending. Budgie's first-class Transfer type keeps your stats accurate."
 msgstr "L’argent déplacé entre vos propres comptes n’est ni un revenu ni une dépense. Traiter les virements comme des dépenses double-compte vos dépenses. Le type Virement de première classe de Budgie maintient vos statistiques précises."
@@ -12237,10 +12177,6 @@ msgstr "L'argent qui sort, l'argent qui rentre. Des comptes à part entière, av
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Money owed to you"
 msgstr "Argent qu'on vous doit"
-
-#: src/app/[lang]/use-cases/expats/metadata.ts
-msgid "money sent home tracker"
-msgstr "suivi de l’argent envoyé au pays"
 
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Money you owe"
@@ -12509,7 +12445,7 @@ msgstr "Passez à un nouveau téléphone"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Move to a new phone by signing in to the same Apple ID on iOS, or by sharing a backup file from the old one and restoring it on the new one, with no Budgie account on either side"
-msgstr "Passe à un nouveau téléphone en te connectant avec le même identifiant Apple sur iOS, ou en partageant un fichier de sauvegarde depuis l'ancien et en le restaurant sur le nouveau, sans compte Budgie d'un côté ni de l'autre"
+msgstr "Passez à un nouveau téléphone en vous connectant avec le même identifiant Apple sur iOS, ou en partageant un fichier de sauvegarde depuis l'ancien et en le restaurant sur le nouveau, sans compte Budgie d'un côté ni de l'autre"
 
 #: src/app/[lang]/blog/privat24-statement-excel-import/page.tsx
 msgid "Move Universal and Payout card history across UAH, USD, and EUR from Privat24 spreadsheets straight into Budgie—with bank categories, foreign conversion rates, and commissions kept intact on your device."
@@ -12593,10 +12529,6 @@ msgstr "Les budgets multidevises se faussent discrètement lorsqu'une applicatio
 #: src/app/[lang]/offline-first/page.tsx
 msgid "Multi-currency exchange rates cached locally for offline use"
 msgstr "Taux de change multi-devises mis en cache localement pour une utilisation hors ligne"
-
-#: src/app/[lang]/use-cases/expats/metadata.ts
-msgid "multi-currency expense tracker"
-msgstr "suivi de dépenses multidevise"
 
 #: src/generic/utils/build-landing-json-ld.util.ts
 msgid "Multi-currency net worth tracker with historical rates"
@@ -12744,10 +12676,6 @@ msgid "Net Worth Tracker"
 msgstr "Suivi du patrimoine net"
 
 #: src/app/[lang]/use-cases/investors/metadata.ts
-msgid "net worth tracker for investors"
-msgstr "suivi du patrimoine net pour investisseurs"
-
-#: src/app/[lang]/use-cases/investors/metadata.ts
 msgid "Net Worth Tracker for Investors — Budgie"
 msgstr "Suivi du patrimoine net pour investisseurs — Budgie"
 
@@ -12758,10 +12686,6 @@ msgstr "Suivi du patrimoine net sur mobile"
 #: src/app/[lang]/features/net-worth-tracker/metadata.ts
 msgid "Net Worth Tracker for Mobile — Budgie"
 msgstr "Suivi du patrimoine net sur mobile — Budgie"
-
-#: src/app/[lang]/use-cases/investors/metadata.ts
-msgid "net worth with debts"
-msgstr "patrimoine net avec dettes"
 
 #: src/app/[lang]/features/home-screen-widgets/page.tsx
 msgid "Net worth, budget, and a quick way to add a transaction, right on your iPhone Home Screen. No need to open Budgie to check where you stand."
@@ -12999,10 +12923,6 @@ msgstr "Aucun serveur à maintenir"
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "No server to patch, renew certificates for, or pay for — just a file in storage you control."
 msgstr "Aucun serveur à patcher, à renouveler des certificats pour ou à payer — juste un fichier dans un stockage que vous contrôlez."
-
-#: src/app/[lang]/use-cases/privacy-first/metadata.ts
-msgid "no sign-up expense tracker"
-msgstr "suivi de dépenses sans inscription"
 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "No sign-up, no email, no account — install and start logging"
@@ -13611,10 +13531,6 @@ msgstr "FAQ du suivi de dépenses hors ligne"
 msgid "Offline spreadsheets in LibreOffice Calc or Apple Numbers give unmatched formula flexibility at zero subscription cost, though manual entry, lack of mobile capture, and formula fragility make them tiring for daily expense tracking."
 msgstr "Les tableurs hors ligne dans LibreOffice Calc ou Apple Numbers offrent une souplesse de calcul inégalée sans coût d'abonnement, mais la saisie manuelle, l'absence de capture mobile et la fragilité des formules les rendent fastidieux pour le suivi quotidien des dépenses."
 
-#: src/app/[lang]/use-cases/travelers/metadata.ts
-msgid "offline trip budget"
-msgstr "budget de voyage hors ligne"
-
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "Offline use is often limited"
 msgstr "L'usage hors ligne est souvent limité"
@@ -13732,7 +13648,7 @@ msgstr "Sur iOS 18 et versions ultérieures, redémarrez votre iPhone une fois a
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "On iOS sign in to the same Apple ID and your data syncs to the new phone through your own iCloud. You can also use Share a backup file on the old phone and Restore from file on the new one. Confirm that it replaces the current data and, if the backup is PIN-protected, enter its PIN, which becomes your app PIN."
-msgstr "Sur iOS, connecte-toi avec le même identifiant Apple et tes données se synchronisent sur le nouveau téléphone via ton propre iCloud. Tu peux aussi utiliser « Partager un fichier de sauvegarde » sur l'ancien téléphone et « Restaurer depuis un fichier » sur le nouveau. Confirme le remplacement des données actuelles et, si la sauvegarde est protégée par un code PIN, saisis ce code, qui devient celui de l'application."
+msgstr "Sur iOS, connectez-vous avec le même identifiant Apple et vos données se synchronisent sur le nouveau téléphone via votre propre iCloud. Vous pouvez aussi utiliser « Partager un fichier de sauvegarde » sur l'ancien téléphone et « Restaurer depuis un fichier » sur le nouveau. Confirmez le remplacement des données actuelles et, si la sauvegarde est protégée par un code PIN, saisissez ce code, qui devient celui de l'application."
 
 #: src/app/[lang]/changelog/page.tsx
 msgid "On iOS the history import keeps running in the background, and each bank’s section on Home shows an inline progress row with an estimated time left."
@@ -13752,7 +13668,7 @@ msgstr "Sur iOS, vos données sont dans votre propre iCloud : perdre un téléph
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "On iOS your iPhone and iPad sync automatically through your own iCloud when it is available, and you can turn that off in Settings. You can also share chosen accounts and budgets with family members through iCloud. They can edit what you share, including its past transactions. Apple's iCloud carries the sync, not a Budgie server. On Android there is no sync. Use Share a backup file in Settings to move your data through storage you control."
-msgstr "Sur iOS, ton iPhone et ton iPad se synchronisent automatiquement via ton propre iCloud lorsqu'il est disponible, et tu peux le désactiver dans les réglages. Tu peux aussi partager les comptes et budgets de ton choix avec des membres de ta famille via iCloud. Ils peuvent modifier ce que tu partages, y compris les transactions passées. La synchronisation passe par l'iCloud d'Apple, pas par un serveur Budgie. Sur Android, il n'y a pas de synchronisation. Utilise « Partager un fichier de sauvegarde » dans les réglages pour transférer tes données via un stockage que tu contrôles."
+msgstr "Sur iOS, votre iPhone et votre iPad se synchronisent automatiquement via votre propre iCloud lorsqu'il est disponible, et vous pouvez le désactiver dans les Paramètres. Vous pouvez aussi partager les comptes et budgets de votre choix avec des membres de votre famille via iCloud. Ils peuvent modifier ce que vous partagez, y compris les transactions passées. La synchronisation passe par l'iCloud d'Apple, pas par un serveur Budgie. Sur Android, il n'y a pas de synchronisation. Utilisez « Partager un fichier de sauvegarde » dans les Paramètres pour transférer vos données via un stockage que vous contrôlez."
 
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "On iOS, Budgie supports Family Sharing for chosen accounts and budgets through your own Apple iCloud, end-to-end encrypted with Apple’s Advanced Data Protection—so partners stay synced without a third-party vendor holding household records."
@@ -13760,11 +13676,11 @@ msgstr "Sur iOS, Budgie prend en charge le partage familial pour les comptes et 
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "On iOS, sign in to the same Apple ID and your data syncs to the new device automatically. To restore from a file instead, install Budgie, open Settings and tap Restore from file. Pick the backup file and confirm the warning. If the backup is PIN-locked, Budgie then asks for the PIN it was made with and keeps it as the lock on the restored data. A backup made without a PIN restores with no PIN set. Backups from some older versions of Budgie can't be restored."
-msgstr "Sur iOS, connecte-toi avec le même identifiant Apple et tes données se synchronisent automatiquement sur le nouvel appareil. Pour restaurer plutôt depuis un fichier, installe Budgie, ouvre les réglages et touche « Restaurer depuis un fichier ». Choisis le fichier de sauvegarde et confirme l'avertissement. Si la sauvegarde est protégée par un code PIN, Budgie demande ensuite le code avec lequel elle a été créée et le conserve pour verrouiller les données restaurées. Une sauvegarde créée sans code PIN est restaurée sans code. Les sauvegardes de certaines anciennes versions de Budgie ne peuvent pas être restaurées."
+msgstr "Sur iOS, connectez-vous avec le même identifiant Apple et vos données se synchronisent automatiquement sur le nouvel appareil. Pour restaurer plutôt depuis un fichier, installez Budgie, ouvrez les Paramètres et touchez « Restaurer depuis un fichier ». Choisissez le fichier de sauvegarde et confirmez l'avertissement. Si la sauvegarde est protégée par un code PIN, Budgie demande ensuite le code avec lequel elle a été créée et le conserve pour verrouiller les données restaurées. Une sauvegarde créée sans code PIN est restaurée sans code. Les sauvegardes de certaines anciennes versions de Budgie ne peuvent pas être restaurées."
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "On iOS, when iCloud is available, Budgie backs up and syncs to your own iCloud automatically. Both switches are on by default and you can turn either off in Settings. The backup is protected separately from your PIN, and its date and your device name are stored alongside the protected copy in your iCloud account, which Apple runs. You can also export a file to iCloud Drive, Google Drive or Dropbox. Treat that file as sensitive, since without a PIN it is readable and it can include your saved bank connections. Chosen accounts and budgets can be shared with family through iCloud; the rest stay private to you. On Android, export stays manual."
-msgstr "Sur iOS, quand iCloud est disponible, Budgie sauvegarde et synchronise automatiquement vos données via votre compte iCloud. Les deux réglages sont activés par défaut et vous pouvez désactiver l’un ou l’autre dans les Paramètres. La sauvegarde est protégée indépendamment de votre code PIN, et sa date ainsi que le nom de votre appareil sont enregistrés avec la copie protégée dans votre compte iCloud, géré par Apple. Vous pouvez aussi exporter un fichier vers iCloud Drive, Google Drive ou Dropbox. Considérez ce fichier comme sensible : sans code PIN, il est lisible et peut inclure vos connexions bancaires enregistrées. Les comptes et budgets choisis peuvent être partagés avec votre famille via iCloud ; les autres restent privés. Sur Android, l’export reste manuel."
+msgstr "Sur iOS, quand iCloud est disponible, Budgie sauvegarde et synchronise automatiquement vos données via votre compte iCloud. Les deux options sont activées par défaut et vous pouvez désactiver l’un ou l’autre dans les Paramètres. La sauvegarde est protégée indépendamment de votre code PIN, et sa date ainsi que le nom de votre appareil sont enregistrés avec la copie protégée dans votre compte iCloud, géré par Apple. Vous pouvez aussi exporter un fichier vers iCloud Drive, Google Drive ou Dropbox. Considérez ce fichier comme sensible : sans code PIN, il est lisible et peut inclure vos connexions bancaires enregistrées. Les comptes et budgets choisis peuvent être partagés avec votre famille via iCloud ; les autres restent privés. Sur Android, l’export reste manuel."
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "On iOS, yes — when iCloud is available, Budgie backs up and syncs to your own iCloud automatically. The iCloud backup is protected separately from your PIN, and you can turn backup and sync off in Settings whenever you like. On Android, export stays manual."
@@ -14024,7 +13940,7 @@ msgstr "Un seul fichier de sauvegarde compressé, verrouillé par PIN dès que v
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "One compressed file holds every transaction, account, category, tag and setting on your phone"
-msgstr "Un seul fichier compressé contient chaque transaction, compte, catégorie, étiquette et réglage de votre téléphone"
+msgstr "Un seul fichier compressé contient chaque transaction, compte, catégorie, étiquette et paramètre de votre téléphone"
 
 #: src/app/[lang]/features/bank-integration-management/metadata.ts
 msgid "One connection backs every account under it. Change a Monobank or Binance token once and all follow. Statement banks need no token."
@@ -14478,6 +14394,10 @@ msgstr "Seuls les chiffres se masquent, la mise en page reste."
 msgid "Only the ones you created"
 msgstr "Uniquement celles que vous avez créées"
 
+#: src/app/[lang]/use-cases/couples/page.tsx
+msgid "Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data on their device."
+msgstr "Seul l’organisateur peut arrêter le partage ou retirer quelqu’un. Un membre qui choisit de partir conserve une copie des données partagées sur son appareil."
+
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Only the people you invite see what you share. It goes through iCloud, and Budgie runs no server that holds it or keeps a copy. See the privacy page for details."
 msgstr "Seules les personnes que vous invitez voient ce que vous partagez. Cela passe par iCloud, et Budgie ne gère aucun serveur qui le conserve ou en garde une copie. Consultez la page de confidentialité pour plus de détails."
@@ -14755,8 +14675,8 @@ msgid "Optional screen protection: blocks captures where your phone allows and h
 msgstr "Protection de l’écran facultative : bloque les captures là où votre téléphone le permet et masque les montants quand Budgie passe en arrière-plan"
 
 #: src/app/[lang]/privacy/page.tsx
-msgid "Optional, direct API tokens"
-msgstr "Optionnel, jetons API directs"
+msgid "Optional, with a token or your own Enable Banking app"
+msgstr "Facultative, avec un jeton ou votre propre app Enable Banking"
 
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Optionally attach a person from your phone contacts (strictly for your own label—nothing is messaged or shared) and set an expected return date."
@@ -15108,10 +15028,6 @@ msgid "Permission is hereby granted, free of charge, to any person obtaining a c
 msgstr "Il est accordé par les présentes, à titre gratuit, à toute personne obtenant une copie de ce logiciel et des fichiers de documentation associés (le « Logiciel »), le droit d'utiliser le Logiciel sans restriction, y compris, sans s'y limiter, les droits d'utiliser, copier, modifier, fusionner, publier, distribuer, concéder en sous-licence et/ou vendre des copies du Logiciel, et d'autoriser les personnes auxquelles le Logiciel est fourni à le faire, sous réserve des conditions suivantes :"
 
 #: src/app/[lang]/use-cases/personal-finances/metadata.ts
-msgid "personal budget app"
-msgstr "application de budget personnel"
-
-#: src/app/[lang]/use-cases/personal-finances/metadata.ts
 msgid "Personal Budget App for Everyday Spending — Budgie"
 msgstr "Application de budget personnel pour le quotidien — Budgie"
 
@@ -15126,10 +15042,6 @@ msgstr "Loi sur la protection des renseignements personnels et les documents él
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Personal IOUs almost never settle cleanly in one shot. You cover a friend's concert ticket, borrow cash from family for an apartment deposit, or spot someone at dinner—and weeks later repayments arrive in fragments across bank cards and cash. A plain text note quickly falls out of date, while a bank statement records only the transfer amount, not the agreement behind it."
 msgstr "Les dettes personnelles se règlent rarement en une seule fois. Vous avancez la place de concert d'un ami, empruntez des espèces à votre famille pour une caution d'appartement ou dépannez quelqu'un au dîner — et des semaines plus tard, les remboursements arrivent par tranches entre carte bancaire et espèces. Une simple note texte devient vite obsolète, tandis qu'un relevé bancaire n'enregistre que le montant du virement, pas l'accord qui le sous-tend."
-
-#: src/app/[lang]/use-cases/debts-and-loans/metadata.ts
-msgid "personal loan tracker"
-msgstr "suivi de prêts personnels"
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Personal spending mixes with household spending"
@@ -15681,10 +15593,6 @@ msgstr "application de budget avec IA privée"
 msgid "private alternative cloud budget app"
 msgstr "alternative privée aux applications de budget dans le cloud"
 
-#: src/app/[lang]/use-cases/privacy-first/metadata.ts
-msgid "private budget app"
-msgstr "application de budget privée"
-
 #: src/app/[lang]/privacy/page.tsx
 msgid "Private Budget App — An Alternative to Vendor Clouds"
 msgstr "Appli de budget privée : alternative aux clouds d’éditeurs"
@@ -16168,8 +16076,8 @@ msgid "Record the loan"
 msgstr "Enregistrez le prêt"
 
 #: src/app/[lang]/use-cases/expats/page.tsx
-msgid "Record the move as a transfer in Budgie so the amount stays out of your spending total. If the bank charges a fee, record that cost separately. Each balance stays in its original currency."
-msgstr "Enregistrez ce mouvement comme un virement dans Budgie pour que le montant reste hors de votre total de dépenses. Si la banque prélève des frais, enregistrez ce coût séparément. Chaque solde reste dans sa devise d’origine."
+msgid "Record the move as a transfer in Budgie so the amount stays out of your spending total. If your bank charges a separate fee on the sending account, enter it in the transfer fee field. Each balance stays in its original currency."
+msgstr "Enregistrez ce mouvement comme un virement dans Budgie pour que le montant reste hors de votre total de dépenses. Si votre banque prélève des frais séparés sur le compte émetteur, saisissez-les dans le champ des frais de transfert. Chaque solde reste dans sa devise d’origine."
 
 #: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Record the transfer fee"
@@ -16224,10 +16132,6 @@ msgstr "Les frais mensuels récurrents transforment la gestion de budget en une 
 #: src/app/[lang]/changelog/page.tsx
 msgid "Recurring payments"
 msgstr "Paiements récurrents"
-
-#: src/app/[lang]/use-cases/subscriptions/metadata.ts
-msgid "recurring payments calendar"
-msgstr "calendrier des paiements récurrents"
 
 #: src/app/[lang]/page.tsx
 msgid "Recurring payments calendar"
@@ -16362,10 +16266,6 @@ msgstr "Renouvelez un jeton une seule fois"
 msgid "Renew consent when it ends"
 msgstr "Renouvelez le consentement à son échéance"
 
-#: src/app/[lang]/use-cases/subscriptions/metadata.ts
-msgid "renewal reminder app"
-msgstr "app de rappel de renouvellement"
-
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "Reopen the Capture Apple Pay transaction action in Shortcuts and confirm you selected the dynamic Wallet transaction variables (Amount, Merchant, Card) rather than typing sample text or fixed numbers."
 msgstr "Rouvrez l'action Capturer une transaction Apple Pay dans Raccourcis et vérifiez que vous avez bien sélectionné les variables dynamiques de transaction Cartes (Montant, Commerçant, Carte) plutôt que saisi un texte d'exemple ou des chiffres fixes."
@@ -16465,7 +16365,7 @@ msgstr "La restauration depuis iCloud est disponible dans Paramètres"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Restore from the same Settings list: pick the file, confirm the destructive replace, the app restarts on it"
-msgstr "Restaurez depuis la même liste de réglages : choisissez le fichier, confirmez le remplacement, l'application redémarre dessus"
+msgstr "Restaurez depuis la même liste des Paramètres : choisissez le fichier, confirmez le remplacement, l'application redémarre dessus"
 
 #: src/app/[lang]/features/account-management/page.tsx
 msgid "Restore in one tap"
@@ -16473,7 +16373,7 @@ msgstr "Restaurer en un geste"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Restore lives in the same Settings list as the export. Pick the file, confirm the warning that it replaces everything, and the app restarts on the restored database. No account is involved on either side."
-msgstr "La restauration se trouve dans la même liste de réglages que l'export. Choisissez le fichier, confirmez l'avertissement indiquant que tout sera remplacé, et l'application redémarre sur la base restaurée. Aucun compte n'intervient d'un côté ni de l'autre."
+msgstr "La restauration se trouve dans la même liste des Paramètres que l'export. Choisissez le fichier, confirmez l'avertissement indiquant que tout sera remplacé, et l'application redémarre sur la base restaurée. Aucun compte n'intervient d'un côté ni de l'autre."
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Restore replaces what is there"
@@ -17380,7 +17280,7 @@ msgstr "Les réglages comportent une section IA avec un interrupteur IA sur l'ap
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Settings has Share a backup file and Restore from file. Between them they move your data without a hosted account."
-msgstr "Les réglages proposent « Partager un fichier de sauvegarde » et « Restaurer depuis un fichier ». À eux deux, ils transfèrent tes données sans compte en ligne."
+msgstr "Les Paramètres proposent « Partager un fichier de sauvegarde » et « Restaurer depuis un fichier ». À eux deux, ils transfèrent vos données sans compte en ligne."
 
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Settings holds both exports as plain rows, each one sitting next to the import that reads the file back in."
@@ -17456,15 +17356,15 @@ msgstr "Plusieurs dépenses, une seule phrase"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Share a backup file and Restore from file are both in Settings."
-msgstr "« Partager un fichier de sauvegarde » et « Restaurer depuis un fichier » se trouvent tous deux dans les réglages."
+msgstr "« Partager un fichier de sauvegarde » et « Restaurer depuis un fichier » se trouvent tous deux dans les Paramètres."
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Share a backup file copies the database behind the app, including every transaction, account, category, tag and setting, and opens the system share sheet with a compressed, dated backup file. Back up saves the same kind of file to a folder you pick. Set a PIN and that same PIN is what the file is encrypted with."
-msgstr "« Partager un fichier de sauvegarde » copie la base de données de l'application, avec toutes les transactions, les comptes, les catégories, les tags et les réglages, puis ouvre la feuille de partage du système avec un fichier de sauvegarde compressé et daté. « Sauvegarder » enregistre le même type de fichier dans le dossier de ton choix. Si tu définis un code PIN, le fichier est chiffré avec ce même code."
+msgstr "« Partager un fichier de sauvegarde » copie la base de données de l'application, avec toutes les transactions, les comptes, les catégories, les tags et les paramètres, puis ouvre la feuille de partage du système avec un fichier de sauvegarde compressé et daté. « Sauvegarder » enregistre le même type de fichier dans le dossier de votre choix. Si vous définissez un code PIN, le fichier est chiffré avec ce même code."
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Share a backup file on one phone and restore it on the next, with no upload to Budgie."
-msgstr "Partage un fichier de sauvegarde sur un téléphone et restaure-le sur le suivant, sans envoi à Budgie."
+msgstr "Partagez un fichier de sauvegarde sur un téléphone et restaurez-le sur le suivant, sans envoi à Budgie."
 
 #: src/app/[lang]/use-cases/families/page.tsx
 msgid "Share a budget when everyone is ready"
@@ -17517,10 +17417,6 @@ msgstr "Les comptes partagés apparaissent dans leur propre section Famille. Ell
 #: src/app/[lang]/use-cases/couples/page.tsx
 msgid "Shared accounts travel through iCloud, so they depend on the security of each person's Apple account."
 msgstr "Les comptes partagés transitent par iCloud : ils dépendent donc de la sécurité du compte Apple de chaque personne."
-
-#: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "shared accounts with partner"
-msgstr "comptes partagés avec son partenaire"
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Shared data travels through iCloud"
@@ -18214,10 +18110,6 @@ msgstr "Encore à recevoir"
 msgid "Still, treat your token like a private financial statement key: anyone holding that string could inspect your purchase history. Never share screenshots of it or paste it into public chats. If you use multiple devices, each phone can either connect independently with the token or sync your ledger privately through your personal iCloud on iOS without exposing your credential to third-party servers."
 msgstr "Considérez néanmoins votre jeton comme une clé d'accès privée à vos relevés financiers : toute personne détenant cette chaîne pourrait consulter votre historique d'achats. Ne partagez jamais de capture d'écran le contenant et ne le collez jamais dans une discussion publique. Si vous utilisez plusieurs appareils, chaque téléphone peut soit se connecter indépendamment avec le jeton, soit synchroniser votre registre en privé via votre iCloud personnel sur iOS sans exposer vos identifiants à des serveurs tiers."
 
-#: src/app/[lang]/use-cases/investors/metadata.ts
-msgid "stock and crypto portfolio tracker"
-msgstr "suivi de portefeuille d’actions et de cryptos"
-
 #: src/app/[lang]/features/stock-etf-tracking/metadata.ts
 msgid "Stock and ETF Tracker — Budgie"
 msgstr "Suivi d'actions et d'ETF — Budgie"
@@ -18299,10 +18191,6 @@ msgstr "Risque de citation à comparaître"
 #: src/app/[lang]/privacy/page.tsx
 msgid "Subscription"
 msgstr "Abonnement"
-
-#: src/app/[lang]/use-cases/subscriptions/metadata.ts
-msgid "subscription tracker"
-msgstr "suivi des abonnements"
 
 #: src/app/[lang]/use-cases/subscriptions/metadata.ts
 msgid "Subscription Tracker and Renewal Calendar — Budgie"
@@ -18807,7 +18695,7 @@ msgstr "Touchez une fois et les <0>règles de catégorisation</0> reconnaissent 
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Tap Restore from file and pick the backup. Budgie warns you that it will replace all current data and can't be undone. After you confirm, a PIN-locked backup asks for the PIN it was made with, which becomes your app PIN. Budgie then swaps in the data and restarts. Backups from some older versions of Budgie can't be restored."
-msgstr "Touche « Restaurer depuis un fichier » et choisis la sauvegarde. Budgie t'avertit qu'elle remplacera toutes les données actuelles et que c'est irréversible. Après ta confirmation, une sauvegarde protégée demande le code PIN avec lequel elle a été créée, et ce code devient celui de l'application. Budgie met alors les données en place et redémarre. Les sauvegardes de certaines anciennes versions de Budgie ne peuvent pas être restaurées."
+msgstr "Touchez « Restaurer depuis un fichier » et choisissez la sauvegarde. Budgie vous avertit qu'elle remplacera toutes les données actuelles et que c'est irréversible. Après votre confirmation, une sauvegarde protégée demande le code PIN avec lequel elle a été créée, et ce code devient celui de l'application. Budgie met alors les données en place et redémarre. Les sauvegardes de certaines anciennes versions de Budgie ne peuvent pas être restaurées."
 
 #: src/app/[lang]/blog/erste-george-pdf-statement-import/page.tsx
 msgid "Tap Select File and choose one of the George PDFs saved on your device."
@@ -20376,7 +20264,7 @@ msgstr "Les transactions vont de Monobank directement à vous"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Transactions, accounts, categories, tags and settings travel together."
-msgstr "Transactions, comptes, catégories, tags et réglages voyagent ensemble."
+msgstr "Transactions, comptes, catégories, tags et paramètres voyagent ensemble."
 
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "Transcribed on the phone, never uploaded"
@@ -20479,10 +20367,6 @@ msgstr "Comparatif des outils transparents de finances personnelles"
 #: src/app/[lang]/open-source/page.tsx
 msgid "Transparent roadmap and public issue tracker"
 msgstr "Feuille de route transparente et suivi des problèmes public"
-
-#: src/app/[lang]/use-cases/travelers/metadata.ts
-msgid "travel expense tracker"
-msgstr "suivi des dépenses de voyage"
 
 #: src/app/[lang]/use-cases/travelers/metadata.ts
 msgid "Travel Expense Tracker That Works Offline — Budgie"
@@ -23223,10 +23107,6 @@ msgstr "Vous pouvez enregistrer vos dépenses sur votre téléphone sans donner 
 #: src/generic/component/proof-band/proof-band.tsx
 msgid "You can record expenses, check budgets and review spending offline. Budgie doesn’t keep a copy of your ledger. On iOS, backup and sync use your own iCloud account. You choose which accounts and budgets to share with family."
 msgstr "Vous pouvez saisir des dépenses, consulter vos budgets et passer en revue vos dépenses hors ligne. Budgie ne conserve aucune copie de votre registre. Sur iOS, la sauvegarde et la synchronisation utilisent votre propre compte iCloud. Vous choisissez les comptes et budgets à partager avec votre famille."
-
-#: src/app/[lang]/use-cases/couples/page.tsx
-msgid "You can stop sharing or remove a participant, but that does not undo what your partner has already seen."
-msgstr "Vous pouvez arrêter le partage ou retirer un participant, mais cela n'efface pas ce que votre partenaire a déjà vu."
 
 #: src/app/[lang]/use-cases/page.tsx
 msgid "You can track spending, set budgets, record debts, review recurring payments and save backup files on Android and iPhone. iCloud sync, iCloud backup and household sharing require an iPhone or iPad with iCloud. Everyone you invite needs one too."

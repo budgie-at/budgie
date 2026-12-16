@@ -2653,10 +2653,6 @@ msgstr "Попередня збірка для Android"
 msgid "Animated example: six bank transactions are grouped by merchant, two confident groups are categorized with one tap, and the bottom panel moves from 6 left to 1 left and 5 done, with Undo."
 msgstr "Анімований приклад: шість банківських транзакцій групуються за продавцем, дві впевнені групи категоризуються одним дотиком, а нижня панель змінюється з «залишилося 6» на «залишилося 1 · готово 5», з кнопкою скасування."
 
-#: src/app/[lang]/use-cases/families/metadata.ts
-msgid "annual bills planner"
-msgstr "планування щорічних платежів"
-
 #: src/app/[lang]/features/sinking-funds/page.tsx
 msgid "Annual bills without the surprise"
 msgstr "Річні рахунки без сюрпризів"
@@ -3526,8 +3522,8 @@ msgid "Bank, cash, deposit, crypto, and debt, all on one home screen, each with 
 msgstr "Банк, готівка, депозити, крипта й борги на одному головному екрані, кожен зі своїм кольором."
 
 #: src/app/[lang]/changelog/page.tsx
-msgid "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. There is no Budgie server in between and Budgie holds no credential. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
-msgstr "Банки всього ЄС, як-от Trade Republic і N26, синхронізуються на пристрої через ваш власний застосунок Enable Banking. Між вами й банком немає сервера Budgie, а Budgie не зберігає жодних облікових даних. Підключення до банку може продовжити наявний рахунок: історія зберігається, а синхронізація йде далі від його останньої транзакції. Банки тепер показують свої логотипи."
+msgid "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. After sign-in, budgie.at sends the result back to the app. Your transactions go straight from Enable Banking to your phone. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
+msgstr "Банки всього ЄС, як-от Trade Republic і N26, синхронізуються на пристрої через ваш власний застосунок Enable Banking. Після входу budgie.at повертає результат у застосунок. Ваші операції надходять напряму з Enable Banking на телефон. Підключення до банку може продовжити наявний рахунок: історія зберігається, а синхронізація йде далі від його останньої транзакції. Банки тепер показують свої логотипи."
 
 #: src/app/[lang]/features/bank-fee-tracking/page.tsx
 msgid "Banks charge for moving your own money. Budgie keeps that charge attached to the transfer instead of inventing a second expense."
@@ -3869,20 +3865,8 @@ msgid "Budget alerts are off until you turn them on. Once enabled, a background 
 msgstr "Сповіщення про бюджет вимкнені, доки ви їх не увімкнете. Після ввімкнення фонове завдання періодично порівнює ваші витрати із загальним лімітом, кожним лімітом категорії та межею для всього іншого, і надсилає локальне сповіщення, щойно ліміт досягає 80%, а потім знову — коли досягає 100%."
 
 #: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "budget app for couples"
-msgstr "застосунок для ведення бюджету в парі"
-
-#: src/app/[lang]/use-cases/couples/metadata.ts
 msgid "Budget App for Couples: Share Some Accounts — Budgie"
 msgstr "Бюджет для пар зі спільними рахунками — Budgie"
-
-#: src/app/[lang]/use-cases/expats/metadata.ts
-msgid "budget app for expats"
-msgstr "застосунок для ведення бюджету за кордоном"
-
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "budget app for freelancers"
-msgstr "застосунок для ведення бюджету фрилансера"
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
 msgid "Budget App for Freelancers and Irregular Income — Budgie"
@@ -3907,10 +3891,6 @@ msgstr "Безпека застосунку для бюджету, PIN-код і
 #: src/app/[lang]/use-cases/metadata.ts
 msgid "budget app use cases"
 msgstr "приклади використання застосунку для ведення бюджету"
-
-#: src/app/[lang]/use-cases/privacy-first/metadata.ts
-msgid "budget app without account"
-msgstr "застосунок для ведення бюджету без облікового запису"
 
 #: src/app/[lang]/privacy/metadata.ts
 msgid "budget app without bank login"
@@ -5939,8 +5919,8 @@ msgid "Cancel where you signed up"
 msgstr "Скасуйте підписку там, де її оформили"
 
 #: src/app/[lang]/features/database-backup/page.tsx
-msgid "Capture the whole Budgie database as one compressed file, locked with your PIN when you set one, and put it back on another device. No Budgie account, no Budgie server."
-msgstr "Збережіть усю базу даних Budgie в один стиснутий файл, захищений вашим PIN, якщо він у вас є, і відновіть його на іншому пристрої. Без облікового запису Budgie, без сервера Budgie."
+msgid "Capture the whole Budgie database as one compressed file, locked with your PIN when you set one, and put it back on another device. You don't need a Budgie account. Budgie doesn't keep a copy of your backup."
+msgstr "Збережіть усю базу даних Budgie в один стиснутий файл, захищений вашим PIN, якщо він у вас є, і відновіть його на іншому пристрої. Обліковий запис Budgie вам не потрібен. Budgie не залишає собі вашу резервну копію."
 
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Card and operation amounts and currencies are kept"
@@ -5973,10 +5953,6 @@ msgstr "Обід за готівку, продукти з картки, плат
 #: src/app/[lang]/use-cases/personal-finances/page.tsx
 msgid "Cash only appears if you record it. No app can know about a banknote you never entered."
 msgstr "Витрати готівкою з’являться лише тоді, коли ви їх запишете. Жоден застосунок сам не дізнається, на що ви витратили готівку."
-
-#: src/app/[lang]/use-cases/personal-finances/metadata.ts
-msgid "cash spending tracker"
-msgstr "облік витрат готівкою"
 
 #: src/app/[lang]/page.tsx
 msgid "Cash, bank, savings, stocks, crypto and debt in one number, converted daily."
@@ -6360,6 +6336,10 @@ msgid "Check it on your own phone"
 msgstr "Перевірте на власному телефоні"
 
 #: src/app/[lang]/use-cases/expats/page.tsx
+msgid "Check that the amount sent plus the fee matches the total taken from your sending account. If the fee only reduced what arrived, enter the actual amount received and leave the fee field empty."
+msgstr "Перевірте, чи сума переказу разом із комісією збігається із загальною сумою, списаною з рахунку, з якого ви переказували гроші. Якщо комісія лише зменшила зараховану суму, введіть фактично отриману суму, а поле комісії залиште порожнім."
+
+#: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Check the deposit on your receiving account statement. Enter that amount in Budgie so the recorded transfer reflects the rate your bank applied."
 msgstr "Перевірте у виписці, скільки грошей надійшло на рахунок отримувача. Введіть цю суму в Budgie, щоб у записі про переказ відобразився фактичний курс банку."
 
@@ -6460,8 +6440,8 @@ msgid "Choose the trip tag, a currency and a spending limit. Set the start date 
 msgstr "Виберіть тег поїздки й валюту та встановіть ліміт витрат. Вкажіть дати так, щоб період охоплював і оплату першого бронювання, і останній день поїздки."
 
 #: src/app/[lang]/use-cases/expats/page.tsx
-msgid "Choose the two accounts and enter the amount you sent. If Budgie has a saved rate, it can estimate the amount received. Switch to the receiving account to enter the amount that actually arrived."
-msgstr "Виберіть обидва рахунки й введіть суму переказу. Якщо в Budgie збережено курс, застосунок покаже орієнтовну суму зарахування. Перейдіть до рахунку отримувача й введіть суму, яка надійшла насправді."
+msgid "Choose the two accounts and enter the amount you sent. If Budgie has a saved rate, it can estimate the amount received. Tap the converted amount and enter the amount that actually arrived."
+msgstr "Виберіть обидва рахунки й введіть суму переказу. Якщо в Budgie збережено курс, застосунок покаже орієнтовну суму зарахування. Торкніться суми після конвертації й введіть суму, яка надійшла насправді."
 
 #: src/app/[lang]/features/net-worth-tracker/page.tsx
 msgid "Choose what counts"
@@ -6975,10 +6955,6 @@ msgstr "Підрахунки за вашими фільтрами"
 msgid "Couples"
 msgstr "Пари"
 
-#: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "couples money tracker"
-msgstr "облік фінансів для пар"
-
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Covering a shared dinner or group receipt"
 msgstr "Оплата спільної вечері або групового чека"
@@ -7001,8 +6977,8 @@ msgid "Create a cash account next to your cards. When you pay in cash, record it
 msgstr "Додайте до карток окремий рахунок для готівки. Коли розраховуєтеся готівкою, натисніть «+», введіть суму й виберіть рахунок і категорію. Це працює навіть без зв’язку."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Create a debt account for the person and say which way the money went, then record the amount on the day it changed hands."
-msgstr "Створіть борговий рахунок для цієї людини й укажіть, хто кому дав гроші в борг. Запишіть суму тією датою, коли передали чи отримали гроші."
+msgid "Create a debt account for the person, choose whether you lent or borrowed money and enter the amount."
+msgstr "Створіть борговий рахунок для цієї людини. Укажіть, хто кому позичив гроші, і введіть суму."
 
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Create a feature branch for your changes"
@@ -8798,10 +8774,6 @@ msgstr "Кожна назва транзакції, часто більше"
 msgid "Every transaction, account and category lives in a database on your phone, encrypted the moment you set a PIN — there is no backend to deploy."
 msgstr "Кожна транзакція, рахунок і категорія перебувають у базі даних на вашому телефоні, яка шифрується, щойно ви встановлюєте PIN-код, — розгортати бекенд не потрібно."
 
-#: src/app/[lang]/use-cases/personal-finances/metadata.ts
-msgid "everyday expense tracker"
-msgstr "облік щоденних витрат"
-
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Everyone keeps their own Apple ID"
 msgstr "Кожен залишає свій Apple ID"
@@ -9039,10 +9011,6 @@ msgstr "Родини"
 #: src/app/[lang]/features/family-sharing/opengraph-image.tsx
 msgid "family"
 msgstr "родина"
-
-#: src/app/[lang]/use-cases/families/metadata.ts
-msgid "family budget app"
-msgstr "застосунок для сімейного бюджету"
 
 #: src/app/[lang]/use-cases/families/metadata.ts
 msgid "Family Budget App for Groceries and Bills — Budgie"
@@ -9544,10 +9512,6 @@ msgid "Free. No account. Start tracking in minutes."
 msgstr "Безкоштовно. Без акаунта. Почніть облік витрат за кілька хвилин."
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "freelance expense tracker"
-msgstr "облік витрат фрилансера"
-
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
 msgid "Freelancers"
 msgstr "Фрилансери"
 
@@ -9808,10 +9772,6 @@ msgstr "Google Play і логотип Google Play є товарними знак
 msgid "Groceries"
 msgstr "Продукти"
 
-#: src/app/[lang]/use-cases/families/metadata.ts
-msgid "grocery budget"
-msgstr "бюджет на продукти"
-
 #: src/app/[lang]/features/bulk-categorize-transactions/opengraph-image.tsx
 msgid "Group by merchant. One tap per group."
 msgstr "Групи за продавцем. Один дотик на групу."
@@ -9955,10 +9915,6 @@ msgstr "Позиції об'єднуються в чисті активи раз
 #: src/app/[lang]/features/inzhur-fund-tracking/opengraph-image.tsx
 msgid "Holdings, value and return on what you paid."
 msgstr "Активи, вартість і прибутковість щодо сплаченого."
-
-#: src/app/[lang]/use-cases/travelers/metadata.ts
-msgid "holiday spending tracker"
-msgstr "облік витрат у відпустці"
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
@@ -10677,10 +10633,6 @@ msgstr "Якщо банк вказав вищу підсумкову суму ч
 msgid "If your last export is more than 30 days old and money has moved since, Budgie reminds you to import a new one"
 msgstr "Якщо ваш останній експорт старший за 30 днів і відтоді були рухи коштів, Budgie нагадає імпортувати новий"
 
-#: src/app/[lang]/use-cases/expats/page.tsx
-msgid "If your statement lists a separate fee, enter it in the transfer fee box. Check whether the bank already deducted it from the amount received to avoid counting it twice."
-msgstr "Якщо у виписці комісію вказано окремо, внесіть її в поле комісії за переказ. Щоб не врахувати комісію двічі, перевірте, чи банк уже вирахував її із суми переказу перед зарахуванням."
-
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "Illustration of binding Wallet transaction fields to the Budgie action"
 msgstr "Ілюстрація прив'язки полів транзакції Wallet до дії Budgie"
@@ -11068,17 +11020,9 @@ msgstr "iOS і Android"
 msgid "iOS automation"
 msgstr "автоматизація iOS"
 
-#: src/app/[lang]/use-cases/debts-and-loans/metadata.ts
-msgid "IOU tracker"
-msgstr "облік боргів"
-
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "iPhone and iPad only, Android uses files"
 msgstr "Лише iPhone та iPad, на Android — файли"
-
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "irregular income budgeting"
-msgstr "планування бюджету за нерегулярних доходів"
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
 msgid "Irregular income? Tag work costs and estimate how long eligible cash and bank balances cover a shortfall. Savings and Deposit accounts are not counted."
@@ -12214,10 +12158,6 @@ msgstr "Змінювати, піддавати зворотній інженер
 msgid "Mon to Sun"
 msgstr "Пн-Нд"
 
-#: src/app/[lang]/use-cases/debts-and-loans/metadata.ts
-msgid "money lent to friends"
-msgstr "гроші, позичені друзям"
-
 #: src/app/[lang]/features/account-transfers/page.tsx
 msgid "Money moved between your own accounts is not income or expense. Treating transfers as expenses double-counts your spending. Budgie's first-class Transfer type keeps your stats accurate."
 msgstr "Гроші, переміщені між вашими власними рахунками, не є доходом або витратою. Якщо вважати перекази витратами, ваші витрати подвоюються. Першокласний тип «Переказ» у Budgie зберігає точну статистику."
@@ -12237,10 +12177,6 @@ msgstr "Гроші віддані й отримані. Повноцінні ра
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Money owed to you"
 msgstr "Гроші, які винні вам"
-
-#: src/app/[lang]/use-cases/expats/metadata.ts
-msgid "money sent home tracker"
-msgstr "облік грошових переказів додому"
 
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Money you owe"
@@ -12594,10 +12530,6 @@ msgstr "Мультивалютні бюджети непомітно ламаю�
 msgid "Multi-currency exchange rates cached locally for offline use"
 msgstr "Курси мультивалютного обміну кешуються локально для офлайн-використання"
 
-#: src/app/[lang]/use-cases/expats/metadata.ts
-msgid "multi-currency expense tracker"
-msgstr "облік витрат у різних валютах"
-
 #: src/generic/utils/build-landing-json-ld.util.ts
 msgid "Multi-currency net worth tracker with historical rates"
 msgstr "Трекер мультивалютних чистих активів з історичними курсами"
@@ -12744,10 +12676,6 @@ msgid "Net Worth Tracker"
 msgstr "Трекер чистих активів"
 
 #: src/app/[lang]/use-cases/investors/metadata.ts
-msgid "net worth tracker for investors"
-msgstr "облік чистих активів для інвесторів"
-
-#: src/app/[lang]/use-cases/investors/metadata.ts
 msgid "Net Worth Tracker for Investors — Budgie"
 msgstr "Облік чистих активів для інвесторів — Budgie"
 
@@ -12758,10 +12686,6 @@ msgstr "Облік чистих активів на мобільному"
 #: src/app/[lang]/features/net-worth-tracker/metadata.ts
 msgid "Net Worth Tracker for Mobile — Budgie"
 msgstr "Трекер чистих активів для мобільних пристроїв — Budgie"
-
-#: src/app/[lang]/use-cases/investors/metadata.ts
-msgid "net worth with debts"
-msgstr "чисті активи з урахуванням боргів"
 
 #: src/app/[lang]/features/home-screen-widgets/page.tsx
 msgid "Net worth, budget, and a quick way to add a transaction, right on your iPhone Home Screen. No need to open Budgie to check where you stand."
@@ -12999,10 +12923,6 @@ msgstr "Немає сервера для підтримки"
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/page.tsx
 msgid "No server to patch, renew certificates for, or pay for — just a file in storage you control."
 msgstr "Жодного сервера, який треба патчити, поновлювати сертифікати чи оплачувати — лише файл у сховищі, яке контролюєте ви."
-
-#: src/app/[lang]/use-cases/privacy-first/metadata.ts
-msgid "no sign-up expense tracker"
-msgstr "облік витрат без реєстрації"
 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "No sign-up, no email, no account — install and start logging"
@@ -13610,10 +13530,6 @@ msgstr "Питання про офлайн-трекер витрат"
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
 msgid "Offline spreadsheets in LibreOffice Calc or Apple Numbers give unmatched formula flexibility at zero subscription cost, though manual entry, lack of mobile capture, and formula fragility make them tiring for daily expense tracking."
 msgstr "Офлайн-таблиці в LibreOffice Calc або Apple Numbers забезпечують неперевершену гнучкість формул без жодної підписки, проте ручне введення, відсутність швидкого мобільного запису та вразливість формул роблять їх виснажливими для щоденного обліку витрат."
-
-#: src/app/[lang]/use-cases/travelers/metadata.ts
-msgid "offline trip budget"
-msgstr "бюджет поїздки офлайн"
 
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "Offline use is often limited"
@@ -14478,6 +14394,10 @@ msgstr "Ховаються лише цифри, макет лишається."
 msgid "Only the ones you created"
 msgstr "Лише створені вами"
 
+#: src/app/[lang]/use-cases/couples/page.tsx
+msgid "Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data on their device."
+msgstr "Лише організатор може припинити сімейний доступ або видалити когось. Учасник, який вирішує вийти сам, залишає собі копію спільних даних на своєму пристрої."
+
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Only the people you invite see what you share. It goes through iCloud, and Budgie runs no server that holds it or keeps a copy. See the privacy page for details."
 msgstr "Лише запрошені вами люди бачать дані, якими ви ділитеся. Спільний доступ працює через iCloud. На серверах Budgie не зберігаються ані ці дані, ані їхні копії. Докладніше — на сторінці про приватність."
@@ -14755,8 +14675,8 @@ msgid "Optional screen protection: blocks captures where your phone allows and h
 msgstr "За бажанням можна ввімкнути захист екрана. Він блокує знімки й запис екрана, якщо телефон це підтримує, і приховує суми, коли Budgie працює у фоновому режимі"
 
 #: src/app/[lang]/privacy/page.tsx
-msgid "Optional, direct API tokens"
-msgstr "Необов'язково, прямі API-токени"
+msgid "Optional, with a token or your own Enable Banking app"
+msgstr "За бажанням, з токеном або вашим власним застосунком Enable Banking"
 
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Optionally attach a person from your phone contacts (strictly for your own label—nothing is messaged or shared) and set an expected return date."
@@ -15108,10 +15028,6 @@ msgid "Permission is hereby granted, free of charge, to any person obtaining a c
 msgstr "Цим безоплатно надається дозвіл будь-якій особі, яка отримала копію цього програмного забезпечення та пов'язаних із ним файлів документації (далі — «Програмне забезпечення»), користуватися Програмним забезпеченням без обмежень, включно з правом без обмежень використовувати, копіювати, змінювати, об'єднувати, публікувати, поширювати, надавати субліцензії та/або продавати копії Програмного забезпечення, а також дозволяти особам, яким надається Програмне забезпечення, робити те саме, за дотримання таких умов:"
 
 #: src/app/[lang]/use-cases/personal-finances/metadata.ts
-msgid "personal budget app"
-msgstr "застосунок для ведення особистого бюджету"
-
-#: src/app/[lang]/use-cases/personal-finances/metadata.ts
 msgid "Personal Budget App for Everyday Spending — Budgie"
 msgstr "Особистий бюджет і щоденні витрати — Budgie"
 
@@ -15126,10 +15042,6 @@ msgstr "Закон про захист персональної інформац
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Personal IOUs almost never settle cleanly in one shot. You cover a friend's concert ticket, borrow cash from family for an apartment deposit, or spot someone at dinner—and weeks later repayments arrive in fragments across bank cards and cash. A plain text note quickly falls out of date, while a bank statement records only the transfer amount, not the agreement behind it."
 msgstr "Особисті позики майже ніколи не повертаються одним платежем. Ви оплачуєте другу квиток на концерт, позичаєте готівку в рідних на завдаток за квартиру чи розраховуєтесь за когось на вечері — а за кілька тижнів гроші повертаються частинами на різні картки й готівкою. Звичайна текстова нотатка швидко застаріває, а банківська виписка фіксує лише суму переказу, але не саму домовленість."
-
-#: src/app/[lang]/use-cases/debts-and-loans/metadata.ts
-msgid "personal loan tracker"
-msgstr "облік особистих позик"
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Personal spending mixes with household spending"
@@ -15681,10 +15593,6 @@ msgstr "приватний бюджетний застосунок із ШІ"
 msgid "private alternative cloud budget app"
 msgstr "приватна альтернатива хмарним бюджетним застосункам"
 
-#: src/app/[lang]/use-cases/privacy-first/metadata.ts
-msgid "private budget app"
-msgstr "застосунок для конфіденційного ведення бюджету"
-
 #: src/app/[lang]/privacy/page.tsx
 msgid "Private Budget App — An Alternative to Vendor Clouds"
 msgstr "Приватний бюджет — альтернатива хмарним сервісам"
@@ -16168,8 +16076,8 @@ msgid "Record the loan"
 msgstr "Запишіть позику"
 
 #: src/app/[lang]/use-cases/expats/page.tsx
-msgid "Record the move as a transfer in Budgie so the amount stays out of your spending total. If the bank charges a fee, record that cost separately. Each balance stays in its original currency."
-msgstr "Запишіть цю операцію в Budgie як переказ, щоб сума не потрапила до витрат. Якщо банк стягує комісію, запишіть її окремо як витрату. Залишок на кожному рахунку відображатиметься в його валюті."
+msgid "Record the move as a transfer in Budgie so the amount stays out of your spending total. If your bank charges a separate fee on the sending account, enter it in the transfer fee field. Each balance stays in its original currency."
+msgstr "Запишіть цю операцію в Budgie як переказ, щоб сума не потрапила до витрат. Якщо ваш банк стягує окрему комісію з рахунку відправника, внесіть її в поле комісії за переказ. Залишок на кожному рахунку відображатиметься в його валюті."
 
 #: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Record the transfer fee"
@@ -16224,10 +16132,6 @@ msgstr "Щомісячні платежі роблять бюджет ще од�
 #: src/app/[lang]/changelog/page.tsx
 msgid "Recurring payments"
 msgstr "Регулярні платежі"
-
-#: src/app/[lang]/use-cases/subscriptions/metadata.ts
-msgid "recurring payments calendar"
-msgstr "календар регулярних платежів"
 
 #: src/app/[lang]/page.tsx
 msgid "Recurring payments calendar"
@@ -16361,10 +16265,6 @@ msgstr "Оновіть токен один раз"
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
 msgid "Renew consent when it ends"
 msgstr "Поновлюйте згоду, коли вона спливає"
-
-#: src/app/[lang]/use-cases/subscriptions/metadata.ts
-msgid "renewal reminder app"
-msgstr "застосунок із нагадуваннями про поновлення підписок"
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "Reopen the Capture Apple Pay transaction action in Shortcuts and confirm you selected the dynamic Wallet transaction variables (Amount, Merchant, Card) rather than typing sample text or fixed numbers."
@@ -17518,10 +17418,6 @@ msgstr "Спільні рахунки з’являються у власном�
 msgid "Shared accounts travel through iCloud, so they depend on the security of each person's Apple account."
 msgstr "Дані спільних рахунків передаються через iCloud, тому їхня безпека залежить від того, наскільки добре захищено обліковий запис Apple кожного з вас."
 
-#: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "shared accounts with partner"
-msgstr "спільні рахунки з партнером"
-
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Shared data travels through iCloud"
 msgstr "Спільні дані йдуть через iCloud"
@@ -18214,10 +18110,6 @@ msgstr "Ще отримати"
 msgid "Still, treat your token like a private financial statement key: anyone holding that string could inspect your purchase history. Never share screenshots of it or paste it into public chats. If you use multiple devices, each phone can either connect independently with the token or sync your ledger privately through your personal iCloud on iOS without exposing your credential to third-party servers."
 msgstr "Утім ставтеся до токена як до приватного ключа фінансових виписок: кожен, хто має цей рядок, може переглянути історію ваших покупок. Ніколи не діліться його знімками й не вставляйте в публічні чати. Якщо ви користуєтеся кількома пристроями, кожен телефон може підключитися окремо через токен або приватно синхронізувати облік через ваш особистий iCloud на iOS без передачі ключа стороннім серверам."
 
-#: src/app/[lang]/use-cases/investors/metadata.ts
-msgid "stock and crypto portfolio tracker"
-msgstr "облік портфеля акцій і криптовалют"
-
 #: src/app/[lang]/features/stock-etf-tracking/metadata.ts
 msgid "Stock and ETF Tracker — Budgie"
 msgstr "Облік акцій та ETF — Budgie"
@@ -18299,10 +18191,6 @@ msgstr "Ризик судового запиту"
 #: src/app/[lang]/privacy/page.tsx
 msgid "Subscription"
 msgstr "Підписка"
-
-#: src/app/[lang]/use-cases/subscriptions/metadata.ts
-msgid "subscription tracker"
-msgstr "облік підписок"
 
 #: src/app/[lang]/use-cases/subscriptions/metadata.ts
 msgid "Subscription Tracker and Renewal Calendar — Budgie"
@@ -20479,10 +20367,6 @@ msgstr "Порівняння прозорих інструментів особ�
 #: src/app/[lang]/open-source/page.tsx
 msgid "Transparent roadmap and public issue tracker"
 msgstr "Прозорий роадмеп і публічний трекер завдань"
-
-#: src/app/[lang]/use-cases/travelers/metadata.ts
-msgid "travel expense tracker"
-msgstr "облік витрат у подорожі"
 
 #: src/app/[lang]/use-cases/travelers/metadata.ts
 msgid "Travel Expense Tracker That Works Offline — Budgie"
@@ -23223,10 +23107,6 @@ msgstr "Записуйте витрати на телефоні, не вказу
 #: src/generic/component/proof-band/proof-band.tsx
 msgid "You can record expenses, check budgets and review spending offline. Budgie doesn’t keep a copy of your ledger. On iOS, backup and sync use your own iCloud account. You choose which accounts and budgets to share with family."
 msgstr "Без інтернету можна записувати витрати, перевіряти бюджети й переглядати, на що ви витратили гроші. Budgie не зберігає в себе копії історії ваших операцій. На iOS для резервного копіювання й синхронізації використовується ваш обліковий запис iCloud. Ви самі вибираєте, якими рахунками й бюджетами ділитися з родиною."
-
-#: src/app/[lang]/use-cases/couples/page.tsx
-msgid "You can stop sharing or remove a participant, but that does not undo what your partner has already seen."
-msgstr "Ви можете вимкнути спільний доступ або вилучити учасника, але партнер уже знатиме те, що встиг побачити."
 
 #: src/app/[lang]/use-cases/page.tsx
 msgid "You can track spending, set budgets, record debts, review recurring payments and save backup files on Android and iPhone. iCloud sync, iCloud backup and household sharing require an iPhone or iPad with iCloud. Everyone you invite needs one too."

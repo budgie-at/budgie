@@ -39,7 +39,7 @@ const sitemap = (): MetadataRoute.Sitemap => {
     const latestFeatureDate = latestDate(FEATURE_METADATA_LIST.map(entry => entry.updatedAt));
     const latestUseCaseDate = latestDate([USE_CASES_HUB_METADATA.updatedAt, ...USE_CASE_REGISTRY.map(entry => entry.updatedAt)]);
     const staticLastModified: Record<string, string> = {
-        '': latestDate([latestBlogDate, latestFeatureDate, ...PILLAR_HUB_REGISTRY.map(entry => entry.updatedAt)]),
+        '': latestDate([latestBlogDate, latestFeatureDate, latestUseCaseDate, ...PILLAR_HUB_REGISTRY.map(entry => entry.updatedAt)]),
         '/features': latestFeatureDate,
         '/blog': latestBlogDate,
         '/use-cases': latestUseCaseDate,
