@@ -16712,7 +16712,7 @@ msgstr "Trousseau ou coffre sécurisé pour les identifiants sensibles"
 #: src/app/[lang]/features/pin-app-lock/opengraph-image.tsx
 #: src/app/[lang]/features/screenshot-protection/opengraph-image.tsx
 msgid "security"
-msgstr "securite"
+msgstr "sécurité"
 
 #: src/app/[lang]/security/metadata.ts
 #: src/app/[lang]/security/page.tsx
