@@ -2155,8 +2155,8 @@ msgid "Add a car loan, mortgage or family loan as a debt account. Include it in 
 msgstr "Add a car loan, mortgage or family loan as a debt account. Include it in your net worth and record repayments so the outstanding balance reflects what you still owe."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty so nothing new is dated today. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
-msgstr "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty so nothing new is dated today. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
+msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty to avoid adding a new transaction. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
+msgstr "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty to avoid adding a new transaction. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "Add a deposit straight from a bank connection, next to its synced accounts"

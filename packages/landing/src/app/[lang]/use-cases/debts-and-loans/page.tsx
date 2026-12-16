@@ -83,7 +83,7 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
                     <Trans>
                         Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose
                         From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and
-                        your balances show it, leave that account empty so nothing new is dated today. To start a borrowed debt from an
+                        your balances show it, leave that account empty to avoid adding a new transaction. To start a borrowed debt from an
                         income you already have, open it, choose Attach debt, then New borrowed debt.
                     </Trans>
                 </UseCaseRoutine.Step>

@@ -3262,6 +3262,7 @@ section[data-density='COMPACT'] .story-grid {
     overflow-wrap: anywhere;
     hyphens: manual;
     scroll-margin-top: 4.5rem;
+    scroll-margin-bottom: 6px;
 }
 
 .uc-hero-jump svg {

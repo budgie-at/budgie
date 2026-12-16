@@ -2156,7 +2156,7 @@ msgid "Add a car loan, mortgage or family loan as a debt account. Include it in 
 msgstr "Додайте автокредит, іпотеку чи позику від рідних як борговий рахунок. Врахуйте його в розрахунку чистих активів і записуйте платежі, щоб бачити, скільки ще потрібно повернути."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty so nothing new is dated today. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
+msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty to avoid adding a new transaction. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
 msgstr "Додайте борговий рахунок, виберіть «Ви дали гроші» або «Ви отримали гроші» та введіть «Надана в борг сума» або «Позичена сума». Виберіть «З рахунку» або «На рахунок», якщо хочете, щоб Budgie додав транзакцію із сьогоднішньою датою. Якщо гроші вже переміщено й ваші залишки це показують, залиште рахунок порожнім, щоб не з’явилася нова транзакція із сьогоднішньою датою. Щоб створити позичений борг із наявного доходу, відкрийте його, виберіть «Прикріпити борг», а потім «Новий позичений борг»."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
