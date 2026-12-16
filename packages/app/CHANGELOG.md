@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.206.0](https://github.com/budgie-at/budgie/compare/v6.205.0...v6.206.0) (2026-12-16)
+
+### Features
+
+* **app:** adopt progressive edge blur from screen-chrome 3.1.0 ([#2394](https://github.com/budgie-at/budgie/issues/2394)) ([2d29a79](https://github.com/budgie-at/budgie/commit/2d29a795f8fdb703276b78fa352b4b14eb8e4f0f))
+
+
 # [6.205.0](https://github.com/budgie-at/budgie/compare/v6.204.3...v6.205.0) (2026-12-15)
 
 ### Features
