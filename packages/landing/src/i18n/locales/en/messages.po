@@ -2154,6 +2154,10 @@ msgstr "Add a brokerage, record your buys and sells, and see the return next to 
 msgid "Add a car loan, mortgage or family loan as a debt account. Include it in your net worth and record repayments so the outstanding balance reflects what you still owe."
 msgstr "Add a car loan, mortgage or family loan as a debt account. Include it in your net worth and record repayments so the outstanding balance reflects what you still owe."
 
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty so nothing new is dated today. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
+msgstr "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty so nothing new is dated today. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
+
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "Add a deposit straight from a bank connection, next to its synced accounts"
 msgstr "Add a deposit straight from a bank connection, next to its synced accounts"
@@ -2419,7 +2423,7 @@ msgstr "All charts, category breakdowns, tag analytics, and net-worth calculatio
 msgid "All Features"
 msgstr "All Features"
 
-#: src/use-case/component/use-case-more/use-case-more.tsx
+#: src/use-case/component/use-case-page-shell/use-case-page-shell.tsx
 msgid "All use cases"
 msgstr "All use cases"
 
@@ -3007,6 +3011,14 @@ msgstr "Attach a repayment you already logged"
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Attach an existing income or expense to a debt as a repayment, without inventing a second transaction"
 msgstr "Attach an existing income or expense to a debt as a repayment, without inventing a second transaction"
+
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "Attach repayments as they arrive"
+msgstr "Attach repayments as they arrive"
+
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "Attach the €150 income from your bank and the €50 cash income you added yourself to the same debt. You can now see the €200 your friend has returned and the €400 they still owe. If you also borrowed money for a car, keep that loan in a separate debt account."
+msgstr "Attach the €150 income from your bank and the €50 cash income you added yourself to the same debt. You can now see the €200 your friend has returned and the €400 they still owe. If you also borrowed money for a car, keep that loan in a separate debt account."
 
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Attach to a debt"
@@ -6927,10 +6939,6 @@ msgstr "Create a budget for the month and give groceries, children, transport an
 msgid "Create a cash account next to your cards. When you pay in cash, record it from the plus button with the amount, the account and a category. It works without a signal."
 msgstr "Create a cash account next to your cards. When you pay in cash, record it from the plus button with the amount, the account and a category. It works without a signal."
 
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Create a debt account for the person, choose whether you lent or borrowed money and enter the amount."
-msgstr "Create a debt account for the person, choose whether you lent or borrowed money and enter the amount."
-
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Create a feature branch for your changes"
 msgstr "Create a feature branch for your changes"
@@ -8366,10 +8374,6 @@ msgstr "English, Ukrainian, French, German, Spanish. Full UI, locale-aware forma
 #: src/app/[lang]/features/dark-mode/metadata.ts
 msgid "Enjoy a true black dark mode expense tracker built for OLED screens. Follow your device theme automatically or switch anytime in Settings."
 msgstr "Enjoy a true black dark mode expense tracker built for OLED screens. Follow your device theme automatically or switch anytime in Settings."
-
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Enter the amount you paid or received and the account you used. Each repayment you record reduces the balance and updates the percentage repaid."
-msgstr "Enter the amount you paid or received and the account you used. Each repayment you record reduces the balance and updates the percentage repaid."
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "Enter the amount you received. Budgie shows the interest it will record and prefills it from the deposit's history. The closed deposit is hidden, not deleted, so its interest still counts in your passive income."
@@ -10244,8 +10248,8 @@ msgid "How much history can I pull?"
 msgstr "How much history can I pull?"
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "How much of the deposit is still outstanding?"
-msgstr "How much of the deposit is still outstanding?"
+msgid "How much of the loan is still outstanding?"
+msgstr "How much of the loan is still outstanding?"
 
 #: src/app/[lang]/features/home-screen-widgets/page.tsx
 msgid "How much of the month is left"
@@ -10466,6 +10470,10 @@ msgstr "If nothing fits, the form opens as a new expense. Later, when a bank row
 #: src/app/[lang]/features/ai-category-translation/page.tsx
 msgid "if the English form comes out wrong"
 msgstr "if the English form comes out wrong"
+
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "If the repayment is already in Budgie, use that entry. Otherwise add it once. It must be an income when a friend repays you, or an expense when you repay money you borrowed, with a single category. Open its menu, choose Attach debt and pick the debt. The opposite direction adds to the debt instead. For earlier repayments without a transaction, use Already returned or Already repaid. Count each repayment only once."
+msgstr "If the repayment is already in Budgie, use that entry. Otherwise add it once. It must be an income when a friend repays you, or an expense when you repay money you borrowed, with a single category. Open its menu, choose Attach debt and pick the debt. The opposite direction adds to the debt instead. For earlier repayments without a transaction, use Already returned or Already repaid. Count each repayment only once."
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "If the Service requires account creation, you are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You agree to:"
@@ -11635,10 +11643,6 @@ msgstr "Log expenses, income, and transfers in seconds. Each transaction opens r
 #: src/app/[lang]/use-cases/travelers/metadata.ts
 msgid "Log purchases offline and use a trip tag to keep travel costs separate from everyday spending."
 msgstr "Log purchases offline and use a trip tag to keep travel costs separate from everyday spending."
-
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Log repayments as they arrive"
-msgstr "Log repayments as they arrive"
 
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Logging an older arrangement that is already half settled? Fill in the Already returned field (or Already repaid for money you borrowed) so Budgie starts counting from the true remaining balance."
@@ -13738,8 +13742,8 @@ msgid "Once the voice models are on your phone, entry keeps working with no conn
 msgstr "Once the voice models are on your phone, entry keeps working with no connection at all. That's how you know nothing is sent."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Once you record the final repayment, the balance reaches zero. You can still look back at the dates and amounts if either of you has a question later."
-msgstr "Once you record the final repayment, the balance reaches zero. You can still look back at the dates and amounts if either of you has a question later."
+msgid "Once you attach the final repayment, the balance reaches zero. The debt account still lists each attached payment with its own date, so you can look back later."
+msgstr "Once you attach the final repayment, the balance reaches zero. The debt account still lists each attached payment with its own date, so you can look back later."
 
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "Once you type a title, a suggested category appears."
@@ -14618,7 +14622,7 @@ msgstr "Originals stay linked under the consolidated transaction, so every merge
 msgid "Other applicable data protection and privacy laws"
 msgstr "Other applicable data protection and privacy laws"
 
-#: src/use-case/component/use-case-more/use-case-more.tsx
+#: src/use-case/component/use-case-page-shell/use-case-page-shell.tsx
 msgid "Other ways people use Budgie"
 msgstr "Other ways people use Budgie"
 
@@ -15890,10 +15894,6 @@ msgstr "Reconcile without fake income."
 msgid "Record a purchase, then review the categories Budgie suggests for your payments."
 msgstr "Record a purchase, then review the categories Budgie suggests for your payments."
 
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Record both repayments in the same debt account. You can now see the €200 your friend has returned and the €400 they still owe. If you also borrowed money for a car, keep that loan in a separate account."
-msgstr "Record both repayments in the same debt account. You can now see the €200 your friend has returned and the €400 they still owe. If you also borrowed money for a car, keep that loan in a separate account."
-
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Record each payment as you received it"
 msgstr "Record each payment as you received it"
@@ -16563,8 +16563,8 @@ msgid "Say you earn euros and move part of each paycheck into a dollar account y
 msgstr "Say you earn euros and move part of each paycheck into a dollar account you own. Your euro balance falls, but the money in your dollar account is still yours."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Say you lent a friend €600 for a deposit. They sent you €150 by bank transfer and handed you €50 in cash a few weeks later. Your bank statement shows only one of those repayments."
-msgstr "Say you lent a friend €600 for a deposit. They sent you €150 by bank transfer and handed you €50 in cash a few weeks later. Your bank statement shows only one of those repayments."
+msgid "Say you lent a friend €600 for a rental deposit. They sent you €150 by bank transfer and handed you €50 in cash. Only the transfer appears in your bank account."
+msgstr "Say you lent a friend €600 for a rental deposit. They sent you €150 by bank transfer and handed you €50 in cash. Only the transfer appears in your bank account."
 
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Scan a receipt and confirm a prefilled expense. The text is read on your phone."
@@ -22519,6 +22519,10 @@ msgstr "Yes. A transfer stays a transfer, while its fee counts as spending in th
 msgid "Yes. Add a fee to a buy or a sell. A buy fee counts toward what you paid, and a sell fee is taken from what you receive."
 msgstr "Yes. Add a fee to a buy or a sell. A buy fee counts toward what you paid, and a sell fee is taken from what you receive."
 
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "Yes. Add the cash you received as an income in your cash account, or the cash you paid as an expense. Then open it, choose Attach debt and pick the debt. The debt balance then follows that payment."
+msgstr "Yes. Add the cash you received as an income in your cash account, or the cash you paid as an expense. Then open it, choose Attach debt and pick the debt. The debt balance then follows that payment."
+
 #: src/generic/component/faq-section/faq-section.tsx
 msgid "Yes. Adding transactions, budgets, tags, analytics, and every screen that reads your history run entirely from your phone, so the app behaves the same in airplane mode. Only bank sync and exchange-rate updates need an internet connection, and they catch up when you are back online."
 msgstr "Yes. Adding transactions, budgets, tags, analytics, and every screen that reads your history run entirely from your phone, so the app behaves the same in airplane mode. Only bank sync and exchange-rate updates need an internet connection, and they catch up when you are back online."
@@ -22558,10 +22562,6 @@ msgstr "Yes. Budgie checks every line against your stored IBAN and bookings, ski
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Yes. Budgie infers each pattern's real interval from the gaps between charges instead of assuming everything is monthly, so a bi-monthly premium or a quarterly tax payment lands on the right day instead of being forced into a monthly slot."
 msgstr "Yes. Budgie infers each pattern's real interval from the gaps between charges instead of assuming everything is monthly, so a bi-monthly premium or a quarterly tax payment lands on the right day instead of being forced into a monthly slot."
-
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Yes. Choose your cash wallet when you record the repayment. The debt balance will reflect the cash you paid or received."
-msgstr "Yes. Choose your cash wallet when you record the repayment. The debt balance will reflect the cash you paid or received."
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Yes. Connect Binance with a read-only key and your balances and history come into Budgie next to your other accounts. Staking and Earn rewards are tagged as passive income. Other exchanges and wallets are tracked by hand."
@@ -22828,8 +22828,8 @@ msgid "Yes. When you connect, you can choose an existing account instead of crea
 msgstr "Yes. When you connect, you can choose an existing account instead of creating a new one. It keeps its history and syncs forward from the day after its last transaction."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Yes. When you create a debt account, choose whether you lent or borrowed the money. Record repayments against that loan. Only accounts included in net worth affect that total."
-msgstr "Yes. When you create a debt account, choose whether you lent or borrowed the money. Record repayments against that loan. Only accounts included in net worth affect that total."
+msgid "Yes. When you create a debt account, choose You gave money or You received money. Attach each repayment to that debt. Only accounts included in net worth affect that total."
+msgstr "Yes. When you create a debt account, choose You gave money or You received money. Attach each repayment to that debt. Only accounts included in net worth affect that total."
 
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
 msgid "Yes. When you transfer money between accounts in different currencies, Budgie records both exact amounts and the conversion rate between them, keeping balances accurate without counting transfers as spending."

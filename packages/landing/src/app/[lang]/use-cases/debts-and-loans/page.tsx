@@ -58,18 +58,19 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
 
             <FeaturePageSection>
                 <FeaturePageHeading>
-                    <Trans>How much of the deposit is still outstanding?</Trans>
+                    <Trans>How much of the loan is still outstanding?</Trans>
                 </FeaturePageHeading>
                 <FeaturePageProse>
                     <Trans>
-                        Say you lent a friend €600 for a deposit. They sent you €150 by bank transfer and handed you €50 in cash a few weeks
-                        later. Your bank statement shows only one of those repayments.
+                        Say you lent a friend €600 for a rental deposit. They sent you €150 by bank transfer and handed you €50 in cash.
+                        Only the transfer appears in your bank account.
                     </Trans>
                 </FeaturePageProse>
                 <FeaturePageProse>
                     <Trans>
-                        Record both repayments in the same debt account. You can now see the €200 your friend has returned and the €400 they
-                        still owe. If you also borrowed money for a car, keep that loan in a separate account.
+                        Attach the €150 income from your bank and the €50 cash income you added yourself to the same debt. You can now see
+                        the €200 your friend has returned and the €400 they still owe. If you also borrowed money for a car, keep that loan
+                        in a separate debt account.
                     </Trans>
                 </FeaturePageProse>
             </FeaturePageSection>
@@ -79,12 +80,19 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
                 lede={<Trans>The same steps work whether the money went out or came in.</Trans>}
             >
                 <UseCaseRoutine.Step title={<Trans>Record the loan</Trans>}>
-                    <Trans>Create a debt account for the person, choose whether you lent or borrowed money and enter the amount.</Trans>
-                </UseCaseRoutine.Step>
-                <UseCaseRoutine.Step title={<Trans>Log repayments as they arrive</Trans>}>
                     <Trans>
-                        Enter the amount you paid or received and the account you used. Each repayment you record reduces the balance and
-                        updates the percentage repaid.
+                        Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose
+                        From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and
+                        your balances show it, leave that account empty so nothing new is dated today. To start a borrowed debt from an
+                        income you already have, open it, choose Attach debt, then New borrowed debt.
+                    </Trans>
+                </UseCaseRoutine.Step>
+                <UseCaseRoutine.Step title={<Trans>Attach repayments as they arrive</Trans>}>
+                    <Trans>
+                        If the repayment is already in Budgie, use that entry. Otherwise add it once. It must be an income when a friend
+                        repays you, or an expense when you repay money you borrowed, with a single category. Open its menu, choose Attach
+                        debt and pick the debt. The opposite direction adds to the debt instead. For earlier repayments without a
+                        transaction, use Already returned or Already repaid. Count each repayment only once.
                     </Trans>
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Decide which debts to include in net worth</Trans>}>
@@ -95,8 +103,8 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Keep the record after it is settled</Trans>}>
                     <Trans>
-                        Once you record the final repayment, the balance reaches zero. You can still look back at the dates and amounts if
-                        either of you has a question later.
+                        Once you attach the final repayment, the balance reaches zero. The debt account still lists each attached payment
+                        with its own date, so you can look back later.
                     </Trans>
                 </UseCaseRoutine.Step>
             </UseCaseRoutine>
@@ -123,8 +131,8 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            Yes. When you create a debt account, choose whether you lent or borrowed the money. Record repayments against
-                            that loan. Only accounts included in net worth affect that total.
+                            Yes. When you create a debt account, choose You gave money or You received money. Attach each repayment to that
+                            debt. Only accounts included in net worth affect that total.
                         </Trans>
                     }
                     question={<Trans>Can I track money I borrowed as well as money I lent?</Trans>}
@@ -132,8 +140,8 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            Yes. Choose your cash wallet when you record the repayment. The debt balance will reflect the cash you paid or
-                            received.
+                            Yes. Add the cash you received as an income in your cash account, or the cash you paid as an expense. Then open
+                            it, choose Attach debt and pick the debt. The debt balance then follows that payment.
                         </Trans>
                     }
                     question={<Trans>Can I record a repayment made in cash?</Trans>}

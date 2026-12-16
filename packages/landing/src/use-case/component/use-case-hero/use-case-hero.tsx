@@ -18,8 +18,8 @@ export const UseCaseHero = ({ breadcrumbs, heading, lede, action = <StoreButtons
                 <h1 className="uc-hero-title">{heading}</h1>
                 <p className="uc-hero-lede">{lede}</p>
             </div>
-            <div className="uc-hero-media">{children}</div>
             <div className="uc-hero-action">{action}</div>
+            <div className="uc-hero-media">{children}</div>
         </div>
     </section>
 );

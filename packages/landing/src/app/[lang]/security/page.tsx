@@ -10,7 +10,7 @@ import { FeaturePageHeading } from '../../../feature/component/feature-page-head
 import { FeaturePageProse } from '../../../feature/component/feature-page-prose/feature-page-prose';
 import { FeaturePageSection } from '../../../feature/component/feature-page-section/feature-page-section';
 import { PillarHubBreadcrumbs } from '../../../feature/component/pillar-hub-breadcrumbs/pillar-hub-breadcrumbs';
-import { PillarHubChoiceList } from '../../../feature/component/pillar-hub-choice-list/pillar-hub-choice-list';
+import { PillarHubChoiceListItem } from '../../../feature/component/pillar-hub-choice-list-item/pillar-hub-choice-list-item';
 import { PillarHubFeatureGrid } from '../../../feature/component/pillar-hub-feature-grid/pillar-hub-feature-grid';
 import { PillarHubPageShell } from '../../../feature/component/pillar-hub-page-shell/pillar-hub-page-shell';
 import { PillarHubSection } from '../../../feature/component/pillar-hub-section/pillar-hub-section';
@@ -71,8 +71,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                 <FeaturePageHeading>
                     <Trans>Security settings and their defaults</Trans>
                 </FeaturePageHeading>
-                <PillarHubChoiceList>
-                    <PillarHubChoiceList.Item
+                <dl className="choice-list">
+                    <PillarHubChoiceListItem
                         state={<Trans>Off by default</Trans>}
                         title={<Trans>App lock with a PIN</Trans>}
                         tone={PillarHubChoiceToneEnum.NEUTRAL}
@@ -81,8 +81,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                             Set a four-digit PIN to encrypt the local database and lock Budgie when you leave the app. Removing the PIN also
                             removes that encryption.
                         </Trans>
-                    </PillarHubChoiceList.Item>
-                    <PillarHubChoiceList.Item
+                    </PillarHubChoiceListItem>
+                    <PillarHubChoiceListItem
                         state={<Trans>Off by default</Trans>}
                         title={<Trans>Biometric unlock</Trans>}
                         tone={PillarHubChoiceToneEnum.NEUTRAL}
@@ -91,8 +91,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                             Use your face or fingerprint to unlock Budgie on a supported device. If that fails, enter your Budgie PIN. Your
                             device passcode won’t work here.
                         </Trans>
-                    </PillarHubChoiceList.Item>
-                    <PillarHubChoiceList.Item
+                    </PillarHubChoiceListItem>
+                    <PillarHubChoiceListItem
                         state={<Trans>Off by default</Trans>}
                         title={<Trans>Hide screen captures</Trans>}
                         tone={PillarHubChoiceToneEnum.NEUTRAL}
@@ -101,8 +101,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                             Budgie asks your device to block screenshots and screen recordings. What it can block depends on the platform.
                             When you switch apps, Budgie masks amounts but leaves names, merchants and categories visible.
                         </Trans>
-                    </PillarHubChoiceList.Item>
-                    <PillarHubChoiceList.Item
+                    </PillarHubChoiceListItem>
+                    <PillarHubChoiceListItem
                         state={<Trans>On by default where available</Trans>}
                         title={<Trans>iCloud backup on iPhone and iPad</Trans>}
                         tone={PillarHubChoiceToneEnum.ACCENT}
@@ -111,8 +111,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                             Budgie saves a copy you can restore from iCloud and encrypts it separately from your PIN. iCloud also stores
                             details such as the backup date, device name and model, and app version.
                         </Trans>
-                    </PillarHubChoiceList.Item>
-                    <PillarHubChoiceList.Item
+                    </PillarHubChoiceListItem>
+                    <PillarHubChoiceListItem
                         state={<Trans>On by default where available</Trans>}
                         title={<Trans>iCloud sync on iPhone and iPad</Trans>}
                         tone={PillarHubChoiceToneEnum.ACCENT}
@@ -121,8 +121,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                             Sync keeps your records up to date across your own devices signed in to the same Apple account. It excludes bank
                             connection credentials. Sharing with someone else requires a separate invitation.
                         </Trans>
-                    </PillarHubChoiceList.Item>
-                    <PillarHubChoiceList.Item
+                    </PillarHubChoiceListItem>
+                    <PillarHubChoiceListItem
                         state={<Trans>Off until you invite someone</Trans>}
                         title={<Trans>Household sharing</Trans>}
                         tone={PillarHubChoiceToneEnum.NEUTRAL}
@@ -131,8 +131,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                             People you invite can see and edit the accounts you share, including their transaction history. Everyone needs
                             an iPhone or iPad with iCloud.
                         </Trans>
-                    </PillarHubChoiceList.Item>
-                </PillarHubChoiceList>
+                    </PillarHubChoiceListItem>
+                </dl>
             </FeaturePageSection>
             <section className="container uc-chapter uc-chapter-grid">
                 <div className="uc-chapter-copy">

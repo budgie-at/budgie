@@ -2155,6 +2155,10 @@ msgstr "Додайте брокерський рахунок, записуйте
 msgid "Add a car loan, mortgage or family loan as a debt account. Include it in your net worth and record repayments so the outstanding balance reflects what you still owe."
 msgstr "Додайте автокредит, іпотеку чи позику від рідних як борговий рахунок. Врахуйте його в розрахунку чистих активів і записуйте платежі, щоб бачити, скільки ще потрібно повернути."
 
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty so nothing new is dated today. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
+msgstr "Додайте борговий рахунок, виберіть «Ви дали гроші» або «Ви отримали гроші» та введіть «Надана в борг сума» або «Позичена сума». Виберіть «З рахунку» або «На рахунок», якщо хочете, щоб Budgie додав транзакцію із сьогоднішньою датою. Якщо гроші вже переміщено й ваші залишки це показують, залиште рахунок порожнім, щоб не з’явилася нова транзакція із сьогоднішньою датою. Щоб створити позичений борг із наявного доходу, відкрийте його, виберіть «Прикріпити борг», а потім «Новий позичений борг»."
+
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "Add a deposit straight from a bank connection, next to its synced accounts"
 msgstr "Додавайте депозит прямо з банківського підключення, поруч із синхронізованими рахунками"
@@ -2420,7 +2424,7 @@ msgstr "Усі графіки, розбивки по категоріях, ан�
 msgid "All Features"
 msgstr "Усі функції"
 
-#: src/use-case/component/use-case-more/use-case-more.tsx
+#: src/use-case/component/use-case-page-shell/use-case-page-shell.tsx
 msgid "All use cases"
 msgstr "Усі приклади"
 
@@ -3008,6 +3012,14 @@ msgstr "Прив’язати вже зареєстроване погашенн
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Attach an existing income or expense to a debt as a repayment, without inventing a second transaction"
 msgstr "Прикріпіть наявний дохід або витрату до боргу як погашення, без створення другої транзакції"
+
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "Attach repayments as they arrive"
+msgstr "Прикріплюйте кожне повернення коштів"
+
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "Attach the €150 income from your bank and the €50 cash income you added yourself to the same debt. You can now see the €200 your friend has returned and the €400 they still owe. If you also borrowed money for a car, keep that loan in a separate debt account."
+msgstr "Прикріпіть до одного боргу дохід на 150 € з вашого банку та дохід готівкою на 50 €, який ви додали самі. Тепер видно, що друг повернув 200 € і досі винен 400 €. Якщо ви ще й узяли гроші в борг на авто, ведіть облік цієї позики на окремому борговому рахунку."
 
 #: src/app/[lang]/features/debt-tracking/page.tsx
 msgid "Attach to a debt"
@@ -6928,10 +6940,6 @@ msgstr "Складіть бюджет на місяць і встановіть 
 msgid "Create a cash account next to your cards. When you pay in cash, record it from the plus button with the amount, the account and a category. It works without a signal."
 msgstr "Додайте до карток окремий рахунок для готівки. Коли розраховуєтеся готівкою, натисніть «+», введіть суму й виберіть рахунок і категорію. Це працює навіть без зв’язку."
 
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Create a debt account for the person, choose whether you lent or borrowed money and enter the amount."
-msgstr "Створіть борговий рахунок для цієї людини. Укажіть, хто кому позичив гроші, і введіть суму."
-
 #: src/app/[lang]/legal/license/page.tsx
 msgid "Create a feature branch for your changes"
 msgstr "Створіть окрему гілку для Ваших змін"
@@ -8367,10 +8375,6 @@ msgstr "Англійська, українська, французька, нім
 #: src/app/[lang]/features/dark-mode/metadata.ts
 msgid "Enjoy a true black dark mode expense tracker built for OLED screens. Follow your device theme automatically or switch anytime in Settings."
 msgstr "Трекер витрат із глибокою чорною темою для OLED-екранів. Повторює тему пристрою автоматично або перемикається в Налаштуваннях."
-
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Enter the amount you paid or received and the account you used. Each repayment you record reduces the balance and updates the percentage repaid."
-msgstr "Укажіть, скільки ви сплатили чи отримали та яким рахунком скористалися. Щоразу, коли ви записуєте платіж, залишок боргу зменшується, а відсоток погашення оновлюється."
 
 #: src/app/[lang]/features/passive-income-tracking/page.tsx
 msgid "Enter the amount you received. Budgie shows the interest it will record and prefills it from the deposit's history. The closed deposit is hidden, not deleted, so its interest still counts in your passive income."
@@ -10245,8 +10249,8 @@ msgid "How much history can I pull?"
 msgstr "Скільки історії можна завантажити?"
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "How much of the deposit is still outstanding?"
-msgstr "Яку частину позики на заставу друг іще не повернув?"
+msgid "How much of the loan is still outstanding?"
+msgstr "Яка частина позики ще не повернена?"
 
 #: src/app/[lang]/features/home-screen-widgets/page.tsx
 msgid "How much of the month is left"
@@ -10467,6 +10471,10 @@ msgstr "Якщо нічого не підходить, форма відкрив
 #: src/app/[lang]/features/ai-category-translation/page.tsx
 msgid "if the English form comes out wrong"
 msgstr "якщо англійська форма виходить хибною"
+
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "If the repayment is already in Budgie, use that entry. Otherwise add it once. It must be an income when a friend repays you, or an expense when you repay money you borrowed, with a single category. Open its menu, choose Attach debt and pick the debt. The opposite direction adds to the debt instead. For earlier repayments without a transaction, use Already returned or Already repaid. Count each repayment only once."
+msgstr "Якщо повернення вже є в Budgie, скористайтеся цим записом. Інакше додайте його один раз. Це має бути дохід, коли друг повертає вам гроші, або витрата, коли ви повертаєте позичене, з однією категорією. Відкрийте його меню, виберіть «Прикріпити борг», а потім борг. У протилежному напрямку сума боргу зросте. Для давніших повернень без транзакції скористайтеся полем «Вже повернуто» або «Вже погашено». Враховуйте кожне повернення лише один раз."
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "If the Service requires account creation, you are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You agree to:"
@@ -11636,10 +11644,6 @@ msgstr "Записуй витрати, доходи й перекази за л�
 #: src/app/[lang]/use-cases/travelers/metadata.ts
 msgid "Log purchases offline and use a trip tag to keep travel costs separate from everyday spending."
 msgstr "Записуйте покупки офлайн і позначайте їх тегом поїздки, щоб відокремити витрати на подорож від повсякденних."
-
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Log repayments as they arrive"
-msgstr "Записуйте кожне повернення коштів"
 
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Logging an older arrangement that is already half settled? Fill in the Already returned field (or Already repaid for money you borrowed) so Budgie starts counting from the true remaining balance."
@@ -13739,8 +13743,8 @@ msgid "Once the voice models are on your phone, entry keeps working with no conn
 msgstr "Щойно голосові моделі опиняться на вашому телефоні, введення працює взагалі без зв'язку. Так ви знаєте, що нічого не надсилається."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Once you record the final repayment, the balance reaches zero. You can still look back at the dates and amounts if either of you has a question later."
-msgstr "Коли ви запишете останній платіж, залишок боргу стане нульовим. Якщо згодом у когось із вас виникнуть запитання, ви зможете переглянути дати й суми платежів."
+msgid "Once you attach the final repayment, the balance reaches zero. The debt account still lists each attached payment with its own date, so you can look back later."
+msgstr "Коли ви прикріпите останній платіж, залишок боргу стане нульовим. Борговий рахунок і далі показує кожен прикріплений платіж із його власною датою, тож ви зможете переглянути їх пізніше."
 
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "Once you type a title, a suggested category appears."
@@ -14619,7 +14623,7 @@ msgstr "Оригінали лишаються прив'язаними до об'
 msgid "Other applicable data protection and privacy laws"
 msgstr "Інші застосовні закони про захист даних і конфіденційність"
 
-#: src/use-case/component/use-case-more/use-case-more.tsx
+#: src/use-case/component/use-case-page-shell/use-case-page-shell.tsx
 msgid "Other ways people use Budgie"
 msgstr "Як іще користуються Budgie"
 
@@ -15891,10 +15895,6 @@ msgstr "Звіряйте без фіктивних доходів."
 msgid "Record a purchase, then review the categories Budgie suggests for your payments."
 msgstr "Запишіть покупку, а потім перегляньте категорії, які Budgie пропонує для ваших платежів."
 
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Record both repayments in the same debt account. You can now see the €200 your friend has returned and the €400 they still owe. If you also borrowed money for a car, keep that loan in a separate account."
-msgstr "Запишіть обидва платежі на тому самому борговому рахунку. Тепер видно, що друг уже повернув 200 € і досі винен 400 €. Якщо ви ще й узяли гроші в борг на авто, ведіть облік цієї позики на окремому рахунку."
-
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Record each payment as you received it"
 msgstr "Записуйте кожну оплату у валюті надходження"
@@ -16564,8 +16564,8 @@ msgid "Say you earn euros and move part of each paycheck into a dollar account y
 msgstr "Скажімо, ви отримуєте зарплату в євро й щоразу переказуєте її частину на власний доларовий рахунок. На рахунку в євро стає менше грошей, але кошти на доларовому рахунку й далі належать вам."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Say you lent a friend €600 for a deposit. They sent you €150 by bank transfer and handed you €50 in cash a few weeks later. Your bank statement shows only one of those repayments."
-msgstr "Скажімо, ви позичили другові 600 € на заставу за оренду житла. Він переказав вам 150 € на банківський рахунок, а за кілька тижнів віддав ще 50 € готівкою. У банківській виписці видно лише один із цих платежів."
+msgid "Say you lent a friend €600 for a rental deposit. They sent you €150 by bank transfer and handed you €50 in cash. Only the transfer appears in your bank account."
+msgstr "Скажімо, ви позичили другові 600 € на заставу за оренду житла. Він переказав вам 150 € на банківський рахунок і віддав ще 50 € готівкою. На вашому банківському рахунку видно лише переказ."
 
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Scan a receipt and confirm a prefilled expense. The text is read on your phone."
@@ -22520,6 +22520,10 @@ msgstr "Так. Переказ лишається переказом, а йог�
 msgid "Yes. Add a fee to a buy or a sell. A buy fee counts toward what you paid, and a sell fee is taken from what you receive."
 msgstr "Так. Додайте комісію до купівлі чи продажу. Комісія за купівлю входить у сплачену суму, а комісія за продаж віднімається від отриманої."
 
+#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
+msgid "Yes. Add the cash you received as an income in your cash account, or the cash you paid as an expense. Then open it, choose Attach debt and pick the debt. The debt balance then follows that payment."
+msgstr "Так. Додайте отриману готівку як дохід на рахунок готівки, а виплачену — як витрату. Потім відкрийте транзакцію, виберіть «Прикріпити борг», а потім борг. Залишок боргу піде за цим платежем."
+
 #: src/generic/component/faq-section/faq-section.tsx
 msgid "Yes. Adding transactions, budgets, tags, analytics, and every screen that reads your history run entirely from your phone, so the app behaves the same in airplane mode. Only bank sync and exchange-rate updates need an internet connection, and they catch up when you are back online."
 msgstr "Так. Додавання транзакцій, бюджети, теги, аналітика та кожен екран історії працюють повністю на вашому телефоні, тож у режимі польоту додаток поводиться так само. Інтернет потрібен лише для синхронізації з банком та оновлення курсів валют — і вони підтягуються, щойно зв’язок повертається."
@@ -22559,10 +22563,6 @@ msgstr "Так. Budgie звіряє кожен рядок із вашим збе
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Yes. Budgie infers each pattern's real interval from the gaps between charges instead of assuming everything is monthly, so a bi-monthly premium or a quarterly tax payment lands on the right day instead of being forced into a monthly slot."
 msgstr "Так. Budgie визначає реальний інтервал кожної закономірності за проміжками між списаннями, а не припускає, що все відбувається щомісяця, тож премія раз на два місяці або квартальний податковий платіж потрапляє на правильний день замість того, щоб бути втиснутим у щомісячний слот."
-
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Yes. Choose your cash wallet when you record the repayment. The debt balance will reflect the cash you paid or received."
-msgstr "Так. Коли записуєте платіж, виберіть гаманець із готівкою. Залишок боргу зменшиться на суму, яку ви віддали чи отримали готівкою."
 
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Yes. Connect Binance with a read-only key and your balances and history come into Budgie next to your other accounts. Staking and Earn rewards are tagged as passive income. Other exchanges and wallets are tracked by hand."
@@ -22829,8 +22829,8 @@ msgid "Yes. When you connect, you can choose an existing account instead of crea
 msgstr "Так. Під час підключення можна вибрати наявний рахунок замість створення нового. Він зберігає історію й синхронізується далі з дня після останньої транзакції."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Yes. When you create a debt account, choose whether you lent or borrowed the money. Record repayments against that loan. Only accounts included in net worth affect that total."
-msgstr "Так. Створюючи борговий рахунок, укажіть, дали ви гроші в борг чи взяли. Записуйте платежі за цією позикою на цьому рахунку. На суму чистих активів впливають лише ті рахунки, які ви включили до розрахунку."
+msgid "Yes. When you create a debt account, choose You gave money or You received money. Attach each repayment to that debt. Only accounts included in net worth affect that total."
+msgstr "Так. Створюючи борговий рахунок, виберіть «Ви дали гроші» або «Ви отримали гроші». Прикріплюйте кожне повернення до цього боргу. На суму чистих активів впливають лише ті рахунки, які ви включили до розрахунку."
 
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
 msgid "Yes. When you transfer money between accounts in different currencies, Budgie records both exact amounts and the conversion rate between them, keeping balances accurate without counting transfers as spending."
