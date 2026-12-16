@@ -15,10 +15,11 @@ import type { ReactNode } from 'react';
 interface Props {
     readonly lang: string;
     readonly meta: UseCaseMetadataInterface;
+    readonly storeActions?: ReactNode;
     readonly children: ReactNode;
 }
 
-export const UseCasePageShell = ({ lang, meta, children }: Props) => {
+export const UseCasePageShell = ({ lang, meta, storeActions, children }: Props) => {
     const i18n = getI18nInstance(lang);
     const path = `/use-cases/${meta.slug}`;
 
@@ -45,7 +46,7 @@ export const UseCasePageShell = ({ lang, meta, children }: Props) => {
             <FeaturePageRelated locale={lang} slugs={meta.relatedFeatureSlugs} />
             <UseCaseMore current={meta.slug} locale={lang} />
             <UseCaseFreeSource locale={lang} />
-            <FeaturePageCta locale={lang} />
+            <FeaturePageCta locale={lang} storeActions={storeActions} />
         </main>
     );
 };

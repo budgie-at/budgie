@@ -21,6 +21,7 @@ interface Props {
 }
 
 const HEADER_SCROLL_THRESHOLD = 10;
+const navLinkClassName = 'text-sm font-medium text-muted-foreground transition-colors hover:text-foreground';
 
 export const Header = ({ lang }: Props) => {
     const { t } = useLingui();
@@ -67,49 +68,35 @@ export const Header = ({ lang }: Props) => {
                     </span>
                 </Link>
 
-                <nav aria-label={t`Main`} className="hidden @5xl:flex gap-6 @7xl:gap-8">
-                    <Link
-                        prefetch={false}
-                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                        href={`/${lang}/features`}
-                    >
+                <nav aria-label={t`Main`} className="hidden @6xl:flex gap-6 @7xl:gap-8">
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}/features`}>
                         <Trans>Features</Trans>
                     </Link>
 
-                    <Link
-                        prefetch={false}
-                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                        href={`/${lang}#testimonials`}
-                        onClick={handleScrollToTestimonials}
-                    >
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}/use-cases`}>
+                        <Trans>Use cases</Trans>
+                    </Link>
+
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}#testimonials`} onClick={handleScrollToTestimonials}>
                         <Trans>Testimonials</Trans>
                     </Link>
 
-                    <Link
-                        prefetch={false}
-                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                        href={`/${lang}/blog`}
-                    >
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}/blog`}>
                         <Trans>Blog</Trans>
                     </Link>
 
-                    <Link
-                        prefetch={false}
-                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                        href={`/${lang}#faq`}
-                        onClick={handleScrollToFaq}
-                    >
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}#faq`} onClick={handleScrollToFaq}>
                         <Trans>FAQ</Trans>
                     </Link>
                 </nav>
 
-                <div className="site-header-actions ml-auto @5xl:ml-0 flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                <div className="site-header-actions ml-auto @6xl:ml-0 flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
                     <LanguageSwitcher onSelect={handleMobileMenuClose} />
                     <ThemeSwitcher />
 
                     <StoreButtons className="hidden gap-2 @3xl:flex" size={StoreBadgeSizeEnum.COMPACT} />
 
-                    <Button aria-expanded={mobileMenuOpen} className="@5xl:hidden" onClick={handleMenuToggle} size="icon" variant="ghost">
+                    <Button aria-expanded={mobileMenuOpen} className="@6xl:hidden" onClick={handleMenuToggle} size="icon" variant="ghost">
                         {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
 
                         <span className="sr-only">

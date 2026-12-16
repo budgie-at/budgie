@@ -1,6 +1,7 @@
 /* eslint-disable max-lines-per-function -- SEO page keeps unique content inline instead of registry-driven */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
+import Link from 'next/link';
 import { ArrowDown } from 'reicon-react';
 
 import { FeaturePageCta } from '../../../feature/component/feature-page-cta/feature-page-cta';
@@ -34,10 +35,10 @@ export default async function UseCasesHubPage(props: PageLangParam) {
         <PillarHubPageShell lang={lang} meta={USE_CASES_HUB_METADATA}>
             <UseCaseHero
                 action={
-                    <a className="uc-hero-jump" href="#guides">
+                    <Link className="uc-hero-jump" href={`/${lang}/use-cases#guides`}>
                         <Trans>See all use cases</Trans>
                         <ArrowDown aria-hidden="true" className="size-5" />
-                    </a>
+                    </Link>
                 }
                 breadcrumbs={<PillarHubBreadcrumbs current={i18n._(USE_CASES_HUB_METADATA.title)} locale={lang} />}
                 heading={<Trans>What would you like to track in Budgie?</Trans>}
@@ -82,14 +83,8 @@ export default async function UseCasesHubPage(props: PageLangParam) {
 
             <PillarHubSection id="guides">
                 <FeaturePageHeading>
-                    <Trans>Ten practical guides to managing your money</Trans>
+                    <Trans>Choose a guide</Trans>
                 </FeaturePageHeading>
-                <FeaturePageProse>
-                    <Trans>
-                        Choose a guide for the task at hand. You can jump straight to subscriptions to check an upcoming renewal or open
-                        debts and loans to record a repayment from a friend.
-                    </Trans>
-                </FeaturePageProse>
                 <UseCaseIndex locale={lang} />
             </PillarHubSection>
 
@@ -108,6 +103,12 @@ export default async function UseCasesHubPage(props: PageLangParam) {
                         For a trip, choose a tag you can use for everything from train tickets to meals. That way you can review the whole
                         trip later, even if you paid from several accounts. The screenshots in these guides show the real app with fictional
                         names, balances and transactions.
+                    </Trans>
+                </FeaturePageProse>
+                <FeaturePageProse>
+                    <Trans>
+                        Choose a guide for the task at hand. You can jump straight to subscriptions to check an upcoming renewal or open
+                        debts and loans to record a repayment from a friend.
                     </Trans>
                 </FeaturePageProse>
             </FeaturePageSection>

@@ -8,6 +8,7 @@ import { FeaturePageHeading } from '../../../../feature/component/feature-page-h
 import { FeaturePageProse } from '../../../../feature/component/feature-page-prose/feature-page-prose';
 import { FeaturePageSection } from '../../../../feature/component/feature-page-section/feature-page-section';
 import { AppShot } from '../../../../generic/component/app-shot/app-shot';
+import { AppStoreButton } from '../../../../generic/component/app-store-button/app-store-button';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 import { UseCaseAppleNote } from '../../../../use-case/component/use-case-apple-note/use-case-apple-note';
 import { UseCaseBoundary } from '../../../../use-case/component/use-case-boundary/use-case-boundary';
@@ -16,6 +17,7 @@ import { UseCaseHero } from '../../../../use-case/component/use-case-hero/use-ca
 import { UseCasePageShell } from '../../../../use-case/component/use-case-page-shell/use-case-page-shell';
 import { UseCaseRoutine } from '../../../../use-case/component/use-case-routine/use-case-routine';
 import { UseCaseScene } from '../../../../use-case/component/use-case-scene/use-case-scene';
+import { UseCaseSecurityLink } from '../../../../use-case/component/use-case-security-link/use-case-security-link';
 import { createUseCaseGenerateMetadata } from '../../../../use-case/utils/create-use-case-generate-metadata.util';
 
 import { COUPLES_USE_CASE_METADATA } from './metadata';
@@ -27,22 +29,26 @@ export default async function CouplesUseCasePage(props: PageLangParam) {
     const i18n = initLingui(lang);
 
     return (
-        <UseCasePageShell lang={lang} meta={COUPLES_USE_CASE_METADATA}>
+        <UseCasePageShell lang={lang} meta={COUPLES_USE_CASE_METADATA} storeActions={<AppStoreButton />}>
             <UseCaseHero
+                action={
+                    <div className="store-badges flex">
+                        <AppStoreButton />
+                    </div>
+                }
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(COUPLES_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For couples</Trans>}
                 heading={<Trans>Share the joint account. Keep your own.</Trans>}
                 lede={
                     <Trans>
-                        Most couples share some money and not all of it. With Budgie you choose which accounts your partner can see and
-                        edit, and the rest stay private to you.
+                        Share the accounts you choose. Both of you need an iPhone or iPad signed in to iCloud. Your partner can see the
+                        history and edit transactions in shared accounts.
                     </Trans>
                 }
                 locale={lang}
                 updatedAt={COUPLES_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
-                    caption={<Trans>The accounts on your own Home screen. This is your private view and not the sharing screen.</Trans>}
+                    caption={<Trans>Your Home screen lists your accounts by type so you can decide which ones to share.</Trans>}
                     motif={COUPLES_USE_CASE_METADATA.motif}
                 >
                     <AppShot
@@ -124,6 +130,7 @@ export default async function CouplesUseCasePage(props: PageLangParam) {
                         person without sharing.
                     </Trans>
                 </UseCaseAppleNote>
+                <UseCaseSecurityLink locale={lang} />
             </FeaturePageSection>
 
             <UseCaseBoundary heading={<Trans>What sharing does not do</Trans>}>

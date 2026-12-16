@@ -2,6 +2,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
+import { ArrowRight } from 'reicon-react';
 
 import { FeaturePageFaqItem } from '../../../feature/component/feature-page-faq-item/feature-page-faq-item';
 import { FeaturePageFaqSection } from '../../../feature/component/feature-page-faq-section/feature-page-faq-section';
@@ -11,9 +12,6 @@ import { FeaturePageSection } from '../../../feature/component/feature-page-sect
 import { PillarHubBreadcrumbs } from '../../../feature/component/pillar-hub-breadcrumbs/pillar-hub-breadcrumbs';
 import { PillarHubChoiceList } from '../../../feature/component/pillar-hub-choice-list/pillar-hub-choice-list';
 import { PillarHubFeatureGrid } from '../../../feature/component/pillar-hub-feature-grid/pillar-hub-feature-grid';
-import { PillarHubHeroBulletItem } from '../../../feature/component/pillar-hub-hero-bullet-item/pillar-hub-hero-bullet-item';
-import { PillarHubHeroBulletList } from '../../../feature/component/pillar-hub-hero-bullet-list/pillar-hub-hero-bullet-list';
-import { PillarHubHero } from '../../../feature/component/pillar-hub-hero/pillar-hub-hero';
 import { PillarHubPageShell } from '../../../feature/component/pillar-hub-page-shell/pillar-hub-page-shell';
 import { PillarHubSection } from '../../../feature/component/pillar-hub-section/pillar-hub-section';
 import { createPillarHubGenerateMetadata } from '../../../feature/utils/create-pillar-hub-generate-metadata.util';
@@ -21,8 +19,10 @@ import { AppShot } from '../../../generic/component/app-shot/app-shot';
 import { PageLangParam, initLingui } from '../../../i18n/init-lingui';
 import { UseCaseChapter } from '../../../use-case/component/use-case-chapter/use-case-chapter';
 import { UseCaseFreeSource } from '../../../use-case/component/use-case-free-source/use-case-free-source';
+import { UseCaseHero } from '../../../use-case/component/use-case-hero/use-case-hero';
 import { UseCaseScene } from '../../../use-case/component/use-case-scene/use-case-scene';
 import { UseCaseMotifEnum } from '../../../use-case/enum/use-case-motif.enum';
+import { PRIVACY_FIRST_USE_CASE_METADATA } from '../use-cases/privacy-first/metadata';
 
 import { SECURITY_PILLAR_HUB_METADATA } from './metadata';
 
@@ -34,38 +34,34 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
 
     return (
         <PillarHubPageShell lang={lang} meta={SECURITY_PILLAR_HUB_METADATA}>
-            <PillarHubHero
-                breadcrumbs={<PillarHubBreadcrumbs current={i18n._(SECURITY_PILLAR_HUB_METADATA.title)} locale={lang} />}
-                heading={<Trans>How Budgie protects your financial data</Trans>}
-                locale={lang}
-                tagline={
+            <UseCaseHero
+                breadcrumbs={<PillarHubBreadcrumbs current={<Trans>Security</Trans>} locale={lang} />}
+                heading={<Trans>How Budgie protects your data</Trans>}
+                lede={
                     <Trans>
                         App lock and screen protection are off by default. On iPhone and iPad, iCloud backup and sync are on by default when
                         iCloud is available. You can change these settings independently.
                     </Trans>
                 }
+                locale={lang}
                 updatedAt={SECURITY_PILLAR_HUB_METADATA.updatedAt}
             >
-                <PillarHubHeroBulletList>
-                    <PillarHubHeroBulletItem>
-                        <Trans>A four-digit PIN locks Budgie and encrypts the database on your device</Trans>
-                    </PillarHubHeroBulletItem>
-                    <PillarHubHeroBulletItem>
-                        <Trans>You can unlock Budgie with your face or fingerprint and use your PIN if needed</Trans>
-                    </PillarHubHeroBulletItem>
-                    <PillarHubHeroBulletItem>
-                        <Trans>Screen protection masks amounts when you switch away from Budgie</Trans>
-                    </PillarHubHeroBulletItem>
-                    <PillarHubHeroBulletItem>
-                        <Trans>Manual backup files use the PIN you had when you saved them, if you set one</Trans>
-                    </PillarHubHeroBulletItem>
-                    <PillarHubHeroBulletItem>
-                        <Trans>You can use Budgie without signing up and inspect its public source code</Trans>
-                    </PillarHubHeroBulletItem>
-                </PillarHubHeroBulletList>
-            </PillarHubHero>
+                <UseCaseScene
+                    caption={<Trans>Budgie asks for your four-digit PIN on the lock screen.</Trans>}
+                    motif={UseCaseMotifEnum.SHIELD}
+                >
+                    <AppShot
+                        alt={t(i18n)`Budgie lock screen with two of the four PIN dots filled`}
+                        locale={lang}
+                        priority
+                        scene="pin-app-lock-1"
+                        sizes="(min-width: 960px) 18.5rem, 14.5rem"
+                        slug="pin-app-lock"
+                    />
+                </UseCaseScene>
+            </UseCaseHero>
 
-            <FeaturePageSection>
+            <FeaturePageSection id="settings">
                 <FeaturePageHeading>
                     <Trans>Security settings and their defaults</Trans>
                 </FeaturePageHeading>
@@ -115,23 +111,10 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                 </PillarHubChoiceList>
             </FeaturePageSection>
 
-            <UseCaseChapter
-                heading={<Trans>What your PIN protects</Trans>}
-                media={
-                    <UseCaseScene
-                        caption={<Trans>Budgie asks for your four-digit PIN on the lock screen.</Trans>}
-                        motif={UseCaseMotifEnum.SHIELD}
-                    >
-                        <AppShot
-                            alt={t(i18n)`Budgie lock screen with two of the four PIN dots filled`}
-                            locale={lang}
-                            scene="pin-app-lock-1"
-                            sizes="(min-width: 960px) 18.5rem, 14.5rem"
-                            slug="pin-app-lock"
-                        />
-                    </UseCaseScene>
-                }
-            >
+            <FeaturePageSection>
+                <FeaturePageHeading>
+                    <Trans>What your PIN protects</Trans>
+                </FeaturePageHeading>
                 <FeaturePageProse>
                     <Trans>
                         Budgie uses your PIN to encrypt the local database and keeps the PIN in secure storage on this device. The app locks
@@ -141,7 +124,7 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                         still include the amount, which may appear on your lock screen.
                     </Trans>
                 </FeaturePageProse>
-            </UseCaseChapter>
+            </FeaturePageSection>
 
             <UseCaseChapter
                 heading={<Trans>How manual and iCloud backups differ</Trans>}
@@ -194,6 +177,10 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                         .
                     </Trans>
                 </FeaturePageProse>
+                <Link className="uc-context-link" href={`/${lang}/use-cases/privacy-first`}>
+                    {i18n._(PRIVACY_FIRST_USE_CASE_METADATA.title)}
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
             </FeaturePageSection>
 
             <PillarHubSection>

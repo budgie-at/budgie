@@ -29,7 +29,6 @@ export default async function PersonalFinancesUseCasePage(props: PageLangParam) 
         <UseCasePageShell lang={lang} meta={PERSONAL_FINANCES_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(PERSONAL_FINANCES_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For your own money</Trans>}
                 heading={<Trans>See where your money went this month</Trans>}
                 lede={
                     <Trans>

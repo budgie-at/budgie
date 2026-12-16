@@ -18,7 +18,7 @@ export const UseCaseSpotlight = ({ href, title, scene, children }: Props) => (
             <h2 className="text-xl md:text-2xl font-bold tracking-tight text-balance">{title}</h2>
             <p className="mt-3 text-base text-muted-foreground leading-relaxed text-pretty">{children}</p>
             <Link className="uc-spotlight-link" href={href}>
-                <Trans>Read this story</Trans>
+                <Trans>Read guide</Trans>
                 <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
         </div>

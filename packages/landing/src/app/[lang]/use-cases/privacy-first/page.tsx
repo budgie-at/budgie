@@ -15,6 +15,7 @@ import { UseCaseHero } from '../../../../use-case/component/use-case-hero/use-ca
 import { UseCasePageShell } from '../../../../use-case/component/use-case-page-shell/use-case-page-shell';
 import { UseCaseRoutine } from '../../../../use-case/component/use-case-routine/use-case-routine';
 import { UseCaseScene } from '../../../../use-case/component/use-case-scene/use-case-scene';
+import { UseCaseSecurityLink } from '../../../../use-case/component/use-case-security-link/use-case-security-link';
 import { createUseCaseGenerateMetadata } from '../../../../use-case/utils/create-use-case-generate-metadata.util';
 
 import { PRIVACY_FIRST_USE_CASE_METADATA } from './metadata';
@@ -29,7 +30,6 @@ export default async function PrivacyFirstUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={PRIVACY_FIRST_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(PRIVACY_FIRST_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For privacy-minded people</Trans>}
                 heading={<Trans>Track spending without signing up</Trans>}
                 lede={
                     <Trans>
@@ -123,6 +123,7 @@ export default async function PrivacyFirstUseCasePage(props: PageLangParam) {
             <UseCaseRoutine
                 heading={<Trans>Privacy settings worth checking</Trans>}
                 lede={<Trans>Think about who can open your phone, see your screen or get a copy of your records.</Trans>}
+                action={<UseCaseSecurityLink locale={lang} />}
             >
                 <UseCaseRoutine.Step title={<Trans>Turn on app lock</Trans>}>
                     <Trans>

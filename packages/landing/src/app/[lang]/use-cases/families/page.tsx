@@ -16,6 +16,7 @@ import { UseCaseHero } from '../../../../use-case/component/use-case-hero/use-ca
 import { UseCasePageShell } from '../../../../use-case/component/use-case-page-shell/use-case-page-shell';
 import { UseCaseRoutine } from '../../../../use-case/component/use-case-routine/use-case-routine';
 import { UseCaseScene } from '../../../../use-case/component/use-case-scene/use-case-scene';
+import { UseCaseSecurityLink } from '../../../../use-case/component/use-case-security-link/use-case-security-link';
 import { createUseCaseGenerateMetadata } from '../../../../use-case/utils/create-use-case-generate-metadata.util';
 
 import { FAMILIES_USE_CASE_METADATA } from './metadata';
@@ -30,7 +31,6 @@ export default async function FamiliesUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={FAMILIES_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(FAMILIES_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For families</Trans>}
                 heading={<Trans>Plan the weekly shop and the yearly bills in one place</Trans>}
                 lede={
                     <Trans>
@@ -42,12 +42,7 @@ export default async function FamiliesUseCasePage(props: PageLangParam) {
                 updatedAt={FAMILIES_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
-                    caption={
-                        <Trans>
-                            A monthly budget with its own limit for each category, groceries included. Set-asides and sharing are separate
-                            steps and do not appear on this screen.
-                        </Trans>
-                    }
+                    caption={<Trans>Set a monthly limit for each category, including groceries.</Trans>}
                     motif={FAMILIES_USE_CASE_METADATA.motif}
                 >
                     <AppShot
@@ -123,6 +118,7 @@ export default async function FamiliesUseCasePage(props: PageLangParam) {
                         works well for one person, but it cannot be shared.
                     </Trans>
                 </UseCaseAppleNote>
+                <UseCaseSecurityLink locale={lang} />
             </FeaturePageSection>
 
             <UseCaseBoundary heading={<Trans>What a family budget in Budgie does not do</Trans>}>

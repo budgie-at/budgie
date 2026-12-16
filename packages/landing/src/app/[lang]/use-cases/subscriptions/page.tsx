@@ -29,8 +29,7 @@ export default async function SubscriptionsUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={SUBSCRIPTIONS_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(SUBSCRIPTIONS_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For subscription tracking</Trans>}
-                heading={<Trans>See which subscriptions are likely to renew next</Trans>}
+                heading={<Trans>Spot repeat charges and plan for renewals</Trans>}
                 lede={
                     <Trans>
                         Budgie looks for repeated charges in your payment history, from streaming services to gym memberships. Check

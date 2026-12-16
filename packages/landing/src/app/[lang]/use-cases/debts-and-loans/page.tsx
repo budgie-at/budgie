@@ -29,7 +29,6 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={DEBTS_AND_LOANS_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(DEBTS_AND_LOANS_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For debts and loans</Trans>}
                 heading={<Trans>Keep track of what you owe and who owes you</Trans>}
                 lede={
                     <Trans>

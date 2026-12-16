@@ -29,7 +29,6 @@ export default async function FreelancersUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={FREELANCERS_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(FREELANCERS_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For freelancers</Trans>}
                 heading={<Trans>How long could your savings last between projects?</Trans>}
                 lede={
                     <Trans>

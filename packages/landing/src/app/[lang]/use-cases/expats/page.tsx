@@ -29,7 +29,6 @@ export default async function ExpatsUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={EXPATS_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(EXPATS_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For expats</Trans>}
                 heading={<Trans>Track money at home and abroad</Trans>}
                 lede={
                     <Trans>

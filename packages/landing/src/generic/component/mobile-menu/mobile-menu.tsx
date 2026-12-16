@@ -10,10 +10,14 @@ interface Props {
 }
 
 export const MobileMenu = ({ onClose, lang }: Props) => (
-    <div className="mobile-menu @5xl:hidden absolute top-full inset-x-0 flex h-[calc(100dvh-100%)] flex-col overflow-y-auto overscroll-contain bg-background border-b">
+    <div className="mobile-menu @6xl:hidden absolute top-full inset-x-0 flex h-[calc(100dvh-100%)] flex-col overflow-y-auto overscroll-contain bg-background border-b">
         <div className="container flex flex-1 flex-col gap-4 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
             <Link prefetch={false} className="py-2 text-sm font-medium" href={`/${lang}/features`} onClick={onClose}>
                 <Trans>Features</Trans>
+            </Link>
+
+            <Link prefetch={false} className="py-2 text-sm font-medium" href={`/${lang}/use-cases`} onClick={onClose}>
+                <Trans>Use cases</Trans>
             </Link>
 
             <Link prefetch={false} className="py-2 text-sm font-medium" href={`/${lang}#testimonials`} onClick={onClose}>

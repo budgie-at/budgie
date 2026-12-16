@@ -30,7 +30,6 @@ export default async function TravelersUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={TRAVELERS_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(TRAVELERS_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For travelers</Trans>}
                 heading={<Trans>Track travel expenses in airplane mode</Trans>}
                 lede={
                     <Trans>

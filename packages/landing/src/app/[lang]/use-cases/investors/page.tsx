@@ -30,7 +30,6 @@ export default async function InvestorsUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={INVESTORS_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(INVESTORS_USE_CASE_METADATA.title)} locale={lang} />}
-                eyebrow={<Trans>For investors</Trans>}
                 heading={<Trans>See how your portfolio fits into your net worth</Trans>}
                 lede={
                     <Trans>

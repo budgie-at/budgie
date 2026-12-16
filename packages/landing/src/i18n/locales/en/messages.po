@@ -1593,7 +1593,6 @@ msgid "A four-digit PIN encrypts your records on the device. You can also use yo
 msgstr "A four-digit PIN encrypts your records on the device. You can also use your face or fingerprint to unlock Budgie and fall back to your PIN when needed."
 
 #: src/app/[lang]/security/opengraph-image.tsx
-#: src/app/[lang]/security/page.tsx
 msgid "A four-digit PIN locks Budgie and encrypts the database on your device"
 msgstr "A four-digit PIN locks Budgie and encrypts the database on your device"
 
@@ -1680,10 +1679,6 @@ msgstr "A Monobank API token is a personal read-only access credential generated
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "A month grid of what bills"
 msgstr "A month grid of what bills"
-
-#: src/app/[lang]/use-cases/families/page.tsx
-msgid "A monthly budget with its own limit for each category, groceries included. Set-asides and sharing are separate steps and do not appear on this screen."
-msgstr "A monthly budget with its own limit for each category, groceries included. Set-asides and sharing are separate steps and do not appear on this screen."
 
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
 msgid "A multi-currency spending report only tells the truth when every past expense keeps the exchange rate from the day you paid it. Budgie locks each transaction's base-currency value to its transaction date for spending charts, while using current rates strictly for live balances and net worth."
@@ -6409,6 +6404,10 @@ msgstr "Check the prices"
 msgid "Check what hardware permissions an app requests on iOS or Android and compare them against documented features. Camera access should correspond strictly to on-device receipt scanning, microphone access only to offline voice entry, and background network activity only to user-configured bank sync, exchange rate updates, or optional iCloud replication—never silent tracking or advertising identifiers."
 msgstr "Check what hardware permissions an app requests on iOS or Android and compare them against documented features. Camera access should correspond strictly to on-device receipt scanning, microphone access only to offline voice entry, and background network activity only to user-configured bank sync, exchange rate updates, or optional iCloud replication—never silent tracking or advertising identifiers."
 
+#: src/use-case/component/use-case-security-link/use-case-security-link.tsx
+msgid "Check your security settings"
+msgstr "Check your security settings"
+
 #: src/app/[lang]/beta/page.tsx
 msgid "Checking for the latest build…"
 msgstr "Checking for the latest build…"
@@ -6420,6 +6419,10 @@ msgstr "Choose a category and tag pills appear above the tag button."
 #: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Choose a currency for totals"
 msgstr "Choose a currency for totals"
+
+#: src/app/[lang]/use-cases/page.tsx
+msgid "Choose a guide"
+msgstr "Choose a guide"
 
 #: src/app/[lang]/use-cases/page.tsx
 msgid "Choose a guide for the task at hand. You can jump straight to subscriptions to check an upcoming renewal or open debts and loans to record a repayment from a friend."
@@ -9429,17 +9432,9 @@ msgstr "For accounts you include in net worth, money owed to you adds to the tot
 msgid "For an individual checking whether an expense tracker secretly phones home, both models offer the same core protection: full code auditability and long-term escape from vendor lock-in."
 msgstr "For an individual checking whether an expense tracker secretly phones home, both models offer the same core protection: full code auditability and long-term escape from vendor lock-in."
 
-#: src/app/[lang]/use-cases/couples/page.tsx
-msgid "For couples"
-msgstr "For couples"
-
 #: src/app/[lang]/features/account-transfers/page.tsx
 msgid "For cross-currency transfers (e.g. USD to EUR), Budgie shows both amounts side by side and lets you pin either side. Switch the “currency mode” pill to drive the conversion from send or receive direction."
 msgstr "For cross-currency transfers (e.g. USD to EUR), Budgie shows both amounts side by side and lets you pin either side. Switch the “currency mode” pill to drive the conversion from send or receive direction."
-
-#: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "For debts and loans"
-msgstr "For debts and loans"
 
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "for every value and return"
@@ -9448,22 +9443,6 @@ msgstr "for every value and return"
 #: src/app/[lang]/use-cases/page.tsx
 msgid "For everyday spending, start with the card you use most. Add your cash wallet if you often pay in cash. For a household budget, pick one expense you share, like groceries, and agree on a limit for the month."
 msgstr "For everyday spending, start with the card you use most. Add your cash wallet if you often pay in cash. For a household budget, pick one expense you share, like groceries, and agree on a limit for the month."
-
-#: src/app/[lang]/use-cases/expats/page.tsx
-msgid "For expats"
-msgstr "For expats"
-
-#: src/app/[lang]/use-cases/families/page.tsx
-msgid "For families"
-msgstr "For families"
-
-#: src/app/[lang]/use-cases/freelancers/page.tsx
-msgid "For freelancers"
-msgstr "For freelancers"
-
-#: src/app/[lang]/use-cases/investors/page.tsx
-msgid "For investors"
-msgstr "For investors"
 
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "For Monobank, EU banks via your own Enable Banking app, and Binance read-only access, your phone stores your access credentials inside your PIN-encrypted local database and fetches transactions directly. For all other banks, on-device CSV, Excel, and PDF imports keep every file local."
@@ -9485,29 +9464,13 @@ msgstr "For more information, see our <0>Security Policy</0>."
 msgid "For older history, the Wise connection has an Import older history row. It takes the Wise CSV export, one file per balance, and adds the payments from before your synced history begins."
 msgstr "For older history, the Wise connection has an Import older history row. It takes the Wise CSV export, one file per balance, and adds the payments from before your synced history begins."
 
-#: src/app/[lang]/use-cases/privacy-first/page.tsx
-msgid "For privacy-minded people"
-msgstr "For privacy-minded people"
-
 #: src/app/[lang]/features/sync-data-repairs/page.tsx
 msgid "For PrivatBank, also pairs unmatched own-card transfers into a real transfer — that's a rewrite, not a deletion, and it can't be undone with one tap"
 msgstr "For PrivatBank, also pairs unmatched own-card transfers into a real transfer — that's a rewrite, not a deletion, and it can't be undone with one tap"
 
-#: src/app/[lang]/use-cases/subscriptions/page.tsx
-msgid "For subscription tracking"
-msgstr "For subscription tracking"
-
-#: src/app/[lang]/use-cases/travelers/page.tsx
-msgid "For travelers"
-msgstr "For travelers"
-
 #: src/feature/component/feature-details/feature-details.tsx
 msgid "For when you want to know exactly how it behaves."
 msgstr "For when you want to know exactly how it behaves."
-
-#: src/app/[lang]/use-cases/personal-finances/page.tsx
-msgid "For your own money"
-msgstr "For your own money"
 
 #: src/app/[lang]/features/runway/opengraph-image.tsx
 msgid "forecast"
@@ -10126,8 +10089,8 @@ msgid "How Budgie Implements Local-First in Production"
 msgstr "How Budgie Implements Local-First in Production"
 
 #: src/app/[lang]/security/page.tsx
-msgid "How Budgie protects your financial data"
-msgstr "How Budgie protects your financial data"
+msgid "How Budgie protects your data"
+msgstr "How Budgie protects your data"
 
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "How can Budgie fetch bank transactions or currency rates while local-first?"
@@ -11950,10 +11913,6 @@ msgstr "Managing recurring household expenses with a partner"
 msgid "Manual <0>expense tracking</0> usually breaks down at the checkout counter when you tap your phone and rush out the door. Waiting days for a bank statement leaves gaps in your budget, while handing over banking credentials to a cloud aggregator trades away privacy. Apple's Transaction trigger in Shortcuts closes that gap locally by passing the amount, merchant, and card straight to Budgie the moment a tap completes."
 msgstr "Manual <0>expense tracking</0> usually breaks down at the checkout counter when you tap your phone and rush out the door. Waiting days for a bank statement leaves gaps in your budget, while handing over banking credentials to a cloud aggregator trades away privacy. Apple's Transaction trigger in Shortcuts closes that gap locally by passing the amount, merchant, and card straight to Budgie the moment a tap completes."
 
-#: src/app/[lang]/security/page.tsx
-msgid "Manual backup files use the PIN you had when you saved them, if you set one"
-msgstr "Manual backup files use the PIN you had when you saved them, if you set one"
-
 #: src/app/[lang]/features/date-filter-presets/page.tsx
 msgid "Manual date pickers are slow. Budgie wraps them with the seven presets you actually use, plus a custom-range fallback. Every transaction list, every analytics tab, every recurring view shares the same picker."
 msgstr "Manual date pickers are slow. Budgie wraps them with the seven presets you actually use, plus a custom-range fallback. Every transaction list, every analytics tab, every recurring view shares the same picker."
@@ -12516,10 +12475,6 @@ msgstr "Most budgets only need to sync across your own phone, tablet, and partne
 msgid "Most cloud trackers encrypt data in transit and on disk while keeping the decryption keys themselves, meaning employees or legal requests can still read your records. With true end-to-end encryption—such as iOS iCloud under Apple’s Advanced Data Protection—only your devices hold the keys."
 msgstr "Most cloud trackers encrypt data in transit and on disk while keeping the decryption keys themselves, meaning employees or legal requests can still read your records. With true end-to-end encryption—such as iOS iCloud under Apple’s Advanced Data Protection—only your devices hold the keys."
 
-#: src/app/[lang]/use-cases/couples/page.tsx
-msgid "Most couples share some money and not all of it. With Budgie you choose which accounts your partner can see and edit, and the rest stay private to you."
-msgstr "Most couples share some money and not all of it. With Budgie you choose which accounts your partner can see and edit, and the rest stay private to you."
-
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Most expense apps end at fiat. Budgie has crypto holdings as first-class instruments — each one has a quantity, a symbol, and a daily price. Net worth rolls them all up. Runway is the exception: it counts only cash and bank balances by default, and only folds crypto into that forecast once you switch on Include crypto in Settings → Runway."
 msgstr "Most expense apps end at fiat. Budgie has crypto holdings as first-class instruments — each one has a quantity, a symbol, and a daily price. Net worth rolls them all up. Runway is the exception: it counts only cash and bank balances by default, and only folds crypto into that forecast once you switch on Include crypto in Settings → Runway."
@@ -12897,6 +12852,7 @@ msgstr "Next, link your accounts in Enable Banking and log in to your bank to gi
 #: src/app/[lang]/offline-first/page.tsx
 #: src/app/[lang]/open-source/page.tsx
 #: src/app/[lang]/privacy/page.tsx
+#: src/generic/component/comparison-section/comparison-x.tsx
 msgid "No"
 msgstr "No"
 
@@ -15988,6 +15944,10 @@ msgstr "Read each card in its own money"
 msgid "Read first, edit on purpose"
 msgstr "Read first, edit on purpose"
 
+#: src/use-case/component/use-case-spotlight/use-case-spotlight.tsx
+msgid "Read guide"
+msgstr "Read guide"
+
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "Read the calendar"
 msgstr "Read the calendar"
@@ -16019,10 +15979,6 @@ msgstr "Read the source"
 #: src/generic/component/proof-band/proof-band.tsx
 msgid "Read the source on GitHub"
 msgstr "Read the source on GitHub"
-
-#: src/use-case/component/use-case-spotlight/use-case-spotlight.tsx
-msgid "Read this story"
-msgstr "Read this story"
 
 #: src/app/[lang]/features/siri-budget-questions/opengraph-image.tsx
 msgid "read-only"
@@ -16947,10 +16903,6 @@ msgstr "Screen capture blocking"
 msgid "Screen Capture Protection"
 msgstr "Screen Capture Protection"
 
-#: src/app/[lang]/security/page.tsx
-msgid "Screen protection masks amounts when you switch away from Budgie"
-msgstr "Screen protection masks amounts when you switch away from Budgie"
-
 #: src/app/[lang]/changelog/page.tsx
 msgid "Screens have a header that blurs the content behind it and collapses as you scroll, giving lists more room."
 msgstr "Screens have a header that blurs the content behind it and collapses as you scroll, giving lists more room."
@@ -17050,6 +17002,7 @@ msgid "security"
 msgstr "security"
 
 #: src/app/[lang]/security/opengraph-image.tsx
+#: src/app/[lang]/security/page.tsx
 msgid "Security"
 msgstr "Security"
 
@@ -17195,10 +17148,6 @@ msgstr "See where your money goes"
 msgid "See where your money went this month"
 msgstr "See where your money went this month"
 
-#: src/app/[lang]/use-cases/subscriptions/page.tsx
-msgid "See which subscriptions are likely to renew next"
-msgstr "See which subscriptions are likely to renew next"
-
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "See who is the organizer, who has joined and who is still waiting"
 msgstr "See who is the organizer, who has joined and who is still waiting"
@@ -17336,6 +17285,10 @@ msgstr "Set a four-digit PIN to encrypt the local database and lock Budgie when 
 #: src/app/[lang]/use-cases/privacy-first/page.tsx
 msgid "Set a four-digit PIN to see this lock screen when you return to Budgie. App lock is off by default."
 msgstr "Set a four-digit PIN to see this lock screen when you return to Budgie. App lock is off by default."
+
+#: src/app/[lang]/use-cases/families/page.tsx
+msgid "Set a monthly limit for each category, including groceries."
+msgstr "Set a monthly limit for each category, including groceries."
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "Set a PIN and Budgie encrypts the database with it. The PIN stays in your phone's secure storage and is not sent anywhere. A 4-digit PIN has only 10,000 combinations, and the wait after wrong tries applies only inside the app, so it is a barrier rather than a guarantee against someone who copies the file. The iCloud backup is protected separately from your PIN, and sync uses iCloud's encrypted fields. How well they are protected also depends on your Apple account. Without a PIN the local file is not encrypted, though it stays in Budgie's private app storage."
@@ -17568,6 +17521,10 @@ msgstr "Share selected accounts and budgets with your partner or family via iClo
 #: src/app/[lang]/privacy/page.tsx
 msgid "Share the accounts and budgets you choose with family. Everything else stays private."
 msgstr "Share the accounts and budgets you choose with family. Everything else stays private."
+
+#: src/app/[lang]/use-cases/couples/page.tsx
+msgid "Share the accounts you choose. Both of you need an iPhone or iPad signed in to iCloud. Your partner can see the history and edit transactions in shared accounts."
+msgstr "Share the accounts you choose. Both of you need an iPhone or iPad signed in to iCloud. Your partner can see the history and edit transactions in shared accounts."
 
 #: src/app/[lang]/use-cases/couples/page.tsx
 msgid "Share the joint account. Keep your own."
@@ -18039,6 +17996,10 @@ msgstr "Splitting group bills, transfers, and family accounts"
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "Spot and Funding, as one account per wallet and asset. Flexible and Locked Simple Earn positions are added into the Spot balance for the same asset, so a coin you have staked still shows its full quantity."
 msgstr "Spot and Funding, as one account per wallet and asset. Flexible and Locked Simple Earn positions are added into the Spot balance for the same asset, so a coin you have staked still shows its full quantity."
+
+#: src/app/[lang]/use-cases/subscriptions/page.tsx
+msgid "Spot repeat charges and plan for renewals"
+msgstr "Spot repeat charges and plan for renewals"
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Spot subscriptions before they bill"
@@ -18940,10 +18901,6 @@ msgstr "Targets and return dates"
 msgid "Ten everyday situations, from cash and cards to family budgets, each with the screen that helps and where Budgie stops."
 msgstr "Ten everyday situations, from cash and cards to family budgets, each with the screen that helps and where Budgie stops."
 
-#: src/app/[lang]/use-cases/page.tsx
-msgid "Ten practical guides to managing your money"
-msgstr "Ten practical guides to managing your money"
-
 #: src/app/[lang]/legal/terms-of-service/metadata.ts
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 #: src/generic/component/footer/footer.tsx
@@ -19002,10 +18959,6 @@ msgstr "The account screen carries the current balance, the interest rate, the m
 #: src/app/[lang]/features/multi-currency/page.tsx
 msgid "The accounts never convert"
 msgstr "The accounts never convert"
-
-#: src/app/[lang]/use-cases/couples/page.tsx
-msgid "The accounts on your own Home screen. This is your private view and not the sharing screen."
-msgstr "The accounts on your own Home screen. This is your private view and not the sharing screen."
 
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "the actions that fit the row"
@@ -20987,6 +20940,8 @@ msgid "Use automated systems to access the Service without permission"
 msgstr "Use automated systems to access the Service without permission"
 
 #: src/app/[lang]/use-cases/metadata.ts
+#: src/generic/component/header/header.tsx
+#: src/generic/component/mobile-menu/mobile-menu.tsx
 #: src/use-case/component/use-case-breadcrumbs/use-case-breadcrumbs.tsx
 #: src/use-case/component/use-case-page-shell/use-case-page-shell.tsx
 msgid "Use cases"
@@ -22716,6 +22671,7 @@ msgstr "Yearly bills and trips, planned ahead."
 #: src/app/[lang]/offline-first/page.tsx
 #: src/app/[lang]/open-source/page.tsx
 #: src/app/[lang]/privacy/page.tsx
+#: src/generic/component/comparison-section/comparison-check.tsx
 msgid "Yes"
 msgstr "Yes"
 
@@ -23292,14 +23248,6 @@ msgstr "You can track spending, set budgets, record debts, review recurring paym
 msgid "You can track stocks, ETFs and cryptocurrencies listed in Budgie. You can also include cash, savings, money you owe and money others owe you."
 msgstr "You can track stocks, ETFs and cryptocurrencies listed in Budgie. You can also include cash, savings, money you owe and money others owe you."
 
-#: src/app/[lang]/security/page.tsx
-msgid "You can unlock Budgie with your face or fingerprint and use your PIN if needed"
-msgstr "You can unlock Budgie with your face or fingerprint and use your PIN if needed"
-
-#: src/app/[lang]/security/page.tsx
-msgid "You can use Budgie without signing up and inspect its public source code"
-msgstr "You can use Budgie without signing up and inspect its public source code"
-
 #: src/app/[lang]/features/csv-import/page.tsx
 msgid "You choose which column feeds each field."
 msgstr "You choose which column feeds each field."
@@ -23631,6 +23579,10 @@ msgstr "Your habits first, the on-device model on top"
 #: src/app/[lang]/features/mcc-auto-category/page.tsx
 msgid "Your history fills the gaps"
 msgstr "Your history fills the gaps"
+
+#: src/app/[lang]/use-cases/couples/page.tsx
+msgid "Your Home screen lists your accounts by type so you can decide which ones to share."
+msgstr "Your Home screen lists your accounts by type so you can decide which ones to share."
 
 #: src/app/[lang]/features/inzhur-fund-tracking/page.tsx
 msgid "Your Inzhur funds, with the real return"
