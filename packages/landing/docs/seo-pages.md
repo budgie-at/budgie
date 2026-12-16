@@ -497,7 +497,6 @@ Allowed fields:
 - `tagline`
 - `metaTitle`
 - `metaDescription`
-- `seoKeywords`
 - `memberFeatureSlugs`
 - `publishedAt`
 - `updatedAt`

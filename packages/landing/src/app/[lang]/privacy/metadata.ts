@@ -10,15 +10,6 @@ export const PRIVACY_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
     title: msg`Private Expense Tracker — On Your Device`,
     metaTitle: msg`Private Expense Tracker — On-Device — Budgie`,
     metaDescription: msg`Private expense tracker with PIN-encrypted local storage, no account, a biometric lock, optional screen protection, and iCloud sync on iOS.`,
-    seoKeywords: [
-        msg`private expense tracker`,
-        msg`no account budget app`,
-        msg`private finance app`,
-        msg`on-device expense tracker`,
-        msg`no cloud budget app`,
-        msg`private alternative cloud budget app`,
-        msg`budget app without bank login`
-    ],
     relatedArticleSlugs: [
         'cloud-budgeting-privacy-risks',
         'ynab-alternatives-privacy',

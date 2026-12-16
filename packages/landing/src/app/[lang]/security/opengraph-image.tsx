@@ -7,7 +7,7 @@ import { getI18nInstance } from '../../../i18n/app-router-i18n';
 
 import { SECURITY_PILLAR_HUB_METADATA } from './metadata';
 
-export const alt = 'Budget App Security, PIN Lock and Backups';
+export const alt = 'Budget App Security, PIN Lock and Backups — Budgie';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 

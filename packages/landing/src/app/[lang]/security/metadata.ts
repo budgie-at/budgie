@@ -7,17 +7,9 @@ import type { PillarHubMetadataInterface } from '../../../feature/interface/pill
 export const SECURITY_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
     slug: 'security',
     pillar: PillarEnum.PRIVACY,
-    title: msg`Budget App Security and Privacy Settings`,
-    metaTitle: msg`Budget App Security, PIN Lock and Backups`,
+    title: msg`Security`,
+    metaTitle: msg`Budget App Security, PIN Lock and Backups — Budgie`,
     metaDescription: msg`Learn how a PIN protects your local database, what notifications can show, how iCloud backups work and when Budgie connects to the internet.`,
-    seoKeywords: [
-        msg`budget app security`,
-        msg`encrypted budget app`,
-        msg`secure expense tracker`,
-        msg`biometric finance app`,
-        msg`PIN lock budget app`,
-        msg`encrypted finance app`
-    ],
     relatedArticleSlugs: [
         'cloud-budgeting-privacy-risks',
         'monobank-api-token',

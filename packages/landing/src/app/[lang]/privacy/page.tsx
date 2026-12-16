@@ -311,7 +311,7 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                             the app sends.
                         </Trans>
                     }
-                    question={<Trans>Does Budgie use any analytics or crash-reporting SDKs?</Trans>}
+                    question={<Trans>Does Budgie use third-party analytics or advertising tools?</Trans>}
                 />
                 <FeaturePageFaqItem
                     answer={
@@ -374,9 +374,10 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                     question={<Trans>What happens if I lose my phone?</Trans>}
                     answer={
                         <Trans>
-                            On iOS your data is in your own iCloud and on your other synced devices, so a lost phone does not lose the
-                            ledger. If you turn iCloud backup and sync off and have no backup file, the data on that phone is gone, because
-                            Budgie doesn&apos;t keep a copy to restore.
+                            You can lose any changes saved only on that phone. On iPhone and iPad, you may be able to recover data that
+                            successfully synced to iCloud or was included in a completed iCloud backup. On iOS and Android, you can restore
+                            a backup file you saved elsewhere. If the file is PIN-protected, you need the PIN you used when you made it.
+                            Budgie keeps no copy of your ledger.
                         </Trans>
                     }
                 />

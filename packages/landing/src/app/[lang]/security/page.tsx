@@ -136,9 +136,9 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
             </FeaturePageSection>
             <section className="container uc-chapter uc-chapter-grid">
                 <div className="uc-chapter-copy">
-                    <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-balance">
+                    <FeaturePageHeading>
                         <Trans>What your PIN protects</Trans>
-                    </h2>
+                    </FeaturePageHeading>
                     <FeaturePageProse>
                         <Trans>
                             Budgie uses your PIN to encrypt the local database and keeps the PIN in secure storage on this device. The app

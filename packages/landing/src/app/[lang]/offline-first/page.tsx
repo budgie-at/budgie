@@ -305,11 +305,10 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     question={<Trans>What happens if I lose my phone?</Trans>}
                     answer={
                         <Trans>
-                            On iOS your data is in your own iCloud, so a lost phone does not lose the ledger. Everywhere else, without a
-                            backup file the data on that phone is gone — that&apos;s the privacy trade-off. Budgie exports a copy of the
-                            database file — encrypted if your PIN was set — that you can save to iCloud Drive, Google Drive, or anywhere
-                            else. Restoring it on a new device takes a few steps: pick the file, confirm the replace, enter that
-                            backup&apos;s PIN, and let the app restart.
+                            You can lose any changes saved only on that phone. On iPhone and iPad, you may be able to recover data that
+                            successfully synced to iCloud or was included in a completed iCloud backup. On iOS and Android, you can restore
+                            a backup file you saved elsewhere. If the file is PIN-protected, you need the PIN you used when you made it.
+                            Budgie keeps no copy of your ledger.
                         </Trans>
                     }
                 />

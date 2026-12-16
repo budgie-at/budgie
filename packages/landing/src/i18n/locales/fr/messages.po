@@ -2339,10 +2339,6 @@ msgstr "ia"
 msgid "AI Auto-Categorization"
 msgstr "Catégorisation automatique par IA"
 
-#: src/app/[lang]/ai-features/metadata.ts
-msgid "AI auto-categorization app"
-msgstr "application de catégorisation automatique par IA"
-
 #: src/app/[lang]/blog/on-device-ai-budget-app-explainer/page.tsx
 msgid "AI categorization"
 msgstr "Catégorisation par IA"
@@ -2791,13 +2787,13 @@ msgstr "L'app passe en arrière-plan → le verrouillage s'active. Les mauvais P
 msgid "App lock and screen protection are off by default. On iPhone and iPad, iCloud backup and sync are on by default when iCloud is available. You can change these settings independently."
 msgstr "Le verrouillage de l’app et la protection de l’écran sont désactivés par défaut. Sur iPhone et iPad, la sauvegarde et la synchronisation iCloud sont activées par défaut lorsque iCloud est disponible. Vous pouvez modifier chacun de ces réglages indépendamment."
 
-#: src/app/[lang]/features/biometric-authentication/page.tsx
-msgid "App Lock card, under Security"
-msgstr "Carte Verrouillage de l'app, sous Sécurité"
-
 #: src/app/[lang]/privacy/page.tsx
 msgid "App Lock is opt-in, and the PIN you set does double duty: it becomes the key the whole file is encrypted with. Until you set one, the file is ordinary local storage — private to the app sandbox, but not encrypted."
 msgstr "Le verrouillage de l'application est optionnel, et le code PIN que vous définissez remplit une double fonction : il devient la clé avec laquelle tout le fichier est chiffré. Tant que vous n'en définissez pas, le fichier est un stockage local ordinaire — privé au sein du bac à sable de l'application, mais non chiffré."
+
+#: src/app/[lang]/features/biometric-authentication/page.tsx
+msgid "App lock row, under Security"
+msgstr "Ligne Verrouillage de l’app, sous Sécurité"
 
 #: src/app/[lang]/security/page.tsx
 msgid "App lock with a PIN"
@@ -3041,14 +3037,6 @@ msgstr "audio envoyé"
 msgid "Audit our security and privacy implementations"
 msgstr "Auditer nos mises en œuvre de la sécurité et de la confidentialité"
 
-#: src/app/[lang]/open-source/metadata.ts
-msgid "auditable budget app"
-msgstr "application de budget vérifiable"
-
-#: src/app/[lang]/open-source/metadata.ts
-msgid "auditable expense tracker"
-msgstr "suivi de dépenses vérifiable"
-
 #: src/app/[lang]/changelog/page.tsx
 msgid "August 2026"
 msgstr "Août 2026"
@@ -3117,10 +3105,6 @@ msgstr "Suivi Monobank et budget mensuel automatisés"
 #: src/app/[lang]/features/refund-matching/opengraph-image.tsx
 msgid "automatic"
 msgstr "automatique"
-
-#: src/app/[lang]/bank-sync/metadata.ts
-msgid "automatic bank sync"
-msgstr "synchronisation bancaire automatique"
 
 #: src/app/[lang]/features/categorization-rules/page.tsx
 msgid "Automatic evaluation runs on Monobank sync, bank file sync, and CSV import. For everything else, saving or editing a rule asks “Apply to existing transactions?” and shows how many match; choose Apply and it covers manual entries too. Applying replaces the category on matching transactions, including ones you set yourself, so check the count first."
@@ -3393,10 +3377,6 @@ msgstr "Les tableurs bancaires et exports d'anciennes applications budgétaires 
 msgid "bank statement"
 msgstr "relevé bancaire"
 
-#: src/app/[lang]/bank-sync/metadata.ts
-msgid "bank statement import app"
-msgstr "application d'import de relevés bancaires"
-
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
 #: src/app/[lang]/blog/monobank-api-token/opengraph-image.tsx
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
@@ -3440,10 +3420,6 @@ msgstr "Synchronisation bancaire et import PDF ou CSV inclus"
 #: src/generic/component/comparison-section/comparison-table-body.tsx
 msgid "Bank sync available"
 msgstr "Synchronisation bancaire disponible"
-
-#: src/app/[lang]/bank-sync/metadata.ts
-msgid "bank sync budget app"
-msgstr "application budget avec synchronisation bancaire"
 
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "Bank sync providers (only with your explicit authorization)"
@@ -3673,10 +3649,6 @@ msgstr "Authentification biométrique — Budgie"
 msgid "Biometric data stays private"
 msgstr "Vos données biométriques restent privées"
 
-#: src/app/[lang]/security/metadata.ts
-msgid "biometric finance app"
-msgstr "application de finances avec biométrie"
-
 #: src/generic/component/comparison-section/comparison-table-body.tsx
 msgid "Biometric lock + on-device encryption with your PIN"
 msgstr "Verrouillage biométrique + chiffrement sur l'appareil avec votre PIN"
@@ -3877,32 +3849,12 @@ msgid "Budget App No Subscription — 100% Free — Budgie"
 msgstr "Appli Budget Sans Abonnement — 100 % Gratuite — Budgie"
 
 #: src/app/[lang]/security/metadata.ts
-msgid "budget app security"
-msgstr "sécurité d’une application de budget"
-
-#: src/app/[lang]/security/metadata.ts
-msgid "Budget App Security and Privacy Settings"
-msgstr "Sécurité et confidentialité d’une application de budget : les réglages"
-
-#: src/app/[lang]/security/metadata.ts
-msgid "Budget App Security, PIN Lock and Backups"
-msgstr "Sécurité d’une appli de budget : code PIN et sauvegardes"
-
-#: src/app/[lang]/use-cases/metadata.ts
-msgid "budget app use cases"
-msgstr "cas d’usage application de budget"
-
-#: src/app/[lang]/privacy/metadata.ts
-msgid "budget app without bank login"
-msgstr "application de budget sans identifiants bancaires"
+msgid "Budget App Security, PIN Lock and Backups — Budgie"
+msgstr "Sécurité de l’appli budget, PIN et sauvegardes — Budgie"
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "Budget App Without Bank Login — Direct API or Statement Import"
 msgstr "Application budget sans connexion bancaire — API directe ou import de relevé"
-
-#: src/app/[lang]/offline-first/metadata.ts
-msgid "budget app without wifi"
-msgstr "application de budget sans wifi"
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Budget details puts the overall limit at the top and every category limit underneath, all worked out on the device from the transactions already in your ledger."
@@ -7170,10 +7122,6 @@ msgstr "csv"
 msgid "CSV and PDF statements already on your device can be imported offline. Live bank sync with Monobank, Binance or EU banks needs a connection, but every statement import works locally."
 msgstr "Les relevés CSV et PDF déjà présents sur votre appareil peuvent être importés hors ligne. La synchronisation bancaire en direct avec Monobank, Binance ou les banques de l’UE nécessite une connexion, mais tous les imports de relevés fonctionnent en local."
 
-#: src/app/[lang]/bank-sync/metadata.ts
-msgid "CSV bank import"
-msgstr "import bancaire CSV"
-
 #: src/app/[lang]/bank-sync/page.tsx
 #: src/app/[lang]/offline-first/page.tsx
 msgid "CSV Bank Statement Import"
@@ -7907,8 +7855,8 @@ msgid "Does Budgie sync with my Inzhur account automatically?"
 msgstr "Budgie se synchronise-t-il automatiquement avec mon compte Inzhur ?"
 
 #: src/app/[lang]/privacy/page.tsx
-msgid "Does Budgie use any analytics or crash-reporting SDKs?"
-msgstr "Budgie utilise-t-il des SDK d'analyse ou de rapport de plantage ?"
+msgid "Does Budgie use third-party analytics or advertising tools?"
+msgstr "Budgie utilise-t-il des outils d’analyse ou de publicité tiers ?"
 
 #: src/generic/component/faq-section/faq-section.tsx
 msgid "Does Budgie work without an internet connection?"
@@ -8139,10 +8087,6 @@ msgstr "Télécharger votre Kontoauszug depuis George"
 #: src/app/[lang]/features/tag-analytics/opengraph-image.tsx
 msgid "drill-down"
 msgstr "exploration détaillée"
-
-#: src/app/[lang]/bank-sync/metadata.ts
-msgid "duplicate transaction cleanup"
-msgstr "nettoyage des transactions en double"
 
 #: src/app/[lang]/features/sync-data-repairs/opengraph-image.tsx
 msgid "duplicates"
@@ -8391,14 +8335,6 @@ msgstr "Chiffré"
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "Encrypted before it leaves"
 msgstr "Chiffré avant de quitter l’appareil"
-
-#: src/app/[lang]/security/metadata.ts
-msgid "encrypted budget app"
-msgstr "application de budget chiffrée"
-
-#: src/app/[lang]/security/metadata.ts
-msgid "encrypted finance app"
-msgstr "application de finances chiffrée"
 
 #: src/app/[lang]/features/database-backup/opengraph-image.tsx
 msgid "encryption"
@@ -8867,10 +8803,6 @@ msgstr "Estimation du versement attendu"
 #: src/app/[lang]/features/dark-mode/page.tsx
 msgid "Expense and income amounts shift to brighter red and green in dark mode, not the muted tones carried over from light mode."
 msgstr "Les montants des dépenses et des revenus passent à un rouge et un vert plus vifs en mode sombre, pas aux tons atténués du mode clair."
-
-#: src/app/[lang]/use-cases/metadata.ts
-msgid "expense tracker for families"
-msgstr "suivi de dépenses pour les familles"
 
 #: src/app/[lang]/blog/opengraph-image.tsx
 #: src/app/[lang]/features/expense-tracking/opengraph-image.tsx
@@ -10376,10 +10308,6 @@ msgstr "Comment l’historique est valorisé"
 msgid "How the return is worked out"
 msgstr "Comment le rendement est calculé"
 
-#: src/app/[lang]/use-cases/metadata.ts
-msgid "how to budget"
-msgstr "comment gérer son budget"
-
 #: src/app/[lang]/legal/license/page.tsx
 msgid "How to Contribute"
 msgstr "Comment contribuer"
@@ -11639,10 +11567,6 @@ msgstr "Les prêts sont à côté de vos comptes"
 msgid "Local database storage encrypted whenever you set a PIN — that PIN is the encryption key"
 msgstr "Stockage local de la base de données chiffré dès que vous définissez un PIN — ce PIN est la clé de chiffrement"
 
-#: src/app/[lang]/offline-first/metadata.ts
-msgid "local expense tracker"
-msgstr "suivi de dépenses local"
-
 #: src/app/[lang]/blog/on-device-ai-budget-app-explainer/page.tsx
 msgid "Local intelligence trades a small slice of device storage for complete independence from remote servers. New Budgie installs keep On-device AI switched off until you decide to enable it in Settings."
 msgstr "L'intelligence locale échange une petite portion de stockage sur l'appareil contre une indépendance totale vis-à-vis des serveurs distants. Les nouvelles installations de Budgie gardent l'IA sur l'appareil désactivée jusqu'à ce que vous décidiez de l'activer dans les Paramètres."
@@ -12784,10 +12708,6 @@ msgstr "Non — l'appui long ouvre simplement le sélecteur de fichiers de ce co
 msgid "No “forgot PIN” recovery — that's the privacy guarantee"
 msgstr "Pas de récupération « PIN oublié » — c’est la garantie de confidentialité"
 
-#: src/app/[lang]/privacy/metadata.ts
-msgid "no account budget app"
-msgstr "application de budget sans compte"
-
 #: src/app/[lang]/privacy/page.tsx
 msgid "No account is required. You open the app and start tracking immediately. There is no sign-up screen, no email address collected, and no login to keep track of."
 msgstr "Aucun compte n’est nécessaire. Vous ouvrez l’app et commencez à suivre vos dépenses tout de suite. Il n’y a ni écran d’inscription, ni adresse e-mail collectée, ni identifiant à retenir."
@@ -12840,10 +12760,6 @@ msgstr "Aucun serveur de Budgie ne conserve votre registre. Il n’existe donc a
 msgid "No build is available yet"
 msgstr "Aucune version disponible pour le moment"
 
-#: src/app/[lang]/privacy/metadata.ts
-msgid "no cloud budget app"
-msgstr "application de budget sans cloud"
-
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "No column mapping"
 msgstr "Aucune association de colonnes"
@@ -12867,10 +12783,6 @@ msgstr "Aucune ligne en double"
 #: src/app/[lang]/features/bank-fee-tracking/bank-fee-tracking-benefits-section/bank-fee-tracking-benefits-section.tsx
 msgid "No fake split expenses"
 msgstr "Pas de fausses dépenses fractionnées"
-
-#: src/app/[lang]/offline-first/metadata.ts
-msgid "no internet budget app"
-msgstr "application de budget sans internet"
 
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "No internet connection, iCloud being busy, an Apple Account that needs attention, a full iCloud storage or changes that could not be uploaded each get their own message. Your data stays safe on the device while sync is paused."
@@ -13479,24 +13391,13 @@ msgid "Offered during onboarding, next to Monobank and statement import"
 msgstr "Proposé lors de la configuration initiale, à côté de Monobank et de l’import de relevés"
 
 #: src/app/[lang]/blog/on-device-ai-budget-app-explainer/page.tsx
+#: src/app/[lang]/features/opengraph-image.tsx
 msgid "offline"
 msgstr "hors ligne"
-
-#: src/app/[lang]/ai-features/metadata.ts
-msgid "offline AI expense tracker"
-msgstr "suivi de dépenses avec IA hors ligne"
-
-#: src/app/[lang]/ai-features/metadata.ts
-msgid "offline AI finance app"
-msgstr "application de finances avec IA hors ligne"
 
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Offline and on-device"
 msgstr "Hors ligne et sur l'appareil"
-
-#: src/app/[lang]/offline-first/metadata.ts
-msgid "offline budget app"
-msgstr "application de budget hors ligne"
 
 #: src/app/[lang]/offline-first/metadata.ts
 #: src/app/[lang]/offline-first/page.tsx
@@ -13511,17 +13412,9 @@ msgstr "Application budget hors ligne — Fonctionne sans internet — Budgie"
 msgid "Offline conversions depend on rates already saved on your phone. Budgie needs internet access to fetch updated rates."
 msgstr "Les conversions hors ligne dépendent des taux déjà enregistrés sur votre téléphone. Budgie a besoin d’un accès à Internet pour récupérer des taux à jour."
 
-#: src/app/[lang]/offline-first/metadata.ts
-msgid "offline expense tracker"
-msgstr "suivi de dépenses hors ligne"
-
 #: src/app/[lang]/metadata.ts
 msgid "Offline Expense Tracker — Private by Design"
 msgstr "Suivi de dépenses hors ligne — Privé par conception"
-
-#: src/app/[lang]/offline-first/metadata.ts
-msgid "offline expense tracker app"
-msgstr "application de suivi des dépenses hors ligne"
 
 #: src/generic/component/faq-section/faq-section.tsx
 msgid "Offline expense tracker FAQ"
@@ -13545,7 +13438,6 @@ msgstr "Saisie vocale de transactions hors ligne"
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/opengraph-image.tsx
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/page.tsx
 #: src/app/[lang]/blog/ynab-alternatives-privacy/page.tsx
-#: src/app/[lang]/features/opengraph-image.tsx
 msgid "offline-first"
 msgstr "offline-first"
 
@@ -13659,14 +13551,6 @@ msgid "On iOS you can scan a receipt with the camera, choose photos or PDFs from
 msgstr "Sur iOS, vous pouvez scanner un reçu avec l’appareil photo, choisir des photos ou des PDF depuis Photos ou Fichiers, ou les partager vers Budgie. La lecture se fait sur l’appareil et rien n’en sort. Chaque scan aboutit à un formulaire prérempli que vous confirmez : il rattache le reçu à la transaction correspondante ou crée une nouvelle dépense, et un reçu déjà scanné est reconnu comme doublon."
 
 #: src/app/[lang]/privacy/page.tsx
-msgid "On iOS your data is in your own iCloud and on your other synced devices, so a lost phone does not lose the ledger. If you turn iCloud backup and sync off and have no backup file, the data on that phone is gone, because Budgie doesn't keep a copy to restore."
-msgstr "Sur iOS, vos données se trouvent dans votre propre iCloud et sur vos autres appareils synchronisés : perdre un téléphone ne fait donc pas perdre le registre. Si vous désactivez la sauvegarde et la synchronisation iCloud et n’avez aucun fichier de sauvegarde, les données de ce téléphone sont perdues, car Budgie n’en conserve aucune copie à restaurer."
-
-#: src/app/[lang]/offline-first/page.tsx
-msgid "On iOS your data is in your own iCloud, so a lost phone does not lose the ledger. Everywhere else, without a backup file the data on that phone is gone — that's the privacy trade-off. Budgie exports a copy of the database file — encrypted if your PIN was set — that you can save to iCloud Drive, Google Drive, or anywhere else. Restoring it on a new device takes a few steps: pick the file, confirm the replace, enter that backup's PIN, and let the app restart."
-msgstr "Sur iOS, vos données sont dans votre propre iCloud : perdre un téléphone ne fait pas perdre le grand livre. Ailleurs, sans fichier de sauvegarde, les données de ce téléphone sont perdues — c’est le prix de la confidentialité. Budgie exporte une copie du fichier de base de données — chiffrée si votre code PIN était défini — que vous pouvez enregistrer dans iCloud Drive, Google Drive ou ailleurs. La restaurer sur un nouvel appareil prend quelques étapes : choisissez le fichier, confirmez le remplacement, saisissez le code PIN de cette sauvegarde et laissez l’app redémarrer."
-
-#: src/app/[lang]/privacy/page.tsx
 msgid "On iOS your iPhone and iPad sync automatically through your own iCloud when it is available, and you can turn that off in Settings. You can also share chosen accounts and budgets with family members through iCloud. They can edit what you share, including its past transactions. Apple's iCloud carries the sync, not a Budgie server. On Android there is no sync. Use Share a backup file in Settings to move your data through storage you control."
 msgstr "Sur iOS, votre iPhone et votre iPad se synchronisent automatiquement via votre propre iCloud lorsqu'il est disponible, et vous pouvez le désactiver dans les Paramètres. Vous pouvez aussi partager les comptes et budgets de votre choix avec des membres de votre famille via iCloud. Ils peuvent modifier ce que vous partagez, y compris les transactions passées. La synchronisation passe par l'iCloud d'Apple, pas par un serveur Budgie. Sur Android, il n'y a pas de synchronisation. Utilisez « Partager un fichier de sauvegarde » dans les Paramètres pour transférer vos données via un stockage que vous contrôlez."
 
@@ -13764,17 +13648,9 @@ msgstr "Catégorisation automatique par IA sur l’appareil — Budgie"
 msgid "On-device AI auto-categorization and voice entry"
 msgstr "Catégorisation automatique par IA locale et saisie vocale"
 
-#: src/app/[lang]/ai-features/metadata.ts
-msgid "on-device AI budget app"
-msgstr "application de budget avec IA sur l'appareil"
-
 #: src/app/[lang]/features/ai-auto-categorization/opengraph-image.tsx
 msgid "On-Device AI Categorization"
 msgstr "Catégorisation par IA sur l’appareil"
-
-#: src/app/[lang]/ai-features/metadata.ts
-msgid "on-device AI finance"
-msgstr "finances avec IA sur l'appareil"
 
 #: src/app/[lang]/ai-features/metadata.ts
 #: src/app/[lang]/ai-features/page.tsx
@@ -13803,10 +13679,6 @@ msgstr "Interrupteur « IA sur l'appareil »"
 #: src/app/[lang]/changelog/page.tsx
 msgid "On-device AI: lighter, and easy to turn off"
 msgstr "IA sur l’appareil : plus légère et facile à désactiver"
-
-#: src/app/[lang]/privacy/metadata.ts
-msgid "on-device expense tracker"
-msgstr "suivi de dépenses sur l'appareil"
 
 #: src/app/[lang]/blog/on-device-ai-budget-app-explainer/page.tsx
 #: src/generic/utils/build-landing-json-ld.util.ts
@@ -15225,10 +15097,6 @@ msgstr "Chiffrement par code PIN, verrouillage biométrique et protection contre
 msgid "PIN is always your fallback"
 msgstr "Le code PIN reste toujours là en secours"
 
-#: src/app/[lang]/security/metadata.ts
-msgid "PIN lock budget app"
-msgstr "application de budget avec verrouillage par PIN"
-
 #: src/app/[lang]/features/pin-app-lock/metadata.ts
 msgid "PIN Lock Finance App — Private Expense Tracker — Budgie"
 msgstr "Application finance à verrouillage PIN — Suivi des dépenses privé — Budgie"
@@ -15585,14 +15453,6 @@ msgctxt "price-history-tile"
 msgid "Private"
 msgstr "Privé"
 
-#: src/app/[lang]/ai-features/metadata.ts
-msgid "private AI budget app"
-msgstr "application de budget avec IA privée"
-
-#: src/app/[lang]/privacy/metadata.ts
-msgid "private alternative cloud budget app"
-msgstr "alternative privée aux applications de budget dans le cloud"
-
 #: src/app/[lang]/privacy/page.tsx
 msgid "Private Budget App — An Alternative to Vendor Clouds"
 msgstr "Appli de budget privée : alternative aux clouds d’éditeurs"
@@ -15615,10 +15475,6 @@ msgid "Private by design. No account needed."
 msgstr "Privé par conception. Aucun compte requis."
 
 #: src/app/[lang]/privacy/metadata.ts
-msgid "private expense tracker"
-msgstr "suivi de dépenses privé"
-
-#: src/app/[lang]/privacy/metadata.ts
 msgid "Private Expense Tracker — On Your Device"
 msgstr "Suivi de dépenses privé — sur votre appareil"
 
@@ -15633,10 +15489,6 @@ msgstr "Suivi de dépenses privé — Sur l'appareil — Budgie"
 #: src/app/[lang]/privacy/metadata.ts
 msgid "Private expense tracker with PIN-encrypted local storage, no account, a biometric lock, optional screen protection, and iCloud sync on iOS."
 msgstr "Suivi de dépenses sans compte : stockage local chiffré par code PIN, verrouillage biométrique, protection d’écran facultative et synchronisation iCloud sur iOS."
-
-#: src/app/[lang]/privacy/metadata.ts
-msgid "private finance app"
-msgstr "application de finances privée"
 
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/metadata.ts
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/page.tsx
@@ -15702,10 +15554,6 @@ msgstr "Public sur GitHub"
 #: src/app/[lang]/privacy/page.tsx
 msgid "Public source"
 msgstr "Code source public"
-
-#: src/app/[lang]/open-source/metadata.ts
-msgid "public source budget app"
-msgstr "application de budget à code source public"
 
 #: src/app/[lang]/open-source/page.tsx
 msgid "Public source is not just a development philosophy — it is a security property. Closed finance apps ask you to trust that they do not log your transactions, share data with advertisers, or sell behavioral profiles. Budgie asks you to check. The on-device architecture, encryption at rest, and zero-telemetry design are all visible in the repository for any developer to verify."
@@ -16868,10 +16716,6 @@ msgstr "Cherchez, ou ajoutez-en une ici"
 msgid "Section headers stay pinned with their count and total. The bottom panel tracks progress and accepts every sure group, with Undo."
 msgstr "Les en-têtes de section restent fixés avec leur nombre et leur total. Le panneau du bas suit la progression et accepte chaque groupe sûr, avec Annuler."
 
-#: src/app/[lang]/security/metadata.ts
-msgid "secure expense tracker"
-msgstr "suivi de dépenses sécurisé"
-
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "Secure keychain/keystore for sensitive credentials"
 msgstr "Trousseau ou coffre sécurisé pour les identifiants sensibles"
@@ -16885,6 +16729,7 @@ msgstr "Trousseau ou coffre sécurisé pour les identifiants sensibles"
 msgid "security"
 msgstr "securite"
 
+#: src/app/[lang]/security/metadata.ts
 #: src/app/[lang]/security/opengraph-image.tsx
 #: src/app/[lang]/security/page.tsx
 msgid "Security"
@@ -17653,14 +17498,6 @@ msgstr "Tri à la main, ou par commerçant"
 msgid "Sound cryptography and access controls never depend on hiding the source code. Exposing the implementation forces engineers to assume hostile scrutiny from day one: no hardcoded secret keys, no silent telemetry endpoints, and no fragile shortcuts concealed behind compiled binaries."
 msgstr "Une cryptographie solide et des contrôles d'accès fiables ne dépendent jamais de la dissimulation du code source. Exposer l'implémentation oblige les ingénieurs à anticiper un examen rigoureux dès le premier jour : aucune clé secrète codée en dur, aucun point de collecte de télémétrie silencieux et aucun raccourci fragile dissimulé derrière des binaires compilés."
 
-#: src/app/[lang]/open-source/metadata.ts
-msgid "source available mobile budget app"
-msgstr "application mobile de budget au code source disponible"
-
-#: src/app/[lang]/open-source/metadata.ts
-msgid "source available personal finance"
-msgstr "finances personnelles à code source disponible"
-
 #: src/app/[lang]/open-source/page.tsx
 msgid "Source code"
 msgstr "Code source"
@@ -17971,8 +17808,8 @@ msgid "Start from a template built out of your own recent spending, from a gener
 msgstr "Partez d'un modèle construit à partir de vos dépenses récentes, d'un budget de départ générique, ou d'une page blanche"
 
 #: src/app/[lang]/features/biometric-authentication/page.tsx
-msgid "Start from the App Lock card"
-msgstr "Commencez par la carte Verrouillage de l'app"
+msgid "Start from the App lock row"
+msgstr "Commencez par la ligne Verrouillage de l’app"
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "Start from the pill"
@@ -20355,10 +20192,6 @@ msgstr "transparence"
 #: src/app/[lang]/open-source/page.tsx
 msgid "Transparency as a Security Property"
 msgstr "La transparence comme propriété de sécurité"
-
-#: src/app/[lang]/open-source/metadata.ts
-msgid "transparent finance app"
-msgstr "application de finances transparente"
 
 #: src/app/[lang]/blog/open-source-budgeting-transparency/page.tsx
 msgid "Transparent Personal Finance Tools Compared"
@@ -23095,6 +22928,11 @@ msgstr "Vous pouvez inspecter le code source directement dans le dépôt public 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "You can log an expense at 30,000 feet, walk through a Tube tunnel, or work a week off-grid — Budgie just keeps working. When you are back online, optional bank sync fills in the gaps you missed; manual edits are never blocked."
 msgstr "Vous pouvez enregistrer une dépense à 9 000 mètres d'altitude, traverser un tunnel du métro ou travailler une semaine hors réseau — Budgie continue de fonctionner. Lorsque vous êtes de nouveau en ligne, la synchronisation bancaire optionnelle comble les lacunes manquées ; les modifications manuelles ne sont jamais bloquées."
+
+#: src/app/[lang]/offline-first/page.tsx
+#: src/app/[lang]/privacy/page.tsx
+msgid "You can lose any changes saved only on that phone. On iPhone and iPad, you may be able to recover data that successfully synced to iCloud or was included in a completed iCloud backup. On iOS and Android, you can restore a backup file you saved elsewhere. If the file is PIN-protected, you need the PIN you used when you made it. Budgie keeps no copy of your ledger."
+msgstr "Vous pouvez perdre toutes les modifications enregistrées uniquement sur ce téléphone. Sur iPhone et iPad, vous pourrez peut-être récupérer les données qui ont été synchronisées avec iCloud ou incluses dans une sauvegarde iCloud terminée. Sur iOS et Android, vous pouvez restaurer un fichier de sauvegarde que vous avez enregistré ailleurs. Si le fichier est protégé par un code PIN, il vous faut le code PIN que vous aviez utilisé en le créant. Budgie ne conserve aucune copie de votre registre."
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "You can manage subscriptions and turn off auto-renewal in your device's account settings"

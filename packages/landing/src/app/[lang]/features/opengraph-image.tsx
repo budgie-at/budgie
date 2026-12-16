@@ -10,5 +10,5 @@ export const contentType = 'image/png';
 export default createFeatureOgRoute('home-hero', i18n => ({
     title: t(i18n)`All Budgie Features`,
     tagline: t(i18n)`Offline-first. Private. AI-powered.`,
-    tags: [t(i18n)`features`, t(i18n)`offline-first`, t(i18n)`privacy`]
+    tags: [t(i18n)`features`, t(i18n)`offline`, t(i18n)`privacy`]
 }));

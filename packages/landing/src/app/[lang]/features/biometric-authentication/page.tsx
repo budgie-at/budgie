@@ -100,7 +100,7 @@ export default async function BiometricAuthenticationFeaturePage(props: PageLang
             </FeatureProof>
 
             <FeatureCropBand
-                heading={<Trans>Start from the App Lock card</Trans>}
+                heading={<Trans>Start from the App lock row</Trans>}
                 lede={<Trans>Settings, under Security, is where App Lock and your PIN begin.</Trans>}
                 shot={
                     <FeatureCropBand.Shot
@@ -116,7 +116,7 @@ export default async function BiometricAuthenticationFeaturePage(props: PageLang
                 }
             >
                 <FeatureCropBand.Note>
-                    <Trans>App Lock card, under Security</Trans>
+                    <Trans>App lock row, under Security</Trans>
                 </FeatureCropBand.Note>
             </FeatureCropBand>
 
