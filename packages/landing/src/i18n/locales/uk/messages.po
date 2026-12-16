@@ -2156,8 +2156,8 @@ msgid "Add a car loan, mortgage or family loan as a debt account. Include it in 
 msgstr "Додайте автокредит, іпотеку чи позику від рідних як борговий рахунок. Врахуйте його в розрахунку чистих активів і записуйте платежі, щоб бачити, скільки ще потрібно повернути."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty to avoid adding a new transaction. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
-msgstr "Додайте борговий рахунок, виберіть «Ви дали гроші» або «Ви отримали гроші» та введіть «Надана в борг сума» або «Позичена сума». Виберіть «З рахунку» або «На рахунок», якщо хочете, щоб Budgie додав транзакцію із сьогоднішньою датою. Якщо гроші вже переміщено й ваші залишки це показують, залиште рахунок порожнім, щоб не з’явилася нова транзакція із сьогоднішньою датою. Щоб створити позичений борг із наявного доходу, відкрийте його, виберіть «Прикріпити борг», а потім «Новий позичений борг»."
+msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty to avoid adding a new transaction. If you already recorded the money you borrowed as income, press and hold that income in the transaction list. Choose Attach debt, then New borrowed debt."
+msgstr "Додайте борговий рахунок, виберіть «Ви дали гроші» або «Ви отримали гроші» та введіть «Надана в борг сума» або «Позичена сума». Виберіть «З рахунку» або «На рахунок», якщо хочете, щоб Budgie додав транзакцію із сьогоднішньою датою. Якщо гроші вже переміщено й ваші залишки це показують, залиште рахунок порожнім, щоб не з’явилася нова транзакція із сьогоднішньою датою. Якщо ви вже записали позичені гроші як дохід, натисніть і утримуйте цей дохід у списку транзакцій. Виберіть «Прикріпити борг», а потім «Новий позичений борг»."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "Add a deposit straight from a bank connection, next to its synced accounts"
@@ -2773,7 +2773,7 @@ msgstr "За замовчуванням блокування застосунк�
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "App Lock is opt-in, and the PIN you set does double duty: it becomes the key the whole file is encrypted with. Until you set one, the file is ordinary local storage — private to the app sandbox, but not encrypted."
-msgstr "Блокування додатку є необовʼязковим, і PIN-код, який ви встановлюєте, виконує подвійну роль: він стає ключем, яким шифрується весь файл. Доки ви не встановите PIN-код, файл є звичайним локальним сховищем — приватним у межах пісочниці додатку, але не зашифрованим."
+msgstr "Блокування застосунку є необовʼязковим, і PIN-код, який ви встановлюєте, виконує подвійну роль: він стає ключем, яким шифрується весь файл. Доки ви не встановите PIN-код, файл є звичайним локальним сховищем — приватним у межах пісочниці застосунку, але не зашифрованим."
 
 #: src/app/[lang]/features/biometric-authentication/page.tsx
 msgid "App lock row, under Security"
@@ -2789,7 +2789,7 @@ msgstr "Блокування застосунку PIN-кодом"
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "App Lock, off by default"
-msgstr "Блокування додатка, типово вимкнене"
+msgstr "Блокування застосунку, за замовчуванням вимкнено"
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "App lock, right above"
@@ -8952,7 +8952,7 @@ msgid "Fast On-Device Capture & Smart Categorization"
 msgstr "Швидке локальне фіксування та розумна категоризація"
 
 #: src/feature/component/feature-page-category-comparison/feature-page-category-comparison.tsx
-#: src/feature/utils/create-feature-og-route.util.ts
+#: src/feature/utils/create-feature-og-route.util.tsx
 #: src/generic/component/comparison-section/comparison-table-header.tsx
 msgid "Feature"
 msgstr "Функція"
@@ -10436,8 +10436,8 @@ msgid "if the English form comes out wrong"
 msgstr "якщо англійська форма виходить хибною"
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "If the repayment is already in Budgie, use that entry. Otherwise add it once. It must be an income when a friend repays you, or an expense when you repay money you borrowed, with a single category. Open its menu, choose Attach debt and pick the debt. The opposite direction adds to the debt instead. For earlier repayments without a transaction, use Already returned or Already repaid. Count each repayment only once."
-msgstr "Якщо повернення вже є в Budgie, скористайтеся цим записом. Інакше додайте його один раз. Це має бути дохід, коли друг повертає вам гроші, або витрата, коли ви повертаєте позичене, з однією категорією. Відкрийте його меню, виберіть «Прикріпити борг», а потім борг. У протилежному напрямку сума боргу зросте. Для давніших повернень без транзакції скористайтеся полем «Вже повернуто» або «Вже погашено». Враховуйте кожне повернення лише один раз."
+msgid "If the repayment is already in Budgie, use that entry. Otherwise add it once. It must be an income when a friend repays you, or an expense when you repay money you borrowed. Use a transaction that hasn't been split. It can be uncategorized. Press and hold it in the list, choose Attach debt and pick the debt. The opposite direction adds to the debt instead. For earlier repayments without a transaction, use Already returned or Already repaid. Count each repayment only once."
+msgstr "Якщо повернення вже є в Budgie, скористайтеся цим записом. Інакше додайте його один раз. Це має бути дохід, коли друг повертає вам гроші, або витрата, коли ви повертаєте позичене. Виберіть транзакцію, яку не розділяли. Вона може бути без категорії. Натисніть і утримуйте її в списку, виберіть «Прикріпити борг», а потім борг. У протилежному напрямку сума боргу зросте. Для давніших повернень без транзакції скористайтеся полем «Вже повернуто» або «Вже погашено». Враховуйте кожне повернення лише один раз."
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "If the Service requires account creation, you are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You agree to:"
@@ -10717,6 +10717,10 @@ msgstr "У Налаштуваннях → Безпека торкніться «
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "In Settings → Security, turn on Hide screen captures. It's a single switch for the whole app, off by default, with no per-screen configuration."
 msgstr "У Налаштуваннях → Безпека увімкніть «Приховувати знімки екрана». Це один перемикач для всього застосунку, типово вимкнений, без налаштувань для окремих екранів."
+
+#: src/app/[lang]/features/biometric-authentication/page.tsx
+msgid "In Settings, open Security and tap App lock to set a PIN."
+msgstr "У налаштуваннях відкрийте розділ «Безпека» й торкніться «Блокування застосунку», щоб установити PIN-код."
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "In the action picker, search for Budgie and select Capture Apple Pay transaction. Bind Amount, Merchant, and Card to the dynamic Shortcut Input tokens provided by the Transaction trigger. Currency is optional and detected automatically; leave the optional Account field blank unless you want every tap pinned to one specific Budgie account."
@@ -14252,8 +14256,8 @@ msgid "Only the ones you created"
 msgstr "Лише створені вами"
 
 #: src/app/[lang]/use-cases/couples/page.tsx
-msgid "Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data on their device."
-msgstr "Лише організатор може припинити сімейний доступ або видалити когось. Учасник, який вирішує вийти сам, залишає собі копію спільних даних на своєму пристрої."
+msgid "Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data on their device. If the organizer removes a member or stops sharing, the shared data is removed from that member's device the next time it syncs."
+msgstr "Лише організатор може припинити сімейний доступ або видалити когось. Учасник, який вирішує вийти сам, залишає собі копію спільних даних на своєму пристрої. Якщо організатор видаляє учасника або припиняє сімейний доступ, спільні дані видаляються з пристрою цього учасника під час наступної синхронізації."
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Only the people you invite see what you share. It goes through iCloud, and Budgie runs no server that holds it or keeps a copy. See the privacy page for details."
@@ -16711,7 +16715,6 @@ msgid "security"
 msgstr "безпека"
 
 #: src/app/[lang]/security/metadata.ts
-#: src/app/[lang]/security/opengraph-image.tsx
 #: src/app/[lang]/security/page.tsx
 msgid "Security"
 msgstr "Безпека"
@@ -17123,10 +17126,6 @@ msgstr "Налаштування відкриваються карткою «П�
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "Settings shows when your data last synced, or why syncing stopped"
 msgstr "У налаштуваннях видно, коли дані востаннє синхронізувалися або чому синхронізація зупинилася"
-
-#: src/app/[lang]/features/biometric-authentication/page.tsx
-msgid "Settings, under Security, is where App Lock and your PIN begin."
-msgstr "У налаштуваннях, у розділі безпеки, починаються блокування застосунку та ваш PIN-код."
 
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Setup asks for one credential and spells out how to scope it — for Binance, an API key and secret with reading enabled and trading and withdrawals switched off. Budgie stores it on the bank, not on an account, and fetches whatever that key can see."

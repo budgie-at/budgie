@@ -138,7 +138,8 @@ export default async function CouplesUseCasePage(props: PageLangParam) {
                 <UseCaseBoundary.Item>
                     <Trans>
                         Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data
-                        on their device.
+                        on their device. If the organizer removes a member or stops sharing, the shared data is removed from that
+                        member&apos;s device the next time it syncs.
                     </Trans>
                 </UseCaseBoundary.Item>
                 <UseCaseBoundary.Item>

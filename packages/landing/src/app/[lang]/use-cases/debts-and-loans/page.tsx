@@ -83,16 +83,18 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
                     <Trans>
                         Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose
                         From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and
-                        your balances show it, leave that account empty to avoid adding a new transaction. To start a borrowed debt from an
-                        income you already have, open it, choose Attach debt, then New borrowed debt.
+                        your balances show it, leave that account empty to avoid adding a new transaction. If you already recorded the money
+                        you borrowed as income, press and hold that income in the transaction list. Choose Attach debt, then New borrowed
+                        debt.
                     </Trans>
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Attach repayments as they arrive</Trans>}>
                     <Trans>
                         If the repayment is already in Budgie, use that entry. Otherwise add it once. It must be an income when a friend
-                        repays you, or an expense when you repay money you borrowed, with a single category. Open its menu, choose Attach
-                        debt and pick the debt. The opposite direction adds to the debt instead. For earlier repayments without a
-                        transaction, use Already returned or Already repaid. Count each repayment only once.
+                        repays you, or an expense when you repay money you borrowed. Use a transaction that hasn&apos;t been split. It can
+                        be uncategorized. Press and hold it in the list, choose Attach debt and pick the debt. The opposite direction adds
+                        to the debt instead. For earlier repayments without a transaction, use Already returned or Already repaid. Count
+                        each repayment only once.
                     </Trans>
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Decide which debts to include in net worth</Trans>}>

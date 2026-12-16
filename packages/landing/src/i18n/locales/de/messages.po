@@ -2156,8 +2156,8 @@ msgid "Add a car loan, mortgage or family loan as a debt account. Include it in 
 msgstr "Lege einen Autokredit, eine Hypothek oder ein Familiendarlehen als Schuldenkonto an. Beziehe es in dein Nettovermögen ein und erfasse Rückzahlungen, damit der offene Saldo zeigt, was du noch schuldest."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty to avoid adding a new transaction. To start a borrowed debt from an income you already have, open it, choose Attach debt, then New borrowed debt."
-msgstr "Lege ein Schuldenkonto an, wähle „Sie haben Geld gegeben“ oder „Sie haben Geld erhalten“ und gib „Verliehener Betrag“ oder „Geliehener Betrag“ ein. Wähle „Von Konto“ oder „Auf Konto“, wenn Budgie die Transaktion mit dem heutigen Datum anlegen soll. Ist das Geld schon geflossen und in deinen Salden enthalten, lass das Konto leer, damit keine neue Transaktion mit heutigem Datum entsteht. Um eine geliehene Schuld aus einer vorhandenen Einnahme zu starten, öffne sie, wähle „Schuld verknüpfen“ und dann „Neue geliehene Schuld“."
+msgid "Add a debt account, choose You gave money or You received money, and enter Amount lent or Amount borrowed. Choose From account or To account if you want Budgie to add the transaction, dated today. If the money already moved and your balances show it, leave that account empty to avoid adding a new transaction. If you already recorded the money you borrowed as income, press and hold that income in the transaction list. Choose Attach debt, then New borrowed debt."
+msgstr "Lege ein Schuldenkonto an, wähle „Sie haben Geld gegeben“ oder „Sie haben Geld erhalten“ und gib „Verliehener Betrag“ oder „Geliehener Betrag“ ein. Wähle „Von Konto“ oder „Auf Konto“, wenn Budgie die Transaktion mit dem heutigen Datum anlegen soll. Ist das Geld schon geflossen und in deinen Salden enthalten, lass das Konto leer, damit keine neue Transaktion mit heutigem Datum entsteht. Wenn du das geliehene Geld bereits als Einnahme erfasst hast, halte diese Einnahme in der Transaktionsliste gedrückt. Wähle „Schuld verknüpfen“ und dann „Neue geliehene Schuld“."
 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "Add a deposit straight from a bank connection, next to its synced accounts"
@@ -8952,7 +8952,7 @@ msgid "Fast On-Device Capture & Smart Categorization"
 msgstr "Schnelle Erfassung am Gerät & smarte Kategorisierung"
 
 #: src/feature/component/feature-page-category-comparison/feature-page-category-comparison.tsx
-#: src/feature/utils/create-feature-og-route.util.ts
+#: src/feature/utils/create-feature-og-route.util.tsx
 #: src/generic/component/comparison-section/comparison-table-header.tsx
 msgid "Feature"
 msgstr "Funktion"
@@ -10436,8 +10436,8 @@ msgid "if the English form comes out wrong"
 msgstr "falls die englische Form falsch ausfällt"
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
-msgid "If the repayment is already in Budgie, use that entry. Otherwise add it once. It must be an income when a friend repays you, or an expense when you repay money you borrowed, with a single category. Open its menu, choose Attach debt and pick the debt. The opposite direction adds to the debt instead. For earlier repayments without a transaction, use Already returned or Already repaid. Count each repayment only once."
-msgstr "Ist die Rückzahlung schon in Budgie, nutze diesen Eintrag. Andernfalls trage sie einmal ein. Sie muss eine Einnahme sein, wenn dir ein Freund Geld zurückgibt, oder eine Ausgabe, wenn du geliehenes Geld zurückzahlst, und eine einzige Kategorie haben. Öffne ihr Menü, wähle „Schuld verknüpfen“ und dann die Schuld. In der Gegenrichtung erhöht sie stattdessen die Schuld. Für frühere Rückzahlungen ohne Transaktion nutze „Bereits erhalten“ oder „Bereits zurückgezahlt“. Zähle jede Rückzahlung nur einmal."
+msgid "If the repayment is already in Budgie, use that entry. Otherwise add it once. It must be an income when a friend repays you, or an expense when you repay money you borrowed. Use a transaction that hasn't been split. It can be uncategorized. Press and hold it in the list, choose Attach debt and pick the debt. The opposite direction adds to the debt instead. For earlier repayments without a transaction, use Already returned or Already repaid. Count each repayment only once."
+msgstr "Ist die Rückzahlung schon in Budgie, nutze diesen Eintrag. Andernfalls trage sie einmal ein. Sie muss eine Einnahme sein, wenn dir ein Freund Geld zurückgibt, oder eine Ausgabe, wenn du geliehenes Geld zurückzahlst. Nutze eine Transaktion, die nicht aufgeteilt wurde. Sie darf auch ohne Kategorie sein. Halte sie in der Liste gedrückt, wähle „Schuld verknüpfen“ und dann die Schuld. In der Gegenrichtung erhöht sie stattdessen die Schuld. Für frühere Rückzahlungen ohne Transaktion nutze „Bereits erhalten“ oder „Bereits zurückgezahlt“. Zähle jede Rückzahlung nur einmal."
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "If the Service requires account creation, you are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You agree to:"
@@ -10717,6 +10717,10 @@ msgstr "Tippe unter Einstellungen → Sicherheit auf App-Sperre und wähle vier 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "In Settings → Security, turn on Hide screen captures. It's a single switch for the whole app, off by default, with no per-screen configuration."
 msgstr "Aktiviere unter Einstellungen → Sicherheit den Schalter „Bildschirmaufnahmen verbergen“. Es ist ein einziger Schalter für die ganze App, standardmäßig aus, ohne Einstellung pro Bildschirm."
+
+#: src/app/[lang]/features/biometric-authentication/page.tsx
+msgid "In Settings, open Security and tap App lock to set a PIN."
+msgstr "Öffne in den Einstellungen den Bereich Sicherheit und tippe auf App-Sperre, um eine PIN festzulegen."
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "In the action picker, search for Budgie and select Capture Apple Pay transaction. Bind Amount, Merchant, and Card to the dynamic Shortcut Input tokens provided by the Transaction trigger. Currency is optional and detected automatically; leave the optional Account field blank unless you want every tap pinned to one specific Budgie account."
@@ -14252,8 +14256,8 @@ msgid "Only the ones you created"
 msgstr "Nur deine eigenen Kategorien"
 
 #: src/app/[lang]/use-cases/couples/page.tsx
-msgid "Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data on their device."
-msgstr "Nur der Organisator kann das Teilen beenden oder jemanden entfernen. Ein Mitglied, das selbst austritt, behält eine Kopie der geteilten Daten auf seinem Gerät."
+msgid "Only the organizer can stop sharing or remove someone. A member who chooses to leave keeps a copy of the shared data on their device. If the organizer removes a member or stops sharing, the shared data is removed from that member's device the next time it syncs."
+msgstr "Nur der Organisator kann das Teilen beenden oder jemanden entfernen. Ein Mitglied, das selbst austritt, behält eine Kopie der geteilten Daten auf seinem Gerät. Entfernt der Organisator ein Mitglied oder beendet er das Teilen, werden die geteilten Daten bei der nächsten Synchronisierung vom Gerät dieses Mitglieds gelöscht."
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Only the people you invite see what you share. It goes through iCloud, and Budgie runs no server that holds it or keeps a copy. See the privacy page for details."
@@ -16711,7 +16715,6 @@ msgid "security"
 msgstr "Sicherheit"
 
 #: src/app/[lang]/security/metadata.ts
-#: src/app/[lang]/security/opengraph-image.tsx
 #: src/app/[lang]/security/page.tsx
 msgid "Security"
 msgstr "Sicherheit"
@@ -17123,10 +17126,6 @@ msgstr "Die Einstellungen beginnen mit einer Datenschutzkarte, die erklärt, das
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "Settings shows when your data last synced, or why syncing stopped"
 msgstr "In den Einstellungen siehst du, wann deine Daten zuletzt synchronisiert wurden oder warum die Synchronisierung gestoppt hat"
-
-#: src/app/[lang]/features/biometric-authentication/page.tsx
-msgid "Settings, under Security, is where App Lock and your PIN begin."
-msgstr "In den Einstellungen unter Sicherheit richtest du App-Sperre und PIN ein."
 
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Setup asks for one credential and spells out how to scope it — for Binance, an API key and secret with reading enabled and trading and withdrawals switched off. Budgie stores it on the bank, not on an account, and fetches whatever that key can see."

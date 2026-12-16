@@ -38,7 +38,7 @@ Allowed registry fields are stable metadata and relationships:
 
 - `slug`
 - dates such as `publishedAt`, `updatedAt`, or `date`
-- author, image, reading time, category, tier, keywords, and relationship slugs
+- author, image, reading time, category, tier, `seoKeywords` (blog articles and feature pages only), and relationship slugs
 - metadata descriptors such as title and description only when they are imported from the page-owned metadata sidecar
 
 Listing pages and sitemap are legitimate enumeration endpoints. Related-content components may consume relationship slugs from metadata aggregators. Route pages must not look up their own entry by a module-level `SLUG` constant; explicit SEO routes import their sibling `metadata.ts` directly and use that object for metadata, dates, related links, and listing-card information.
@@ -193,7 +193,7 @@ Metadata, registry, sitemap:
 - Each page owns a sibling `metadata.ts` with `slug`, `title`, `metaTitle`, `metaDescription`, `publishedAt`, `updatedAt`, `relatedFeatureSlugs`, `relatedArticleSlugs` and `verifiedAt` (ISO date of the last competitor-claim check). No claim text lives in the sidecar.
 - Two metadata-only aggregators, `ALTERNATIVE_REGISTRY` and `SWITCH_FROM_REGISTRY`, import the sidecars. A route never looks itself up in them.
 - `src/app/sitemap.ts` includes both families and both hubs in every locale with `lastModified: meta.updatedAt`, and `buildAlternates(lang, path)` supplies the hreflang set. A page that is not yet publishable (see the publication gate) has no route file, no sidecar import and no sitemap entry: gate by not merging the page, never by `noindex` or a runtime flag.
-- Metadata is built with `buildFeaturePageMetadata`-style website Open Graph and alternates; do not add a new helper unless the existing one cannot express the page.
+- Metadata is built through `createPageGenerateMetadata` (`src/generic/utils/create-page-generate-metadata.util.ts`) with a family-specific path prefix, which sets the canonical, hreflang alternates and Open Graph; do not add a new helper unless it cannot express the page.
 
 JSON-LD: `WebPage` and `BreadcrumbList` (Home, the family hub, the page) as typed JSX schema components. `FAQPage` only when the page renders a visible FAQ written from real user questions, generated from the same JSX children (rule 7). Never emit `Review`, `AggregateRating`, `Product` ratings or any rating markup about a competitor or about Budgie.
 
@@ -279,6 +279,7 @@ src/use-case/
 - Sidecars implement `UseCaseMetadataInterface`: `slug`, `pillar`, `motif`, `title`, `tagline`, `metaTitle`, `metaDescription`, `relatedFeatureSlugs`, `publishedAt`, `updatedAt`. No visible body copy.
 - `USE_CASE_REGISTRY` is a metadata-only aggregator for the hub index, the home section, the other-use-cases links and the sitemap. The hub sidecar (`USE_CASES_HUB_METADATA`) is not part of the pillar hub registry.
 - The sitemap lists the hub as a static page (priority `0.85`, `lastModified` = newest date across the hub and the registry) and each audience page at priority `0.75` with `meta.updatedAt`.
+- `/llms.txt` (`src/app/llms.txt/route.ts`) lists the hub from `USE_CASES_HUB_METADATA` and every audience page from `USE_CASE_REGISTRY` in a dedicated `Use cases` group, each with its `title` and `metaDescription` resolved in the source locale. A new audience page needs no route edit once it is in the registry; keep every slug unique, since the route's page index is keyed by path.
 - Discovery: the home page renders `UseCaseHomeSection`, the footer links to the hub, the hub links every page, and every page links back through `UseCasePageShell`. `seo-check.mjs` (`checkUseCaseDiscovery`) fails when a folder is missing from the registry, a page skips `UseCasePageShell`, a page has no `opengraph-image.tsx`, or the home or footer link is gone. Use-case pages share the depth and uniqueness thresholds of feature pages.
 - Screenshots: use existing five-locale captures only, and describe only what the frame shows. Never caption a frame as sharing or iCloud when it does not show it.
 - Parallax on `UseCaseScene` is CSS only (`uc-drift` in `styles/globals.css`): static by default and animated only inside `@supports (animation-timeline: view())` with `prefers-reduced-motion: no-preference`.
@@ -299,27 +300,12 @@ Blog articles are self-contained server components. They import their sibling `m
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 
-import { buildBlogArticleMetadata } from '../../../../blog/utils/build-blog-article-metadata.util';
-import { getI18nInstance } from '../../../../i18n/app-router-i18n';
+import { createBlogGenerateMetadata } from '../../../../blog/utils/create-blog-generate-metadata.util';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
-import { meta } from './metadata';
+import { ARTICLE_METADATA } from './metadata';
 
-export async function generateMetadata(props: PageLangParam): Promise<Metadata> {
-    const { lang } = await props.params;
-    const i18n = getI18nInstance(lang);
-
-    return buildBlogArticleMetadata({
-        author: meta.author,
-        date: meta.date,
-        description: i18n._(meta.metaDescription),
-        image: meta.image,
-        keywords: meta.seoKeywords.join(', '),
-        locale: lang,
-        slug: meta.slug,
-        title: i18n._(meta.metaTitle)
-    });
-}
+export const generateMetadata = createBlogGenerateMetadata(ARTICLE_METADATA);
 
 export default async function SomeArticlePage(props: PageLangParam) {
     const { lang } = await props.params;
@@ -413,11 +399,13 @@ Legal pages are plain TSX server pages. They call `initLingui(lang)`, render leg
 
 One helper per page family may build the final `Metadata` object. Helpers should accept route-local metadata and resolved locale values, not reach into body-content registries.
 
-| Helper                     | File                                                    | Accepts                                                    | Notes                                  |
-| -------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------- |
-| `buildBlogArticleMetadata` | `src/blog/utils/build-blog-article-metadata.util.ts`    | page-owned meta values, resolved title/description, locale | sets article Open Graph and alternates |
-| `buildFeaturePageMetadata` | `src/feature/utils/build-feature-page-metadata.util.ts` | page-owned meta values, resolved title/description, locale | sets website Open Graph and alternates |
-| `buildPillarHubMetadata`   | `src/feature/utils/build-pillar-hub-metadata.util.ts`   | page-owned meta values, resolved title/description, locale | same metadata shape as feature pages   |
+| Helper                            | File                                                            | Accepts                                                                                               | Notes                                                                                       |
+| --------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `createPageGenerateMetadata`      | `src/generic/utils/create-page-generate-metadata.util.ts`       | a path prefix, then a sidecar with `slug`, `metaTitle`, `metaDescription`, `publishedAt`, `updatedAt` | returns the page's `generateMetadata` through `buildPageMetadata` (alternates, Open Graph)  |
+| `createFeatureGenerateMetadata`   | `src/feature/utils/create-feature-generate-metadata.util.ts`    | a feature sidecar                                                                                     | `createPageGenerateMetadata('/features/')`                                                  |
+| `createPillarHubGenerateMetadata` | `src/feature/utils/create-pillar-hub-generate-metadata.util.ts` | a pillar hub sidecar                                                                                  | `createPageGenerateMetadata('/')`                                                           |
+| `createUseCaseGenerateMetadata`   | `src/use-case/utils/create-use-case-generate-metadata.util.ts`  | a use-case audience sidecar                                                                           | `createPageGenerateMetadata('/use-cases/')`; the hub uses `createPillarHubGenerateMetadata` |
+| `createBlogGenerateMetadata`      | `src/blog/utils/create-blog-generate-metadata.util.ts`          | an article registry entry                                                                             | calls `buildPageMetadata` with author and dates                                             |
 
 For layout, home page, blog index, features hub, and legal layout, `generateMetadata` may remain direct when each has a unique shape. Direct metadata still uses `getI18nInstance(lang)` and `i18n._()` / `t(i18n)`.
 
@@ -500,6 +488,8 @@ Allowed fields:
 - `memberFeatureSlugs`
 - `publishedAt`
 - `updatedAt`
+
+Pillar hub sidecars carry no `seoKeywords`; keywords belong to blog articles and feature pages only.
 
 Not allowed in the registry:
 

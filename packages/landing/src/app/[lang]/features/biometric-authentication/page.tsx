@@ -101,7 +101,7 @@ export default async function BiometricAuthenticationFeaturePage(props: PageLang
 
             <FeatureCropBand
                 heading={<Trans>Start from the App lock row</Trans>}
-                lede={<Trans>Settings, under Security, is where App Lock and your PIN begin.</Trans>}
+                lede={<Trans>In Settings, open Security and tap App lock to set a PIN.</Trans>}
                 shot={
                     <FeatureCropBand.Shot
                         alt={t(i18n)`Budgie Settings Security section with the App lock row above the Hide screen captures switch`}
