@@ -1593,6 +1593,7 @@ msgstr "Форма, що підходить рахунку"
 msgid "A four-digit PIN encrypts your records on the device. You can also use your face or fingerprint to unlock Budgie and fall back to your PIN when needed."
 msgstr "Чотиризначний PIN-код шифрує ваші записи на пристрої. Розблокувати Budgie можна також за допомогою розпізнавання обличчя чи відбитка пальця, а за потреби — ввести PIN-код."
 
+#: src/app/[lang]/security/opengraph-image.tsx
 #: src/app/[lang]/security/page.tsx
 msgid "A four-digit PIN locks Budgie and encrypts the database on your device"
 msgstr "Чотиризначний PIN-код блокує Budgie та шифрує базу даних на пристрої"
@@ -9102,6 +9103,7 @@ msgid "Fast On-Device Capture & Smart Categorization"
 msgstr "Швидке локальне фіксування та розумна категоризація"
 
 #: src/feature/component/feature-page-category-comparison/feature-page-category-comparison.tsx
+#: src/feature/utils/create-feature-og-route.util.ts
 #: src/generic/component/comparison-section/comparison-table-header.tsx
 msgid "Feature"
 msgstr "Функція"
@@ -21700,6 +21702,7 @@ msgstr "Що варто знати про курси валют"
 msgid "What updates automatically"
 msgstr "Що оновлюється автоматично"
 
+#: src/app/[lang]/use-cases/opengraph-image.tsx
 #: src/app/[lang]/use-cases/page.tsx
 msgid "What would you like to track in Budgie?"
 msgstr "Що ви хочете відстежувати в Budgie?"

@@ -23,7 +23,11 @@ export const UseCasePageShell = ({ lang, meta, children }: Props) => {
     const path = `/use-cases/${meta.slug}`;
 
     return (
-        <main className={`uc-page flex-1 focus:outline-none ${PILLAR_CLASS_NAME[meta.pillar]}`} id="main-content" tabIndex={-1}>
+        <main
+            className={`uc-page flex-1 [overflow-wrap:anywhere] focus:outline-none ${PILLAR_CLASS_NAME[meta.pillar]}`}
+            id="main-content"
+            tabIndex={-1}
+        >
             <BreadcrumbsJsonLd locale={lang} path={path}>
                 <BreadcrumbsJsonLd.Item name={t(i18n)`Home`} path={`/${lang}`} />
                 <BreadcrumbsJsonLd.Item name={t(i18n)`Use cases`} path={`/${lang}/use-cases`} />

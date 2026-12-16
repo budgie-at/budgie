@@ -1593,6 +1593,7 @@ msgstr "Un formulario adaptado a la cuenta"
 msgid "A four-digit PIN encrypts your records on the device. You can also use your face or fingerprint to unlock Budgie and fall back to your PIN when needed."
 msgstr "Un PIN de cuatro dígitos cifra tus datos en el dispositivo. También puedes desbloquear Budgie con el reconocimiento facial o la huella dactilar y recurrir al PIN cuando lo necesites."
 
+#: src/app/[lang]/security/opengraph-image.tsx
 #: src/app/[lang]/security/page.tsx
 msgid "A four-digit PIN locks Budgie and encrypts the database on your device"
 msgstr "Un PIN de cuatro dígitos bloquea Budgie y cifra la base de datos de tu dispositivo"
@@ -9102,6 +9103,7 @@ msgid "Fast On-Device Capture & Smart Categorization"
 msgstr "Captura rápida en el dispositivo y categorización inteligente"
 
 #: src/feature/component/feature-page-category-comparison/feature-page-category-comparison.tsx
+#: src/feature/utils/create-feature-og-route.util.ts
 #: src/generic/component/comparison-section/comparison-table-header.tsx
 msgid "Feature"
 msgstr "Característica"
@@ -20279,7 +20281,7 @@ msgstr "Sigue Bitcoin, Ethereum y doscientos activos cripto junto a tus cuentas 
 
 #: src/app/[lang]/use-cases/personal-finances/metadata.ts
 msgid "Track cash and card spending in one place, clear uncategorized payments in groups and set monthly limits. No sign-up, works offline, free."
-msgstr "Controla tus gastos en efectivo y con tarjeta en un solo lugar, categoriza pagos en grupo y fija límites mensuales. Sin registro, funciona sin conexión y es gratis."
+msgstr "Registra gastos en efectivo y con tarjeta, categoriza pagos en grupo y fija límites mensuales. Gratis, sin registro y con uso sin conexión."
 
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/page.tsx
 msgid "Track checking accounts, cash, savings jars, debts, installments, and investments inside a unified <0>net worth overview</0>. Budgie handles <1>multi-currency balances with historical exchange rates</1>—ideal for travelers or households managing multiple currencies, as shown in our <2>multi-currency budgeting guide</2>. You can also inspect how <3>historical exchange rates keep analytics accurate</3> when your base currency shifts over time."
@@ -21700,6 +21702,7 @@ msgstr "Qué debes saber sobre los tipos de cambio"
 msgid "What updates automatically"
 msgstr "Qué se actualiza automáticamente"
 
+#: src/app/[lang]/use-cases/opengraph-image.tsx
 #: src/app/[lang]/use-cases/page.tsx
 msgid "What would you like to track in Budgie?"
 msgstr "¿Qué te gustaría registrar en Budgie?"

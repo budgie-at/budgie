@@ -1593,6 +1593,7 @@ msgstr "Un formulaire adapté au compte"
 msgid "A four-digit PIN encrypts your records on the device. You can also use your face or fingerprint to unlock Budgie and fall back to your PIN when needed."
 msgstr "Vos données sont chiffrées sur l’appareil à l’aide d’un code PIN à quatre chiffres. Vous pouvez aussi déverrouiller Budgie avec votre visage ou votre empreinte, et revenir à votre code PIN si besoin."
 
+#: src/app/[lang]/security/opengraph-image.tsx
 #: src/app/[lang]/security/page.tsx
 msgid "A four-digit PIN locks Budgie and encrypts the database on your device"
 msgstr "Un code PIN à quatre chiffres verrouille Budgie et chiffre la base de données sur votre appareil"
@@ -9102,6 +9103,7 @@ msgid "Fast On-Device Capture & Smart Categorization"
 msgstr "Saisie rapide sur l'appareil et catégorisation intelligente"
 
 #: src/feature/component/feature-page-category-comparison/feature-page-category-comparison.tsx
+#: src/feature/utils/create-feature-og-route.util.ts
 #: src/generic/component/comparison-section/comparison-table-header.tsx
 msgid "Feature"
 msgstr "Fonctionnalité"
@@ -21700,6 +21702,7 @@ msgstr "Ce qu’il faut savoir sur les taux de change"
 msgid "What updates automatically"
 msgstr "Ce qui se met à jour automatiquement"
 
+#: src/app/[lang]/use-cases/opengraph-image.tsx
 #: src/app/[lang]/use-cases/page.tsx
 msgid "What would you like to track in Budgie?"
 msgstr "Que souhaitez-vous suivre dans Budgie ?"

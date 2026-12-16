@@ -1593,6 +1593,7 @@ msgstr "Ein Formular, das zum Konto passt"
 msgid "A four-digit PIN encrypts your records on the device. You can also use your face or fingerprint to unlock Budgie and fall back to your PIN when needed."
 msgstr "Eine vierstellige PIN verschlüsselt deine Daten auf dem Gerät. Du kannst Budgie auch mit Gesicht oder Fingerabdruck entsperren und bei Bedarf deine PIN nutzen."
 
+#: src/app/[lang]/security/opengraph-image.tsx
 #: src/app/[lang]/security/page.tsx
 msgid "A four-digit PIN locks Budgie and encrypts the database on your device"
 msgstr "Eine vierstellige PIN sperrt Budgie und verschlüsselt die Datenbank auf deinem Gerät"
@@ -9102,6 +9103,7 @@ msgid "Fast On-Device Capture & Smart Categorization"
 msgstr "Schnelle Erfassung am Gerät & smarte Kategorisierung"
 
 #: src/feature/component/feature-page-category-comparison/feature-page-category-comparison.tsx
+#: src/feature/utils/create-feature-og-route.util.ts
 #: src/generic/component/comparison-section/comparison-table-header.tsx
 msgid "Feature"
 msgstr "Funktion"
@@ -17070,7 +17072,7 @@ msgstr "Sicherheitsforscher"
 
 #: src/app/[lang]/security/page.tsx
 msgid "Security settings and their defaults"
-msgstr "Sicherheitseinstellungen und ihre Standardwerte"
+msgstr "Welcher Schutz ist von Anfang an aktiv?"
 
 #: src/app/[lang]/changelog/page.tsx
 msgid "See <0>bank integration management</0>."
@@ -21700,6 +21702,7 @@ msgstr "Was du über Wechselkurse wissen solltest"
 msgid "What updates automatically"
 msgstr "Was sich automatisch aktualisiert"
 
+#: src/app/[lang]/use-cases/opengraph-image.tsx
 #: src/app/[lang]/use-cases/page.tsx
 msgid "What would you like to track in Budgie?"
 msgstr "Was möchtest du mit Budgie im Blick behalten?"

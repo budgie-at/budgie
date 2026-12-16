@@ -2752,7 +2752,7 @@ section[data-density='COMPACT'] .story-grid {
     line-height: 1.04;
     letter-spacing: -0.035em;
     text-wrap: balance;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
     hyphens: auto;
     hyphenate-limit-chars: 10;
 }
@@ -2947,7 +2947,7 @@ section[data-density='COMPACT'] .story-grid {
     font-size: 1.125rem;
     font-weight: 600;
     line-height: 1.35;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
 }
 
 .uc-routine-step-body {
@@ -3037,10 +3037,13 @@ section[data-density='COMPACT'] .story-grid {
     flex-wrap: wrap;
     gap: 0.625rem;
     margin-top: 1.5rem;
+    overflow-wrap: anywhere;
 }
 
 .uc-link-list-item {
     display: flex;
+    min-width: 0;
+    max-width: 100%;
     width: fit-content;
     gap: 0.5rem;
     align-items: center;
@@ -3132,7 +3135,7 @@ section[data-density='COMPACT'] .story-grid {
     display: block;
     font-size: 1.125rem;
     font-weight: 600;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
     scroll-margin-top: 4rem;
 }
 

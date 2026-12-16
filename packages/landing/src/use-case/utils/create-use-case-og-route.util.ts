@@ -7,15 +7,15 @@ import type { PageLangParam } from '../../i18n/init-lingui';
 import type { UseCaseMetadataInterface } from '../interface/use-case-metadata.interface';
 
 export const createUseCaseOgRoute =
-    (plateSlug: string, meta: Pick<UseCaseMetadataInterface, 'metaDescription' | 'metaTitle'>) =>
+    (plateSlug: string, meta: Pick<UseCaseMetadataInterface, 'metaTitle' | 'tagline'>) =>
     async ({ params }: PageLangParam) => {
         const { lang } = await params;
         const i18n = getI18nInstance(lang);
 
-        return createLabeledOgImage(
-            i18n._(USE_CASES_HUB_METADATA.title),
-            i18n._(meta.metaTitle),
-            i18n._(meta.metaDescription),
-            resolveOgPlate(plateSlug, lang)
-        );
+        return createLabeledOgImage({
+            label: i18n._(USE_CASES_HUB_METADATA.title),
+            plate: resolveOgPlate(plateSlug, lang),
+            tagline: i18n._(meta.tagline),
+            title: i18n._(meta.metaTitle)
+        });
     };
