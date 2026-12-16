@@ -15,6 +15,7 @@ import { PillarHubPageShell } from '../../../feature/component/pillar-hub-page-s
 import { PillarHubSection } from '../../../feature/component/pillar-hub-section/pillar-hub-section';
 import { createPillarHubGenerateMetadata } from '../../../feature/utils/create-pillar-hub-generate-metadata.util';
 import { AppShot } from '../../../generic/component/app-shot/app-shot';
+import { UpdatedDate } from '../../../generic/component/updated-date/updated-date';
 import { PageLangParam, initLingui } from '../../../i18n/init-lingui';
 import { UseCaseFreeSource } from '../../../use-case/component/use-case-free-source/use-case-free-source';
 import { UseCaseHero } from '../../../use-case/component/use-case-hero/use-case-hero';
@@ -48,20 +49,11 @@ export default async function UseCasesHubPage(props: PageLangParam) {
                         and use those records to plan ahead.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={USE_CASES_HUB_METADATA.updatedAt}
             >
                 <UseCaseSpotlight
                     href={`/${lang}/use-cases/personal-finances`}
                     scene={
-                        <UseCaseScene
-                            caption={
-                                <Trans>
-                                    Budgie groups uncategorized payments by merchant and suggests categories when it finds a match.
-                                </Trans>
-                            }
-                            motif={UseCaseMotifEnum.ORBIT}
-                        >
+                        <UseCaseScene motif={UseCaseMotifEnum.ORBIT}>
                             <AppShot
                                 alt={t(i18n)`Budgie Categorize screen with suggested categories beneath merchant names`}
                                 locale={lang}
@@ -141,6 +133,8 @@ export default async function UseCasesHubPage(props: PageLangParam) {
                     question={<Trans>Do any of these routines need a paid plan?</Trans>}
                 />
             </FeaturePageFaqSection>
+
+            <UpdatedDate className="container uc-updated" date={USE_CASES_HUB_METADATA.updatedAt} locale={lang} />
 
             <FeaturePageCta locale={lang} />
         </PillarHubPageShell>

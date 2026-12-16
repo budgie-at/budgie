@@ -28,11 +28,11 @@ export const FeaturePageRelated = ({ locale, slugs }: Props) => {
                 {features.map((feature, index) => (
                     <Motion index={index} key={feature.slug}>
                         <Link
-                            className={`${PILLAR_CLASS_NAME[feature.pillar]} block rounded-lg border border-border/60 bg-card p-4 transition-colors hover:border-pillar hover:bg-card/80`}
+                            className={`${PILLAR_CLASS_NAME[feature.pillar]} block rounded-lg border border-border/60 bg-card p-3 min-[360px]:p-4 [overflow-wrap:anywhere] transition-colors hover:border-pillar hover:bg-card/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
                             href={`/${locale}/features/${feature.slug}`}
                         >
-                            <h3 className="font-semibold">{i18n._(feature.name)}</h3>
-                            <p className="mt-1 text-sm text-muted-foreground">{i18n._(feature.tagline)}</p>
+                            <h3 className="font-semibold text-balance hyphens-auto">{i18n._(feature.name)}</h3>
+                            <p className="mt-1 text-sm text-muted-foreground hyphens-auto">{i18n._(feature.tagline)}</p>
                         </Link>
                     </Motion>
                 ))}

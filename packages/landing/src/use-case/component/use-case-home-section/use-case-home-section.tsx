@@ -25,7 +25,7 @@ export const UseCaseHomeSection = ({ locale }: Props) => (
                     </p>
                 </div>
                 <Link
-                    className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+                    className="inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                     href={`/${locale}/use-cases`}
                 >
                     <Trans>See all use cases</Trans>

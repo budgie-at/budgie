@@ -4489,10 +4489,6 @@ msgstr "Budgie reúne todos los movimientos sin categoría en una sola bandeja, 
 msgid "Budgie gives every personal loan its own debt account—showing who owes you, whom you owe, partial repayments as bank transfers arrive, and clean totals on Home without muddying your everyday spending analytics."
 msgstr "Budgie da a cada préstamo personal su propia cuenta de deuda, mostrando quién te debe, a quién debes, las devoluciones parciales según llegan las transferencias y totales claros en Inicio sin ensuciar tus analíticas de gasto diario."
 
-#: src/app/[lang]/use-cases/page.tsx
-msgid "Budgie groups uncategorized payments by merchant and suggests categories when it finds a match."
-msgstr "Budgie agrupa los pagos sin categoría por comercio y te sugiere categorías cuando encuentra coincidencias."
-
 #: src/use-case/component/use-case-free-source/use-case-free-source.tsx
 msgid "Budgie has no subscription and no paid tier, and we promise to keep it free. You can inspect how Budgie handles your financial data on GitHub, where the source is public under a source-available license."
 msgstr "Budgie no tiene suscripciones ni planes de pago y nos comprometemos a que siga siendo gratis para siempre. Puedes consultar el código fuente en GitHub para ver cómo trata Budgie tus datos financieros. La licencia permite que cualquiera consulte el código, pero limita su uso."
@@ -9063,8 +9059,8 @@ msgid "family budget app"
 msgstr "app de presupuesto familiar"
 
 #: src/app/[lang]/use-cases/families/metadata.ts
-msgid "Family Budget App with Shared Budgets — Budgie"
-msgstr "App de presupuestos familiares compartidos — Budgie"
+msgid "Family Budget App for Groceries and Bills — Budgie"
+msgstr "App de presupuesto familiar: compras y facturas — Budgie"
 
 #: src/app/[lang]/features/family-sharing/metadata.ts
 msgid "Family Budget App: Share with a Partner — Budgie"
@@ -17519,6 +17515,10 @@ msgstr "Parte de todo lo que gastaste"
 msgid "Share selected accounts and budgets with your partner or family via iCloud. Collaborators edit shared items while personal finances stay private."
 msgstr "Comparte cuentas y presupuestos elegidos con tu pareja o familia por iCloud. Quienes colaboran editan lo compartido y tus finanzas siguen privadas."
 
+#: src/app/[lang]/use-cases/couples/metadata.ts
+msgid "Share selected accounts with your partner. You both need an iPhone or iPad signed in to iCloud."
+msgstr "Comparte las cuentas que elijas con tu pareja. Cada uno necesita un iPhone o iPad con la sesión iniciada en iCloud."
+
 #: src/app/[lang]/privacy/page.tsx
 msgid "Share the accounts and budgets you choose with family. Everything else stays private."
 msgstr "Comparte con tu familia las cuentas y los presupuestos que elijas. Todo lo demás sigue siendo privado."
@@ -17530,10 +17530,6 @@ msgstr "Comparte las cuentas que elijas. Cada uno necesita un iPhone o iPad con 
 #: src/app/[lang]/use-cases/couples/page.tsx
 msgid "Share the joint account. Keep your own."
 msgstr "Comparte la cuenta conjunta y mantén la tuya en privado"
-
-#: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "Share the joint accounts with your partner and keep your own accounts private."
-msgstr "Comparte las cuentas conjuntas con tu pareja y mantén tus cuentas personales en privado."
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Shared accounts appear in their own Family section. It shows the family total and says the money is shared with you, not counted in your total."

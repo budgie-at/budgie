@@ -7,7 +7,6 @@ import { FeaturePageFaqSection } from '../../../../feature/component/feature-pag
 import { FeaturePageHeading } from '../../../../feature/component/feature-page-heading/feature-page-heading';
 import { FeaturePageProse } from '../../../../feature/component/feature-page-prose/feature-page-prose';
 import { FeaturePageSection } from '../../../../feature/component/feature-page-section/feature-page-section';
-import { FeatureHeroFocusEnum } from '../../../../feature/enum/feature-hero-focus.enum';
 import { AppShot } from '../../../../generic/component/app-shot/app-shot';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 import { UseCaseBoundary } from '../../../../use-case/component/use-case-boundary/use-case-boundary';
@@ -16,6 +15,7 @@ import { UseCaseHero } from '../../../../use-case/component/use-case-hero/use-ca
 import { UseCasePageShell } from '../../../../use-case/component/use-case-page-shell/use-case-page-shell';
 import { UseCaseRoutine } from '../../../../use-case/component/use-case-routine/use-case-routine';
 import { UseCaseScene } from '../../../../use-case/component/use-case-scene/use-case-scene';
+import { UseCaseSceneFitEnum } from '../../../../use-case/enum/use-case-scene-fit.enum';
 import { createUseCaseGenerateMetadata } from '../../../../use-case/utils/create-use-case-generate-metadata.util';
 
 import { TRAVELERS_USE_CASE_METADATA } from './metadata';
@@ -37,12 +37,10 @@ export default async function TravelersUseCasePage(props: PageLangParam) {
                         how much of your budget is left, even offline.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={TRAVELERS_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={<Trans>Create a tag for your trip or choose one from the list.</Trans>}
-                    focus={FeatureHeroFocusEnum.BOTTOM}
+                    fit={UseCaseSceneFitEnum.FULL}
                     motif={TRAVELERS_USE_CASE_METADATA.motif}
                 >
                     <AppShot
@@ -50,7 +48,7 @@ export default async function TravelersUseCasePage(props: PageLangParam) {
                         locale={lang}
                         priority
                         scene="transaction-tags-1"
-                        sizes="(min-width: 960px) 18.5rem, 14.5rem"
+                        sizes="(min-width: 960px) 15.5rem, 13.5rem"
                         slug="transaction-tags"
                     />
                 </UseCaseScene>

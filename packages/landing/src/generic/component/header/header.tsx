@@ -21,7 +21,8 @@ interface Props {
 }
 
 const HEADER_SCROLL_THRESHOLD = 10;
-const navLinkClassName = 'text-sm font-medium text-muted-foreground transition-colors hover:text-foreground';
+const navLinkClassName =
+    'rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring';
 
 export const Header = ({ lang }: Props) => {
     const { t } = useLingui();

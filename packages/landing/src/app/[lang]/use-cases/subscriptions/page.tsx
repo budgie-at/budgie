@@ -36,8 +36,6 @@ export default async function SubscriptionsUseCasePage(props: PageLangParam) {
                         expected renewals on the calendar and turn on reminders for the ones you want to review.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={SUBSCRIPTIONS_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={<Trans>Look for the same merchant and amount on different dates to spot recurring charges.</Trans>}

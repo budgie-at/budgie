@@ -4489,10 +4489,6 @@ msgstr "Budgie sammelt alle nicht kategorisierten Umsätze auf einem Bildschirm,
 msgid "Budgie gives every personal loan its own debt account—showing who owes you, whom you owe, partial repayments as bank transfers arrive, and clean totals on Home without muddying your everyday spending analytics."
 msgstr "Budgie gibt jedem persönlichen Kredit ein eigenes Schuldenkonto – es zeigt, wer dir etwas schuldet, wem du etwas schuldest, Teilrückzahlungen per Banküberweisung und klare Summen auf der Startseite, ohne deine Alltagsausgaben zu verfälschen."
 
-#: src/app/[lang]/use-cases/page.tsx
-msgid "Budgie groups uncategorized payments by merchant and suggests categories when it finds a match."
-msgstr "Budgie gruppiert nicht kategorisierte Zahlungen nach Händler und schlägt Kategorien vor, wenn es eine passende findet."
-
 #: src/use-case/component/use-case-free-source/use-case-free-source.tsx
 msgid "Budgie has no subscription and no paid tier, and we promise to keep it free. You can inspect how Budgie handles your financial data on GitHub, where the source is public under a source-available license."
 msgstr "Budgie hat weder ein Abo noch eine Bezahlversion, und wir versprechen, dass es kostenlos bleibt. Wie Budgie mit deinen Finanzdaten umgeht, kannst du auf GitHub nachprüfen: Dort ist der Quellcode unter einer Source-Available-Lizenz öffentlich einsehbar."
@@ -5986,7 +5982,7 @@ msgstr "Bargeld und Coins, getrennt ausgewiesen"
 
 #: src/app/[lang]/use-cases/personal-finances/page.tsx
 msgid "Cash for lunch, a card for groceries, a parking fee you already forgot. Budgie keeps all of it in one ledger on your phone and helps you sort the pile into categories."
-msgstr "Bargeld für das Mittagessen, Karte für den Einkauf, eine Parkgebühr, die du schon vergessen hast. Budgie hält alles in einem Kassenbuch auf deinem Smartphone fest und hilft dir, den Haufen in Kategorien zu sortieren."
+msgstr "Bargeld für das Mittagessen, Karte für den Einkauf, eine Parkgebühr, die du schon vergessen hast. Budgie hält alles in einem Kassenbuch auf deinem Smartphone fest und hilft dir, deine Ausgaben nach Kategorien zu ordnen."
 
 #: src/app/[lang]/use-cases/personal-finances/page.tsx
 msgid "Cash only appears if you record it. No app can know about a banknote you never entered."
@@ -9063,8 +9059,8 @@ msgid "family budget app"
 msgstr "Budget-App für Familien"
 
 #: src/app/[lang]/use-cases/families/metadata.ts
-msgid "Family Budget App with Shared Budgets — Budgie"
-msgstr "Budget-App für Familien mit geteilten Budgets — Budgie"
+msgid "Family Budget App for Groceries and Bills — Budgie"
+msgstr "Familienbudget-App: Lebensmittel und Rechnungen — Budgie"
 
 #: src/app/[lang]/features/family-sharing/metadata.ts
 msgid "Family Budget App: Share with a Partner — Budgie"
@@ -10301,7 +10297,7 @@ msgstr "Wie unterscheidet sich Budgie von Cloud-basierten PFM-Apps?"
 
 #: src/app/[lang]/security/page.tsx
 msgid "How is my data encrypted on the phone?"
-msgstr "Wie sind meine Daten auf dem Handy verschlüsselt?"
+msgstr "Wie verschlüsselt Budgie meine Daten auf dem Handy?"
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "How is the on-device database encrypted?"
@@ -15588,7 +15584,7 @@ msgstr "Datenschutzeinstellungen, die du prüfen solltest"
 
 #: src/app/[lang]/use-cases/privacy-first/metadata.ts
 msgid "Privacy-first budgeting"
-msgstr "Budgetieren mit Datenschutz an erster Stelle"
+msgstr "Privat budgetieren"
 
 #: src/app/[lang]/opengraph-image.tsx
 msgid "Privacy-First Expense Tracker"
@@ -17519,6 +17515,10 @@ msgstr "Anteil an allem, was du ausgegeben hast"
 msgid "Share selected accounts and budgets with your partner or family via iCloud. Collaborators edit shared items while personal finances stay private."
 msgstr "Teile ausgewählte Konten und Budgets per iCloud mit Partner oder Familie. Mitnutzer bearbeiten geteilte Bereiche, während private Finanzen geschützt bleiben."
 
+#: src/app/[lang]/use-cases/couples/metadata.ts
+msgid "Share selected accounts with your partner. You both need an iPhone or iPad signed in to iCloud."
+msgstr "Teile ausgewählte Konten mit deinem Partner. Ihr braucht beide ein iPhone oder iPad mit iCloud-Anmeldung."
+
 #: src/app/[lang]/privacy/page.tsx
 msgid "Share the accounts and budgets you choose with family. Everything else stays private."
 msgstr "Teile die Konten und Budgets deiner Wahl mit der Familie. Alles andere bleibt privat."
@@ -17530,10 +17530,6 @@ msgstr "Teile die Konten, die du auswählst. Ihr beide braucht ein iPhone oder i
 #: src/app/[lang]/use-cases/couples/page.tsx
 msgid "Share the joint account. Keep your own."
 msgstr "Teile euer gemeinsames Konto. Dein eigenes bleibt privat."
-
-#: src/app/[lang]/use-cases/couples/metadata.ts
-msgid "Share the joint accounts with your partner and keep your own accounts private."
-msgstr "Teile die gemeinsamen Konten mit deinem Partner und halte deine eigenen privat."
 
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Shared accounts appear in their own Family section. It shows the family total and says the money is shared with you, not counted in your total."
@@ -18000,7 +17996,7 @@ msgstr "Spot und Funding, als je ein Konto pro Wallet und Asset. Flexible und ge
 
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "Spot repeat charges and plan for renewals"
-msgstr "Wiederkehrende Abbuchungen erkennen und Verlängerungen planen"
+msgstr "Abos erkennen und Verlängerungen planen"
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Spot subscriptions before they bill"

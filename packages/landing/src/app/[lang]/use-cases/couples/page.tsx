@@ -44,8 +44,6 @@ export default async function CouplesUseCasePage(props: PageLangParam) {
                         history and edit transactions in shared accounts.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={COUPLES_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={<Trans>Your Home screen lists your accounts by type so you can decide which ones to share.</Trans>}

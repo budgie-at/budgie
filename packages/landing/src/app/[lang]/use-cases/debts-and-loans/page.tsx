@@ -36,8 +36,6 @@ export default async function DebtsAndLoansUseCasePage(props: PageLangParam) {
                         repayment in Budgie to see how much is left on each side.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={DEBTS_AND_LOANS_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={

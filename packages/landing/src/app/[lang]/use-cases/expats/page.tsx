@@ -36,8 +36,6 @@ export default async function ExpatsUseCasePage(props: PageLangParam) {
                         expense. The difference matters when you check how much you spent this month.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={EXPATS_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={<Trans>The transfer screen shows how much the receiving account would get at the displayed rate.</Trans>}

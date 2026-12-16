@@ -11,7 +11,7 @@ const UseCaseBoundaryRoot = ({ heading, children }: Props) => (
     <section className="w-full py-12 md:py-16">
         <div className="container">
             <aside className="uc-boundary">
-                <h2 className="text-xl md:text-2xl font-bold tracking-tight">{heading}</h2>
+                <h2 className="text-xl md:text-2xl font-bold tracking-tight text-balance">{heading}</h2>
                 <ul className="uc-boundary-list">{children}</ul>
             </aside>
         </div>

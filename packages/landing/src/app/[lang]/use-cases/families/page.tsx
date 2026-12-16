@@ -17,6 +17,7 @@ import { UseCasePageShell } from '../../../../use-case/component/use-case-page-s
 import { UseCaseRoutine } from '../../../../use-case/component/use-case-routine/use-case-routine';
 import { UseCaseScene } from '../../../../use-case/component/use-case-scene/use-case-scene';
 import { UseCaseSecurityLink } from '../../../../use-case/component/use-case-security-link/use-case-security-link';
+import { UseCaseSceneFitEnum } from '../../../../use-case/enum/use-case-scene-fit.enum';
 import { createUseCaseGenerateMetadata } from '../../../../use-case/utils/create-use-case-generate-metadata.util';
 
 import { FAMILIES_USE_CASE_METADATA } from './metadata';
@@ -38,11 +39,10 @@ export default async function FamiliesUseCasePage(props: PageLangParam) {
                         household one budget with a limit per category and a plan for costs that arrive once a year.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={FAMILIES_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={<Trans>Set a monthly limit for each category, including groceries.</Trans>}
+                    fit={UseCaseSceneFitEnum.FULL}
                     motif={FAMILIES_USE_CASE_METADATA.motif}
                 >
                     <AppShot
@@ -50,7 +50,7 @@ export default async function FamiliesUseCasePage(props: PageLangParam) {
                         locale={lang}
                         priority
                         scene="budget-planning-2"
-                        sizes="(min-width: 960px) 18.5rem, 14.5rem"
+                        sizes="(min-width: 960px) 15.5rem, 13.5rem"
                         slug="budget-planning"
                     />
                 </UseCaseScene>

@@ -37,8 +37,6 @@ export default async function PrivacyFirstUseCasePage(props: PageLangParam) {
                         iPad, check your iCloud settings before you start.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={PRIVACY_FIRST_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={

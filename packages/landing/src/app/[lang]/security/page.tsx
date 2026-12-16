@@ -16,6 +16,7 @@ import { PillarHubPageShell } from '../../../feature/component/pillar-hub-page-s
 import { PillarHubSection } from '../../../feature/component/pillar-hub-section/pillar-hub-section';
 import { createPillarHubGenerateMetadata } from '../../../feature/utils/create-pillar-hub-generate-metadata.util';
 import { AppShot } from '../../../generic/component/app-shot/app-shot';
+import { UpdatedDate } from '../../../generic/component/updated-date/updated-date';
 import { PageLangParam, initLingui } from '../../../i18n/init-lingui';
 import { UseCaseChapter } from '../../../use-case/component/use-case-chapter/use-case-chapter';
 import { UseCaseFreeSource } from '../../../use-case/component/use-case-free-source/use-case-free-source';
@@ -43,8 +44,6 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                         iCloud is available. You can change these settings independently.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={SECURITY_PILLAR_HUB_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={<Trans>Budgie asks for your four-digit PIN on the lock screen.</Trans>}
@@ -278,6 +277,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     question={<Trans>Does Budgie keep my data on a server?</Trans>}
                 />
             </FeaturePageFaqSection>
+
+            <UpdatedDate className="container uc-updated" date={SECURITY_PILLAR_HUB_METADATA.updatedAt} locale={lang} />
         </PillarHubPageShell>
     );
 }

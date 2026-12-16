@@ -36,8 +36,6 @@ export default async function FreelancersUseCasePage(props: PageLangParam) {
                         long your savings would carry you through a quiet stretch.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={FREELANCERS_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={<Trans>Runway shows your typical monthly shortfall and estimates how long your money will last.</Trans>}

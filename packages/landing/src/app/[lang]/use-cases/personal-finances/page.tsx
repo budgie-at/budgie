@@ -36,8 +36,6 @@ export default async function PersonalFinancesUseCasePage(props: PageLangParam) 
                         phone and helps you sort the pile into categories.
                     </Trans>
                 }
-                locale={lang}
-                updatedAt={PERSONAL_FINANCES_USE_CASE_METADATA.updatedAt}
             >
                 <UseCaseScene
                     caption={

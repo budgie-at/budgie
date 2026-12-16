@@ -17,11 +17,11 @@ export const UseCaseMore = ({ locale, current }: Props) => {
         <nav aria-labelledby="use-case-more-heading" className="w-full py-12 md:py-16">
             <div className="container">
                 <div className="flex flex-wrap items-end justify-between gap-4">
-                    <h2 className="text-2xl md:text-3xl font-bold tracking-tight" id="use-case-more-heading">
+                    <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-balance" id="use-case-more-heading">
                         <Trans>Other ways people use Budgie</Trans>
                     </h2>
                     <Link
-                        className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+                        className="inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                         href={`/${locale}/use-cases`}
                     >
                         <Trans>All use cases</Trans>
