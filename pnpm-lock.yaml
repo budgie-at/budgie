@@ -436,8 +436,8 @@ importers:
         specifier: ^3.0.5
         version: 3.0.5(react-native-reanimated@4.7.1(patch_hash=b0b456f4cfaa0d509d1041234f40f5aa7ecfe77eb4feb939f325de8126f18cce)(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@rnw-community/react-native-screen-chrome':
-        specifier: ^3.0.6
-        version: 3.0.6(93d2354e9be0d3beff9373c1d08ce20e)
+        specifier: ^3.1.0
+        version: 3.1.0(93d2354e9be0d3beff9373c1d08ce20e)
       '@rnw-community/shared':
         specifier: ^3.0.5
         version: 3.0.5
@@ -4825,8 +4825,8 @@ packages:
       react-native: '>=0.78'
       react-native-reanimated: '>=4.1.0 <5'
 
-  '@rnw-community/react-native-screen-chrome@3.0.6':
-    resolution: {integrity: sha512-Mvj64VHlsUoy1DIlHS3QQfyxgBJWgrXYtKdXLH9BpApCPGSgIHf7DzdHmypQXZQO3uHDTVsnkR7SGLiQu55VhQ==}
+  '@rnw-community/react-native-screen-chrome@3.1.0':
+    resolution: {integrity: sha512-NXeDJUkww8Ix5dCMch9JJGw6yKYXkhHk1yG1F+RTEsghUhZyTrgRL0pPdH10E7vh+PTeQeAZlqZxjPiahpguJA==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@rnw-community/react-native-collapsible-header': '>=2.18.0 <4'
@@ -13383,7 +13383,7 @@ snapshots:
       react-native: 0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
       react-native-reanimated: 4.7.1(patch_hash=b0b456f4cfaa0d509d1041234f40f5aa7ecfe77eb4feb939f325de8126f18cce)(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
 
-  '@rnw-community/react-native-screen-chrome@3.0.6(93d2354e9be0d3beff9373c1d08ce20e)':
+  '@rnw-community/react-native-screen-chrome@3.1.0(93d2354e9be0d3beff9373c1d08ce20e)':
     dependencies:
       '@rnw-community/react-native-collapsible-header': 3.0.5(react-native-reanimated@4.7.1(patch_hash=b0b456f4cfaa0d509d1041234f40f5aa7ecfe77eb4feb939f325de8126f18cce)(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@rnw-community/shared': 3.0.5
