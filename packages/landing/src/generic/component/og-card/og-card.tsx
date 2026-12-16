@@ -1,5 +1,5 @@
 /* oxlint-disable lingui/no-unlocalized-strings */
-import { isDefined, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { OgCardBrandMark } from './og-card-brand-mark';
 import { OgCardDevice } from './og-card-device';
@@ -91,7 +91,7 @@ const resolveTitleFontSize = (title: string) => {
 interface Props {
     title: string;
     label: string;
-    tags: readonly string[];
+    tags?: readonly string[];
     tagline?: string;
     plate?: string;
 }
@@ -134,13 +134,15 @@ export const OgCard = ({ title, label, tags, tagline, plate }: Props) => {
                 </div>
 
                 <div style={footerStyle}>
-                    <div style={tagRowStyle}>
-                        {tags.slice(0, 3).map(tag => (
-                            <span key={tag} style={tagStyle}>
-                                {tag}
-                            </span>
-                        ))}
-                    </div>
+                    {isNotEmptyArray(tags) ? (
+                        <div style={tagRowStyle}>
+                            {tags.slice(0, 3).map(tag => (
+                                <span key={tag} style={tagStyle}>
+                                    {tag}
+                                </span>
+                            ))}
+                        </div>
+                    ) : null}
 
                     <span style={domainStyle}>budgie.at</span>
                 </div>

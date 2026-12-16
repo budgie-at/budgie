@@ -1,27 +1,19 @@
 /* oxlint-disable lingui/no-unlocalized-strings */
-import { createFeatureOgImage } from '../../../feature/component/feature-og-image/feature-og-image';
-import { fitText } from '../../../generic/utils/fit-text.util';
-import { resolveOgPlate } from '../../../generic/utils/resolve-og-plate.util';
-import { getI18nInstance } from '../../../i18n/app-router-i18n';
+import { t } from '@lingui/core/macro';
+
+import { createFeatureOgRoute } from '../../../feature/utils/create-feature-og-route.util';
 
 import { SECURITY_PILLAR_HUB_METADATA } from './metadata';
 
-export const alt = 'Encrypted Budget App — Biometric Lock — Budgie';
+export const alt = 'Budget App Security, PIN Lock and Backups — Budgie';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-const MAX_OG_TAGLINE_CHARS = 140;
-
-const OgImage = async ({ params }: { params: Promise<{ lang: string }> }) => {
-    const { lang } = await params;
-    const i18n = getI18nInstance(lang);
-
-    return createFeatureOgImage(
-        i18n._(SECURITY_PILLAR_HUB_METADATA.metaTitle),
-        fitText(i18n._(SECURITY_PILLAR_HUB_METADATA.metaDescription), MAX_OG_TAGLINE_CHARS),
-        SECURITY_PILLAR_HUB_METADATA.seoKeywords.slice(0, 3).map(keyword => i18n._(keyword)),
-        resolveOgPlate('pin-app-lock', lang)
-    );
-};
-
-export default OgImage;
+export default createFeatureOgRoute(
+    'pin-app-lock',
+    i18n => ({
+        tagline: t(i18n)`A four-digit PIN locks Budgie and encrypts the database on your device.`,
+        title: i18n._(SECURITY_PILLAR_HUB_METADATA.metaTitle)
+    }),
+    SECURITY_PILLAR_HUB_METADATA.title
+);

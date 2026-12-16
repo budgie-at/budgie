@@ -17,6 +17,7 @@ import { buildAlternates } from '../../generic/utils/build-alternates.util';
 import { buildLandingJsonLd } from '../../generic/utils/build-landing-json-ld.util';
 import { getI18nInstance } from '../../i18n/app-router-i18n';
 import { PageLangParam, initLingui } from '../../i18n/init-lingui';
+import { UseCaseHomeSection } from '../../use-case/component/use-case-home-section/use-case-home-section';
 
 import { HOME_PAGE_METADATA } from './metadata';
 
@@ -171,6 +172,8 @@ export default async function LandingPage(props: PageLangParam) {
                     <Trans>Category suggestions are computed on-device, so no transaction is sent to an AI service.</Trans>
                 </CapabilityBento.Cell>
             </CapabilityBento>
+
+            <UseCaseHomeSection locale={lang} />
 
             <ComparisonSection />
 

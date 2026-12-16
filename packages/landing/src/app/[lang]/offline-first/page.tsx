@@ -37,8 +37,8 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                 locale={lang}
                 tagline={
                     <Trans>
-                        Every transaction is stored locally. No Wi-Fi required to add expenses, view balances, or import bank data. Works
-                        anywhere.
+                        Budgie stores transactions on your device. You can add expenses, check balances and import saved statements offline.
+                        Live bank sync needs an internet connection.
                     </Trans>
                 }
                 updatedAt={OFFLINE_FIRST_PILLAR_HUB_METADATA.updatedAt}
@@ -143,7 +143,7 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     scene="expense-tracking-1"
                     slug="expense-tracking"
                 >
-                    <FeatureStory.Callout y={0.335}>
+                    <FeatureStory.Callout y={0.181}>
                         <Trans>Amount first, no form</Trans>
                     </FeatureStory.Callout>
                     <FeatureStory.Callout y={0.884}>
@@ -163,7 +163,7 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     <FeatureStory.Callout y={0.17}>
                         <Trans>No vendor cloud, no tracking</Trans>
                     </FeatureStory.Callout>
-                    <FeatureStory.Callout y={0.3}>
+                    <FeatureStory.Callout y={0.424}>
                         <Trans>A PIN, not a login</Trans>
                     </FeatureStory.Callout>
                 </FeatureStory.Shot>
@@ -178,7 +178,7 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                         Most budgeting apps push every swipe and balance to a remote server. That makes them fragile when the internet
                         drops, and risky when those servers leak. Budgie inverts the model: your database lives on your phone, encrypted
                         with your PIN once you set one, and the copies that leave it go to your own iCloud, and to your family&apos;s only
-                        for accounts and budgets you choose to share. There is no backend reading your statements.
+                        for accounts and budgets you choose to share. No Budgie server reads your statements.
                     </Trans>
                 </FeaturePageProse>
                 <FeaturePageProse>
@@ -207,10 +207,12 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                         <Trans>Your database is encrypted on the device once you set a PIN — that PIN is the key</Trans>
                     </FeaturePageBenefitGridItem>
                     <FeaturePageBenefitGridItem index={3}>
-                        <Trans>No Budgie backend — no vendor database to leak, and the iCloud copies are encrypted</Trans>
+                        <Trans>No Budgie server holds your ledger — no vendor database to leak, and the iCloud copies are encrypted</Trans>
                     </FeaturePageBenefitGridItem>
                     <FeaturePageBenefitGridItem index={4}>
-                        <Trans>Optional bank sync uses keys you create yourself, with no Budgie server in between</Trans>
+                        <Trans>
+                            Optional bank sync uses keys you create yourself, and your bank data never passes through a Budgie server
+                        </Trans>
                     </FeaturePageBenefitGridItem>
                 </FeaturePageBenefitGrid>
             </FeaturePageSection>
@@ -236,7 +238,7 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                         rival={<Trans>Yes</Trans>}
                     />
                     <FeaturePageComparisonTable.Row
-                        budgie={<Trans>No Budgie servers to compel</Trans>}
+                        budgie={<Trans>No Budgie copy of your ledger to compel</Trans>}
                         concern={<Trans>Subpoena risk</Trans>}
                         rival={<Trans>Vendor can be compelled</Trans>}
                     />
@@ -265,8 +267,8 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            CSV and PDF files already on your device can be imported offline. Monobank sync requires a brief network call to
-                            Monobank&apos;s API, but every other import source works locally.
+                            CSV and PDF statements already on your device can be imported offline. Live bank sync with Monobank, Binance or
+                            EU banks needs a connection, but every statement import works locally.
                         </Trans>
                     }
                     question={<Trans>Can I import bank statements without Wi-Fi?</Trans>}
@@ -294,8 +296,8 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     answer={
                         <Trans>
                             Yes, fully. Every core feature — logging expenses, viewing analytics, managing categories — runs entirely on
-                            your device. Internet is used only for bank sync, AI model downloads, exchange-rate updates, and iCloud backup
-                            or sync on iOS.
+                            your device. Internet is used for things like bank sync, AI model downloads, exchange-rate and asset price
+                            updates, stock and ETF searches, app update checks, and iCloud backup or sync on iOS.
                         </Trans>
                     }
                 />
@@ -303,11 +305,10 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     question={<Trans>What happens if I lose my phone?</Trans>}
                     answer={
                         <Trans>
-                            On iOS your data is in your own iCloud, so a lost phone does not lose the ledger. Everywhere else, without a
-                            backup file the data on that phone is gone — that&apos;s the privacy trade-off. Budgie exports a copy of the
-                            database file — encrypted if your PIN was set — that you can save to iCloud Drive, Google Drive, or anywhere
-                            else. Restoring it on a new device takes a few steps: pick the file, confirm the replace, enter that
-                            backup&apos;s PIN, and let the app restart.
+                            You can lose any changes saved only on that phone. On iPhone and iPad, you may be able to recover data that
+                            successfully synced to iCloud or was included in a completed iCloud backup. On iOS and Android, you can restore
+                            a backup file you saved elsewhere. If the file is PIN-protected, you need the PIN you used when you made it.
+                            Budgie keeps no copy of your ledger.
                         </Trans>
                     }
                 />
@@ -315,8 +316,8 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     question={<Trans>What&apos;s the catch with offline-first?</Trans>}
                     answer={
                         <Trans>
-                            The trade-off is sync through our servers — there is none, because we don&apos;t have any. On iOS your devices
-                            sync through your own iCloud; on Android move a backup file through storage you control.
+                            The trade-off is sync through a Budgie server, and there is none. On iOS your devices sync through your own
+                            iCloud; on Android move a backup file through storage you control.
                         </Trans>
                     }
                 />

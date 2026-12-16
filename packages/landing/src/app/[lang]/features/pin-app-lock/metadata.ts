@@ -25,5 +25,5 @@ export const FEATURE_METADATA = {
     ],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
     publishedAt: '2025-12-18',
-    updatedAt: '2026-12-10'
+    updatedAt: '2026-12-16'
 } satisfies FeatureRegistryEntryInterface;

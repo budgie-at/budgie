@@ -72,7 +72,7 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                         tagline={
                             <Trans>N26, Trade Republic and other EU banks sync to your phone through your own Enable Banking app.</Trans>
                         }
-                        title={<Trans>EU Bank Sync — No Budgie Server in Between</Trans>}
+                        title={<Trans>EU Bank Sync — Bank Data Straight to Your Phone</Trans>}
                     />
                     <PillarHubFeatureGrid.Item
                         href={`/${lang}/features/bank-integration-management`}
@@ -267,8 +267,9 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            No. Live sync uses a personal API key you generate yourself, scoped to reading your data, never your account
-                            password. Statement imports need no credentials at all — you just pick the exported file.
+                            No. For Monobank, you use a personal API token. For EU banks, you approve access at your bank. The sign-in
+                            result returns via budgie.at, while Enable Banking sends transactions to your phone. File imports need no bank
+                            login.
                         </Trans>
                     }
                     question={<Trans>Do I need to give Budgie my bank login?</Trans>}

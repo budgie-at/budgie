@@ -2,13 +2,15 @@ import { ARTICLE_REGISTRY } from '../blog/constant/article-registry.constant';
 import { FeatureTierEnum } from '../feature/constant/feature-tier.enum';
 import { PILLAR_HUB_REGISTRY } from '../feature/constant/pillar-hub-registry.constant';
 import { BASE_URL, LOCALES } from '../generic/constant/seo.constant';
+import { USE_CASE_REGISTRY } from '../use-case/constant/use-case-registry.constant';
 
 import { CHANGELOG_METADATA } from './[lang]/changelog/metadata';
 import { FEATURE_METADATA_LIST } from './[lang]/features/metadata';
+import { USE_CASES_HUB_METADATA } from './[lang]/use-cases/metadata';
 
 import type { MetadataRoute } from 'next';
 
-const staticPages = ['', '/blog', '/features', '/changelog'];
+const staticPages = ['', '/blog', '/features', '/use-cases', '/changelog'];
 
 const buildSitemapLanguages = (path: string) => ({
     ...Object.fromEntries(LOCALES.map(locale => [locale, `${BASE_URL}/${locale}${path}`])),
@@ -18,6 +20,7 @@ const buildSitemapLanguages = (path: string) => ({
 const STATIC_PAGE_PRIORITY: Record<string, number> = {
     '': 1,
     '/features': 0.9,
+    '/use-cases': 0.85,
     '/blog': 0.8,
     '/changelog': 0.6
 };
@@ -34,10 +37,12 @@ const latestDate = (dates: readonly string[]) => dates.reduce((latest, date) => 
 const sitemap = (): MetadataRoute.Sitemap => {
     const latestBlogDate = latestDate(ARTICLE_REGISTRY.map(entry => entry.date));
     const latestFeatureDate = latestDate(FEATURE_METADATA_LIST.map(entry => entry.updatedAt));
+    const latestUseCaseDate = latestDate([USE_CASES_HUB_METADATA.updatedAt, ...USE_CASE_REGISTRY.map(entry => entry.updatedAt)]);
     const staticLastModified: Record<string, string> = {
-        '': latestDate([latestBlogDate, latestFeatureDate, ...PILLAR_HUB_REGISTRY.map(entry => entry.updatedAt)]),
+        '': latestDate([latestBlogDate, latestFeatureDate, latestUseCaseDate, ...PILLAR_HUB_REGISTRY.map(entry => entry.updatedAt)]),
         '/features': latestFeatureDate,
         '/blog': latestBlogDate,
+        '/use-cases': latestUseCaseDate,
         '/changelog': CHANGELOG_METADATA.updatedAt
     };
 
@@ -81,7 +86,17 @@ const sitemap = (): MetadataRoute.Sitemap => {
         }))
     );
 
-    return [...staticEntries, ...blogEntries, ...featureEntries, ...pillarEntries];
+    const useCaseEntries = LOCALES.flatMap(locale =>
+        USE_CASE_REGISTRY.map(entry => ({
+            url: `${BASE_URL}/${locale}/use-cases/${entry.slug}`,
+            lastModified: new Date(entry.updatedAt),
+            changeFrequency: 'monthly' as const,
+            priority: 0.75,
+            alternates: { languages: buildSitemapLanguages(`/use-cases/${entry.slug}`) }
+        }))
+    );
+
+    return [...staticEntries, ...blogEntries, ...featureEntries, ...pillarEntries, ...useCaseEntries];
 };
 
 export default sitemap;

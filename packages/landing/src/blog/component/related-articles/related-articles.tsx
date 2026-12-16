@@ -32,6 +32,12 @@ export const RelatedArticles = ({ slugs, locale }: RelatedArticlesProps) => {
                         const title = i18n._(article.title);
                         const description = i18n._(article.description);
                         const articleUrl = `/${locale}/blog/${article.slug}`;
+                        const formattedDate = new Date(article.date).toLocaleDateString(locale, {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric',
+                            timeZone: 'UTC'
+                        });
 
                         return (
                             <Link
@@ -39,7 +45,9 @@ export const RelatedArticles = ({ slugs, locale }: RelatedArticlesProps) => {
                                 href={articleUrl}
                                 className="group block rounded-lg border bg-card p-6 hover:border-primary/50 hover:shadow-md transition-all duration-200"
                             >
-                                <p className="text-xs text-muted-foreground mb-2">{article.date}</p>
+                                <time className="block text-xs text-muted-foreground mb-2" dateTime={article.date}>
+                                    {formattedDate}
+                                </time>
 
                                 <h3 className="font-semibold text-card-foreground group-hover:text-primary transition-colors mb-2 line-clamp-2">
                                     {title}

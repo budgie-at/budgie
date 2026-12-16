@@ -11,18 +11,18 @@ export const FEATURE_METADATA = {
     tier: FeatureTierEnum.NICHE,
     pillar: PillarEnum.PRIVACY,
     name: msg`Screenshot Protection`,
-    tagline: msg`Ask your phone to block screen capture and hide amounts in the app switcher with one switch in Settings.`,
+    tagline: msg`One optional switch asks your phone to block screen capture and hides many amounts when you switch apps. Some details stay visible.`,
     metaTitle: msg`Screenshot Protection — Budgie`,
-    metaDescription: msg`One switch asks your phone to block screenshots and screen recordings and hides amounts when Budgie is in the background. Off by default.`,
+    metaDescription: msg`One optional switch asks your phone to block screen capture and hides many amounts when you switch apps. Some details stay visible. Off by default.`,
     seoKeywords: [
         'hide bank balance screenshot',
         'screenshot protection finance app',
-        'app switcher blur',
+        'app switcher privacy',
         'private balance app',
         'no-screenshot finance app'
     ],
     relatedFeatureSlugs: ['pin-app-lock', 'biometric-authentication', 'database-backup', 'expense-tracking', 'dark-mode'],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
     publishedAt: '2025-12-23',
-    updatedAt: '2026-12-10'
+    updatedAt: '2026-12-16'
 } satisfies FeatureRegistryEntryInterface;

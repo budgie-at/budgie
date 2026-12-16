@@ -35,8 +35,8 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                 locale={lang}
                 tagline={
                     <Trans>
-                        No account. No Budgie server. No telemetry. Eight privacy controls that keep your financial history on your device
-                        on iOS and Android.
+                        No account to create, and Budgie doesn&apos;t keep a copy of your ledger. Eight privacy controls that keep your
+                        financial history on your device, on iOS and Android.
                     </Trans>
                 }
                 updatedAt={PRIVACY_PILLAR_HUB_METADATA.updatedAt}
@@ -44,18 +44,21 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                 <PillarHubHeroBulletList>
                     <PillarHubHeroBulletItem>
                         <Trans>
-                            Your data stays on your device, encrypted with your PIN once you set one, and on iOS in your own iCloud,
-                            encrypted there too
+                            Your data lives on your device and is encrypted with your PIN once you set one. On iOS, backup and sync to your
+                            own iCloud account are on by default and you can turn them off in Settings
                         </Trans>
                     </PillarHubHeroBulletItem>
                     <PillarHubHeroBulletItem>
                         <Trans>No account required to start tracking</Trans>
                     </PillarHubHeroBulletItem>
                     <PillarHubHeroBulletItem>
-                        <Trans>Biometric and PIN locks before any transaction view</Trans>
+                        <Trans>Set a PIN to lock Budgie. You can then turn on biometric unlock</Trans>
                     </PillarHubHeroBulletItem>
                     <PillarHubHeroBulletItem>
-                        <Trans>Screenshot blur on balance fields and app-switcher previews</Trans>
+                        <Trans>
+                            Optional screen protection: asks your phone to block captures and hides many amounts when you switch apps. Some
+                            details stay visible
+                        </Trans>
                     </PillarHubHeroBulletItem>
                     <PillarHubHeroBulletItem>
                         <Trans>Backups and sync in your own iCloud, or files in Google Drive or Dropbox</Trans>
@@ -92,15 +95,16 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                         index={3}
                         tagline={
                             <Trans>
-                                Ask your phone to block screen capture and hide amounts in the app switcher with one switch in Settings.
+                                One optional switch asks your phone to block screen capture and hides many amounts when you switch apps.
+                                Some details stay visible.
                             </Trans>
                         }
-                        title={<Trans>Screenshot Protection — Hide Bank Balance from Previews</Trans>}
+                        title={<Trans>Screenshot Protection — Fewer Amounts in App Previews</Trans>}
                     />
                     <PillarHubFeatureGrid.Item
                         href={`/${lang}/features/data-export`}
                         index={4}
-                        tagline={<Trans>CSV for spreadsheets. A full database backup for restore. Both yours, never ours.</Trans>}
+                        tagline={<Trans>CSV for spreadsheets. A full database backup for restore. Both stay with you.</Trans>}
                         title={<Trans>Export Your Transactions, Plus a Full Backup</Trans>}
                     />
                     <PillarHubFeatureGrid.Item
@@ -114,7 +118,7 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                         index={6}
                         tagline={
                             <Trans>
-                                Your iPhone and iPad stay in sync through your own iCloud, encrypted on the device before it leaves.
+                                Your iPhone and iPad stay in sync through your own iCloud account, which Apple runs and Budgie does not.
                             </Trans>
                         }
                         title={<Trans>iCloud Sync and Backup — No Budgie Account</Trans>}
@@ -130,13 +134,14 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
 
             <FeaturePageSection>
                 <FeaturePageHeading>
-                    <Trans>Private Budget App — A Cloud-Free Alternative</Trans>
+                    <Trans>Private Budget App — An Alternative to Vendor Clouds</Trans>
                 </FeaturePageHeading>
                 <FeaturePageProse>
                     <Trans>
-                        Cloud-based personal finance apps mirror every transaction to their servers. Budgie keeps your ledger on your device
-                        and syncs and copies it to your own iCloud and, for accounts and budgets you share, to your family&apos;s shared
-                        iCloud space. No account and no copy on a vendor&apos;s server.
+                        Cloud-based personal finance apps mirror transactions to their own servers. Budgie keeps your ledger on your device
+                        and has no account of its own. On iOS, sync and backup use your own iCloud account, which is Apple&apos;s service,
+                        and the accounts and budgets you share go to the family members you invite. Budgie doesn&apos;t keep a copy of your
+                        ledger.
                     </Trans>
                 </FeaturePageProse>
                 <FeaturePageCategoryComparison categoryLabel={<Trans>Cloud-based PFM apps</Trans>}>
@@ -151,7 +156,7 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                         label={<Trans>Account required</Trans>}
                     />
                     <FeaturePageCategoryComparison.Row
-                        budgieValue={<Trans>Optional, direct API tokens</Trans>}
+                        budgieValue={<Trans>Optional, with a token or your own Enable Banking app</Trans>}
                         competitorValue={<Trans>Required, via aggregator</Trans>}
                         label={<Trans>Bank login</Trans>}
                     />
@@ -174,40 +179,40 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
             </FeaturePageSection>
 
             <FeatureStory>
-                <FeatureStory.Intro heading={<Trans>Where a cloud-free budget app keeps your money data</Trans>}>
+                <FeatureStory.Intro heading={<Trans>Where a private budget app keeps your money data</Trans>}>
                     <Trans>
-                        Budgie&apos;s Settings screen opens on a Privacy card, and the Security group sits right under it. Between them they
-                        show the whole arrangement: one local database, no sign-in, and a lock you turn on yourself.
+                        Budgie&apos;s Settings screen has a group for your data and a Security group. Between them they show how it works.
+                        There is one local database, no sign-in, and a lock you turn on yourself.
                     </Trans>
                 </FeatureStory.Intro>
 
                 <FeatureStory.Point>
                     <Trans>
-                        Privacy is the first group in Settings. Every account, transaction and category lives in a single file on the phone
-                        — there is no vendor database holding a second copy.
+                        Every account, transaction and category lives in a database on your phone, and the Storage row shows its size.
+                        Budgie doesn&apos;t keep a copy.
                     </Trans>
                 </FeatureStory.Point>
 
                 <FeatureStory.Shot
                     alt={t(
                         i18n
-                    )`Budgie Settings screen with a Privacy card stating all financial data is stored locally on the device, above a Security group where App Lock is not yet enabled and Screenshot Protection is off`}
+                    )`Budgie Settings screen showing Storage, Backup file, Share a backup file and Restore from file, with App lock off and Hide screen captures switched off under Security`}
                     locale={lang}
                     scene="private-budget-app-alternative-1"
                     slug="private-budget-app-alternative"
                 >
-                    <FeatureStory.Callout index={0} y={0.255}>
+                    <FeatureStory.Callout index={0} y={0.233}>
                         <Trans>Stored locally on your device</Trans>
                     </FeatureStory.Callout>
-                    <FeatureStory.Callout index={1} y={0.4}>
+                    <FeatureStory.Callout index={1} y={0.592}>
                         <Trans>App Lock, off by default</Trans>
                     </FeatureStory.Callout>
                 </FeatureStory.Shot>
 
                 <FeatureStory.Point>
                     <Trans>
-                        Nothing on this screen asks who you are. There is no account, no email, no sign-in step — so there is no server-side
-                        profile that a breach could expose.
+                        This screen never asks who you are. There is no account, no email and no sign-in step, so Budgie has no profile of
+                        you that a breach could expose.
                     </Trans>
                 </FeatureStory.Point>
                 <FeatureStory.Point>
@@ -267,9 +272,13 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            Not to us. Every transaction, category, and balance lives in a database on your device, encrypted with your PIN
-                            once you set one. On iOS the encrypted backup and sync go to your own iCloud. Budgie has no backend that
-                            receives financial data.
+                            Budgie doesn&apos;t keep a copy of your ledger. Every transaction, category, and balance lives in a database on
+                            your device, encrypted with your PIN once you set one. On iOS, iCloud backup and sync are on by default and use
+                            your own iCloud account, which Apple runs. Only the accounts and budgets you choose to share reach the people
+                            you invite. The app does make routine requests for exchange rates, asset prices, and update checks. Crypto price
+                            requests include coins you don&apos;t own, while investment price requests identify the securities. Price
+                            requests don&apos;t include your amounts or transactions. Stock and ETF searches send your search term to a
+                            market data provider. Bank sync and AI model downloads happen only after you turn them on.
                         </Trans>
                     }
                     question={<Trans>Does Budgie send any financial data to a server?</Trans>}
@@ -278,7 +287,7 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                     answer={
                         <Trans>
                             No account is required. You open the app and start tracking immediately. There is no sign-up screen, no email
-                            address collected, and no session token ever sent to our servers.
+                            address collected, and no login to keep track of.
                         </Trans>
                     }
                     question={<Trans>Do I need to create an account to use Budgie?</Trans>}
@@ -286,11 +295,12 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            On iOS Budgie backs up and syncs to your own iCloud automatically, encrypted in iCloud and end-to-end encrypted
-                            when you turn on Apple&apos;s Advanced Data Protection. You can turn that off in Settings and export a file to
-                            iCloud Drive, Google Drive or Dropbox instead. Chosen accounts and budgets can be shared with family through
-                            iCloud; the rest stay private to you. On Android, export stays manual. Budgie never receives a copy; you own
-                            every byte.
+                            On iOS, when iCloud is available, Budgie backs up and syncs to your own iCloud automatically. Both switches are
+                            on by default and you can turn either off in Settings. The backup is protected separately from your PIN, and its
+                            date and your device name are stored alongside the protected copy in your iCloud account, which Apple runs. You
+                            can also export a file to iCloud Drive, Google Drive or Dropbox. Treat that file as sensitive, since without a
+                            PIN it is readable and it can include your saved bank connections. Chosen accounts and budgets can be shared
+                            with family through iCloud; the rest stay private to you. On Android, export stays manual.
                         </Trans>
                     }
                     question={<Trans>Where are my backups stored?</Trans>}
@@ -298,19 +308,21 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            Budgie ships with zero third-party analytics or advertising SDKs. Crash reporting is opt-in and anonymized;
-                            financial data is never included.
+                            Budgie does not use third-party analytics or advertising tools. The source is available, so you can check what
+                            the app sends.
                         </Trans>
                     }
-                    question={<Trans>Does Budgie use any analytics or crash-reporting SDKs?</Trans>}
+                    question={<Trans>Does Budgie use third-party analytics or advertising tools?</Trans>}
                 />
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            Set a PIN and Budgie encrypts the database with that PIN as the key, and that PIN never leaves your device. The
-                            iCloud backup uses its own key and sync records are encrypted before upload, so both are encrypted in iCloud and
-                            end-to-end encrypted with Advanced Data Protection. Without a PIN the local file is not encrypted, though it
-                            stays inside the app sandbox.
+                            Set a PIN and Budgie encrypts the database with it. The PIN stays in your phone&apos;s secure storage and is not
+                            sent anywhere. A 4-digit PIN has only 10,000 combinations, and the wait after wrong tries applies only inside
+                            the app, so it is a barrier rather than a guarantee against someone who copies the file. The iCloud backup is
+                            protected separately from your PIN, and sync uses iCloud&apos;s encrypted fields. How well they are protected
+                            also depends on your Apple account. Without a PIN the local file is not encrypted, though it stays in
+                            Budgie&apos;s private app storage.
                         </Trans>
                     }
                     question={<Trans>How is the on-device database encrypted?</Trans>}
@@ -319,19 +331,21 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                     question={<Trans>How is Budgie different from cloud-based PFM apps?</Trans>}
                     answer={
                         <Trans>
-                            Cloud-based PFM apps mirror your transactions to their servers, share data with aggregators, and store your bank
-                            credentials. Budgie does none of this — your ledger stays in storage you control, and setting a PIN encrypts
-                            that file.
+                            Cloud-based PFM apps mirror your transactions to their servers, often through aggregators that hold your bank
+                            credentials. Budgie works differently. Your ledger stays in storage you control, and setting a PIN encrypts that
+                            file.
                         </Trans>
                     }
                 />
                 <FeaturePageFaqItem
-                    question={<Trans>How does bank sync work without a Budgie server?</Trans>}
+                    question={<Trans>How does bank sync work without Budgie handling your bank data?</Trans>}
                     answer={
                         <Trans>
                             Budgie talks to Monobank&apos;s own API with a token you paste in, parses Erste PDF statements and PrivatBank
                             Excel exports on the device, and imports any other bank through generic CSV. EU banks connect through your own
-                            Enable Banking app, which passes data from your bank to your phone. No Budgie server sits in between.
+                            Enable Banking app, which passes data from your bank to your phone. After you approve access at your bank,
+                            budgie.at sends the sign-in result back to the app. Your transactions reach your phone through Enable Banking
+                            without passing through Budgie&apos;s servers.
                         </Trans>
                     }
                 />
@@ -339,10 +353,11 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                     question={<Trans>How does multi-device sync work?</Trans>}
                     answer={
                         <Trans>
-                            On iOS your iPhone and iPad sync automatically through your own iCloud, and you can share chosen accounts and
-                            budgets with family members through iCloud. Everything stays encrypted in iCloud, end-to-end with Advanced Data
-                            Protection. Budgie runs no sync server. On Android there is no sync; use Export Database to move a backup file
-                            through storage you control.
+                            On iOS your iPhone and iPad sync automatically through your own iCloud when it is available, and you can turn
+                            that off in Settings. You can also share chosen accounts and budgets with family members through iCloud. They
+                            can edit what you share, including its past transactions. Apple&apos;s iCloud carries the sync, not a Budgie
+                            server. On Android there is no sync. Use Share a backup file in Settings to move your data through storage you
+                            control.
                         </Trans>
                     }
                 />
@@ -351,8 +366,8 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                     answer={
                         <Trans>
                             On iOS sign in to the same Apple ID and your data syncs to the new phone through your own iCloud. You can also
-                            export a backup on the old phone and import it on the new one. Confirm the replacement and, if the backup is
-                            PIN-protected, enter its PIN, which becomes your app PIN.
+                            use Share a backup file on the old phone and Restore from file on the new one. Confirm that it replaces the
+                            current data and, if the backup is PIN-protected, enter its PIN, which becomes your app PIN.
                         </Trans>
                     }
                 />
@@ -360,9 +375,10 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                     question={<Trans>What happens if I lose my phone?</Trans>}
                     answer={
                         <Trans>
-                            On iOS your data is in your own iCloud and on your other synced devices, so a lost phone does not lose the
-                            ledger. If you turn iCloud backup and sync off and have no backup file, the data on that phone is gone, because
-                            Budgie keeps no copy to restore.
+                            You can lose any changes saved only on that phone. On iPhone and iPad, you may be able to recover data that
+                            successfully synced to iCloud or was included in a completed iCloud backup. On iOS and Android, you can restore
+                            a backup file you saved elsewhere. If the file is PIN-protected, you need the PIN you used when you made it.
+                            Budgie keeps no copy of your ledger.
                         </Trans>
                     }
                 />
@@ -378,7 +394,7 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                         <Trans>
                             Aggregators sit between you and your bank, mirroring transactions to their servers. Monobank, Binance and
                             statement imports use none. EU banks connect through Enable Banking with an application you create yourself, and
-                            the data goes from your bank to your phone, never to a Budgie server.
+                            your transactions reach your phone through Enable Banking without passing through Budgie&apos;s servers.
                         </Trans>
                     }
                 />

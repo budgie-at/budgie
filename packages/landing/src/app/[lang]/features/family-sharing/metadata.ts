@@ -25,5 +25,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['icloud-sync', 'account-management', 'budget-planning', 'net-worth-tracker'],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'ynab-alternatives-privacy'],
     publishedAt: '2026-11-12',
-    updatedAt: '2026-12-10'
+    updatedAt: '2026-12-16'
 } satisfies FeatureRegistryEntryInterface;

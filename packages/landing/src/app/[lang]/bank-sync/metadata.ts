@@ -10,13 +10,6 @@ export const BANK_SYNC_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
     title: msg`Bank Sync & Statement Import — Bring Your Bank Data In`,
     metaTitle: msg`Bank Sync & Statement Import — Budgie`,
     metaDescription: msg`Sync Monobank, Binance, or EU banks via Enable Banking, or import Erste PDF, Privat24 Excel, and CSV statements with automatic deduplication.`,
-    seoKeywords: [
-        msg`bank sync budget app`,
-        msg`bank statement import app`,
-        msg`automatic bank sync`,
-        msg`CSV bank import`,
-        msg`duplicate transaction cleanup`
-    ],
     relatedArticleSlugs: [
         'monobank-api-token',
         'monobank-expense-tracking',
@@ -25,5 +18,5 @@ export const BANK_SYNC_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
         'uah-eur-budget-ukrainians-in-eu'
     ],
     publishedAt: '2026-09-26',
-    updatedAt: '2026-12-10'
+    updatedAt: '2026-12-16'
 };

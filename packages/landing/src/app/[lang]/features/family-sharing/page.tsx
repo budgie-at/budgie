@@ -120,8 +120,8 @@ export default async function FamilySharingFeaturePage(props: PageLangParam) {
                     <p>
                         <Trans>
                             Sharing uses your own iCloud. Turn on Sync across devices, open Settings, then Family, and tap Invite family.
-                            Send the invitation with Messages. Your partner opens the link on their iPhone or iPad and joins. Budgie has no
-                            server of its own and no account to create.
+                            Send the invitation with Messages. Your partner opens the link on their iPhone or iPad and joins. Budgie runs no
+                            server that holds your data, and there is no account to create.
                         </Trans>
                     </p>
                     <p>
@@ -192,8 +192,8 @@ export default async function FamilySharingFeaturePage(props: PageLangParam) {
                     question={<Trans>Does anyone besides my family see my data?</Trans>}
                     answer={
                         <Trans>
-                            No. Shared data goes through iCloud and Budgie runs no server and keeps no copy. See the privacy page for
-                            details.
+                            Only the people you invite see what you share. It goes through iCloud, and Budgie runs no server that holds it
+                            or keeps a copy. See the privacy page for details.
                         </Trans>
                     }
                 />

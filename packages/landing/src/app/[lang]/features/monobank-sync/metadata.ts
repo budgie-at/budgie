@@ -30,5 +30,5 @@ export const FEATURE_METADATA = {
     ],
     relatedArticleSlugs: ['monobank-api-token', 'monobank-expense-tracking', 'uah-eur-budget-ukrainians-in-eu'],
     publishedAt: '2025-12-25',
-    updatedAt: '2026-12-10'
+    updatedAt: '2026-12-16'
 } satisfies FeatureRegistryEntryInterface;

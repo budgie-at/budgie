@@ -7,16 +7,9 @@ import type { PillarHubMetadataInterface } from '../../../feature/interface/pill
 export const SECURITY_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
     slug: 'security',
     pillar: PillarEnum.PRIVACY,
-    title: msg`Encrypted Budget App — Lock Down Your Financial Data`,
-    metaTitle: msg`Encrypted Budget App — Biometric Lock — Budgie`,
-    metaDescription: msg`Protect your finances with PIN-encrypted on-device storage, Face ID and fingerprint lock, screenshot blur, and encrypted iCloud backups — no Budgie server.`,
-    seoKeywords: [
-        msg`encrypted budget app`,
-        msg`secure expense tracker`,
-        msg`biometric finance app`,
-        msg`PIN lock budget app`,
-        msg`encrypted finance app`
-    ],
+    title: msg`Security`,
+    metaTitle: msg`Budget App Security, PIN Lock and Backups — Budgie`,
+    metaDescription: msg`Learn how a PIN protects your local database, what notifications can show, how iCloud backups work and when Budgie connects to the internet.`,
     relatedArticleSlugs: [
         'cloud-budgeting-privacy-risks',
         'monobank-api-token',
@@ -24,5 +17,5 @@ export const SECURITY_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
         'local-first-movement-developers'
     ],
     publishedAt: '2026-05-07',
-    updatedAt: '2026-12-10'
+    updatedAt: '2026-12-16'
 };

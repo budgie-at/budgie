@@ -297,9 +297,9 @@ export default async function ChangelogPage(props: PageLangParam) {
                         <BlogArticleListItem>
                             <Trans>
                                 Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking
-                                application. There is no Budgie server in between and Budgie holds no credential. Connecting to a bank can
-                                continue an existing account, keeping its history and syncing forward from its last transaction. Banks now
-                                show their logos.
+                                application. After sign-in, budgie.at sends the result back to the app. Your transactions go straight from
+                                Enable Banking to your phone. Connecting to a bank can continue an existing account, keeping its history and
+                                syncing forward from its last transaction. Banks now show their logos.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>

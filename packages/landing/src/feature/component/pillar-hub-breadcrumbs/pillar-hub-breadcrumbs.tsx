@@ -9,9 +9,10 @@ import type { ReactNode } from 'react';
 interface Props {
     readonly locale: string;
     readonly current: ReactNode;
+    readonly children?: ReactNode;
 }
 
-export const PillarHubBreadcrumbs = ({ locale, current }: Props) => (
+export const PillarHubBreadcrumbs = ({ locale, current, children }: Props) => (
     <nav aria-label={t(getI18nInstance(locale))`Breadcrumb`} className="text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
             <li>
@@ -20,6 +21,7 @@ export const PillarHubBreadcrumbs = ({ locale, current }: Props) => (
                 </Link>
             </li>
             <li aria-hidden>›</li>
+            {children}
             <li aria-current="page" className="text-pillar font-medium">
                 {current}
             </li>
