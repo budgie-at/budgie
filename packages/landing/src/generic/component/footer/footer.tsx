@@ -19,9 +19,9 @@ export const Footer = async ({ lang }: Props) => {
     const year = await getCurrentYear();
 
     return (
-        <footer className="w-full border-t bg-background/95 backdrop-blur-xs">
-            <div className="container flex flex-col gap-8 py-10 lg:py-16">
-                <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        <footer className="@container w-full border-t bg-background/95 backdrop-blur-xs">
+            <div className="container flex flex-col gap-8 py-10 wrap-anywhere @5xl:py-16">
+                <div className="grid gap-8 @min-[40rem]:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5">
                     <div className="space-y-4">
                         <Link
                             prefetch={false}
@@ -159,6 +159,11 @@ export const Footer = async ({ lang }: Props) => {
                                     <Trans>All Features</Trans>
                                 </Link>
                             </li>
+                            <li>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/use-cases`}>
+                                    <Trans>Use Cases</Trans>
+                                </Link>
+                            </li>
                         </ul>
                     </div>
 
@@ -226,8 +231,8 @@ export const Footer = async ({ lang }: Props) => {
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-4 sm:flex-row justify-between items-center border-t border-border/40 pt-8">
-                    <div className="space-y-1 text-center sm:text-left">
+                <div className="flex flex-col gap-4 @min-[40rem]:flex-row justify-between items-center border-t border-border/40 pt-8">
+                    <div className="space-y-1 text-center @min-[40rem]:text-left">
                         <p className="text-xs text-muted-foreground">
                             <Trans>&copy; {year} Budgie. All rights reserved.</Trans>
                         </p>

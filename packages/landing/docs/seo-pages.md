@@ -265,6 +265,25 @@ Content rules:
 - Do not claim what a bank or card network will report for a given purchase: a merchant can be coded differently. Phrase code meaning as "usually" and cite the standard classification only in the PR.
 - Every claim about Budgie behaviour is verified in code and cited as `file:line` in the PR, as the landing standard requires.
 
+### 16. Use-case pages
+
+The use-case family tells one audience's money routine step by step. It obeys rules 1-8, 11 and 13.
+
+```text
+src/app/[lang]/use-cases/{page.tsx,metadata.ts,opengraph-image.tsx}
+src/app/[lang]/use-cases/<audience>/{page.tsx,metadata.ts,opengraph-image.tsx}
+src/use-case/
+```
+
+- Each audience page composes `UseCasePageShell` (breadcrumb and page JSON-LD, related features, other use cases, the free-forever band, the CTA) around inline JSX: `UseCaseHero` with a `UseCaseScene`, a situation section, `UseCaseRoutine` steps, an optional `UseCaseAppleNote` for steps that need iCloud on iPhone or iPad, `UseCaseBoundary` for what the routine does not do, and a three-question FAQ.
+- Sidecars implement `UseCaseMetadataInterface`: `slug`, `pillar`, `motif`, `title`, `tagline`, `metaTitle`, `metaDescription`, `seoKeywords`, `relatedFeatureSlugs`, `publishedAt`, `updatedAt`. No visible body copy.
+- `USE_CASE_REGISTRY` is a metadata-only aggregator for the hub index, the home section, the other-use-cases links and the sitemap. The hub sidecar (`USE_CASES_HUB_METADATA`) is not part of the pillar hub registry.
+- The sitemap lists the hub as a static page (priority `0.85`, `lastModified` = newest date across the hub and the registry) and each audience page at priority `0.75` with `meta.updatedAt`.
+- Discovery: the home page renders `UseCaseHomeSection`, the footer links to the hub, the hub links every page, and every page links back through `UseCaseMore`. `seo-check.mjs` (`checkUseCaseDiscovery`) fails when a folder is missing from the registry, a page skips `UseCasePageShell`, a page has no `opengraph-image.tsx`, or the home or footer link is gone. Use-case pages share the depth and uniqueness thresholds of feature pages.
+- Screenshots: use existing five-locale captures only, and describe only what the frame shows. Never caption a frame as sharing or iCloud when it does not show it.
+- Parallax on `UseCaseScene` is CSS only (`uc-drift` in `styles/globals.css`): static by default and animated only inside `@supports (animation-timeline: view())` with `prefers-reduced-motion: no-preference`.
+- Copy promises: free forever with the public source, `/open-source` and `/legal/license` linked by `UseCaseFreeSource`; never "open source". Sharing an account shares its history, participants can edit, and each one needs iCloud on an iPhone or iPad. No money movement, tax, cancellation or live-price claims.
+
 ---
 
 ## Canonical page shapes
@@ -280,10 +299,11 @@ Blog articles are self-contained server components. They import their sibling `m
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 
-import { meta } from './metadata';
 import { buildBlogArticleMetadata } from '../../../../blog/utils/build-blog-article-metadata.util';
 import { getI18nInstance } from '../../../../i18n/app-router-i18n';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
+
+import { meta } from './metadata';
 
 export async function generateMetadata(props: PageLangParam): Promise<Metadata> {
     const { lang } = await props.params;
@@ -502,6 +522,8 @@ Not allowed in the registry:
 | Pillar hub pages                          | pillar hub metadata sidecars via registry/index aggregator | `meta.updatedAt`         |
 | Alternatives pages and hub                | alternative metadata sidecars via `ALTERNATIVE_REGISTRY`   | `meta.updatedAt`         |
 | Switch-from pages and hub                 | switch-from sidecars via `SWITCH_FROM_REGISTRY`            | `meta.updatedAt`         |
+| Use-case pages                            | use-case sidecars via `USE_CASE_REGISTRY`                  | `meta.updatedAt`         |
+| Use-cases hub                             | static list, `USE_CASES_HUB_METADATA`                      | newest family date       |
 
 When you add a new SEO page:
 

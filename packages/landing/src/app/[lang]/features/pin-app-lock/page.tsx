@@ -173,7 +173,8 @@ export default async function PinAppLockFeaturePage(props: PageLangParam) {
                     <p>
                         <Trans>
                             Many app locks are only a screen laid over your data. Budgie&apos;s PIN is built into how the app opens your
-                            data, so the lock is not just a cover — and it adds a growing wait to slow down anyone guessing.
+                            data, so the lock is not just a cover — and it adds a growing wait that slows down anyone guessing inside the
+                            app.
                         </Trans>
                     </p>
                     <p>
@@ -221,7 +222,8 @@ export default async function PinAppLockFeaturePage(props: PageLangParam) {
                     answer={
                         <Trans>
                             A jailbroken or rooted device with active malware can capture the PIN as you type it, and a 4-digit PIN has only
-                            10,000 combinations. Don&apos;t unlock Budgie on a compromised device.
+                            10,000 combinations. Don&apos;t unlock Budgie on a compromised device. The wait after wrong tries applies only
+                            inside the app, so it does not slow down someone who has a copy of an encrypted backup file.
                         </Trans>
                     }
                 />

@@ -25,5 +25,5 @@ export const BANK_SYNC_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
         'uah-eur-budget-ukrainians-in-eu'
     ],
     publishedAt: '2026-09-26',
-    updatedAt: '2026-12-10'
+    updatedAt: '2026-12-16'
 };

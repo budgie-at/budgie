@@ -30,15 +30,16 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                 heading={<Trans>EU bank sync, straight to your phone</Trans>}
                 tagline={
                     <Trans>
-                        Connect banks such as N26 and Trade Republic through your own Enable Banking application. Transactions go from your
-                        bank to your phone and never pass through a Budgie server.
+                        Connect banks such as N26 and Trade Republic through your own Enable Banking application. After you approve access
+                        at your bank, budgie.at sends the sign-in result back to the app. Your transactions reach your phone through Enable
+                        Banking without passing through Budgie&apos;s servers.
                     </Trans>
                 }
             />
 
             <FeatureSpecTiles heading={<Trans>Your bank, your application, your phone</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>Budgie servers in the path</Trans>} value={<Trans>None</Trans>}>
-                    <Trans>Requests go from your phone to Enable Banking and your bank.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>where your transactions go</Trans>} value={<Trans>To your phone</Trans>}>
+                    <Trans>Requests go from your phone to Enable Banking and your bank, and the transactions come back the same way.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>application used to connect</Trans>} value={<Trans>Your own</Trans>}>
                     <Trans>You create it in your Enable Banking account, so the connection belongs to you.</Trans>
@@ -71,19 +72,20 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                         <Trans>The connection is created and owned by you</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Budgie holds no bank credentials and has no server to leak them</Trans>
+                        <Trans>You sign in at your bank, and your bank login is never typed into Budgie</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.With>
             </FeatureVersus>
 
             <FeatureBenefits>
-                <FeatureBenefits.Benefit icon={Server} title={<Trans>No Budgie server in between</Trans>}>
+                <FeatureBenefits.Benefit icon={Server} title={<Trans>Sign-in handed back to the app</Trans>}>
                     <Trans>
-                        Requests go from your phone to Enable Banking, which talks to your bank. Budgie has no server to route them
+                        After you approve access, Budgie only returns the sign-in result to the app. Requests go from your phone to Enable
+                        Banking, which talks to your bank
                     </Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ShieldCheck} title={<Trans>You consent at your bank</Trans>}>
-                    <Trans>You approve access with your bank, and Budgie never holds your bank login</Trans>
+                    <Trans>You approve access at your bank, and you never enter your bank login in Budgie</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={History} title={<Trans>Continue an account, keep its history</Trans>}>
                     <Trans>
@@ -126,8 +128,9 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                     <p>
                         <Trans>
                             Budgie works the other way round. You create a personal application in your own Enable Banking account and keep
-                            its key in your phone&apos;s secure storage. Budgie has no server, so there is nothing of ours between your bank
-                            and your phone, and nothing for us to see, keep or lose.
+                            its key in your phone&apos;s secure storage. Your transactions reach your phone through Enable Banking without
+                            passing through Budgie&apos;s servers. The only Budgie page involved is budgie.at, which sends the sign-in
+                            result back to the app after you approve access.
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -203,8 +206,9 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                     question={<Trans>Does my bank data pass through a Budgie server?</Trans>}
                     answer={
                         <Trans>
-                            No. Budgie has no server. Requests go from your phone to Enable Banking and your bank, and the transactions
-                            arrive on your phone.
+                            No. Requests go from your phone to Enable Banking and your bank, and your transactions arrive on your phone
+                            without passing through Budgie&apos;s servers. After you approve access at your bank, budgie.at sends the
+                            sign-in result back to the app.
                         </Trans>
                     }
                 />
@@ -221,8 +225,8 @@ export default async function EuBankSyncFeaturePage(props: PageLangParam) {
                     question={<Trans>Why do I have to create my own application?</Trans>}
                     answer={
                         <Trans>
-                            Because that is what keeps Budgie out of the path. The connection is yours, so there is no shared Budgie account
-                            that sees everyone&apos;s data. Setup is a one-time job of about five minutes, guided step by step.
+                            Because that keeps the connection yours. There is no shared Budgie account in the middle that sees
+                            everyone&apos;s data. Setup is a one-time job of about five minutes, guided step by step.
                         </Trans>
                     }
                 />

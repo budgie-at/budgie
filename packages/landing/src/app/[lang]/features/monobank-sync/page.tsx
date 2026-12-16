@@ -142,7 +142,7 @@ export default async function MonobankSyncFeaturePage(props: PageLangParam) {
                     <Trans>Turn on airplane mode: everything already synced still works</Trans>
                 </FeatureProof.Fact>
                 <FeatureProof.Fact icon={CloudCross}>
-                    <Trans>There is no Budgie server to send anything to</Trans>
+                    <Trans>Your token and transactions are never sent to a Budgie server</Trans>
                 </FeatureProof.Fact>
                 <FeatureProof.Source />
             </FeatureProof>
@@ -253,9 +253,7 @@ export default async function MonobankSyncFeaturePage(props: PageLangParam) {
                 />
                 <FeatureFaq.Item
                     question={<Trans>Where does my Monobank token live?</Trans>}
-                    answer={
-                        <Trans>On your device, in Budgie&apos;s local database. It is never sent to a Budgie server — there is none.</Trans>
-                    }
+                    answer={<Trans>On your device, in Budgie&apos;s local database. It is never sent to a Budgie server.</Trans>}
                 />
                 <FeatureFaq.Item
                     question={<Trans>Can I use multiple Monobank accounts?</Trans>}

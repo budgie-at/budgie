@@ -11,9 +11,9 @@ export const FEATURE_METADATA = {
     tier: FeatureTierEnum.HERO,
     pillar: PillarEnum.BANK,
     name: msg`EU Bank Sync`,
-    tagline: msg`Sync N26, Trade Republic and other EU banks straight to your phone, with no Budgie server in between.`,
+    tagline: msg`Sync N26, Trade Republic and other EU banks to your phone through your own Enable Banking application.`,
     metaTitle: msg`EU Bank Sync: N26, Trade Republic — Budgie`,
-    metaDescription: msg`Sync N26, Trade Republic, and EU bank accounts straight to your phone via your own Enable Banking app. No Budgie server or stored logins.`,
+    metaDescription: msg`Sync N26, Trade Republic and other supported EU banks through your own Enable Banking app. Your transactions bypass Budgie’s servers.`,
     seoKeywords: [
         'N26 expense tracker',
         'Trade Republic budget app',
@@ -25,5 +25,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['monobank-sync', 'binance-sync', 'bank-integration-management', 'bank-resync-window', 'sync-data-repairs'],
     relatedArticleSlugs: ['uah-eur-budget-ukrainians-in-eu', 'erste-george-pdf-statement-import', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-11-12',
-    updatedAt: '2026-12-10'
+    updatedAt: '2026-12-16'
 } satisfies FeatureRegistryEntryInterface;

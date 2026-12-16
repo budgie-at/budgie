@@ -33,14 +33,14 @@ export default async function IcloudSyncFeaturePage(props: PageLangParam) {
                 tagline={
                     <Trans>
                         Budgie backs up and syncs automatically, with your financial data encrypted on your device before it leaves. No
-                        Budgie account and no Budgie server.
+                        Budgie account and no Budgie server holding your data.
                     </Trans>
                 }
             />
 
             <FeatureSpecTiles heading={<Trans>Sync that stays out of your way</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>Budgie accounts needed</Trans>} value={<Trans>None</Trans>}>
-                    <Trans>Your own iCloud is the only place your data goes besides your devices.</Trans>
+                    <Trans>Sync sends your data only to your own iCloud and your devices. Sharing with family is a separate choice.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>when you are offline</Trans>} value={<Trans>Keep going</Trans>}>
                     <Trans>Add and edit as usual. Your devices catch up when you are back online, even after days.</Trans>
@@ -76,7 +76,7 @@ export default async function IcloudSyncFeaturePage(props: PageLangParam) {
                         <Trans>Data is encrypted on your device first</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>There is no Budgie server to shut down</Trans>
+                        <Trans>Sync does not depend on a Budgie server</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
                         <Trans>Everything works offline and catches up later</Trans>
@@ -93,8 +93,8 @@ export default async function IcloudSyncFeaturePage(props: PageLangParam) {
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ShieldCheck} title={<Trans>Encrypted before it leaves</Trans>}>
                     <Trans>
-                        Your financial data is encrypted on your device before upload. With Apple&apos;s Advanced Data Protection it is
-                        end-to-end encrypted in iCloud
+                        Your financial data is encrypted on your device before upload, and what Apple can read depends on your Apple
+                        Account&apos;s protection settings
                     </Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={Mobile} title={<Trans>A new phone is not a fresh start</Trans>}>
@@ -166,8 +166,9 @@ export default async function IcloudSyncFeaturePage(props: PageLangParam) {
                     question={<Trans>Is my data encrypted?</Trans>}
                     answer={
                         <Trans>
-                            Your financial data is encrypted on your device before it is uploaded, so it is encrypted in iCloud. If you turn
-                            on Apple&apos;s Advanced Data Protection, it is end-to-end encrypted there too.
+                            Your financial data is encrypted on your device before it is uploaded, so it is encrypted in iCloud. What Apple
+                            can read depends on your Apple Account&apos;s protection settings. The backup date and your device name are
+                            stored alongside the protected copy.
                         </Trans>
                     }
                 />

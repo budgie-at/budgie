@@ -117,7 +117,7 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                 <FeatureBenefits.Benefit icon={EyeOff} title={<Trans>Amounts hidden instantly</Trans>}>
                     <Trans>Replaces amounts with a placeholder the instant the app stops being active</Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={ShieldCheck} title={<Trans>Screen capture blocked</Trans>}>
+                <FeatureBenefits.Benefit icon={ShieldCheck} title={<Trans>Screen capture blocking</Trans>}>
                     <Trans>Asks your phone to block screenshots and screen recordings while it is on</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ToggleOn} title={<Trans>One simple switch</Trans>}>
@@ -158,7 +158,7 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                     answer={
                         <Trans>
                             Amounts, such as account balances and net worth, switch to a placeholder for as long as Budgie isn&apos;t the
-                            active app — most visible when you open the app switcher.
+                            active app — most visible when you open the app switcher. Names, merchants and categories stay visible.
                         </Trans>
                     }
                 />

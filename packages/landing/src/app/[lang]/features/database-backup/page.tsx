@@ -24,9 +24,7 @@ export default async function DatabaseBackupFeaturePage(props: PageLangParam) {
     const i18n = initLingui(lang);
 
     const featureName = i18n._(FEATURE_METADATA.name);
-    const storyAlt = t(
-        i18n
-    )`Budgie settings screen, Data Management section, listing the Import CSV, Export CSV, Import Database and Export Database rows`;
+    const storyAlt = t(i18n)`Budgie Settings screen showing Backup file with a Back up button, Share a backup file and Restore from file`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -46,34 +44,32 @@ export default async function DatabaseBackupFeaturePage(props: PageLangParam) {
             <FeatureStory>
                 <FeatureStory.Intro heading={<Trans>Where a server would be, there is a file</Trans>}>
                     <Trans>
-                        Settings keeps Export Database and Import Database as two neighbouring rows. Between them they do everything a
-                        hosted account would have done.
+                        Settings has Share a backup file and Restore from file. Between them they move your data without a hosted account.
                     </Trans>
                 </FeatureStory.Intro>
 
                 <FeatureStory.Step title={<Trans>One file holds the database</Trans>}>
                     <Trans>
-                        Export Database copies the whole file behind the app — every transaction, account, category, tag and setting — then
-                        hands it to the system share sheet as a compressed, dated backup file. Set a PIN and that same PIN is what the file
-                        is encrypted with.
+                        Share a backup file copies the database behind the app, including every transaction, account, category, tag and
+                        setting, and opens the system share sheet with a compressed, dated backup file. Back up saves the same kind of file
+                        to a folder you pick. Set a PIN and that same PIN is what the file is encrypted with.
                     </Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot alt={storyAlt} locale={lang} scene="database-backup-1" slug="database-backup">
-                    <FeatureStory.Callout y={0.54}>
+                    <FeatureStory.Callout y={0.346}>
                         <Trans>Writes the whole database</Trans>
                     </FeatureStory.Callout>
                 </FeatureStory.Shot>
 
                 <FeatureStory.Step title={<Trans>Restore replaces what is there</Trans>}>
                     <Trans>
-                        Import Database sits directly above it. Pick the file and Budgie warns you that it will replace all current data and
-                        cannot be undone; confirm and it swaps everything in and restarts. A PIN-locked backup asks for the PIN it was made
-                        with first, and it becomes the app PIN on the restored data. A backup made by an older version of Budgie cannot be
-                        restored.
+                        Tap Restore from file and pick the backup. Budgie warns you that it will replace all current data and can&apos;t be
+                        undone. After you confirm, a PIN-locked backup asks for the PIN it was made with, which becomes your app PIN. Budgie
+                        then swaps in the data and restarts. Backups from some older versions of Budgie can&apos;t be restored.
                     </Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot alt={storyAlt} locale={lang} scene="database-backup-1" slug="database-backup">
-                    <FeatureStory.Callout y={0.461}>
+                    <FeatureStory.Callout y={0.404}>
                         <Trans>Restore from a backup file</Trans>
                     </FeatureStory.Callout>
                 </FeatureStory.Shot>
@@ -91,7 +87,7 @@ export default async function DatabaseBackupFeaturePage(props: PageLangParam) {
                     <Trans>Transactions, accounts, categories, tags and settings travel together.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>accounts needed</Trans>} value="0">
-                    <Trans>Export on one phone and import on the next, no upload in between.</Trans>
+                    <Trans>Share a backup file on one phone and restore it on the next, with no upload to Budgie.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>name on every backup file</Trans>} value={<Trans>Dated</Trans>}>
                     <Trans>Each copy carries its date and time, so none overwrites another.</Trans>
@@ -101,18 +97,18 @@ export default async function DatabaseBackupFeaturePage(props: PageLangParam) {
             <FeatureProof
                 crop={
                     <FeatureProof.Crop
-                        alt={t(i18n)`Budgie Settings Data Management section with the Import Database and Export Database rows`}
+                        alt={t(i18n)`Budgie Settings rows for Backup file, Share a backup file and Restore from file`}
                         locale={lang}
                         scene="database-backup-1"
                         slug="database-backup"
-                        y={0.4}
+                        y={0.35}
                     />
                 }
                 heading={<Trans>Back up and restore in Settings</Trans>}
-                lede={<Trans>Export Database and Import Database sit side by side in Settings.</Trans>}
+                lede={<Trans>Share a backup file and Restore from file are both in Settings.</Trans>}
             >
                 <FeatureProof.Fact icon={Mobile}>
-                    <Trans>Export on one phone, import on another</Trans>
+                    <Trans>Back up on one phone, restore on another</Trans>
                 </FeatureProof.Fact>
                 <FeatureProof.Fact icon={Lock}>
                     <Trans>Locked with your PIN when you set one</Trans>
@@ -129,8 +125,8 @@ export default async function DatabaseBackupFeaturePage(props: PageLangParam) {
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={Mobile} title={<Trans>Move to a new phone</Trans>}>
                     <Trans>
-                        Move to a new phone by signing in to the same Apple ID on iOS, or by exporting on the old one and importing on the
-                        new one — no Budgie account on either side
+                        Move to a new phone by signing in to the same Apple ID on iOS, or by sharing a backup file from the old one and
+                        restoring it on the new one, with no Budgie account on either side
                     </Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Included>
@@ -169,10 +165,10 @@ export default async function DatabaseBackupFeaturePage(props: PageLangParam) {
                     answer={
                         <Trans>
                             On iOS, sign in to the same Apple ID and your data syncs to the new device automatically. To restore from a file
-                            instead, install Budgie, open Settings and tap Import Database in the Data Management list. Pick the backup file
-                            and confirm the warning. If the backup is PIN-locked, Budgie asks for the PIN it was made with and keeps it as
-                            the lock on the restored data; a backup made without a PIN restores with no PIN set. Backups made by an older
-                            version of Budgie cannot be restored.
+                            instead, install Budgie, open Settings and tap Restore from file. Pick the backup file and confirm the warning.
+                            If the backup is PIN-locked, Budgie then asks for the PIN it was made with and keeps it as the lock on the
+                            restored data. A backup made without a PIN restores with no PIN set. Backups from some older versions of Budgie
+                            can&apos;t be restored.
                         </Trans>
                     }
                 />
@@ -180,8 +176,9 @@ export default async function DatabaseBackupFeaturePage(props: PageLangParam) {
                     question={<Trans>Is the backup file safe to upload to a cloud?</Trans>}
                     answer={
                         <Trans>
-                            If you have set a PIN, yes: the backup is locked with that PIN, so a provider sees unreadable data rather than
-                            your transactions. Without a PIN nothing is locked, so set one before the file leaves your device.
+                            Treat the file as sensitive wherever it goes. With a PIN set, the file is locked with it, but a short PIN can be
+                            guessed by someone who holds a copy. Without a PIN the file is readable. Either way it can include your saved
+                            bank connections, so keep it somewhere you trust.
                         </Trans>
                     }
                 />
@@ -198,9 +195,9 @@ export default async function DatabaseBackupFeaturePage(props: PageLangParam) {
                     question={<Trans>Does Budgie auto-backup?</Trans>}
                     answer={
                         <Trans>
-                            On iOS, yes — Budgie backs up and syncs to your own iCloud automatically, encrypted in iCloud and end-to-end
-                            encrypted when you turn on Apple&apos;s Advanced Data Protection. Turn it off in Settings whenever you like. On
-                            Android, export stays manual.
+                            On iOS, yes — when iCloud is available, Budgie backs up and syncs to your own iCloud automatically. The iCloud
+                            backup is protected separately from your PIN, and you can turn backup and sync off in Settings whenever you
+                            like. On Android, export stays manual.
                         </Trans>
                     }
                 />

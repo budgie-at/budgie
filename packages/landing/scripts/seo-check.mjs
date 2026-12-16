@@ -1,13 +1,16 @@
-import { formatter as poFormatter } from '@lingui/format-po';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { formatter as poFormatter } from '@lingui/format-po';
 
 const LANDING_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = resolve(LANDING_ROOT, '../..');
 const SRC_ROOT = join(LANDING_ROOT, 'src');
 const LANG_APP_ROOT = join(SRC_ROOT, 'app', '[lang]');
 const FASTLANE_ROOT = join(REPO_ROOT, 'packages', 'app', 'fastlane', 'metadata');
+const USE_CASES_ROOT = join(LANG_APP_ROOT, 'use-cases');
+const USE_CASE_REGISTRY_PATH = join(SRC_ROOT, 'use-case', 'constant', 'use-case-registry.constant.ts');
 
 const LINGUI_TAG_PATTERN = /<\/?\d+\/?>/g;
 const PYTHON_DICT_PATTERN = /\{'de':|\{"de":/;
@@ -219,7 +222,8 @@ const checkContentDepthAndUniqueness = () => {
 
     const blogProfiles = collectFolderProfiles(join(LANG_APP_ROOT, 'blog'));
     const featureProfiles = collectFolderProfiles(join(LANG_APP_ROOT, 'features'));
-    const allProfiles = [...blogProfiles, ...featureProfiles];
+    const useCaseProfiles = collectFolderProfiles(USE_CASES_ROOT);
+    const allProfiles = [...blogProfiles, ...featureProfiles, ...useCaseProfiles];
 
     for (const profile of allProfiles) {
         if (profile.wordCount < MIN_PAGE_WORDS) {
@@ -321,9 +325,7 @@ const checkBannedTermsAndLinks = () => {
     const sourceFiles = walkFiles(
         SRC_ROOT,
         (filePath, name) =>
-            (name.endsWith('.ts') || name.endsWith('.tsx')) &&
-            !filePath.includes('/i18n/locales/') &&
-            !filePath.includes('/legal/')
+            (name.endsWith('.ts') || name.endsWith('.tsx')) && !filePath.includes('/i18n/locales/') && !filePath.includes('/legal/')
     );
 
     for (const filePath of sourceFiles) {
@@ -354,10 +356,7 @@ const checkBannedTermsAndLinks = () => {
         .filter(entry => entry.isDirectory())
         .map(entry => entry.name);
 
-    const inbound = new Map([
-        ...blogDirs.map(slug => [`/blog/${slug}`, 0]),
-        ...featureDirs.map(slug => [`/features/${slug}`, 0])
-    ]);
+    const inbound = new Map([...blogDirs.map(slug => [`/blog/${slug}`, 0]), ...featureDirs.map(slug => [`/features/${slug}`, 0])]);
 
     for (const filePath of sourceFiles) {
         if (
@@ -388,6 +387,36 @@ const checkBannedTermsAndLinks = () => {
         if (count === 0) {
             fail(`Orphan page (0 inbound internal links): ${route}`);
         }
+    }
+};
+
+const checkUseCaseDiscovery = () => {
+    const registrySource = readFileSync(USE_CASE_REGISTRY_PATH, 'utf8');
+    const useCaseDirs = readdirSync(USE_CASES_ROOT, { withFileTypes: true })
+        .filter(entry => entry.isDirectory())
+        .map(entry => entry.name);
+
+    for (const slug of useCaseDirs) {
+        const pageSource = readFileSync(join(USE_CASES_ROOT, slug, 'page.tsx'), 'utf8');
+
+        if (!registrySource.includes(`/use-cases/${slug}/metadata'`)) {
+            fail(`Use case missing from the hub and sitemap registry: /use-cases/${slug}`);
+        }
+
+        if (!pageSource.includes('<UseCasePageShell')) {
+            fail(`Use case does not link back to the hub and its siblings through UseCasePageShell: /use-cases/${slug}`);
+        }
+
+        if (!existsSync(join(USE_CASES_ROOT, slug, 'opengraph-image.tsx'))) {
+            fail(`Use case has no opengraph-image.tsx: /use-cases/${slug}`);
+        }
+    }
+
+    const footerSource = readFileSync(join(SRC_ROOT, 'generic', 'component', 'footer', 'footer.tsx'), 'utf8');
+    const homeSource = readFileSync(join(LANG_APP_ROOT, 'page.tsx'), 'utf8');
+
+    if (!footerSource.includes('/use-cases`') || !homeSource.includes('<UseCaseHomeSection')) {
+        fail('The use-cases hub must be linked from the footer and the home page');
     }
 };
 
@@ -455,6 +484,7 @@ checkPoCatalogs();
 checkContentDepthAndUniqueness();
 checkMetadataAndHygiene();
 checkBannedTermsAndLinks();
+checkUseCaseDiscovery();
 checkFastlaneAso();
 
 if (errors.length > 0) {
