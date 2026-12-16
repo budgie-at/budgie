@@ -26,7 +26,7 @@ export default async function BiometricAuthenticationFeaturePage(props: PageLang
     const featureName = i18n._(FEATURE_METADATA.name);
     const firstShotAlt = t(
         i18n
-    )`Budgie Settings screen with the Security section showing an App Lock card that reads Secure your app with PIN and Face ID or Touch ID`;
+    )`Budgie Settings screen showing the Security section with App lock off above the Hide screen captures switch turned on`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -52,14 +52,14 @@ export default async function BiometricAuthenticationFeaturePage(props: PageLang
 
                 <FeatureStory.Point>
                     <Trans>
-                        The switch lives inside the App Lock card in Settings, under Security. It only appears once you have set a PIN and
-                        the device has a biometric enrolled — there is no biometric-only mode.
+                        Right after you choose your PIN, Budgie offers biometric unlock if your device supports it and has a biometric
+                        enrolled. Afterwards it is a separate row under App lock in Settings → Security — there is no biometric-only mode.
                     </Trans>
                 </FeatureStory.Point>
 
                 <FeatureStory.Shot alt={firstShotAlt} locale={lang} scene="screenshot-protection-1" slug="screenshot-protection">
-                    <FeatureStory.Callout y={0.42}>
-                        <Trans>App Lock: PIN and biometric unlock</Trans>
+                    <FeatureStory.Callout y={0.601}>
+                        <Trans>App lock: tap to set a PIN</Trans>
                     </FeatureStory.Callout>
                 </FeatureStory.Shot>
 
@@ -104,22 +104,19 @@ export default async function BiometricAuthenticationFeaturePage(props: PageLang
                 lede={<Trans>Settings, under Security, is where App Lock and your PIN begin.</Trans>}
                 shot={
                     <FeatureCropBand.Shot
-                        alt={t(i18n)`Budgie Settings Security section with the App Lock card reading Secure your app with PIN and Face ID`}
+                        alt={t(i18n)`Budgie Settings Security section with the App lock row above the Hide screen captures switch`}
                         locale={lang}
                         scene="screenshot-protection-1"
                         slug="screenshot-protection"
-                        y={0.33}
+                        x={0.53}
+                        y={0.47}
                     >
-                        <FeatureCropBand.Pin x={0.55} y={0.392} />
-                        <FeatureCropBand.Pin x={0.55} y={0.445} />
+                        <FeatureCropBand.Pin x={0.9} y={0.601} />
                     </FeatureCropBand.Shot>
                 }
             >
                 <FeatureCropBand.Note>
                     <Trans>App Lock card, under Security</Trans>
-                </FeatureCropBand.Note>
-                <FeatureCropBand.Note>
-                    <Trans>PIN and Face ID, set up together</Trans>
                 </FeatureCropBand.Note>
             </FeatureCropBand>
 
@@ -190,8 +187,8 @@ export default async function BiometricAuthenticationFeaturePage(props: PageLang
                     question={<Trans>Can I disable biometrics?</Trans>}
                     answer={
                         <Trans>
-                            Yes — Settings → Security → App Lock, then the biometric row inside the card. The PIN stays active. Turning App
-                            Lock off switches biometrics off with it.
+                            Yes — switch off biometric unlock under Settings → Security. The PIN stays active. Turning off App lock also
+                            turns off biometrics.
                         </Trans>
                     }
                 />

@@ -296,8 +296,8 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     answer={
                         <Trans>
                             Yes, fully. Every core feature — logging expenses, viewing analytics, managing categories — runs entirely on
-                            your device. Internet is used only for bank sync, AI model downloads, exchange-rate and asset price updates, app
-                            update checks, and iCloud backup or sync on iOS.
+                            your device. Internet is used for things like bank sync, AI model downloads, exchange-rate and asset price
+                            updates, stock and ETF searches, app update checks, and iCloud backup or sync on iOS.
                         </Trans>
                     }
                 />

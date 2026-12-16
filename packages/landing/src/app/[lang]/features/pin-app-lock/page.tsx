@@ -89,24 +89,24 @@ export default async function PinAppLockFeaturePage(props: PageLangParam) {
 
                 <FeatureStory.Step title={<Trans>You switch it on in Settings</Trans>}>
                     <Trans>
-                        App Lock sits in the Security group. Tap Enable, pick the four digits, and if your device has Face ID, Touch ID or
-                        Android fingerprint or face unlock enrolled Budgie offers to unlock with it — the keypad stays as the fallback.
-                        Screenshot Protection is its own switch directly underneath.
+                        In Settings → Security, tap App lock and choose four digits. If your device has Face ID, Touch ID or Android
+                        fingerprint or face unlock set up, Budgie then offers to use it — the keypad stays as the fallback. Hide screen
+                        captures has its own switch.
                     </Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot
                     alt={t(
                         i18n
-                    )`Budgie Settings screen with the Security group showing the App Lock card and the Screenshot Protection switch turned on`}
+                    )`Budgie Settings screen showing the Security section with App lock off above the Hide screen captures switch turned on`}
                     locale={lang}
                     scene="screenshot-protection-1"
                     slug="screenshot-protection"
                 >
-                    <FeatureStory.Callout y={0.42}>
-                        <Trans>App Lock: PIN and biometric unlock</Trans>
+                    <FeatureStory.Callout y={0.601}>
+                        <Trans>App lock: tap to set a PIN</Trans>
                     </FeatureStory.Callout>
-                    <FeatureStory.Callout y={0.527}>
-                        <Trans>Balances hidden from screenshots</Trans>
+                    <FeatureStory.Callout y={0.657}>
+                        <Trans>Hide screen captures: on</Trans>
                     </FeatureStory.Callout>
                 </FeatureStory.Shot>
             </FeatureStory>
@@ -193,8 +193,9 @@ export default async function PinAppLockFeaturePage(props: PageLangParam) {
                     question={<Trans>What if I forget my PIN?</Trans>}
                     answer={
                         <Trans>
-                            Your data is tied to the PIN — there&apos;s no recovery mechanism, by design. Keep your PIN somewhere safe (a
-                            password manager works) or use the database backup feature to restore from a known-good state.
+                            Budgie can&apos;t reset a forgotten PIN. A PIN-protected manual backup needs the PIN you used when you made it.
+                            iCloud backup on iPhone and iPad is encrypted separately from your PIN and depends on your Apple Account&apos;s
+                            security. It is not a guaranteed way to get your data back.
                         </Trans>
                     }
                 />

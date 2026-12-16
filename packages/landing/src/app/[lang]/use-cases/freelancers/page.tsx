@@ -29,11 +29,11 @@ export default async function FreelancersUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={FREELANCERS_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(FREELANCERS_USE_CASE_METADATA.title)} locale={lang} />}
-                heading={<Trans>How long could your savings last between projects?</Trans>}
+                heading={<Trans>How long can your money last between projects?</Trans>}
                 lede={
                     <Trans>
-                        Three invoices paid one month, none the next. Budgie keeps work costs apart from personal spending and estimates how
-                        long your savings would carry you through a quiet stretch.
+                        Three invoices paid one month, none the next. Tag work costs separately and see how long your money could cover a
+                        monthly shortfall.
                     </Trans>
                 }
             >
@@ -66,7 +66,7 @@ export default async function FreelancersUseCasePage(props: PageLangParam) {
                 <FeaturePageProse>
                     <Trans>
                         Budgie does not need you to be a company. Tag work payments, record each payment in the currency you received, and
-                        let the runway estimate answer the question that matters between projects. How long can I keep going?
+                        let the runway estimate answer the question that matters between projects. How long can my money last?
                     </Trans>
                 </FeaturePageProse>
             </FeaturePageSection>
@@ -89,8 +89,7 @@ export default async function FreelancersUseCasePage(props: PageLangParam) {
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Watch runway, not just the balance</Trans>}>
                     <Trans>
-                        Runway compares what you usually spend in a month with the savings you can draw on and estimates how many months
-                        they cover. Switch one-off costs in or out to see how much they change the answer.
+                        Compare your usual income and expenses. Include or exclude one-off payments to see how they change your estimate.
                     </Trans>
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>List your work costs when you need them</Trans>}>
@@ -107,8 +106,8 @@ export default async function FreelancersUseCasePage(props: PageLangParam) {
                 </UseCaseBoundary.Item>
                 <UseCaseBoundary.Item>
                     <Trans>
-                        Runway is an estimate built from your own past spending. It cannot know about a contract that ends early or a bill
-                        you have not recorded yet.
+                        Runway needs at least three complete months of income and expense history. It does not count Savings or Deposit
+                        accounts, and it cannot know about a contract that ends early or a bill you have not recorded yet.
                     </Trans>
                 </UseCaseBoundary.Item>
                 <UseCaseBoundary.Item>
@@ -138,8 +137,9 @@ export default async function FreelancersUseCasePage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            It sets your usual monthly spending against the money in accounts you can draw on and shows how many months that
-                            covers. It is an estimate from your records, not a forecast of future work.
+                            When your typical expenses exceed your typical income, the gap is your monthly shortfall. Budgie estimates how
+                            many months your eligible cash and bank balances can cover it. Savings and Deposit accounts do not count, and
+                            crypto counts only if you switch it on. It is an estimate from your records, not a forecast of future work.
                         </Trans>
                     }
                     question={<Trans>How does Budgie estimate runway?</Trans>}

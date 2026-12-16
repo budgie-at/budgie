@@ -1,5 +1,4 @@
 /* eslint-disable max-lines-per-function -- SEO page keeps unique content inline instead of registry-driven */
-import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 import { ArrowDown } from 'reicon-react';
@@ -14,15 +13,12 @@ import { PillarHubBreadcrumbs } from '../../../feature/component/pillar-hub-brea
 import { PillarHubPageShell } from '../../../feature/component/pillar-hub-page-shell/pillar-hub-page-shell';
 import { PillarHubSection } from '../../../feature/component/pillar-hub-section/pillar-hub-section';
 import { createPillarHubGenerateMetadata } from '../../../feature/utils/create-pillar-hub-generate-metadata.util';
-import { AppShot } from '../../../generic/component/app-shot/app-shot';
 import { UpdatedDate } from '../../../generic/component/updated-date/updated-date';
 import { PageLangParam, initLingui } from '../../../i18n/init-lingui';
 import { UseCaseFreeSource } from '../../../use-case/component/use-case-free-source/use-case-free-source';
 import { UseCaseHero } from '../../../use-case/component/use-case-hero/use-case-hero';
 import { UseCaseIndex } from '../../../use-case/component/use-case-index/use-case-index';
-import { UseCaseScene } from '../../../use-case/component/use-case-scene/use-case-scene';
 import { UseCaseSpotlight } from '../../../use-case/component/use-case-spotlight/use-case-spotlight';
-import { UseCaseMotifEnum } from '../../../use-case/enum/use-case-motif.enum';
 
 import { USE_CASES_HUB_METADATA } from './metadata';
 
@@ -43,33 +39,10 @@ export default async function UseCasesHubPage(props: PageLangParam) {
                 }
                 breadcrumbs={<PillarHubBreadcrumbs current={i18n._(USE_CASES_HUB_METADATA.title)} locale={lang} />}
                 heading={<Trans>What would you like to track in Budgie?</Trans>}
-                lede={
-                    <Trans>
-                        Start with a purchase, a shared bill or a trip you’re planning. These guides show how to record the money you spend
-                        and use those records to plan ahead.
-                    </Trans>
-                }
+                lede={<Trans>Start with a purchase, a shared bill or a trip you’re planning.</Trans>}
             >
-                <UseCaseSpotlight
-                    href={`/${lang}/use-cases/personal-finances`}
-                    scene={
-                        <UseCaseScene motif={UseCaseMotifEnum.ORBIT}>
-                            <AppShot
-                                alt={t(i18n)`Budgie Categorize screen with suggested categories beneath merchant names`}
-                                locale={lang}
-                                priority
-                                scene="bulk-categorize-transactions-1"
-                                sizes="(min-width: 960px) 18.5rem, 14.5rem"
-                                slug="bulk-categorize-transactions"
-                            />
-                        </UseCaseScene>
-                    }
-                    title={<Trans>Start with your everyday spending</Trans>}
-                >
-                    <Trans>
-                        Record a cash purchase and check your card payments. At the end of the week, review any suggested categories and
-                        choose one for payments Budgie couldn’t match.
-                    </Trans>
+                <UseCaseSpotlight href={`/${lang}/use-cases/personal-finances`} title={<Trans>Start with your everyday spending</Trans>}>
+                    <Trans>Record a purchase, then review the categories Budgie suggests for your payments.</Trans>
                 </UseCaseSpotlight>
             </UseCaseHero>
 

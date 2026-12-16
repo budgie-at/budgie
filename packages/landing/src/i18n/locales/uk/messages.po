@@ -2803,10 +2803,6 @@ msgstr "Картка Блокування застосунку в розділі
 msgid "App Lock is opt-in, and the PIN you set does double duty: it becomes the key the whole file is encrypted with. Until you set one, the file is ordinary local storage — private to the app sandbox, but not encrypted."
 msgstr "Блокування додатку є необовʼязковим, і PIN-код, який ви встановлюєте, виконує подвійну роль: він стає ключем, яким шифрується весь файл. Доки ви не встановите PIN-код, файл є звичайним локальним сховищем — приватним у межах пісочниці додатку, але не зашифрованим."
 
-#: src/app/[lang]/features/pin-app-lock/page.tsx
-msgid "App Lock sits in the Security group. Tap Enable, pick the four digits, and if your device has Face ID, Touch ID or Android fingerprint or face unlock enrolled Budgie offers to unlock with it — the keypad stays as the fallback. Screenshot Protection is its own switch directly underneath."
-msgstr "Блокування застосунку розташоване в розділі «Безпека». Торкнись «Увімкнути», обери чотири цифри — і якщо на пристрої налаштовано Face ID, Touch ID або розблокування відбитком чи обличчям на Android, Budgie запропонує розблоковувати ним; цифрова клавіатура лишається запасним варіантом. Захист від скриншотів — окремий перемикач одразу під ним."
-
 #: src/app/[lang]/security/page.tsx
 msgid "App lock with a PIN"
 msgstr "Блокування застосунку PIN-кодом"
@@ -2819,10 +2815,14 @@ msgstr "Блокування застосунку PIN-кодом"
 msgid "App Lock, off by default"
 msgstr "Блокування додатка, типово вимкнене"
 
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "App lock, right above"
+msgstr "Блокування застосунку вище"
+
 #: src/app/[lang]/features/biometric-authentication/page.tsx
 #: src/app/[lang]/features/pin-app-lock/page.tsx
-msgid "App Lock: PIN and biometric unlock"
-msgstr "Блокування застосунку: PIN і біометрія"
+msgid "App lock: tap to set a PIN"
+msgstr "Блокування застосунку: задати PIN"
 
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/opengraph-image.tsx
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
@@ -3293,10 +3293,6 @@ msgstr "Баланси та чисті активи"
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Balances drift. What happens next is the difference."
 msgstr "Баланси розходяться. Різниця в тому, що буде далі."
-
-#: src/app/[lang]/features/pin-app-lock/page.tsx
-msgid "Balances hidden from screenshots"
-msgstr "Баланси приховані на знімках"
 
 #: src/app/[lang]/features/multi-currency/page.tsx
 msgid "Balances stay as they are. Converted totals sit on top."
@@ -3936,10 +3932,6 @@ msgstr "Екран деталей бюджету ставить загальни
 msgid "Budget limits that match your payday"
 msgstr "Ліміти бюджету під ваш день зарплати"
 
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "Budget on irregular income. Tag work costs, record each payment in the currency you received and see an estimated runway for quiet months. No tax advice."
-msgstr "Нерегулярний дохід? Позначайте робочі витрати, записуйте оплати в їхній валюті й оцінюйте запас грошей на місяці без замовлень. Без податкових порад."
-
 #: src/app/[lang]/features/budget-planning/metadata.ts
 #: src/app/[lang]/offline-first/page.tsx
 #: src/generic/component/footer/footer.tsx
@@ -4197,6 +4189,10 @@ msgstr "Budgie може автоматично отримувати ціни. Я
 msgid "Budgie can refresh rates online, including in the background. Offline conversions depend on which rates are already saved on your phone."
 msgstr "Коли є інтернет, Budgie може оновлювати курси валют, зокрема у фоновому режимі. Без інтернету для перерахунку доступні лише курси, уже збережені на телефоні."
 
+#: src/app/[lang]/features/pin-app-lock/page.tsx
+msgid "Budgie can't reset a forgotten PIN. A PIN-protected manual backup needs the PIN you used when you made it. iCloud backup on iPhone and iPad is encrypted separately from your PIN and depends on your Apple Account's security. It is not a guaranteed way to get your data back."
+msgstr "Budgie не може скинути забутий PIN. Для захищеної PIN-кодом ручної копії потрібен той PIN, який діяв під час її створення. Копія в iCloud на iPhone та iPad шифрується окремо від PIN, а її безпека залежить від захисту вашого облікового запису Apple. Вона не гарантує, що ви повернете свої дані."
+
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "Budgie cannot cancel subscriptions or contact providers. It only shows you what repeats."
 msgstr "Budgie не може скасувати підписку чи зв’язатися з постачальником послуг. Застосунок лише показує, які платежі повторюються."
@@ -4217,7 +4213,6 @@ msgstr "Екран «Категорії» у Budgie зі створеними к
 msgid "Budgie Categorize screen listing merchant cards, each with a suggested category chip"
 msgstr "Екран категоризації Budgie зі списком карток продавців, кожна з підказаною категорією"
 
-#: src/app/[lang]/use-cases/page.tsx
 #: src/app/[lang]/use-cases/personal-finances/page.tsx
 msgid "Budgie Categorize screen with suggested categories beneath merchant names"
 msgstr "Екран «Категоризувати» в Budgie із запропонованими категоріями під назвами продавців"
@@ -4238,6 +4233,10 @@ msgstr "Журнал змін Budgie: що нового в застосунку"
 #: src/app/[lang]/use-cases/privacy-first/page.tsx
 msgid "Budgie checks exchange rates, prices for the cryptocurrencies it lists and prices for securities you hold. These checks can run in the background. Price requests for stocks and ETFs identify the securities you track."
 msgstr "Budgie перевіряє валютні курси, ціни криптовалют зі свого списку й ціни ваших цінних паперів. Ці перевірки можуть відбуватися у фоновому режимі. У запитах на ціни акцій та ETF зазначено, які саме папери ви відстежуєте."
+
+#: src/app/[lang]/use-cases/subscriptions/page.tsx
+msgid "Budgie checks this payment history for recurring charges."
+msgstr "Budgie перевіряє цю історію платежів, щоб знайти регулярні списання."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Budgie checks your holding for splits when daily prices update, after you add, edit or delete a buy or a sell, and after a sync brings in changes from another device. It applies each split once, dated the day of the split."
@@ -4366,7 +4365,7 @@ msgid "Budgie does not guess whether a brand-new purchase is a one-off buy or an
 msgstr "Budgie не вгадує, чи є нова покупка одноразовою оплатою, чи розстрочкою. Найперше списання надходить як звичайна витрата. Щойно ви перетворите цей перший платіж на план — це швидкий процес із п’яти кроків — застосунок переймає відстеження всіх наступних внесків у міру їх надходження."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
-msgid "Budgie does not need you to be a company. Tag work payments, record each payment in the currency you received, and let the runway estimate answer the question that matters between projects. How long can I keep going?"
+msgid "Budgie does not need you to be a company. Tag work payments, record each payment in the currency you received, and let the runway estimate answer the question that matters between projects. How long can my money last?"
 msgstr "Щоб користуватися Budgie, не обов’язково мати компанію. Позначайте робочі платежі й записуйте кожну оплату в тій валюті, у якій її отримали. Оцінка запасу допоможе відповісти на головне запитання між проєктами: на скільки часу мені вистачить грошей?"
 
 #: src/app/[lang]/use-cases/couples/page.tsx
@@ -4382,8 +4381,8 @@ msgid "Budgie does the opposite. You type the true balance; Budgie compares it w
 msgstr "Budgie робить навпаки. Ви вводите справжній баланс; Budgie порівнює його з поточним і проводить різницю як датовану транзакцію коригування. Виправлення видиме, датоване й редаговане, як будь-який інший рядок."
 
 #: src/app/[lang]/privacy/page.tsx
-msgid "Budgie doesn't keep a copy of your ledger. Every transaction, category, and balance lives in a database on your device, encrypted with your PIN once you set one. On iOS, iCloud backup and sync are on by default and use your own iCloud account, which Apple runs. Only the accounts and budgets you choose to share reach the people you invite. The app does make routine requests for exchange rates, prices of the currencies, coins and securities you track, and update checks. They name those assets, not your amounts or transactions. Bank sync and AI model downloads happen only after you turn them on."
-msgstr "Budgie не зберігає в себе копії історії ваших операцій. Усі операції, категорії й залишки зберігаються в базі даних на вашому пристрої. Щойно ви встановите PIN-код, Budgie зашифрує ним базу. На iOS резервне копіювання й синхронізацію за замовчуванням увімкнено. Для обох функцій використовується ваш обліковий запис iCloud — сервісу Apple. Запрошені вами люди отримують доступ лише до тих рахунків і бюджетів, якими ви вирішите поділитися. Застосунок регулярно перевіряє наявність оновлень і запитує курси валют і криптовалют та ціни на цінні папери, які ви відстежуєте. У запитах зазначено, які саме активи ви відстежуєте, без сум і даних про ваші операції. Синхронізація з банками й завантаження моделей ШІ починаються лише після того, як ви їх увімкнете."
+msgid "Budgie doesn't keep a copy of your ledger. Every transaction, category, and balance lives in a database on your device, encrypted with your PIN once you set one. On iOS, iCloud backup and sync are on by default and use your own iCloud account, which Apple runs. Only the accounts and budgets you choose to share reach the people you invite. The app does make routine requests for exchange rates, asset prices, and update checks. Crypto price requests include coins you don't own, while investment price requests identify the securities. Price requests don't include your amounts or transactions. Stock and ETF searches send your search term to a market data provider. Bank sync and AI model downloads happen only after you turn them on."
+msgstr "Budgie не зберігає в себе копії історії ваших операцій. Усі операції, категорії й залишки зберігаються в базі даних на вашому пристрої. Щойно ви встановите PIN-код, Budgie зашифрує ним базу. На iOS резервне копіювання й синхронізацію за замовчуванням увімкнено. Для обох функцій використовується ваш обліковий запис iCloud — сервісу Apple. Запрошені вами люди отримують доступ лише до тих рахунків і бюджетів, якими ви вирішите поділитися. Застосунок регулярно перевіряє наявність оновлень і запитує курси валют та ціни на активи. Запити цін на криптовалюти охоплюють і монети, яких у вас немає, а в запитах цін на інвестиції зазначено відповідні цінні папери. Запити цін не містять ваших сум і даних про операції. Під час пошуку акцій та ETF ваш пошуковий запит надсилається постачальнику ринкових даних. Синхронізація з банками й завантаження моделей ШІ починаються лише після того, як ви їх увімкнете."
 
 #: src/app/[lang]/features/custom-categories/page.tsx
 msgid "Budgie Edit Category form showing the icon tile, the name field and the AI-generated translation and search keywords"
@@ -5082,9 +5081,11 @@ msgstr "Екран налаштувань Budgie з розділом керув�
 msgid "Budgie settings screen showing the full option set with no paywall and no subscription prompt"
 msgstr "Екран налаштувань Budgie з повним набором параметрів без платного доступу та без пропозиції підписки"
 
+#: src/app/[lang]/features/biometric-authentication/page.tsx
+#: src/app/[lang]/features/pin-app-lock/page.tsx
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Budgie Settings screen showing the Security section with the PIN-lock card above an enabled Screenshot Protection switch"
-msgstr "Екран налаштувань Budgie з розділом «Безпека»: картка блокування PIN-кодом над увімкненим перемикачем захисту від скриншотів"
+msgid "Budgie Settings screen showing the Security section with App lock off above the Hide screen captures switch turned on"
+msgstr "Налаштування Budgie, розділ «Безпека»: «Блокування застосунку» вимкнене, «Приховувати знімки екрана» увімкнене"
 
 #: src/app/[lang]/page.tsx
 msgid "Budgie Settings screen with a Privacy card stating all financial data is stored locally on the device"
@@ -5115,21 +5116,10 @@ msgstr "Екран налаштувань Budgie з перемикачем «Ш�
 msgid "Budgie Settings screen with the Security and General groups and no upgrade row"
 msgstr "Екран налаштувань Budgie з групами Безпека та Загальні й без рядка оновлення тарифу"
 
-#: src/app/[lang]/features/pin-app-lock/page.tsx
-msgid "Budgie Settings screen with the Security group showing the App Lock card and the Screenshot Protection switch turned on"
-msgstr "Екран налаштувань Budgie з групою Безпека: картка блокування застосунку й увімкнений перемикач захисту від знімків екрана"
-
 #: src/app/[lang]/features/biometric-authentication/page.tsx
-msgid "Budgie Settings screen with the Security section showing an App Lock card that reads Secure your app with PIN and Face ID or Touch ID"
-msgstr "Екран налаштувань Budgie з розділом Безпека, де картка Блокування додатку містить напис Захистіть додаток за допомогою PIN і Face ID або Touch ID"
-
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Budgie Settings Security section with the App Lock card above the Screenshot Protection switch"
-msgstr "Розділ безпеки в налаштуваннях Budgie з карткою Блокування застосунку над перемикачем Захист від знімків екрана"
-
-#: src/app/[lang]/features/biometric-authentication/page.tsx
-msgid "Budgie Settings Security section with the App Lock card reading Secure your app with PIN and Face ID"
-msgstr "Розділ безпеки в налаштуваннях Budgie з карткою Блокування застосунку з написом про захист застосунку за допомогою PIN і Face ID"
+msgid "Budgie Settings Security section with the App lock row above the Hide screen captures switch"
+msgstr "Розділ «Безпека» в налаштуваннях Budgie: «Блокування застосунку» над «Приховувати знімки екрана»"
 
 #: src/app/[lang]/security/page.tsx
 msgid "Budgie Settings showing backup options above App lock and Hide screen captures, both off"
@@ -6735,6 +6725,10 @@ msgstr "Порівняйте загальну суму за різні пері�
 #: src/app/[lang]/use-cases/investors/page.tsx
 msgid "Compare the value of your shares with your bank balances."
 msgstr "Порівняйте вартість акцій із залишками на банківських рахунках."
+
+#: src/app/[lang]/use-cases/freelancers/page.tsx
+msgid "Compare your usual income and expenses. Include or exclude one-off payments to see how they change your estimate."
+msgstr "Порівняйте свої звичні доходи й витрати. Увімкніть або вимкніть разові платежі, щоб побачити, як вони змінюють вашу оцінку."
 
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/page.tsx
 msgid "Comparing other post-Mint tools too? Check our <0>2026 comparison of privacy-focused budgeting apps</0>. If you have years of cluttered Mint categories, consider using the move as a clean reset: keep your archived Mint CSV safely on disk for tax or historical lookups, and import only the past twelve months into Budgie alongside a simplified set of categories and primary tags."
@@ -9907,6 +9901,11 @@ msgstr "Приховано ще до того, як хтось глянув"
 msgid "Hide screen captures"
 msgstr "Увімкніть «Приховувати знімки екрана»"
 
+#: src/app/[lang]/features/pin-app-lock/page.tsx
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "Hide screen captures: on"
+msgstr "Приховувати знімки екрана: увімкнено"
+
 #: src/app/[lang]/features/runway/page.tsx
 msgid "Hide the pill from Home, or let Runway count your crypto at today's market value."
 msgstr "Приховайте індикатор з головного екрана або дозвольте запасу враховувати криптовалюту за сьогоднішньою ринковою вартістю."
@@ -10334,8 +10333,8 @@ msgid "How local-first engineering, CRDTs, and user-owned sync turn fragile clou
 msgstr "Як інженерія local-first, CRDT і підконтрольна користувачу синхронізація перетворюють хмарні сервіси на швидкі офлайн-інструменти з повним контролем даних."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
-msgid "How long could your savings last between projects?"
-msgstr "На скільки часу може вистачити заощаджень між проєктами?"
+msgid "How long can your money last between projects?"
+msgstr "На скільки часу між проєктами може вистачити ваших грошей?"
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "How long your money lasts"
@@ -10864,6 +10863,14 @@ msgstr "У зв’язку зі злиттям, поглинанням або п
 msgid "in place of amounts when a PIN is on"
 msgstr "замість сум, коли ввімкнено PIN-код"
 
+#: src/app/[lang]/features/pin-app-lock/page.tsx
+msgid "In Settings → Security, tap App lock and choose four digits. If your device has Face ID, Touch ID or Android fingerprint or face unlock set up, Budgie then offers to use it — the keypad stays as the fallback. Hide screen captures has its own switch."
+msgstr "У Налаштуваннях → Безпека торкніться «Блокування застосунку» й виберіть чотири цифри. Якщо на вашому пристрої налаштовано Face ID, Touch ID або розблокування відбитком пальця чи обличчям на Android, Budgie далі запропонує користуватися ним; цифрова клавіатура лишається запасним варіантом. «Приховувати знімки екрана» має власний перемикач."
+
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "In Settings → Security, turn on Hide screen captures. It's a single switch for the whole app, off by default, with no per-screen configuration."
+msgstr "У Налаштуваннях → Безпека увімкніть «Приховувати знімки екрана». Це один перемикач для всього застосунку, типово вимкнений, без налаштувань для окремих екранів."
+
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "In the action picker, search for Budgie and select Capture Apple Pay transaction. Bind Amount, Merchant, and Card to the dynamic Shortcut Input tokens provided by the Transaction trigger. Currency is optional and detected automatically; leave the optional Account field blank unless you want every tap pinned to one specific Budgie account."
 msgstr "У виборі дій знайдіть Budgie і виберіть «Зафіксувати транзакцію Apple Pay». Прив’яжіть Суму, Торговця та Картку до динамічних токенів Shortcut Input, які надає тригер «Транзакція». Валюта необов’язкова і визначається автоматично; залиште необов’язкове поле «Рахунок» порожнім, якщо не хочете прив’язувати кожну оплату до одного конкретного рахунку Budgie."
@@ -11081,6 +11088,10 @@ msgstr "Лише iPhone та iPad, на Android — файли"
 msgid "irregular income budgeting"
 msgstr "планування бюджету за нерегулярних доходів"
 
+#: src/app/[lang]/use-cases/freelancers/metadata.ts
+msgid "Irregular income? Tag work costs and estimate how long eligible cash and bank balances cover a shortfall. Savings and Deposit accounts are not counted."
+msgstr "Нерегулярний дохід? Позначайте робочі витрати й оцінюйте, на скільки часу готівка й гроші в банку покриють дефіцит. Без рахунків «Заощадження» та «Депозит»."
+
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "is already the date"
 msgstr "це вже дата"
@@ -11260,10 +11271,6 @@ msgstr "Це стосується лише PrivatBank і нічого не ви�
 #: src/app/[lang]/features/sync-data-repairs/page.tsx
 msgid "It runs several fixes on your PrivatBank and Erste imports: it removes duplicate imported rows, turns stale transfers back into income and expense, restores transfer fees that went missing, and — for PrivatBank — pairs transfers between your own cards that arrived as two separate rows into one. The screen shows a count before you confirm anything."
 msgstr "Вона виконує кілька виправлень у ваших імпортах із PrivatBank та Erste: видаляє дубльовані імпортовані рядки, повертає застарілі перекази до стану доходів і витрат, відновлює втрачені комісії за перекази, а для PrivatBank ще й зводить в один рядок перекази між вашими картками, які прийшли як два окремі. Екран показує кількість, перш ніж ви щось підтвердите."
-
-#: src/app/[lang]/use-cases/freelancers/page.tsx
-msgid "It sets your usual monthly spending against the money in accounts you can draw on and shows how many months that covers. It is an estimate from your records, not a forecast of future work."
-msgstr "Застосунок порівнює ваші звичні витрати за місяць із сумою на рахунках, з яких ви можете брати гроші, й показує, на скільки місяців її може вистачити. Оцінка ґрунтується на ваших записах і не враховує майбутніх замовлень."
 
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "It sits above the list and counts only the transactions without a category inside your active account, date, type, tag and amount filters."
@@ -11857,10 +11864,6 @@ msgstr "Перегляньте кілька останніх платежів з
 #: src/app/[lang]/features/subscription-free-budget-app/page.tsx
 msgid "Look for the paywall"
 msgstr "Пошукайте платну стіну"
-
-#: src/app/[lang]/use-cases/subscriptions/page.tsx
-msgid "Look for the same merchant and amount on different dates to spot recurring charges."
-msgstr "Щоб знайти регулярні списання, перевірте, чи є платежі на однакову суму тому самому продавцю в різні дні."
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "look-ahead for upcoming charges"
@@ -14282,12 +14285,12 @@ msgid "One switch for the on-device AI"
 msgstr "Один перемикач для ШІ на пристрої"
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "One switch in Settings → Security asks your phone to block screenshots and screen recordings, and hides amounts whenever Budgie is not the active app."
-msgstr "Один перемикач у Налаштуваннях → Безпека просить телефон блокувати скриншоти й запис екрана та ховає суми, коли Budgie не є активним застосунком."
+msgid "One switch in Settings → Security"
+msgstr "Один перемикач у Налаштуваннях → Безпека"
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "One switch in Settings → Security, right under the PIN-lock card"
-msgstr "Один перемикач у Налаштування → Безпека, одразу під карткою блокування PIN-кодом"
+msgid "One switch in Settings → Security asks your phone to block screenshots and screen recordings, and hides amounts whenever Budgie is not the active app."
+msgstr "Один перемикач у Налаштуваннях → Безпека просить телефон блокувати скриншоти й запис екрана та ховає суми, коли Budgie не є активним застосунком."
 
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "One switch in Settings turns on-device AI on or off"
@@ -14306,8 +14309,8 @@ msgid "One switch, downloads on demand"
 msgstr "Один перемикач, завантаження за потреби"
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "One switch, off by default, sitting directly under the PIN-lock card in the Security section."
-msgstr "Один перемикач, вимкнений за замовчуванням, розташований одразу під карткою блокування PIN-кодом у розділі «Безпека»."
+msgid "One switch, off by default, in Settings → Security."
+msgstr "Один перемикач, типово вимкнений, у Налаштуваннях → Безпека."
 
 #: src/app/[lang]/features/primary-tag/page.tsx
 msgid "One tag chip per row on the transaction list — scan without opening rows"
@@ -15297,10 +15300,6 @@ msgstr "Пігулки пропонують лише теги, які ви вж�
 msgid "pin"
 msgstr "PIN"
 
-#: src/app/[lang]/features/biometric-authentication/page.tsx
-msgid "PIN and Face ID, set up together"
-msgstr "PIN-код і Face ID, налаштовані разом"
-
 #: src/app/[lang]/features/pin-app-lock/metadata.ts
 #: src/app/[lang]/features/pin-app-lock/opengraph-image.tsx
 msgid "PIN App Lock"
@@ -15325,10 +15324,6 @@ msgstr "бюджетний застосунок із PIN-кодом"
 #: src/app/[lang]/features/pin-app-lock/metadata.ts
 msgid "PIN Lock Finance App — Private Expense Tracker — Budgie"
 msgstr "Фінансовий додаток із PIN-блокуванням — приватний трекер витрат — Budgie"
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "PIN lock, right above"
-msgstr "Блокування PIN-кодом, одразу вище"
 
 #: src/app/[lang]/features/account-transfers/page.tsx
 msgid "Pin the side you type"
@@ -16141,8 +16136,8 @@ msgid "Reconcile without fake income."
 msgstr "Звіряйте без фіктивних доходів."
 
 #: src/app/[lang]/use-cases/page.tsx
-msgid "Record a cash purchase and check your card payments. At the end of the week, review any suggested categories and choose one for payments Budgie couldn’t match."
-msgstr "Запишіть покупку за готівку й перевірте платежі карткою. Наприкінці тижня перегляньте запропоновані категорії та самостійно виберіть категорії для платежів, які Budgie не вдалося розпізнати."
+msgid "Record a purchase, then review the categories Budgie suggests for your payments."
+msgstr "Запишіть покупку, а потім перегляньте категорії, які Budgie пропонує для ваших платежів."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
 msgid "Record both repayments in the same debt account. You can now see the €200 your friend has returned and the €400 they still owe. If you also borrowed money for a car, keep that loan in a separate account."
@@ -16578,6 +16573,10 @@ msgstr "Винагороди як пасивний дохід"
 msgid "Rewind a week, not a year"
 msgstr "Відмотайте тиждень, а не рік"
 
+#: src/app/[lang]/features/biometric-authentication/page.tsx
+msgid "Right after you choose your PIN, Budgie offers biometric unlock if your device supports it and has a biometric enrolled. Afterwards it is a separate row under App lock in Settings → Security — there is no biometric-only mode."
+msgstr "Одразу після вибору PIN Budgie пропонує біометричне розблокування, якщо ваш пристрій його підтримує й біометрію налаштовано. Згодом воно лишається окремим рядком під «Блокуванням застосунку» в Налаштуваннях → Безпека; суто біометричного режиму не існує."
+
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Right inside the creation sheet, the From account field (or To account for borrowed money) lets you link the card or cash wallet where the funds moved. Picking that account records a real expense or income filed under Lending or Borrowing, keeping your card balance accurate from the first second."
 msgstr "Просто у формі створення поле «З рахунку» (або «На рахунок» для позичених грошей) дозволяє прив'язати картку чи готівковий гаманець, звідки або куди рухалися кошти. Вибір рахунку записує реальну витрату або дохід у категорії «Позика видана» чи «Позика отримана», тож баланс картки залишається точним із першої секунди."
@@ -16668,17 +16667,13 @@ msgstr "запас"
 msgid "Runway"
 msgstr "Запас"
 
-#: src/app/[lang]/use-cases/freelancers/page.tsx
-msgid "Runway compares what you usually spend in a month with the savings you can draw on and estimates how many months they cover. Switch one-off costs in or out to see how much they change the answer."
-msgstr "На вкладці «Запас» застосунок порівнює звичні витрати за місяць із доступними заощадженнями й оцінює, на скільки місяців їх вистачить. Порівняйте оцінки з разовими витратами й без них, щоб побачити різницю."
-
-#: src/app/[lang]/use-cases/freelancers/page.tsx
-msgid "Runway is an estimate built from your own past spending. It cannot know about a contract that ends early or a bill you have not recorded yet."
-msgstr "Оцінка запасу ґрунтується на ваших минулих витратах. Застосунок не може передбачити, що контракт закінчиться раніше, чи врахувати рахунок, який ви ще не внесли."
-
 #: src/app/[lang]/features/runway/page.tsx
 msgid "Runway looks at your last six complete calendar months and leaves out the month still in progress. It takes the middle value of your monthly spending and of your monthly income, so one expensive holiday or one unusually large payment does not swing the answer."
 msgstr "Запас бере ваші останні шість повних календарних місяців і не враховує поточний. Він використовує серединне значення місячних витрат і місячного доходу, тож одна дорога відпустка чи незвично великий платіж не перекошують результат."
+
+#: src/app/[lang]/use-cases/freelancers/page.tsx
+msgid "Runway needs at least three complete months of income and expense history. It does not count Savings or Deposit accounts, and it cannot know about a contract that ends early or a bill you have not recorded yet."
+msgstr "Для розрахунку запасу потрібна історія доходів і витрат щонайменше за три повні місяці. Рахунки типів «Заощадження» та «Депозит» не враховуються. Оцінка не може передбачити дострокового завершення контракту чи врахувати ще не внесений рахунок."
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "Runway reads your last six finished months, never the one in progress."
@@ -16918,12 +16913,8 @@ msgid "Screenshot Protection — Hide Bank Balance from Previews"
 msgstr "Захист знімків екрана — приховуйте баланс банку від попередніх переглядів"
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Screenshot Protection lives in Settings → Security, right under the PIN-lock card. Turned on, it does two things: your phone is asked to block screen capture, and amounts are replaced with a placeholder while Budgie is not the active app."
-msgstr "Захист від скриншотів розташований у Налаштуваннях → Безпека, одразу під карткою PIN-блокування. Коли він увімкнений, відбуваються дві речі: телефон просять заблокувати зйомку екрана, а суми замінюються заглушкою, поки Budgie не є активним застосунком."
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Screenshot Protection switch"
-msgstr "Перемикач захисту від скриншотів"
+msgid "Screenshot Protection is the Hide screen captures switch in Settings → Security. Turned on, it does two things: your phone is asked to block screen capture, and amounts are replaced with a placeholder while Budgie is not the active app."
+msgstr "Захист від скриншотів — це перемикач «Приховувати знімки екрана» в Налаштуваннях → Безпека. Коли його ввімкнено, відбуваються дві речі: телефон просять заблокувати зйомку екрана, а суми замінюються заглушкою, поки Budgie не є активним застосунком."
 
 #: src/app/[lang]/features/screenshot-protection/opengraph-image.tsx
 msgid "screenshots"
@@ -17382,10 +17373,6 @@ msgstr "Налаштування › Категорії показують ли�
 #: src/app/[lang]/features/balance-adjustment/page.tsx
 msgid "Settings → Recalculate Balances clears the cached balance for every account and rebuilds it from the transactions themselves — useful after an import or a run of edits when a cached figure has drifted."
 msgstr "Налаштування → Перерахувати баланси очищає кешований баланс кожного рахунку й відновлює його з самих транзакцій — корисно після імпорту чи серії змін, коли кешоване значення розійшлося."
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Settings → Security, directly below the PIN-lock card. It's a single switch for the whole app, off by default, with no per-screen configuration."
-msgstr "Налаштування → Безпека, одразу під карткою PIN-блокування. Це один перемикач для всього застосунку, типово вимкнений, без налаштувань для окремих екранів."
 
 #: src/app/[lang]/changelog/page.tsx
 msgid "Settings has a plain on-device AI switch, so turning categorization and voice entry off or back on no longer means going through onboarding again. AI models now load only when a feature needs them and are released shortly after you stop using them, instead of loading every time you open the app. Installs that predate on-device AI got it back after an update had left it off."
@@ -18120,8 +18107,8 @@ msgid "Start over from the full history"
 msgstr "Почніть заново з повної історії"
 
 #: src/app/[lang]/use-cases/page.tsx
-msgid "Start with a purchase, a shared bill or a trip you’re planning. These guides show how to record the money you spend and use those records to plan ahead."
-msgstr "Почніть із покупки, спільного платежу чи подорожі, яку плануєте. Ці посібники покажуть, як записувати витрати й за цими записами планувати бюджет."
+msgid "Start with a purchase, a shared bill or a trip you’re planning."
+msgstr "Почніть із покупки, спільного платежу чи подорожі, яку плануєте."
 
 #: src/app/[lang]/use-cases/travelers/page.tsx
 msgid "Start with the first expense you want to count, even if you are still at home."
@@ -18644,8 +18631,8 @@ msgid "Tag work costs as you go"
 msgstr "Одразу позначайте робочі витрати тегом"
 
 #: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "Tag work costs, record each payment in the currency you received and estimate how long savings last."
-msgstr "Позначайте робочі витрати тегом, записуйте оплати у валюті надходження й оцінюйте, на скільки часу вистачить заощаджень."
+msgid "Tag work costs, record payments in the currency received and estimate how long your money can cover a monthly shortfall."
+msgstr "Позначайте робочі витрати, записуйте оплати в їхній валюті й оцінюйте, на скільки часу грошей вистачить на місячний дефіцит."
 
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "tag you use gets its own total"
@@ -19769,10 +19756,6 @@ msgstr "Аркуш розподілу тримає поточний залишо
 msgid "The strongest privacy-focused YNAB alternatives in 2026 replace centralized vendor servers with local-first or self-hosted storage: <0>Budgie</0> (a <1>free, subscription-free mobile app</1> for iOS and Android with encrypted iCloud sync on iOS), <2>Actual Budget</2> (open-source, self-hosted envelope budgeting), and <3>Firefly III</3> (open-source self-hosted finance management). Cloud tools such as Copilot, Monarch Money, and Lunch Money remain convenient for households wanting web dashboards, though they rely on paid subscriptions and remote aggregation."
 msgstr "Найсильніші приватні альтернативи YNAB у 2026 році замінюють централізовані сервери постачальників на локальне або власноруч розгорнуте сховище: <0>Budgie</0> (<1>безкоштовний мобільний застосунок без підписок</1> для iOS та Android із шифрованою синхронізацією iCloud на iOS), <2>Actual Budget</2> (конвертне бюджетування з відкритим кодом для власного сервера) та <3>Firefly III</3> (система управління фінансами з відкритим кодом для самостійного хостингу). Хмарні інструменти на кшталт Copilot, Monarch Money та Lunch Money зручні тим, кому потрібна вебпанель, але вони тримаються на платних підписках і віддаленій агрегації."
 
-#: src/app/[lang]/features/biometric-authentication/page.tsx
-msgid "The switch lives inside the App Lock card in Settings, under Security. It only appears once you have set a PIN and the device has a biometric enrolled — there is no biometric-only mode."
-msgstr "Перемикач міститься в картці Блокування додатка в налаштуваннях, у розділі Безпека. Він з’являється лише після того, як ви задали PIN, і якщо на пристрої налаштована біометрія — суто біометричного режиму не існує."
-
 #: src/app/[lang]/features/sync-data-repairs/page.tsx
 msgid "The Sync Data Repairs screen runs several checks in one pass: it finds duplicate imported rows, turns transfers that were matched wrongly or twice back into plain income and expense, restores transfer fees that went missing, and looks for PrivatBank transfers between your own cards that arrived as a separate income row and expense row instead of one transfer. It covers your PrivatBank and Erste file imports; Monobank and Binance are not part of it. It shows a count before changing anything, and only touches the rows involved once you confirm."
 msgstr "Екран «Виправлення даних синхронізації» виконує кілька перевірок за один прохід: знаходить дубльовані імпортовані рядки, повертає до звичайних доходів і витрат перекази, зіставлені помилково чи двічі, відновлює втрачені комісії за перекази й шукає перекази PrivatBank між вашими картками, що прийшли окремими рядками доходу та витрати замість одного переказу. Він охоплює ваші файлові імпорти з PrivatBank та Erste; Monobank і Binance сюди не входять. Він показує кількість перед змінами й чіпає відповідні рядки лише після вашого підтвердження."
@@ -20008,8 +19991,8 @@ msgid "Three frames: the keypad the app opens on, the four digits that open it, 
 msgstr "Три кадри: клавіатура, з якої починається застосунок, чотири цифри, що його відкривають, і розділ Налаштувань, де вмикається блокування."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
-msgid "Three invoices paid one month, none the next. Budgie keeps work costs apart from personal spending and estimates how long your savings would carry you through a quiet stretch."
-msgstr "Одного місяця клієнти оплатили три рахунки, а наступного — жодного. Budgie допомагає відокремити робочі витрати від особистих і оцінити, на скільки часу вистачить заощаджень, якщо замовлень поменшає."
+msgid "Three invoices paid one month, none the next. Tag work costs separately and see how long your money could cover a monthly shortfall."
+msgstr "Одного місяця клієнти оплатили три рахунки, а наступного — жодного. Позначайте робочі витрати окремо й дізнайтеся, на скільки часу ваших грошей могло б вистачити, щоб покривати місячний дефіцит."
 
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Three jobs, all done on your device: understanding what you write or say, matching a new transaction against the ones you have already categorized, and turning speech into text. Every one of them runs on your phone with no external call."
@@ -21875,6 +21858,10 @@ msgstr "Коли банк синхронізується, Budgie знаходи�
 msgid "When your phone is online, Budgie can fetch prices in the background. Check the price history for a holding if its value looks different from the figure on your statement."
 msgstr "Коли телефон підключено до інтернету, Budgie може отримувати ціни у фоновому режимі. Якщо вартість активу не збігається із сумою у виписці, перевірте історію цін на нього."
 
+#: src/app/[lang]/use-cases/freelancers/page.tsx
+msgid "When your typical expenses exceed your typical income, the gap is your monthly shortfall. Budgie estimates how many months your eligible cash and bank balances can cover it. Savings and Deposit accounts do not count, and crypto counts only if you switch it on. It is an estimate from your records, not a forecast of future work."
+msgstr "Коли звичні витрати перевищують звичний дохід, різниця — це ваш місячний дефіцит. Budgie оцінює, на скільки місяців врахованих готівкових і банківських залишків вистачить, щоб його покривати. Рахунки «Заощадження» та «Депозит» не враховуються. Криптовалюта враховується лише тоді, коли ви вмикаєте цю опцію. Це оцінка за вашими записами, а не прогноз майбутніх замовлень."
+
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "Where a plan stands"
 msgstr "На якому етапі план"
@@ -22717,8 +22704,8 @@ msgid "Yes — see Smart Transfer Consolidation. Bank-synced debits and credits 
 msgstr "Так — дивіться «Розумна консолідація переказів». Синхронізовані з банком дебети та кредити, що збігаються за сумою, часовим вікном та зустрічним IBAN, автоматично об'єднуються в один переказ."
 
 #: src/app/[lang]/features/biometric-authentication/page.tsx
-msgid "Yes — Settings → Security → App Lock, then the biometric row inside the card. The PIN stays active. Turning App Lock off switches biometrics off with it."
-msgstr "Так — Налаштування → Безпека → Блокування застосунку, потім рядок біометрії всередині картки. PIN залишається активним. Якщо вимкнути блокування застосунку, біометрія вимикається разом із ним."
+msgid "Yes — switch off biometric unlock under Settings → Security. The PIN stays active. Turning off App lock also turns off biometrics."
+msgstr "Так — вимкніть біометричне розблокування в Налаштуваннях → Безпека. PIN залишається активним. Якщо вимкнути блокування застосунку, біометрія вимикається разом із ним."
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Yes — tapping a category row on the budget detail screen opens the transaction list filtered to that category and that exact budget period."
@@ -22765,8 +22752,8 @@ msgid "Yes, fully"
 msgstr "Так, повністю"
 
 #: src/app/[lang]/offline-first/page.tsx
-msgid "Yes, fully. Every core feature — logging expenses, viewing analytics, managing categories — runs entirely on your device. Internet is used only for bank sync, AI model downloads, exchange-rate and asset price updates, app update checks, and iCloud backup or sync on iOS."
-msgstr "Так, повністю. Усі основні функції працюють на пристрої. Ви можете записувати витрати, переглядати аналітику й керувати категоріями. Інтернет потрібен лише для синхронізації з банками, завантаження моделей ШІ, оновлення курсів валют і цін на активи, перевірки наявності оновлень застосунку, а на iOS — ще й для резервного копіювання чи синхронізації з iCloud."
+msgid "Yes, fully. Every core feature — logging expenses, viewing analytics, managing categories — runs entirely on your device. Internet is used for things like bank sync, AI model downloads, exchange-rate and asset price updates, stock and ETF searches, app update checks, and iCloud backup or sync on iOS."
+msgstr "Так, повністю. Усі основні функції працюють на пристрої. Ви можете записувати витрати, переглядати аналітику й керувати категоріями. Інтернет використовується, зокрема, для синхронізації з банками, завантаження моделей ШІ, оновлення курсів валют і цін на активи, пошуку акцій та ETF, перевірки наявності оновлень застосунку, а на iOS — ще й для резервного копіювання чи синхронізації з iCloud."
 
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "Yes, if your phone displays notification previews. Reminders include the expected amount even with app lock on. You can turn off reminders for that payment or hide previews in your phone settings."
@@ -23488,10 +23475,6 @@ msgstr "Ваш ключ зберігається в локальному схо�
 #: src/app/[lang]/changelog/page.tsx
 msgid "Your data is kept safe while an import, a restore or a PIN change replaces the database: an interrupted change is recovered the next time the app opens."
 msgstr "Ваші дані в безпеці, поки імпорт, відновлення чи зміна PIN-коду замінюють базу даних: перервану зміну буде відновлено під час наступного відкриття застосунку."
-
-#: src/app/[lang]/features/pin-app-lock/page.tsx
-msgid "Your data is tied to the PIN — there's no recovery mechanism, by design. Keep your PIN somewhere safe (a password manager works) or use the database backup feature to restore from a known-good state."
-msgstr "Твої дані прив'язані до PIN — механізму відновлення немає, і це задумано. Збережи PIN у безпечному місці (підійде менеджер паролів) або скористайся резервною копією бази даних, щоб відновити стан, який ти знаєш як робочий."
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "Your data lives on your device and is encrypted with your PIN once you set one. On iOS, backup and sync to your own iCloud account are on by default and you can turn them off in Settings"

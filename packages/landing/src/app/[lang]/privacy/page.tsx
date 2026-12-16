@@ -274,9 +274,10 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                             Budgie doesn&apos;t keep a copy of your ledger. Every transaction, category, and balance lives in a database on
                             your device, encrypted with your PIN once you set one. On iOS, iCloud backup and sync are on by default and use
                             your own iCloud account, which Apple runs. Only the accounts and budgets you choose to share reach the people
-                            you invite. The app does make routine requests for exchange rates, prices of the currencies, coins and
-                            securities you track, and update checks. They name those assets, not your amounts or transactions. Bank sync and
-                            AI model downloads happen only after you turn them on.
+                            you invite. The app does make routine requests for exchange rates, asset prices, and update checks. Crypto price
+                            requests include coins you don&apos;t own, while investment price requests identify the securities. Price
+                            requests don&apos;t include your amounts or transactions. Stock and ETF searches send your search term to a
+                            market data provider. Bank sync and AI model downloads happen only after you turn them on.
                         </Trans>
                     }
                     question={<Trans>Does Budgie send any financial data to a server?</Trans>}

@@ -8,6 +8,5 @@ export enum UseCaseMotifEnum {
     SUITCASE = 'SUITCASE',
     SHIELD = 'SHIELD',
     CALENDAR = 'CALENDAR',
-    RETURN = 'RETURN',
-    ORBIT = 'ORBIT'
+    RETURN = 'RETURN'
 }

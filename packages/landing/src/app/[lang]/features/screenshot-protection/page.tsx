@@ -26,7 +26,7 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
     const featureName = i18n._(FEATURE_METADATA.name);
     const firstShotAlt = t(
         i18n
-    )`Budgie Settings screen showing the Security section with the PIN-lock card above an enabled Screenshot Protection switch`;
+    )`Budgie Settings screen showing the Security section with App lock off above the Hide screen captures switch turned on`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -46,22 +46,22 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
             <FeatureStory>
                 <FeatureStory.Intro heading={<Trans>What the switch does</Trans>}>
                     <Trans>
-                        Screenshot Protection lives in Settings → Security, right under the PIN-lock card. Turned on, it does two things:
-                        your phone is asked to block screen capture, and amounts are replaced with a placeholder while Budgie is not the
-                        active app.
+                        Screenshot Protection is the Hide screen captures switch in Settings → Security. Turned on, it does two things: your
+                        phone is asked to block screen capture, and amounts are replaced with a placeholder while Budgie is not the active
+                        app.
                     </Trans>
                 </FeatureStory.Intro>
 
                 <FeatureStory.Point>
-                    <Trans>One switch, off by default, sitting directly under the PIN-lock card in the Security section.</Trans>
+                    <Trans>One switch, off by default, in Settings → Security.</Trans>
                 </FeatureStory.Point>
 
                 <FeatureStory.Shot alt={firstShotAlt} locale={lang} scene="screenshot-protection-1" slug="screenshot-protection">
-                    <FeatureStory.Callout index={0} y={0.382}>
-                        <Trans>PIN lock, right above</Trans>
+                    <FeatureStory.Callout index={0} y={0.601}>
+                        <Trans>App lock, right above</Trans>
                     </FeatureStory.Callout>
-                    <FeatureStory.Callout index={1} y={0.522}>
-                        <Trans>Screenshot Protection switch</Trans>
+                    <FeatureStory.Callout index={1} y={0.657}>
+                        <Trans>Hide screen captures: on</Trans>
                     </FeatureStory.Callout>
                 </FeatureStory.Shot>
 
@@ -94,11 +94,11 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
             <FeatureProof
                 crop={
                     <FeatureProof.Crop
-                        alt={t(i18n)`Budgie Settings Security section with the App Lock card above the Screenshot Protection switch`}
+                        alt={t(i18n)`Budgie Settings Security section with the App lock row above the Hide screen captures switch`}
                         locale={lang}
                         scene="screenshot-protection-1"
                         slug="screenshot-protection"
-                        y={0.3}
+                        y={0.53}
                     />
                 }
                 heading={<Trans>Try it, then switch apps</Trans>}
@@ -121,7 +121,7 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                     <Trans>Asks your phone to block screenshots and screen recordings while it is on</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ToggleOn} title={<Trans>One simple switch</Trans>}>
-                    <Trans>One switch in Settings → Security, right under the PIN-lock card</Trans>
+                    <Trans>One switch in Settings → Security</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Included>
                     <FeatureBenefits.Item>
@@ -175,7 +175,7 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                     question={<Trans>Where do I turn it on?</Trans>}
                     answer={
                         <Trans>
-                            Settings → Security, directly below the PIN-lock card. It&apos;s a single switch for the whole app, off by
+                            In Settings → Security, turn on Hide screen captures. It&apos;s a single switch for the whole app, off by
                             default, with no per-screen configuration.
                         </Trans>
                     }

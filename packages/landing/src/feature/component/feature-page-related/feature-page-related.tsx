@@ -28,7 +28,7 @@ export const FeaturePageRelated = ({ locale, slugs }: Props) => {
                 {features.map((feature, index) => (
                     <Motion index={index} key={feature.slug}>
                         <Link
-                            className={`${PILLAR_CLASS_NAME[feature.pillar]} block rounded-lg border border-border/60 bg-card p-3 min-[360px]:p-4 [overflow-wrap:anywhere] transition-colors hover:border-pillar hover:bg-card/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
+                            className={`${PILLAR_CLASS_NAME[feature.pillar]} block rounded-lg border border-border/60 bg-card p-[12px] sm:p-4 [overflow-wrap:anywhere] transition-colors hover:border-pillar hover:bg-card/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
                             href={`/${locale}/features/${feature.slug}`}
                         >
                             <h3 className="font-semibold text-balance hyphens-auto">{i18n._(feature.name)}</h3>

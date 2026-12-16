@@ -82,16 +82,6 @@ const MOTIF_SHAPES: Record<UseCaseMotifEnum, ReactNode> = {
             <path d="m196 146-12 11-14-7" />
             <path d="M92 120h56M92 120l16-14M92 120l16 14" opacity="0.7" />
         </>
-    ),
-    [UseCaseMotifEnum.ORBIT]: (
-        <>
-            <circle cx="120" cy="120" r="82" opacity="0.45" />
-            <circle cx="120" cy="120" r="52" />
-            <circle cx="120" cy="38" r="9" />
-            <circle cx="192" cy="160" r="9" />
-            <circle cx="50" cy="160" r="9" />
-            <circle cx="120" cy="120" r="14" />
-        </>
     )
 };
 

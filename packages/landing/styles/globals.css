@@ -2766,7 +2766,7 @@ section[data-density='COMPACT'] .story-grid {
     text-wrap: balance;
     overflow-wrap: break-word;
     hyphens: auto;
-    hyphenate-limit-chars: 12 5 5;
+    hyphenate-limit-chars: 9 4 4;
 }
 
 .store-badges > a {
@@ -3192,26 +3192,15 @@ section[data-density='COMPACT'] .story-grid {
 }
 
 .uc-spotlight {
-    display: grid;
-    gap: 1rem;
-    padding: 1rem 1rem 1.5rem;
+    min-width: 0;
+    padding: 1.25rem 1.5rem;
     border: 1px solid hsl(var(--border));
     border-radius: 2rem;
     background: hsl(var(--card));
 }
 
-.uc-spotlight-copy {
-    min-width: 0;
-    padding-inline: 0.5rem;
-}
-
-.uc-spotlight .uc-scene-stage {
-    height: 19rem;
-    height: min(19rem, calc(1.75rem + 138cqw));
-}
-
-.uc-spotlight-media {
-    min-width: 0;
+.uc-hero-media:has(> .uc-spotlight) {
+    align-self: center;
 }
 
 .uc-hero-jump {
@@ -3310,11 +3299,7 @@ section[data-density='COMPACT'] .story-grid {
 
 @media (max-width: 359px) {
     .uc-spotlight {
-        padding: 0.75rem 0.75rem 1.25rem;
-    }
-
-    .uc-spotlight-copy {
-        padding-inline: 0.25rem;
+        padding: 1rem;
     }
 
     .uc-boundary {
@@ -3502,11 +3487,6 @@ section[data-density='COMPACT'] .story-grid {
     .uc-index {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         column-gap: 3rem;
-    }
-
-    .uc-spotlight .uc-scene-stage {
-        height: 26rem;
-        height: min(26rem, calc(3rem + 138cqw));
     }
 
     .uc-free {

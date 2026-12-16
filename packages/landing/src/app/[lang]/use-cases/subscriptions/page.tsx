@@ -38,7 +38,7 @@ export default async function SubscriptionsUseCasePage(props: PageLangParam) {
                 }
             >
                 <UseCaseScene
-                    caption={<Trans>Look for the same merchant and amount on different dates to spot recurring charges.</Trans>}
+                    caption={<Trans>Budgie checks this payment history for recurring charges.</Trans>}
                     motif={SUBSCRIPTIONS_USE_CASE_METADATA.motif}
                 >
                     <AppShot

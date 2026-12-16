@@ -7,20 +7,16 @@ import type { ReactNode } from 'react';
 interface Props {
     readonly href: string;
     readonly title: ReactNode;
-    readonly scene: ReactNode;
     readonly children: ReactNode;
 }
 
-export const UseCaseSpotlight = ({ href, title, scene, children }: Props) => (
+export const UseCaseSpotlight = ({ href, title, children }: Props) => (
     <article className="uc-spotlight">
-        <div className="uc-spotlight-media">{scene}</div>
-        <div className="uc-spotlight-copy">
-            <h2 className="text-xl md:text-2xl font-bold tracking-tight text-balance">{title}</h2>
-            <p className="mt-3 text-base text-muted-foreground leading-relaxed text-pretty">{children}</p>
-            <Link className="uc-spotlight-link" href={href}>
-                <Trans>Read guide</Trans>
-                <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-        </div>
+        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-balance">{title}</h2>
+        <p className="mt-3 text-base text-muted-foreground leading-relaxed text-pretty">{children}</p>
+        <Link className="uc-spotlight-link" href={href}>
+            <Trans>Read guide</Trans>
+            <ArrowRight aria-hidden="true" className="size-4" />
+        </Link>
     </article>
 );

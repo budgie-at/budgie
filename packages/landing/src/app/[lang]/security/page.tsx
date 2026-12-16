@@ -23,6 +23,7 @@ import { UseCaseFreeSource } from '../../../use-case/component/use-case-free-sou
 import { UseCaseHero } from '../../../use-case/component/use-case-hero/use-case-hero';
 import { UseCaseScene } from '../../../use-case/component/use-case-scene/use-case-scene';
 import { UseCaseMotifEnum } from '../../../use-case/enum/use-case-motif.enum';
+import { UseCaseSceneFitEnum } from '../../../use-case/enum/use-case-scene-fit.enum';
 import { PRIVACY_FIRST_USE_CASE_METADATA } from '../use-cases/privacy-first/metadata';
 
 import { SECURITY_PILLAR_HUB_METADATA } from './metadata';
@@ -46,16 +47,19 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                 }
             >
                 <UseCaseScene
-                    caption={<Trans>Budgie asks for your four-digit PIN on the lock screen.</Trans>}
-                    motif={UseCaseMotifEnum.SHIELD}
+                    caption={
+                        <Trans>Settings shows the backup and restore options with App lock and Hide screen captures both turned off.</Trans>
+                    }
+                    fit={UseCaseSceneFitEnum.FULL}
+                    motif={UseCaseMotifEnum.LEDGER}
                 >
                     <AppShot
-                        alt={t(i18n)`Budgie lock screen with two of the four PIN dots filled`}
+                        alt={t(i18n)`Budgie Settings showing backup options above App lock and Hide screen captures, both off`}
                         locale={lang}
                         priority
-                        scene="pin-app-lock-1"
-                        sizes="(min-width: 960px) 18.5rem, 14.5rem"
-                        slug="pin-app-lock"
+                        scene="database-backup-1"
+                        sizes="(min-width: 960px) 15.5rem, 13.5rem"
+                        slug="database-backup"
                     />
                 </UseCaseScene>
             </UseCaseHero>
@@ -110,10 +114,23 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                 </PillarHubChoiceList>
             </FeaturePageSection>
 
-            <FeaturePageSection>
-                <FeaturePageHeading>
-                    <Trans>What your PIN protects</Trans>
-                </FeaturePageHeading>
+            <UseCaseChapter
+                heading={<Trans>What your PIN protects</Trans>}
+                media={
+                    <UseCaseScene
+                        caption={<Trans>Budgie asks for your four-digit PIN on the lock screen.</Trans>}
+                        motif={UseCaseMotifEnum.SHIELD}
+                    >
+                        <AppShot
+                            alt={t(i18n)`Budgie lock screen with two of the four PIN dots filled`}
+                            locale={lang}
+                            scene="pin-app-lock-1"
+                            sizes="(min-width: 960px) 18.5rem, 14.5rem"
+                            slug="pin-app-lock"
+                        />
+                    </UseCaseScene>
+                }
+            >
                 <FeaturePageProse>
                     <Trans>
                         Budgie uses your PIN to encrypt the local database and keeps the PIN in secure storage on this device. The app locks
@@ -123,29 +140,12 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                         still include the amount, which may appear on your lock screen.
                     </Trans>
                 </FeaturePageProse>
-            </FeaturePageSection>
+            </UseCaseChapter>
 
-            <UseCaseChapter
-                heading={<Trans>How manual and iCloud backups differ</Trans>}
-                media={
-                    <UseCaseScene
-                        caption={
-                            <Trans>
-                                Settings shows the backup and restore options with App lock and Hide screen captures both turned off.
-                            </Trans>
-                        }
-                        motif={UseCaseMotifEnum.LEDGER}
-                    >
-                        <AppShot
-                            alt={t(i18n)`Budgie Settings showing backup options above App lock and Hide screen captures, both off`}
-                            locale={lang}
-                            scene="database-backup-1"
-                            sizes="(min-width: 960px) 18.5rem, 14.5rem"
-                            slug="database-backup"
-                        />
-                    </UseCaseScene>
-                }
-            >
+            <FeaturePageSection>
+                <FeaturePageHeading>
+                    <Trans>How manual and iCloud backups differ</Trans>
+                </FeaturePageHeading>
                 <FeaturePageProse>
                     <Trans>
                         A manual backup captures your database when you save or share the file. Without a PIN, anyone with the file can read
@@ -155,7 +155,7 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                         security of your Apple account. Your Budgie PIN does not protect it.
                     </Trans>
                 </FeaturePageProse>
-            </UseCaseChapter>
+            </FeaturePageSection>
 
             <FeaturePageSection>
                 <FeaturePageHeading>
