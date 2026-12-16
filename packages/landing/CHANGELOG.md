@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.207.0](https://github.com/budgie-at/budgie/compare/v6.206.0...v6.207.0) (2026-12-16)
+
+### Features
+
+* **landing:** add budgeting guides and clarify security settings ([#2402](https://github.com/budgie-at/budgie/issues/2402)) ([85ee8a2](https://github.com/budgie-at/budgie/commit/85ee8a210ea3493636b389a7cc45ca095982861c))
+
+
 ## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
 
 ### Performance Improvements
