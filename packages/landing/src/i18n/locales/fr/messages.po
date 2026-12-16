@@ -15441,7 +15441,7 @@ msgstr "Le capital reste protégé"
 #: src/app/[lang]/features/screenshot-protection/opengraph-image.tsx
 #: src/app/[lang]/features/self-hosted-finance-app-mobile/opengraph-image.tsx
 msgid "privacy"
-msgstr "confidentialite"
+msgstr "confidentialité"
 
 #: src/feature/constant/pillar-label.constant.ts
 msgid "Privacy"

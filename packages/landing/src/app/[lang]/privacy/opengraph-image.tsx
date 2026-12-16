@@ -12,6 +12,5 @@ const MAX_OG_TAGLINE_CHARS = 140;
 
 export default createFeatureOgRoute('private-budget-app-alternative', i18n => ({
     title: i18n._(PRIVACY_PILLAR_HUB_METADATA.metaTitle),
-    tagline: fitText(i18n._(PRIVACY_PILLAR_HUB_METADATA.metaDescription), MAX_OG_TAGLINE_CHARS),
-    tags: PRIVACY_PILLAR_HUB_METADATA.seoKeywords.slice(0, 3).map(keyword => i18n._(keyword))
+    tagline: fitText(i18n._(PRIVACY_PILLAR_HUB_METADATA.metaDescription), MAX_OG_TAGLINE_CHARS)
 }));
