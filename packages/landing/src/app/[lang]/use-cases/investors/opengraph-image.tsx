@@ -3,7 +3,7 @@ import { createUseCaseOgRoute } from '../../../../use-case/utils/create-use-case
 
 import { INVESTORS_USE_CASE_METADATA } from './metadata';
 
-export const alt = 'Net Worth App for Investors: Stocks, Cash, Debt — Budgie';
+export const alt = 'Net Worth Tracker for Investors — Budgie';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 

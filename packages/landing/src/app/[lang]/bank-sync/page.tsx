@@ -267,8 +267,9 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            No. Monobank uses a read-only key. For EU banks, you approve access at your bank. The sign-in result returns via
-                            budgie.at, while Enable Banking sends transactions to your phone. File imports need no bank login.
+                            No. For Monobank, you use a personal API token. For EU banks, you approve access at your bank. The sign-in
+                            result returns via budgie.at, while Enable Banking sends transactions to your phone. File imports need no bank
+                            login.
                         </Trans>
                     }
                     question={<Trans>Do I need to give Budgie my bank login?</Trans>}

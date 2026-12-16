@@ -37,8 +37,8 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                 locale={lang}
                 tagline={
                     <Trans>
-                        Every transaction is stored locally. No Wi-Fi required to add expenses, view balances, or import bank data. Works
-                        anywhere.
+                        Budgie stores transactions on your device. You can add expenses, check balances and import saved statements offline.
+                        Live bank sync needs an internet connection.
                     </Trans>
                 }
                 updatedAt={OFFLINE_FIRST_PILLAR_HUB_METADATA.updatedAt}

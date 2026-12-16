@@ -30,7 +30,7 @@ export default async function TravelersUseCasePage(props: PageLangParam) {
         <UseCasePageShell lang={lang} meta={TRAVELERS_USE_CASE_METADATA}>
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(TRAVELERS_USE_CASE_METADATA.title)} locale={lang} />}
-                heading={<Trans>Track travel expenses in airplane mode</Trans>}
+                heading={<Trans>Tag your travel expenses as you go</Trans>}
                 lede={
                     <Trans>
                         Pay cash at the market or use a card at the hotel. You can enter either purchase by hand, add a trip tag and check

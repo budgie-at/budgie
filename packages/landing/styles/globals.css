@@ -2890,6 +2890,49 @@ section[data-density='COMPACT'] .story-grid {
     margin-top: 0;
 }
 
+.uc-scene-stage[data-fit='FULL'] .uc-scene-phone:has(> .uc-scene-detail) {
+    width: min(100% - 2rem, 28rem);
+    max-width: none;
+}
+
+.uc-scene-detail {
+    --detail-x: 60;
+    --detail-w: 780;
+
+    position: relative;
+    aspect-ratio: var(--detail-w) / var(--detail-h);
+    overflow: clip;
+    border: 1px solid color-mix(in srgb, var(--pillar) 24%, transparent);
+    border-radius: 1.5rem;
+    background: hsl(var(--background));
+}
+
+.uc-scene-detail[data-detail='DUE_PAYMENTS'] {
+    --detail-y: 1262;
+    --detail-h: 412;
+}
+
+.uc-scene-detail[data-detail='SECURITY_SETTINGS'] {
+    --detail-y: 1037;
+    --detail-h: 311;
+}
+
+.uc-scene-detail[data-detail='SECURITY_SETTINGS']:lang(fr) {
+    --detail-y: 1070;
+}
+
+.uc-scene-detail[data-detail='SECURITY_SETTINGS']:lang(de) {
+    --detail-y: 1103;
+    --detail-h: 349;
+}
+
+.uc-scene-detail-shot {
+    position: absolute;
+    top: calc(var(--detail-y) / var(--detail-h) * -100%);
+    left: calc(var(--detail-x) / var(--detail-w) * -100%);
+    width: calc(900 / var(--detail-w) * 100%);
+}
+
 .uc-scene-caption {
     margin-top: 0.75rem;
     padding-inline: 0.25rem;
@@ -3345,12 +3388,22 @@ section[data-density='COMPACT'] .story-grid {
 
 .choice-list-state {
     padding: 0.125rem 0.625rem;
-    border: 1px solid color-mix(in srgb, var(--pillar) 35%, transparent);
+    border: 1px solid transparent;
     border-radius: 9999px;
-    background: var(--pillar-tint);
     color: hsl(var(--foreground));
     font-size: 0.8125rem;
     font-weight: 600;
+}
+
+.choice-list-state[data-tone='ACCENT'] {
+    border-color: color-mix(in srgb, var(--pillar) 35%, transparent);
+    background: var(--pillar-tint);
+}
+
+.choice-list-state[data-tone='NEUTRAL'] {
+    border-color: hsl(var(--border));
+    background: hsl(var(--muted));
+    color: hsl(var(--muted-foreground));
 }
 
 .choice-list-detail {
@@ -3403,6 +3456,33 @@ section[data-density='COMPACT'] .story-grid {
 
     .uc-hero-action {
         margin-top: 2rem;
+    }
+
+    .uc-hero-jump {
+        padding-inline: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        color: var(--pillar);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--pillar) 35%, transparent);
+        text-underline-offset: 4px;
+    }
+
+    .uc-hero-jump:hover {
+        text-decoration-color: currentColor;
+    }
+
+    .uc-spotlight-link {
+        max-width: 100%;
+        margin-top: 1rem;
+        padding: 0.5rem 1.125rem;
+        border-radius: 1.375rem;
+        background: var(--pillar);
+        color: var(--pillar-on);
+        line-height: 1.3;
+        text-decoration-color: transparent;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
     }
 
     .uc-scene-stage {

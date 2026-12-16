@@ -31,12 +31,7 @@ export default async function InvestorsUseCasePage(props: PageLangParam) {
             <UseCaseHero
                 breadcrumbs={<UseCaseBreadcrumbs current={i18n._(INVESTORS_USE_CASE_METADATA.title)} locale={lang} />}
                 heading={<Trans>See how your portfolio fits into your net worth</Trans>}
-                lede={
-                    <Trans>
-                        Your shares can fall in value in the same month you pay down a loan. Budgie brings your investments, cash and debts
-                        together so you can see how your overall balance changed.
-                    </Trans>
-                }
+                lede={<Trans>Track your shares alongside cash and bank balances. Choose which accounts count toward your net worth.</Trans>}
             >
                 <UseCaseScene
                     caption={<Trans>Compare the value of your shares with your bank balances.</Trans>}

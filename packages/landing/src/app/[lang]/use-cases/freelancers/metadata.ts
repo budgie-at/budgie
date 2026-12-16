@@ -10,7 +10,7 @@ export const FREELANCERS_USE_CASE_METADATA: UseCaseMetadataInterface = {
     pillar: PillarEnum.AI,
     motif: UseCaseMotifEnum.BRIEFCASE,
     title: msg`Freelancers`,
-    tagline: msg`Tag work costs, record payments in the currency received and estimate how long your money can cover a monthly shortfall.`,
+    tagline: msg`Tag work costs and see how long cash and bank balances can cover a shortfall. Savings and deposits are excluded.`,
     metaTitle: msg`Budget App for Freelancers and Irregular Income — Budgie`,
     metaDescription: msg`Irregular income? Tag work costs and estimate how long eligible cash and bank balances cover a shortfall. Savings and Deposit accounts are not counted.`,
     seoKeywords: [msg`budget app for freelancers`, msg`irregular income budgeting`, msg`freelance expense tracker`],

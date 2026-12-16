@@ -4234,10 +4234,6 @@ msgstr "Registro de cambios de Budgie: novedades de la app"
 msgid "Budgie checks exchange rates, prices for the cryptocurrencies it lists and prices for securities you hold. These checks can run in the background. Price requests for stocks and ETFs identify the securities you track."
 msgstr "Budgie consulta los tipos de cambio, los precios de las criptomonedas de su lista y las cotizaciones de los valores que tienes. Estas consultas pueden hacerse en segundo plano. Las consultas de precios de acciones y ETF identifican los valores que sigues."
 
-#: src/app/[lang]/use-cases/subscriptions/page.tsx
-msgid "Budgie checks this payment history for recurring charges."
-msgstr "Budgie revisa este historial de pagos en busca de cargos recurrentes."
-
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "Budgie checks your holding for splits when daily prices update, after you add, edit or delete a buy or a sell, and after a sync brings in changes from another device. It applies each split once, dated the day of the split."
 msgstr "Budgie busca splits en tu activo cuando se actualizan los precios diarios, cuando añades, editas o borras una compra o una venta, y cuando una sincronización trae cambios de otro dispositivo. Aplica cada split una sola vez, con la fecha del día del split."
@@ -5027,6 +5023,10 @@ msgstr "Budgie guarda en iCloud una copia que puedes restaurar y la cifra sin us
 msgid "Budgie scans your history for amount and cadence patterns and plots every recurring charge on a month calendar."
 msgstr "Budgie analiza tu historial en busca de patrones de importe y cadencia y traza cada cargo recurrente en un calendario mensual."
 
+#: src/app/[lang]/security/page.tsx
+msgid "Budgie Security settings: App lock set to Off and the Hide screen captures switch off"
+msgstr "Sección Seguridad de la configuración de Budgie: «Bloqueo de la app» en «Desactivado» y el interruptor «Ocultar capturas de pantalla» apagado"
+
 #: src/app/[lang]/features/ai-transaction-suggestions/page.tsx
 msgid "Budgie settings AI section with the On-device AI switch, a Translation row and a Learning row"
 msgstr "Sección de IA de los ajustes de Budgie con el interruptor de IA en el dispositivo, una fila de Traducción y una fila de Aprendizaje"
@@ -5121,10 +5121,6 @@ msgstr "Pantalla de ajustes de Budgie con los grupos Seguridad y General y sin f
 msgid "Budgie Settings Security section with the App lock row above the Hide screen captures switch"
 msgstr "Sección Seguridad de la configuración de Budgie: Bloqueo de la app sobre Ocultar capturas de pantalla"
 
-#: src/app/[lang]/security/page.tsx
-msgid "Budgie Settings showing backup options above App lock and Hide screen captures, both off"
-msgstr "Configuración de Budgie con las opciones de copia de seguridad encima de «Bloqueo de la app» y «Ocultar capturas de pantalla», ambas desactivadas"
-
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "Budgie Settings showing the On-device AI switch that transcribes voice notes on this device"
 msgstr "Ajustes de Budgie con el interruptor de IA en el dispositivo que transcribe notas de voz en este dispositivo"
@@ -5188,6 +5184,10 @@ msgstr "Puedes empezar a usar Budgie sin registrarte ni crear un perfil. Añade 
 #: src/app/[lang]/blog/on-device-ai-budget-app-explainer/page.tsx
 msgid "Budgie still works cleanly as a full expense tracker. Nothing downloads, and automatic sorting relies on your own categorization rules plus merchant category codes from synced or imported bank transactions."
 msgstr "Budgie sigue funcionando perfectamente como un gestor de gastos completo. No se descarga nada, y la clasificación automática se apoya en tus propias reglas de categorización y en los códigos de categoría de comercio de las transacciones sincronizadas o importadas."
+
+#: src/app/[lang]/offline-first/page.tsx
+msgid "Budgie stores transactions on your device. You can add expenses, check balances and import saved statements offline. Live bank sync needs an internet connection."
+msgstr "Budgie guarda las transacciones en tu dispositivo. Puedes añadir gastos, consultar saldos e importar extractos guardados sin conexión. La sincronización bancaria en vivo necesita conexión a internet."
 
 #: src/app/[lang]/security/page.tsx
 msgid "Budgie stores your financial records on your device. If iCloud sync or backup is on, copies also go to your iCloud account. Budgie does not keep a copy of your transaction history on its own servers. On Android, you can save a manual backup file. iCloud sync, backup and household sharing are available only on iPhone and iPad."
@@ -5320,10 +5320,6 @@ msgstr "Lista de transacciones de Budgie con los chips de filtro y una píldora 
 #: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "Budgie transactions list showing 81 transactions loaded with no network request in flight"
 msgstr "Lista de transacciones de Budgie con 81 movimientos cargados y ninguna petición de red en curso"
-
-#: src/app/[lang]/use-cases/subscriptions/page.tsx
-msgid "Budgie Transactions screen showing payments by date, with merchant names, accounts and amounts"
-msgstr "Pantalla de movimientos de Budgie con los pagos por fecha, los nombres de los comercios, las cuentas y los importes"
 
 #: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Budgie transfer screen showing the amount sent, the converted amount and the exchange rate"
@@ -8793,10 +8789,6 @@ msgstr "Cada transacción de tu base de datos. Útil para análisis del historia
 #: src/app/[lang]/features/monobank-sync/page.tsx
 msgid "Every transaction is copied to their servers"
 msgstr "Cada transacción se copia en sus servidores"
-
-#: src/app/[lang]/offline-first/page.tsx
-msgid "Every transaction is stored locally. No Wi-Fi required to add expenses, view balances, or import bank data. Works anywhere."
-msgstr "Cada transacción se almacena localmente. No se requiere Wi-Fi para añadir gastos, ver saldos o importar datos bancarios. Funciona en cualquier lugar."
 
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Every transaction title, often more"
@@ -12783,6 +12775,10 @@ msgstr "Patrimonio neto, presupuesto y añadido rápido en la pantalla de inicio
 msgid "Net worth, budget, and quick add, right on your iPhone Home Screen. No need to open the app."
 msgstr "Patrimonio neto, presupuesto y alta rápida, directamente en la pantalla de inicio de tu iPhone. Sin abrir la app."
 
+#: src/app/[lang]/use-cases/subscriptions/page.tsx
+msgid "Netflix, Spotify and Gym Membership due November 15 in Budgie, each amount still to pay"
+msgstr "Netflix, Spotify y Gym Membership con vencimiento el 15 de noviembre en Budgie, cada importe pendiente de pago"
+
 #: src/app/[lang]/features/bank-fee-tracking/page.tsx
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "Never"
@@ -13144,6 +13140,10 @@ msgstr "No. Todo se resuelve en tu propio dispositivo. No hay alternativa en la 
 msgid "No. Family sharing runs through iCloud, so it is available on iPhone and iPad only."
 msgstr "No. Compartir en familia funciona a través de iCloud, así que solo está disponible en iPhone y iPad."
 
+#: src/app/[lang]/bank-sync/page.tsx
+msgid "No. For Monobank, you use a personal API token. For EU banks, you approve access at your bank. The sign-in result returns via budgie.at, while Enable Banking sends transactions to your phone. File imports need no bank login."
+msgstr "No. Con Monobank usas un token de API personal. En los bancos de la UE, autorizas el acceso en tu banco. El resultado del inicio de sesión vuelve a la app a través de budgie.at y Enable Banking envía las transacciones a tu móvil. Para importar archivos no necesitas iniciar sesión en tu banco."
+
 #: src/app/[lang]/features/sinking-funds/page.tsx
 msgid "No. Funds, event budgets and tuning are worked out on your device, with no account and no subscription."
 msgstr "No. Los fondos, los presupuestos de evento y el ajuste se calculan en tu dispositivo, sin cuenta y sin suscripción."
@@ -13155,10 +13155,6 @@ msgstr "No. La sincronización con iCloud es solo para iPhone y iPad. En Android
 #: src/app/[lang]/features/subscription-free-budget-app/page.tsx
 msgid "No. Manual expense entry, bank PDF/CSV imports, multi-currency, debt tracking, analytics, AI features, and direct bank-sync integrations are all free."
 msgstr "No. El registro manual de gastos, la importación de PDF/CSV bancarios, el multidivisa, el seguimiento de deudas, los análisis, las funciones de IA y las integraciones directas de sincronización bancaria son todos gratuitos."
-
-#: src/app/[lang]/bank-sync/page.tsx
-msgid "No. Monobank uses a read-only key. For EU banks, you approve access at your bank. The sign-in result returns via budgie.at, while Enable Banking sends transactions to your phone. File imports need no bank login."
-msgstr "No. Monobank usa una clave de solo lectura. En los bancos de la UE, autorizas el acceso en tu banco. El resultado del inicio de sesión vuelve a la app a través de budgie.at y Enable Banking envía las transacciones a tu móvil. Para importar archivos no necesitas iniciar sesión en tu banco."
 
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "No. Monobank's personal API only permits reading account balances, jars, and statement history. Payment actions are not supported by personal tokens."
@@ -17394,10 +17390,6 @@ msgstr "La configuración tiene los dos exportes como filas normales, cada una j
 msgid "Settings opens with a Privacy card stating that your financial data is stored locally on your device. Further down, a toggle assigns default categories from the merchant category codes your bank sends with card payments."
 msgstr "Ajustes se abre con una tarjeta de privacidad que indica que sus datos financieros se almacenan localmente en su dispositivo. Más abajo, un interruptor asigna categorías predeterminadas a partir de los códigos de categoría de comercio que su banco envía con los pagos con tarjeta."
 
-#: src/app/[lang]/security/page.tsx
-msgid "Settings shows the backup and restore options with App lock and Hide screen captures both turned off."
-msgstr "En Configuración se ven las opciones de copia de seguridad y restauración. Las opciones «Bloqueo de la app» y «Ocultar capturas de pantalla» están desactivadas."
-
 #: src/app/[lang]/features/icloud-sync/page.tsx
 msgid "Settings shows when your data last synced, or why syncing stopped"
 msgstr "Ajustes muestra cuándo se sincronizaron tus datos por última vez, o por qué se detuvo la sincronización"
@@ -18626,17 +18618,21 @@ msgstr "Etiqueta movimientos en bloque, también"
 msgid "Tag with one tap"
 msgstr "Etiqueta con un toque"
 
+#: src/app/[lang]/use-cases/freelancers/metadata.ts
+msgid "Tag work costs and see how long cash and bank balances can cover a shortfall. Savings and deposits are excluded."
+msgstr "Etiqueta gastos de trabajo y calcula cuánto durarán tu efectivo y saldo bancario si hay déficit. Se excluyen ahorros y depósitos."
+
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Tag work costs as you go"
 msgstr "Etiqueta los gastos de trabajo sobre la marcha"
 
-#: src/app/[lang]/use-cases/freelancers/metadata.ts
-msgid "Tag work costs, record payments in the currency received and estimate how long your money can cover a monthly shortfall."
-msgstr "Etiqueta gastos de trabajo, anota cada cobro en su moneda y estima cuánto tiempo puede tu dinero cubrir un déficit mensual."
-
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "tag you use gets its own total"
 msgstr "etiqueta que uses tiene su propio total"
+
+#: src/app/[lang]/use-cases/travelers/page.tsx
+msgid "Tag your travel expenses as you go"
+msgstr "Etiqueta tus gastos de viaje sobre la marcha"
 
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "Tag-based analytics: per-tag totals plus an “Untagged” bucket"
@@ -19688,6 +19684,10 @@ msgstr "Los pasos son los mismos tanto si prestaste el dinero como si lo recibis
 msgid "The screen tells you how many rows it would fix first."
 msgstr "La pantalla te dice primero cuántas filas corregiría."
 
+#: src/app/[lang]/security/page.tsx
+msgid "The Security section in Settings, with App lock off and the Hide screen captures switch turned off."
+msgstr "La sección Seguridad de Configuración, con «Bloqueo de la app» desactivado y el interruptor «Ocultar capturas de pantalla» apagado."
+
 #: src/app/[lang]/features/custom-categories/page.tsx
 msgid "The selector tracks how often each category is picked and reorders the list so the top tappers stay near the top. The order is per-device."
 msgstr "El selector rastrea la frecuencia con la que se elige cada categoría y reordena la lista para que las más usadas permanezcan cerca de la parte superior. El orden original se puede restaurar."
@@ -20002,6 +20002,10 @@ msgstr "Tres tareas, todas hechas en tu dispositivo: entender lo que escribes o 
 msgid "Three presets ship with the app — Budgie's own export, SmartBudget and FinEye. Tapping one fills every selector at once and tells you the columns are still yours to adjust."
 msgstr "La app incluye tres ajustes: la propia exportación de Budgie, SmartBudget y FinEye. Al tocar uno se rellenan todos los selectores a la vez y se te recuerda que las columnas siguen siendo tuyas para retocar."
 
+#: src/app/[lang]/use-cases/subscriptions/page.tsx
+msgid "Three repeat charges due on the same day, each still to pay, with the day's total above them."
+msgstr "Tres cargos recurrentes el mismo día, todos pendientes, con el total del día encima."
+
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Three screens to a clean report"
 msgstr "Tres pantallas hasta un informe limpio"
@@ -20296,10 +20300,6 @@ msgstr "Sigue tus acciones, ETF y criptomonedas junto con tu efectivo y tus deud
 msgid "Track subscriptions and recurring bills on a monthly calendar. Budgie detects repeating charges from history and forecasts upcoming payments."
 msgstr "Controla suscripciones y facturas recurrentes en un calendario mensual. Budgie detecta cargos repetidos de tu historial y prevé los próximos."
 
-#: src/app/[lang]/use-cases/travelers/page.tsx
-msgid "Track travel expenses in airplane mode"
-msgstr "Registra los gastos del viaje en modo avión"
-
 #: src/app/[lang]/use-cases/travelers/metadata.ts
 msgid "Track travel expenses offline, from cash purchases to card payments. Set a trip budget that counts only tagged expenses within your chosen dates."
 msgstr "Anota sin conexión tus pagos en efectivo y con tarjeta. El presupuesto solo suma los gastos con la etiqueta del viaje dentro de las fechas que elijas."
@@ -20315,6 +20315,10 @@ msgstr "Controla lo que aún debes"
 #: src/app/[lang]/use-cases/couples/page.tsx
 msgid "Track your own accounts first"
 msgstr "Empieza por llevar tus propias cuentas"
+
+#: src/app/[lang]/use-cases/investors/page.tsx
+msgid "Track your shares alongside cash and bank balances. Choose which accounts count toward your net worth."
+msgstr "Sigue tus acciones junto al efectivo y los saldos bancarios. Elige qué cuentas se incluyen en tu patrimonio neto."
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
 msgid "Tracking a loan from first transfer to last"
@@ -23704,10 +23708,6 @@ msgstr "Su derecho a utilizar el Servicio cesará de inmediato"
 #: src/app/[lang]/features/stock-split-adjustment/opengraph-image.tsx
 msgid "Your share count and return stay right."
 msgstr "Tu número de acciones y tu rentabilidad siguen siendo correctos."
-
-#: src/app/[lang]/use-cases/investors/page.tsx
-msgid "Your shares can fall in value in the same month you pay down a loan. Budgie brings your investments, cash and debts together so you can see how your overall balance changed."
-msgstr "Tus acciones pueden perder valor el mismo mes en que amortizas parte de un préstamo. Budgie reúne tus inversiones, tu efectivo y tus deudas para que veas cómo ha cambiado tu saldo total."
 
 #: src/app/[lang]/features/transfer-pair-detection/page.tsx
 msgid "Your spending looks doubled"

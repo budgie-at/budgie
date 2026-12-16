@@ -14,7 +14,10 @@ import { UseCaseBreadcrumbs } from '../../../../use-case/component/use-case-brea
 import { UseCaseHero } from '../../../../use-case/component/use-case-hero/use-case-hero';
 import { UseCasePageShell } from '../../../../use-case/component/use-case-page-shell/use-case-page-shell';
 import { UseCaseRoutine } from '../../../../use-case/component/use-case-routine/use-case-routine';
+import { UseCaseSceneDetail } from '../../../../use-case/component/use-case-scene-detail/use-case-scene-detail';
 import { UseCaseScene } from '../../../../use-case/component/use-case-scene/use-case-scene';
+import { UseCaseSceneDetailEnum } from '../../../../use-case/enum/use-case-scene-detail.enum';
+import { UseCaseSceneFitEnum } from '../../../../use-case/enum/use-case-scene-fit.enum';
 import { createUseCaseGenerateMetadata } from '../../../../use-case/utils/create-use-case-generate-metadata.util';
 
 import { SUBSCRIPTIONS_USE_CASE_METADATA } from './metadata';
@@ -38,17 +41,22 @@ export default async function SubscriptionsUseCasePage(props: PageLangParam) {
                 }
             >
                 <UseCaseScene
-                    caption={<Trans>Budgie checks this payment history for recurring charges.</Trans>}
+                    caption={
+                        <Trans>Three repeat charges due on the same day, each still to pay, with the day&apos;s total above them.</Trans>
+                    }
+                    fit={UseCaseSceneFitEnum.FULL}
                     motif={SUBSCRIPTIONS_USE_CASE_METADATA.motif}
                 >
-                    <AppShot
-                        alt={t(i18n)`Budgie Transactions screen showing payments by date, with merchant names, accounts and amounts`}
-                        locale={lang}
-                        priority
-                        scene="offline-first-expense-tracker-1"
-                        sizes="(min-width: 960px) 18.5rem, 14.5rem"
-                        slug="offline-first-expense-tracker"
-                    />
+                    <UseCaseSceneDetail detail={UseCaseSceneDetailEnum.DUE_PAYMENTS}>
+                        <AppShot
+                            alt={t(i18n)`Netflix, Spotify and Gym Membership due November 15 in Budgie, each amount still to pay`}
+                            locale={lang}
+                            priority
+                            scene="recurring-payments-calendar-2"
+                            sizes="(min-width: 960px) 32.5rem, 110vw"
+                            slug="recurring-payments-calendar"
+                        />
+                    </UseCaseSceneDetail>
                 </UseCaseScene>
             </UseCaseHero>
 

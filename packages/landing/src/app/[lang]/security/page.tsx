@@ -14,6 +14,7 @@ import { PillarHubChoiceList } from '../../../feature/component/pillar-hub-choic
 import { PillarHubFeatureGrid } from '../../../feature/component/pillar-hub-feature-grid/pillar-hub-feature-grid';
 import { PillarHubPageShell } from '../../../feature/component/pillar-hub-page-shell/pillar-hub-page-shell';
 import { PillarHubSection } from '../../../feature/component/pillar-hub-section/pillar-hub-section';
+import { PillarHubChoiceToneEnum } from '../../../feature/enum/pillar-hub-choice-tone.enum';
 import { createPillarHubGenerateMetadata } from '../../../feature/utils/create-pillar-hub-generate-metadata.util';
 import { AppShot } from '../../../generic/component/app-shot/app-shot';
 import { UpdatedDate } from '../../../generic/component/updated-date/updated-date';
@@ -21,8 +22,10 @@ import { PageLangParam, initLingui } from '../../../i18n/init-lingui';
 import { UseCaseChapter } from '../../../use-case/component/use-case-chapter/use-case-chapter';
 import { UseCaseFreeSource } from '../../../use-case/component/use-case-free-source/use-case-free-source';
 import { UseCaseHero } from '../../../use-case/component/use-case-hero/use-case-hero';
+import { UseCaseSceneDetail } from '../../../use-case/component/use-case-scene-detail/use-case-scene-detail';
 import { UseCaseScene } from '../../../use-case/component/use-case-scene/use-case-scene';
 import { UseCaseMotifEnum } from '../../../use-case/enum/use-case-motif.enum';
+import { UseCaseSceneDetailEnum } from '../../../use-case/enum/use-case-scene-detail.enum';
 import { UseCaseSceneFitEnum } from '../../../use-case/enum/use-case-scene-fit.enum';
 import { PRIVACY_FIRST_USE_CASE_METADATA } from '../use-cases/privacy-first/metadata';
 
@@ -48,19 +51,21 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
             >
                 <UseCaseScene
                     caption={
-                        <Trans>Settings shows the backup and restore options with App lock and Hide screen captures both turned off.</Trans>
+                        <Trans>The Security section in Settings, with App lock off and the Hide screen captures switch turned off.</Trans>
                     }
                     fit={UseCaseSceneFitEnum.FULL}
-                    motif={UseCaseMotifEnum.LEDGER}
+                    motif={UseCaseMotifEnum.SHIELD}
                 >
-                    <AppShot
-                        alt={t(i18n)`Budgie Settings showing backup options above App lock and Hide screen captures, both off`}
-                        locale={lang}
-                        priority
-                        scene="database-backup-1"
-                        sizes="(min-width: 960px) 15.5rem, 13.5rem"
-                        slug="database-backup"
-                    />
+                    <UseCaseSceneDetail detail={UseCaseSceneDetailEnum.SECURITY_SETTINGS}>
+                        <AppShot
+                            alt={t(i18n)`Budgie Security settings: App lock set to Off and the Hide screen captures switch off`}
+                            locale={lang}
+                            priority
+                            scene="database-backup-1"
+                            sizes="(min-width: 960px) 32.5rem, 110vw"
+                            slug="database-backup"
+                        />
+                    </UseCaseSceneDetail>
                 </UseCaseScene>
             </UseCaseHero>
 
@@ -69,19 +74,31 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     <Trans>Security settings and their defaults</Trans>
                 </FeaturePageHeading>
                 <PillarHubChoiceList>
-                    <PillarHubChoiceList.Item state={<Trans>Off by default</Trans>} title={<Trans>App lock with a PIN</Trans>}>
+                    <PillarHubChoiceList.Item
+                        state={<Trans>Off by default</Trans>}
+                        title={<Trans>App lock with a PIN</Trans>}
+                        tone={PillarHubChoiceToneEnum.NEUTRAL}
+                    >
                         <Trans>
                             Set a four-digit PIN to encrypt the local database and lock Budgie when you leave the app. Removing the PIN also
                             removes that encryption.
                         </Trans>
                     </PillarHubChoiceList.Item>
-                    <PillarHubChoiceList.Item state={<Trans>Off by default</Trans>} title={<Trans>Biometric unlock</Trans>}>
+                    <PillarHubChoiceList.Item
+                        state={<Trans>Off by default</Trans>}
+                        title={<Trans>Biometric unlock</Trans>}
+                        tone={PillarHubChoiceToneEnum.NEUTRAL}
+                    >
                         <Trans>
                             Use your face or fingerprint to unlock Budgie on a supported device. If that fails, enter your Budgie PIN. Your
                             device passcode won’t work here.
                         </Trans>
                     </PillarHubChoiceList.Item>
-                    <PillarHubChoiceList.Item state={<Trans>Off by default</Trans>} title={<Trans>Hide screen captures</Trans>}>
+                    <PillarHubChoiceList.Item
+                        state={<Trans>Off by default</Trans>}
+                        title={<Trans>Hide screen captures</Trans>}
+                        tone={PillarHubChoiceToneEnum.NEUTRAL}
+                    >
                         <Trans>
                             Budgie asks your device to block screenshots and screen recordings. What it can block depends on the platform.
                             When you switch apps, Budgie masks amounts but leaves names, merchants and categories visible.
@@ -90,6 +107,7 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     <PillarHubChoiceList.Item
                         state={<Trans>On by default where available</Trans>}
                         title={<Trans>iCloud backup on iPhone and iPad</Trans>}
+                        tone={PillarHubChoiceToneEnum.ACCENT}
                     >
                         <Trans>
                             Budgie saves a copy you can restore from iCloud and encrypts it separately from your PIN. iCloud also stores
@@ -99,13 +117,18 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     <PillarHubChoiceList.Item
                         state={<Trans>On by default where available</Trans>}
                         title={<Trans>iCloud sync on iPhone and iPad</Trans>}
+                        tone={PillarHubChoiceToneEnum.ACCENT}
                     >
                         <Trans>
                             Sync keeps your records up to date across your own devices signed in to the same Apple account. It excludes bank
                             connection credentials. Sharing with someone else requires a separate invitation.
                         </Trans>
                     </PillarHubChoiceList.Item>
-                    <PillarHubChoiceList.Item state={<Trans>Off until you invite someone</Trans>} title={<Trans>Household sharing</Trans>}>
+                    <PillarHubChoiceList.Item
+                        state={<Trans>Off until you invite someone</Trans>}
+                        title={<Trans>Household sharing</Trans>}
+                        tone={PillarHubChoiceToneEnum.NEUTRAL}
+                    >
                         <Trans>
                             People you invite can see and edit the accounts you share, including their transaction history. Everyone needs
                             an iPhone or iPad with iCloud.
