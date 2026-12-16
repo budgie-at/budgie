@@ -1,4 +1,3 @@
-/* eslint-disable max-lines-per-function -- SEO page keeps unique content inline instead of registry-driven */
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 import { ArrowDown } from 'reicon-react';

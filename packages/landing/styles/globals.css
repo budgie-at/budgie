@@ -2903,7 +2903,7 @@ section[data-density='COMPACT'] .story-grid {
     aspect-ratio: var(--detail-w) / var(--detail-h);
     overflow: clip;
     border: 1px solid color-mix(in srgb, var(--pillar) 24%, transparent);
-    border-radius: 1.5rem;
+    border-radius: min(5%, 1.5rem) / min(calc(5% * var(--detail-w) / var(--detail-h)), 1.5rem);
     background: hsl(var(--background));
 }
 

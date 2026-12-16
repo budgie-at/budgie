@@ -68,7 +68,6 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     </UseCaseSceneDetail>
                 </UseCaseScene>
             </UseCaseHero>
-
             <FeaturePageSection id="settings">
                 <FeaturePageHeading>
                     <Trans>Security settings and their defaults</Trans>
@@ -136,7 +135,6 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     </PillarHubChoiceList.Item>
                 </PillarHubChoiceList>
             </FeaturePageSection>
-
             <UseCaseChapter
                 heading={<Trans>What your PIN protects</Trans>}
                 media={
@@ -164,7 +162,6 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     </Trans>
                 </FeaturePageProse>
             </UseCaseChapter>
-
             <FeaturePageSection>
                 <FeaturePageHeading>
                     <Trans>How manual and iCloud backups differ</Trans>
@@ -179,7 +176,6 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     </Trans>
                 </FeaturePageProse>
             </FeaturePageSection>
-
             <FeaturePageSection>
                 <FeaturePageHeading>
                     <Trans>When the app connects to the internet</Trans>
@@ -204,7 +200,6 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>
             </FeaturePageSection>
-
             <PillarHubSection>
                 <PillarHubFeatureGrid>
                     <PillarHubFeatureGrid.Item
@@ -254,9 +249,7 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     />
                 </PillarHubFeatureGrid>
             </PillarHubSection>
-
             <UseCaseFreeSource locale={lang} />
-
             <FeaturePageFaqSection locale={lang}>
                 <FeaturePageFaqItem
                     answer={
@@ -300,7 +293,6 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     question={<Trans>Does Budgie keep my data on a server?</Trans>}
                 />
             </FeaturePageFaqSection>
-
             <UpdatedDate className="container uc-updated" date={SECURITY_PILLAR_HUB_METADATA.updatedAt} locale={lang} />
         </PillarHubPageShell>
     );

@@ -1594,8 +1594,8 @@ msgid "A four-digit PIN encrypts your records on the device. You can also use yo
 msgstr "Eine vierstellige PIN verschlüsselt deine Daten auf dem Gerät. Du kannst Budgie auch mit Gesicht oder Fingerabdruck entsperren und bei Bedarf deine PIN nutzen."
 
 #: src/app/[lang]/security/opengraph-image.tsx
-msgid "A four-digit PIN locks Budgie and encrypts the database on your device"
-msgstr "Eine vierstellige PIN sperrt Budgie und verschlüsselt die Datenbank auf deinem Gerät"
+msgid "A four-digit PIN locks Budgie and encrypts the database on your device."
+msgstr "Eine vierstellige PIN sperrt Budgie und verschlüsselt die Datenbank auf deinem Gerät."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "A Friday routine for irregular months"
@@ -12584,7 +12584,7 @@ msgstr "Mehrwährungsfähig — in Euro bepreiste Coins, in Dollar bepreiste Coi
 
 #: src/app/[lang]/use-cases/expats/metadata.ts
 msgid "Multi-Currency Budget App for Expats — Budgie"
-msgstr "Budget-App mit mehreren Währungen für Expats – Budgie"
+msgstr "Budget-App mit mehreren Währungen für Expats — Budgie"
 
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
 msgid "Multi-currency budgets break silently when an app converts last year's spending using today's spot rate. Every time an exchange rate moves, historical months rewrite themselves: old grocery bills appear smaller or larger on your chart even though the money left your wallet months or years ago."
@@ -20486,7 +20486,7 @@ msgstr "Reiseausgaben-Tracker"
 
 #: src/app/[lang]/use-cases/travelers/metadata.ts
 msgid "Travel Expense Tracker That Works Offline — Budgie"
-msgstr "Offline-Tracker für Reiseausgaben – Budgie"
+msgstr "Offline-Tracker für Reiseausgaben — Budgie"
 
 #: src/app/[lang]/use-cases/travelers/metadata.ts
 msgid "Travelers"

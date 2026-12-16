@@ -1594,8 +1594,8 @@ msgid "A four-digit PIN encrypts your records on the device. You can also use yo
 msgstr "Un PIN de cuatro dígitos cifra tus datos en el dispositivo. También puedes desbloquear Budgie con el reconocimiento facial o la huella dactilar y recurrir al PIN cuando lo necesites."
 
 #: src/app/[lang]/security/opengraph-image.tsx
-msgid "A four-digit PIN locks Budgie and encrypts the database on your device"
-msgstr "Un PIN de cuatro dígitos bloquea Budgie y cifra la base de datos de tu dispositivo"
+msgid "A four-digit PIN locks Budgie and encrypts the database on your device."
+msgstr "Un PIN de cuatro dígitos bloquea Budgie y cifra la base de datos de tu dispositivo."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "A Friday routine for irregular months"

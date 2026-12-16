@@ -1594,8 +1594,8 @@ msgid "A four-digit PIN encrypts your records on the device. You can also use yo
 msgstr "Чотиризначний PIN-код шифрує ваші записи на пристрої. Розблокувати Budgie можна також за допомогою розпізнавання обличчя чи відбитка пальця, а за потреби — ввести PIN-код."
 
 #: src/app/[lang]/security/opengraph-image.tsx
-msgid "A four-digit PIN locks Budgie and encrypts the database on your device"
-msgstr "Чотиризначний PIN-код блокує Budgie та шифрує базу даних на пристрої"
+msgid "A four-digit PIN locks Budgie and encrypts the database on your device."
+msgstr "Чотиризначний PIN-код блокує Budgie та шифрує базу даних на пристрої."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "A Friday routine for irregular months"

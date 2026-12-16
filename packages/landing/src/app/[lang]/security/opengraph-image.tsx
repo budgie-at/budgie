@@ -18,7 +18,7 @@ const OgImage = async ({ params }: { params: Promise<{ lang: string }> }) => {
     return createLabeledOgImage({
         label: t(i18n)`Security`,
         plate: resolveOgPlate('pin-app-lock', lang),
-        tagline: t(i18n)`A four-digit PIN locks Budgie and encrypts the database on your device`,
+        tagline: t(i18n)`A four-digit PIN locks Budgie and encrypts the database on your device.`,
         title: i18n._(SECURITY_PILLAR_HUB_METADATA.metaTitle)
     });
 };

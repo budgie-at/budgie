@@ -143,7 +143,7 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     scene="expense-tracking-1"
                     slug="expense-tracking"
                 >
-                    <FeatureStory.Callout y={0.335}>
+                    <FeatureStory.Callout y={0.181}>
                         <Trans>Amount first, no form</Trans>
                     </FeatureStory.Callout>
                     <FeatureStory.Callout y={0.884}>
@@ -163,7 +163,7 @@ export default async function OfflineFirstPillarHubPage(props: PageLangParam) {
                     <FeatureStory.Callout y={0.17}>
                         <Trans>No vendor cloud, no tracking</Trans>
                     </FeatureStory.Callout>
-                    <FeatureStory.Callout y={0.3}>
+                    <FeatureStory.Callout y={0.424}>
                         <Trans>A PIN, not a login</Trans>
                     </FeatureStory.Callout>
                 </FeatureStory.Shot>
