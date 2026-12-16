@@ -15162,8 +15162,8 @@ msgid "Powered by the on-device AI"
 msgstr "Propulsé par l’IA sur l’appareil"
 
 #: src/app/[lang]/use-cases/metadata.ts
-msgid "Practical Budgeting and Expense Tracking Guides"
-msgstr "Guides pratiques de budget et de suivi des dépenses"
+msgid "Practical Budgeting and Expense Tracking Guides — Budgie"
+msgstr "Guides pratiques de budget et de suivi des dépenses — Budgie"
 
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Practical developer workflows also benefit from treating local storage as primary from day one: data format upgrades run locally during app startup, user-triggered <0>budget calculations and runway projections</0> evaluate synchronously in memory, and zero network dependencies keep test suites fast and deterministic."

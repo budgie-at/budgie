@@ -8,7 +8,7 @@ export const USE_CASES_HUB_METADATA: PillarHubMetadataInterface = {
     slug: 'use-cases',
     pillar: PillarEnum.PLANNING,
     title: msg`Use cases`,
-    metaTitle: msg`Practical Budgeting and Expense Tracking Guides`,
+    metaTitle: msg`Practical Budgeting and Expense Tracking Guides — Budgie`,
     metaDescription: msg`Learn how to track spending, plan a family budget, review subscriptions and record loan repayments with ten practical guides to Budgie.`,
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'cloud-budgeting-privacy-risks', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-12-16',

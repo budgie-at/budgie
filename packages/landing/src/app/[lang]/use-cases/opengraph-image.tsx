@@ -5,7 +5,7 @@ import { createUseCaseOgRoute } from '../../../use-case/utils/create-use-case-og
 
 import { USE_CASES_HUB_METADATA } from './metadata';
 
-export const alt = 'Practical Budgeting and Expense Tracking Guides';
+export const alt = 'Practical Budgeting and Expense Tracking Guides — Budgie';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
