@@ -2490,28 +2490,12 @@ msgid "Amounts and currencies are picked out best in English and Ukrainian, incl
 msgstr "Amounts and currencies are picked out best in English and Ukrainian, including mixed sentences."
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Amounts are masked wherever they appear, with no per-screen setup."
-msgstr "Amounts are masked wherever they appear, with no per-screen setup."
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Amounts hidden instantly"
-msgstr "Amounts hidden instantly"
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Amounts show a placeholder"
-msgstr "Amounts show a placeholder"
+msgid "amounts can stay visible"
+msgstr "amounts can stay visible"
 
 #: src/app/[lang]/features/siri-budget-questions/page.tsx
 msgid "amounts spoken while the PIN lock is on"
 msgstr "amounts spoken while the PIN lock is on"
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Amounts swap to a placeholder as soon as Budgie is not the active app."
-msgstr "Amounts swap to a placeholder as soon as Budgie is not the active app."
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Amounts, such as account balances and net worth, switch to a placeholder for as long as Budgie isn't the active app — most visible when you open the app switcher. Names, merchants and categories stay visible."
-msgstr "Amounts, such as account balances and net worth, switch to a placeholder for as long as Budgie isn't the active app — most visible when you open the app switcher. Names, merchants and categories stay visible."
 
 #: src/app/[lang]/features/monobank-sync/page.tsx
 msgid "An aggregator sits between you and your bank, mirroring your transactions to its servers. Budgie talks to Monobank directly from your phone using your token. Monobank sees the request; nothing else."
@@ -2595,10 +2579,6 @@ msgstr "An Untagged row for whatever in the period carries no label, and the tra
 #: src/app/[lang]/features/uncategorized-transactions/opengraph-image.tsx
 msgid "analytics"
 msgstr "analytics"
-
-#: src/app/[lang]/use-cases/personal-finances/page.tsx
-msgid "Analytics break the month down by category and tag, and each slice opens the payments behind it. Spot the one habit worth changing and leave the rest alone."
-msgstr "Analytics break the month down by category and tag, and each slice opens the payments behind it. Spot the one habit worth changing and leave the rest alone."
 
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "Analytics carries a Tags tab beside Categories: income and spending per tag, each with its share of the period."
@@ -2979,14 +2959,8 @@ msgid "Ask Siri what you spent, what is left in your budget, account balances, n
 msgstr "Ask Siri what you spent, what is left in your budget, account balances, net worth, and bills due in 7 days—answered privately behind PIN."
 
 #: src/app/[lang]/features/screenshot-protection/opengraph-image.tsx
-msgid "Ask the phone to block captures. Hide amounts."
-msgstr "Ask the phone to block captures. Hide amounts."
-
-#: src/app/[lang]/features/screenshot-protection/metadata.ts
-#: src/app/[lang]/privacy/page.tsx
-#: src/app/[lang]/security/page.tsx
-msgid "Ask your phone to block screen capture and hide amounts in the app switcher with one switch in Settings."
-msgstr "Ask your phone to block screen capture and hide amounts in the app switcher with one switch in Settings."
+msgid "Ask the phone to block captures. Hide many amounts."
+msgstr "Ask the phone to block captures. Hide many amounts."
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "Asks your phone to block screenshots and screen recordings while it is on"
@@ -3644,10 +3618,6 @@ msgstr "Binance: several API keys can coexist, Spot and Funding transfers are sy
 msgid "biometric"
 msgstr "biometric"
 
-#: src/app/[lang]/privacy/page.tsx
-msgid "Biometric and PIN locks before any transaction view"
-msgstr "Biometric and PIN locks before any transaction view"
-
 #: src/app/[lang]/features/biometric-authentication/opengraph-image.tsx
 msgid "Biometric Auth"
 msgstr "Biometric Auth"
@@ -3802,7 +3772,6 @@ msgstr "Bound by their privacy policy"
 #: src/blog/component/blog-breadcrumbs/blog-breadcrumbs.tsx
 #: src/feature/component/feature-breadcrumbs/feature-breadcrumbs.tsx
 #: src/feature/component/pillar-hub-breadcrumbs/pillar-hub-breadcrumbs.tsx
-#: src/use-case/component/use-case-breadcrumbs/use-case-breadcrumbs.tsx
 msgid "Breadcrumb"
 msgstr "Breadcrumb"
 
@@ -4051,6 +4020,11 @@ msgstr "Budgie archived accounts screen listing two archived accounts, each with
 msgid "Budgie Archived Accounts screen listing two archived accounts, each with a restore button"
 msgstr "Budgie Archived Accounts screen listing two archived accounts, each with a restore button"
 
+#: src/app/[lang]/features/biometric-authentication/page.tsx
+#: src/app/[lang]/features/pin-app-lock/page.tsx
+msgid "Budgie asking for a PIN above four empty dots and a number keypad"
+msgstr "Budgie asking for a PIN above four empty dots and a number keypad"
+
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "Budgie asks for an API key and secret, and the setup screen tells you exactly how to create it: keep only \"Enable Reading\" switched on, never trading, never withdrawals. Budgie only ever reads your balances and history — there is no order or withdrawal feature in the app to use."
 msgstr "Budgie asks for an API key and secret, and the setup screen tells you exactly how to create it: keep only \"Enable Reading\" switched on, never trading, never withdrawals. Budgie only ever reads your balances and history — there is no order or withdrawal feature in the app to use."
@@ -4064,8 +4038,8 @@ msgid "Budgie asks Monobank directly from your phone. No middleman sees a single
 msgstr "Budgie asks Monobank directly from your phone. No middleman sees a single transaction."
 
 #: src/app/[lang]/security/page.tsx
-msgid "Budgie asks your device to block screenshots and screen recordings. What it can block depends on the platform. When you switch apps, Budgie masks amounts but leaves names, merchants and categories visible."
-msgstr "Budgie asks your device to block screenshots and screen recordings. What it can block depends on the platform. When you switch apps, Budgie masks amounts but leaves names, merchants and categories visible."
+msgid "Budgie asks your device to block screenshots and screen recordings. What it can block depends on the platform. When you switch apps, Budgie hides many amounts, but some can stay visible, including the account balance when you set up a debt. Names, merchants and categories stay visible."
+msgstr "Budgie asks your device to block screenshots and screen recordings. What it can block depends on the platform. When you switch apps, Budgie hides many amounts, but some can stay visible, including the account balance when you set up a debt. Names, merchants and categories stay visible."
 
 #: src/app/[lang]/features/expense-tracking/page.tsx
 msgid "Budgie auto-detects recurring patterns and surfaces them on a dedicated calendar tab. See the Recurring Payments Calendar feature for details."
@@ -4647,15 +4621,6 @@ msgstr "Budgie leaves the base value empty instead of fabricating a rate. That p
 msgid "Budgie lists the card found in your export and imports only what you choose."
 msgstr "Budgie lists the card found in your export and imports only what you choose."
 
-#: src/app/[lang]/features/pin-app-lock/page.tsx
-msgid "Budgie lock screen on launch, showing Enter your PIN above four empty dots and a number keypad"
-msgstr "Budgie lock screen on launch, showing Enter your PIN above four empty dots and a number keypad"
-
-#: src/app/[lang]/features/biometric-authentication/page.tsx
-#: src/app/[lang]/features/pin-app-lock/page.tsx
-msgid "Budgie lock screen with the title Enter your PIN, four empty PIN dots and a number keypad"
-msgstr "Budgie lock screen with the title Enter your PIN, four empty PIN dots and a number keypad"
-
 #: src/app/[lang]/security/page.tsx
 #: src/app/[lang]/use-cases/privacy-first/page.tsx
 msgid "Budgie lock screen with two of the four PIN dots filled"
@@ -4959,8 +4924,8 @@ msgid "Budgie Runway view comparing monthly expenses against total liquid saving
 msgstr "Budgie Runway view comparing monthly expenses against total liquid savings"
 
 #: src/app/[lang]/security/page.tsx
-msgid "Budgie saves a copy you can restore from iCloud and encrypts it separately from your PIN. iCloud also stores details such as the backup date, device name and model, and app version."
-msgstr "Budgie saves a copy you can restore from iCloud and encrypts it separately from your PIN. iCloud also stores details such as the backup date, device name and model, and app version."
+msgid "Budgie saves a copy you can restore from iCloud and encrypts it separately from your PIN. iCloud also stores details such as the backup date, device name and type, and app version."
+msgstr "Budgie saves a copy you can restore from iCloud and encrypts it separately from your PIN. iCloud also stores details such as the backup date, device name and type, and app version."
 
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Budgie scans your history for amount and cadence patterns and plots every recurring charge on a month calendar."
@@ -6354,10 +6319,6 @@ msgstr "Choose a guide"
 msgid "Choose a guide for the task at hand. You can jump straight to subscriptions to check an upcoming renewal or open debts and loans to record a repayment from a friend."
 msgstr "Choose a guide for the task at hand. You can jump straight to subscriptions to check an upcoming renewal or open debts and loans to record a repayment from a friend."
 
-#: src/app/[lang]/use-cases/investors/page.tsx
-msgid "Choose a stock, ETF or supported cryptocurrency and enter how much you own. After a purchase or sale, check the quantity against your statement and update it in Budgie."
-msgstr "Choose a stock, ETF or supported cryptocurrency and enter how much you own. After a purchase or sale, check the quantity against your statement and update it in Budgie."
-
 #: src/app/[lang]/features/stock-etf-tracking/page.tsx
 msgid "Choose Brokerage when you add an account. It holds a cash account that funds your buys"
 msgstr "Choose Brokerage when you add an account. It holds a cash account that funds your buys"
@@ -6932,8 +6893,8 @@ msgid "CRDTs make concurrent edits mathematically commutative: regardless of arr
 msgstr "CRDTs make concurrent edits mathematically commutative: regardless of arrival order, every replica converges to an identical state. Common primitives include increment/decrement counters that sum per-replica deltas, observed-remove sets that track element additions and tombstones explicitly, last-writer-wins registers using logical clocks for scalar properties, and ordered sequence arrays for collaborative text."
 
 #: src/app/[lang]/use-cases/families/page.tsx
-msgid "Create a budget for the month and give groceries, children, transport and eating out their own limits. Category limits stay inside the total, so the plan always adds up."
-msgstr "Create a budget for the month and give groceries, children, transport and eating out their own limits. Category limits stay inside the total, so the plan always adds up."
+msgid "Create a budget for the month and give groceries, children, transport and eating out their own limits. If you set a fixed total, Budgie checks that the category limits fit before you save."
+msgstr "Create a budget for the month and give groceries, children, transport and eating out their own limits. If you set a fixed total, Budgie checks that the category limits fit before you save."
 
 #: src/app/[lang]/use-cases/personal-finances/page.tsx
 msgid "Create a cash account next to your cards. When you pay in cash, record it from the plus button with the amount, the account and a category. It works without a signal."
@@ -8479,7 +8440,6 @@ msgstr "Event budgets pair a tag with a date range, such as a trip, with their o
 #: src/app/[lang]/features/categorization-rules/page.tsx
 #: src/app/[lang]/features/multi-currency/page.tsx
 #: src/app/[lang]/features/net-worth-tracker/page.tsx
-#: src/app/[lang]/features/screenshot-protection/page.tsx
 #: src/app/[lang]/features/spending-analytics/page.tsx
 #: src/app/[lang]/features/transaction-tags/page.tsx
 msgid "Every"
@@ -9330,6 +9290,10 @@ msgstr "for every value and return"
 msgid "For everyday spending, start with the card you use most. Add your cash wallet if you often pay in cash. For a household budget, pick one expense you share, like groceries, and agree on a limit for the month."
 msgstr "For everyday spending, start with the card you use most. Add your cash wallet if you often pay in cash. For a household budget, pick one expense you share, like groceries, and agree on a limit for the month."
 
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "For example, the account balance when you set up a debt. Names, merchants and categories stay visible too."
+msgstr "For example, the account balance when you set up a debt. Names, merchants and categories stay visible too."
+
 #: src/app/[lang]/blog/cloud-budgeting-privacy-risks/page.tsx
 msgid "For Monobank, EU banks via your own Enable Banking app, and Binance read-only access, your phone stores your access credentials inside your PIN-encrypted local database and fetches transactions directly. For all other banks, on-device CSV, Excel, and PDF imports keep every file local."
 msgstr "For Monobank, EU banks via your own Enable Banking app, and Binance read-only access, your phone stores your access credentials inside your PIN-encrypted local database and fetches transactions directly. For all other banks, on-device CSV, Excel, and PDF imports keep every file local."
@@ -9353,6 +9317,10 @@ msgstr "For older history, the Wise connection has an Import older history row. 
 #: src/app/[lang]/features/sync-data-repairs/page.tsx
 msgid "For PrivatBank, also pairs unmatched own-card transfers into a real transfer — that's a rewrite, not a deletion, and it can't be undone with one tap"
 msgstr "For PrivatBank, also pairs unmatched own-card transfers into a real transfer — that's a rewrite, not a deletion, and it can't be undone with one tap"
+
+#: src/app/[lang]/use-cases/investors/page.tsx
+msgid "For stocks and ETFs, add a brokerage account. Record each purchase or sale with the number of shares, price and any fee. For crypto you track by hand, check the quantity against your statement."
+msgstr "For stocks and ETFs, add a brokerage account. Record each purchase or sale with the number of shares, price and any fee. For crypto you track by hand, check the quantity against your statement."
 
 #: src/feature/component/feature-details/feature-details.tsx
 msgid "For when you want to know exactly how it behaves."
@@ -9779,10 +9747,6 @@ msgstr "Hear which recurring charges are due, with dates and a total."
 msgid "Held in its own currency"
 msgstr "Held in its own currency"
 
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Hidden before anyone looks"
-msgstr "Hidden before anyone looks"
-
 #: src/app/[lang]/security/page.tsx
 #: src/app/[lang]/use-cases/privacy-first/page.tsx
 msgid "Hide screen captures"
@@ -9873,7 +9837,6 @@ msgstr "Holdings, value and return on what you paid."
 #: src/feature/component/feature-page-shell/feature-page-shell.tsx
 #: src/feature/component/pillar-hub-breadcrumbs/pillar-hub-breadcrumbs.tsx
 #: src/feature/component/pillar-hub-page-shell/pillar-hub-page-shell.tsx
-#: src/use-case/component/use-case-breadcrumbs/use-case-breadcrumbs.tsx
 #: src/use-case/component/use-case-page-shell/use-case-page-shell.tsx
 msgid "Home"
 msgstr "Home"
@@ -10448,8 +10411,8 @@ msgid "If any provision of these Terms is found to be unenforceable or invalid, 
 msgstr "If any provision of these Terms is found to be unenforceable or invalid, that provision will be limited or eliminated to the minimum extent necessary so that the remaining Terms remain in full force and effect."
 
 #: src/app/[lang]/security/page.tsx
-msgid "If Budgie is already open and unlocked, the person can see what’s on screen. App lock requires your PIN or biometric unlock when you return to Budgie. Without app lock, anyone using your unlocked device can open the app. Recurring payment reminders can show amounts in either case. To mask amounts in the app switcher, turn on Hide screen captures in Settings. Names and categories can still appear."
-msgstr "If Budgie is already open and unlocked, the person can see what’s on screen. App lock requires your PIN or biometric unlock when you return to Budgie. Without app lock, anyone using your unlocked device can open the app. Recurring payment reminders can show amounts in either case. To mask amounts in the app switcher, turn on Hide screen captures in Settings. Names and categories can still appear."
+msgid "If Budgie is already open and unlocked, the person can see what’s on screen. App lock requires your PIN or biometric unlock when you return to Budgie. Without app lock, anyone using your unlocked device can open the app. Recurring payment reminders can show amounts in either case. To hide many amounts in the app switcher, turn on Hide screen captures in Settings. Some amounts, including the account balance when you set up a debt, can still appear, as can names, merchants and categories."
+msgstr "If Budgie is already open and unlocked, the person can see what’s on screen. App lock requires your PIN or biometric unlock when you return to Budgie. Without app lock, anyone using your unlocked device can open the app. Recurring payment reminders can show amounts in either case. To hide many amounts in the app switcher, turn on Hide screen captures in Settings. Some amounts, including the account balance when you set up a debt, can still appear, as can names, merchants and categories."
 
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "If it cannot tell whether an older or imported trade was recorded in pre-split or post-split shares, Budgie counts it the way that adds fewer shares, so an adjustment never gives you shares you do not have."
@@ -10721,6 +10684,10 @@ msgstr "Improves with your corrections"
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "In 2019, researchers at Ink & Switch framed seven core ideals for this model: zero-latency feedback, multi-device continuity, optional networking, smooth collaboration, multi-decade longevity, default privacy, and true user ownership."
 msgstr "In 2019, researchers at Ink & Switch framed seven core ideals for this model: zero-latency feedback, multi-device continuity, optional networking, smooth collaboration, multi-decade longevity, default privacy, and true user ownership."
+
+#: src/app/[lang]/use-cases/personal-finances/page.tsx
+msgid "In Analytics, review the month by category or tag. Open a category to see its payments. Spot the one habit worth changing and leave the rest alone."
+msgstr "In Analytics, review the month by category or tag. Open a category to see its payments. Spot the one habit worth changing and leave the rest alone."
 
 #: src/app/[lang]/use-cases/couples/page.tsx
 msgid "In Budgie your accounts start private. You pick the ones that belong to both of you, and your partner sees those accounts with their balances and their full history. Your partner can also edit them, so choose with that in mind."
@@ -11212,10 +11179,6 @@ msgstr "Keep ATM fees, transfer fees, and card commissions visible in analytics 
 #: src/app/[lang]/features/bank-fee-tracking/opengraph-image.tsx
 msgid "Keep ATM fees, transfer fees, and card commissions visible without polluting transfers."
 msgstr "Keep ATM fees, transfer fees, and card commissions visible without polluting transfers."
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Keep balances out of screenshots"
-msgstr "Keep balances out of screenshots"
 
 #: src/app/[lang]/use-cases/travelers/page.tsx
 msgid "Keep cash in its own account"
@@ -11799,6 +11762,22 @@ msgstr "Manual override is one tap. Open the consolidated transaction, choose Re
 #: src/app/[lang]/features/account-management/page.tsx
 msgid "Many accounts, one balance sheet"
 msgstr "Many accounts, one balance sheet"
+
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "Many amounts hidden"
+msgstr "Many amounts hidden"
+
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "Many amounts show a placeholder"
+msgstr "Many amounts show a placeholder"
+
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "Many amounts swap to a placeholder as soon as Budgie is not the active app."
+msgstr "Many amounts swap to a placeholder as soon as Budgie is not the active app."
+
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "Many amounts switch to a placeholder while Budgie isn't the active app, most visibly in the app switcher. Some can stay visible, including the account balance when you set up a debt. Names, merchants and categories stay visible."
+msgstr "Many amounts switch to a placeholder while Budgie isn't the active app, most visibly in the app switcher. Some can stay visible, including the account balance when you set up a debt. Names, merchants and categories stay visible."
 
 #: src/app/[lang]/features/pin-app-lock/page.tsx
 msgid "Many app locks are only a screen laid over your data. Budgie's PIN is built into how the app opens your data, so the lock is not just a cover — and it adds a growing wait that slows down anyone guessing inside the app."
@@ -13374,12 +13353,8 @@ msgid "Off by default"
 msgstr "Off by default"
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Off by default — nothing is hidden until you turn it on"
-msgstr "Off by default — nothing is hidden until you turn it on"
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Off by default. Turn it on in Settings → Security and it applies immediately to the whole app. It is one global switch, not a per-screen setting."
-msgstr "Off by default. Turn it on in Settings → Security and it applies immediately to the whole app. It is one global switch, not a per-screen setting."
+msgid "Off by default. You turn it on with one switch in Settings → Security, with no per-screen settings."
+msgstr "Off by default. You turn it on with one switch in Settings → Security, with no per-screen settings."
 
 #: src/app/[lang]/security/page.tsx
 msgid "Off until you invite someone"
@@ -13923,6 +13898,20 @@ msgstr "One number, everything in it"
 msgid "One number. Every account, every currency."
 msgstr "One number. Every account, every currency."
 
+#: src/app/[lang]/features/screenshot-protection/metadata.ts
+#: src/app/[lang]/privacy/page.tsx
+#: src/app/[lang]/security/page.tsx
+msgid "One optional switch asks your phone to block screen capture and hides many amounts when you switch apps. Some details stay visible."
+msgstr "One optional switch asks your phone to block screen capture and hides many amounts when you switch apps. Some details stay visible."
+
+#: src/app/[lang]/features/screenshot-protection/metadata.ts
+msgid "One optional switch asks your phone to block screen capture and hides many amounts when you switch apps. Some details stay visible. Off by default."
+msgstr "One optional switch asks your phone to block screen capture and hides many amounts when you switch apps. Some details stay visible. Off by default."
+
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "One optional switch in Settings → Security asks your phone to block screenshots and screen recordings. It also hides many amounts when Budgie is not the active app, but not all of them."
+msgstr "One optional switch in Settings → Security asks your phone to block screenshots and screen recordings. It also hides many amounts when Budgie is not the active app, but not all of them."
+
 #: src/app/[lang]/features/budget-planning/opengraph-image.tsx
 msgid "One overall limit, per-category limits, and a cap for everything else — with a home-screen widget and on-device alerts."
 msgstr "One overall limit, per-category limits, and a cap for everything else — with a home-screen widget and on-device alerts."
@@ -14059,10 +14048,6 @@ msgstr "One simple switch"
 msgid "One switch"
 msgstr "One switch"
 
-#: src/app/[lang]/features/screenshot-protection/metadata.ts
-msgid "One switch asks your phone to block screenshots and screen recordings and hides amounts when Budgie is in the background. Off by default."
-msgstr "One switch asks your phone to block screenshots and screen recordings and hides amounts when Budgie is in the background. Off by default."
-
 #: src/app/[lang]/ai-features/page.tsx
 msgid "One switch for every AI feature"
 msgstr "One switch for every AI feature"
@@ -14074,10 +14059,6 @@ msgstr "One switch for the on-device AI"
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "One switch in Settings → Security"
 msgstr "One switch in Settings → Security"
-
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "One switch in Settings → Security asks your phone to block screenshots and screen recordings, and hides amounts whenever Budgie is not the active app."
-msgstr "One switch in Settings → Security asks your phone to block screenshots and screen recordings, and hides amounts whenever Budgie is not the active app."
 
 #: src/app/[lang]/features/voice-transaction-entry/page.tsx
 msgid "One switch in Settings turns on-device AI on or off"
@@ -14546,8 +14527,8 @@ msgid "Optional MCC, comment and External ID columns carry the bank's own detail
 msgstr "Optional MCC, comment and External ID columns carry the bank's own detail into each transaction"
 
 #: src/app/[lang]/privacy/page.tsx
-msgid "Optional screen protection: blocks captures where your phone allows and hides amounts while Budgie is in the background"
-msgstr "Optional screen protection: blocks captures where your phone allows and hides amounts while Budgie is in the background"
+msgid "Optional screen protection: asks your phone to block captures and hides many amounts when you switch apps. Some details stay visible"
+msgstr "Optional screen protection: asks your phone to block captures and hides many amounts when you switch apps. Some details stay visible"
 
 #: src/app/[lang]/privacy/page.tsx
 msgid "Optional, with a token or your own Enable Banking app"
@@ -15530,10 +15511,6 @@ msgstr "Protect manual backups"
 msgid "Protect your finances with a 4-digit PIN lock, progressive lockout after wrong attempts, and optional biometric unlock—no cloud account needed."
 msgstr "Protect your finances with a 4-digit PIN lock, progressive lockout after wrong attempts, and optional biometric unlock—no cloud account needed."
 
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "protected amount, not just the home screen"
-msgstr "protected amount, not just the home screen"
-
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "Provide accurate, current, and complete information"
 msgstr "Provide accurate, current, and complete information"
@@ -16146,8 +16123,8 @@ msgid "Repeat rows are matched with what you already have, not inserted again"
 msgstr "Repeat rows are matched with what you already have, not inserted again"
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Replaces amounts with a placeholder the instant the app stops being active"
-msgstr "Replaces amounts with a placeholder the instant the app stops being active"
+msgid "Replaces many amounts with a placeholder when the app stops being active. Some stay visible"
+msgstr "Replaces many amounts with a placeholder when the app stops being active. Some stay visible"
 
 #: src/app/[lang]/blog/mint-shutdown-private-alternative/page.tsx
 msgid "Replacing Mint’s Core Features Offline with Budgie"
@@ -16638,6 +16615,10 @@ msgstr "Screen capture blocking"
 msgid "Screen Capture Protection"
 msgstr "Screen Capture Protection"
 
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "Screen protection is off by default"
+msgstr "Screen protection is off by default"
+
 #: src/app/[lang]/changelog/page.tsx
 msgid "Screens have a header that blurs the content behind it and collapses as you scroll, giving lists more room."
 msgstr "Screens have a header that blurs the content behind it and collapses as you scroll, giving lists more room."
@@ -16652,12 +16633,12 @@ msgid "Screenshot Protection — Budgie"
 msgstr "Screenshot Protection — Budgie"
 
 #: src/app/[lang]/privacy/page.tsx
-msgid "Screenshot Protection — Hide Bank Balance from Previews"
-msgstr "Screenshot Protection — Hide Bank Balance from Previews"
+msgid "Screenshot Protection — Fewer Amounts in App Previews"
+msgstr "Screenshot Protection — Fewer Amounts in App Previews"
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Screenshot Protection is the Hide screen captures switch in Settings → Security. Turned on, it does two things: your phone is asked to block screen capture, and amounts are replaced with a placeholder while Budgie is not the active app."
-msgstr "Screenshot Protection is the Hide screen captures switch in Settings → Security. Turned on, it does two things: your phone is asked to block screen capture, and amounts are replaced with a placeholder while Budgie is not the active app."
+msgid "Screenshot Protection is the Hide screen captures switch in Settings → Security. Turned on, it does two things: your phone is asked to block screen capture, and many amounts are replaced with a placeholder while Budgie is not the active app."
+msgstr "Screenshot Protection is the Hide screen captures switch in Settings → Security. Turned on, it does two things: your phone is asked to block screen capture, and many amounts are replaced with a placeholder while Budgie is not the active app."
 
 #: src/app/[lang]/features/screenshot-protection/opengraph-image.tsx
 msgid "screenshots"
@@ -17030,6 +17011,10 @@ msgstr "Set a PIN and every amount on every widget turns into dots. The layout s
 msgid "Set a PIN and the backup is locked with it — no vendor format, no conversion step"
 msgstr "Set a PIN and the backup is locked with it — no vendor format, no conversion step"
 
+#: src/app/[lang]/privacy/page.tsx
+msgid "Set a PIN to lock Budgie. You can then turn on biometric unlock"
+msgstr "Set a PIN to lock Budgie. You can then turn on biometric unlock"
+
 #: src/app/[lang]/features/categorization-rules/page.tsx
 msgid "Set a rule, skip the sorting"
 msgstr "Set a rule, skip the sorting"
@@ -17311,6 +17296,10 @@ msgstr "Should I include personal debts in my net worth?"
 msgid "Should I set EUR or UAH as my main currency?"
 msgstr "Should I set EUR or UAH as my main currency?"
 
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "Show fewer amounts when you switch apps"
+msgstr "Show fewer amounts when you switch apps"
+
 #: src/blog/component/blog-search/blog-search.tsx
 msgid "Showing results for: <0>{searchQuery}</0>"
 msgstr "Showing results for: <0>{searchQuery}</0>"
@@ -17464,6 +17453,10 @@ msgstr "Solid black surface"
 #: src/app/[lang]/blog/privat24-statement-excel-import/page.tsx
 msgid "Solving Privat24 Export & Balance Mismatches"
 msgstr "Solving Privat24 Export & Balance Mismatches"
+
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "Some"
+msgstr "Some"
 
 #: src/app/[lang]/features/categorization-rules/page.tsx
 msgid "Some categorization should be a rule, not a suggestion"
@@ -18146,8 +18139,8 @@ msgid "Suppose your main reporting currency in Budgie is EUR, and you also keep 
 msgstr "Suppose your main reporting currency in Budgie is EUR, and you also keep a hryvnia card for groceries and subscriptions back home. Imagine an illustrative month two years ago when 40 UAH bought 1 EUR, and you spent 4,000 UAH on groceries—equal to €100 of real purchasing power on the day you stood at the checkout."
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Swipe up to switch apps and whatever was on screen a moment ago is still there in the preview — including balances and amounts. Screenshot Protection replaces those numbers with a placeholder for as long as Budgie isn't the active app, and asks your phone to block captures while it's on."
-msgstr "Swipe up to switch apps and whatever was on screen a moment ago is still there in the preview — including balances and amounts. Screenshot Protection replaces those numbers with a placeholder for as long as Budgie isn't the active app, and asks your phone to block captures while it's on."
+msgid "Swipe up to switch apps and whatever was on screen a moment ago can still be there in the preview — including balances and amounts. Screenshot Protection replaces many of those numbers with a placeholder while Budgie isn't the active app, but not all of them. Separately, it asks your phone to block captures while it's on."
+msgstr "Swipe up to switch apps and whatever was on screen a moment ago can still be there in the preview — including balances and amounts. Screenshot Protection replaces many of those numbers with a placeholder while Budgie isn't the active app, but not all of them. Separately, it asks your phone to block captures while it's on."
 
 #: src/app/[lang]/features/net-worth-tracker/page.tsx
 msgid "Switch any account in or out"
@@ -19108,10 +19101,6 @@ msgstr "The merchant category shows under the merchant name on the transaction f
 msgid "The merged-from category's transactions are reassigned to the merged-into category, and the empty category is deleted. Reversible only by re-categorizing manually."
 msgstr "The merged-from category's transactions are reassigned to the merged-into category, and the empty category is deleted. Reversible only by re-categorizing manually."
 
-#: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "The moment Budgie stops being the active app, amounts swap to a placeholder — most visible in the app switcher. It applies everywhere amounts appear, with no per-screen setup."
-msgstr "The moment Budgie stops being the active app, amounts swap to a placeholder — most visible in the app switcher. It applies everywhere amounts appear, with no per-screen setup."
-
 #: src/app/[lang]/features/pin-app-lock/page.tsx
 msgid "The moment the app goes to the background. There is no grace period and no inactivity setting to get wrong — the next time you come back, the keypad is there."
 msgstr "The moment the app goes to the background. There is no grace period and no inactivity setting to get wrong — the next time you come back, the keypad is there."
@@ -19678,6 +19667,10 @@ msgstr "This is the holding on the screen above: 10 shares bought at $200 each, 
 msgid "This list is yours alone"
 msgstr "This list is yours alone"
 
+#: src/app/[lang]/use-cases/privacy-first/page.tsx
+msgid "This optional setting is off by default. It hides many amounts when you switch apps, but some can stay visible, including the account balance when you set up a debt. Names, merchants and categories stay visible. It also asks your device to block screenshots and recordings. What your device can block depends on its operating system."
+msgstr "This optional setting is off by default. It hides many amounts when you switch apps, but some can stay visible, including the account balance when you set up a debt. Names, merchants and categories stay visible. It also asks your device to block screenshots and recordings. What your device can block depends on its operating system."
+
 #: src/app/[lang]/legal/privacy-policy/page.tsx
 msgid "This Privacy Policy is designed to comply with:"
 msgstr "This Privacy Policy is designed to comply with:"
@@ -19689,10 +19682,6 @@ msgstr "This screen never asks who you are. There is no account, no email and no
 #: src/app/[lang]/features/dark-mode/page.tsx
 msgid "This screenshot follows the theme of the page, so switch the site to dark and look again."
 msgstr "This screenshot follows the theme of the page, so switch the site to dark and look again."
-
-#: src/app/[lang]/use-cases/privacy-first/page.tsx
-msgid "This setting hides amounts when Budgie is inactive and asks your device to block screenshots and recordings. It is off by default. What your device can block depends on its operating system."
-msgstr "This setting hides amounts when Budgie is inactive and asks your device to block screenshots and recordings. It is off by default. What your device can block depends on its operating system."
 
 #: src/app/[lang]/features/date-filter-presets/page.tsx
 msgid "This Week and Last Week always mean the most recently completed Monday-to-Sunday span. The week boundary itself does not follow your device locale today."
@@ -20281,8 +20270,8 @@ msgid "Turn it on and Budgie asks the system to block screenshots and screen rec
 msgstr "Turn it on and Budgie asks the system to block screenshots and screen recordings of the app. Whether a capture is blocked or comes out blank is up to your phone."
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Turn it on, open the app switcher, and look for your balances. They are gone."
-msgstr "Turn it on, open the app switcher, and look for your balances. They are gone."
+msgid "Turn it on and open the app switcher. Check the preview before you rely on it, because some details stay visible."
+msgstr "Turn it on and open the app switcher. Check the preview before you rely on it, because some details stay visible."
 
 #: src/app/[lang]/features/monobank-sync/page.tsx
 msgid "Turn on airplane mode: everything already synced still works"
@@ -21348,6 +21337,10 @@ msgstr "What the switch does"
 msgid "What the transaction list actually shows"
 msgstr "What the transaction list actually shows"
 
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "What to expect"
+msgstr "What to expect"
+
 #: src/app/[lang]/use-cases/expats/page.tsx
 msgid "What to know about exchange rates"
 msgstr "What to know about exchange rates"
@@ -21477,6 +21470,10 @@ msgstr "When a stock or ETF splits, your share count, average cost and return ar
 #: src/app/[lang]/features/stock-split-adjustment/page.tsx
 msgid "When Budgie checks for splits"
 msgstr "When Budgie checks for splits"
+
+#: src/app/[lang]/features/screenshot-protection/page.tsx
+msgid "When Budgie stops being the active app, many amounts swap to a placeholder, most visibly in the app switcher. Some can stay visible, including the account balance when you set up a debt."
+msgstr "When Budgie stops being the active app, many amounts swap to a placeholder, most visibly in the app switcher. Some can stay visible, including the account balance when you set up a debt."
 
 #: src/app/[lang]/blog/historical-exchange-rates-budget-analytics/page.tsx
 msgid "When entries lack a base-currency amount, the valuation update groups them by date, account currency, and your reporting currency so multi-year imports finish quickly."
@@ -22456,8 +22453,8 @@ msgid "Yes — the Tags tab reads whatever period is active: This Month, Last Mo
 msgstr "Yes — the Tags tab reads whatever period is active: This Month, Last Month, This Week, Last Week, Today, This Year or All Time — or a custom range you pick on the calendar."
 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
-msgid "Yes — the two settings are independent. PIN lock controls who can open the app; Screenshot Protection controls what others can capture or glimpse from it."
-msgstr "Yes — the two settings are independent. PIN lock controls who can open the app; Screenshot Protection controls what others can capture or glimpse from it."
+msgid "Yes — the two settings are independent. PIN lock controls who can open the app. Screenshot Protection limits some of what others can capture or glimpse from it."
+msgstr "Yes — the two settings are independent. PIN lock controls who can open the app. Screenshot Protection limits some of what others can capture or glimpse from it."
 
 #: src/app/[lang]/features/ai-tag-suggestions/page.tsx
 msgid "Yes — typing a new tag still works in parallel; the suggestions are additive, not exclusive."

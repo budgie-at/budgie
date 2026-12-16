@@ -86,8 +86,8 @@ export default async function FamiliesUseCasePage(props: PageLangParam) {
             >
                 <UseCaseRoutine.Step title={<Trans>Build the monthly budget</Trans>}>
                     <Trans>
-                        Create a budget for the month and give groceries, children, transport and eating out their own limits. Category
-                        limits stay inside the total, so the plan always adds up.
+                        Create a budget for the month and give groceries, children, transport and eating out their own limits. If you set a
+                        fixed total, Budgie checks that the category limits fit before you save.
                     </Trans>
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Turn yearly costs into set-asides</Trans>}>

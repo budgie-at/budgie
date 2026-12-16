@@ -111,8 +111,8 @@ export default async function PersonalFinancesUseCasePage(props: PageLangParam) 
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Glance at the month, then close the app</Trans>}>
                     <Trans>
-                        Analytics break the month down by category and tag, and each slice opens the payments behind it. Spot the one habit
-                        worth changing and leave the rest alone.
+                        In Analytics, review the month by category or tag. Open a category to see its payments. Spot the one habit worth
+                        changing and leave the rest alone.
                     </Trans>
                 </UseCaseRoutine.Step>
             </UseCaseRoutine>

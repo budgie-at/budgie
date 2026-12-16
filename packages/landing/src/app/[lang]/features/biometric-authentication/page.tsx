@@ -80,7 +80,7 @@ export default async function BiometricAuthenticationFeaturePage(props: PageLang
             <FeatureProof
                 crop={
                     <FeatureProof.Crop
-                        alt={t(i18n)`Budgie lock screen with the title Enter your PIN, four empty PIN dots and a number keypad`}
+                        alt={t(i18n)`Budgie asking for a PIN above four empty dots and a number keypad`}
                         locale={lang}
                         scene="pin-app-lock-2"
                         slug="pin-app-lock"

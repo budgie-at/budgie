@@ -32,11 +32,11 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
             <FeaturePageHero
                 breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
-                heading={<Trans>Keep balances out of screenshots</Trans>}
+                heading={<Trans>Show fewer amounts when you switch apps</Trans>}
                 tagline={
                     <Trans>
-                        One switch in Settings → Security asks your phone to block screenshots and screen recordings, and hides amounts
-                        whenever Budgie is not the active app.
+                        One optional switch in Settings → Security asks your phone to block screenshots and screen recordings. It also hides
+                        many amounts when Budgie is not the active app, but not all of them.
                     </Trans>
                 }
             >
@@ -47,8 +47,8 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                 <FeatureStory.Intro heading={<Trans>What the switch does</Trans>}>
                     <Trans>
                         Screenshot Protection is the Hide screen captures switch in Settings → Security. Turned on, it does two things: your
-                        phone is asked to block screen capture, and amounts are replaced with a placeholder while Budgie is not the active
-                        app.
+                        phone is asked to block screen capture, and many amounts are replaced with a placeholder while Budgie is not the
+                        active app.
                     </Trans>
                 </FeatureStory.Intro>
 
@@ -73,21 +73,23 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                 </FeatureStory.Point>
                 <FeatureStory.Point>
                     <Trans>
-                        The moment Budgie stops being the active app, amounts swap to a placeholder — most visible in the app switcher. It
-                        applies everywhere amounts appear, with no per-screen setup.
+                        When Budgie stops being the active app, many amounts swap to a placeholder, most visibly in the app switcher. Some
+                        can stay visible, including the account balance when you set up a debt.
                     </Trans>
                 </FeatureStory.Point>
             </FeatureStory>
 
-            <FeatureSpecTiles heading={<Trans>Hidden before anyone looks</Trans>}>
+            <FeatureSpecTiles heading={<Trans>What to expect</Trans>}>
                 <FeatureSpecTiles.Tile title={<Trans>masking when the app leaves the screen</Trans>} value={<Trans>Instant</Trans>}>
-                    <Trans>Amounts swap to a placeholder as soon as Budgie is not the active app.</Trans>
+                    <Trans>Many amounts swap to a placeholder as soon as Budgie is not the active app.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>switch to turn it on</Trans>} value="1">
                     <Trans>It sits under App Lock in Settings, off until you enable it.</Trans>
                 </FeatureSpecTiles.Tile>
-                <FeatureSpecTiles.Tile title={<Trans>protected amount, not just the home screen</Trans>} value={<Trans>Every</Trans>}>
-                    <Trans>Amounts are masked wherever they appear, with no per-screen setup.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>amounts can stay visible</Trans>} value={<Trans>Some</Trans>}>
+                    <Trans>
+                        For example, the account balance when you set up a debt. Names, merchants and categories stay visible too.
+                    </Trans>
                 </FeatureSpecTiles.Tile>
             </FeatureSpecTiles>
 
@@ -102,20 +104,24 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                     />
                 }
                 heading={<Trans>Try it, then switch apps</Trans>}
-                lede={<Trans>Turn it on, open the app switcher, and look for your balances. They are gone.</Trans>}
+                lede={
+                    <Trans>
+                        Turn it on and open the app switcher. Check the preview before you rely on it, because some details stay visible.
+                    </Trans>
+                }
             >
                 <FeatureProof.Fact icon={ToggleOn}>
                     <Trans>One switch in Settings, under Security</Trans>
                 </FeatureProof.Fact>
                 <FeatureProof.Fact icon={EyeOff}>
-                    <Trans>Amounts show a placeholder</Trans>
+                    <Trans>Many amounts show a placeholder</Trans>
                 </FeatureProof.Fact>
                 <FeatureProof.Source />
             </FeatureProof>
 
             <FeatureBenefits>
-                <FeatureBenefits.Benefit icon={EyeOff} title={<Trans>Amounts hidden instantly</Trans>}>
-                    <Trans>Replaces amounts with a placeholder the instant the app stops being active</Trans>
+                <FeatureBenefits.Benefit icon={EyeOff} title={<Trans>Many amounts hidden</Trans>}>
+                    <Trans>Replaces many amounts with a placeholder when the app stops being active. Some stay visible</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={ShieldCheck} title={<Trans>Screen capture blocking</Trans>}>
                     <Trans>Asks your phone to block screenshots and screen recordings while it is on</Trans>
@@ -125,7 +131,7 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Included>
                     <FeatureBenefits.Item>
-                        <Trans>Off by default — nothing is hidden until you turn it on</Trans>
+                        <Trans>Screen protection is off by default</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
                         <Trans>Home-screen widgets also hide amounts while the PIN lock is on</Trans>
@@ -137,16 +143,14 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                 <FeatureDetails.Item title={<Trans>Why a glance at the app switcher is a real privacy leak</Trans>}>
                     <p>
                         <Trans>
-                            Swipe up to switch apps and whatever was on screen a moment ago is still there in the preview — including
-                            balances and amounts. Screenshot Protection replaces those numbers with a placeholder for as long as Budgie
-                            isn&apos;t the active app, and asks your phone to block captures while it&apos;s on.
+                            Swipe up to switch apps and whatever was on screen a moment ago can still be there in the preview — including
+                            balances and amounts. Screenshot Protection replaces many of those numbers with a placeholder while Budgie
+                            isn&apos;t the active app, but not all of them. Separately, it asks your phone to block captures while it&apos;s
+                            on.
                         </Trans>
                     </p>
                     <p>
-                        <Trans>
-                            Off by default. Turn it on in Settings → Security and it applies immediately to the whole app. It is one global
-                            switch, not a per-screen setting.
-                        </Trans>
+                        <Trans>Off by default. You turn it on with one switch in Settings → Security, with no per-screen settings.</Trans>
                     </p>
                 </FeatureDetails.Item>
                 <FeatureDetails.Guides locale={lang} slugs={FEATURE_METADATA.relatedArticleSlugs} />
@@ -157,8 +161,9 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                     question={<Trans>What does Screenshot Protection actually hide?</Trans>}
                     answer={
                         <Trans>
-                            Amounts, such as account balances and net worth, switch to a placeholder for as long as Budgie isn&apos;t the
-                            active app — most visible when you open the app switcher. Names, merchants and categories stay visible.
+                            Many amounts switch to a placeholder while Budgie isn&apos;t the active app, most visibly in the app switcher.
+                            Some can stay visible, including the account balance when you set up a debt. Names, merchants and categories
+                            stay visible.
                         </Trans>
                     }
                 />
@@ -184,8 +189,8 @@ export default async function ScreenshotProtectionFeaturePage(props: PageLangPar
                     question={<Trans>Does it work alongside the PIN lock?</Trans>}
                     answer={
                         <Trans>
-                            Yes — the two settings are independent. PIN lock controls who can open the app; Screenshot Protection controls
-                            what others can capture or glimpse from it.
+                            Yes — the two settings are independent. PIN lock controls who can open the app. Screenshot Protection limits
+                            some of what others can capture or glimpse from it.
                         </Trans>
                     }
                 />

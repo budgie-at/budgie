@@ -131,8 +131,9 @@ export default async function PrivacyFirstUseCasePage(props: PageLangParam) {
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Hide screen captures</Trans>}>
                     <Trans>
-                        This setting hides amounts when Budgie is inactive and asks your device to block screenshots and recordings. It is
-                        off by default. What your device can block depends on its operating system.
+                        This optional setting is off by default. It hides many amounts when you switch apps, but some can stay visible,
+                        including the account balance when you set up a debt. Names, merchants and categories stay visible. It also asks
+                        your device to block screenshots and recordings. What your device can block depends on its operating system.
                     </Trans>
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Choose your iCloud settings</Trans>}>

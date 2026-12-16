@@ -77,8 +77,8 @@ export default async function InvestorsUseCasePage(props: PageLangParam) {
             >
                 <UseCaseRoutine.Step title={<Trans>Enter what you own</Trans>}>
                     <Trans>
-                        Choose a stock, ETF or supported cryptocurrency and enter how much you own. After a purchase or sale, check the
-                        quantity against your statement and update it in Budgie.
+                        For stocks and ETFs, add a brokerage account. Record each purchase or sale with the number of shares, price and any
+                        fee. For crypto you track by hand, check the quantity against your statement.
                     </Trans>
                 </UseCaseRoutine.Step>
                 <UseCaseRoutine.Step title={<Trans>Include what you owe</Trans>}>

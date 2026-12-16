@@ -29,9 +29,7 @@ import { UseCaseSceneFitEnum } from '../../../use-case/enum/use-case-scene-fit.e
 import { PRIVACY_FIRST_USE_CASE_METADATA } from '../use-cases/privacy-first/metadata';
 
 import { SECURITY_PILLAR_HUB_METADATA } from './metadata';
-
 export const generateMetadata = createPillarHubGenerateMetadata(SECURITY_PILLAR_HUB_METADATA);
-
 export default async function SecurityPillarHubPage(props: PageLangParam) {
     const { lang } = await props.params;
     const i18n = initLingui(lang);
@@ -99,7 +97,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     >
                         <Trans>
                             Budgie asks your device to block screenshots and screen recordings. What it can block depends on the platform.
-                            When you switch apps, Budgie masks amounts but leaves names, merchants and categories visible.
+                            When you switch apps, Budgie hides many amounts, but some can stay visible, including the account balance when
+                            you set up a debt. Names, merchants and categories stay visible.
                         </Trans>
                     </PillarHubChoiceListItem>
                     <PillarHubChoiceListItem
@@ -109,7 +108,7 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                     >
                         <Trans>
                             Budgie saves a copy you can restore from iCloud and encrypts it separately from your PIN. iCloud also stores
-                            details such as the backup date, device name and model, and app version.
+                            details such as the backup date, device name and type, and app version.
                         </Trans>
                     </PillarHubChoiceListItem>
                     <PillarHubChoiceListItem
@@ -219,7 +218,8 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                         index={2}
                         tagline={
                             <Trans>
-                                Ask your phone to block screen capture and hide amounts in the app switcher with one switch in Settings.
+                                One optional switch asks your phone to block screen capture and hides many amounts when you switch apps.
+                                Some details stay visible.
                             </Trans>
                         }
                         title={<Trans>Screen Capture Protection</Trans>}
@@ -266,8 +266,9 @@ export default async function SecurityPillarHubPage(props: PageLangParam) {
                         <Trans>
                             If Budgie is already open and unlocked, the person can see what’s on screen. App lock requires your PIN or
                             biometric unlock when you return to Budgie. Without app lock, anyone using your unlocked device can open the
-                            app. Recurring payment reminders can show amounts in either case. To mask amounts in the app switcher, turn on
-                            Hide screen captures in Settings. Names and categories can still appear.
+                            app. Recurring payment reminders can show amounts in either case. To hide many amounts in the app switcher, turn
+                            on Hide screen captures in Settings. Some amounts, including the account balance when you set up a debt, can
+                            still appear, as can names, merchants and categories.
                         </Trans>
                     }
                     question={<Trans>What happens if someone picks up my unlocked phone?</Trans>}

@@ -24,7 +24,7 @@ export default async function PinAppLockFeaturePage(props: PageLangParam) {
     const i18n = initLingui(lang);
 
     const featureName = i18n._(FEATURE_METADATA.name);
-    const firstShotAlt = t(i18n)`Budgie lock screen on launch, showing Enter your PIN above four empty dots and a number keypad`;
+    const firstShotAlt = t(i18n)`Budgie asking for a PIN above four empty dots and a number keypad`;
 
     return (
         <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
@@ -124,15 +124,7 @@ export default async function PinAppLockFeaturePage(props: PageLangParam) {
             </FeatureSpecTiles>
 
             <FeatureProof
-                crop={
-                    <FeatureProof.Crop
-                        alt={t(i18n)`Budgie lock screen with the title Enter your PIN, four empty PIN dots and a number keypad`}
-                        locale={lang}
-                        scene="pin-app-lock-2"
-                        slug="pin-app-lock"
-                        y={0.25}
-                    />
-                }
+                crop={<FeatureProof.Crop alt={firstShotAlt} locale={lang} scene="pin-app-lock-2" slug="pin-app-lock" y={0.25} />}
                 heading={<Trans>See the lock for yourself</Trans>}
                 lede={<Trans>Leave Budgie and come back. The keypad is the first thing you see.</Trans>}
             >

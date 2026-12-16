@@ -52,12 +52,12 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                         <Trans>No account required to start tracking</Trans>
                     </PillarHubHeroBulletItem>
                     <PillarHubHeroBulletItem>
-                        <Trans>Biometric and PIN locks before any transaction view</Trans>
+                        <Trans>Set a PIN to lock Budgie. You can then turn on biometric unlock</Trans>
                     </PillarHubHeroBulletItem>
                     <PillarHubHeroBulletItem>
                         <Trans>
-                            Optional screen protection: blocks captures where your phone allows and hides amounts while Budgie is in the
-                            background
+                            Optional screen protection: asks your phone to block captures and hides many amounts when you switch apps. Some
+                            details stay visible
                         </Trans>
                     </PillarHubHeroBulletItem>
                     <PillarHubHeroBulletItem>
@@ -95,10 +95,11 @@ export default async function PrivacyPillarHubPage(props: PageLangParam) {
                         index={3}
                         tagline={
                             <Trans>
-                                Ask your phone to block screen capture and hide amounts in the app switcher with one switch in Settings.
+                                One optional switch asks your phone to block screen capture and hides many amounts when you switch apps.
+                                Some details stay visible.
                             </Trans>
                         }
-                        title={<Trans>Screenshot Protection — Hide Bank Balance from Previews</Trans>}
+                        title={<Trans>Screenshot Protection — Fewer Amounts in App Previews</Trans>}
                     />
                     <PillarHubFeatureGrid.Item
                         href={`/${lang}/features/data-export`}
