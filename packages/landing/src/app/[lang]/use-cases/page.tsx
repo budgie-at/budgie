@@ -1,5 +1,4 @@
 import { Trans } from '@lingui/react/macro';
-import Link from 'next/link';
 import { ArrowDown } from 'reicon-react';
 
 import { FeaturePageFaqItem } from '../../../feature/component/feature-page-faq-item/feature-page-faq-item';
@@ -14,6 +13,7 @@ import { createPillarHubGenerateMetadata } from '../../../feature/utils/create-p
 import { UpdatedDate } from '../../../generic/component/updated-date/updated-date';
 import { PageLangParam, initLingui } from '../../../i18n/init-lingui';
 import { UseCaseFreeSource } from '../../../use-case/component/use-case-free-source/use-case-free-source';
+import { UseCaseHeroJump } from '../../../use-case/component/use-case-hero-jump/use-case-hero-jump';
 import { UseCaseHero } from '../../../use-case/component/use-case-hero/use-case-hero';
 import { UseCaseIndex } from '../../../use-case/component/use-case-index/use-case-index';
 import { UseCaseSpotlight } from '../../../use-case/component/use-case-spotlight/use-case-spotlight';
@@ -30,10 +30,10 @@ export default async function UseCasesHubPage(props: PageLangParam) {
         <PillarHubPageShell lang={lang} meta={USE_CASES_HUB_METADATA}>
             <UseCaseHero
                 action={
-                    <Link className="uc-hero-jump" href={`/${lang}/use-cases#guides`}>
+                    <UseCaseHeroJump href={`/${lang}/use-cases#guides`} targetId="guides">
                         <Trans>See all use cases</Trans>
                         <ArrowDown aria-hidden="true" className="size-5" />
-                    </Link>
+                    </UseCaseHeroJump>
                 }
                 breadcrumbs={<PillarHubBreadcrumbs current={i18n._(USE_CASES_HUB_METADATA.title)} locale={lang} />}
                 heading={<Trans>What would you like to track in Budgie?</Trans>}
