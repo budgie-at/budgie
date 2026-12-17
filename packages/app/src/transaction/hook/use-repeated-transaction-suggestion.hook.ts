@@ -97,5 +97,5 @@ export const useRepeatedTransactionSuggestion = (params: UseRepeatedTransactionS
 
     const status: SuggestionStatus = AsyncResult.isFailure(result) ? 'error' : 'loading';
 
-    return { status, isSettled: AsyncResult.isFailure(result), timePatterns: [], amountPatterns: [] };
+    return { status, isSettled: AsyncResult.isFailure(result) && amountOrNull === debouncedAmount, timePatterns: [], amountPatterns: [] };
 };
