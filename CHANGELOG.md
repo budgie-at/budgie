@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.208.0](https://github.com/budgie-at/budgie/compare/v6.207.0...v6.208.0) (2026-12-17)
+
+### Features
+
+* **app:** suggest tags most used with the selected category ([#2404](https://github.com/budgie-at/budgie/issues/2404)) ([e0e17ed](https://github.com/budgie-at/budgie/commit/e0e17ed21f3c90e1fda2d874dc068973df405ee8))
+
+
 # [6.207.0](https://github.com/budgie-at/budgie/compare/v6.206.0...v6.207.0) (2026-12-16)
 
 ### Features
