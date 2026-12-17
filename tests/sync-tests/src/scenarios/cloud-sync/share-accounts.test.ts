@@ -1,6 +1,6 @@
 import { TestSeedService } from '@budgie-at/test-kit';
 import { HouseholdShareService } from '@budgie/cloud-sync';
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
+import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -179,6 +179,57 @@ describe('cloud-sync/share-accounts', () => {
                 ]);
                 yield* expectTitleZones(deviceB, 'transactions', [...SHARED_TRANSACTIONS, ['Trip', HOUSEHOLD_SYNC_ZONE]]);
                 yield* expectLedgers(testDb, deviceB);
+            })
+        );
+
+        it.effect('skips confirmation for standalone accounts even if part of the selection is already shared', () =>
+            Effect.gen(function* () {
+                yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint, wallet } = yield* seedJointHistory;
+
+                yield* onShareDevice(
+                    testDb,
+                    Effect.gen(function* () {
+                        const service = yield* HouseholdShareService;
+                        const unexpectedPrompt = Effect.die('Unexpected group confirmation');
+
+                        yield* service.shareAccountsWithConfirmation([joint.id], unexpectedPrompt);
+                        yield* service.shareAccountsWithConfirmation([joint.id, wallet.id], unexpectedPrompt);
+                    })
+                );
+
+                expect(yield* countRows(testDb, `accounts WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}'`)).toBe(2);
+            })
+        );
+
+        it.effect('commits account changes and history batches separately', () =>
+            Effect.gen(function* () {
+                yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint } = yield* seedJointHistory;
+                const seed = new TestSeedService(testDb);
+                let commits = 0;
+
+                yield* Effect.forEach(
+                    Array.from({ length: 100 }, (_, index) => index),
+                    index =>
+                        seed.manualExpense({ accountId: joint.id, amount: 1_000_000, operatedAt: OPERATED_AT, title: `Expense ${index}` })
+                );
+                yield* refreshAllBalances(testDb);
+                yield* onShareDevice(
+                    testDb,
+                    Effect.flatMap(HouseholdShareService, service => service.shareAccount(joint.id))
+                ).pipe(
+                    Effect.provideService(Db.TransactionBoundary, transaction =>
+                        Effect.tap(transaction, () =>
+                            Effect.sync(() => {
+                                commits += 1;
+                            })
+                        )
+                    )
+                );
+
+                expect(commits).toBeGreaterThanOrEqual(3);
+                expect(yield* countRows(testDb, `transactions WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}'`)).toBe(102);
             })
         );
 

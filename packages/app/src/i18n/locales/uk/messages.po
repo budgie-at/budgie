@@ -8353,7 +8353,7 @@ msgstr "Зіставляє перекази й повернення"
 
 #: src/account/utils/get-household-account-footer.util.ts
 msgid "Parent accounts and all their sub-accounts are shared together, including their transactions."
-msgstr "Ви надаєте доступ одразу до основного рахунку, усіх його субрахунків і їхніх транзакцій."
+msgstr "Доступ до основного рахунку й усіх його субрахунків, включно з їхніми транзакціями, надається разом."
 
 #: src/inzhur/component/inzhur-operations-period-header/inzhur-operations-period-header.tsx
 msgid "Part of your history. Older activity is not included."
