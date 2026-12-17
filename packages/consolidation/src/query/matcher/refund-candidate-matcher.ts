@@ -203,7 +203,14 @@ class RefundCandidateMatcher {
             .filter(edge => {
                 const bestAmbiguous = bestAmbiguousEdgeByExpenseId.get(edge.expenseTransactionId);
 
-                return !isDefined(bestAmbiguous) || refundEdgeMetrics.compareExpenseRank(bestAmbiguous, edge) >= 0;
+                return (
+                    !isDefined(bestAmbiguous) ||
+                    refundEdgeMetrics.compareExpenseRank(bestAmbiguous, edge) >= 0 ||
+                    (bestAmbiguous.confidenceBucket === edge.confidenceBucket &&
+                        (context.refundEdgeListById.get(bestAmbiguous.refundTransactionId) ?? []).some(alternative =>
+                            refundEdgeMetrics.isEquivalentAlternative(alternative, bestAmbiguous)
+                        ))
+                );
             })
             .sort(
                 (left, right) => left.expenseTransactionId - right.expenseTransactionId || refundEdgeMetrics.compareExpenseRank(left, right)

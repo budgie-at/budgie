@@ -164,6 +164,16 @@ class RefundEdgeMetrics {
         return this.getShortfall(edge) >= 0;
     }
 
+    isEquivalentAlternative(candidate: RefundEdgeRowInterface, edge: RefundEdgeRowInterface): boolean {
+        return (
+            candidate.expenseTransactionId !== edge.expenseTransactionId &&
+            candidate.confidenceBucket === edge.confidenceBucket &&
+            candidate.expenseAutoNormTitle === edge.expenseAutoNormTitle &&
+            candidate.expenseAmount === edge.expenseAmount &&
+            this.getShortfall(candidate) === this.getShortfall(edge)
+        );
+    }
+
     getTimeDiff(edge: RefundEdgeRowInterface): number {
         return edge.refundOperatedAt - edge.expenseOperatedAt;
     }

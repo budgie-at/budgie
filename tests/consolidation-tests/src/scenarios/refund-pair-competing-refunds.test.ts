@@ -7,6 +7,7 @@ import { expectRefundOutcome } from '../harness/expect-refund-outcome';
 import { REJECTED_PAYMENT_PRINCIPAL_TITLE } from '../harness/rejected-payment-fixture';
 import { runConsolidation } from '../harness/run-consolidation';
 import { seedExpenseWithoutRefund } from '../harness/seed-expense-without-refund';
+import { seedTitledTransaction } from '../harness/seed-titled-transaction';
 import { testQueryService, testSeedService, TestLayer } from '../harness/test-context';
 
 import type { RefundCandidateBaseInterface, RefundCandidateInterface } from '@budgie/contracts';
@@ -55,6 +56,12 @@ const COMFY_SMALLER_REFUND_AMOUNT_UAH = 400;
 const COMFY_SMALLER_REFUND_AMOUNT = COMFY_SMALLER_REFUND_AMOUNT_UAH * PRECISION;
 const COMFY_EXPENSE_OPERATED_AT = new Date(COMPETING_YEAR, 5, 20, 9, 0, 0);
 const COMFY_REFUND_DELAY_SECONDS = 4 * 60 * 60;
+
+const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
+const WINDOW_TITLE = 'Uber';
+const WINDOW_CHARGE_AMOUNT = 100 * PRECISION;
+const WINDOW_REFUND_AMOUNT = 60 * PRECISION;
+const WINDOW_BASE_OPERATED_AT = new Date(COMPETING_YEAR, 6, 1, 10, 0, 0);
 
 const seedExactTitleRefunds = Effect.fnUntraced(function* (input: {
     readonly expenseAmount: number;
@@ -259,5 +266,37 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds rejected best matc
                 [targetExpense.id, null]
             );
         })
+    );
+});
+
+layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund', it => {
+    it.effect(
+        'keeps the sole covering charge free for a window-constrained refund when the better-ranked refund has an equivalent alternative',
+        () =>
+            Effect.gen(function* () {
+                const account = yield* testSeedService.account({ externalId: 'mono-card' });
+                const seed = (externalId: string, dayOffset: number, amount: number, isRefund: boolean) =>
+                    seedTitledTransaction({
+                        accountId: account.id,
+                        amount,
+                        externalId,
+                        isRefund,
+                        operatedAt: new Date(WINDOW_BASE_OPERATED_AT.getTime() + dayOffset * DAY_MILLISECONDS),
+                        title: WINDOW_TITLE
+                    });
+
+                const firstCharge = yield* seed('window-charge-0', 0, WINDOW_CHARGE_AMOUNT, false);
+                const secondCharge = yield* seed('window-charge-1', 10, WINDOW_CHARGE_AMOUNT, false);
+                const nearerRefund = yield* seed('window-refund-0', 20, WINDOW_REFUND_AMOUNT, true);
+                const constrainedRefund = yield* seed('window-refund-1', 31, WINDOW_REFUND_AMOUNT, true);
+
+                expect((yield* runConsolidation()).consolidated).toBe(2);
+                expect((yield* testQueryService.fetchTransactionById(nearerRefund.id)).consolidationParentTransactionId).toBe(
+                    firstCharge.id
+                );
+                expect((yield* testQueryService.fetchTransactionById(constrainedRefund.id)).consolidationParentTransactionId).toBe(
+                    secondCharge.id
+                );
+            })
     );
 });
