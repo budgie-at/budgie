@@ -4,6 +4,7 @@ import {
     INVESTMENTS_CATEGORY_ID,
     TAXES_CATEGORY_ID,
     SyncRepository,
+    TransactionEntryRepository,
     TransactionEntryTypeEnum,
     TransactionRepository,
     TransactionYieldRepository,
@@ -41,6 +42,7 @@ import { parseInzhurOperationExternalId } from '../utils/parse-inzhur-operation-
 import { sumSignedAccountEntries } from '../utils/sum-signed-account-entries.util';
 import { toInzhurShortName } from '../utils/to-inzhur-short-name.util';
 import { toKyivDay } from '../utils/to-kyiv-day.util';
+import { toLegacyShiftedInzhurExternalId } from '../utils/to-legacy-shifted-inzhur-external-id.util';
 
 import { InzhurBankFlowService } from './inzhur-bank-flow.service';
 import { InzhurFundAccountService } from './inzhur-fund-account.service';
@@ -62,6 +64,7 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
         make: Effect.gen(function* () {
             const accountBalanceRepository = yield* AccountBalanceRepository;
             const syncRepository = yield* SyncRepository;
+            const transactionEntryRepository = yield* TransactionEntryRepository;
             const transactionRepository = yield* TransactionRepository;
             const transactionService = yield* TransactionService;
             const transactionYieldRepository = yield* TransactionYieldRepository;
@@ -243,6 +246,40 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                 yield* inzhurOpeningBalanceService.replace(cashAccountId, -lowest - preExportBankDelta, openingAt);
             });
 
+            const reconcileLegacyShiftedExternalIds = Effect.fnUntraced(function* (
+                actions: readonly InzhurPlannedActionInterface[],
+                accountIds: readonly number[]
+            ) {
+                const stored = yield* transactionRepository.findByAccountIdsWithEntries(accountIds);
+                const storedIds = new Set(
+                    stored.flatMap(transaction =>
+                        [transaction.externalId, ...transaction.entries.map(entry => entry.externalId)].filter(isNotEmptyString)
+                    )
+                );
+                const plannedIds = new Set(actions.map(action => action.externalId));
+
+                const reconcilable = actions
+                    .map(action => ({ action, legacyId: toLegacyShiftedInzhurExternalId(action.externalId) }))
+                    .filter(
+                        ({ action, legacyId }) => storedIds.has(legacyId) && !storedIds.has(action.externalId) && !plannedIds.has(legacyId)
+                    );
+
+                for (const { action, legacyId } of reconcilable) {
+                    for (const transaction of stored.filter(candidate => candidate.externalId === legacyId)) {
+                        yield* transactionRepository.updateById(transaction.id, {
+                            externalId: action.externalId,
+                            operatedAt: action.occurredAt
+                        });
+                    }
+
+                    for (const entry of stored
+                        .flatMap(transaction => transaction.entries)
+                        .filter(candidate => candidate.externalId === legacyId)) {
+                        yield* transactionEntryRepository.updateById(entry.id, { externalId: action.externalId });
+                    }
+                }
+            });
+
             const run = Effect.fnUntraced(function* (
                 setup: InzhurSetupInterface,
                 exported: InzhurOperationsExportInterface,
@@ -269,6 +306,8 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                 yield* inzhurBankFlowService.convert({ ...setup, fundAccounts }, null);
 
                 const fundAccountIds = fundAccounts.map(account => account.id);
+                yield* reconcileLegacyShiftedExternalIds(plan.actions, [cashAccountId, ...fundAccountIds]);
+
                 const before = yield* transactionRepository.findByAccountIdsWithEntries([cashAccountId, ...fundAccountIds]);
                 const replacedPurchases = before.filter(
                     transaction => isInzhurPeriod(transaction, { from: periodStart, until: periodEnd }) && isManualPurchase(transaction)
@@ -503,6 +542,7 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
         Layer.provide([
             AccountBalanceRepository.layer,
             SyncRepository.layer,
+            TransactionEntryRepository.layer,
             TransactionRepository.layer,
             TransactionYieldRepository.layer,
             TransactionService.layer,
