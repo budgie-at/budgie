@@ -431,7 +431,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                     SELECT MIN(balance) AS balance FROM (
                         SELECT COALESCE(SUM(amount), 0) AS balance FROM entries WHERE operated_at <= ?
                         UNION ALL
-                        SELECT balance FROM balances WHERE operated_at > ?
+                        SELECT balance FROM balances WHERE operated_at >= ?
                     )
                 `,
                 [accountId, operatedFromSeconds, operatedFromSeconds]
@@ -457,7 +457,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                         )
                     )
                     .groupBy(TransactionEntityTable.id)
-                    .orderBy(asc(TransactionEntityTable.operatedAt), asc(TransactionEntityTable.id))
+                    .orderBy(asc(TransactionEntityTable.operatedAt), asc(TransactionEntityTable.syncId), asc(TransactionEntityTable.id))
             ),
         getLedgerBalanceUntil: (accountId: number, operatedUntil: Date) => {
             const originalTransaction = alias(TransactionEntityTable, 'original_tx');

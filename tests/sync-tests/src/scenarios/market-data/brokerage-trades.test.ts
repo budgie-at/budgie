@@ -127,6 +127,13 @@ const editToBrokerTotal = (transactionId: number, securityId: number, quoteInstr
         );
     });
 
+const expectSellMoveRejected = (brokerageService: BrokerageService['Service'], sellId: number, operatedAt: Date) =>
+    Effect.gen(function* () {
+        expect(
+            yield* brokerageService.update(sellId, { quantity: 4, price: 125, fee: 0, operatedAt }, FUNDING_TITLE).pipe(Effect.flip)
+        ).toMatchObject({ _tag: 'InsufficientSecurityHoldingError' });
+    });
+
 const buyTen = (price: number, operatedAt: Date) => ({ quantity: 10, price, fee: 0, operatedAt });
 
 const createTradedBrokerage = Effect.gen(function* () {
@@ -502,11 +509,7 @@ describe('market-data/brokerage-trades', () => {
                     .update(buyId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(8) }, FUNDING_TITLE)
                     .pipe(Effect.flip)
             ).toMatchObject({ _tag: 'InsufficientSecurityHoldingError' });
-            expect(
-                yield* brokerageService
-                    .update(sellId, { quantity: 4, price: 125, fee: 0, operatedAt: MARCH(1) }, FUNDING_TITLE)
-                    .pipe(Effect.flip)
-            ).toMatchObject({ _tag: 'InsufficientSecurityHoldingError' });
+            yield* expectSellMoveRejected(brokerageService, sellId, MARCH(1));
             expect(yield* fetchAccountBalance(securityId)).toBe(6_000_000);
         }).pipe(Effect.provide(TestLayer))
     );
@@ -867,6 +870,105 @@ describe('market-data/brokerage-trades', () => {
                     .pipe(Effect.flip)
             ).toMatchObject({ _tag: 'InsufficientSecurityHoldingError' });
             expect(yield* fetchAccountBalance(securityId)).toBe(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps every trade whole with its cash leg when the brokerage cash account is archived', () =>
+        Effect.gen(function* () {
+            const { dollar, cash, securityId, buyId, sellId } = yield* createTradedBrokerage;
+            const accountArchiveService = yield* AccountArchiveService;
+            const accountRepository = yield* AccountRepository;
+            const positionRepository = yield* TransactionEntryPositionRepository;
+            const security = yield* accountRepository.findById(securityId);
+            const readPosition = Effect.map(
+                positionRepository.findInstrumentPositionEntries(security?.instrumentId ?? 0, dollar.id),
+                calculateInstrumentPosition
+            );
+            const positionBefore = yield* readPosition;
+            const securityBalanceBefore = yield* fetchAccountBalance(securityId);
+
+            yield* accountArchiveService.archiveById(cash.id);
+
+            const tradeEntries = (transactionId: number) =>
+                Effect.map(fetchExpenseEntries(transactionId), entries => entries.filter(entry => entry.deletedAt === null));
+
+            for (const transactionId of [buyId, sellId]) {
+                const entries = yield* tradeEntries(transactionId);
+
+                expect(entries.some(entry => entry.accountId === securityId)).toBe(true);
+                expect(entries.some(entry => entry.accountId === cash.id)).toBe(true);
+                expect(yield* readTrade(transactionId)).not.toBeNull();
+            }
+
+            expect(yield* readPosition).toEqual(positionBefore);
+            expect(yield* fetchAccountBalance(securityId)).toBe(securityBalanceBefore);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('deletes an archived brokerage cash account without breaking its kept trades', () =>
+        Effect.gen(function* () {
+            const { cash, securityId, buyId } = yield* createTradedBrokerage;
+            const accountArchiveService = yield* AccountArchiveService;
+            const accountRepository = yield* AccountRepository;
+
+            yield* accountArchiveService.archiveById(cash.id);
+            yield* accountArchiveService.deleteById(cash.id);
+
+            expect(yield* accountRepository.findByIdIncludingArchived(cash.id)).toBeUndefined();
+            expect(yield* fetchAccountBalance(securityId)).toBe(6_000_000);
+            expect((yield* fetchExpenseEntries(buyId)).filter(entry => entry.accountId === securityId)).toHaveLength(1);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('rejects moving a sell onto the exact second of a backdated buy that would be ordered after it', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId, sellId } = yield* createTradedBrokerage;
+
+            yield* brokerageService.buy(
+                cash.integrationId ?? 0,
+                LISTING,
+                { quantity: 4, price: 100, fee: 0, operatedAt: MARCH(1) },
+                FUNDING_TITLE
+            );
+
+            yield* expectSellMoveRejected(brokerageService, sellId, MARCH(1));
+            expect(yield* fetchAccountBalance(securityId)).toBe(10_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'ordered the same as the sync ids', lowestSyncIdFirst: true },
+        { name: 'ordered opposite to the sync ids', lowestSyncIdFirst: false }
+    ])('keeps the duplicate funding with the lowest sync id when local ids are $name', ({ lowestSyncIdFirst }) =>
+        Effect.gen(function* () {
+            const { brokerageService, cash } = yield* createBrokerage;
+            const balanceAdjustmentService = yield* BalanceAdjustmentService;
+
+            yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(10, MARCH(2)), FUNDING_TITLE);
+
+            const [original] = yield* fundingIds;
+
+            yield* balanceAdjustmentService.createFromSource(cash.id, 100_000_000, justBefore(MARCH(2)), {
+                title: FUNDING_TITLE,
+                externalSource: ExternalSourceEnum.BROKERAGE_FUNDING
+            });
+
+            const [firstId, secondId] = yield* fundingIds;
+
+            expect(firstId).toBe(original);
+
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ syncId: lowestSyncIdFirst ? 'aaaaaaaa-0000' : 'zzzzzzzz-0000' })
+                .where(eq(TransactionEntityTable.id, firstId));
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ syncId: lowestSyncIdFirst ? 'zzzzzzzz-0000' : 'aaaaaaaa-0000' })
+                .where(eq(TransactionEntityTable.id, secondId));
+
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
+
+            expect(yield* fundingIds).toEqual([lowestSyncIdFirst ? firstId : secondId]);
         }).pipe(Effect.provide(TestLayer))
     );
 });
