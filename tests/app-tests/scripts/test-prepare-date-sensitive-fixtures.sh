@@ -120,6 +120,7 @@ for output_directory in "$TEMP_DIR/output-1" "$TEMP_DIR/output-2"; do
         46-edit-form-layout.db \
         52-passive-income.db \
         52-passive-income-empty.db \
+        55-category-tag-suggestions.db \
         budget-multi-currency.db; do
         test -f "$output_directory/$database_name"
         test "$(sqlite3 "$output_directory/$database_name" 'PRAGMA integrity_check;')" = ok
