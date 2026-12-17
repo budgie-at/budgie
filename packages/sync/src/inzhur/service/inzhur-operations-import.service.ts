@@ -247,27 +247,26 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
             });
 
             const convertLegacyExternalIds = Effect.fnUntraced(function* (accountIds: readonly number[]) {
-                const stored = yield* transactionRepository.findByAccountIdsWithEntries(accountIds);
-                const isLegacy = (externalId: string | null | undefined): externalId is string =>
-                    isDefined(externalId) && externalId.startsWith(INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX);
+                const isLegacy = (id: string | null | undefined): id is string =>
+                    isDefined(id) && id.startsWith(INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX);
                 const splitLegacy = (externalId: string) => {
                     const [seconds = '', ...rest] = externalId.slice(INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX.length).split(':');
 
                     return { correctedSeconds: correctLegacyInzhurSeconds(Number(seconds)), rest };
                 };
-                const convertedIdOf = (externalId: string) => {
-                    const { correctedSeconds, rest } = splitLegacy(externalId);
+                const convertedIdOf = (externalId: string) =>
+                    `${INZHUR_OPERATION_EXTERNAL_ID_PREFIX}${Object.values(splitLegacy(externalId)).flat().join(':')}`;
 
-                    return `${INZHUR_OPERATION_EXTERNAL_ID_PREFIX}${[correctedSeconds, ...rest].join(':')}`;
-                };
+                let earliestConvertedAt = Number.POSITIVE_INFINITY;
 
-                for (const transaction of stored) {
+                for (const transaction of yield* transactionRepository.findByAccountIdsWithEntries(accountIds)) {
                     if (isLegacy(transaction.externalId)) {
+                        const convertedAt = splitLegacy(transaction.externalId).correctedSeconds * millisecondsPerSecond;
+
+                        earliestConvertedAt = Math.min(earliestConvertedAt, convertedAt);
                         yield* transactionRepository.updateById(transaction.id, {
                             externalId: convertedIdOf(transaction.externalId),
-                            operatedAt: DateTime.toDateUtc(
-                                DateTime.makeUnsafe(splitLegacy(transaction.externalId).correctedSeconds * millisecondsPerSecond)
-                            )
+                            operatedAt: DateTime.toDateUtc(DateTime.makeUnsafe(convertedAt))
                         });
                     }
 
@@ -277,6 +276,8 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                         }
                     }
                 }
+
+                return earliestConvertedAt;
             });
 
             const run = Effect.fnUntraced(function* (
@@ -305,7 +306,7 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                 yield* inzhurBankFlowService.convert({ ...setup, fundAccounts }, null);
 
                 const fundAccountIds = fundAccounts.map(account => account.id);
-                yield* convertLegacyExternalIds([cashAccountId, ...fundAccountIds]);
+                const earliestConvertedAt = yield* convertLegacyExternalIds([cashAccountId, ...fundAccountIds]);
 
                 const before = yield* transactionRepository.findByAccountIdsWithEntries([cashAccountId, ...fundAccountIds]);
                 const replacedPurchases = before.filter(
@@ -462,7 +463,11 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
 
                 const coverageStart = DateTime.toDateUtc(
                     DateTime.makeUnsafe(
-                        Math.min(setup.cashSync.backwardSyncedAt?.getTime() ?? plan.firstAt.getTime(), plan.firstAt.getTime())
+                        Math.min(
+                            setup.cashSync.backwardSyncedAt?.getTime() ?? plan.firstAt.getTime(),
+                            plan.firstAt.getTime(),
+                            earliestConvertedAt
+                        )
                     )
                 );
                 const coverageEnd = DateTime.toDateUtc(

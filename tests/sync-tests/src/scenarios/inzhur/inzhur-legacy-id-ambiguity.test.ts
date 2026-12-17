@@ -1,3 +1,4 @@
+import { PRECISION } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -5,6 +6,7 @@ import { correctLegacyInzhurSeconds } from '../../../../../packages/sync/src/inz
 import { parseInzhurOperationExternalId } from '../../../../../packages/sync/src/inzhur/utils/parse-inzhur-operation-external-id.util';
 import { fetchAccountBalance } from '../../harness';
 import { buildInzhurOperationsWorkbook } from '../../harness/inzhur/build-inzhur-operations-workbook';
+import { fetchBeforeExportAdjustments } from '../../harness/inzhur/fetch-before-export-adjustments';
 import { fetchInzhurEntryExternalIds } from '../../harness/inzhur/fetch-inzhur-entry-external-ids';
 import { fetchInzhurLedger } from '../../harness/inzhur/fetch-inzhur-ledger';
 import { fetchInzhurOperationsLedger } from '../../harness/inzhur/fetch-inzhur-operations-ledger';
@@ -12,11 +14,12 @@ import { importInzhurOperations } from '../../harness/inzhur/import-inzhur-opera
 import { DIVIDEND_TYPE, REIT, TOP_UP_TYPE } from '../../harness/inzhur/inzhur-operation-rows.constant';
 import { makeInzhurOperationsLayer } from '../../harness/inzhur/make-inzhur-operations-layer';
 import { requireInzhurSetup } from '../../harness/inzhur/require-inzhur-setup';
-import { shiftInzhurLedgerToLegacy } from '../../harness/inzhur/shift-inzhur-ledger-to-legacy';
+import { shiftInzhurCoverageToLegacy, shiftInzhurLedgerToLegacy } from '../../harness/inzhur/shift-inzhur-ledger-to-legacy';
 
 const FULL_URI = 'ambiguity-full.xlsx';
 const ONLY_EARLY_URI = 'ambiguity-early.xlsx';
 const ONLY_LATE_URI = 'ambiguity-late.xlsx';
+const LEGACY_PARTIAL_URI = 'ambiguity-legacy-partial.xlsx';
 const OTHER_DAY_URI = 'ambiguity-other-day.xlsx';
 const BASE_ROWS = [
     { at: '2026-07-01T10:00:00', type: TOP_UP_TYPE, debit: 1000 },
@@ -29,6 +32,9 @@ const layer = makeInzhurOperationsLayer({
     [FULL_URI]: buildInzhurOperationsWorkbook([...BASE_ROWS, EARLY_DIVIDEND, LATE_DIVIDEND]),
     [ONLY_EARLY_URI]: buildInzhurOperationsWorkbook([EARLY_DIVIDEND]),
     [ONLY_LATE_URI]: buildInzhurOperationsWorkbook([...BASE_ROWS, LATE_DIVIDEND]),
+    [LEGACY_PARTIAL_URI]: buildInzhurOperationsWorkbook([
+        { at: '2026-01-10T10:00:00', type: 'Купівля 80 сертифікатів', fund: REIT, credit: 800 }
+    ]),
     [OTHER_DAY_URI]: buildInzhurOperationsWorkbook([{ at: '2026-07-20T10:00:00', type: DIVIDEND_TYPE, fund: REIT, debit: 70 }])
 });
 
@@ -123,6 +129,29 @@ describe('inzhur/legacy-id-ambiguity', () => {
             expect(yield* fetchInzhurEntryExternalIds).toEqual(entryIds);
             expect(entryIds.every(externalId => externalId.startsWith('inzhur:op2:'))).toBe(true);
             expect(converted.some(({ externalId }) => externalId?.startsWith('inzhur:op:'))).toBe(false);
+        }).pipe(Effect.provide(layer))
+    );
+
+    it.effect('moves the cash floor before a corrected legacy purchase when a later partial statement is imported', () =>
+        Effect.gen(function* () {
+            yield* importInzhurOperations(LEGACY_PARTIAL_URI);
+            yield* shiftInzhurLedgerToLegacy;
+            yield* shiftInzhurCoverageToLegacy;
+
+            const [legacyAdjustment] = yield* fetchBeforeExportAdjustments;
+
+            expect(legacyAdjustment.operatedAt.toISOString()).toBe('2026-01-10T09:59:59.000Z');
+
+            yield* importInzhurOperations(OTHER_DAY_URI);
+
+            const { cashAccount } = yield* requireInzhurSetup();
+            const [adjustment] = yield* fetchBeforeExportAdjustments;
+            const [purchase] = (yield* fetchInzhurOperationsLedger).filter(({ title }) => title.startsWith('Bought'));
+
+            expect(purchase.operatedAt.toISOString()).toBe('2026-01-10T08:00:00.000Z');
+            expect(adjustment.operatedAt.toISOString()).toBe('2026-01-10T07:59:59.000Z');
+            expect(adjustment.operatedAt.getTime()).toBeLessThan(purchase.operatedAt.getTime());
+            expect(yield* fetchAccountBalance(cashAccount.id)).toBe(70 * PRECISION);
         }).pipe(Effect.provide(layer))
     );
 });
