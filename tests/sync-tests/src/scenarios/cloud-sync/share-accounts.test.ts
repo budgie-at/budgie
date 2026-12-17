@@ -143,6 +143,45 @@ describe('cloud-sync/share-accounts', () => {
             })
         );
 
+        it.effect('requires consent to share the parent, sibling and their history when a child is selected', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint } = yield* seedJointHistory;
+                const seed = new TestSeedService(testDb);
+                const child = yield* seed.account({ title: 'Card', parentId: joint.id });
+                const sibling = yield* seed.account({ title: 'Savings', parentId: joint.id });
+
+                yield* seed.manualExpense({ accountId: sibling.id, amount: 2_000_000, operatedAt: OPERATED_AT, title: 'Trip' });
+                yield* refreshAllBalances(testDb);
+                yield* uploadDevice(testDb, clouds);
+
+                const shareChild = (confirmed: boolean) =>
+                    onShareDevice(
+                        testDb,
+                        Effect.flatMap(HouseholdShareService, service =>
+                            service.shareAccountsWithConfirmation([child.id], Effect.succeed(confirmed))
+                        )
+                    );
+
+                yield* shareChild(false);
+                expect(yield* countRows(testDb, `accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(4);
+                expect(yield* countRows(testDb, `transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(4);
+                expect(yield* countRows(testDb, 'sync_outbox')).toBe(0);
+
+                yield* shareChild(true);
+                yield* uploadDevice(testDb, clouds);
+
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, MEMBER_DEVICE));
+                yield* expectTitleZones(deviceB, 'accounts', [
+                    ['Card', HOUSEHOLD_SYNC_ZONE],
+                    ['Joint', HOUSEHOLD_SYNC_ZONE],
+                    ['Savings', HOUSEHOLD_SYNC_ZONE]
+                ]);
+                yield* expectTitleZones(deviceB, 'transactions', [...SHARED_TRANSACTIONS, ['Trip', HOUSEHOLD_SYNC_ZONE]]);
+                yield* expectLedgers(testDb, deviceB);
+            })
+        );
+
         it.effect('moves the account back on unshare and removes the shared data from the member', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);

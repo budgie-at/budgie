@@ -3358,8 +3358,8 @@ msgid "Choose what to track. Balances and history come straight from the bank."
 msgstr "Elige qué seguir. Los saldos y el historial vienen directamente del banco."
 
 #: src/household/component/household-empty-content/household-empty-content.tsx
-msgid "Choose which accounts and budgets to share. Family members can see and edit what you share. Everything else stays private."
-msgstr "Elige qué cuentas y presupuestos compartir. Tu familia puede ver y editar lo que compartes. Todo lo demás sigue siendo privado."
+msgid "Choose which accounts and budgets to share. Your family can see and edit what you share. Parent accounts and all their sub-accounts are shared together."
+msgstr "Elige qué cuentas y presupuestos compartir. Tu familia puede ver y editar lo que compartes. La cuenta principal y todas sus subcuentas se comparten juntas."
 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Choose which data to keep"
@@ -4748,6 +4748,10 @@ msgstr "no contiene"
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Does not contain"
 msgstr "No contiene"
+
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Don’t share"
+msgstr "No compartir"
 
 #: src/@generic/component/date-picker-sheet-content/date-picker-sheet-content.tsx
 #: src/@generic/component/keyboard-done-accessory/keyboard-done-accessory.tsx
@@ -8347,6 +8351,10 @@ msgstr "Pagados a tu banco · {bankTitle}"
 msgid "Pair transfers and refunds"
 msgstr "Empareja transferencias y reembolsos"
 
+#: src/account/utils/get-household-account-footer.util.ts
+msgid "Parent accounts and all their sub-accounts are shared together, including their transactions."
+msgstr "La cuenta principal y todas sus subcuentas se comparten juntas, incluidas sus transacciones."
+
 #: src/inzhur/component/inzhur-operations-period-header/inzhur-operations-period-header.tsx
 msgid "Part of your history. Older activity is not included."
 msgstr "Parte de tu historial. La actividad anterior no está incluida."
@@ -9930,10 +9938,18 @@ msgstr "Compartir todo: {title}"
 msgid "Share all your accounts"
 msgstr "Compartir todas tus cuentas"
 
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Share the whole account group?"
+msgstr "¿Compartir todo el grupo de cuentas?"
+
 #: src/account/component/household-share-account-row/household-share-account-row.tsx
 #: src/account/component/household-share-account-section/household-share-account-section.tsx
 msgid "Share this account"
 msgstr "Compartir esta cuenta"
+
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Share whole group"
+msgstr "Compartir todo el grupo"
 
 #: src/budget/components/budget-share-field/budget-share-field.tsx
 msgid "Share with family"
@@ -12434,8 +12450,12 @@ msgid "Your family"
 msgstr "Tu familia"
 
 #: src/household/utils/get-household-share-labels.util.ts
-msgid "Your family can see and edit the accounts you share. Sharing all includes accounts you add later."
-msgstr "Tu familia puede ver y editar las cuentas que compartes. Compartir todas incluye las cuentas que añadas después."
+msgid "Your family can see and edit shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
+msgstr "Tu familia puede ver y editar las cuentas y transacciones compartidas. La cuenta principal y todas sus subcuentas se comparten juntas. Si compartes todas las cuentas, se incluirán las que añadas más adelante."
+
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Your family will be able to see and edit the parent account, all its sub-accounts and their transactions."
+msgstr "Tu familia podrá ver y editar la cuenta principal, todas sus subcuentas y sus transacciones."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Your key stays in this phone's secure storage."
