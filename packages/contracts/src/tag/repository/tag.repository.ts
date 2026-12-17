@@ -1,4 +1,4 @@
-import { and, count, eq, max } from 'drizzle-orm';
+import { and, count, countDistinct, desc, eq, gte, isNull, max } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -9,6 +9,7 @@ import { TRANSLATION_RESET } from '../../@generic/constant/translation-reset.con
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
 import { makeTranslatableRepository } from '../../@generic/utils/make-translatable-repository.util';
+import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { TRANSACTION_TAGS_PREFER_USER_SOURCE_CONFLICT } from '../../transaction-tags/constant/transaction-tags-prefer-user-source-conflict.constant';
 import { TransactionTagsEntityTable } from '../../transaction-tags/table/transaction-tags-entity.table';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
@@ -85,6 +86,27 @@ export class TagRepository extends Context.Service<TagRepository>()('@budgie/con
                 )
                 .groupBy(TransactionTagsEntityTable.tagId)
         ),
+        findCategoryTagUsage: (categoryId: number, limit: number) =>
+            Db.query(db =>
+                db
+                    .select({ id: TagEntityTable.id, title: TagEntityTable.title, count: countDistinct(TransactionEntityTable.id) })
+                    .from(TransactionTagsEntityTable)
+                    .innerJoin(TransactionEntityTable, eq(TransactionEntityTable.id, TransactionTagsEntityTable.transactionId))
+                    .innerJoin(TransactionEntryEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                    .innerJoin(TagEntityTable, eq(TagEntityTable.id, TransactionTagsEntityTable.tagId))
+                    .where(
+                        and(
+                            transactionFilters.buildVisibleTransactionCondition(),
+                            transactionFilters.buildCategorizableEntryCondition(),
+                            eq(TransactionEntryEntityTable.categoryId, categoryId),
+                            isNull(TagEntityTable.deletedAt)
+                        )
+                    )
+                    .groupBy(TagEntityTable.id)
+                    .having(gte(countDistinct(TransactionEntityTable.id), 2))
+                    .orderBy(desc(countDistinct(TransactionEntityTable.id)), desc(max(TransactionEntityTable.operatedAt)))
+                    .limit(limit)
+            ),
         findByIds: (ids: number[]) => Db.query(db => db.query.TagEntityTable.findMany({ where: { id: { in: ids } } })),
         findBySearchQuery: (search: string) => {
             const pattern = `%${search.trim().toLowerCase()}%`;

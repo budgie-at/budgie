@@ -12,8 +12,10 @@ import { getLatestPatternAmount } from '../../utils/get-latest-pattern-amount.ut
 import { getPatternComments } from '../../utils/get-pattern-comments.util';
 import { getPatternTagIds } from '../../utils/get-pattern-tag-ids.util';
 import { mergePatternCategories } from '../../utils/merge-pattern-categories.util';
+import { CategoryTagUsageRow } from '../category-tag-usage-row/category-tag-usage-row';
 import { IconTitleSuggestionRow } from '../icon-title-suggestion-row/icon-title-suggestion-row';
 import { IconTitleSuggestionRowSelector } from '../icon-title-suggestion-row/icon-title-suggestion-row.selector';
+import { TagChipRow } from '../tag-chip-row/tag-chip-row';
 
 interface Props extends SuggestionOrchestratorSharedProps {
     readonly config: PatternSuggestionOrchestratorConfig;
@@ -48,7 +50,8 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
     const {
         timePatterns,
         amountPatterns,
-        status: patternStatus
+        status: patternStatus,
+        isSettled: isPatternSettled
     } = useRepeatedTransactionSuggestion({
         enabled: patternEnabled,
         type: transactionType,
@@ -58,8 +61,8 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
     });
 
     const allPatterns = [...timePatterns, ...amountPatterns];
-    const patternTagIds = hasCategorySelected ? getPatternTagIds(allPatterns, safeCategoryId) : [];
-    const patternComments = hasCategorySelected ? getPatternComments(allPatterns, safeCategoryId) : [];
+    const patternTagIds = getPatternTagIds(allPatterns, safeCategoryId);
+    const patternComments = getPatternComments(allPatterns, safeCategoryId);
     const patternCategories = mergePatternCategories(timePatterns, amountPatterns);
     const { tags: patternTags } = useGetTagByIdsQuery(patternTagIds);
     const resolvedPatternTags = patternTags ?? [];
@@ -123,15 +126,10 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
 
     if (isStageActive && hasCategorySelected && !hasTagsSelected && hasPatternTags) {
         return (
-            <IconTitleSuggestionRow
-                items={resolvedPatternTags.map(tag => ({
-                    key: tag.id,
-                    icon: UserIconNameEnum.Hash,
-                    title: tag.title,
-                    onSelect: () => void handleSelectPatternTag(tag.id)
-                }))}
+            <TagChipRow
+                tags={resolvedPatternTags}
                 status={patternTagStatus}
-                enabled
+                onSelect={handleSelectPatternTag}
                 testIDPrefix={IconTitleSuggestionRowSelector.PatternTag}
             />
         );
@@ -151,6 +149,10 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
                 testIDPrefix={IconTitleSuggestionRowSelector.PatternComment}
             />
         );
+    }
+
+    if (!isSplitActive && isPatternSettled && hasCategorySelected && !hasTagsSelected) {
+        return <CategoryTagUsageRow categoryId={safeCategoryId} onSelect={onSelectTag} />;
     }
 
     return null;
