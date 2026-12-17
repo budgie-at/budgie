@@ -1,5 +1,3 @@
-import { isNotEmptyArray } from '@rnw-community/shared';
-
 import { useTagSuggestion } from '../../../ai/hook/use-tag-suggestion.hook';
 import { CategoryScopedSuggestionRowPropsInterface } from '../../interface/category-scoped-suggestion-row-props.interface';
 import { CategoryTagUsageRow } from '../category-tag-usage-row/category-tag-usage-row';
@@ -14,7 +12,7 @@ export const TagSuggestionRow = (props: Props) => {
 
     const { suggestions, status } = useTagSuggestion({ transactionTitle, categoryId, mccCategoryId, comment, aiContext, enabled });
 
-    if (!isNotEmptyArray(suggestions)) {
+    if (status === 'initializing' || status === 'error') {
         return <CategoryTagUsageRow categoryId={categoryId} onSelect={onSelect} />;
     }
 

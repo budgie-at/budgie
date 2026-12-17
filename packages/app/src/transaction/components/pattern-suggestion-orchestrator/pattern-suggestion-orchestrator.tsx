@@ -16,8 +16,6 @@ import { CategoryTagUsageRow } from '../category-tag-usage-row/category-tag-usag
 import { IconTitleSuggestionRow } from '../icon-title-suggestion-row/icon-title-suggestion-row';
 import { IconTitleSuggestionRowSelector } from '../icon-title-suggestion-row/icon-title-suggestion-row.selector';
 
-const PENDING_PATTERN_STATUSES: ReadonlySet<SuggestionStatus> = new Set(['initializing', 'loading']);
-
 interface Props extends SuggestionOrchestratorSharedProps {
     readonly config: PatternSuggestionOrchestratorConfig;
 }
@@ -51,7 +49,8 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
     const {
         timePatterns,
         amountPatterns,
-        status: patternStatus
+        status: patternStatus,
+        isSettled: isPatternResultSettled
     } = useRepeatedTransactionSuggestion({
         enabled: patternEnabled,
         type: transactionType,
@@ -71,7 +70,7 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
     const hasPatternComments = isNotEmptyArray(patternComments);
 
     const isStageActive = !isSplitActive && canUsePattern;
-    const isPatternSettled = !isSplitActive && !PENDING_PATTERN_STATUSES.has(patternStatus);
+    const isPatternSettled = !isSplitActive && isPatternResultSettled;
 
     const fillPatternAmount = (selectedCategoryId: number): void => {
         if (!config.autoFillAmountFromPattern) {

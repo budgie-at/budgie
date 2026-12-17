@@ -218,7 +218,7 @@ describe('categorization/suggestion', () => {
                 embeddingSuggestionService.suggestTags([dog, cat, once, deleted], grooming.id, '', null, '', '')
             ).pipe(Effect.provide(makeSuggestionLayer([])));
 
-            expect(usage.map(row => [row.tag.id, row.count])).toEqual([
+            expect(usage.map(row => [row.id, row.count])).toEqual([
                 [dog.id, 3],
                 [cat.id, 2]
             ]);

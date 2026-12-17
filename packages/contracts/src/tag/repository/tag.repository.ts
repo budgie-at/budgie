@@ -89,7 +89,7 @@ export class TagRepository extends Context.Service<TagRepository>()('@budgie/con
         findCategoryTagUsage: (categoryId: number, limit: number) =>
             Db.query(db =>
                 db
-                    .select({ tag: TagEntityTable, count: countDistinct(TransactionEntityTable.id) })
+                    .select({ id: TagEntityTable.id, title: TagEntityTable.title, count: countDistinct(TransactionEntityTable.id) })
                     .from(TransactionTagsEntityTable)
                     .innerJoin(TransactionEntityTable, eq(TransactionEntityTable.id, TransactionTagsEntityTable.transactionId))
                     .innerJoin(TransactionEntryEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))

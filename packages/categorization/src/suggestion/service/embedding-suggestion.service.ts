@@ -146,13 +146,13 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
                 const usageRows = isPositiveNumber(categoryId)
                     ? yield* tagRepository.findCategoryTagUsage(categoryId, EMBEDDING_TAG_SUGGESTION_LIMIT)
                     : [];
-                const usageTagIds = usageRows.map(row => row.tag.id);
+                const usageTagIds = usageRows.map(row => row.id);
                 const tagsById = new Map(allTags.map(tag => [tag.id, tag]));
                 const toTags = (tagIds: number[]) =>
                     [...new Set(tagIds)]
-                        .slice(0, EMBEDDING_TAG_SUGGESTION_LIMIT)
                         .map(tagId => tagsById.get(tagId))
-                        .filter(isDefined);
+                        .filter(isDefined)
+                        .slice(0, EMBEDDING_TAG_SUGGESTION_LIMIT);
 
                 if (!isDefined(resolved)) {
                     return toTags(usageTagIds);
@@ -186,9 +186,10 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
                     findTagScores(null, EMBEDDING_CROSS_CATEGORY_TAG_DISTANCE_THRESHOLD)
                 ]);
                 const usageMaxCount = Math.max(...usageRows.map(row => row.count));
+                const topCategoryScore = Math.max(0, ...categoryScores.values());
                 const usageBoosts = usageRows
-                    .filter(row => categoryScores.has(row.tag.id))
-                    .map((row): [number, number] => [row.tag.id, (row.count / usageMaxCount) * CATEGORY_TAG_BLEND_WEIGHT]);
+                    .filter(row => categoryScores.has(row.id))
+                    .map((row): [number, number] => [row.id, (row.count / usageMaxCount) * CATEGORY_TAG_BLEND_WEIGHT * topCategoryScore]);
 
                 return toTags([
                     ...rankIds(addScores(categoryScores, usageBoosts), EMBEDDING_TAG_SUGGESTION_LIMIT),
