@@ -890,7 +890,7 @@ describe('market-data/brokerage-trades', () => {
             yield* accountArchiveService.archiveById(cash.id);
 
             const tradeEntries = (transactionId: number) =>
-                Effect.map(fetchExpenseEntries(transactionId), entries => entries.filter(entry => entry.deletedAt === null));
+                Effect.map(fetchExpenseEntries(transactionId), entries => entries.filter(entry => !isDefined(entry.deletedAt)));
 
             for (const transactionId of [buyId, sellId]) {
                 const entries = yield* tradeEntries(transactionId);
@@ -902,6 +902,25 @@ describe('market-data/brokerage-trades', () => {
 
             expect(yield* readPosition).toEqual(positionBefore);
             expect(yield* fetchAccountBalance(securityId)).toBe(securityBalanceBefore);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'cash then security', cashFirst: true },
+        { name: 'security then cash', cashFirst: false }
+    ])('archives the trades whichever of the cash and security accounts is archived first: $name', ({ cashFirst }) =>
+        Effect.gen(function* () {
+            const { cash, securityId, buyId, sellId } = yield* createTradedBrokerage;
+            const accountArchiveService = yield* AccountArchiveService;
+
+            for (const accountId of cashFirst ? [cash.id, securityId] : [securityId, cash.id]) {
+                yield* accountArchiveService.archiveById(accountId);
+            }
+
+            for (const transactionId of [buyId, sellId]) {
+                expect((yield* fetchExpenseEntries(transactionId)).filter(entry => !isDefined(entry.deletedAt))).toHaveLength(0);
+                expect(yield* readTrade(transactionId)).toBeNull();
+            }
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -933,6 +952,21 @@ describe('market-data/brokerage-trades', () => {
 
             yield* expectSellMoveRejected(brokerageService, sellId, MARCH(1));
             expect(yield* fetchAccountBalance(securityId)).toBe(10_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('sells a new trade appended after same-second trades at its insertion position', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash } = yield* createBrokerage;
+            const integrationId = cash.integrationId ?? 0;
+
+            const securityId = yield* brokerageService.buy(integrationId, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+
+            yield* brokerageService.sell(securityId, { quantity: 4, price: 125, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* brokerageService.buy(integrationId, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+            yield* brokerageService.sell(securityId, { quantity: 7, price: 125, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+
+            expect(yield* fetchAccountBalance(securityId)).toBe(9_000_000);
         }).pipe(Effect.provide(TestLayer))
     );
 

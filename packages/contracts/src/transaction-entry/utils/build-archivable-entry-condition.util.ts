@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne, notExists, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNotNull, isNull, ne, notExists, sql } from 'drizzle-orm';
 import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 
 import { AccountEntityTable } from '../../account/table/account-entity.table';
@@ -8,7 +8,7 @@ import { TransactionEntryEntityTable } from '../table/transaction-entry-entity.t
 
 const queryBuilder = new QueryBuilder();
 
-export const buildArchivableEntryCondition = () => {
+const buildUnprotectedEntryCondition = () => {
     const securityLegEntry = alias(TransactionEntryEntityTable, 'security_leg_entry');
 
     const hasActiveSecurityLeg = queryBuilder
@@ -28,3 +28,28 @@ export const buildArchivableEntryCondition = () => {
 
     return sql`${isNull(TransactionEntryEntityTable.deletedAt)} AND ${notExists(hasActiveSecurityLeg)}`;
 };
+
+const buildRetainedEntryOnArchivedAccountCondition = (accountIds: number[]) => {
+    const archivingLegEntry = alias(TransactionEntryEntityTable, 'archiving_leg_entry');
+
+    const isOnArchivedAccount = queryBuilder
+        .select({ id: AccountEntityTable.id })
+        .from(AccountEntityTable)
+        .where(and(eq(AccountEntityTable.id, TransactionEntryEntityTable.accountId), isNotNull(AccountEntityTable.deletedAt)));
+
+    const hasArchivingLeg = queryBuilder
+        .select({ id: archivingLegEntry.id })
+        .from(archivingLegEntry)
+        .where(
+            and(
+                eq(archivingLegEntry.transactionId, TransactionEntryEntityTable.transactionId),
+                ne(archivingLegEntry.accountId, TransactionEntryEntityTable.accountId),
+                inArray(archivingLegEntry.accountId, accountIds)
+            )
+        );
+
+    return sql`${isNull(TransactionEntryEntityTable.deletedAt)} AND ${exists(isOnArchivedAccount)} AND ${exists(hasArchivingLeg)}`;
+};
+
+export const buildArchivableEntryCondition = (accountIds: number[]) =>
+    sql`((${inArray(TransactionEntryEntityTable.accountId, accountIds)} AND ${buildUnprotectedEntryCondition()}) OR (${buildRetainedEntryOnArchivedAccountCondition(accountIds)}))`;

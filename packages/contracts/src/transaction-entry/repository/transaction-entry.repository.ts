@@ -278,8 +278,7 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 truncate: Db.query(db => db.delete(TransactionEntryEntityTable)),
                 archiveByIds: (ids: readonly number[]) => setEntriesArchived(true, inArray(TransactionEntryEntityTable.id, [...ids])),
                 restoreByIds: (ids: readonly number[]) => setEntriesArchived(false, inArray(TransactionEntryEntityTable.id, [...ids])),
-                archiveByAccountIds: (accountIds: number[]) =>
-                    setEntriesArchived(true, inArray(TransactionEntryEntityTable.accountId, accountIds), buildArchivableEntryCondition()),
+                archiveByAccountIds: (accountIds: number[]) => setEntriesArchived(true, buildArchivableEntryCondition(accountIds)),
                 restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>
                     setEntriesArchived(
                         false,
