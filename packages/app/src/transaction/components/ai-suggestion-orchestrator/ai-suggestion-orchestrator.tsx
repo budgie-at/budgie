@@ -4,6 +4,7 @@ import { isAiEnabled } from '../../../@generic/utils/is-ai-enabled.util';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
 import { SuggestionOrchestratorSharedProps } from '../../interface/suggestion-orchestrator-shared-props.type';
 import { CategorySuggestionRow } from '../category-suggestion-row/category-suggestion-row';
+import { CategoryTagUsageRow } from '../category-tag-usage-row/category-tag-usage-row';
 import { CommentSuggestionRow } from '../comment-suggestion-row/comment-suggestion-row';
 import { TagSuggestionRow } from '../tag-suggestion-row/tag-suggestion-row';
 
@@ -29,7 +30,6 @@ export const AiSuggestionOrchestrator = (props: SuggestionOrchestratorSharedProp
     const safeCategoryId = categoryId ?? 0;
     const hasContext = hasEmbeddingContext(transactionTitle, mccCategoryId, comment, aiContext);
     const hasCategorySelected = isPositiveNumber(safeCategoryId) && isCategoryUserConfirmed;
-    const hasComment = isNotEmptyString(comment);
 
     const isStageActive = isAiEnabled() && isSuggestionsEnabled && !isSplitActive && hasContext;
 
@@ -46,7 +46,7 @@ export const AiSuggestionOrchestrator = (props: SuggestionOrchestratorSharedProp
         );
     }
 
-    if (!isSplitActive && hasCategorySelected && !hasTagsSelected) {
+    if (isStageActive && !hasTagsSelected) {
         return (
             <TagSuggestionRow
                 transactionTitle={transactionTitle}
@@ -54,13 +54,17 @@ export const AiSuggestionOrchestrator = (props: SuggestionOrchestratorSharedProp
                 mccCategoryId={mccCategoryId}
                 comment={comment}
                 aiContext={aiContext}
-                isAiStageActive={isStageActive}
+                enabled
                 onSelect={onSelectTag}
             />
         );
     }
 
-    if (isStageActive && !hasComment) {
+    if (!isSplitActive && hasCategorySelected && !hasTagsSelected) {
+        return <CategoryTagUsageRow categoryId={safeCategoryId} onSelect={onSelectTag} />;
+    }
+
+    if (isStageActive && !isNotEmptyString(comment)) {
         return (
             <CommentSuggestionRow
                 transactionTitle={transactionTitle}

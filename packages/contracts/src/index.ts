@@ -129,7 +129,6 @@ export type { TagCreateEntityInterface } from './tag/entity/tag-create-entity.in
 
 export { TagCreateEntitySchema } from './tag/schema/tag-create-entity.schema';
 
-export { CATEGORY_TAG_SUGGESTION_LIMIT } from './tag/constant/category-tag-suggestion-limit.constant';
 export { TagRepository } from './tag/repository/tag.repository';
 
 export { InstrumentTypeEnum } from './instrument/enum/instrument-type.enum';

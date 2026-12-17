@@ -4,7 +4,6 @@ import { useFormContext, useWatch } from 'react-hook-form';
 
 import { isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
-import { useCategoryTagUsageQuery } from '../../../tag/query/use-category-tag-usage.query';
 import { useGetTagByIdsQuery } from '../../../tag/query/use-get-tag-by-ids.query';
 import { useRepeatedTransactionSuggestion } from '../../hook/use-repeated-transaction-suggestion.hook';
 import { PatternSuggestionOrchestratorConfig } from '../../interface/pattern-suggestion-orchestrator-config.type';
@@ -16,6 +15,8 @@ import { mergePatternCategories } from '../../utils/merge-pattern-categories.uti
 import { CategoryTagUsageRow } from '../category-tag-usage-row/category-tag-usage-row';
 import { IconTitleSuggestionRow } from '../icon-title-suggestion-row/icon-title-suggestion-row';
 import { IconTitleSuggestionRowSelector } from '../icon-title-suggestion-row/icon-title-suggestion-row.selector';
+
+const PENDING_PATTERN_STATUSES: ReadonlySet<SuggestionStatus> = new Set(['initializing', 'loading']);
 
 interface Props extends SuggestionOrchestratorSharedProps {
     readonly config: PatternSuggestionOrchestratorConfig;
@@ -60,17 +61,17 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
     });
 
     const allPatterns = [...timePatterns, ...amountPatterns];
-    const patternTagIds = hasCategorySelected ? getPatternTagIds(allPatterns, safeCategoryId) : [];
-    const patternComments = hasCategorySelected ? getPatternComments(allPatterns, safeCategoryId) : [];
+    const patternTagIds = getPatternTagIds(allPatterns, safeCategoryId);
+    const patternComments = getPatternComments(allPatterns, safeCategoryId);
     const patternCategories = mergePatternCategories(timePatterns, amountPatterns);
     const { tags: patternTags } = useGetTagByIdsQuery(patternTagIds);
     const resolvedPatternTags = patternTags ?? [];
     const patternTagStatus: SuggestionStatus = isNotEmptyArray(resolvedPatternTags) ? patternStatus : 'loading';
     const hasPatternTags = isNotEmptyArray(patternTagIds);
     const hasPatternComments = isNotEmptyArray(patternComments);
-    const { tags: categoryUsageTags } = useCategoryTagUsageQuery(safeCategoryId, !isSplitActive);
 
     const isStageActive = !isSplitActive && canUsePattern;
+    const isPatternSettled = !isSplitActive && !PENDING_PATTERN_STATUSES.has(patternStatus);
 
     const fillPatternAmount = (selectedCategoryId: number): void => {
         if (!config.autoFillAmountFromPattern) {
@@ -140,10 +141,6 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
         );
     }
 
-    if (!hasTagsSelected && isNotEmptyArray(categoryUsageTags)) {
-        return <CategoryTagUsageRow categoryId={safeCategoryId} onSelect={onSelectTag} />;
-    }
-
     if (isStageActive && hasCategorySelected && !hasComment && config.allowPatternComments && hasPatternComments) {
         return (
             <IconTitleSuggestionRow
@@ -158,6 +155,10 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
                 testIDPrefix={IconTitleSuggestionRowSelector.PatternComment}
             />
         );
+    }
+
+    if (isPatternSettled && hasCategorySelected && !hasTagsSelected) {
+        return <CategoryTagUsageRow categoryId={safeCategoryId} onSelect={handleSelectPatternTag} />;
     }
 
     return null;

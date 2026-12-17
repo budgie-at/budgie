@@ -7,7 +7,7 @@ interface Props {
 }
 
 export const CategoryTagUsageRow = ({ categoryId, onSelect }: Props) => {
-    const { tags, isLoading } = useCategoryTagUsageQuery(categoryId, true);
+    const { tags, isLoading } = useCategoryTagUsageQuery(categoryId);
     const status = isLoading ? 'loading' : 'success';
 
     return <TagChipRow tags={tags} status={status} onSelect={onSelect} />;

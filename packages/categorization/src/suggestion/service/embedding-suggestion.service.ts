@@ -1,4 +1,4 @@
-import { CATEGORY_TAG_SUGGESTION_LIMIT, TagRepository, TransactionRepository } from '@budgie/contracts';
+import { TagRepository, TransactionRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -144,19 +144,21 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
             ) {
                 const resolved = yield* prepareSuggestion(transactionTitle, mccDescription, comment, aiContext);
                 const usageRows = isPositiveNumber(categoryId)
-                    ? yield* tagRepository.findCategoryTagUsage(categoryId, CATEGORY_TAG_SUGGESTION_LIMIT)
+                    ? yield* tagRepository.findCategoryTagUsage(categoryId, EMBEDDING_TAG_SUGGESTION_LIMIT)
                     : [];
-                const usageMaxCount = Math.max(...usageRows.map(row => row.count));
-                const usageScores = usageRows.map((row): [number, number] => [
-                    row.tag.id,
-                    (row.count / usageMaxCount) * CATEGORY_TAG_BLEND_WEIGHT
-                ]);
+                const usageTagIds = usageRows.map(row => row.tag.id);
+                const tagsById = new Map(allTags.map(tag => [tag.id, tag]));
+                const toTags = (tagIds: number[]) =>
+                    [...new Set(tagIds)]
+                        .slice(0, EMBEDDING_TAG_SUGGESTION_LIMIT)
+                        .map(tagId => tagsById.get(tagId))
+                        .filter(isDefined);
+
+                if (!isDefined(resolved)) {
+                    return toTags(usageTagIds);
+                }
 
                 const findTagScores = (tagCategoryId: number | null, distanceThreshold: number) => {
-                    if (!isDefined(resolved)) {
-                        return Effect.succeed(new Map<number, number>());
-                    }
-
                     const tagParams = {
                         vecLimit: EMBEDDING_VEC_OVERSAMPLE_LIMIT,
                         distanceThreshold,
@@ -175,22 +177,24 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
                         results =>
                             addScores(
                                 new Map<number, number>(),
-                                results.flat().map((row): [number, number] => [row.tagId, row.score])
+                                results.flat().map(row => [row.tagId, row.score])
                             )
                     );
                 };
                 const [categoryScores, nearScores] = yield* Effect.all([
-                    findTagScores(categoryId, resolved?.distanceThreshold ?? 0),
+                    findTagScores(categoryId, resolved.distanceThreshold),
                     findTagScores(null, EMBEDDING_CROSS_CATEGORY_TAG_DISTANCE_THRESHOLD)
                 ]);
-                const categoryTagIds = rankIds(addScores(categoryScores, usageScores), EMBEDDING_TAG_SUGGESTION_LIMIT);
-                const nearTagIds = rankIds(nearScores, EMBEDDING_TAG_SUGGESTION_LIMIT);
-                const tagsById = new Map(allTags.map(tag => [tag.id, tag]));
+                const usageMaxCount = Math.max(...usageRows.map(row => row.count));
+                const usageBoosts = usageRows
+                    .filter(row => categoryScores.has(row.tag.id))
+                    .map((row): [number, number] => [row.tag.id, (row.count / usageMaxCount) * CATEGORY_TAG_BLEND_WEIGHT]);
 
-                return [...new Set([...categoryTagIds, ...nearTagIds])]
-                    .slice(0, EMBEDDING_TAG_SUGGESTION_LIMIT)
-                    .map(tagId => tagsById.get(tagId))
-                    .filter(isDefined);
+                return toTags([
+                    ...rankIds(addScores(categoryScores, usageBoosts), EMBEDDING_TAG_SUGGESTION_LIMIT),
+                    ...rankIds(nearScores, EMBEDDING_TAG_SUGGESTION_LIMIT),
+                    ...usageTagIds
+                ]);
             });
 
             // eslint-disable-next-line @typescript-eslint/max-params -- Existing public API intentionally keeps positional arguments

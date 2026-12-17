@@ -5,27 +5,16 @@ import { CategoryScopedSuggestionRowPropsInterface } from '../../interface/categ
 import { CategoryTagUsageRow } from '../category-tag-usage-row/category-tag-usage-row';
 import { TagChipRow } from '../tag-chip-row/tag-chip-row';
 
-interface Props extends Omit<CategoryScopedSuggestionRowPropsInterface, 'enabled'> {
-    readonly isAiStageActive: boolean;
+interface Props extends CategoryScopedSuggestionRowPropsInterface {
     readonly onSelect: (tagId: number) => void;
 }
 
 export const TagSuggestionRow = (props: Props) => {
-    const { transactionTitle, categoryId, mccCategoryId, comment, aiContext, isAiStageActive, onSelect } = props;
+    const { transactionTitle, categoryId, mccCategoryId, comment, aiContext, enabled, onSelect } = props;
 
-    const { suggestions, status } = useTagSuggestion({
-        transactionTitle,
-        categoryId,
-        mccCategoryId,
-        comment,
-        aiContext,
-        enabled: isAiStageActive
-    });
+    const { suggestions, status } = useTagSuggestion({ transactionTitle, categoryId, mccCategoryId, comment, aiContext, enabled });
 
-    const isAiPending = status === 'initializing' || status === 'loading';
-    const isAiShown = isAiStageActive && (isAiPending || isNotEmptyArray(suggestions));
-
-    if (!isAiShown) {
+    if (!isNotEmptyArray(suggestions)) {
         return <CategoryTagUsageRow categoryId={categoryId} onSelect={onSelect} />;
     }
 

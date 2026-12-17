@@ -14,6 +14,7 @@ export {
     EMBEDDING_MODEL_FILENAME,
     EMBEDDING_MODEL_URL,
     EMBEDDING_QUERY_PREFIX,
+    EMBEDDING_TAG_SUGGESTION_LIMIT,
     EMBEDDING_VEC_DISTANCE_THRESHOLD
 } from './embedding/constant/embedding.constant';
 export { buildCommentContext } from './embedding/utils/build-comment-context.util';
