@@ -1,0 +1,1 @@
+export const CATEGORY_TAG_SUGGESTION_LIMIT = 3;

@@ -16,6 +16,9 @@ import {
     CategorySourceEnum,
     DEFAULT_TRANSACTION_FILTER,
     MerchantEmbeddingEntityTable,
+    TagEntityTable,
+    TagRepository,
+    TransactionTagsEntityTable,
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionRepository,
@@ -64,11 +67,28 @@ const seedExpense = Effect.fnUntraced(function* (accountId: number, externalId: 
     return transaction;
 });
 
+const seedTag = (title: string) =>
+    Effect.map(testDb.insert(TagEntityTable).values({ title, titleSearch: title.toLowerCase() }).returning(), ([tag]) => tag);
+
+const seedTaggedExpense = Effect.fnUntraced(function* (
+    accountId: number,
+    externalId: string,
+    categoryId: number,
+    tagIds: readonly number[]
+) {
+    const transaction = yield* seedExpense(accountId, externalId, 'Pet shop', categoryId);
+
+    yield* testDb.insert(TransactionTagsEntityTable).values(tagIds.map(tagId => ({ transactionId: transaction.id, tagId })));
+
+    return transaction;
+});
+
 const makeFakeEmbeddingLayer = (documents: readonly FakeDocumentInterface[]) => {
     const merchantRepository = Layer.effect(
         MerchantEmbeddingRepository,
         Effect.map(MerchantEmbeddingRepository.make, repository => ({
             ...repository,
+            findSimilarTags: () => Effect.succeed([]),
             findSimilarCategories: (query: Uint8Array, _vecLimit: number, distanceThreshold: number, categoryLimit: number) => {
                 const target = new Float32Array(query.buffer, query.byteOffset, query.byteLength / Float32Array.BYTES_PER_ELEMENT);
                 const scores = new Map<number, number>();
@@ -92,7 +112,11 @@ const makeFakeEmbeddingLayer = (documents: readonly FakeDocumentInterface[]) => 
     );
     const commentRepository = Layer.effect(
         CommentEmbeddingRepository,
-        Effect.map(CommentEmbeddingRepository.make, repository => ({ ...repository, findSimilarCategories: () => Effect.succeed([]) }))
+        Effect.map(CommentEmbeddingRepository.make, repository => ({
+            ...repository,
+            findSimilarCategories: () => Effect.succeed([]),
+            findSimilarTags: () => Effect.succeed([])
+        }))
     );
 
     return Layer.mergeAll(merchantRepository, commentRepository, Layer.succeed(EmbeddingInvoker, { embed: () => Effect.succeed([1, 0]) }));
@@ -101,7 +125,7 @@ const makeFakeEmbeddingLayer = (documents: readonly FakeDocumentInterface[]) => 
 const makeSuggestionLayer = (documents: readonly FakeDocumentInterface[]) =>
     Layer.effect(EmbeddingSuggestionService, EmbeddingSuggestionService.make).pipe(
         Layer.provide(EmbeddingService.layer),
-        Layer.provide([makeFakeEmbeddingLayer(documents), TransactionRepository.layer])
+        Layer.provide([makeFakeEmbeddingLayer(documents), TransactionRepository.layer, TagRepository.layer])
     );
 
 const autoCategorize = Effect.fnUntraced(function* (documents: readonly FakeDocumentInterface[]) {
@@ -172,6 +196,33 @@ describe('categorization/suggestion', () => {
             );
 
             expect(suggestions.map(category => category.id)).toEqual([coffee.id]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('suggests the tags most used with the category without embeddings', () =>
+        Effect.gen(function* () {
+            const account = yield* testSeedService.account();
+            const grooming = yield* seedCategory('Grooming');
+            const dog = yield* seedTag('Dog');
+            const cat = yield* seedTag('Cat');
+            const once = yield* seedTag('Once');
+            const deleted = yield* seedTag('Deleted');
+
+            yield* seedTaggedExpense(account.id, 'tag-1', grooming.id, [dog.id, deleted.id]);
+            yield* seedTaggedExpense(account.id, 'tag-2', grooming.id, [dog.id, cat.id, deleted.id]);
+            yield* seedTaggedExpense(account.id, 'tag-3', grooming.id, [dog.id, cat.id, once.id]);
+            yield* testDb.update(TagEntityTable).set({ deletedAt: new Date() }).where(eq(TagEntityTable.id, deleted.id));
+
+            const usage = yield* Effect.flatMap(TagRepository, tagRepository => tagRepository.findCategoryTagUsage(grooming.id, 3));
+            const suggestions = yield* Effect.flatMap(EmbeddingSuggestionService, embeddingSuggestionService =>
+                embeddingSuggestionService.suggestTags([dog, cat, once, deleted], grooming.id, '', null, '', '')
+            ).pipe(Effect.provide(makeSuggestionLayer([])));
+
+            expect(usage.map(row => [row.tag.id, row.count])).toEqual([
+                [dog.id, 3],
+                [cat.id, 2]
+            ]);
+            expect(suggestions.map(tag => tag.id)).toEqual([dog.id, cat.id]);
         }).pipe(Effect.provide(TestLayer))
     );
 

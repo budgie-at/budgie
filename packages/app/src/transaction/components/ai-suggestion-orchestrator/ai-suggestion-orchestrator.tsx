@@ -46,7 +46,7 @@ export const AiSuggestionOrchestrator = (props: SuggestionOrchestratorSharedProp
         );
     }
 
-    if (isStageActive && !hasTagsSelected) {
+    if (!isSplitActive && hasCategorySelected && !hasTagsSelected) {
         return (
             <TagSuggestionRow
                 transactionTitle={transactionTitle}
@@ -54,7 +54,7 @@ export const AiSuggestionOrchestrator = (props: SuggestionOrchestratorSharedProp
                 mccCategoryId={mccCategoryId}
                 comment={comment}
                 aiContext={aiContext}
-                enabled
+                isAiStageActive={isStageActive}
                 onSelect={onSelectTag}
             />
         );

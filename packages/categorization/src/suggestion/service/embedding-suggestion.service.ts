@@ -1,4 +1,4 @@
-import { TransactionRepository } from '@budgie/contracts';
+import { CATEGORY_TAG_SUGGESTION_LIMIT, TagRepository, TransactionRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -30,9 +30,11 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
             const merchantEmbeddingRepository = yield* MerchantEmbeddingRepository;
             const commentEmbeddingRepository = yield* CommentEmbeddingRepository;
             const transactionRepository = yield* TransactionRepository;
+            const tagRepository = yield* TagRepository;
             const embeddingService = yield* EmbeddingService;
 
             const MCC_BLEND_WEIGHT = 7 / 10;
+            const CATEGORY_TAG_BLEND_WEIGHT = 1 / 2;
 
             const addScores = (scores: Map<number, number>, entries: Iterable<readonly [number, number]>): Map<number, number> => {
                 for (const [id, score] of entries) {
@@ -141,12 +143,20 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
                 aiContext: string
             ) {
                 const resolved = yield* prepareSuggestion(transactionTitle, mccDescription, comment, aiContext);
-
-                if (!isDefined(resolved)) {
-                    return [];
-                }
+                const usageRows = isPositiveNumber(categoryId)
+                    ? yield* tagRepository.findCategoryTagUsage(categoryId, CATEGORY_TAG_SUGGESTION_LIMIT)
+                    : [];
+                const usageMaxCount = Math.max(...usageRows.map(row => row.count));
+                const usageScores = usageRows.map((row): [number, number] => [
+                    row.tag.id,
+                    (row.count / usageMaxCount) * CATEGORY_TAG_BLEND_WEIGHT
+                ]);
 
                 const findTagScores = (tagCategoryId: number | null, distanceThreshold: number) => {
+                    if (!isDefined(resolved)) {
+                        return Effect.succeed(new Map<number, number>());
+                    }
+
                     const tagParams = {
                         vecLimit: EMBEDDING_VEC_OVERSAMPLE_LIMIT,
                         distanceThreshold,
@@ -163,23 +173,23 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
                             { concurrency: 'unbounded' }
                         ),
                         results =>
-                            rankIds(
-                                addScores(
-                                    new Map<number, number>(),
-                                    results.flat().map(row => [row.tagId, row.score])
-                                ),
-                                EMBEDDING_TAG_SUGGESTION_LIMIT
+                            addScores(
+                                new Map<number, number>(),
+                                results.flat().map((row): [number, number] => [row.tagId, row.score])
                             )
                     );
                 };
-                const [categoryTagIds, nearTagIds] = yield* Effect.all([
-                    findTagScores(categoryId, resolved.distanceThreshold),
+                const [categoryScores, nearScores] = yield* Effect.all([
+                    findTagScores(categoryId, resolved?.distanceThreshold ?? 0),
                     findTagScores(null, EMBEDDING_CROSS_CATEGORY_TAG_DISTANCE_THRESHOLD)
                 ]);
+                const categoryTagIds = rankIds(addScores(categoryScores, usageScores), EMBEDDING_TAG_SUGGESTION_LIMIT);
+                const nearTagIds = rankIds(nearScores, EMBEDDING_TAG_SUGGESTION_LIMIT);
+                const tagsById = new Map(allTags.map(tag => [tag.id, tag]));
 
                 return [...new Set([...categoryTagIds, ...nearTagIds])]
                     .slice(0, EMBEDDING_TAG_SUGGESTION_LIMIT)
-                    .map(tagId => allTags.find(tag => tag.id === tagId))
+                    .map(tagId => tagsById.get(tagId))
                     .filter(isDefined);
             });
 
@@ -213,6 +223,7 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
             MerchantEmbeddingRepository.layer,
             CommentEmbeddingRepository.layer,
             TransactionRepository.layer,
+            TagRepository.layer,
             EmbeddingService.layer
         ])
     );
