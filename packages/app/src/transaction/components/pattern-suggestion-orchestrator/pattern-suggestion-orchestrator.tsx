@@ -4,6 +4,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 
 import { isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
+import { useCategoryTagUsageQuery } from '../../../tag/query/use-category-tag-usage.query';
 import { useGetTagByIdsQuery } from '../../../tag/query/use-get-tag-by-ids.query';
 import { useRepeatedTransactionSuggestion } from '../../hook/use-repeated-transaction-suggestion.hook';
 import { PatternSuggestionOrchestratorConfig } from '../../interface/pattern-suggestion-orchestrator-config.type';
@@ -12,6 +13,7 @@ import { getLatestPatternAmount } from '../../utils/get-latest-pattern-amount.ut
 import { getPatternComments } from '../../utils/get-pattern-comments.util';
 import { getPatternTagIds } from '../../utils/get-pattern-tag-ids.util';
 import { mergePatternCategories } from '../../utils/merge-pattern-categories.util';
+import { CategoryTagUsageRow } from '../category-tag-usage-row/category-tag-usage-row';
 import { IconTitleSuggestionRow } from '../icon-title-suggestion-row/icon-title-suggestion-row';
 import { IconTitleSuggestionRowSelector } from '../icon-title-suggestion-row/icon-title-suggestion-row.selector';
 
@@ -66,6 +68,7 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
     const patternTagStatus: SuggestionStatus = isNotEmptyArray(resolvedPatternTags) ? patternStatus : 'loading';
     const hasPatternTags = isNotEmptyArray(patternTagIds);
     const hasPatternComments = isNotEmptyArray(patternComments);
+    const { tags: categoryUsageTags } = useCategoryTagUsageQuery(safeCategoryId, !isSplitActive);
 
     const isStageActive = !isSplitActive && canUsePattern;
 
@@ -135,6 +138,10 @@ export const PatternSuggestionOrchestrator = (props: Props) => {
                 testIDPrefix={IconTitleSuggestionRowSelector.PatternTag}
             />
         );
+    }
+
+    if (!hasTagsSelected && isNotEmptyArray(categoryUsageTags)) {
+        return <CategoryTagUsageRow categoryId={safeCategoryId} onSelect={onSelectTag} />;
     }
 
     if (isStageActive && hasCategorySelected && !hasComment && config.allowPatternComments && hasPatternComments) {
