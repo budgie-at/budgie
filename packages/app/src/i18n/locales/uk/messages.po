@@ -9934,22 +9934,22 @@ msgstr "Ділитися рахунками з родиною"
 msgid "Share all {title}"
 msgstr "Ділитися всім: {title}"
 
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Share all related accounts?"
+msgstr "Поділитися всіма пов’язаними рахунками?"
+
 #: src/household/component/household-share-section/household-share-section.tsx
 msgid "Share all your accounts"
 msgstr "Ділитися всіма рахунками"
 
 #: src/household/utils/update-household-account-sharing.util.ts
-msgid "Share the whole account group?"
-msgstr "Поділитися всією групою рахунків?"
+msgid "Share related accounts"
+msgstr "Поділитися пов’язаними рахунками"
 
 #: src/account/component/household-share-account-row/household-share-account-row.tsx
 #: src/account/component/household-share-account-section/household-share-account-section.tsx
 msgid "Share this account"
 msgstr "Ділитися цим рахунком"
-
-#: src/household/utils/update-household-account-sharing.util.ts
-msgid "Share whole group"
-msgstr "Поділитися всією групою"
 
 #: src/budget/components/budget-share-field/budget-share-field.tsx
 msgid "Share with family"
@@ -12454,8 +12454,8 @@ msgid "Your family can see and edit shared accounts and transactions. Parent acc
 msgstr "Родина може бачити й редагувати спільні рахунки та транзакції. Доступ до основного рахунку й усіх його субрахунків надається разом. Якщо поділитися всіма рахунками, нові рахунки теж стануть спільними."
 
 #: src/household/utils/update-household-account-sharing.util.ts
-msgid "Your family will be able to see and edit the parent account, all its sub-accounts and their transactions."
-msgstr "Родина зможе бачити й редагувати основний рахунок, усі його субрахунки та їхні транзакції."
+msgid "Your family will be able to see and edit every selected account, its parent account, all sub-accounts in each group and their transactions."
+msgstr "Родина зможе бачити й редагувати всі вибрані рахунки, відповідні основні рахунки, усі субрахунки кожної групи та їхні транзакції."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Your key stays in this phone's secure storage."

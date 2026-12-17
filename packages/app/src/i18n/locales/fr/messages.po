@@ -9934,22 +9934,22 @@ msgstr "Partager des comptes avec la famille"
 msgid "Share all {title}"
 msgstr "Tout partager : {title}"
 
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Share all related accounts?"
+msgstr "Partager tous les comptes liés ?"
+
 #: src/household/component/household-share-section/household-share-section.tsx
 msgid "Share all your accounts"
 msgstr "Partager tous vos comptes"
 
 #: src/household/utils/update-household-account-sharing.util.ts
-msgid "Share the whole account group?"
-msgstr "Partager tout le groupe de comptes ?"
+msgid "Share related accounts"
+msgstr "Partager les comptes liés"
 
 #: src/account/component/household-share-account-row/household-share-account-row.tsx
 #: src/account/component/household-share-account-section/household-share-account-section.tsx
 msgid "Share this account"
 msgstr "Partager ce compte"
-
-#: src/household/utils/update-household-account-sharing.util.ts
-msgid "Share whole group"
-msgstr "Partager tout le groupe"
 
 #: src/budget/components/budget-share-field/budget-share-field.tsx
 msgid "Share with family"
@@ -12454,8 +12454,8 @@ msgid "Your family can see and edit shared accounts and transactions. Parent acc
 msgstr "Votre famille peut voir et modifier les comptes et transactions partagés. Le compte principal et tous ses sous-comptes sont partagés ensemble. Si vous partagez tous vos comptes, les comptes ajoutés par la suite seront inclus."
 
 #: src/household/utils/update-household-account-sharing.util.ts
-msgid "Your family will be able to see and edit the parent account, all its sub-accounts and their transactions."
-msgstr "Votre famille pourra voir et modifier le compte principal, tous ses sous-comptes et leurs transactions."
+msgid "Your family will be able to see and edit every selected account, its parent account, all sub-accounts in each group and their transactions."
+msgstr "Votre famille pourra voir et modifier chaque compte sélectionné, son compte principal, tous les sous-comptes de chaque groupe et leurs transactions."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Your key stays in this phone's secure storage."

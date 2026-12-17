@@ -294,6 +294,31 @@ describe('cloud-sync/share-accounts', () => {
             })
         );
 
+        it.effect('unshares a child linked just before the account move starts', () =>
+            Effect.gen(function* () {
+                const { clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint, wallet } = yield* seedJointHistory;
+
+                yield* uploadDevice(testDb, clouds);
+                yield* onShareDevice(
+                    testDb,
+                    Effect.flatMap(HouseholdShareService, service => service.shareAccounts([joint.id, wallet.id]))
+                );
+                yield* uploadDevice(testDb, clouds);
+
+                const linkChild = yield* Effect.cached(
+                    testDb.$client.unsafe('UPDATE accounts SET parent_id = ? WHERE id = ?', [joint.id, wallet.id]).pipe(Effect.orDie)
+                );
+
+                yield* unshareAccount(testDb, joint.id).pipe(
+                    Effect.provideService(Db.TransactionBoundary, transaction => Effect.andThen(linkChild, transaction))
+                );
+
+                expect(yield* countRows(testDb, `accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(2);
+                expect(yield* countRows(testDb, `transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(3);
+            })
+        );
+
         it.effect('moves every account of a batch share to the household and back on a batch unshare', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);

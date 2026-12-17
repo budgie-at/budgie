@@ -408,14 +408,15 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
         const shareAccounts = (accountIds: readonly number[]) => shareAccountsWithConfirmation(accountIds, Effect.succeed(true));
 
-        const unshareAccounts = Effect.fn('HouseholdShareService.unshareAccounts')(function* (accountIds: readonly number[]) {
-            const sharedIds = yield* findSharedAccountIds;
-            const family = yield* repository.findFamilyAccountIds(accountIds);
+        const unshareAccounts = Effect.fn('HouseholdShareService.unshareAccounts')(
+            function* (accountIds: readonly number[]) {
+                const sharedIds = yield* findSharedAccountIds;
+                const family = yield* repository.findFamilyAccountIds(accountIds);
 
-            yield* moveAccountRows(family, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, new Set(sharedIds)).pipe(
-                Effect.flatMap(alignMovedAccounts)
-            );
-        });
+                return yield* moveAccountRows(family, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, new Set(sharedIds));
+            },
+            effect => Db.transaction(effect).pipe(Effect.flatMap(alignMovedAccounts))
+        );
 
         const resolveShareState = (syncZone: string | undefined, id: number, sharedIds: readonly number[]) => {
             if (syncZone !== HOUSEHOLD_SYNC_ZONE) {
