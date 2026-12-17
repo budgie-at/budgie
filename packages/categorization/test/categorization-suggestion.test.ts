@@ -83,12 +83,16 @@ const seedTaggedExpense = Effect.fnUntraced(function* (
     return transaction;
 });
 
-const makeFakeEmbeddingLayer = (documents: readonly FakeDocumentInterface[]) => {
+const makeFakeEmbeddingLayer = (
+    documents: readonly FakeDocumentInterface[],
+    categoryTagScores: readonly { readonly tagId: number; readonly score: number }[] = []
+) => {
     const merchantRepository = Layer.effect(
         MerchantEmbeddingRepository,
         Effect.map(MerchantEmbeddingRepository.make, repository => ({
             ...repository,
-            findSimilarTags: () => Effect.succeed([]),
+            findSimilarTags: (_query: Uint8Array, { categoryId }: { readonly categoryId: number | null }) =>
+                Effect.succeed(isDefined(categoryId) ? categoryTagScores : []),
             findSimilarCategories: (query: Uint8Array, _vecLimit: number, distanceThreshold: number, categoryLimit: number) => {
                 const target = new Float32Array(query.buffer, query.byteOffset, query.byteLength / Float32Array.BYTES_PER_ELEMENT);
                 const scores = new Map<number, number>();
@@ -122,10 +126,13 @@ const makeFakeEmbeddingLayer = (documents: readonly FakeDocumentInterface[]) => 
     return Layer.mergeAll(merchantRepository, commentRepository, Layer.succeed(EmbeddingInvoker, { embed: () => Effect.succeed([1, 0]) }));
 };
 
-const makeSuggestionLayer = (documents: readonly FakeDocumentInterface[]) =>
+const makeSuggestionLayer = (
+    documents: readonly FakeDocumentInterface[],
+    categoryTagScores: readonly { readonly tagId: number; readonly score: number }[] = []
+) =>
     Layer.effect(EmbeddingSuggestionService, EmbeddingSuggestionService.make).pipe(
         Layer.provide(EmbeddingService.layer),
-        Layer.provide([makeFakeEmbeddingLayer(documents), TransactionRepository.layer, TagRepository.layer])
+        Layer.provide([makeFakeEmbeddingLayer(documents, categoryTagScores), TransactionRepository.layer, TagRepository.layer])
     );
 
 const autoCategorize = Effect.fnUntraced(function* (documents: readonly FakeDocumentInterface[]) {
@@ -223,6 +230,34 @@ describe('categorization/suggestion', () => {
                 [cat.id, 2]
             ]);
             expect(suggestions.map(tag => tag.id)).toEqual([dog.id, cat.id]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('category usage reorders close embedding tag matches', () =>
+        Effect.gen(function* () {
+            const account = yield* testSeedService.account();
+            const grooming = yield* seedCategory('Grooming');
+            const dog = yield* seedTag('Dog');
+            const walk = yield* seedTag('Walk');
+
+            yield* seedTaggedExpense(account.id, 'usage-1', grooming.id, [dog.id]);
+            yield* seedTaggedExpense(account.id, 'usage-2', grooming.id, [dog.id]);
+
+            const suggestions = yield* Effect.flatMap(EmbeddingSuggestionService, embeddingSuggestionService =>
+                embeddingSuggestionService.suggestTags([dog, walk], grooming.id, 'Pet shop', null, '', '')
+            ).pipe(
+                Effect.provide(
+                    makeSuggestionLayer(
+                        [],
+                        [
+                            { tagId: walk.id, score: 1_000 },
+                            { tagId: dog.id, score: 800 }
+                        ]
+                    )
+                )
+            );
+
+            expect(suggestions.map(tag => tag.id)).toEqual([dog.id, walk.id]);
         }).pipe(Effect.provide(TestLayer))
     );
 

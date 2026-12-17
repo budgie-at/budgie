@@ -49,7 +49,7 @@ export const useSimpleQuickFormState = ({
     };
 
     const handleFillPatternAmount = (patternAmount: number) => {
-        if (isPositiveNumber(getValues('amount')) || !isPositiveNumber(patternAmount)) {
+        if (isPositiveNumber(getValues('amount'))) {
             return;
         }
 
