@@ -55,6 +55,7 @@ export class WiseStatementImportService extends Context.Service<WiseStatementImp
             generateAccountTitle: account => generateDefaultSyncAccountTitle('Wise', account),
             accountIcon: () => UserIconNameEnum.Landmark,
             parseFile,
+            requiresActiveAccounts: true,
             resolveMccCategoryIdMap: () => Effect.succeed(new Map())
         });
 
