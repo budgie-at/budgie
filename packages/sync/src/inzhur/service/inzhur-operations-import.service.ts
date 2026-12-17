@@ -24,6 +24,7 @@ import { SyncFileReader } from '../../core/port/sync-file-reader.port';
 import { SyncWorkload } from '../../core/port/sync-workload.port';
 import { buildPrimaryEntry } from '../../core/utils/build-primary-entry.util';
 import { INZHUR_BANK_DESCRIPTION_PATTERNS } from '../constant/inzhur-bank-description-patterns.constant';
+import { INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-legacy-operation-external-id-prefix.constant';
 import { INZHUR_MANUAL_EXTERNAL_ID_PREFIX } from '../constant/inzhur-manual-external-id-prefix.constant';
 import { INZHUR_OPENING_BALANCE_EXTERNAL_ID } from '../constant/inzhur-opening-balance-external-id.constant';
 import { INZHUR_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-operation-external-id-prefix.constant';
@@ -35,14 +36,15 @@ import { inzhurQuantityResolver } from '../planner/inzhur-quantity.resolver';
 import { buildInzhurTradeEntries } from '../utils/build-inzhur-trade-entries.util';
 import { buildInzhurTransactionInput } from '../utils/build-inzhur-transaction-input.util';
 import { buildInzhurYieldFields } from '../utils/build-inzhur-yield-fields.util';
+import { correctLegacyInzhurSeconds } from '../utils/correct-legacy-inzhur-seconds.util';
 import { findLowestDayEndBalance } from '../utils/find-lowest-day-end-balance.util';
 import { getKyivDayStart } from '../utils/get-kyiv-day-start.util';
+import { isInzhurOperationExternalId } from '../utils/is-inzhur-operation-external-id.util';
 import { isInzhurPeriod } from '../utils/is-inzhur-period.util';
 import { parseInzhurOperationExternalId } from '../utils/parse-inzhur-operation-external-id.util';
 import { sumSignedAccountEntries } from '../utils/sum-signed-account-entries.util';
 import { toInzhurShortName } from '../utils/to-inzhur-short-name.util';
 import { toKyivDay } from '../utils/to-kyiv-day.util';
-import { toLegacyShiftedInzhurExternalId } from '../utils/to-legacy-shifted-inzhur-external-id.util';
 
 import { InzhurBankFlowService } from './inzhur-bank-flow.service';
 import { InzhurFundAccountService } from './inzhur-fund-account.service';
@@ -220,16 +222,14 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                 const isPreExportBankFlow = (transaction: TransactionWithEntriesEntityInterface) =>
                     transaction.operatedAt < firstAt &&
                     INZHUR_BANK_DESCRIPTION_PATTERNS.externalSources.some(source => source === transaction.externalSource) &&
-                    !transaction.entries.some(entry => entry.externalId?.startsWith(INZHUR_OPERATION_EXTERNAL_ID_PREFIX));
+                    !transaction.entries.some(entry => isInzhurOperationExternalId(entry.externalId));
                 const movements = cashLedger
                     .filter(transaction => transaction.externalId !== INZHUR_OPENING_BALANCE_EXTERNAL_ID)
                     .map(transaction => ({
                         at:
                             parseInzhurOperationExternalId(
                                 transaction.entries.find(
-                                    entry =>
-                                        entry.accountId === cashAccountId &&
-                                        entry.externalId?.startsWith(INZHUR_OPERATION_EXTERNAL_ID_PREFIX)
+                                    entry => entry.accountId === cashAccountId && isInzhurOperationExternalId(entry.externalId)
                                 )?.externalId ??
                                     transaction.externalId ??
                                     ''
@@ -246,36 +246,35 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                 yield* inzhurOpeningBalanceService.replace(cashAccountId, -lowest - preExportBankDelta, openingAt);
             });
 
-            const reconcileLegacyShiftedExternalIds = Effect.fnUntraced(function* (
-                actions: readonly InzhurPlannedActionInterface[],
-                accountIds: readonly number[]
-            ) {
+            const convertLegacyExternalIds = Effect.fnUntraced(function* (accountIds: readonly number[]) {
                 const stored = yield* transactionRepository.findByAccountIdsWithEntries(accountIds);
-                const storedIds = new Set(
-                    stored.flatMap(transaction =>
-                        [transaction.externalId, ...transaction.entries.map(entry => entry.externalId)].filter(isNotEmptyString)
-                    )
-                );
-                const plannedIds = new Set(actions.map(action => action.externalId));
+                const isLegacy = (externalId: string | null | undefined): externalId is string =>
+                    isDefined(externalId) && externalId.startsWith(INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX);
+                const splitLegacy = (externalId: string) => {
+                    const [seconds = '', ...rest] = externalId.slice(INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX.length).split(':');
 
-                const reconcilable = actions
-                    .map(action => ({ action, legacyId: toLegacyShiftedInzhurExternalId(action.externalId) }))
-                    .filter(
-                        ({ action, legacyId }) => storedIds.has(legacyId) && !storedIds.has(action.externalId) && !plannedIds.has(legacyId)
-                    );
+                    return { correctedSeconds: correctLegacyInzhurSeconds(Number(seconds)), rest };
+                };
+                const convertedIdOf = (externalId: string) => {
+                    const { correctedSeconds, rest } = splitLegacy(externalId);
 
-                for (const { action, legacyId } of reconcilable) {
-                    for (const transaction of stored.filter(candidate => candidate.externalId === legacyId)) {
+                    return `${INZHUR_OPERATION_EXTERNAL_ID_PREFIX}${[correctedSeconds, ...rest].join(':')}`;
+                };
+
+                for (const transaction of stored) {
+                    if (isLegacy(transaction.externalId)) {
                         yield* transactionRepository.updateById(transaction.id, {
-                            externalId: action.externalId,
-                            operatedAt: action.occurredAt
+                            externalId: convertedIdOf(transaction.externalId),
+                            operatedAt: DateTime.toDateUtc(
+                                DateTime.makeUnsafe(splitLegacy(transaction.externalId).correctedSeconds * millisecondsPerSecond)
+                            )
                         });
                     }
 
-                    for (const entry of stored
-                        .flatMap(transaction => transaction.entries)
-                        .filter(candidate => candidate.externalId === legacyId)) {
-                        yield* transactionEntryRepository.updateById(entry.id, { externalId: action.externalId });
+                    for (const entry of transaction.entries) {
+                        if (isLegacy(entry.externalId)) {
+                            yield* transactionEntryRepository.updateById(entry.id, { externalId: convertedIdOf(entry.externalId) });
+                        }
                     }
                 }
             });
@@ -306,7 +305,7 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                 yield* inzhurBankFlowService.convert({ ...setup, fundAccounts }, null);
 
                 const fundAccountIds = fundAccounts.map(account => account.id);
-                yield* reconcileLegacyShiftedExternalIds(plan.actions, [cashAccountId, ...fundAccountIds]);
+                yield* convertLegacyExternalIds([cashAccountId, ...fundAccountIds]);
 
                 const before = yield* transactionRepository.findByAccountIdsWithEntries([cashAccountId, ...fundAccountIds]);
                 const replacedPurchases = before.filter(

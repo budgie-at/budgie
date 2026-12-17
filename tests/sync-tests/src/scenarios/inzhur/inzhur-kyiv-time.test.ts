@@ -1,20 +1,18 @@
-import { TransactionEntityTable, TransactionEntryEntityTable } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
-import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { kyivWallClockToEpochMilliseconds } from '../../../../../packages/sync/src/core/utils/kyiv-wall-clock-to-epoch-milliseconds.util';
 import { getKyivDayStart } from '../../../../../packages/sync/src/inzhur/utils/get-kyiv-day-start.util';
-import { toLegacyShiftedInzhurExternalId } from '../../../../../packages/sync/src/inzhur/utils/to-legacy-shifted-inzhur-external-id.util';
 import { fetchAccountBalance } from '../../harness';
 import { buildInzhurOperationsWorkbook } from '../../harness/inzhur/build-inzhur-operations-workbook';
+import { fetchInzhurEntryExternalIds } from '../../harness/inzhur/fetch-inzhur-entry-external-ids';
 import { fetchInzhurLedger } from '../../harness/inzhur/fetch-inzhur-ledger';
 import { fetchInzhurOperationsLedger } from '../../harness/inzhur/fetch-inzhur-operations-ledger';
 import { importInzhurOperations } from '../../harness/inzhur/import-inzhur-operations';
 import { REIT, TOP_UP_TYPE } from '../../harness/inzhur/inzhur-operation-rows.constant';
 import { makeInzhurOperationsLayer } from '../../harness/inzhur/make-inzhur-operations-layer';
 import { requireInzhurSetup } from '../../harness/inzhur/require-inzhur-setup';
-import { testDb } from '../../harness/scenario/test-db';
+import { shiftInzhurLedgerToLegacy } from '../../harness/inzhur/shift-inzhur-ledger-to-legacy';
 
 const URI = 'kyiv-time.xlsx';
 const WINTER_AT = '2026-01-10T10:00:00';
@@ -27,24 +25,6 @@ const layer = makeInzhurOperationsLayer({
         { at: SUMMER_AT, type: TOP_UP_TYPE, debit: 500 },
         { at: '2026-07-10T10:05:00', type: 'Купівля 10 сертифікатів', fund: REIT, credit: 100 }
     ])
-});
-
-const shiftLedgerToLegacy = Effect.gen(function* () {
-    const ledger = yield* fetchInzhurLedger;
-
-    for (const transaction of ledger.filter(({ externalId }) => externalId?.startsWith('inzhur:op:'))) {
-        const legacyId = toLegacyShiftedInzhurExternalId(transaction.externalId ?? '');
-        const shiftMilliseconds = Number(legacyId.split(':')[2]) * 1000 - transaction.operatedAt.getTime();
-
-        yield* testDb
-            .update(TransactionEntityTable)
-            .set({ externalId: legacyId, operatedAt: new Date(transaction.operatedAt.getTime() + shiftMilliseconds) })
-            .where(eq(TransactionEntityTable.id, transaction.id));
-        yield* testDb
-            .update(TransactionEntryEntityTable)
-            .set({ externalId: legacyId })
-            .where(eq(TransactionEntryEntityTable.transactionId, transaction.id));
-    }
 });
 
 describe('inzhur/kyiv-time', () => {
@@ -91,10 +71,11 @@ describe('inzhur/kyiv-time', () => {
             yield* importInzhurOperations(URI);
 
             const expected = yield* fetchInzhurLedger;
+            const expectedEntryIds = yield* fetchInzhurEntryExternalIds;
             const { cashAccount } = yield* requireInzhurSetup();
             const balance = yield* fetchAccountBalance(cashAccount.id);
 
-            yield* shiftLedgerToLegacy;
+            yield* shiftInzhurLedgerToLegacy;
 
             const shifted = yield* fetchInzhurOperationsLedger;
 
@@ -105,9 +86,12 @@ describe('inzhur/kyiv-time', () => {
                 '2026-07-10T10:05:00.000Z'
             ]);
 
+            expect((yield* fetchInzhurEntryExternalIds).every(externalId => externalId.startsWith('inzhur:op:'))).toBe(true);
+
             yield* importInzhurOperations(URI);
 
             expect(yield* fetchInzhurLedger).toEqual(expected);
+            expect(yield* fetchInzhurEntryExternalIds).toEqual(expectedEntryIds);
             expect(yield* fetchAccountBalance(cashAccount.id)).toBe(balance);
 
             yield* importInzhurOperations(URI);
