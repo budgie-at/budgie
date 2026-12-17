@@ -5,6 +5,7 @@ export {
     TransactionEntryEntityTable,
     TransactionTagsEntityTable,
     TransactionReceiptEntityTable,
+    TransactionRejectedPairEntityTable,
     TagEntityTable,
     CategoryEntityTable,
     DefaultCategoryTranslationEntityTable,

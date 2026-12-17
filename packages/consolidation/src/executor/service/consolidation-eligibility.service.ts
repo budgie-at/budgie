@@ -1,4 +1,4 @@
-import { TransactionEntryRepository, TransactionRepository } from '@budgie/contracts';
+import { TransactionEntryRepository, TransactionRejectedPairRepository, TransactionRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -13,11 +13,15 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
         make: Effect.gen(function* () {
             const transactionRepository = yield* TransactionRepository;
             const transactionEntryRepository = yield* TransactionEntryRepository;
+            const transactionRejectedPairRepository = yield* TransactionRejectedPairRepository;
 
             const isEligibleLiveSource = (transaction: TransactionWithEntriesEntityInterface): boolean =>
                 !isDefined(transaction.consolidationParentTransactionId) &&
                 !isDefined(transaction.deletedAt) &&
                 isNotEmptyArray(transaction.entries);
+
+            const hasRejectedPair = (transactions: readonly TransactionWithEntriesEntityInterface[]) =>
+                transactionRejectedPairRepository.hasRejectedPair(transactions.map(transaction => transaction.syncId).filter(isDefined));
 
             const findEligibleSourceTransactions = Effect.fn('ConsolidationEligibilityService.findEligibleSourceTransactions')(function* (
                 sourceTransactionIds: number[],
@@ -41,7 +45,7 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     return null;
                 }
 
-                if (fresh.every(isEligibleLiveSource)) {
+                if (fresh.every(isEligibleLiveSource) && !(yield* hasRejectedPair(fresh))) {
                     return fresh;
                 }
 
@@ -77,7 +81,8 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     !isDefined(existingTransfer) ||
                     isDefined(existingTransfer.updatedBy) ||
                     !isEligibleLiveSource(existingTransfer) ||
-                    !sourceTransactions.every(isEligibleLiveSource)
+                    !sourceTransactions.every(isEligibleLiveSource) ||
+                    (yield* hasRejectedPair(sourceTransactions))
                 ) {
                     return null;
                 }
@@ -106,6 +111,6 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
     }
 ) {
     static readonly layer = Layer.effect(ConsolidationEligibilityService, ConsolidationEligibilityService.make).pipe(
-        Layer.provide([TransactionRepository.layer, TransactionEntryRepository.layer])
+        Layer.provide([TransactionRepository.layer, TransactionEntryRepository.layer, TransactionRejectedPairRepository.layer])
     );
 }

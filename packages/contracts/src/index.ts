@@ -249,6 +249,9 @@ export { TransactionTagsRepository } from './transaction-tags/repository/transac
 export { TransactionReceiptEntityTable } from './transaction-receipt/table/transaction-receipt-entity.table';
 
 export { TransactionReceiptRepository } from './transaction-receipt/repository/transaction-receipt.repository';
+export { TransactionRejectedPairEntityTable } from './transaction-rejected-pair/table/transaction-rejected-pair-entity.table';
+export { TransactionRejectedPairRepository } from './transaction-rejected-pair/repository/transaction-rejected-pair.repository';
+export { buildNotRejectedPairCondition } from './transaction-rejected-pair/utils/build-not-rejected-pair-condition.util';
 export type { ReceiptMatchCandidateInterface } from './transaction-receipt/interface/receipt-match-candidate.interface';
 
 export { ExpenseTransactionCreateInputSchema } from './transaction/schema/expense-transaction-create-input.schema';

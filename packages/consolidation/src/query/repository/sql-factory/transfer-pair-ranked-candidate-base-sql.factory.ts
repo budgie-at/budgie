@@ -41,6 +41,7 @@ export const buildTransferPairRankedCandidateBaseSql = scopedSql`
                     expense_entry.exchange_rate as expenseEntryExchangeRate,
                     expense_entry.amount * 1.0 / expense_entry.exchange_rate as expenseOperationAmount,
                     expense_entry.to_iban as expenseEntryToIban,
+                    expense_tx.sync_id as expenseTransactionSyncId,
                     expense_tx.title as expenseTransactionTitle,
                     expense_tx.comment as expenseTransactionComment,
                     expense_tx.operated_at as expenseOperatedAt,
@@ -90,6 +91,7 @@ export const buildTransferPairRankedCandidateBaseSql = scopedSql`
                     income_entry.exchange_rate as incomeEntryExchangeRate,
                     income_entry.amount * 1.0 / income_entry.exchange_rate as incomeOperationAmount,
                     income_entry.to_iban as incomeEntryToIban,
+                    income_tx.sync_id as incomeTransactionSyncId,
                     income_tx.title as incomeTransactionTitle,
                     income_tx.operated_at as incomeOperatedAt,
                     income_account.title as incomeAccountTitle,
@@ -241,6 +243,12 @@ export const buildTransferPairRankedCandidateBaseSql = scopedSql`
                 FROM expense_entries
                 INNER JOIN income_entries ON
                     income_entries.incomeAccountId != expense_entries.expenseAccountId
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM transaction_rejected_pairs rejected_pair
+                        WHERE rejected_pair.first_sync_id = MIN(expense_entries.expenseTransactionSyncId, income_entries.incomeTransactionSyncId)
+                            AND rejected_pair.second_sync_id = MAX(expense_entries.expenseTransactionSyncId, income_entries.incomeTransactionSyncId)
+                    )
                     AND income_entries.incomeOperatedAt BETWEEN
                         expense_entries.expenseOperatedAt - ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
                         AND expense_entries.expenseOperatedAt + ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}

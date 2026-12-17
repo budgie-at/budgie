@@ -269,11 +269,13 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
 
                     return {
                         eligible,
+                        rejectedTransactionIds: new Set(links.filter(link => link.isRejected === 1).map(link => link.transactionId)),
                         links: links.filter(link => {
                             const opposite = eligibleById.get(link.oppositeId);
                             const source = sourcesById.get(link.transactionId);
 
                             return (
+                                link.isRejected === 0 &&
                                 isDefined(opposite) &&
                                 isDefined(source) &&
                                 (accountsById.get(candidateEntries(opposite)[0].accountId)?.instrumentId ===
@@ -405,7 +407,10 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                         if (isDefined(counterpart) && (yield* isPairable(transaction, account, matches, counterpart))) {
                             return { transaction, counterpart, target: null, untrackedInstrumentId: null };
                         }
-                        if (transaction.type === TransactionTypeEnum.TRANSFER) {
+                        if (
+                            transaction.type === TransactionTypeEnum.TRANSFER ||
+                            foundOpposites.rejectedTransactionIds.has(transaction.id)
+                        ) {
                             return null;
                         }
                         if (
