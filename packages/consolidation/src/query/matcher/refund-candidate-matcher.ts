@@ -1,11 +1,11 @@
 import { REFUND_TIME_WINDOW_SECONDS } from '@budgie/contracts';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
 import { REFUND_MANUAL_REVIEW_TIME_WINDOW_SECONDS } from '../constant/refund-manual-review-time-window.constant';
 
 import { refundEdgeMetrics } from './refund-edge-metrics';
-import { refundForcedAssigner } from './refund-forced-assigner';
+import { refundLoadedWindowDeferrer } from './refund-loaded-window-deferrer';
 import { RefundMatchLedger } from './refund-match-ledger';
 import { refundTwinResolver } from './refund-twin-resolver';
 
@@ -29,12 +29,11 @@ class RefundCandidateMatcher {
         scope: ConsolidationScanScopeInterface | null,
         includeReview = true
     ): RefundMatchResultInterface {
-        const context = this.buildContext(rows, scope, includeReview);
-
-        this.deferRefundsBeyondLoadedRows(context);
-        this.assignForced(context);
-        this.assignTwins(context);
-        this.assignNearest(context);
+        const baseContext = this.buildContext(rows, scope, includeReview);
+        const guardedContext = this.runStages(baseContext, false);
+        const rescuedContext = this.runStages(baseContext, true);
+        const context =
+            rescuedContext.ledger.assignments.length > guardedContext.ledger.assignments.length ? rescuedContext : guardedContext;
 
         return {
             assignments: context.ledger.assignments.filter(edge => this.isEmitted(context.window, edge)),
@@ -45,6 +44,17 @@ class RefundCandidateMatcher {
                       .filter(isDefined)
                 : []
         };
+    }
+
+    private runStages(baseContext: RefundMatchContextInterface, isRescueEnabled: boolean): RefundMatchContextInterface {
+        const context = { ...baseContext, ledger: new RefundMatchLedger() };
+
+        refundLoadedWindowDeferrer.defer(context);
+        this.assignForced(context, isRescueEnabled);
+        this.assignTwins(context);
+        this.assignNearest(context);
+
+        return context;
     }
 
     private buildContext(
@@ -110,50 +120,6 @@ class RefundCandidateMatcher {
         return { scopeFrom, scopeTo, loadedFrom: scopeFrom - lookbackSeconds, loadedTo: scopeTo + REFUND_TIME_WINDOW_SECONDS };
     }
 
-    private enqueueUnsafeRefund(context: RefundMatchContextInterface, pendingIds: number[], refundTransactionId: number): void {
-        if (context.ledger.markUnsafe(refundTransactionId)) {
-            pendingIds.push(refundTransactionId);
-        }
-    }
-
-    private markUnsafe(context: RefundMatchContextInterface, refundTransactionIds: readonly number[]): void {
-        const pendingIds: number[] = [];
-        const expandedExpenseIds = new Set<number>();
-
-        for (const refundId of refundTransactionIds) {
-            this.enqueueUnsafeRefund(context, pendingIds, refundId);
-        }
-
-        while (isNotEmptyArray(pendingIds)) {
-            for (const edge of context.refundEdgeListById.get(pendingIds.pop() ?? 0) ?? []) {
-                if (!expandedExpenseIds.has(edge.expenseTransactionId)) {
-                    expandedExpenseIds.add(edge.expenseTransactionId);
-
-                    for (const expenseEdge of context.expenseEdgeLists.get(edge.expenseTransactionId) ?? []) {
-                        this.enqueueUnsafeRefund(context, pendingIds, expenseEdge.refundTransactionId);
-                    }
-                }
-            }
-        }
-    }
-
-    private deferRefundsBeyondLoadedRows(context: RefundMatchContextInterface): void {
-        const { window } = context;
-
-        if (isDefined(window)) {
-            this.markUnsafe(
-                context,
-                context.autoRefundEdgeLists
-                    .filter(
-                        edges =>
-                            edges[0].refundOperatedAt - REFUND_TIME_WINDOW_SECONDS < window.loadedFrom ||
-                            edges.some(edge => edge.expenseOperatedAt + REFUND_TIME_WINDOW_SECONDS > window.loadedTo)
-                    )
-                    .map(edges => edges[0].refundTransactionId)
-            );
-        }
-    }
-
     private isForcedSingle(edges: readonly RefundEdgeRowInterface[]): boolean {
         const bestShortfall = refundEdgeMetrics.getShortfall(edges[0]);
 
@@ -188,7 +154,7 @@ class RefundCandidateMatcher {
         }
     }
 
-    private assignForced(context: RefundMatchContextInterface): void {
+    private assignForced(context: RefundMatchContextInterface, isRescueEnabled: boolean): void {
         const resolvedBestEdges: RefundEdgeRowInterface[] = [];
         const bestAmbiguousEdgeByExpenseId = new Map<number, RefundEdgeRowInterface>();
 
@@ -200,7 +166,30 @@ class RefundCandidateMatcher {
             }
         }
 
-        refundForcedAssigner.commit(context, resolvedBestEdges, bestAmbiguousEdgeByExpenseId);
+        const forcedEdges = resolvedBestEdges
+            .filter(edge => {
+                const bestAmbiguous = bestAmbiguousEdgeByExpenseId.get(edge.expenseTransactionId);
+
+                return (
+                    !isDefined(bestAmbiguous) ||
+                    refundEdgeMetrics.compareExpenseRank(bestAmbiguous, edge) >= 0 ||
+                    (isRescueEnabled &&
+                        bestAmbiguous.confidenceBucket === edge.confidenceBucket &&
+                        context.refundEdgeListById.get(edge.refundTransactionId)?.length === 1 &&
+                        (context.refundEdgeListById.get(bestAmbiguous.refundTransactionId) ?? []).some(alternative =>
+                            refundEdgeMetrics.isEquivalentAlternative(alternative, bestAmbiguous)
+                        ))
+                );
+            })
+            .sort(
+                (left, right) => left.expenseTransactionId - right.expenseTransactionId || refundEdgeMetrics.compareExpenseRank(left, right)
+            );
+
+        for (const edge of forcedEdges) {
+            if (context.ledger.canAssign(edge)) {
+                context.ledger.assign(edge);
+            }
+        }
     }
 
     private isTwinEdge(context: RefundMatchContextInterface, edge: RefundEdgeRowInterface): boolean {
