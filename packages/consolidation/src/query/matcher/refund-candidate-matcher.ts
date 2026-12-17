@@ -207,6 +207,7 @@ class RefundCandidateMatcher {
                     !isDefined(bestAmbiguous) ||
                     refundEdgeMetrics.compareExpenseRank(bestAmbiguous, edge) >= 0 ||
                     (bestAmbiguous.confidenceBucket === edge.confidenceBucket &&
+                        context.refundEdgeListById.get(edge.refundTransactionId)?.length === 1 &&
                         (context.refundEdgeListById.get(bestAmbiguous.refundTransactionId) ?? []).some(alternative =>
                             refundEdgeMetrics.isEquivalentAlternative(alternative, bestAmbiguous)
                         ))
