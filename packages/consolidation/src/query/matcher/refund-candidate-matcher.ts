@@ -5,6 +5,7 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import { REFUND_MANUAL_REVIEW_TIME_WINDOW_SECONDS } from '../constant/refund-manual-review-time-window.constant';
 
 import { refundEdgeMetrics } from './refund-edge-metrics';
+import { refundForcedAssigner } from './refund-forced-assigner';
 import { RefundMatchLedger } from './refund-match-ledger';
 import { refundTwinResolver } from './refund-twin-resolver';
 
@@ -199,29 +200,7 @@ class RefundCandidateMatcher {
             }
         }
 
-        const forcedEdges = resolvedBestEdges
-            .filter(edge => {
-                const bestAmbiguous = bestAmbiguousEdgeByExpenseId.get(edge.expenseTransactionId);
-
-                return (
-                    !isDefined(bestAmbiguous) ||
-                    refundEdgeMetrics.compareExpenseRank(bestAmbiguous, edge) >= 0 ||
-                    (bestAmbiguous.confidenceBucket === edge.confidenceBucket &&
-                        context.refundEdgeListById.get(edge.refundTransactionId)?.length === 1 &&
-                        (context.refundEdgeListById.get(bestAmbiguous.refundTransactionId) ?? []).some(alternative =>
-                            refundEdgeMetrics.isEquivalentAlternative(alternative, bestAmbiguous)
-                        ))
-                );
-            })
-            .sort(
-                (left, right) => left.expenseTransactionId - right.expenseTransactionId || refundEdgeMetrics.compareExpenseRank(left, right)
-            );
-
-        for (const edge of forcedEdges) {
-            if (context.ledger.canAssign(edge)) {
-                context.ledger.assign(edge);
-            }
-        }
+        refundForcedAssigner.commit(context, resolvedBestEdges, bestAmbiguousEdgeByExpenseId);
     }
 
     private isTwinEdge(context: RefundMatchContextInterface, edge: RefundEdgeRowInterface): boolean {

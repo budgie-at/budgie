@@ -3,6 +3,8 @@ import { convertToMicroUnits, PRECISION } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { expectRefundOutcome } from '../harness/expect-refund-outcome';
 import { REJECTED_PAYMENT_PRINCIPAL_TITLE } from '../harness/rejected-payment-fixture';
 import { runConsolidation } from '../harness/run-consolidation';
@@ -324,6 +326,28 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund
                 sharedCharge.id
             );
             expect((yield* testQueryService.fetchTransactionById(exactRefund.id)).consolidationParentTransactionId).not.toBeNull();
+        })
+    );
+
+    it.effect('keeps enough capacity on the equivalent alternative for the refund the exception displaces', () =>
+        Effect.gen(function* () {
+            const seed = yield* makeWindowSeed();
+
+            yield* seed('capacity-charge-a', 0, WINDOW_CHARGE_AMOUNT, false);
+            yield* seed('capacity-charge-b', 10, WINDOW_CHARGE_AMOUNT, false);
+            const refunds = [
+                yield* seed('capacity-refund-0', 5, convertToMicroUnits(70), true),
+                yield* seed('capacity-refund-1', 20, WINDOW_REFUND_AMOUNT, true),
+                yield* seed('capacity-refund-2', 31, convertToMicroUnits(90), true),
+                yield* seed('capacity-refund-3', 32, WINDOW_SMALL_REFUND_AMOUNT, true)
+            ];
+
+            yield* runConsolidation();
+            expect(
+                (yield* Effect.forEach(refunds, refund => testQueryService.fetchTransactionById(refund.id)))
+                    .map(refund => refund.consolidationParentTransactionId)
+                    .filter(isDefined)
+            ).toHaveLength(3);
         })
     );
 });
