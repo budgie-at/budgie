@@ -24,6 +24,39 @@ import {
 
 describe('cloud-sync/household leave', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('member leaves', it => {
+        it.effect('queues the personal owner of a rejected pair whose counterpart gets a fresh id', () =>
+            Effect.gen(function* () {
+                const memberDb = yield* Db;
+                const cloud = new FakeCloudTransport();
+
+                yield* joinMember(memberDb, cloud);
+
+                yield* memberDb.$client.unsafe(
+                    `INSERT INTO transaction_rejected_pairs (sync_id, sync_zone, transaction_id, first_sync_id, second_sync_id)
+                    SELECT 'rejected-pair', owner.sync_zone, owner.id, MIN(owner.sync_id, moved.sync_id), MAX(owner.sync_id, moved.sync_id)
+                    FROM (SELECT * FROM transactions WHERE sync_zone = ? LIMIT 1) AS owner, (SELECT * FROM transactions WHERE sync_zone = ?) AS moved`,
+                    [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
+                );
+                yield* memberDb.$client.unsafe(`DELETE FROM sync_outbox`);
+
+                const member = makeSyncServiceContext(memberDb);
+
+                yield* acceptShareThen(
+                    member,
+                    Effect.flatMap(CloudSyncService, service => service.leaveHousehold())
+                );
+
+                const queued = yield* memberDb.$client.unsafe<{ readonly changedColumns: string }>(
+                    `SELECT o.changed_columns AS changedColumns FROM sync_outbox o
+                    INNER JOIN transactions t ON t.sync_id = o.sync_id AND t.sync_zone = o.sync_zone
+                    INNER JOIN transaction_rejected_pairs p ON p.transaction_id = t.id
+                    WHERE o.record_type = 'Transaction'`
+                );
+
+                expect(queued.some(({ changedColumns }) => changedColumns.includes('transaction_rejected_pairs'))).toBe(true);
+            })
+        );
+
         it.effect('rewrites rejected pairs to the fresh transaction ids of the personal copy', () =>
             Effect.gen(function* () {
                 const memberDb = yield* Db;

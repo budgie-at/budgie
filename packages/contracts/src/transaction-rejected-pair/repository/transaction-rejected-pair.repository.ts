@@ -45,6 +45,19 @@ export class TransactionRejectedPairRepository extends Context.Service<Transacti
                 yield* Db.query(db => db.insert(TransactionRejectedPairEntityTable).values(rows).onConflictDoNothing());
             }),
 
+            findConsolidationChildSyncIds: Effect.fn('TransactionRejectedPairRepository.findConsolidationChildSyncIds')(function* (
+                canonicalTransactionId: number
+            ) {
+                const children = yield* Db.query(db =>
+                    db.query.TransactionEntityTable.findMany({
+                        columns: { syncId: true },
+                        where: { consolidationParentTransactionId: canonicalTransactionId }
+                    })
+                );
+
+                return children.map(({ syncId }) => syncId).filter(isDefined);
+            }),
+
             hasRejectedPair: Effect.fn('TransactionRejectedPairRepository.hasRejectedPair')(function* (syncIds: readonly string[]) {
                 if (syncIds.length < 2) {
                     return false;

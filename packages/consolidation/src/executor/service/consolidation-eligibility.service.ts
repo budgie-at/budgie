@@ -20,8 +20,14 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                 !isDefined(transaction.deletedAt) &&
                 isNotEmptyArray(transaction.entries);
 
-            const hasRejectedPair = (transactions: readonly TransactionWithEntriesEntityInterface[]) =>
-                transactionRejectedPairRepository.hasRejectedPair(transactions.map(transaction => transaction.syncId).filter(isDefined));
+            const hasRejectedPair = (
+                transactions: readonly TransactionWithEntriesEntityInterface[],
+                absorbedSyncIds: readonly string[] = []
+            ) =>
+                transactionRejectedPairRepository.hasRejectedPair([
+                    ...transactions.map(transaction => transaction.syncId).filter(isDefined),
+                    ...absorbedSyncIds
+                ]);
 
             const findEligibleSourceTransactions = Effect.fn('ConsolidationEligibilityService.findEligibleSourceTransactions')(function* (
                 sourceTransactionIds: number[],
@@ -76,13 +82,14 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
 
                 const existingTransfer = allTransactions.find(transaction => transaction.id === existingTransferId);
                 const sourceTransactions = allTransactions.filter(transaction => transaction.id !== existingTransferId);
+                const absorbedSyncIds = yield* transactionRejectedPairRepository.findConsolidationChildSyncIds(existingTransferId);
 
                 if (
                     !isDefined(existingTransfer) ||
                     isDefined(existingTransfer.updatedBy) ||
                     !isEligibleLiveSource(existingTransfer) ||
                     !sourceTransactions.every(isEligibleLiveSource) ||
-                    (yield* hasRejectedPair(allTransactions))
+                    (yield* hasRejectedPair(allTransactions, absorbedSyncIds))
                 ) {
                     return null;
                 }

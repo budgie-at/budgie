@@ -90,25 +90,47 @@ const seedExistingTransferIncomeDuplicateFixture = (consolidationType: Transacti
         return { duplicateIncome, existingTransfer, sourceAccount, targetAccount };
     });
 
+const rejectPair = (leftTransactionId: number, rightTransactionId: number) =>
+    Effect.gen(function* () {
+        const left = yield* testQueryService.fetchTransactionById(leftTransactionId);
+        const right = yield* testQueryService.fetchTransactionById(rightTransactionId);
+        const [firstSyncId = '', secondSyncId = ''] = [left.syncId ?? '', right.syncId ?? ''].toSorted();
+
+        expect(firstSyncId).not.toBe('');
+        expect(secondSyncId).not.toBe('');
+
+        yield* Db.query(db =>
+            db.insert(TransactionRejectedPairEntityTable).values({ transactionId: rightTransactionId, firstSyncId, secondSyncId })
+        );
+    });
+
 layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
     it.effect('does not absorb an income duplicate into a transfer the user separated from it', () =>
         Effect.gen(function* () {
             const { duplicateIncome, existingTransfer } = yield* seedExistingTransferIncomeDuplicateFixture();
-            const transferSyncId = (yield* testQueryService.fetchTransactionById(existingTransfer.id)).syncId;
-            const incomeSyncId = (yield* testQueryService.fetchTransactionById(duplicateIncome.id)).syncId;
 
-            const [firstSyncId = '', secondSyncId = ''] = [transferSyncId ?? '', incomeSyncId ?? ''].toSorted();
-
-            expect(firstSyncId).not.toBe('');
-            expect(secondSyncId).not.toBe('');
-
-            yield* Db.query(db =>
-                db.insert(TransactionRejectedPairEntityTable).values({ transactionId: duplicateIncome.id, firstSyncId, secondSyncId })
-            );
+            yield* rejectPair(existingTransfer.id, duplicateIncome.id);
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
             expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
             expect((yield* testQueryService.fetchTransactionById(existingTransfer.id)).consolidationParentTransactionId).toBeNull();
+            expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
+        })
+    );
+
+    it.effect('does not absorb an income duplicate that the user separated from a transaction already absorbed into the transfer', () =>
+        Effect.gen(function* () {
+            const { duplicateIncome, existingTransfer, targetAccount } = yield* seedExistingTransferIncomeDuplicateFixture();
+            const transferMccId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
+            const absorbedIncome = yield* testSeedService.bankPairIncome(
+                { externalId: 'absorbed-income', operatedAt: INCOME_DUPLICATE_OPERATED_AT },
+                { accountId: targetAccount.id, amount: 7 * PRECISION, mccCategoryId: transferMccId }
+            );
+
+            yield* parentConsolidationSource(absorbedIncome.id, existingTransfer.id);
+            yield* rejectPair(absorbedIncome.id, duplicateIncome.id);
+
+            expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
             expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
         })
     );

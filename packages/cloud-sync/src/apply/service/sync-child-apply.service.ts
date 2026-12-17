@@ -474,24 +474,30 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 }
             }
 
-            const staleLocalRows = ADD_ONLY_CHILD_TABLES.has(tableName)
-                ? []
-                : localRows.filter(candidate => !matchedLocalIds.has(candidate.localRowId));
+            const unmatchedLocalRows = localRows.filter(
+                candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
+            );
 
-            for (const localRow of staleLocalRows) {
-                if (!serverIdentities.has(identityOf(localRow))) {
-                    const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
-                    const localCells = toLocalCells(descriptor, localRow);
-                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
-                    const isUnchanged =
-                        isDefined(baseCells) && Object.entries(baseCells).every(([property, cell]) => localCells[property] === cell);
+            if (ADD_ONLY_CHILD_TABLES.has(tableName)) {
+                if (isNotEmptyArray(unmatchedLocalRows)) {
+                    keptColumns.push(tableName);
+                }
 
-                    if (!isGated || isUnchanged) {
-                        yield* repository.deleteRow(tableName, localRow.localRowId);
-                        isWritten = true;
-                    } else {
-                        keptColumns.push(tableName);
-                    }
+                return { isWritten, keptColumns };
+            }
+
+            for (const localRow of unmatchedLocalRows) {
+                const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
+                const localCells = toLocalCells(descriptor, localRow);
+                const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
+                const isUnchanged =
+                    isDefined(baseCells) && Object.entries(baseCells).every(([property, cell]) => localCells[property] === cell);
+
+                if (!isGated || isUnchanged) {
+                    yield* repository.deleteRow(tableName, localRow.localRowId);
+                    isWritten = true;
+                } else {
+                    keptColumns.push(tableName);
                 }
             }
 
