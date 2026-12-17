@@ -24,6 +24,45 @@ import {
 
 describe('cloud-sync/household leave', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('member leaves', it => {
+        it.effect('rewrites rejected pairs to the fresh transaction ids of the personal copy', () =>
+            Effect.gen(function* () {
+                const memberDb = yield* Db;
+                const cloud = new FakeCloudTransport();
+
+                yield* joinMember(memberDb, cloud);
+
+                const [{ syncId: householdTransactionSyncId }] = yield* memberDb.$client.unsafe<{ readonly syncId: string }>(
+                    'SELECT sync_id AS syncId FROM transactions WHERE sync_zone = ?',
+                    [HOUSEHOLD_SYNC_ZONE]
+                );
+
+                yield* memberDb.$client.unsafe(
+                    `INSERT INTO transaction_rejected_pairs (sync_id, sync_zone, transaction_id, first_sync_id, second_sync_id)
+                    SELECT 'rejected-pair', sync_zone, id, 'a-other-sync-id', sync_id FROM transactions WHERE sync_zone = ?`,
+                    [HOUSEHOLD_SYNC_ZONE]
+                );
+
+                const member = makeSyncServiceContext(memberDb);
+
+                yield* acceptShareThen(
+                    member,
+                    Effect.flatMap(CloudSyncService, service => service.leaveHousehold())
+                );
+
+                const [{ syncId: personalTransactionSyncId }] = yield* memberDb.$client.unsafe<{ readonly syncId: string }>(
+                    `SELECT t.sync_id AS syncId FROM transactions t INNER JOIN transaction_rejected_pairs p ON p.transaction_id = t.id`
+                );
+                const pairs = yield* memberDb.$client.unsafe<{ readonly firstSyncId: string; readonly secondSyncId: string }>(
+                    `SELECT first_sync_id AS firstSyncId, second_sync_id AS secondSyncId FROM transaction_rejected_pairs`
+                );
+
+                expect(personalTransactionSyncId).not.toBe(householdTransactionSyncId);
+                const [expectedFirstSyncId, expectedSecondSyncId] = ['a-other-sync-id', personalTransactionSyncId].toSorted();
+
+                expect(pairs).toEqual([{ firstSyncId: expectedFirstSyncId, secondSyncId: expectedSecondSyncId }]);
+            })
+        );
+
         it.effect('keeps a personal copy with fresh ids and correct balances, and later owner edits no longer arrive', () =>
             Effect.gen(function* () {
                 const memberDb = yield* Db;

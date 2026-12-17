@@ -10,6 +10,8 @@ CREATE TABLE `transaction_rejected_pairs` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `transaction_rejected_pairs_sync_identity_unq` ON `transaction_rejected_pairs` (`sync_zone`,`sync_id`);
 --> statement-breakpoint
+CREATE INDEX `transaction_rejected_pairs_transaction_idx` ON `transaction_rejected_pairs` (`transaction_id`);
+--> statement-breakpoint
 CREATE TRIGGER IF NOT EXISTS `transaction_rejected_pairs_sync_outbox_insert` AFTER INSERT ON `transaction_rejected_pairs`
 WHEN NEW.sync_id IS NOT NULL AND COALESCE((SELECT is_applying FROM sync_apply_state WHERE id = 1), 0) = 0
 BEGIN

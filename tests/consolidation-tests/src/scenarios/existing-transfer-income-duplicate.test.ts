@@ -1,4 +1,11 @@
-import { AccountTypeEnum, ExternalSourceEnum, PRECISION, TransactionConsolidationTypeEnum } from '@budgie/contracts';
+import {
+    AccountTypeEnum,
+    Db,
+    ExternalSourceEnum,
+    PRECISION,
+    TransactionConsolidationTypeEnum,
+    TransactionRejectedPairEntityTable
+} from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -84,6 +91,28 @@ const seedExistingTransferIncomeDuplicateFixture = (consolidationType: Transacti
     });
 
 layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
+    it.effect('does not absorb an income duplicate into a transfer the user separated from it', () =>
+        Effect.gen(function* () {
+            const { duplicateIncome, existingTransfer } = yield* seedExistingTransferIncomeDuplicateFixture();
+            const transferSyncId = (yield* testQueryService.fetchTransactionById(existingTransfer.id)).syncId;
+            const incomeSyncId = (yield* testQueryService.fetchTransactionById(duplicateIncome.id)).syncId;
+
+            const [firstSyncId = '', secondSyncId = ''] = [transferSyncId ?? '', incomeSyncId ?? ''].toSorted();
+
+            expect(firstSyncId).not.toBe('');
+            expect(secondSyncId).not.toBe('');
+
+            yield* Db.query(db =>
+                db.insert(TransactionRejectedPairEntityTable).values({ transactionId: duplicateIncome.id, firstSyncId, secondSyncId })
+            );
+
+            expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
+            expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
+            expect((yield* testQueryService.fetchTransactionById(existingTransfer.id)).consolidationParentTransactionId).toBeNull();
+            expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
+        })
+    );
+
     it.effect('nests the pre-existing transfer and the duplicate income under a generated canonical', () =>
         Effect.gen(function* () {
             const { duplicateIncome, existingTransfer, sourceAccount, targetAccount } = yield* seedExistingTransferIncomeDuplicateFixture();

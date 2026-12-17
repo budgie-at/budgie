@@ -143,6 +143,23 @@ layer(TestLayer)('consolidation/receipt-expense-duplicate', it => {
         }).pipe(Effect.provide([ReceiptMatchService.layer, TransactionReceiptRepository.layer]))
     );
 
+    it.effect('keeps a receipt separate from its bank row after the user separates them', () =>
+        Effect.gen(function* () {
+            const account = yield* seedCardAccount;
+            const transactionService = yield* TransactionService;
+
+            const receipt = yield* scanReceipt(FINGERPRINT, 'K2310000301/26-010863', account.id);
+            const bankExpense = yield* importBankExpense(account.id);
+
+            expect(yield* runConsolidation()).toEqual({ found: 1, consolidated: 1 });
+            yield* transactionService.revertConsolidationByUser(bankExpense.id);
+
+            expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
+            expect((yield* testQueryService.fetchTransactionById(receipt.transactionId)).consolidationParentTransactionId).toBeNull();
+            expect((yield* testQueryService.fetchTransactionById(bankExpense.id)).consolidationType).toBeNull();
+        }).pipe(Effect.provide([ReceiptMatchService.layer, TransactionReceiptRepository.layer]))
+    );
+
     it.effect('merges a second same-amount receipt only with the bank row that carries no receipt yet', () =>
         Effect.gen(function* () {
             const account = yield* seedCardAccount;

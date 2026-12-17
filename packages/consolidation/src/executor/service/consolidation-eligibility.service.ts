@@ -82,7 +82,7 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     isDefined(existingTransfer.updatedBy) ||
                     !isEligibleLiveSource(existingTransfer) ||
                     !sourceTransactions.every(isEligibleLiveSource) ||
-                    (yield* hasRejectedPair(sourceTransactions))
+                    (yield* hasRejectedPair(allTransactions))
                 ) {
                     return null;
                 }

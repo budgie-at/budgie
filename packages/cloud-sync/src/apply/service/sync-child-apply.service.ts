@@ -40,6 +40,7 @@ import type { SyncResolutionsType } from '../type/sync-resolutions.type';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 const TRANSACTIONS_TABLE = 'transactions';
+const ADD_ONLY_CHILD_TABLES: ReadonlySet<string> = new Set(['transaction_rejected_pairs']);
 
 export class SyncChildApplyService extends Context.Service<SyncChildApplyService>()('@budgie/cloud-sync/SyncChildApplyService', {
     make: Effect.gen(function* () {
@@ -473,7 +474,11 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 }
             }
 
-            for (const localRow of localRows.filter(candidate => !matchedLocalIds.has(candidate.localRowId))) {
+            const staleLocalRows = ADD_ONLY_CHILD_TABLES.has(tableName)
+                ? []
+                : localRows.filter(candidate => !matchedLocalIds.has(candidate.localRowId));
+
+            for (const localRow of staleLocalRows) {
                 if (!serverIdentities.has(identityOf(localRow))) {
                     const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
                     const localCells = toLocalCells(descriptor, localRow);

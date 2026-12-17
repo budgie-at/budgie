@@ -60,6 +60,37 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                     )
                 );
 
+            const rejectedPairsTable = 'transaction_rejected_pairs';
+
+            const captureHouseholdTransactionSyncIds = Db.query(db =>
+                db.$client.unsafe(`DROP TABLE IF EXISTS household_transaction_sync_ids`)
+            ).pipe(
+                Effect.andThen(
+                    Db.query(db =>
+                        db.$client.unsafe(
+                            `CREATE TEMP TABLE household_transaction_sync_ids AS SELECT id, sync_id AS old_sync_id FROM transactions WHERE sync_zone = ? AND sync_id IS NOT NULL`,
+                            [HOUSEHOLD_SYNC_ZONE]
+                        )
+                    )
+                )
+            );
+
+            const remapRejectedPairs = Db.mutation(
+                { type: 'update', tables: [rejectedPairsTable] },
+                Effect.forEach(
+                    [
+                        ...['first_sync_id', 'second_sync_id'].map(
+                            column =>
+                                `UPDATE OR IGNORE ${rejectedPairsTable} SET ${column} = COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = ${rejectedPairsTable}.${column}), ${column})`
+                        ),
+                        `UPDATE OR IGNORE ${rejectedPairsTable} SET first_sync_id = MIN(first_sync_id, second_sync_id), second_sync_id = MAX(first_sync_id, second_sync_id)`,
+                        `DROP TABLE household_transaction_sync_ids`
+                    ],
+                    statement => Db.query(db => db.$client.unsafe(statement)),
+                    { discard: true }
+                )
+            );
+
             const enqueueUnrecordedPersonalRoots = Db.mutation(
                 { type: 'insert', tables: ['sync_outbox'] },
                 Effect.forEach(
@@ -88,10 +119,12 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                             yield* applyStateRepository.withoutTriggers(
                                 Effect.gen(function* () {
                                     yield* householdShareService.moveLabelsToPersonal();
+                                    yield* captureHouseholdTransactionSyncIds;
                                     yield* Db.mutation(
                                         { type: 'update', tables: movedTableNames },
                                         Effect.forEach(movedTableNames, moveTableToPersonal, { discard: true })
                                     );
+                                    yield* remapRejectedPairs;
                                     yield* removeHouseholdRows;
                                 })
                             );

@@ -1,4 +1,4 @@
-import { int, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, int, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import { syncIdentityUniqueIndex } from '../../cloud-sync/utils/sync-identity-unique-index.util';
 import { withSyncIdentityColumns } from '../../cloud-sync/utils/with-sync-identity-columns.util';
@@ -14,8 +14,9 @@ export const TransactionRejectedPairEntityTable = sqliteTable(
         firstSyncId: text('first_sync_id').notNull(),
         secondSyncId: text('second_sync_id').notNull()
     },
-    ({ firstSyncId, secondSyncId, syncZone, syncId }) => [
+    ({ firstSyncId, secondSyncId, syncZone, syncId, transactionId }) => [
         syncIdentityUniqueIndex('transaction_rejected_pairs', { syncZone, syncId }),
-        primaryKey({ columns: [firstSyncId, secondSyncId] })
+        primaryKey({ columns: [firstSyncId, secondSyncId] }),
+        index('transaction_rejected_pairs_transaction_idx').on(transactionId)
     ]
 );

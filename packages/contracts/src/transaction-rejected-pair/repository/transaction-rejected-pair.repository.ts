@@ -1,4 +1,3 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -8,7 +7,6 @@ import * as Order from 'effect/Order';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
-import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
 import { TransactionRejectedPairEntityTable } from '../table/transaction-rejected-pair-entity.table';
 
 export class TransactionRejectedPairRepository extends Context.Service<TransactionRejectedPairRepository>()(
@@ -16,18 +14,20 @@ export class TransactionRejectedPairRepository extends Context.Service<Transacti
     {
         make: Effect.succeed({
             rejectConsolidationChildren: Effect.fn('TransactionRejectedPairRepository.rejectConsolidationChildren')(function* (
-                canonicalTransactionId: number
+                canonicalTransactionId: number,
+                isCanonicalRetained: boolean
             ) {
                 const children = (yield* Db.query(db =>
-                    db
-                        .select({ id: TransactionEntityTable.id, syncId: TransactionEntityTable.syncId })
-                        .from(TransactionEntityTable)
-                        .where(
-                            and(
-                                eq(TransactionEntityTable.consolidationParentTransactionId, canonicalTransactionId),
-                                isNull(TransactionEntityTable.deletedAt)
-                            )
-                        )
+                    db.query.TransactionEntityTable.findMany({
+                        columns: { id: true, syncId: true },
+                        where: {
+                            deletedAt: { isNull: true },
+                            OR: [
+                                { consolidationParentTransactionId: canonicalTransactionId },
+                                ...(isCanonicalRetained ? [{ id: canonicalTransactionId }] : [])
+                            ]
+                        }
+                    })
                 )).flatMap(({ id, syncId }) => (isDefined(syncId) ? [{ id, syncId }] : []));
                 const ordered = Arr.sortWith(children, child => child.syncId, Order.String);
                 const rows = ordered.flatMap((first, index) =>
@@ -50,20 +50,14 @@ export class TransactionRejectedPairRepository extends Context.Service<Transacti
                     return false;
                 }
 
-                const rows = yield* Db.query(db =>
-                    db
-                        .select({ firstSyncId: TransactionRejectedPairEntityTable.firstSyncId })
-                        .from(TransactionRejectedPairEntityTable)
-                        .where(
-                            and(
-                                inArray(TransactionRejectedPairEntityTable.firstSyncId, [...syncIds]),
-                                inArray(TransactionRejectedPairEntityTable.secondSyncId, [...syncIds])
-                            )
-                        )
-                        .limit(1)
+                const row = yield* Db.query(db =>
+                    db.query.TransactionRejectedPairEntityTable.findFirst({
+                        columns: { firstSyncId: true },
+                        where: { firstSyncId: { in: [...syncIds] }, secondSyncId: { in: [...syncIds] } }
+                    })
                 );
 
-                return isNotEmptyArray(rows);
+                return isDefined(row);
             })
         })
     }

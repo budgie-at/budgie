@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "1ed952d1-a1fc-4095-9d75-3532680344e1",
+  "id": "1e15bd06-11bf-4559-8d08-93ec65c46ae3",
   "prevIds": [
     "55f1d7d7-13dd-44eb-ad58-5b85b34785a2"
   ],
@@ -8463,6 +8463,20 @@
       "where": null,
       "origin": "manual",
       "name": "transaction_rejected_pairs_sync_identity_unq",
+      "entityType": "indexes",
+      "table": "transaction_rejected_pairs"
+    },
+    {
+      "columns": [
+        {
+          "value": "transaction_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "transaction_rejected_pairs_transaction_idx",
       "entityType": "indexes",
       "table": "transaction_rejected_pairs"
     },
