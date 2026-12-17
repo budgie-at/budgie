@@ -11,7 +11,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { makeHouseholdLabelQueries } from './household-label.repository';
 
@@ -46,7 +46,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
             params: readonly (string | number | null)[] = []
         ) => Effect.forEach(chunked(ids), chunk => execute(tables, build(placeholders(chunk)), [...params, ...chunk]), { discard: true });
 
-        const findFamilyAccountIds = (accountIds: readonly number[]) =>
+        const findFamilyAccountIds = (accountIds: readonly number[], sourceZone?: string) =>
             isEmptyArray(accountIds)
                 ? Effect.succeed<readonly number[]>([])
                 : select<{ readonly id: number }>(
@@ -56,8 +56,8 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                           SELECT a.parent_id FROM accounts a INNER JOIN family f ON a.id = f.id WHERE a.parent_id IS NOT NULL
                           UNION
                           SELECT a.id FROM accounts a INNER JOIN family f ON a.parent_id = f.id
-                      ) SELECT id FROM family`,
-                      accountIds
+                      ) SELECT id FROM accounts WHERE id IN (SELECT id FROM family)${isDefined(sourceZone) ? ' AND sync_zone = ?' : ''}`,
+                      isDefined(sourceZone) ? [...accountIds, sourceZone] : accountIds
                   ).pipe(Effect.map(rows => rows.map(({ id }) => id)));
 
         return {

@@ -366,19 +366,31 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             }
         });
 
+        const shareApprovedFamily = Effect.fnUntraced(
+            function* (accountIds: readonly number[], approved: ReadonlySet<number>) {
+                yield* requireHousehold();
+                const family = yield* repository.findFamilyAccountIds(accountIds, PERSONAL_SYNC_ZONE);
+
+                if (isNotEmptyArray(family) && (family.length !== approved.size || family.some(id => !approved.has(id)))) {
+                    return family;
+                }
+
+                yield* moveAccounts(family, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, null);
+
+                return null;
+            },
+            effect => Db.transaction(effect)
+        );
+
         const shareAccountsWithConfirmation = Effect.fn('HouseholdShareService.shareAccountsWithConfirmation')(function* (
             accountIds: readonly number[],
             confirmExpansion: Effect.Effect<boolean>
         ) {
-            const family = yield* repository.findFamilyAccountIds(accountIds);
-            const selected = new Set(accountIds);
+            let pending = yield* shareApprovedFamily(accountIds, new Set(accountIds));
 
-            if (family.some(id => !selected.has(id)) && !(yield* confirmExpansion)) {
-                return;
+            while (isDefined(pending) && (yield* confirmExpansion)) {
+                pending = yield* shareApprovedFamily(accountIds, new Set(pending));
             }
-
-            yield* requireHousehold();
-            yield* moveAccounts(family, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, null);
         });
 
         const shareAccounts = (accountIds: readonly number[]) => shareAccountsWithConfirmation(accountIds, Effect.succeed(true));

@@ -182,6 +182,34 @@ describe('cloud-sync/share-accounts', () => {
             })
         );
 
+        it.effect('asks again when a card changes parent during confirmation and respects cancellation', () =>
+            Effect.gen(function* () {
+                yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint, wallet } = yield* seedJointHistory;
+                const child = yield* new TestSeedService(testDb).account({ title: 'Card', parentId: joint.id });
+                let prompts = 0;
+                const confirm = Effect.gen(function* () {
+                    prompts += 1;
+                    if (prompts === 1) {
+                        yield* testDb.$client.unsafe('UPDATE accounts SET parent_id = ? WHERE id = ?', [wallet.id, child.id]);
+
+                        return true;
+                    }
+
+                    return false;
+                }).pipe(Effect.orDie);
+
+                yield* onShareDevice(
+                    testDb,
+                    Effect.flatMap(HouseholdShareService, service => service.shareAccountsWithConfirmation([child.id], confirm))
+                );
+
+                expect(prompts).toBe(2);
+                expect(yield* countRows(testDb, `accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(3);
+                expect(yield* countRows(testDb, `transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(3);
+            })
+        );
+
         it.effect('moves the account back on unshare and removes the shared data from the member', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
