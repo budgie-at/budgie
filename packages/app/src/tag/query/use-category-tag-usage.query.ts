@@ -1,3 +1,4 @@
+import { SuggestionStatus } from '@budgie/ai';
 import { EMBEDDING_TAG_SUGGESTION_LIMIT } from '@budgie/categorization';
 import {
     TagEntityTable,
@@ -19,9 +20,7 @@ const categoryTagUsageAtom = databaseQueryFamily(
 
 export const useCategoryTagUsageQuery = (categoryId: number) => {
     const { result, isCurrentInitial } = useLiveAtomState(categoryTagUsageAtom(categoryId));
+    const status: SuggestionStatus = isCurrentInitial ? 'loading' : 'success';
 
-    return {
-        tags: isCurrentInitial ? [] : AsyncResult.getOrElse(result, () => []),
-        isLoading: isCurrentInitial
-    };
+    return { tags: isCurrentInitial ? [] : AsyncResult.getOrElse(result, () => []), status };
 };

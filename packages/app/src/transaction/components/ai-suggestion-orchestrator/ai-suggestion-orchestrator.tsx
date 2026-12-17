@@ -60,7 +60,7 @@ export const AiSuggestionOrchestrator = (props: SuggestionOrchestratorSharedProp
         );
     }
 
-    if (!isSplitActive && hasCategorySelected && !hasTagsSelected) {
+    if (isSuggestionsEnabled && !isSplitActive && hasCategorySelected && !hasTagsSelected) {
         return <CategoryTagUsageRow categoryId={safeCategoryId} onSelect={onSelectTag} />;
     }
 

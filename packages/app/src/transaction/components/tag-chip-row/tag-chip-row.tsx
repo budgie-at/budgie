@@ -8,9 +8,10 @@ interface Props {
     readonly tags: readonly Pick<TagEntityInterface, 'id' | 'title'>[];
     readonly status: SuggestionStatus;
     readonly onSelect: (tagId: number) => void;
+    readonly testIDPrefix?: string;
 }
 
-export const TagChipRow = ({ tags, status, onSelect }: Props) => (
+export const TagChipRow = ({ tags, status, onSelect, testIDPrefix = IconTitleSuggestionRowSelector.Tag }: Props) => (
     <IconTitleSuggestionRow
         items={tags.map(tag => ({
             key: tag.id,
@@ -20,6 +21,6 @@ export const TagChipRow = ({ tags, status, onSelect }: Props) => (
         }))}
         status={status}
         enabled
-        testIDPrefix={IconTitleSuggestionRowSelector.Tag}
+        testIDPrefix={testIDPrefix}
     />
 );

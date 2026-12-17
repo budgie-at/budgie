@@ -83,7 +83,7 @@ export const useRepeatedTransactionSuggestion = (params: UseRepeatedTransactionS
     );
 
     if (!isReady) {
-        return { status: enabled ? 'initializing' : 'idle', isSettled: !enabled, timePatterns: [], amountPatterns: [] };
+        return { status: 'idle', isSettled: true, timePatterns: [], amountPatterns: [] };
     }
 
     if (AsyncResult.isSuccess(result)) {
