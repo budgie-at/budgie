@@ -212,21 +212,24 @@ export async function longPressConvertToTransfer(ctx: Ctx, cardId: string): Prom
 }
 
 export async function expectInRow(row: Locator, matches: Locator): Promise<void> {
-    await expect(matches.first()).toBeVisible({ timeout: 10_000 });
-    const bounds = await row.boundingBox();
-    if (bounds === null) {
-        throw new Error('Transaction row has no bounds');
-    }
-    for (const match of await matches.all()) {
-        const box = await match.boundingBox();
-        if (box !== null) {
+    const hasMatchInRow = async () => {
+        const bounds = await row.boundingBox();
+        if (bounds === null) {
+            return false;
+        }
+        for (const match of await matches.all()) {
+            const box = await match.boundingBox();
+            if (box === null) {
+                continue;
+            }
             const middle = box.y + box.height / 2;
             if (middle >= bounds.y && middle <= bounds.y + bounds.height) {
-                return;
+                return true;
             }
         }
-    }
-    throw new Error('Expected content is outside the transaction row');
+        return false;
+    };
+    await expect.poll(hasMatchInRow, { timeout: 10_000, message: 'Expected content in the transaction row' }).toBe(true);
 }
 
 export async function expectTransactionSubtitle(ctx: Ctx, card: Locator, subtitle: RegExp): Promise<void> {
