@@ -2,8 +2,7 @@ import { TransactionFilterInterface, TransactionTypeEnum } from '@budgie/contrac
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
-import { LayoutAnimationConfig } from 'react-native-reanimated';
+import { View } from 'react-native';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
@@ -22,7 +21,6 @@ interface Props {
     readonly expenseByCategory: readonly CategoryStatInterface[];
 }
 
-const SKIP_CATEGORY_ENTRANCE = Platform.OS === 'android';
 const TOP_CONTRIBUTOR_COUNT = 3;
 const NEUTRAL_SWATCH_CLASS_NAME = 'bg-secondary-foreground';
 const OTHER_SWATCH_CLASS_NAME = 'bg-secondary-foreground/55';
@@ -70,35 +68,31 @@ export const StatsByCategoriesPanel = ({ filters, incomeByCategory, expenseByCat
             <PassiveIncomeAnalyticsCard date={filters.date} />
 
             {hasExpenseStats ? (
-                <LayoutAnimationConfig skipEntering={SKIP_CATEGORY_ENTRANCE}>
-                    <EntranceReveal step={2}>
-                        <StatsByCategories
-                            title={t`Spending`}
-                            footnote={footnote}
-                            stats={expenseByCategory}
-                            filters={filters}
-                            type={TransactionTypeEnum.EXPENSE}
-                            isExpanded={isSpendingExpanded}
-                            onToggleExpanded={handleToggleSpending}
-                        />
-                    </EntranceReveal>
-                </LayoutAnimationConfig>
+                <EntranceReveal step={2} skipEnteringOnAndroid>
+                    <StatsByCategories
+                        title={t`Spending`}
+                        footnote={footnote}
+                        stats={expenseByCategory}
+                        filters={filters}
+                        type={TransactionTypeEnum.EXPENSE}
+                        isExpanded={isSpendingExpanded}
+                        onToggleExpanded={handleToggleSpending}
+                    />
+                </EntranceReveal>
             ) : null}
 
             {hasIncomeStats ? (
-                <LayoutAnimationConfig skipEntering={SKIP_CATEGORY_ENTRANCE}>
-                    <EntranceReveal step={3}>
-                        <StatsByCategories
-                            title={t`Income`}
-                            {...(!hasExpenseStats && { footnote })}
-                            stats={incomeByCategory}
-                            filters={filters}
-                            type={TransactionTypeEnum.INCOME}
-                            isExpanded={isIncomeExpanded}
-                            onToggleExpanded={handleToggleIncome}
-                        />
-                    </EntranceReveal>
-                </LayoutAnimationConfig>
+                <EntranceReveal step={3} skipEnteringOnAndroid>
+                    <StatsByCategories
+                        title={t`Income`}
+                        {...(!hasExpenseStats && { footnote })}
+                        stats={incomeByCategory}
+                        filters={filters}
+                        type={TransactionTypeEnum.INCOME}
+                        isExpanded={isIncomeExpanded}
+                        onToggleExpanded={handleToggleIncome}
+                    />
+                </EntranceReveal>
             ) : null}
 
             {hasIncomeStats || hasExpenseStats ? null : <CategoriesFeatureIntro />}

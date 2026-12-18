@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import Animated, { FadeIn, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 
 import {
@@ -17,11 +18,12 @@ interface Props {
     readonly step: number;
     readonly children: ReactNode;
     readonly className?: string;
+    readonly skipEnteringOnAndroid?: boolean;
 }
 
 const REDUCED_ENTERING = FadeIn.duration(ENTRANCE_REDUCED_DURATION);
 
-export const EntranceReveal = ({ step, children, className }: Props) => {
+export const EntranceReveal = ({ step, children, className, skipEnteringOnAndroid = false }: Props) => {
     const reducedMotion = useReducedMotion();
     const delay = Math.min(step, ENTRANCE_MAX_STEP) * ENTRANCE_STAGGER;
 
@@ -36,7 +38,8 @@ export const EntranceReveal = ({ step, children, className }: Props) => {
             }
         };
     };
-    const entering = reducedMotion ? REDUCED_ENTERING : motionEntering;
+    const animation = reducedMotion ? REDUCED_ENTERING : motionEntering;
+    const entering = skipEnteringOnAndroid && Platform.OS === 'android' ? void 0 : animation;
 
     return (
         <Animated.View entering={entering} className={className}>
