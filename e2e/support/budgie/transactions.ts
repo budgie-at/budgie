@@ -324,7 +324,7 @@ export async function openAndDismissFeeSheet(ctx: Ctx, formTitle: string): Promi
  */
 export async function tapSheetScrim(ctx: Ctx): Promise<void> {
     const scrim = byId(ctx.screen, 'MorphScrim');
-    await scrim.tap({ position: await relativePoint(scrim, 0.1, isIos(ctx) ? 0.08 : 0.045) });
+    await scrim.tap({ position: await relativePoint(scrim, 0.1, isIos(ctx) ? 0.08 : 0.02) });
 }
 
 /** The transfer form's account fields: tap `selectorId` (`TransferForm.FromAccount` / `.ToAccount`), search and pick `name`. */
