@@ -78,6 +78,11 @@ test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ 
         await b.tapId(ctx, 'TransactionForm.SubmitButton');
         await b.expectId(ctx, 'TransactionInfo.Page', 15_000);
         await b.tapId(ctx, 'PageHeader.BackButton');
+        if (!b.isIos(ctx)) {
+            await b.expectNoId(ctx, 'TransactionInfo.Page');
+            await b.expectSettledId(ctx, 'TransactionsPage.Container');
+            await b.expectSettledId(ctx, 'TabBar.Analytics');
+        }
     });
 
     await b.phase('category analytics and drilldown', async () => {
