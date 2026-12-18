@@ -1,7 +1,7 @@
 import { RuleConditionMatchTypeEnum, RuleCreateInputInterface } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-chrome-font-size-multiplier.constant';
@@ -26,6 +26,7 @@ interface Props {
     readonly onRemove: (index: number) => void;
 }
 
+const CONDITION_ENTERING = Platform.OS === 'android' ? void 0 : MOTION_FADE_IN;
 const CONTINUOUS_CORNERS = { borderCurve: 'continuous' } as const;
 
 export const RuleConditionRow = ({ index, isExpanded, canRemove, onExpand, onRemove }: Props) => {
@@ -75,7 +76,7 @@ export const RuleConditionRow = ({ index, isExpanded, canRemove, onExpand, onRem
             ) : null}
 
             {isExpanded || !canRemove || isMissing ? (
-                <Animated.View key="open" entering={MOTION_FADE_IN}>
+                <Animated.View key="open" entering={CONDITION_ENTERING}>
                     <View className={classNames.head}>
                         <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-sm gap-y-sm">
                             <RuleConditionFieldSelector index={index} testID={RuleConditionRowSelector.FieldSelector(index)} />
@@ -100,7 +101,7 @@ export const RuleConditionRow = ({ index, isExpanded, canRemove, onExpand, onRem
                     </View>
                 </Animated.View>
             ) : (
-                <Animated.View key="closed" entering={MOTION_FADE_IN} className={classNames.collapsed}>
+                <Animated.View key="closed" entering={CONDITION_ENTERING} className={classNames.collapsed}>
                     <RuleConditionSummaryRow index={index} onExpand={onExpand} />
                     <RuleFormCollapseToggle isExpanded={false} accessibilityLabel={t`Edit condition ${position}`} onPress={handleExpand} />
                     {removeButton}
