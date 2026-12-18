@@ -92,7 +92,9 @@ export async function openTransactionForm(ctx: Ctx, actionItemId: string, formTi
     }
     if (!isIos(ctx)) {
         await expectSettledId(ctx, 'TransactionForm.AmountInput');
-        await focusAmount(ctx);
+        if (!(await byId(ctx.screen, 'TransactionKeypad.Digit.1').isVisible())) {
+            await tapUntilId(ctx, 'TransactionForm.AmountInput', 'TransactionKeypad.Digit.1', 1, 5_000);
+        }
     }
     await expectId(ctx, 'TransactionKeypad.Digit.1');
 }

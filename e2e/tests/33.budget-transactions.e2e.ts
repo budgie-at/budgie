@@ -83,7 +83,12 @@ test('33 budget transactions', { tags: ['budget'] }, async ({ budgie }) => {
         await b.expectId(ctx, UPDATE_CARD, 5_000);
         await b.tapId(ctx, UPDATE_CARD);
         await deleteTransaction(ctx);
-        await navigateToTransactions(ctx);
+        if (b.isIos(ctx)) {
+            await navigateToTransactions(ctx);
+        } else if (!(await b.byId(screen, 'TransactionsPage.Container').isVisible())) {
+            await b.tapId(ctx, 'TabBar.Transactions');
+            await b.expectId(ctx, 'TransactionsPage.Container');
+        }
         await b.expectNoId(ctx, UPDATE_CARD);
         await b.expectId(ctx, 'TabBar.Home', 3_000);
         await bu.expectWidgetSpent(ctx, '€70 / €1,000', { ...category, share: '35%' });

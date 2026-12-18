@@ -24,7 +24,15 @@ test('11 cross currency transfer transaction', { tags: ['transactions'] }, async
         await t.openTransactionForm(ctx, 'ActionItem.Transfer', 'New Transfer');
         await t.typeDigits(ctx, '75');
         await t.pickTransferAccount(ctx, 'TransferForm.FromAccount', 'E2E Txn Account');
+        if (!b.isIos(ctx)) {
+            await b.expectNoId(ctx, 'MorphScrim');
+            await b.expectSettledId(ctx, 'TransferForm.SelectedFromAccount.E2E Txn Account');
+        }
         await t.pickTransferAccount(ctx, 'TransferForm.ToAccount', 'E2E Foreign Account');
+        if (!b.isIos(ctx)) {
+            await b.expectNoId(ctx, 'MorphScrim');
+            await b.expectSettledId(ctx, 'TransferForm.SelectedToAccount.E2E Foreign Account');
+        }
         await b.expectId(ctx, 'TransferForm.ConversionRow');
         await t.enterComment(ctx, 'E2E Cross Currency Transfer');
         await t.submitTransactionAndWait(ctx);
