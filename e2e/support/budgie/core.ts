@@ -116,10 +116,10 @@ export async function scrollToCentre(ctx: Ctx, testId: string, direction: 'up' |
 }
 
 /** Clears iOS's "Open in “budgie”?" prompt that the first custom-scheme link on a fresh simulator shows. */
-async function acceptOpenInPrompt({ screen }: Ctx): Promise<void> {
+async function acceptOpenInPrompt({ screen, device }: Ctx): Promise<void> {
     const prompt = screen.getByText(/^Open in /);
     if (await prompt.first().isVisible()) {
-        await alertButton(screen, 'Open').tap();
+        await device.alert('accept');
         await expect(prompt.first()).toBeHidden({ timeout: 3_000 });
     }
 }
