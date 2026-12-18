@@ -16,6 +16,19 @@ test('11 cross currency transfer transaction', { tags: ['transactions'] }, async
         await b.tapId(ctx, 'TabBar.Transactions');
         await b.expectId(ctx, 'TransactionsPage.Container', 15_000);
     };
+    const clearSourceAmount = async (amount: '75' | '50') => {
+        if (b.isIos(ctx)) {
+            await t.clearAmount(ctx);
+            return;
+        }
+        const input = b.byId(ctx.screen, 'TransactionForm.AmountInput');
+        await input.tap();
+        await expect(input).toHaveAccessibleName(`$${amount}`);
+        await b.tapId(ctx, 'TransactionKeypad.Backspace');
+        await expect(input).toHaveAccessibleName(`$${amount[0]}`);
+        await b.tapId(ctx, 'TransactionKeypad.Backspace');
+        await expect(input).toHaveAccessibleName('$0');
+    };
 
     await budgie.start({ fixture: '11.db' });
 
@@ -48,7 +61,7 @@ test('11 cross currency transfer transaction', { tags: ['transactions'] }, async
         await b.expectId(ctx, 'TransactionInfo.Row.ExchangeRate');
         await b.tapId(ctx, 'TransactionInfo.EditButton.Label');
         await b.expectId(ctx, 'TransferForm.ConversionRow', 5_000);
-        await t.clearAmount(ctx);
+        await clearSourceAmount('75');
         await t.typeDigits(ctx, '50');
         await b.expectText(ctx, /43\.15/);
         await b.tapId(ctx, 'TransactionForm.SubmitButton');
@@ -74,7 +87,7 @@ test('11 cross currency transfer transaction', { tags: ['transactions'] }, async
         await b.expectId(ctx, 'TransactionInfo.Page', 15_000);
         await b.tapId(ctx, 'TransactionInfo.EditButton.Label');
         await expect(b.byId(ctx.screen, 'TransferForm.ConversionRow')).toContainText('45');
-        await t.clearAmount(ctx);
+        await clearSourceAmount('50');
         await t.typeDigits(ctx, '25');
         await b.expectText(ctx, /22\.50/);
         await b.tapId(ctx, 'TransactionForm.SubmitButton');
