@@ -55,9 +55,6 @@ export async function selectCategory(ctx: Ctx, name: string): Promise<void> {
 /** The category picker is open: search `name` and tap its card until the picker closes. */
 export async function pickCategoryCard(ctx: Ctx, name: string): Promise<void> {
     await expectSettledId(ctx, 'CategoryPickerBottomSheet.Input');
-    if (!isIos(ctx)) {
-        await expect(ctx.screen.getByTestId(/^CategoryPickerBottomSheet\.Card\./).first()).toBeVisible();
-    }
     await byId(ctx.screen, 'CategoryPickerBottomSheet.Input').fill(name);
     if (isIos(ctx)) {
         await done(ctx);

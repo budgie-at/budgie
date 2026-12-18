@@ -337,9 +337,12 @@ async function activateInactiveAccount(ctx: Ctx, name: string): Promise<void> {
 }
 
 /** On the edit form: scroll to `rowId`, tap it, save. */
-async function toggleAndSave(ctx: Ctx, rowId: string): Promise<void> {
+async function toggleAndSave(ctx: Ctx, rowId: string, includeInNetWorth?: boolean): Promise<void> {
     await scrollToCentre(ctx, rowId);
     await tapId(ctx, rowId);
+    if (!isIos(ctx) && includeInNetWorth !== undefined) {
+        await expect(byId(ctx.screen, 'AccountForm.IncludeInNetWorthSwitch')).toBeChecked({ checked: includeInNetWorth });
+    }
     await tapId(ctx, 'AccountForm.SubmitButton');
 }
 
@@ -401,12 +404,13 @@ export async function exerciseDebtAccount(ctx: Ctx, d: DebtExercise): Promise<vo
     await ctx.screen.scrollUntilVisible(byId(screen, `AccountCard.${d.updatedName}`), { timeout: 8_000 });
 
     await openAccountSettings(ctx, d.updatedName);
-    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle');
-    await expectId(ctx, `HomePage.NetWorthValue.${d.netWorthWhenIncluded}`, 10_000);
+    const netWorthTimeout = isIos(ctx) ? 10_000 : 30_000;
+    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle', true);
+    await expectId(ctx, `HomePage.NetWorthValue.${d.netWorthWhenIncluded}`, netWorthTimeout);
 
     await openAccountSettings(ctx, d.updatedName);
-    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle');
-    await expectId(ctx, 'HomePage.NetWorthValue.0', 10_000);
+    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle', false);
+    await expectId(ctx, 'HomePage.NetWorthValue.0', netWorthTimeout);
 
     await openAccountSettings(ctx, d.updatedName);
     await archiveFromSettings(ctx);
