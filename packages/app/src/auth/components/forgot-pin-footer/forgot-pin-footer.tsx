@@ -14,7 +14,7 @@ export const ForgotPinFooter = ({ onTryAgain }: Props) => {
     const { t } = useLingui();
 
     return (
-        <ScreenChromeFooter includeBottomSafeArea={false}>
+        <ScreenChromeFooter includeBottomSafeArea={false} showEdgeFade={false}>
             <View className="w-full bg-surface px-5xl pt-lg pb-safe-offset-[16px] gap-y-md">
                 <Button
                     testID={ForgotPinSheetSelector.TryAgainButton}

@@ -16,7 +16,6 @@ interface Props {
     readonly leading: ReactElement | null;
 }
 
-const HIDDEN_EDGE_FADE_PROPS = { style: { display: 'none' } } as const;
 const SLOT_ENTER_DURATION = 160;
 const SLOT_ENTER_DELAY = 40;
 const SLOT_EXIT_DURATION = 80;
@@ -38,7 +37,7 @@ export const CategorizeInboxPanelFooter = ({ slot, leading }: Props) => {
     const slotMotion = reducedMotion ? SLOT_REDUCED_MOTION : SLOT_MOTION;
 
     return (
-        <ScreenChromeFooter includeBottomSafeArea={false} edgeFadeProps={HIDDEN_EDGE_FADE_PROPS}>
+        <ScreenChromeFooter includeBottomSafeArea={false} showEdgeFade={false}>
             <View
                 className="border-t-hairline border-surface-separator bg-surface px-5xl pb-safe pt-md"
                 testID={CategorizeInboxPanelSelector.Panel}

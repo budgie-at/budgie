@@ -10,6 +10,7 @@ import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
+import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../../@generic/constant/screen-chrome-config.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { toTrueMinus } from '../../../@generic/utils/to-true-minus.util';
 import { HomePageSelector } from '../../../app/(tabs)/home-page.selector';
@@ -99,7 +100,7 @@ export const NetWorthCollapsibleHeader = ({ netWorth, liquidBalanceMicroUnits, c
 
     return (
         <>
-            <CollapsibleHeaderBackdrop />
+            <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
             <CollapsibleChromeHeader
                 testID={HomePageSelector.TotalBalance}
                 expandedTitle={expandedContent}
