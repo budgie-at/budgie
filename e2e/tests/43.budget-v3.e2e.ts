@@ -67,10 +67,14 @@ test('43 budget v3', { tags: ['budget'] }, async ({ budgie }) => {
     });
 
     await b.phase('event budget', async () => {
+        const disclosure = 'Tagged expenses also count in your main budget.';
         await b.scrollTo(ctx, 'BudgetDetails.EventAddButton');
         await b.expectSettledId(ctx, 'BudgetDetails.EventAddButton');
         await b.tapId(ctx, 'BudgetDetails.EventAddButton');
         await b.expectId(ctx, 'BudgetEvent.NameInput', 3_000);
+        if (!b.isIos(ctx)) {
+            await b.expectText(ctx, disclosure, 3_000);
+        }
         await b.fillId(ctx, 'BudgetEvent.NameInput', EVENT);
         await b.tapId(ctx, 'BudgetEvent.TagField');
         await selectTagBySearch(ctx, TAG);
@@ -85,13 +89,13 @@ test('43 budget v3', { tags: ['budget'] }, async ({ budgie }) => {
             .first();
         await screen.scrollUntilVisible(event, { direction: 'down', timeout: 20_000 });
         await event.tap();
+        if (b.isIos(ctx)) {
+            await b.expectText(ctx, disclosure, 3_000);
+        } else {
+            await b.expectText(ctx, EVENT, 3_000);
+        }
         await expect(id('BudgetDetails.SpentLabel')).toHaveText('€42');
         await expect(id('BudgetDetails.LimitLabel')).toHaveText('€500');
-        const disclosure = b.byText(screen, 'Tagged expenses also count in your main budget.');
-        if (!b.isIos(ctx)) {
-            await screen.scrollUntilVisible(disclosure, { direction: 'down', timeout: 20_000 });
-        }
-        await expect(disclosure).toBeVisible({ timeout: 3_000 });
     });
 
     await b.phase('set aside: fund', async () => {
