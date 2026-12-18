@@ -40,6 +40,7 @@ import type { SyncResolutionsType } from '../type/sync-resolutions.type';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 const TRANSACTIONS_TABLE = 'transactions';
+const ADD_ONLY_CHILD_TABLES: ReadonlySet<string> = new Set(['transaction_rejected_pairs']);
 
 export class SyncChildApplyService extends Context.Service<SyncChildApplyService>()('@budgie/cloud-sync/SyncChildApplyService', {
     make: Effect.gen(function* () {
@@ -473,20 +474,30 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 }
             }
 
-            for (const localRow of localRows.filter(candidate => !matchedLocalIds.has(candidate.localRowId))) {
-                if (!serverIdentities.has(identityOf(localRow))) {
-                    const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
-                    const localCells = toLocalCells(descriptor, localRow);
-                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
-                    const isUnchanged =
-                        isDefined(baseCells) && Object.entries(baseCells).every(([property, cell]) => localCells[property] === cell);
+            const unmatchedLocalRows = localRows.filter(
+                candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
+            );
 
-                    if (!isGated || isUnchanged) {
-                        yield* repository.deleteRow(tableName, localRow.localRowId);
-                        isWritten = true;
-                    } else {
-                        keptColumns.push(tableName);
-                    }
+            if (ADD_ONLY_CHILD_TABLES.has(tableName)) {
+                if (isNotEmptyArray(unmatchedLocalRows)) {
+                    keptColumns.push(tableName);
+                }
+
+                return { isWritten, keptColumns };
+            }
+
+            for (const localRow of unmatchedLocalRows) {
+                const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
+                const localCells = toLocalCells(descriptor, localRow);
+                const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
+                const isUnchanged =
+                    isDefined(baseCells) && Object.entries(baseCells).every(([property, cell]) => localCells[property] === cell);
+
+                if (!isGated || isUnchanged) {
+                    yield* repository.deleteRow(tableName, localRow.localRowId);
+                    isWritten = true;
+                } else {
+                    keptColumns.push(tableName);
                 }
             }
 

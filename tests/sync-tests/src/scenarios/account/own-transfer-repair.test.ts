@@ -32,6 +32,7 @@ import {
     seed,
     seedEnableBankingAccount,
     seedExchangeRate,
+    seedOwnMonobankTransferExpense,
     testDb,
     TestLayer,
     testQueryService
@@ -41,12 +42,7 @@ import { walletCaptureSeedHistoricalRate } from '../../harness/wallet-capture/wa
 const operatedAt = new Date('2026-05-01T12:00:00Z');
 const fixture = Effect.gen(function* () {
     const repair = yield* OwnTransferRepairService;
-    const integration = yield* seed.bankIntegration({ provider: ExternalSourceEnum.MONOBANK, label: 'Коваленко Олена' });
-    const source = yield* seed.account();
-    const target = yield* seed.account({ externalId: 'fixture-mono-id', title: 'Monobank Black •2468' });
-    yield* testDb.update(AccountEntityTable).set({ integrationId: integration.id }).where(eq(AccountEntityTable.id, target.id));
-    const expense = yield* seed.bankPairExpense({ operatedAt, externalId: 'outgoing' }, { accountId: source.id, amount: 50_000_000 });
-    yield* seed.updateTransaction(expense.id, { title: 'Зі своєї картки *2468', externalSource: ExternalSourceEnum.MONOBANK });
+    const { source, target, expense, integration } = yield* seedOwnMonobankTransferExpense(operatedAt);
 
     return { repair, source, target, expense, integration };
 });
@@ -101,7 +97,9 @@ describe('account/own-transfer-repair', () => {
             const { repair, source, target, expense } = yield* fixture;
             const income = yield* addIncome(target.id);
             const repository = yield* OwnTransferRepository;
-            expect(yield* repository.findOpposites([expense.id])).toEqual([{ transactionId: expense.id, oppositeId: income.id }]);
+            expect(yield* repository.findOpposites([expense.id])).toEqual([
+                { transactionId: expense.id, oppositeId: income.id, isRejected: 0 }
+            ]);
             expect((yield* explainQueryPlan(repository.findOpposites([expense.id]))).some(step => step.includes('SEARCH'))).toBe(true);
             expect(yield* repair.repair()).toBe(1);
             yield* expectPair(expense.id, income.id, source.id, target.id);

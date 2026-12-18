@@ -6,6 +6,7 @@ import {
     DebtEventRepository,
     ExternalSourceEnum,
     TransactionReceiptRepository,
+    TransactionRejectedPairRepository,
     TransactionConsolidationTypeEnum,
     TransactionEntryRepository,
     TransactionRepository,
@@ -32,6 +33,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
         const mccCategoryRepository = yield* MccCategoryRepository;
         const settingsRepository = yield* SettingsRepository;
         const debtEventRepository = yield* DebtEventRepository;
+        const transactionRejectedPairRepository = yield* TransactionRejectedPairRepository;
 
         const restoreSyncedCategory = Effect.fnUntraced(function* (entry: Pick<TransactionEntryEntityInterface, 'id' | 'mccCategoryId'>) {
             const mccCategory = isDefined(entry.mccCategoryId) ? yield* mccCategoryRepository.findById(entry.mccCategoryId) : null;
@@ -251,6 +253,11 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
 
                     if (canonical.consolidationType === TransactionConsolidationTypeEnum.REFUND) {
                         yield* transactionConsolidationRepository.disableRefundAutoPairingForChildren(canonical.id);
+                    } else {
+                        yield* transactionRejectedPairRepository.rejectConsolidationChildren(
+                            canonical.id,
+                            isPreExistingCanonical(canonical)
+                        );
                     }
 
                     yield* unconsolidateCanonical(canonical);
@@ -269,7 +276,8 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             TransactionTagsRepository.layer,
             MccCategoryRepository.layer,
             SettingsRepository.layer,
-            DebtEventRepository.layer
+            DebtEventRepository.layer,
+            TransactionRejectedPairRepository.layer
         ])
     );
 }

@@ -1,12 +1,19 @@
-import { ExternalSourceEnum, TransactionConsolidationTypeEnum, TransactionEntityTable } from '@budgie/contracts';
+import { AccountEntityTable, ExternalSourceEnum, TransactionConsolidationTypeEnum, TransactionEntityTable } from '@budgie/contracts';
 import { LedgerWorkload, TransferConsolidationService } from '@budgie/ledger';
-import { SyncFileReader, WiseStatementImportService } from '@budgie/sync';
-import { describe, expect, it } from '@effect/vitest';
+import {
+    EnableBankingSyncService,
+    SyncAccountUnavailableError,
+    SyncFileReader,
+    SyncWorkload,
+    WiseStatementImportService
+} from '@budgie/sync';
+import { describe, expect, it, vi } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { fetchAccountBalance, freezeDateClock, testDb, TestLayer, testQueryService } from '../../harness';
+import { enableBankingStub } from '../../harness/enable-banking/enable-banking-stub';
 import { readWiseStatement, WISE_STATEMENT } from '../../harness/enable-banking/wise-fixture';
 import { connectWise } from '../../harness/enable-banking/wise-scenario';
 
@@ -104,6 +111,26 @@ describe('enable-banking/wise-statement-import', () => {
                 eurAccount.id
             ]);
             expect(canonicals).toHaveLength(2);
+        }).pipe(Effect.provide(wiseStatementLayer))
+    );
+
+    it.effect('fails the import without creating an account when the connection is disconnected while it is queued', () =>
+        Effect.gen(function* () {
+            const { eurAccount } = yield* connectWise;
+            const enableBankingSyncService = yield* EnableBankingSyncService;
+            const syncWorkload = yield* SyncWorkload;
+            enableBankingStub.deleteSession('session-wise');
+            const accountsBefore = yield* testDb.select().from(AccountEntityTable);
+            const { runUser } = syncWorkload;
+            vi.spyOn(syncWorkload, 'runUser').mockImplementation(effect =>
+                Effect.andThen(enableBankingSyncService.disconnect(eurAccount.integrationId ?? 0), runUser(effect))
+            );
+
+            const error = yield* importStatement(eurAccount, WISE_STATEMENT.EUR).pipe(Effect.flip);
+
+            expect(error).toBeInstanceOf(SyncAccountUnavailableError);
+            expect(yield* testDb.select().from(AccountEntityTable)).toHaveLength(accountsBefore.length);
+            expect(yield* fetchWiseExternalIds(eurAccount)).toEqual([]);
         }).pipe(Effect.provide(wiseStatementLayer))
     );
 });

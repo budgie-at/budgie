@@ -34,6 +34,10 @@ export const SYNC_IDENTITY_TABLES: readonly SyncIdentityTableInterface[] = [
         name: 'account_external_ids',
         keyExpression: `external_id || ':' || ${parentCreatedAt('accounts', 'account_id', 'account_external_ids')}`
     },
+    {
+        name: 'transaction_rejected_pairs',
+        keyExpression: `transaction_id || ':' || ${parentCreatedAt('transactions', 'transaction_id', 'transaction_rejected_pairs')} || ':' || second_sync_id`
+    },
     { name: 'budget_category_limits', keyExpression: createdAtKey },
     { name: 'budget_sinking_funds', keyExpression: createdAtKey },
     { name: 'budget_limit_changes', keyExpression: createdAtKey },

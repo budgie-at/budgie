@@ -1,12 +1,15 @@
 import { RefundPairRepository } from '@budgie/consolidation';
-import { PRECISION } from '@budgie/contracts';
+import { convertToMicroUnits, PRECISION } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { expectRefundOutcome } from '../harness/expect-refund-outcome';
 import { REJECTED_PAYMENT_PRINCIPAL_TITLE } from '../harness/rejected-payment-fixture';
 import { runConsolidation } from '../harness/run-consolidation';
 import { seedExpenseWithoutRefund } from '../harness/seed-expense-without-refund';
+import { seedTitledTransaction } from '../harness/seed-titled-transaction';
 import { testQueryService, testSeedService, TestLayer } from '../harness/test-context';
 
 import type { RefundCandidateBaseInterface, RefundCandidateInterface } from '@budgie/contracts';
@@ -55,6 +58,14 @@ const COMFY_SMALLER_REFUND_AMOUNT_UAH = 400;
 const COMFY_SMALLER_REFUND_AMOUNT = COMFY_SMALLER_REFUND_AMOUNT_UAH * PRECISION;
 const COMFY_EXPENSE_OPERATED_AT = new Date(COMPETING_YEAR, 5, 20, 9, 0, 0);
 const COMFY_REFUND_DELAY_SECONDS = 4 * 60 * 60;
+
+const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
+const WINDOW_TITLE = 'Uber';
+const WINDOW_CHARGE_AMOUNT = convertToMicroUnits(100);
+const WINDOW_REFUND_AMOUNT = convertToMicroUnits(60);
+const WINDOW_SMALL_CHARGE_AMOUNT = convertToMicroUnits(60);
+const WINDOW_SMALL_REFUND_AMOUNT = convertToMicroUnits(40);
+const WINDOW_BASE_OPERATED_AT = new Date(COMPETING_YEAR, 6, 1, 10, 0, 0);
 
 const seedExactTitleRefunds = Effect.fnUntraced(function* (input: {
     readonly expenseAmount: number;
@@ -258,6 +269,85 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds rejected best matc
                 refunds.map(refund => refund.id),
                 [targetExpense.id, null]
             );
+        })
+    );
+});
+
+const makeWindowSeed = Effect.fnUntraced(function* () {
+    const account = yield* testSeedService.account({ externalId: 'mono-card' });
+
+    return (externalId: string, dayOffset: number, amount: number, isRefund: boolean) =>
+        seedTitledTransaction({
+            accountId: account.id,
+            amount,
+            externalId,
+            isRefund,
+            operatedAt: new Date(WINDOW_BASE_OPERATED_AT.getTime() + dayOffset * DAY_MILLISECONDS),
+            title: WINDOW_TITLE
+        });
+});
+
+layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund', it => {
+    it.effect(
+        'keeps the sole covering charge free for a window-constrained refund when the better-ranked refund has an equivalent alternative',
+        () =>
+            Effect.gen(function* () {
+                const seed = yield* makeWindowSeed();
+
+                const firstCharge = yield* seed('window-charge-0', 0, WINDOW_CHARGE_AMOUNT, false);
+                const secondCharge = yield* seed('window-charge-1', 10, WINDOW_CHARGE_AMOUNT, false);
+                const nearerRefund = yield* seed('window-refund-0', 20, WINDOW_REFUND_AMOUNT, true);
+                const constrainedRefund = yield* seed('window-refund-1', 31, WINDOW_REFUND_AMOUNT, true);
+
+                expect((yield* runConsolidation()).consolidated).toBe(2);
+                expect((yield* testQueryService.fetchTransactionById(nearerRefund.id)).consolidationParentTransactionId).toBe(
+                    firstCharge.id
+                );
+                expect((yield* testQueryService.fetchTransactionById(constrainedRefund.id)).consolidationParentTransactionId).toBe(
+                    secondCharge.id
+                );
+            })
+    );
+
+    it.effect('does not let a refund with an alternative charge take the only covering charge of a window-constrained refund', () =>
+        Effect.gen(function* () {
+            const seed = yield* makeWindowSeed();
+
+            yield* seed('alternative-charge-0', 0, WINDOW_SMALL_CHARGE_AMOUNT, false);
+            const largeCharge = yield* seed('alternative-charge-1', 3, WINDOW_CHARGE_AMOUNT, false);
+            const sharedCharge = yield* seed('alternative-charge-2', 10, WINDOW_SMALL_CHARGE_AMOUNT, false);
+            const exactRefund = yield* seed('alternative-refund-0', 20, WINDOW_REFUND_AMOUNT, true);
+            const flexibleRefund = yield* seed('alternative-refund-1', 31, WINDOW_SMALL_REFUND_AMOUNT, true);
+            const constrainedRefund = yield* seed('alternative-refund-2', 34, WINDOW_SMALL_REFUND_AMOUNT, true);
+
+            expect((yield* runConsolidation()).consolidated).toBe(3);
+            expect((yield* testQueryService.fetchTransactionById(flexibleRefund.id)).consolidationParentTransactionId).toBe(largeCharge.id);
+            expect((yield* testQueryService.fetchTransactionById(constrainedRefund.id)).consolidationParentTransactionId).toBe(
+                sharedCharge.id
+            );
+            expect((yield* testQueryService.fetchTransactionById(exactRefund.id)).consolidationParentTransactionId).not.toBeNull();
+        })
+    );
+
+    it.effect('keeps enough capacity on the equivalent alternative for the refund the exception displaces', () =>
+        Effect.gen(function* () {
+            const seed = yield* makeWindowSeed();
+
+            yield* seed('capacity-charge-a', 0, WINDOW_CHARGE_AMOUNT, false);
+            yield* seed('capacity-charge-b', 10, WINDOW_CHARGE_AMOUNT, false);
+            const refunds = [
+                yield* seed('capacity-refund-0', 5, convertToMicroUnits(70), true),
+                yield* seed('capacity-refund-1', 20, WINDOW_REFUND_AMOUNT, true),
+                yield* seed('capacity-refund-2', 31, convertToMicroUnits(90), true),
+                yield* seed('capacity-refund-3', 32, WINDOW_SMALL_REFUND_AMOUNT, true)
+            ];
+
+            yield* runConsolidation();
+            expect(
+                (yield* Effect.forEach(refunds, refund => testQueryService.fetchTransactionById(refund.id)))
+                    .map(refund => refund.consolidationParentTransactionId)
+                    .filter(isDefined)
+            ).toHaveLength(3);
         })
     );
 });

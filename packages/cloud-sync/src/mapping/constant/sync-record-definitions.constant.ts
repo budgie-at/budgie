@@ -15,6 +15,7 @@ import {
     TagEntityTable,
     TransactionEntryEntityTable,
     TransactionReceiptEntityTable,
+    TransactionRejectedPairEntityTable,
     TransactionTagsEntityTable,
     TransactionEntityTable,
     SyncRecordTypeEnum
@@ -111,7 +112,11 @@ export const SYNC_RECORD_DEFINITIONS: Readonly<Record<SyncRecordTypeEnum, SyncRe
         children: [
             { field: 'entries', descriptor: buildSyncTableDescriptor(TransactionEntryEntityTable, { parentProperty: 'transactionId' }) },
             { field: 'tags', descriptor: buildSyncTableDescriptor(TransactionTagsEntityTable, { parentProperty: 'transactionId' }) },
-            { field: 'receipts', descriptor: buildSyncTableDescriptor(TransactionReceiptEntityTable, { parentProperty: 'transactionId' }) }
+            { field: 'receipts', descriptor: buildSyncTableDescriptor(TransactionReceiptEntityTable, { parentProperty: 'transactionId' }) },
+            {
+                field: 'rejectedPairs',
+                descriptor: buildSyncTableDescriptor(TransactionRejectedPairEntityTable, { parentProperty: 'transactionId' })
+            }
         ],
         linkRole: SyncLinkRoleEnum.HOME,
         legPrivateEntries: {

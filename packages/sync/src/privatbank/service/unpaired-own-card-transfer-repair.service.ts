@@ -32,6 +32,19 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
             const transactionTransferService = yield* TransactionTransferService;
             const counterpartAmountTolerance = 500 * PRECISION;
 
+            const buildCounterpartAmountPredicate = (counterpartAmountColumn: string) => sql`
+                    (
+                        (
+                            transactions.type = ${TransactionTypeEnum.INCOME}
+                            AND ${sql.raw(counterpartAmountColumn)} BETWEEN transaction_entries.amount AND transaction_entries.amount + ${counterpartAmountTolerance}
+                        )
+                        OR (
+                            transactions.type = ${TransactionTypeEnum.EXPENSE}
+                            AND ${sql.raw(counterpartAmountColumn)} BETWEEN transaction_entries.amount - ${counterpartAmountTolerance} AND transaction_entries.amount
+                        )
+                    )
+                `;
+
             const buildCardMaskPredicate = (accountAlias: string): string => String.raw`
                     (
                         ${accountAlias}.external_id IS NOT NULL
@@ -72,7 +85,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                                     OR (transactions.type = ${TransactionTypeEnum.EXPENSE} AND superseded_tx.type = ${TransactionTypeEnum.INCOME} AND superseded_tx.to_account_id = counterpart_account.id)
                                 )
                                 AND ABS(superseded_tx.operated_at - transactions.operated_at) <= ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
-                                AND superseded_entry.amount >= transaction_entries.amount - ${counterpartAmountTolerance}
+                                AND ${buildCounterpartAmountPredicate('superseded_entry.amount')}
                         ) superseded_candidate
                         ORDER BY superseded_candidate.distance
                         LIMIT 1
@@ -129,7 +142,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                                 OR (transactions.type = ${TransactionTypeEnum.EXPENSE} AND counterpart_tx.type = ${TransactionTypeEnum.INCOME} AND counterpart_tx.to_account_id = counterpart_account.id)
                             )
                             AND ABS(counterpart_tx.operated_at - transactions.operated_at) <= ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
-                            AND counterpart_entry.amount >= transaction_entries.amount - ${counterpartAmountTolerance}
+                            AND ${buildCounterpartAmountPredicate('counterpart_entry.amount')}
                     )
             `;
 

@@ -91,6 +91,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
         context: ImportContextInterface
     ) {
         const existingAccount = yield* syncService.findExistingSyncAccount(bankAccount);
+        yield* fileImportAccountService.requireActiveAccount(definition, bankAccount, existingAccount);
         const isRestored = !isDefined(existingAccount) && (yield* fileImportAccountService.restoreArchivedAccount(bankAccount, definition));
         const account = yield* syncService.getOrCreateSyncAccount(bankAccount);
         yield* createBankSyncRecord(account.id);

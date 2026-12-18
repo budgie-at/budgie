@@ -15,6 +15,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined } from '@rnw-community/shared';
 
 import { SyncTransactionTypeEnum } from '../enum/sync-transaction-type.enum';
+import { SyncAccountUnavailableError } from '../error/sync-account-unavailable.error';
 import { isKnownSyncTransaction } from '../utils/is-known-sync-transaction.util';
 import { matchUnconsolidatedTransferLegs } from '../utils/match-unconsolidated-transfer-legs.util';
 import { resolveMatchableIban } from '../utils/resolve-matchable-iban.util';
@@ -23,7 +24,7 @@ import type { FileSyncServiceDefinitionInterface } from '../interface/file-sync-
 import type { SyncAccountInterface } from '../interface/sync-account.interface';
 import type { SyncServiceDefinitionInterface } from '../interface/sync-service-definition.interface';
 import type { SyncTransactionInterface } from '../interface/sync-transaction.interface';
-import type { ExternalSourceEnum, SyncEntityInterface } from '@budgie/contracts';
+import type { AccountEntityInterface, ExternalSourceEnum, SyncEntityInterface } from '@budgie/contracts';
 
 export class FileImportAccountService extends Context.Service<FileImportAccountService>()('@budgie/sync/FileImportAccountService', {
     make: Effect.gen(function* () {
@@ -34,6 +35,19 @@ export class FileImportAccountService extends Context.Service<FileImportAccountS
         const syncRepository = yield* SyncRepository;
 
         return {
+            requireActiveAccount: Effect.fn('FileImportAccountService.requireActiveAccount')(function* (
+                definition: Pick<FileSyncServiceDefinitionInterface, 'provider' | 'requiresActiveAccounts'>,
+                bankAccount: SyncAccountInterface,
+                existingAccount: AccountEntityInterface | null
+            ) {
+                if (definition.requiresActiveAccounts === true && !isDefined(existingAccount)) {
+                    return yield* SyncAccountUnavailableError.make({
+                        provider: definition.provider,
+                        accountId: bankAccount.id,
+                        message: 'Account is no longer connected'
+                    });
+                }
+            }),
             resolveIsDelivered: Effect.fn('FileImportAccountService.resolveIsDelivered')(function* (
                 accountId: number,
                 fileProvider: ExternalSourceEnum,

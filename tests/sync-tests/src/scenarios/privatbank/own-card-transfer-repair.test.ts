@@ -88,6 +88,21 @@ const seedOwnCardCounterpartExpense = (accountId: number) =>
         return yield* seed.updateTransaction(expense.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title: OWN_CARD_EXPENSE_TITLE });
     });
 
+const seedLiveIncomeAndArchivedCard = Effect.gen(function* () {
+    const liveCard = yield* seedPrivatbankCard('1234');
+    const archivedCard = yield* seedPrivatbankCard('4321');
+    const income = yield* seedOwnCardIncome(liveCard.id);
+
+    return { archivedCard, income };
+});
+
+const seedUnrelatedExpense = (accountId: number, externalId: string, amount: number, operatedAt = OWN_CARD_OPERATED_AT) =>
+    Effect.gen(function* () {
+        const expense = yield* seed.bankPairExpense({ externalId, operatedAt }, { accountId, amount });
+
+        return yield* seed.updateTransaction(expense.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title: OWN_CARD_EXPENSE_TITLE });
+    });
+
 const seedArchivedOwnCardScenario = () =>
     Effect.gen(function* () {
         const liveCard = yield* seedPrivatbankCard('1234');
@@ -378,17 +393,13 @@ describe('privatbank/own-card-transfer-repair', () => {
     it.effect('deletes only the nearest superseded counterpart leg when several qualify', () =>
         Effect.gen(function* () {
             const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
-            const liveCard = yield* seedPrivatbankCard('1234');
-            const archivedCard = yield* seedPrivatbankCard('4321');
+            const { archivedCard } = yield* seedLiveIncomeAndArchivedCard;
 
-            yield* seedOwnCardIncome(liveCard.id);
-
-            const farExpense = yield* seed.updateTransaction(
-                (yield* seed.bankPairExpense(
-                    { externalId: 'privatbank-far-expense', operatedAt: new Date(OWN_CARD_OPERATED_AT.getTime() + 60_000) },
-                    { accountId: archivedCard.id, amount: OWN_CARD_AMOUNT }
-                )).id,
-                { externalSource: ExternalSourceEnum.PRIVATBANK, title: OWN_CARD_EXPENSE_TITLE }
+            const farExpense = yield* seedUnrelatedExpense(
+                archivedCard.id,
+                'privatbank-far-expense',
+                OWN_CARD_AMOUNT,
+                new Date(OWN_CARD_OPERATED_AT.getTime() + 60_000)
             );
             const nearExpense = yield* seedOwnCardCounterpartExpense(archivedCard.id);
 
@@ -399,6 +410,36 @@ describe('privatbank/own-card-transfer-repair', () => {
             expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
             expect(yield* testQueryService.findTransactionById(nearExpense.id)).toBeUndefined();
             expect(yield* testQueryService.findTransactionById(farExpense.id)).toBeDefined();
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('repairs a small own-card income despite a much larger unrelated live expense on the archived card', () =>
+        Effect.gen(function* () {
+            const { archivedCard, income } = yield* seedLiveIncomeAndArchivedCard;
+
+            yield* seedUnrelatedExpense(archivedCard.id, 'privatbank-unrelated-large-expense', OWN_CARD_AMOUNT * 100);
+            yield* archiveAccount(archivedCard.id);
+
+            yield* expectRepairedFromCounterpart(archivedCard, income);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('does not mark a much larger deleted expense as superseded', () =>
+        Effect.gen(function* () {
+            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+            const { archivedCard } = yield* seedLiveIncomeAndArchivedCard;
+
+            const unrelatedExpense = yield* seedUnrelatedExpense(
+                archivedCard.id,
+                'privatbank-unrelated-deleted-expense',
+                OWN_CARD_AMOUNT * 100
+            );
+
+            yield* softDeleteTransaction(unrelatedExpense.id);
+            yield* archiveAccount(archivedCard.id);
+
+            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+            expect(yield* testQueryService.findTransactionById(unrelatedExpense.id)).toBeDefined();
         }).pipe(Effect.provide(TestLayer))
     );
 

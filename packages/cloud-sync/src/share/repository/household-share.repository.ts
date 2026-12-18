@@ -179,7 +179,12 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                         execute(['transaction_receipts'], `UPDATE transaction_receipts SET sync_zone = ? WHERE transaction_id = ?`, [
                             zone,
                             transactionId
-                        ])
+                        ]),
+                        execute(
+                            ['transaction_rejected_pairs'],
+                            `UPDATE transaction_rejected_pairs SET sync_zone = ? WHERE transaction_id = ?`,
+                            [zone, transactionId]
+                        )
                     ],
                     { discard: true }
                 ),

@@ -15,5 +15,6 @@ export interface FileSyncServiceDefinitionInterface extends SyncServiceDefinitio
         bankAccounts: SyncAccountInterface[]
     ) => Effect.Effect<Map<string, MccCategoryLookupInterface | null>, DbError, Db>;
     readonly resolveMccCategoryLookupKey?: (transaction: SyncTransactionInterface) => string;
+    readonly requiresActiveAccounts?: boolean;
     readonly hasTransferLegEvidence?: TransferLegEvidenceType;
 }

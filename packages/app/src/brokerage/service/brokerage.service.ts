@@ -323,7 +323,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
 
                     yield* splitAdjustmentService.reconcile([accountId]);
 
-                    const holding = yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(accountId, trade.operatedAt);
+                    const holding = yield* accountBalanceRepository.getMinimumLedgerBalanceAfter(accountId, trade.operatedAt);
 
                     if (convertToMicroUnits(trade.quantity) > holding) {
                         return yield* InsufficientSecurityHoldingError.make();

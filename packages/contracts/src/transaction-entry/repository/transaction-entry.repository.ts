@@ -17,6 +17,7 @@ import { DebtEventEntityTable } from '../../debt-event/table/debt-event-entity.t
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
 import { CategorySourceEnum } from '../enum/category-source.enum';
 import { TransactionEntryEntityTable } from '../table/transaction-entry-entity.table';
+import { buildArchivableEntryCondition } from '../utils/build-archivable-entry-condition.util';
 
 import type { AccountDebtTypeEnum } from '../../account/enum/account-debt-type.enum';
 import type { TransactionEntryCreateEntityInterface } from '../entity/transaction-entry-create-entity.interface';
@@ -277,12 +278,7 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 truncate: Db.query(db => db.delete(TransactionEntryEntityTable)),
                 archiveByIds: (ids: readonly number[]) => setEntriesArchived(true, inArray(TransactionEntryEntityTable.id, [...ids])),
                 restoreByIds: (ids: readonly number[]) => setEntriesArchived(false, inArray(TransactionEntryEntityTable.id, [...ids])),
-                archiveByAccountIds: (accountIds: number[]) =>
-                    setEntriesArchived(
-                        true,
-                        inArray(TransactionEntryEntityTable.accountId, accountIds),
-                        isNull(TransactionEntryEntityTable.deletedAt)
-                    ),
+                archiveByAccountIds: (accountIds: number[]) => setEntriesArchived(true, buildArchivableEntryCondition(accountIds)),
                 restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>
                     setEntriesArchived(
                         false,
