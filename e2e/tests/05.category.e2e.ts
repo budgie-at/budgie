@@ -60,7 +60,15 @@ test('05 category', { tags: ['categories'] }, async ({ budgie }) => {
         await b.alertButton(screen, 'Delete').tap();
         await b.expectNoId(ctx, 'CategoryForm.Delete', 10_000);
         await b.expectNoId(ctx, 'CategoryCard.E2E Category Search');
-        await id('CategoryPage.SearchInput').clear();
+        if (b.isIos(ctx)) {
+            await id('CategoryPage.SearchInput').clear();
+        } else {
+            await expect(screen.getByRole('heading', { name: 'Categories' })).toBeVisible();
+            await b.expectSettledId(ctx, 'CategoryPage.SearchInput');
+            const clear = screen.getByRole('button', { name: 'Tap to clear' });
+            await clear.tap();
+            await expect(clear).toBeHidden();
+        }
         await b.expectId(ctx, 'CategoryCard.E2E Category Primary');
         await b.expectNoId(ctx, 'CategoryCard.E2E Category Search');
     });
