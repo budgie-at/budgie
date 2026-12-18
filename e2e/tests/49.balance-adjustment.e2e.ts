@@ -16,6 +16,7 @@ const ACCOUNT = 'E2E Adjustment Account';
 
 test('49 balance adjustment saves increase and decrease', { tags: ['accounts', 'transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
+    const unsetBalanceName = b.isIos(ctx) ? 'Balance after saving' : 'Balance after saving, Not set';
 
     await budgie.start({ fixture: '02.db' });
     await accounts.createLiabilityAccount(ctx, { typeId: 'CreateAccount.CASH', name: ACCOUNT, currency: 'CAD', amount: '250' });
@@ -33,14 +34,16 @@ test('49 balance adjustment saves increase and decrease', { tags: ['accounts', '
         await b.tapId(ctx, `Adjustment.${adjustment.direction}`);
         await clearAmount(ctx);
         await expect(b.byId(ctx.screen, 'TransactionForm.SubmitButton')).toBeDisabled();
-        await expect(b.byId(ctx.screen, 'Adjustment.Preview')).toHaveAccessibleName('Balance after saving');
+        await expect(b.byId(ctx.screen, 'Adjustment.Preview')).toHaveAccessibleName(unsetBalanceName);
         await expect(b.byId(ctx.screen, 'Adjustment.Current')).toHaveText(`Current balance, C$${adjustment.previous}.00`);
-        await expect(b.byId(ctx.screen, 'Adjustment.After')).toHaveAccessibleName('Balance after saving');
-        await expect(b.byId(ctx.screen, 'Adjustment.After')).toHaveValue('Not set');
+        await expect(b.byId(ctx.screen, 'Adjustment.After')).toHaveAccessibleName(unsetBalanceName);
+        if (b.isIos(ctx)) {
+            await expect(b.byId(ctx.screen, 'Adjustment.After')).toHaveValue('Not set');
+        }
         await expect(b.byId(ctx.screen, 'TransactionForm.AmountInput')).toHaveText('C$0');
         await typeDigits(ctx, '0');
         await expect(b.byId(ctx.screen, 'TransactionForm.SubmitButton')).toBeDisabled();
-        await expect(b.byId(ctx.screen, 'Adjustment.Preview')).toHaveAccessibleName('Balance after saving');
+        await expect(b.byId(ctx.screen, 'Adjustment.Preview')).toHaveAccessibleName(unsetBalanceName);
         await typeDigits(ctx, adjustment.amount);
         const expectedBalance = adjustment.direction === 'Decrease' ? '−C$50.00' : 'C$300.00';
         await expect(b.byId(ctx.screen, 'Adjustment.Preview')).toHaveAccessibleName(`Balance after saving ${expectedBalance}`);

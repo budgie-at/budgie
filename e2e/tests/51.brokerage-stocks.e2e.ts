@@ -4,6 +4,7 @@ import { expect } from 'e2e';
 import * as accounts from '../support/budgie/accounts.ts';
 import * as core from '../support/budgie/core.ts';
 import { test } from '../support/budgie/test.ts';
+import { expectTransactionSubtitle } from '../support/budgie/transactions.ts';
 
 test('51 manual brokerage with stocks', { tags: ['accounts'] }, async ({ budgie }) => {
     const { ctx } = budgie;
@@ -141,7 +142,13 @@ test('51 manual brokerage with stocks', { tags: ['accounts'] }, async ({ budgie 
     await core.phase('a euro-quoted listing shows its price change in euros', async () => {
         await core.openLink(ctx, 'budgie://institution/1');
         await core.expectId(ctx, 'Institution.Page', 10_000);
-        await expect(screen.getByRole('button', { name: /^Sell BGTX, \$500, 4 BGTX @ \$125/ }).first()).toBeVisible({ timeout: 10_000 });
+        if (core.isIos(ctx)) {
+            await expect(screen.getByRole('button', { name: /^Sell BGTX, \$500, 4 BGTX @ \$125/ }).first()).toBeVisible({
+                timeout: 10_000
+            });
+        } else {
+            await expectTransactionSubtitle(ctx, screen.getByRole('button', { name: /^Sell BGTX, \$500$/ }).first(), /^4 BGTX @ \$125$/);
+        }
         await pickSecurity('BGEU');
         await typeDigits('Brokerage.QuantityInput', '1');
         await replaceDigits('Brokerage.PriceInput', '100');
