@@ -6,7 +6,6 @@ import * as b from '../support/budgie/core.ts';
 import { test } from '../support/budgie/test.ts';
 import {
     enterComment,
-    expectInRow,
     expectTransactionSubtitle,
     longPressTransactionAction,
     navigateToTransactions,
@@ -140,7 +139,7 @@ test('31 debt settlement attachments', { tags: ['debt'] }, async ({ budgie }) =>
             await expect(lending).toHaveText(/, From E2E EUR Debt Funding Account, \$[\d,.]+$/, { timeout: 10_000 });
         } else {
             await expectTransactionSubtitle(ctx, lending, /^From E2E EUR Debt Funding Account$/);
-            await expectInRow(lending, screen.getByText(/^\$[\d,.]+$/, { visible: true }));
+            await expect(lending.getByText(/^\$[\d,.]+$/, { visible: true }).first()).toBeVisible({ timeout: 10_000 });
         }
         await home();
         await balances(LENT, ['OutstandingAmount.13405_933', 'PaidAmount.2094_067', 'TotalAmount.15500', 'Percentage.13_51']);
@@ -214,7 +213,7 @@ test('31 debt settlement attachments', { tags: ['debt'] }, async ({ budgie }) =>
         } else {
             await expect(fee).toHaveAccessibleName(/^E2E Fee Debt Attach Expense(?:,|$)/);
             await expectTransactionSubtitle(ctx, fee, /^From E2E Txn Account to E2E Lent Debt, Fee \$5$/);
-            await expectInRow(fee, screen.getByText('$105', { exact: true, visible: true }));
+            await expect(fee.getByText('$105', { exact: true, visible: true }).first()).toBeVisible({ timeout: 10_000 });
         }
         await home();
         await balances(LENT, ['OutstandingAmount.13492_233', 'PaidAmount.2094_067', 'TotalAmount.15586_3', 'Percentage.13_44']);

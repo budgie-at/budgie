@@ -92,9 +92,7 @@ export async function openTransactionForm(ctx: Ctx, actionItemId: string, formTi
     }
     if (!isIos(ctx)) {
         await expectSettledId(ctx, 'TransactionForm.AmountInput');
-        if (!(await byId(ctx.screen, 'TransactionKeypad.Digit.1').isVisible())) {
-            await tapUntilId(ctx, 'TransactionForm.AmountInput', 'TransactionKeypad.Digit.1', 1, 5_000);
-        }
+        await focusAmount(ctx);
     }
     await expectId(ctx, 'TransactionKeypad.Digit.1');
 }
@@ -211,33 +209,12 @@ export async function longPressConvertToTransfer(ctx: Ctx, cardId: string): Prom
     await expectId(ctx, 'ConvertToTransfer.Page', 10_000);
 }
 
-export async function expectInRow(row: Locator, matches: Locator): Promise<void> {
-    const hasMatchInRow = async () => {
-        const bounds = await row.boundingBox();
-        if (bounds === null) {
-            return false;
-        }
-        for (const match of await matches.all()) {
-            const box = await match.boundingBox();
-            if (box === null) {
-                continue;
-            }
-            const middle = box.y + box.height / 2;
-            if (middle >= bounds.y && middle <= bounds.y + bounds.height) {
-                return true;
-            }
-        }
-        return false;
-    };
-    await expect.poll(hasMatchInRow, { timeout: 10_000, message: 'Expected content in the transaction row' }).toBe(true);
-}
-
 export async function expectTransactionSubtitle(ctx: Ctx, card: Locator, subtitle: RegExp): Promise<void> {
     await expect(card).toBeVisible();
     if (isIos(ctx)) {
         await expect(card).toHaveText(subtitle, { timeout: 10_000 });
     } else {
-        await expectInRow(card, ctx.screen.getByRole('group', { name: subtitle, visible: true }));
+        await expect(card.getByRole('group', { name: subtitle, visible: true }).first()).toBeVisible({ timeout: 10_000 });
     }
 }
 
@@ -249,7 +226,7 @@ export async function expectConsolidationSource(ctx: Ctx, index: number, title: 
         await expect(row).toHaveText(new RegExp(`^${prefix}`, 'i'));
     } else {
         for (const text of [title, amount, account]) {
-            await expectInRow(row, ctx.screen.getByText(text, { exact: true, visible: true }));
+            await expect(row.getByText(text, { exact: true, visible: true }).first()).toBeVisible({ timeout: 10_000 });
         }
     }
 }

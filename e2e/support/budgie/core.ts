@@ -47,10 +47,8 @@ export async function expectSwitch(ctx: Ctx, locator: Locator, isOn: boolean, ti
     const options = timeout === undefined ? undefined : { timeout };
     if (isIos(ctx)) {
         await expect(locator).toHaveValue(isOn ? '1' : '0', options);
-    } else if (isOn) {
-        await expect(locator).toBeChecked(options);
     } else {
-        await expect(locator).not.toBeChecked(options);
+        await expect(locator).toBeChecked({ ...options, checked: isOn });
     }
 }
 

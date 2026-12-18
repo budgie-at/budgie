@@ -137,7 +137,7 @@ test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ 
         await b.expectId(ctx, 'TransactionCard.Category.Groceries');
         const oldSubtitle = b.isIos(ctx)
             ? screen.getByTestId(LABEL).filter({ hasText: SPLIT_SUBTITLE })
-            : screen.getByRole('group', { name: SPLIT_SUBTITLE });
+            : id(LABEL).getByRole('group', { name: SPLIT_SUBTITLE, visible: true }).first();
         await expect(oldSubtitle).toBeHidden();
 
         await t.openTransaction(ctx, 'E2E_Split_Expense');

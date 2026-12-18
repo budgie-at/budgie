@@ -96,6 +96,11 @@ test('43 budget v3', { tags: ['budget'] }, async ({ budgie }) => {
         }
         await expect(id('BudgetDetails.SpentLabel')).toHaveText('€42');
         await expect(id('BudgetDetails.LimitLabel')).toHaveText('€500');
+        if (!b.isIos(ctx)) {
+            const note = screen.getByText(disclosure, { exact: true }).first();
+            await screen.scrollUntilVisible(note, { direction: 'down', timeout: 20_000 });
+            await expect(note).toBeVisible({ timeout: 3_000 });
+        }
     });
 
     await b.phase('set aside: fund', async () => {

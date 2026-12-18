@@ -8,6 +8,7 @@ import {
     expectId,
     expectNoId,
     expectSettledId,
+    expectSwitch,
     isIos,
     openLink,
     scrollTo,
@@ -341,7 +342,7 @@ async function toggleAndSave(ctx: Ctx, rowId: string, includeInNetWorth?: boolea
     await scrollToCentre(ctx, rowId);
     await tapId(ctx, rowId);
     if (!isIos(ctx) && includeInNetWorth !== undefined) {
-        await expect(byId(ctx.screen, 'AccountForm.IncludeInNetWorthSwitch')).toBeChecked({ checked: includeInNetWorth });
+        await expectSwitch(ctx, byId(ctx.screen, 'AccountForm.IncludeInNetWorthSwitch'), includeInNetWorth);
     }
     await tapId(ctx, 'AccountForm.SubmitButton');
 }
