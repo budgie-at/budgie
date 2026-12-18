@@ -106,13 +106,18 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
     });
 
     await b.phase('analytics', async () => {
-        if (b.isIos(ctx)) {
-            await b.tapId(ctx, 'PageHeader.BackButton');
-            await b.tapId(ctx, 'PageHeader.BackButton');
-            await b.tapId(ctx, 'TabBar.Analytics');
-        } else {
-            await b.openLink(ctx, 'budgie://analytics');
+        await b.tapId(ctx, 'PageHeader.BackButton');
+        if (!b.isIos(ctx)) {
+            await b.expectText(ctx, 'E2E Refund Full');
+            await b.expectSettledId(ctx, 'PageHeader.BackButton');
         }
+        await b.tapId(ctx, 'PageHeader.BackButton');
+        if (!b.isIos(ctx)) {
+            await b.expectNoId(ctx, 'TransactionInfo.Page');
+            await b.expectSettledId(ctx, 'TransactionsPage.Container');
+            await b.expectSettledId(ctx, 'TabBar.Analytics');
+        }
+        await b.tapId(ctx, 'TabBar.Analytics');
         await b.expectId(ctx, 'AnalyticsPage.Container', 10_000);
         await b.scrollTo(ctx, 'CategoryStatisticsCard.Amount.Restaurants_Cafes.120000000');
         await b.expectId(ctx, 'CategoryStatisticsCard.Amount.Restaurants_Cafes.120000000');
