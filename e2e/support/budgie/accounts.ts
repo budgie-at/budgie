@@ -26,8 +26,13 @@ const loc = (ctx: Ctx, id: string | RegExp): Locator => ctx.screen.getByTestId(i
 export async function selectAccountBySearch(ctx: Ctx, name: string): Promise<void> {
     const input = byId(ctx.screen, 'AccountPickerBottomSheet.Input');
     await expectSettledId(ctx, 'AccountPickerBottomSheet.Input');
+    if (!isIos(ctx)) {
+        await expect(loc(ctx, /^AccountPickerBottomSheet\.Option\./)).toBeVisible();
+    }
     await input.fill(name);
-    await done(ctx);
+    if (isIos(ctx)) {
+        await done(ctx);
+    }
     const option = byId(ctx.screen, `AccountPickerBottomSheet.Option.${name}`);
     await expect(option).toBeVisible();
     await tapUntil(option, () => expect(input).toBeHidden({ timeout: 5_000 }));
