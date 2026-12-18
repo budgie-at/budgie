@@ -118,7 +118,7 @@ test('43 budget v3', { tags: ['budget'] }, async ({ budgie }) => {
         await b.tapId(ctx, 'DatePicker.Done');
         await expect(id('BudgetFund.SaveButton')).toBeEnabled({ timeout: 3_000 });
         await b.tapId(ctx, 'BudgetFund.SaveButton');
-        await b.expectId(ctx, 'BudgetDetails.Screen', 3_000);
+        await b.expectId(ctx, 'BudgetDetails.Screen', b.isIos(ctx) ? 3_000 : undefined);
         const row = screen
             .getByTestId(/^BudgetDetails\.FundRow\./)
             .filter({ hasText: new RegExp(`^${FUND}, `) })

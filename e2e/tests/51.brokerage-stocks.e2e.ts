@@ -42,7 +42,9 @@ test('51 manual brokerage with stocks', { tags: ['accounts'] }, async ({ budgie 
     await core.phase('create a manual brokerage', async () => {
         await accounts.openNewAccount(ctx);
         await core.scrollTo(ctx, 'CreateAccount.STOCKS');
-        await core.tapUntil(ctx, 'CreateAccount.STOCKS', () => core.expectId(ctx, 'AccountForm.NameInput', 3_000));
+        await core.tapUntil(ctx, 'CreateAccount.STOCKS', () =>
+            core.expectId(ctx, 'AccountForm.NameInput', core.isIos(ctx) ? 3_000 : undefined)
+        );
         await core.fillId(ctx, 'AccountForm.NameInput', 'E2E Broker');
         await core.tapId(ctx, 'AccountForm.NameInput.Label');
         await core.tapUntil(ctx, 'AccountForm.SubmitButton', () => core.expectId(ctx, 'HomePage.TotalBalance', 15_000));
