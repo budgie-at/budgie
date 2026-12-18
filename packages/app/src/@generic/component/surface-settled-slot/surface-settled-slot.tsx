@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { MOTION_FADE_IN } from '../../constant/motion.constant';
@@ -8,15 +8,17 @@ import type { ReactNode } from 'react';
 
 interface Props {
     readonly children: ReactNode;
+    readonly skipEnteringOnAndroid?: boolean;
 }
 
-export const SurfaceSettledSlot = ({ children }: Props) => {
+export const SurfaceSettledSlot = ({ children, skipEnteringOnAndroid = false }: Props) => {
     const isSettled = useSurfaceSettled();
+    const entering = skipEnteringOnAndroid && Platform.OS === 'android' ? void 0 : MOTION_FADE_IN;
 
     return (
         <View className="flex-1">
             {isSettled ? (
-                <Animated.View className="flex-1" entering={MOTION_FADE_IN}>
+                <Animated.View className="flex-1" entering={entering}>
                     {children}
                 </Animated.View>
             ) : null}
