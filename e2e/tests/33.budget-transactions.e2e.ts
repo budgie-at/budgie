@@ -2,7 +2,7 @@ import { expect } from 'e2e';
 
 import * as bu from '../support/budgie/budget.ts';
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import {
     deleteTransaction,
     enterComment,
@@ -19,7 +19,7 @@ const CATEGORY = 'Rules Test Category';
 const UPDATE_COMMENT = 'E2E Budget Update Txn';
 const UPDATE_CARD = 'TransactionCard.Label.E2E_Budget_Update_Txn';
 
-test('33 budget transactions', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('33 budget transactions', { tags: ['budget'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const category = { id: 42, share: '' };
@@ -83,7 +83,12 @@ test('33 budget transactions', { tags: ['budget'], platforms: PENDING_ANDROID_PO
         await b.expectId(ctx, UPDATE_CARD, 5_000);
         await b.tapId(ctx, UPDATE_CARD);
         await deleteTransaction(ctx);
-        await navigateToTransactions(ctx);
+        if (b.isIos(ctx)) {
+            await navigateToTransactions(ctx);
+        } else if (!(await b.byId(screen, 'TransactionsPage.Container').isVisible())) {
+            await b.tapId(ctx, 'TabBar.Transactions');
+            await b.expectId(ctx, 'TransactionsPage.Container');
+        }
         await b.expectNoId(ctx, UPDATE_CARD);
         await b.expectId(ctx, 'TabBar.Home', 3_000);
         await bu.expectWidgetSpent(ctx, '€70 / €1,000', { ...category, share: '35%' });

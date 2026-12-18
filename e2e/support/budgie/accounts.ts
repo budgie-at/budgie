@@ -8,6 +8,7 @@ import {
     expectId,
     expectNoId,
     expectSettledId,
+    isIos,
     openLink,
     scrollTo,
     scrollToCentered,
@@ -25,8 +26,13 @@ const loc = (ctx: Ctx, id: string | RegExp): Locator => ctx.screen.getByTestId(i
 export async function selectAccountBySearch(ctx: Ctx, name: string): Promise<void> {
     const input = byId(ctx.screen, 'AccountPickerBottomSheet.Input');
     await expectSettledId(ctx, 'AccountPickerBottomSheet.Input');
+    if (!isIos(ctx)) {
+        await expect(loc(ctx, /^AccountPickerBottomSheet\.Option\./)).toBeVisible();
+    }
     await input.fill(name);
-    await done(ctx);
+    if (isIos(ctx)) {
+        await done(ctx);
+    }
     const option = byId(ctx.screen, `AccountPickerBottomSheet.Option.${name}`);
     await expect(option).toBeVisible();
     await tapUntil(option, () => expect(input).toBeHidden({ timeout: 5_000 }));
@@ -239,7 +245,7 @@ export async function createDebtAccount(ctx: Ctx, debt: DebtAccount): Promise<vo
     const { screen } = ctx;
     await openNewAccount(ctx);
     await tapId(ctx, 'CreateAccount.DEBT');
-    await expectId(ctx, 'AccountForm.NameInput', 3_000);
+    await expectId(ctx, 'AccountForm.NameInput', isIos(ctx) ? 3_000 : undefined);
 
     const amount = byId(screen, 'CreateAccount.Amount');
     await amount.clear();
@@ -261,8 +267,12 @@ export async function createDebtAccount(ctx: Ctx, debt: DebtAccount): Promise<vo
     const target = byId(screen, 'AccountForm.TargetBalanceInput');
     await target.clear();
     await target.fill(debt.targetBalance);
-    await target.swipe({ direction: 'down' });
-    await expectNoId(ctx, 'inputView');
+    if (isIos(ctx)) {
+        await target.swipe({ direction: 'down' });
+        await expectNoId(ctx, 'inputView');
+    } else {
+        await done(ctx);
+    }
 
     await scrollTo(ctx, 'AccountForm.OpeningAccountSelector', 'up');
     if (debt.fundingAccount === undefined || debt.fundingAccount === '') {
@@ -327,9 +337,12 @@ async function activateInactiveAccount(ctx: Ctx, name: string): Promise<void> {
 }
 
 /** On the edit form: scroll to `rowId`, tap it, save. */
-async function toggleAndSave(ctx: Ctx, rowId: string): Promise<void> {
+async function toggleAndSave(ctx: Ctx, rowId: string, includeInNetWorth?: boolean): Promise<void> {
     await scrollToCentre(ctx, rowId);
     await tapId(ctx, rowId);
+    if (!isIos(ctx) && includeInNetWorth !== undefined) {
+        await expect(byId(ctx.screen, 'AccountForm.IncludeInNetWorthSwitch')).toBeChecked({ checked: includeInNetWorth });
+    }
     await tapId(ctx, 'AccountForm.SubmitButton');
 }
 
@@ -391,12 +404,13 @@ export async function exerciseDebtAccount(ctx: Ctx, d: DebtExercise): Promise<vo
     await ctx.screen.scrollUntilVisible(byId(screen, `AccountCard.${d.updatedName}`), { timeout: 8_000 });
 
     await openAccountSettings(ctx, d.updatedName);
-    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle');
-    await expectId(ctx, `HomePage.NetWorthValue.${d.netWorthWhenIncluded}`, 10_000);
+    const netWorthTimeout = isIos(ctx) ? 10_000 : 30_000;
+    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle', true);
+    await expectId(ctx, `HomePage.NetWorthValue.${d.netWorthWhenIncluded}`, netWorthTimeout);
 
     await openAccountSettings(ctx, d.updatedName);
-    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle');
-    await expectId(ctx, 'HomePage.NetWorthValue.0', 10_000);
+    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle', false);
+    await expectId(ctx, 'HomePage.NetWorthValue.0', netWorthTimeout);
 
     await openAccountSettings(ctx, d.updatedName);
     await archiveFromSettings(ctx);
@@ -476,6 +490,10 @@ export async function exerciseLiabilityAccount(ctx: Ctx, l: LiabilityExercise): 
  * viewport"), so the drag stays in the top part of the form; if even that is rejected, the keyboard is dismissed directly.
  */
 export async function swipeDownFromCentre(ctx: Ctx, testId: string): Promise<void> {
+    if (!isIos(ctx)) {
+        await done(ctx);
+        return;
+    }
     const box = await byId(ctx.screen, testId).boundingBox();
     if (box === null) {
         throw new Error(`${testId} has no bounds`);
@@ -508,6 +526,10 @@ export async function setDepositTerms(ctx: Ctx, rate: string, maturityDay: strin
     await expectId(ctx, `DatePicker.Day.${maturityDay}`, 10_000);
     await tapId(ctx, `DatePicker.Day.${maturityDay}`);
     await tapId(ctx, 'DatePicker.Done');
+    if (!isIos(ctx)) {
+        await expectNoId(ctx, 'DatePicker.Done');
+        await expectSettledId(ctx, 'AccountForm.SubmitButton');
+    }
 }
 
 /** Taps the account form's submit button once it is enabled, retrying a tap that does not take, until `waitId` shows. */

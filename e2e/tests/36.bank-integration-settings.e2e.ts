@@ -1,9 +1,9 @@
 import { expect } from 'e2e';
 
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 
-test('36 bank integration settings', { tags: ['sync'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('36 bank integration settings', { tags: ['sync'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const id = (testId: string) => b.byId(screen, testId);
@@ -103,7 +103,10 @@ test('36 bank integration settings', { tags: ['sync'], platforms: PENDING_ANDROI
     });
 
     await b.phase('mark external from menu', async () => {
-        await b.tapId(ctx, 'BankIntegration.AccountRow.8.Menu');
+        const menu = b.isIos(ctx)
+            ? id('BankIntegration.AccountRow.8.Menu')
+            : screen.getByRole('button', { name: 'Options for E2E Consolidation Privat Source', exact: true }).first();
+        await menu.tap();
         await b.expectId(ctx, 'BankIntegration.AccountRow.8.Menu.External', 3_000);
         await b.tapId(ctx, 'BankIntegration.AccountRow.8.Menu.External');
         await b.expectText(ctx, 'Mark as External?');

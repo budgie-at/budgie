@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { exec, mustExec, writeFile } from '@mobile-ci/e2e-simlock/exec';
 
-import { byId, openLink, type Budgie, type Ctx } from './core.ts';
+import { byId, expectSettledId, isIos, openLink, settledBounds, type Budgie, type Ctx } from './core.ts';
 import { BUNDLE_ID } from './fixtures.ts';
 
 import type { Screen } from 'e2e';
@@ -21,11 +21,31 @@ const SCROLL_VIEW = 'scroll-view' as Parameters<Screen['getByRole']>[0];
  * `left` the ones on the left.
  */
 export async function revealChip(ctx: Ctx, anchorId: string, targetId: string, direction: 'left' | 'right'): Promise<void> {
-    const row = ctx.screen
-        .getByRole(SCROLL_VIEW)
-        .filter({ has: byId(ctx.screen, anchorId) })
-        .last();
-    await row.scrollUntilVisible(byId(ctx.screen, targetId), { direction, timeout: 15_000 });
+    if (isIos(ctx)) {
+        const row = ctx.screen
+            .getByRole(SCROLL_VIEW)
+            .filter({ has: byId(ctx.screen, anchorId) })
+            .last();
+        await row.scrollUntilVisible(byId(ctx.screen, targetId), { direction, timeout: 15_000 });
+        return;
+    }
+    if (await byId(ctx.screen, targetId).isVisible()) {
+        return;
+    }
+    const anchor = byId(ctx.screen, anchorId);
+    const chip = (await anchor.isVisible())
+        ? anchor
+        : ctx.screen.getByTestId(/^TransactionFilters\..+Chip(Active)?$/, { visible: true }).first();
+    const bounds = await chip.boundingBox();
+    if (bounds === null) {
+        throw new Error(`No visible filter chip to reveal ${targetId}`);
+    }
+    const { x, width } = await settledBounds(ctx, 'TransactionsPage.Container');
+    const y = bounds.y + bounds.height / 2;
+    const left = { x: x + width * 0.1, y };
+    const right = { x: x + width * 0.9, y };
+    await ctx.screen.swipe({ from: direction === 'right' ? right : left, to: direction === 'right' ? left : right, duration: 300 });
+    await expectSettledId(ctx, targetId);
 }
 
 const APP_GROUP = `group.${BUNDLE_ID}`;

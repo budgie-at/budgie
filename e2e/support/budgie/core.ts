@@ -79,6 +79,21 @@ export async function fillId(ctx: Ctx, testId: string, text: string): Promise<vo
     await byId(ctx.screen, testId).fill(text);
 }
 
+export async function typeAmountDigits(ctx: Ctx, testId: string, digits: string): Promise<void> {
+    const field = byId(ctx.screen, testId);
+    await field.tap();
+    if (isIos(ctx)) {
+        await expectId(ctx, 'inputView');
+        for (const digit of digits) {
+            await ctx.screen.getByText(digit, { exact: true }).last().tap();
+        }
+    } else {
+        await expect(field).toBeFocused();
+        await field.fill(digits);
+    }
+    await expect(field).toHaveValue(digits);
+}
+
 export async function expectId(ctx: Ctx, testId: string, timeout?: number): Promise<void> {
     await expect(byId(ctx.screen, testId)).toBeVisible(timeout === undefined ? undefined : { timeout });
 }
@@ -235,8 +250,10 @@ export class Budgie {
             }
         });
         await phase('launch', async () => {
-            await app.open();
-            if (!isIos(this.ctx)) {
+            if (isIos(this.ctx)) {
+                await app.open();
+            } else {
+                await this.ctx.device.openApp(BUNDLE_ID);
                 await this.expectAndroidAppForeground(lease);
             }
             const wait = options.wait ?? (options.fixture === undefined ? 'none' : 'balance');
@@ -253,7 +270,7 @@ export class Budgie {
         });
     }
 
-    /** Fails fast when `app.open()` returned but the app did not stay in the foreground, keeping the device's own account of why. */
+    /** Fails fast when `device.openApp()` returned but the app did not stay in the foreground, keeping the device's own account of why. */
     private async expectAndroidAppForeground(lease: string): Promise<void> {
         try {
             await expect.poll(async () => (await this.ctx.device.foregroundApp()).bundleId, { timeout: 5_000 }).toBe(BUNDLE_ID);
@@ -268,7 +285,7 @@ export class Budgie {
             const file = join(DIAGNOSTICS_DIR, `android-launch-${lease}-${Date.now()}.txt`);
             writeFileSync(file, sections.join('\n\n'));
             throw new Error(
-                `app not foreground after launch: ${BUNDLE_ID} was not in the foreground within 5s of app.open(); device diagnostics in ${file}`
+                `app not foreground after launch: ${BUNDLE_ID} was not in the foreground within 5s of device.openApp(); device diagnostics in ${file}`
             );
         }
     }

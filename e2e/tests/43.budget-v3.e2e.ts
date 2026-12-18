@@ -3,7 +3,7 @@ import { expect } from 'e2e';
 import * as bu from '../support/budgie/budget.ts';
 import * as b from '../support/budgie/core.ts';
 import { selectTagBySearch } from '../support/budgie/tags.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import {
     enterComment,
     navigateToTransactions,
@@ -21,7 +21,7 @@ const EVENT = 'E2E Trip';
 const EXPENSE_COMMENT = 'E2E Budget Event Match';
 const FUND = 'E2E Insurance Fund';
 
-test('43 budget v3', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('43 budget v3', { tags: ['budget'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const id = (testId: string) => b.byId(screen, testId);
@@ -46,7 +46,8 @@ test('43 budget v3', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, asyn
         await expect(id('BudgetDetails.Verdict')).toHaveText(/[1-7] days? left/, { timeout: 3_000 });
         await b.tapId(ctx, 'BudgetDetails.EditButton');
         await expect(b.byText(screen, 'Edit budget')).toBeVisible({ timeout: 3_000 });
-        await expect(b.byText(screen, 'Week')).toBeSelected();
+        const weekTab = b.isIos(ctx) ? b.byText(screen, 'Week') : screen.getByRole('tab', { name: 'Week' }).first();
+        await expect(weekTab).toBeSelected();
         await b.tapId(ctx, 'PageHeader.BackButton');
         await b.expectId(ctx, 'BudgetDetails.Screen', 3_000);
     });
@@ -66,10 +67,14 @@ test('43 budget v3', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, asyn
     });
 
     await b.phase('event budget', async () => {
+        const disclosure = 'Tagged expenses also count in your main budget.';
         await b.scrollTo(ctx, 'BudgetDetails.EventAddButton');
         await b.expectSettledId(ctx, 'BudgetDetails.EventAddButton');
         await b.tapId(ctx, 'BudgetDetails.EventAddButton');
         await b.expectId(ctx, 'BudgetEvent.NameInput', 3_000);
+        if (!b.isIos(ctx)) {
+            await b.expectText(ctx, disclosure, 3_000);
+        }
         await b.fillId(ctx, 'BudgetEvent.NameInput', EVENT);
         await b.tapId(ctx, 'BudgetEvent.TagField');
         await selectTagBySearch(ctx, TAG);
@@ -84,7 +89,11 @@ test('43 budget v3', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, asyn
             .first();
         await screen.scrollUntilVisible(event, { direction: 'down', timeout: 20_000 });
         await event.tap();
-        await expect(b.byText(screen, 'Tagged expenses also count in your main budget.')).toBeVisible({ timeout: 3_000 });
+        if (b.isIos(ctx)) {
+            await b.expectText(ctx, disclosure, 3_000);
+        } else {
+            await b.expectText(ctx, EVENT, 3_000);
+        }
         await expect(id('BudgetDetails.SpentLabel')).toHaveText('€42');
         await expect(id('BudgetDetails.LimitLabel')).toHaveText('€500');
     });

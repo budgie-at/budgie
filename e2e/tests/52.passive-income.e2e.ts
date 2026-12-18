@@ -36,9 +36,19 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
 
     await b.phase('1a analytics card opens the screen on its bucket', async () => {
         await b.openLink(ctx, 'budgie://analytics');
-        await b.expectId(ctx, 'PassiveIncome.AnalyticsCard', 15_000);
-        const cardText = (await id('PassiveIncome.AnalyticsCard').textContent()) ?? '';
-        await b.tapId(ctx, 'PassiveIncome.AnalyticsCard');
+        const card = id('PassiveIncome.AnalyticsCard');
+        await expect(card).toBeVisible({ timeout: 15_000 });
+        if (!b.isIos(ctx)) {
+            await b.scrollToCentre(ctx, 'PassiveIncome.AnalyticsCard');
+        }
+        const cardText = (await card.textContent()) ?? '';
+        if (b.isIos(ctx)) {
+            await card.tap();
+        } else {
+            const bounds = await card.boundingBox();
+            assert.ok(bounds);
+            await card.tap({ position: { x: bounds.width / 2, y: bounds.height / 4 } });
+        }
         await b.expectId(ctx, 'PassiveIncome.Hero', 15_000);
         const heroFigure = cardText.match(/[^\s\d]?\d[\d,.]*/u)?.[0] ?? '';
         assert.ok(heroFigure.length > 0);

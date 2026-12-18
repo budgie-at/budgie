@@ -1,10 +1,9 @@
-import { expect } from 'e2e';
-
 import * as a from '../support/budgie/accounts.ts';
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
+import * as t from '../support/budgie/transactions.ts';
 
-test('04 account debt borrowed', { tags: ['accounts'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('04 account debt borrowed', { tags: ['accounts'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
 
@@ -65,6 +64,10 @@ test('04 account debt borrowed', { tags: ['accounts'], platforms: PENDING_ANDROI
         await b.expectId(ctx, 'DebtAccountBalance.OutstandingAmount.200');
         await b.expectId(ctx, 'DebtAccountBalance.PaidAmount.0');
         await b.expectId(ctx, 'DebtAccountBalance.TotalAmount.200');
-        await expect(b.byId(screen, 'TransactionCard.Label.E2E_Borrowed_To_Cash')).toHaveText(/, To E2E Borrowed Funding$/);
+        await t.expectTransactionSubtitle(
+            ctx,
+            b.byId(screen, 'TransactionCard.Label.E2E_Borrowed_To_Cash'),
+            /(?:^|, )To E2E Borrowed Funding$/
+        );
     });
 });

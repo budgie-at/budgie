@@ -3,20 +3,16 @@ import { expect } from 'e2e';
 
 import * as accounts from '../support/budgie/accounts.ts';
 import * as core from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
+import { expectTransactionSubtitle } from '../support/budgie/transactions.ts';
 
-test('51 manual brokerage with stocks', { tags: ['accounts'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('51 manual brokerage with stocks', { tags: ['accounts'] }, async ({ budgie }) => {
     const { ctx } = budgie;
     const { screen } = ctx;
     const position = 'AccountCard.Budgie Example Holdings';
     const typeDigits = async (testId: string, digits: string) => {
         await core.scrollTo(ctx, testId);
-        await core.tapId(ctx, testId);
-        await core.expectId(ctx, 'inputView');
-        for (const digit of digits) {
-            await screen.getByText(digit, { exact: true }).last().tap();
-        }
-        await expect(core.byId(screen, testId)).toHaveValue(digits);
+        await core.typeAmountDigits(ctx, testId, digits);
         await core.done(ctx);
     };
     const replaceDigits = async (testId: string, digits: string) => {
@@ -146,7 +142,13 @@ test('51 manual brokerage with stocks', { tags: ['accounts'], platforms: PENDING
     await core.phase('a euro-quoted listing shows its price change in euros', async () => {
         await core.openLink(ctx, 'budgie://institution/1');
         await core.expectId(ctx, 'Institution.Page', 10_000);
-        await expect(screen.getByRole('button', { name: /^Sell BGTX, \$500, 4 BGTX @ \$125/ }).first()).toBeVisible({ timeout: 10_000 });
+        if (core.isIos(ctx)) {
+            await expect(screen.getByRole('button', { name: /^Sell BGTX, \$500, 4 BGTX @ \$125/ }).first()).toBeVisible({
+                timeout: 10_000
+            });
+        } else {
+            await expectTransactionSubtitle(ctx, screen.getByRole('button', { name: /^Sell BGTX, \$500$/ }).first(), /^4 BGTX @ \$125$/);
+        }
         await pickSecurity('BGEU');
         await typeDigits('Brokerage.QuantityInput', '1');
         await replaceDigits('Brokerage.PriceInput', '100');

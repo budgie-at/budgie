@@ -1,16 +1,23 @@
+import { expect } from 'e2e';
+
 import * as a from '../support/budgie/accounts.ts';
 import * as c from '../support/budgie/categories.ts';
 import * as b from '../support/budgie/core.ts';
 import * as m from '../support/budgie/misc.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
-test('05 category', { tags: ['categories'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('05 category', { tags: ['categories'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const id = (testId: string) => b.byId(screen, testId);
     const nameAndSubmit = async (name: string, clear = false) => {
         const input = id('CategoryForm.Input');
+        await b.expectNoId(ctx, 'IconSelector.SearchInput');
+        if (!b.isIos(ctx)) {
+            await b.expectNoId(ctx, 'MorphScrim');
+            await b.expectSettledId(ctx, 'CategoryForm.Input');
+        }
         await input.tap();
         if (clear) {
             await input.clear();
@@ -53,7 +60,15 @@ test('05 category', { tags: ['categories'], platforms: PENDING_ANDROID_PORT }, a
         await b.alertButton(screen, 'Delete').tap();
         await b.expectNoId(ctx, 'CategoryForm.Delete', 10_000);
         await b.expectNoId(ctx, 'CategoryCard.E2E Category Search');
-        await id('CategoryPage.SearchInput').clear();
+        if (b.isIos(ctx)) {
+            await id('CategoryPage.SearchInput').clear();
+        } else {
+            await expect(screen.getByRole('heading', { name: 'Categories' })).toBeVisible();
+            await b.expectSettledId(ctx, 'CategoryPage.SearchInput');
+            const clear = screen.getByRole('button', { name: 'Tap to clear' });
+            await clear.tap();
+            await expect(clear).toBeHidden();
+        }
         await b.expectId(ctx, 'CategoryCard.E2E Category Primary');
         await b.expectNoId(ctx, 'CategoryCard.E2E Category Search');
     });
@@ -61,7 +76,12 @@ test('05 category', { tags: ['categories'], platforms: PENDING_ANDROID_PORT }, a
     await b.phase('edit primary category text + icon', async () => {
         await b.tapId(ctx, 'CategoryCard.E2E Category Primary');
         await c.openIconPicker(ctx);
-        await b.expectNoId(ctx, 'CategoryForm.Input');
+        if (b.isIos(ctx)) {
+            await b.expectNoId(ctx, 'CategoryForm.Input');
+        } else {
+            await b.expectId(ctx, 'MorphScrim');
+            await expect(id('IconSelector.Icon.reicon:Bicycle')).toBeSelected();
+        }
         await c.pickIconFromOpenPicker(ctx, 'heart', 'reicon:Heart');
         await b.expectId(ctx, 'CategoryForm.Input');
         await nameAndSubmit('E2E Category Updated', true);

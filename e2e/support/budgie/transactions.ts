@@ -90,6 +90,12 @@ export async function openTransactionForm(ctx: Ctx, actionItemId: string, formTi
         }
         await expect(title).toBeVisible();
     }
+    if (!isIos(ctx)) {
+        await expectSettledId(ctx, 'TransactionForm.AmountInput');
+        if (!(await byId(ctx.screen, 'TransactionKeypad.Digit.1').isVisible())) {
+            await tapUntilId(ctx, 'TransactionForm.AmountInput', 'TransactionKeypad.Digit.1', 1, 5_000);
+        }
+    }
     await expectId(ctx, 'TransactionKeypad.Digit.1');
 }
 
@@ -205,6 +211,49 @@ export async function longPressConvertToTransfer(ctx: Ctx, cardId: string): Prom
     await expectId(ctx, 'ConvertToTransfer.Page', 10_000);
 }
 
+export async function expectInRow(row: Locator, matches: Locator): Promise<void> {
+    const hasMatchInRow = async () => {
+        const bounds = await row.boundingBox();
+        if (bounds === null) {
+            return false;
+        }
+        for (const match of await matches.all()) {
+            const box = await match.boundingBox();
+            if (box === null) {
+                continue;
+            }
+            const middle = box.y + box.height / 2;
+            if (middle >= bounds.y && middle <= bounds.y + bounds.height) {
+                return true;
+            }
+        }
+        return false;
+    };
+    await expect.poll(hasMatchInRow, { timeout: 10_000, message: 'Expected content in the transaction row' }).toBe(true);
+}
+
+export async function expectTransactionSubtitle(ctx: Ctx, card: Locator, subtitle: RegExp): Promise<void> {
+    await expect(card).toBeVisible();
+    if (isIos(ctx)) {
+        await expect(card).toHaveText(subtitle, { timeout: 10_000 });
+    } else {
+        await expectInRow(card, ctx.screen.getByRole('group', { name: subtitle, visible: true }));
+    }
+}
+
+export async function expectConsolidationSource(ctx: Ctx, index: number, title: string, amount: string, account: string): Promise<void> {
+    const row = byId(ctx.screen, `ConsolidationSourceModal.Row.${index}`);
+    await expect(row).toBeVisible({ timeout: 10_000 });
+    if (isIos(ctx)) {
+        const prefix = `${title}, ${amount}, `.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+        await expect(row).toHaveText(new RegExp(`^${prefix}`, 'i'));
+    } else {
+        for (const text of [title, amount, account]) {
+            await expectInRow(row, ctx.screen.getByText(text, { exact: true, visible: true }));
+        }
+    }
+}
+
 /** subflows/transactions/confirm-revert-consolidation */
 export async function confirmRevertConsolidation(ctx: Ctx): Promise<void> {
     const ask = byText(ctx.screen, 'Separate transactions?');
@@ -280,7 +329,7 @@ export async function openAndDismissFeeSheet(ctx: Ctx, formTitle: string): Promi
  */
 export async function tapSheetScrim(ctx: Ctx): Promise<void> {
     const scrim = byId(ctx.screen, 'MorphScrim');
-    await scrim.tap({ position: await relativePoint(scrim, 0.1, isIos(ctx) ? 0.08 : 0.07) });
+    await scrim.tap({ position: await relativePoint(scrim, 0.1, isIos(ctx) ? 0.08 : 0.02) });
 }
 
 /** The transfer form's account fields: tap `selectorId` (`TransferForm.FromAccount` / `.ToAccount`), search and pick `name`. */

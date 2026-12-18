@@ -1,3 +1,6 @@
+import { Platform } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
+
 import { isDefined } from '@rnw-community/shared';
 
 import { EntranceReveal } from '../../../@generic/component/entrance-reveal/entrance-reveal';
@@ -6,6 +9,8 @@ import { useGetActiveBudgetWidgetQuery } from '../../query/use-get-active-budget
 import { BudgetEmptyState } from '../budget-empty-state/budget-empty-state';
 import { BudgetWidgetCard } from '../budget-widget-card/budget-widget-card';
 
+const SKIP_WIDGET_ENTRANCE = Platform.OS === 'android';
+
 export const BudgetWidgetContent = () => {
     const { data, isLoading, isError } = useGetActiveBudgetWidgetQuery();
 
@@ -13,22 +18,20 @@ export const BudgetWidgetContent = () => {
         return null;
     }
 
-    if (!isDefined(data)) {
-        return (
-            <EntranceReveal step={2}>
-                <BudgetEmptyState testID={BudgetSelector.WidgetEmptyState} />
-            </EntranceReveal>
-        );
-    }
+    const widget = isDefined(data) ? (
+        <BudgetWidgetCard
+            budget={data.budget}
+            projection={data.projection}
+            instrument={data.instrument}
+            categoryTitlesById={data.categoryTitlesById}
+        />
+    ) : (
+        <BudgetEmptyState testID={BudgetSelector.WidgetEmptyState} />
+    );
 
     return (
-        <EntranceReveal step={2}>
-            <BudgetWidgetCard
-                budget={data.budget}
-                projection={data.projection}
-                instrument={data.instrument}
-                categoryTitlesById={data.categoryTitlesById}
-            />
-        </EntranceReveal>
+        <LayoutAnimationConfig skipEntering={SKIP_WIDGET_ENTRANCE}>
+            <EntranceReveal step={2}>{widget}</EntranceReveal>
+        </LayoutAnimationConfig>
     );
 };
