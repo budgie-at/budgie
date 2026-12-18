@@ -85,9 +85,13 @@ test('43 budget v3', { tags: ['budget'] }, async ({ budgie }) => {
             .first();
         await screen.scrollUntilVisible(event, { direction: 'down', timeout: 20_000 });
         await event.tap();
-        await expect(b.byText(screen, 'Tagged expenses also count in your main budget.')).toBeVisible({ timeout: 3_000 });
         await expect(id('BudgetDetails.SpentLabel')).toHaveText('€42');
         await expect(id('BudgetDetails.LimitLabel')).toHaveText('€500');
+        const disclosure = b.byText(screen, 'Tagged expenses also count in your main budget.');
+        if (!b.isIos(ctx)) {
+            await screen.scrollUntilVisible(disclosure, { direction: 'down', timeout: 20_000 });
+        }
+        await expect(disclosure).toBeVisible({ timeout: 3_000 });
     });
 
     await b.phase('set aside: fund', async () => {

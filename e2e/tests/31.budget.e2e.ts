@@ -38,6 +38,9 @@ test('31 budget', { tags: ['budget'] }, async ({ budgie }) => {
         await b.expectSwitch(ctx, id(switchId), !enabled, 3_000);
         await b.scrollToCentre(ctx, switchId);
         await b.tapId(ctx, switchId);
+        if (!b.isIos(ctx)) {
+            await b.expectId(ctx, `${switchId}.State.${enabled ? 'On' : 'Off'}`, 10_000);
+        }
         try {
             await b.expectSwitch(ctx, id(switchId), enabled, 3_000);
         } catch (cause) {
