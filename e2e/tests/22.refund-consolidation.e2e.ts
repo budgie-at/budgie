@@ -106,9 +106,13 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
     });
 
     await b.phase('analytics', async () => {
-        await b.tapId(ctx, 'PageHeader.BackButton');
-        await b.tapId(ctx, 'PageHeader.BackButton');
-        await b.tapId(ctx, 'TabBar.Analytics');
+        if (b.isIos(ctx)) {
+            await b.tapId(ctx, 'PageHeader.BackButton');
+            await b.tapId(ctx, 'PageHeader.BackButton');
+            await b.tapId(ctx, 'TabBar.Analytics');
+        } else {
+            await b.openLink(ctx, 'budgie://analytics');
+        }
         await b.expectId(ctx, 'AnalyticsPage.Container', 10_000);
         await b.scrollTo(ctx, 'CategoryStatisticsCard.Amount.Restaurants_Cafes.120000000');
         await b.expectId(ctx, 'CategoryStatisticsCard.Amount.Restaurants_Cafes.120000000');
