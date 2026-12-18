@@ -2,6 +2,7 @@ import { expect } from 'e2e';
 
 import * as b from '../support/budgie/core.ts';
 import { test } from '../support/budgie/test.ts';
+import { expectTransactionSubtitle } from '../support/budgie/transactions.ts';
 
 test('45 monobank sync', { tags: ['sync'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
@@ -36,14 +37,16 @@ test('45 monobank sync', { tags: ['sync'] }, async ({ budgie }) => {
 
     await b.phase('transactions and balance arrive', async () => {
         await b.openLink(ctx, 'budgie://transactions');
-        await expect(
-            screen.getByRole('button', { name: new RegExp(`^E2E Grocery, ₴250,.*${card}, \\$[\\d,.]+$`, 'u') }).first()
-        ).toBeVisible({
-            timeout: 180_000
-        });
-        await expect(
-            screen.getByRole('button', { name: new RegExp(`^E2E Salary, \\+₴1,000,.*${card}, \\$[\\d,.]+$`, 'u') }).first()
-        ).toBeVisible();
+        const account = b.isIos(ctx) ? `.*${card}, ` : ' ';
+        const grocery = screen.getByRole('button', { name: new RegExp(`^E2E Grocery, ₴250,${account}\\$[\\d,.]+$`, 'u') }).first();
+        const salary = screen.getByRole('button', { name: new RegExp(`^E2E Salary, \\+₴1,000,${account}\\$[\\d,.]+$`, 'u') }).first();
+        await expect(grocery).toBeVisible({ timeout: 180_000 });
+        await expect(salary).toBeVisible();
+        if (!b.isIos(ctx)) {
+            const subtitle = new RegExp(`, ${card}$`, 'u');
+            await expectTransactionSubtitle(ctx, grocery, subtitle);
+            await expectTransactionSubtitle(ctx, salary, subtitle);
+        }
         await b.tapId(ctx, 'TabBar.Home');
         await b.scrollTo(ctx, `AccountCard.${card}`);
         await expect(b.byId(screen, `AccountCard.${card}`)).toHaveText(/₴1,500, Up to date$/);

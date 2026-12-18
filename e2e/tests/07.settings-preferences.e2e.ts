@@ -23,7 +23,8 @@ test('07 settings preferences', { tags: ['settings'] }, async ({ budgie }) => {
     const toggleCents = async (on: boolean) => {
         const card = b.byId(screen, 'SettingsPage.ShowCentsCard');
         const name = on ? /^Show cents, \D*1,234\.56 instead of/ : /^Show cents, \D*1,235 instead of/;
-        await b.tapUntil(ctx, 'SettingsPage.ShowCentsCard', () => expect(card).toHaveAccessibleName(name, { timeout: 3_000 }));
+        const toggle = b.isIos(ctx) ? 'SettingsPage.ShowCentsCard' : 'SettingsPage.ShowCentsSwitch';
+        await b.tapUntil(ctx, toggle, () => expect(card).toHaveAccessibleName(name, { timeout: 3_000 }));
     };
 
     await budgie.start({ fixture: '07.db' });
@@ -57,8 +58,17 @@ test('07 settings preferences', { tags: ['settings'] }, async ({ budgie }) => {
     await b.phase('appearance and cents', async () => {
         await b.scrollToCentre(ctx, 'SettingsPage.DarkModeCard');
         await b.expectId(ctx, 'SettingsPage.DarkModeCard');
-        await b.tapText(ctx, 'Dark');
-        await b.tapText(ctx, 'Light');
+        if (b.isIos(ctx)) {
+            await b.tapText(ctx, 'Dark');
+            await b.tapText(ctx, 'Light');
+        } else {
+            const themes = screen.getByRole('radio', { visible: true });
+            await expect(themes).toHaveCount(3);
+            await themes.nth(2).tap();
+            await expect(themes.nth(2)).toBeChecked();
+            await themes.nth(1).tap();
+            await expect(themes.nth(1)).toBeChecked();
+        }
         await b.expectId(ctx, 'SettingsPage.ShowCentsCard');
         await b.scrollToCentre(ctx, 'SettingsPage.ShowCentsCard');
         await toggleCents(true);

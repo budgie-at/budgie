@@ -10,6 +10,20 @@ test('08 expense transaction', { tags: ['transactions'] }, async ({ budgie }) =>
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const id = (testId: string) => b.byId(screen, testId);
+    const expectExpense = async (title: string, amount: string, category: string) => {
+        const label = `${title}, ${amount}`;
+        const card = id(`TransactionCard.Label.${title.replaceAll(' ', '_')}`);
+        const subtitle = id(`TransactionCard.Category.${category.replaceAll(' ', '_')}`);
+        const detail = `${category}, E2E Txn Account`;
+        await expect(card).toBeVisible({ timeout: 5_000 });
+        if (b.isIos(ctx)) {
+            await expect(subtitle).toHaveText(detail);
+            await expect(card).toHaveText(`${label}, ${detail}`);
+        } else {
+            await expect(subtitle).toHaveAccessibleName(detail);
+            await expect(card).toHaveAccessibleName(label);
+        }
+    };
     const home = async (netWorth: string) => {
         await b.tapId(ctx, 'TabBar.Home');
         await b.expectId(ctx, `HomePage.NetWorthValue.${netWorth}`);
@@ -43,9 +57,7 @@ test('08 expense transaction', { tags: ['transactions'] }, async ({ budgie }) =>
 
         await t.enterComment(ctx, 'E2E Test Expense');
         await t.submitTransactionAndWait(ctx);
-        await b.expectId(ctx, 'TransactionCard.Label.E2E_Test_Expense', 5_000);
-        await expect(id('TransactionCard.Category.E2E_Txn_Category')).toHaveText('E2E Txn Category, E2E Txn Account');
-        await expect(id('TransactionCard.Label.E2E_Test_Expense')).toHaveText('E2E Test Expense, $42, E2E Txn Category, E2E Txn Account');
+        await expectExpense('E2E Test Expense', '$42', 'E2E Txn Category');
         await home('58');
         await b.expectId(ctx, 'AccountCard.Balance.E2E_Txn_Account.58');
         await t.navigateToTransactions(ctx);
@@ -88,11 +100,7 @@ test('08 expense transaction', { tags: ['transactions'] }, async ({ budgie }) =>
         await expect(id('TransactionInfo.Row.Tags')).toContainText('E2E Txn Tag');
         await b.tapId(ctx, 'PageHeader.BackButton');
 
-        await b.expectId(ctx, 'TransactionCard.Label.E2E_Edited_Expense', 5_000);
-        await expect(id('TransactionCard.Category.E2E_Edited_Category')).toHaveText('E2E Edited Category, E2E Txn Account');
-        await expect(id('TransactionCard.Label.E2E_Edited_Expense')).toHaveText(
-            'E2E Edited Expense, $33, E2E Edited Category, E2E Txn Account'
-        );
+        await expectExpense('E2E Edited Expense', '$33', 'E2E Edited Category');
         await b.expectNoId(ctx, 'TransactionCard.Label.E2E_Test_Expense');
         await home('67');
         await b.expectId(ctx, 'AccountCard.Balance.E2E_Txn_Account.67');

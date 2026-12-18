@@ -5,7 +5,7 @@ import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
 const LABEL = 'TransactionCard.Label.E2E_Split_Expense';
-const SPLIT_SUBTITLE = /, Groceries, Restaurants & Cafes, E2E Txn Account$/;
+const SPLIT_SUBTITLE = /(?:^|, )Groceries, Restaurants & Cafes, E2E Txn Account$/;
 
 test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
@@ -61,7 +61,7 @@ test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ 
         await b.tapId(ctx, 'SplitEntries.ConfirmButton');
         await t.submitTransactionAndReturnToList(ctx);
         await b.expectId(ctx, LABEL, 5_000);
-        await expect(id(LABEL)).toHaveText(SPLIT_SUBTITLE);
+        await t.expectTransactionSubtitle(ctx, id(LABEL), SPLIT_SUBTITLE);
         await home('55');
     });
 
@@ -106,7 +106,7 @@ test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ 
         await b.tapId(ctx, 'SplitEntries.ConfirmButton');
         await t.submitTransactionAndReturnToList(ctx);
         await b.expectId(ctx, LABEL, 5_000);
-        await expect(id(LABEL)).toHaveText(SPLIT_SUBTITLE);
+        await t.expectTransactionSubtitle(ctx, id(LABEL), SPLIT_SUBTITLE);
         await home('55');
         await analytics();
         await b.expectId(ctx, 'CategoryStatisticsCard.Amount.Groceries.15000000');
@@ -130,7 +130,10 @@ test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ 
         await t.submitTransactionAndReturnToList(ctx);
         await b.expectId(ctx, LABEL, 5_000);
         await b.expectId(ctx, 'TransactionCard.Category.Groceries');
-        await expect(screen.getByTestId(LABEL).filter({ hasText: SPLIT_SUBTITLE })).toBeHidden();
+        const oldSubtitle = b.isIos(ctx)
+            ? screen.getByTestId(LABEL).filter({ hasText: SPLIT_SUBTITLE })
+            : screen.getByRole('group', { name: SPLIT_SUBTITLE });
+        await expect(oldSubtitle).toBeHidden();
 
         await t.openTransaction(ctx, 'E2E_Split_Expense');
         await b.scrollTo(ctx, 'TransactionActionsMenu.CreateRuleButton');

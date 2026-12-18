@@ -202,7 +202,7 @@ test('31 budget', { tags: ['budget'] }, async ({ budgie }) => {
         await bu.openEditBudget(ctx);
         await b.scrollTo(ctx, 'BudgetSetup.CategoryLimit.0.Row');
         await bu.swipeToDelete(ctx, 'BudgetSetup.CategoryLimit.0.Row');
-        await b.tapText(ctx, 'Remove');
+        await b.alertButton(screen, 'Remove').tap();
         await b.expectId(ctx, 'BudgetSetup.SaveButton', 3_000);
         await b.tapId(ctx, 'BudgetSetup.SaveButton');
         await b.expectId(ctx, 'BudgetDetails.Screen', 3_000);

@@ -1,3 +1,5 @@
+import { expect } from 'e2e';
+
 import * as b from '../support/budgie/core.ts';
 import { test } from '../support/budgie/test.ts';
 
@@ -51,8 +53,15 @@ test('38 onboarding first run', { tags: ['onboarding'] }, async ({ budgie }) => 
         }
         await b.scrollTo(ctx, 'OnboardingBalanceRow.1.Amount', 'up');
         await b.fillId(ctx, 'OnboardingBalanceRow.1.Amount', '1234567');
-        await b.expectId(ctx, 'OnboardingBalances.KeyboardSaveButton', 3_000);
-        await b.expectText(ctx, 'Next', 3_000);
+        if (b.isIos(ctx)) {
+            await b.expectId(ctx, 'OnboardingBalances.KeyboardSaveButton', 3_000);
+            await b.expectText(ctx, 'Next', 3_000);
+        } else {
+            const cash = b.byId(ctx.screen, 'OnboardingBalanceRow.1.Amount');
+            await expect(cash).toBeFocused();
+            await expect(cash).toHaveValue('1,234,567');
+            await b.expectId(ctx, 'OnboardingBalances.SaveButton');
+        }
         await b.tapId(ctx, 'OnboardingStepLayout.BackButton');
         await b.expectId(ctx, 'OnboardingAccounts.CASH', 3_000);
         await b.tapId(ctx, 'OnboardingAccounts.AddButton');
@@ -60,9 +69,17 @@ test('38 onboarding first run', { tags: ['onboarding'] }, async ({ budgie }) => 
         await b.tapId(ctx, 'OnboardingKey.PhoneLockOption');
         await b.expectId(ctx, 'OnboardingBalances.SaveButton', 3_000);
         await b.fillId(ctx, 'OnboardingBalanceRow.1.Amount', '125');
-        await b.tapId(ctx, 'OnboardingBalances.KeyboardSaveButton');
-        await b.expectText(ctx, 'Done', 3_000);
-        await b.tapId(ctx, 'OnboardingBalances.KeyboardSaveButton');
+        if (b.isIos(ctx)) {
+            await b.tapId(ctx, 'OnboardingBalances.KeyboardSaveButton');
+            await b.expectText(ctx, 'Done', 3_000);
+            await b.tapId(ctx, 'OnboardingBalances.KeyboardSaveButton');
+        } else {
+            await expect(b.byId(ctx.screen, 'OnboardingBalanceRow.1.Amount')).toHaveValue('125');
+            const bank = b.byId(ctx.screen, 'OnboardingBalanceRow.2.Amount');
+            await bank.tap();
+            await expect(bank).toBeFocused();
+            await b.expectText(ctx, 'Done', 3_000);
+        }
         await b.expectId(ctx, 'OnboardingBalances.SaveButton', 3_000);
         await b.tapId(ctx, 'OnboardingBalances.SaveButton');
     });

@@ -7,6 +7,7 @@ import {
     expectId,
     expectNoId,
     expectSettledId,
+    isIos,
     openLink,
     scrollTo,
     sleep,
@@ -28,7 +29,13 @@ async function importAutomaticallyMappedCsv(ctx: Ctx): Promise<void> {
 export async function importTestTransactions(ctx: Ctx, csvFixturesUri: string, name: string, expectedLabelId?: string): Promise<void> {
     await openLink(ctx, `budgie://import-csv?fileUri=${csvFixturesUri}/${name}.csv`);
     await importAutomaticallyMappedCsv(ctx);
-    await navigateToTransactions(ctx);
+    if (isIos(ctx)) {
+        await navigateToTransactions(ctx);
+    } else {
+        await expectSettledId(ctx, 'TabBar.Transactions');
+        await tapId(ctx, 'TabBar.Transactions');
+        await expectId(ctx, 'TransactionsPage.Container', 10_000);
+    }
     if (expectedLabelId !== undefined) {
         await expectId(ctx, expectedLabelId, 30_000);
     }

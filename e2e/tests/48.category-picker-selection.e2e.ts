@@ -68,7 +68,8 @@ test('48 searched category applies to budget limit', { tags: ['picker', 'budget'
     await budgie.start({ fixture: 'budget-base.db', wait: 'tabbar' });
     await bu.openEmptyBudget(ctx);
     await bu.chooseEmptyCanvas(ctx);
-    await b.scrollTo(ctx, 'BudgetSetup.CategoryLimitAddButton');
+    const scrollToAddButton = b.isIos(ctx) ? b.scrollTo : b.scrollToCentre;
+    await scrollToAddButton(ctx, 'BudgetSetup.CategoryLimitAddButton');
     await b.tapId(ctx, 'BudgetSetup.CategoryLimitAddButton');
     await b.expectSettledId(ctx, 'CategoryPickerBottomSheet.Input');
     await b.fillId(ctx, 'CategoryPickerBottomSheet.Input', 'Grocer');

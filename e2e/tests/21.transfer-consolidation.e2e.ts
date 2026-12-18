@@ -9,7 +9,6 @@ const card = (name: string) => `TransactionCard.Label.E2E_Consolidation_${name}`
 test('21 transfer consolidation', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
-    const id = (testId: string) => b.byId(screen, testId);
     const text = (pattern: RegExp) => b.byText(screen, pattern);
 
     await budgie.start({ fixture: '21.db' });
@@ -71,10 +70,8 @@ test('21 transfer consolidation', { tags: ['transactions'] }, async ({ budgie })
         await b.tapId(ctx, card('P1_Out'));
         await b.expectId(ctx, 'TransactionInfo.Row.Consolidation', 10_000);
         await b.tapId(ctx, 'TransactionInfo.Row.Consolidation');
-        await b.expectId(ctx, 'ConsolidationSourceModal.Row.0', 10_000);
-        await b.expectId(ctx, 'ConsolidationSourceModal.Row.1');
-        await expect(id('ConsolidationSourceModal.Row.0')).toHaveText(/^E2E Consolidation P1 Out, ₴200, .*/i);
-        await expect(id('ConsolidationSourceModal.Row.1')).toHaveText(/^E2E Consolidation P1 In, \+₴200, .*/i);
+        await t.expectConsolidationSource(ctx, 0, 'E2E Consolidation P1 Out', '₴200', 'E2E Consolidation A');
+        await t.expectConsolidationSource(ctx, 1, 'E2E Consolidation P1 In', '+₴200', 'E2E Consolidation B');
         await b.expectId(ctx, 'ConsolidationSourceModal.RevertButton');
         await b.tapId(ctx, 'ConsolidationSourceModal.RevertButton');
         await t.confirmRevertConsolidation(ctx);

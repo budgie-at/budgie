@@ -46,7 +46,8 @@ test('43 budget v3', { tags: ['budget'] }, async ({ budgie }) => {
         await expect(id('BudgetDetails.Verdict')).toHaveText(/[1-7] days? left/, { timeout: 3_000 });
         await b.tapId(ctx, 'BudgetDetails.EditButton');
         await expect(b.byText(screen, 'Edit budget')).toBeVisible({ timeout: 3_000 });
-        await expect(b.byText(screen, 'Week')).toBeSelected();
+        const weekTab = b.isIos(ctx) ? b.byText(screen, 'Week') : screen.getByRole('tab', { name: 'Week' }).first();
+        await expect(weekTab).toBeSelected();
         await b.tapId(ctx, 'PageHeader.BackButton');
         await b.expectId(ctx, 'BudgetDetails.Screen', 3_000);
     });

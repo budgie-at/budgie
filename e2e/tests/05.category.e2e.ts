@@ -1,3 +1,5 @@
+import { expect } from 'e2e';
+
 import * as a from '../support/budgie/accounts.ts';
 import * as c from '../support/budgie/categories.ts';
 import * as b from '../support/budgie/core.ts';
@@ -61,8 +63,14 @@ test('05 category', { tags: ['categories'] }, async ({ budgie }) => {
     await b.phase('edit primary category text + icon', async () => {
         await b.tapId(ctx, 'CategoryCard.E2E Category Primary');
         await c.openIconPicker(ctx);
-        await b.expectNoId(ctx, 'CategoryForm.Input');
+        if (b.isIos(ctx)) {
+            await b.expectNoId(ctx, 'CategoryForm.Input');
+        } else {
+            await b.expectId(ctx, 'MorphScrim');
+            await expect(id('IconSelector.Icon.reicon:Bicycle')).toBeSelected();
+        }
         await c.pickIconFromOpenPicker(ctx, 'heart', 'reicon:Heart');
+        await b.expectNoId(ctx, 'IconSelector.SearchInput');
         await b.expectId(ctx, 'CategoryForm.Input');
         await nameAndSubmit('E2E Category Updated', true);
         await b.expectId(ctx, 'CategoryCard.E2E Category Updated');

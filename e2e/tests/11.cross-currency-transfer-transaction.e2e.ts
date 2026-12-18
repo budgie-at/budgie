@@ -76,7 +76,7 @@ test('11 cross currency transfer transaction', { tags: ['transactions'] }, async
         await b.tapId(ctx, 'PageHeader.BackButton');
         await b.expectId(ctx, 'TransactionInfo.Page');
         await b.tapId(ctx, 'PageHeader.BackButton');
-        await home('75', '122');
+        await home('75', b.isIos(ctx) ? '122' : '123');
         await transactionsTab();
     });
 

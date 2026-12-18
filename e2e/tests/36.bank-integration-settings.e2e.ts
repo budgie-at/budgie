@@ -103,7 +103,10 @@ test('36 bank integration settings', { tags: ['sync'] }, async ({ budgie }) => {
     });
 
     await b.phase('mark external from menu', async () => {
-        await b.tapId(ctx, 'BankIntegration.AccountRow.8.Menu');
+        const menu = b.isIos(ctx)
+            ? id('BankIntegration.AccountRow.8.Menu')
+            : screen.getByRole('button', { name: 'Options for E2E Consolidation Privat Source', exact: true }).first();
+        await menu.tap();
         await b.expectId(ctx, 'BankIntegration.AccountRow.8.Menu.External', 3_000);
         await b.tapId(ctx, 'BankIntegration.AccountRow.8.Menu.External');
         await b.expectText(ctx, 'Mark as External?');

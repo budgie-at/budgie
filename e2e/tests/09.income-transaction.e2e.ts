@@ -58,7 +58,7 @@ test('09 income transaction', { tags: ['transactions'] }, async ({ budgie }) => 
         await b.expectId(ctx, 'TransactionActionsMenu.ConvertToTransferButton');
         await b.expectNoId(ctx, 'TransactionActionsMenu.StartDepositButton');
         await b.expectNoId(ctx, 'TransactionActionsMenu.RevertButton');
-        await b.tapId(ctx, 'TransactionActionsMenu.TriggerButton');
+        await t.closeMenu(ctx);
 
         await t.clearAmount(ctx);
         await t.typeDigits(ctx, '125');
