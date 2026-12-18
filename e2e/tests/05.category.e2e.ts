@@ -13,6 +13,11 @@ test('05 category', { tags: ['categories'] }, async ({ budgie }) => {
     const id = (testId: string) => b.byId(screen, testId);
     const nameAndSubmit = async (name: string, clear = false) => {
         const input = id('CategoryForm.Input');
+        await b.expectNoId(ctx, 'IconSelector.SearchInput');
+        if (!b.isIos(ctx)) {
+            await b.expectNoId(ctx, 'MorphScrim');
+            await b.expectSettledId(ctx, 'CategoryForm.Input');
+        }
         await input.tap();
         if (clear) {
             await input.clear();
@@ -70,7 +75,6 @@ test('05 category', { tags: ['categories'] }, async ({ budgie }) => {
             await expect(id('IconSelector.Icon.reicon:Bicycle')).toBeSelected();
         }
         await c.pickIconFromOpenPicker(ctx, 'heart', 'reicon:Heart');
-        await b.expectNoId(ctx, 'IconSelector.SearchInput');
         await b.expectId(ctx, 'CategoryForm.Input');
         await nameAndSubmit('E2E Category Updated', true);
         await b.expectId(ctx, 'CategoryCard.E2E Category Updated');

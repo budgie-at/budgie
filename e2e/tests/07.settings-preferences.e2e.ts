@@ -66,7 +66,12 @@ test('07 settings preferences', { tags: ['settings'] }, async ({ budgie }) => {
             await expect(themes).toHaveCount(3);
             await themes.nth(2).tap();
             await expect(themes.nth(2)).toBeChecked();
-            await themes.nth(1).tap();
+            await b.expectSettledId(ctx, 'SettingsPage.DarkModeCard');
+            const light = await b.byText(screen, 'Light').boundingBox();
+            if (light === null) {
+                throw new Error('Light appearance has no visible bounds');
+            }
+            await screen.tapAt({ x: light.x + light.width / 2, y: light.y + light.height / 2 });
             await expect(themes.nth(1)).toBeChecked();
         }
         await b.expectId(ctx, 'SettingsPage.ShowCentsCard');
