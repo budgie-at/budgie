@@ -35,6 +35,9 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
         await expect(b.byText(screen, 'Refund')).toBeVisible();
         await b.tapId(ctx, 'ConvertToRefund.CandidateRow.2');
         await expect(id('ConvertToRefund.DoneButton')).toBeEnabled();
+        if (!b.isIos(ctx)) {
+            await b.expectSettledId(ctx, 'ConvertToRefund.SearchInput');
+        }
         await id('ConvertToRefund.SearchInput').fill('E2E Refund Full');
         await b.expectId(ctx, 'ConvertToRefund.CandidateRow.4');
         await b.expectNoId(ctx, 'ConvertToRefund.CandidateRow.2');

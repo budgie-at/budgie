@@ -245,7 +245,7 @@ export async function createDebtAccount(ctx: Ctx, debt: DebtAccount): Promise<vo
     const { screen } = ctx;
     await openNewAccount(ctx);
     await tapId(ctx, 'CreateAccount.DEBT');
-    await expectId(ctx, 'AccountForm.NameInput', 3_000);
+    await expectId(ctx, 'AccountForm.NameInput', isIos(ctx) ? 3_000 : undefined);
 
     const amount = byId(screen, 'CreateAccount.Amount');
     await amount.clear();
