@@ -2,12 +2,12 @@ import { expect } from 'e2e';
 
 import * as b from '../support/budgie/core.ts';
 import * as s from '../support/budgie/settings.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
 const card = (name: string) => `TransactionCard.Label.E2E_Refund_${name}`;
 
-test('22 refund consolidation', { tags: ['transactions'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const id = (testId: string) => b.byId(screen, testId);

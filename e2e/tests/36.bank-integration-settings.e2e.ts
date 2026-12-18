@@ -1,9 +1,9 @@
 import { expect } from 'e2e';
 
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 
-test('36 bank integration settings', { tags: ['sync'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('36 bank integration settings', { tags: ['sync'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const id = (testId: string) => b.byId(screen, testId);

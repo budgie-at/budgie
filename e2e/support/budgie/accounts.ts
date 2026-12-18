@@ -8,6 +8,7 @@ import {
     expectId,
     expectNoId,
     expectSettledId,
+    isIos,
     openLink,
     scrollTo,
     scrollToCentered,
@@ -261,8 +262,12 @@ export async function createDebtAccount(ctx: Ctx, debt: DebtAccount): Promise<vo
     const target = byId(screen, 'AccountForm.TargetBalanceInput');
     await target.clear();
     await target.fill(debt.targetBalance);
-    await target.swipe({ direction: 'down' });
-    await expectNoId(ctx, 'inputView');
+    if (isIos(ctx)) {
+        await target.swipe({ direction: 'down' });
+        await expectNoId(ctx, 'inputView');
+    } else {
+        await done(ctx);
+    }
 
     await scrollTo(ctx, 'AccountForm.OpeningAccountSelector', 'up');
     if (debt.fundingAccount === undefined || debt.fundingAccount === '') {
@@ -476,6 +481,10 @@ export async function exerciseLiabilityAccount(ctx: Ctx, l: LiabilityExercise): 
  * viewport"), so the drag stays in the top part of the form; if even that is rejected, the keyboard is dismissed directly.
  */
 export async function swipeDownFromCentre(ctx: Ctx, testId: string): Promise<void> {
+    if (!isIos(ctx)) {
+        await done(ctx);
+        return;
+    }
     const box = await byId(ctx.screen, testId).boundingBox();
     if (box === null) {
         throw new Error(`${testId} has no bounds`);

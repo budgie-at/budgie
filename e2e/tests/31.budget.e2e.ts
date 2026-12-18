@@ -3,7 +3,7 @@ import { expect } from 'e2e';
 
 import * as bu from '../support/budgie/budget.ts';
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import {
     createExpense,
     enterComment,
@@ -18,7 +18,7 @@ const ACCOUNT = 'Rules Test Account';
 const CATEGORY = 'Rules Test Category';
 const MATCH_COMMENT = 'E2E Budget Details Match';
 
-test('31 budget', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('31 budget', { tags: ['budget'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const id = (testId: string) => b.byId(screen, testId);
@@ -34,13 +34,16 @@ test('31 budget', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, async (
     const budgetSettings = async () => {
         await b.openLink(ctx, 'budgie://settings?anchor=budget');
     };
-    const toggle = async (switchId: string, from: string, to: string) => {
-        await expect(id(switchId)).toHaveValue(from, { timeout: 3_000 });
+    const toggle = async (switchId: string, enabled: boolean) => {
+        await b.expectSwitch(ctx, id(switchId), !enabled, 3_000);
         await b.scrollToCentre(ctx, switchId);
         await b.tapId(ctx, switchId);
         try {
-            await expect(id(switchId)).toHaveValue(to, { timeout: 3_000 });
+            await b.expectSwitch(ctx, id(switchId), enabled, 3_000);
         } catch (cause) {
+            if (!b.isIos(ctx) || switchId !== 'SettingsPage.BudgetPushSwitch' || !enabled) {
+                throw cause;
+            }
             // simctl cannot grant notifications on this runtime, so the push switch's system prompt is accepted here.
             try {
                 await ctx.device.alert('accept');
@@ -48,7 +51,7 @@ test('31 budget', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, async (
                 throw cause;
             }
             console.log('[alert] accepted the notifications prompt');
-            await expect(id(switchId)).toHaveValue(to, { timeout: 3_000 });
+            await b.expectSwitch(ctx, id(switchId), enabled, 3_000);
         }
     };
 
@@ -134,12 +137,7 @@ test('31 budget', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, async (
 
         await bu.openEditBudget(ctx);
         await b.scrollToCentre(ctx, 'BudgetSetup.OverallLimitInput');
-        await id('BudgetSetup.OverallLimitInput').tap();
-        await b.expectId(ctx, 'inputView');
-        for (const digit of '1500') {
-            await screen.getByText(digit, { exact: true }).last().tap();
-        }
-        await expect(id('BudgetSetup.OverallLimitInput')).toHaveValue('1500');
+        await b.typeAmountDigits(ctx, 'BudgetSetup.OverallLimitInput', '1500');
         await b.tapId(ctx, 'BudgetSetup.SaveButton');
         await b.expectId(ctx, 'BudgetDetails.Screen', 3_000);
         await details('€42', '€1,500');
@@ -227,15 +225,15 @@ test('31 budget', { tags: ['budget'], platforms: PENDING_ANDROID_PORT }, async (
         await b.tapId(ctx, 'PageHeader.BackButton');
         await b.expectId(ctx, 'SettingsPage.Container', 3_000);
         await budgetSettings();
-        await toggle('SettingsPage.BudgetPushSwitch', '0', '1');
-        await toggle('SettingsPage.BudgetPushSwitch', '1', '0');
-        await toggle('SettingsPage.BudgetWidgetSwitch', '1', '0');
+        await toggle('SettingsPage.BudgetPushSwitch', true);
+        await toggle('SettingsPage.BudgetPushSwitch', false);
+        await toggle('SettingsPage.BudgetWidgetSwitch', false);
         await b.tapId(ctx, 'TabBar.Home');
         await b.expectId(ctx, 'TabBar.Home', 3_000);
         await b.expectNoId(ctx, 'BudgetWidget.Card');
         await b.expectNoId(ctx, 'BudgetWidget.EmptyState');
         await budgetSettings();
-        await toggle('SettingsPage.BudgetWidgetSwitch', '0', '1');
+        await toggle('SettingsPage.BudgetWidgetSwitch', true);
         await b.tapId(ctx, 'TabBar.Home');
         await b.expectId(ctx, 'BudgetWidget.Card', 3_000);
     });

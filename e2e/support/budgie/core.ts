@@ -79,6 +79,21 @@ export async function fillId(ctx: Ctx, testId: string, text: string): Promise<vo
     await byId(ctx.screen, testId).fill(text);
 }
 
+export async function typeAmountDigits(ctx: Ctx, testId: string, digits: string): Promise<void> {
+    const field = byId(ctx.screen, testId);
+    await field.tap();
+    if (isIos(ctx)) {
+        await expectId(ctx, 'inputView');
+        for (const digit of digits) {
+            await ctx.screen.getByText(digit, { exact: true }).last().tap();
+        }
+    } else {
+        await expect(field).toBeFocused();
+        await field.fill(digits);
+    }
+    await expect(field).toHaveValue(digits);
+}
+
 export async function expectId(ctx: Ctx, testId: string, timeout?: number): Promise<void> {
     await expect(byId(ctx.screen, testId)).toBeVisible(timeout === undefined ? undefined : { timeout });
 }
