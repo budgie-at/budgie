@@ -62,17 +62,28 @@ test('07 settings preferences', { tags: ['settings'] }, async ({ budgie }) => {
             await b.tapText(ctx, 'Dark');
             await b.tapText(ctx, 'Light');
         } else {
-            const themes = screen.getByRole('radio', { visible: true });
-            await expect(themes).toHaveCount(3);
-            await themes.nth(2).tap();
-            await expect(themes.nth(2)).toBeChecked();
-            await b.expectSettledId(ctx, 'SettingsPage.DarkModeCard');
-            const light = await b.byText(screen, 'Light').boundingBox();
-            if (light === null) {
-                throw new Error('Light appearance has no visible bounds');
+            await expect(screen.getByRole('radio', { visible: true })).toHaveCount(3);
+            const checked = screen.getByRole('radio', { visible: true, checked: true });
+            for (const theme of ['Dark', 'Light']) {
+                await b.expectSettledId(ctx, 'SettingsPage.DarkModeCard');
+                const label = b.byText(screen, theme);
+                const bounds = await label.boundingBox();
+                if (bounds === null) {
+                    throw new Error(`${theme} appearance has no visible bounds`);
+                }
+                await screen.tapAt({ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 });
+                await expect
+                    .poll(async () => {
+                        const selected = await checked.boundingBox();
+                        const current = await label.boundingBox();
+                        if (selected === null || current === null) {
+                            return false;
+                        }
+                        const center = current.x + current.width / 2;
+                        return center >= selected.x && center < selected.x + selected.width;
+                    })
+                    .toBe(true);
             }
-            await screen.tapAt({ x: light.x + light.width / 2, y: light.y + light.height / 2 });
-            await expect(themes.nth(1)).toBeChecked();
         }
         await b.expectId(ctx, 'SettingsPage.ShowCentsCard');
         await b.scrollToCentre(ctx, 'SettingsPage.ShowCentsCard');
