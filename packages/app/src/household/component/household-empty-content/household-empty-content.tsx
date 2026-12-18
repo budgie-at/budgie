@@ -8,7 +8,7 @@ export const HouseholdEmptyContent = () => {
 
     return (
         <GroupedListSection
-            footer={t`Choose which accounts and budgets to share. Family members can see and edit what you share. Everything else stays private.`}
+            footer={t`Choose which accounts and budgets to share. Your family can see and edit what you share. Parent accounts and all their sub-accounts are shared together.`}
         >
             <HouseholdInviteRow />
         </GroupedListSection>

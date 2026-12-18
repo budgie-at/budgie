@@ -3358,8 +3358,8 @@ msgid "Choose what to track. Balances and history come straight from the bank."
 msgstr "Choisis ce que tu veux suivre. Les soldes et l'historique viennent directement de la banque."
 
 #: src/household/component/household-empty-content/household-empty-content.tsx
-msgid "Choose which accounts and budgets to share. Family members can see and edit what you share. Everything else stays private."
-msgstr "Choisissez les comptes et budgets à partager. Les membres de la famille peuvent voir et modifier ce que vous partagez. Le reste reste privé."
+msgid "Choose which accounts and budgets to share. Your family can see and edit what you share. Parent accounts and all their sub-accounts are shared together."
+msgstr "Choisissez les comptes et budgets à partager. Votre famille peut voir et modifier ce que vous partagez. Le compte principal et tous ses sous-comptes sont partagés ensemble."
 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Choose which data to keep"
@@ -4748,6 +4748,10 @@ msgstr "ne contient pas"
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Does not contain"
 msgstr "Ne contient pas"
+
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Don’t share"
+msgstr "Ne pas partager"
 
 #: src/@generic/component/date-picker-sheet-content/date-picker-sheet-content.tsx
 #: src/@generic/component/keyboard-done-accessory/keyboard-done-accessory.tsx
@@ -8347,6 +8351,10 @@ msgstr "Versés à ta banque · {bankTitle}"
 msgid "Pair transfers and refunds"
 msgstr "Associer virements et remboursements"
 
+#: src/account/utils/get-household-account-footer.util.ts
+msgid "Parent accounts and all their sub-accounts are shared together, including their transactions."
+msgstr "Le compte principal et tous ses sous-comptes sont partagés ensemble, avec leurs transactions."
+
 #: src/inzhur/component/inzhur-operations-period-header/inzhur-operations-period-header.tsx
 msgid "Part of your history. Older activity is not included."
 msgstr "Une partie de votre historique. Les activités plus anciennes ne sont pas incluses."
@@ -9926,9 +9934,17 @@ msgstr "Partager des comptes avec la famille"
 msgid "Share all {title}"
 msgstr "Tout partager : {title}"
 
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Share all related accounts?"
+msgstr "Partager tous les comptes liés ?"
+
 #: src/household/component/household-share-section/household-share-section.tsx
 msgid "Share all your accounts"
 msgstr "Partager tous vos comptes"
+
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Share related accounts"
+msgstr "Partager les comptes liés"
 
 #: src/account/component/household-share-account-row/household-share-account-row.tsx
 #: src/account/component/household-share-account-section/household-share-account-section.tsx
@@ -12434,8 +12450,12 @@ msgid "Your family"
 msgstr "Ta famille"
 
 #: src/household/utils/get-household-share-labels.util.ts
-msgid "Your family can see and edit the accounts you share. Sharing all includes accounts you add later."
-msgstr "Votre famille peut voir et modifier les comptes que vous partagez. Tout partager inclut les comptes ajoutés plus tard."
+msgid "Your family can see and edit shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
+msgstr "Votre famille peut voir et modifier les comptes et transactions partagés. Le compte principal et tous ses sous-comptes sont partagés ensemble. Si vous partagez tous vos comptes, les comptes ajoutés par la suite seront inclus."
+
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Your family will be able to see and edit every selected account, its parent account, all sub-accounts in each group and their transactions."
+msgstr "Votre famille pourra voir et modifier chaque compte sélectionné, son compte principal, tous les sous-comptes de chaque groupe et leurs transactions."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Your key stays in this phone's secure storage."
