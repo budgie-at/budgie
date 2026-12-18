@@ -526,6 +526,10 @@ export async function setDepositTerms(ctx: Ctx, rate: string, maturityDay: strin
     await expectId(ctx, `DatePicker.Day.${maturityDay}`, 10_000);
     await tapId(ctx, `DatePicker.Day.${maturityDay}`);
     await tapId(ctx, 'DatePicker.Done');
+    if (!isIos(ctx)) {
+        await expectNoId(ctx, 'DatePicker.Done');
+        await expectSettledId(ctx, 'AccountForm.SubmitButton');
+    }
 }
 
 /** Taps the account form's submit button once it is enabled, retrying a tap that does not take, until `waitId` shows. */
