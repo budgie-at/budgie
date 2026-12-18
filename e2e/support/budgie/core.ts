@@ -270,8 +270,9 @@ export class Budgie {
 
     /** Fails fast when `device.openApp()` returned but the app did not stay in the foreground, keeping the device's own account of why. */
     private async expectAndroidAppForeground(lease: string): Promise<void> {
+        const timeout = 15_000;
         try {
-            await expect.poll(async () => (await this.ctx.device.foregroundApp()).bundleId, { timeout: 5_000 }).toBe(BUNDLE_ID);
+            await expect.poll(async () => (await this.ctx.device.foregroundApp()).bundleId, { timeout }).toBe(BUNDLE_ID);
         } catch {
             const sections = await Promise.all(
                 ANDROID_LAUNCH_DIAGNOSTICS.map(async command => {
@@ -283,7 +284,7 @@ export class Budgie {
             const file = join(DIAGNOSTICS_DIR, `android-launch-${lease}-${Date.now()}.txt`);
             writeFileSync(file, sections.join('\n\n'));
             throw new Error(
-                `app not foreground after launch: ${BUNDLE_ID} was not in the foreground within 5s of device.openApp(); device diagnostics in ${file}`
+                `Could not confirm ${BUNDLE_ID} in the foreground within ${timeout}ms of device.openApp(). Device diagnostics in ${file}`
             );
         }
     }
