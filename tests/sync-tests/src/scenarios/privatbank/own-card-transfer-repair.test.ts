@@ -97,6 +97,34 @@ const seedLiveIncomeAndArchivedCard = Effect.gen(function* () {
     return { archivedCard, income };
 });
 
+const separateAndArchiveCounterpart = Effect.fnUntraced(function* (
+    income: TransactionEntityInterface,
+    archivedCard: AccountEntityInterface,
+    updatedBy: TransactionUpdatedByEnum | null = null
+) {
+    const counterpart = yield* seedOwnCardCounterpartExpense(archivedCard.id);
+    const [firstSyncId, secondSyncId] = [income.syncId ?? '', counterpart.syncId ?? ''].toSorted();
+
+    yield* testDb.insert(TransactionRejectedPairEntityTable).values({ transactionId: income.id, firstSyncId, secondSyncId });
+    yield* testDb.update(TransactionEntityTable).set({ updatedBy }).where(eq(TransactionEntityTable.id, counterpart.id));
+    yield* softDeleteTransaction(counterpart.id);
+    yield* archiveAccount(archivedCard.id);
+
+    return counterpart;
+});
+
+const expectSeparatedCounterpartKept = Effect.fnUntraced(function* (
+    income: TransactionEntityInterface,
+    counterpart: TransactionEntityInterface
+) {
+    const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+
+    expect(yield* unpairedOwnCardTransferRepairService.countCandidates()).toBe(0);
+    expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(0);
+    expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.INCOME);
+    expect(yield* testQueryService.findTransactionById(counterpart.id)).toBeDefined();
+});
+
 const seedUnrelatedExpense = (accountId: number, externalId: string, amount: number, operatedAt = OWN_CARD_OPERATED_AT) =>
     Effect.gen(function* () {
         const expense = yield* seed.bankPairExpense({ externalId, operatedAt }, { accountId, amount });
@@ -393,19 +421,19 @@ describe('privatbank/own-card-transfer-repair', () => {
 
     it.effect('skips an own-card income whose archived counterpart leg the user separated from it', () =>
         Effect.gen(function* () {
-            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
             const { archivedCard, income } = yield* seedLiveIncomeAndArchivedCard;
-            const supersededExpense = yield* seedOwnCardCounterpartExpense(archivedCard.id);
-            const [firstSyncId, secondSyncId] = [income.syncId ?? '', supersededExpense.syncId ?? ''].toSorted();
+            const supersededExpense = yield* separateAndArchiveCounterpart(income, archivedCard);
 
-            yield* testDb.insert(TransactionRejectedPairEntityTable).values({ transactionId: income.id, firstSyncId, secondSyncId });
-            yield* softDeleteTransaction(supersededExpense.id);
-            yield* archiveAccount(archivedCard.id);
+            yield* expectSeparatedCounterpartKept(income, supersededExpense);
+        }).pipe(Effect.provide(TestLayer))
+    );
 
-            expect(yield* unpairedOwnCardTransferRepairService.countCandidates()).toBe(0);
-            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(0);
-            expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.INCOME);
-            expect(yield* testQueryService.findTransactionById(supersededExpense.id)).toBeDefined();
+    it.effect('skips an own-card income whose separated archived counterpart the user edited', () =>
+        Effect.gen(function* () {
+            const { archivedCard, income } = yield* seedLiveIncomeAndArchivedCard;
+            const editedExpense = yield* separateAndArchiveCounterpart(income, archivedCard, TransactionUpdatedByEnum.USER);
+
+            yield* expectSeparatedCounterpartKept(income, editedExpense);
         }).pipe(Effect.provide(TestLayer))
     );
 

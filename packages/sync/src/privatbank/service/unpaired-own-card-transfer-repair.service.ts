@@ -62,12 +62,12 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 ' OR '
             );
 
-            const buildSupersededMatchPredicate = (alias: string) => {
+            const buildSupersededMatchPredicate = (alias: string, isDeletable: boolean) => {
                 const counterpart = sql.raw(alias);
 
                 return sql`
                     ${counterpart}.deleted_at IS NOT NULL
-                    AND ${counterpart}.updated_by IS NULL
+                    ${isDeletable ? sql`AND ${counterpart}.updated_by IS NULL` : sql``}
                     AND ${counterpart}.id != transactions.id
                     AND (
                         (transactions.type = ${TransactionTypeEnum.INCOME} AND ${counterpart}.type = ${TransactionTypeEnum.EXPENSE} AND ${counterpart}.from_account_id = counterpart_account.id)
@@ -77,7 +77,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 `;
             };
 
-            const buildSupersededSource = (transactionAlias: string, entryAlias: string) => {
+            const buildSupersededSource = (transactionAlias: string, entryAlias: string, isDeletable: boolean) => {
                 const transactionTable = sql.raw(transactionAlias);
                 const entryTable = sql.raw(entryAlias);
 
@@ -88,7 +88,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                         AND ${entryTable}.deleted_at IS NOT NULL
                         AND ${entryTable}.original_transaction_id IS NULL
                         AND ${entryTable}.kind = ${TransactionEntryKindEnum.PRIMARY}
-                    WHERE ${buildSupersededMatchPredicate(transactionAlias)}
+                    WHERE ${buildSupersededMatchPredicate(transactionAlias, isDeletable)}
                         AND ${buildCounterpartAmountPredicate(`${entryAlias}.amount`)}
                 `;
             };
@@ -103,7 +103,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                             SELECT
                                 superseded_tx.id AS id,
                                 ABS(superseded_tx.operated_at - transactions.operated_at) AS distance
-                            ${buildSupersededSource('superseded_tx', 'superseded_entry')}
+                            ${buildSupersededSource('superseded_tx', 'superseded_entry', true)}
                                 AND ${buildNotRejectedPairCondition(sql`superseded_tx.sync_id`, sql`transactions.sync_id`)}
                         ) superseded_candidate
                         ORDER BY superseded_candidate.distance
@@ -148,9 +148,9 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                             AND (${sql.raw(buildCardMaskPredicate('live_account'))})
                     )
                     AND (
-                        NOT EXISTS (SELECT 1 ${buildSupersededSource('qualifying_tx', 'qualifying_entry')})
+                        NOT EXISTS (SELECT 1 ${buildSupersededSource('qualifying_tx', 'qualifying_entry', false)})
                         OR EXISTS (
-                            SELECT 1 ${buildSupersededSource('allowed_tx', 'allowed_entry')}
+                            SELECT 1 ${buildSupersededSource('allowed_tx', 'allowed_entry', false)}
                                 AND ${buildNotRejectedPairCondition(sql`allowed_tx.sync_id`, sql`transactions.sync_id`)}
                         )
                     )
