@@ -1,15 +1,10 @@
 import { AccountEntityTable, ExternalSourceEnum, TransactionConsolidationTypeEnum, TransactionEntityTable } from '@budgie/contracts';
 import { LedgerWorkload, TransferConsolidationService } from '@budgie/ledger';
-import {
-    EnableBankingSyncService,
-    SyncAccountUnavailableError,
-    SyncFileReader,
-    SyncWorkload,
-    WiseStatementImportService
-} from '@budgie/sync';
+import { EnableBankingSyncService, SyncFileReader, SyncWorkload, WiseStatementImportService } from '@budgie/sync';
 import { describe, expect, it, vi } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 
 import { fetchAccountBalance, freezeDateClock, testDb, TestLayer, testQueryService } from '../../harness';
@@ -126,9 +121,9 @@ describe('enable-banking/wise-statement-import', () => {
                 Effect.andThen(enableBankingSyncService.disconnect(eurAccount.integrationId ?? 0), runUser(effect))
             );
 
-            const error = yield* importStatement(eurAccount, WISE_STATEMENT.EUR).pipe(Effect.flip);
+            const exit = yield* Effect.exit(importStatement(eurAccount, WISE_STATEMENT.EUR));
 
-            expect(error).toBeInstanceOf(SyncAccountUnavailableError);
+            expect(Exit.isFailure(exit) && Exit.hasDies(exit)).toBe(true);
             expect(yield* testDb.select().from(AccountEntityTable)).toHaveLength(accountsBefore.length);
             expect(yield* fetchWiseExternalIds(eurAccount)).toEqual([]);
         }).pipe(Effect.provide(wiseStatementLayer))

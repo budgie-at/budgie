@@ -15,7 +15,6 @@ import * as Layer from 'effect/Layer';
 import { isDefined } from '@rnw-community/shared';
 
 import { SyncTransactionTypeEnum } from '../enum/sync-transaction-type.enum';
-import { SyncAccountUnavailableError } from '../error/sync-account-unavailable.error';
 import { isKnownSyncTransaction } from '../utils/is-known-sync-transaction.util';
 import { matchUnconsolidatedTransferLegs } from '../utils/match-unconsolidated-transfer-legs.util';
 import { resolveMatchableIban } from '../utils/resolve-matchable-iban.util';
@@ -41,11 +40,7 @@ export class FileImportAccountService extends Context.Service<FileImportAccountS
                 existingAccount: AccountEntityInterface | null
             ) {
                 if (definition.requiresActiveAccounts === true && !isDefined(existingAccount)) {
-                    return yield* SyncAccountUnavailableError.make({
-                        provider: definition.provider,
-                        accountId: bankAccount.id,
-                        message: 'Account is no longer connected'
-                    });
+                    return yield* Effect.die(new Error(`${definition.provider} account ${bankAccount.id} is no longer connected`));
                 }
             }),
             resolveIsDelivered: Effect.fn('FileImportAccountService.resolveIsDelivered')(function* (
