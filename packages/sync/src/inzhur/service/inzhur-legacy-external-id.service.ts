@@ -6,9 +6,9 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { kyivWallClockToEpochMilliseconds } from '../../core/utils/kyiv-wall-clock-to-epoch-milliseconds.util';
 import { INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-legacy-operation-external-id-prefix.constant';
 import { INZHUR_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-operation-external-id-prefix.constant';
+import { inzhurLegacySecondsToEpochSeconds } from '../utils/inzhur-legacy-seconds-to-epoch-seconds.util';
 
 export class InzhurLegacyExternalIdService extends Context.Service<InzhurLegacyExternalIdService>()(
     '@budgie/sync/InzhurLegacyExternalIdService',
@@ -23,9 +23,7 @@ export class InzhurLegacyExternalIdService extends Context.Service<InzhurLegacyE
                 const [seconds = '', ...rest] = externalId.slice(INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX.length).split(':');
 
                 return {
-                    correctedSeconds: Math.round(
-                        kyivWallClockToEpochMilliseconds(Number(seconds) * millisecondsPerSecond) / millisecondsPerSecond
-                    ),
+                    correctedSeconds: inzhurLegacySecondsToEpochSeconds(seconds),
                     rest
                 };
             };
