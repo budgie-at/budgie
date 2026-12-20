@@ -409,6 +409,31 @@ describe('privatbank/own-card-transfer-repair', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('pairs an own-card income with the other archived counterpart when the user separated it from one', () =>
+        Effect.gen(function* () {
+            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+            const { archivedCard, income } = yield* seedLiveIncomeAndArchivedCard;
+            const exactExpense = yield* seedOwnCardCounterpartExpense(archivedCard.id);
+            const laterExpense = yield* seedUnrelatedExpense(
+                archivedCard.id,
+                'privatbank-later-expense',
+                OWN_CARD_AMOUNT,
+                new Date(OWN_CARD_OPERATED_AT.getTime() + 60_000)
+            );
+            const [firstSyncId, secondSyncId] = [income.syncId ?? '', exactExpense.syncId ?? ''].toSorted();
+
+            yield* testDb.insert(TransactionRejectedPairEntityTable).values({ transactionId: income.id, firstSyncId, secondSyncId });
+            yield* softDeleteTransaction(exactExpense.id);
+            yield* softDeleteTransaction(laterExpense.id);
+            yield* archiveAccount(archivedCard.id);
+
+            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+            expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+            expect(yield* testQueryService.findTransactionById(laterExpense.id)).toBeUndefined();
+            expect(yield* testQueryService.findTransactionById(exactExpense.id)).toBeDefined();
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('deletes only the nearest superseded counterpart leg when several qualify', () =>
         Effect.gen(function* () {
             const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;

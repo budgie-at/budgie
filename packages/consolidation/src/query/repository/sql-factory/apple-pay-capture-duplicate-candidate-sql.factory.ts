@@ -17,6 +17,7 @@ const APPLE_PAY_CAPTURE_APPROXIMATE_AMOUNT_PERCENT = 1;
 const APPLE_PAY_CAPTURE_FOREIGN_CURRENCY_AMOUNT_PERCENT = 3;
 const PERCENT_DIVISOR = 100;
 const NOT_REJECTED_APPLE_PAY_PAIR_SQL = buildNotRejectedPairSql('bank.syncId', 'capture.syncId');
+const NOT_REJECTED_ABSORBED_APPLE_PAY_PAIR_SQL = buildNotRejectedPairSql('absorbed.sync_id', 'capture.syncId');
 
 export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
     WITH captures AS MATERIALIZED (
@@ -141,6 +142,11 @@ export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
             ON bank.accountId = capture.accountId
             AND bank.bankTransactionId != capture.captureTransactionId
             AND ${NOT_REJECTED_APPLE_PAY_PAIR_SQL}
+            AND NOT EXISTS (
+                SELECT 1 FROM transactions absorbed
+                WHERE absorbed.consolidation_parent_transaction_id = bank.bankTransactionId
+                    AND NOT ${NOT_REJECTED_ABSORBED_APPLE_PAY_PAIR_SQL}
+            )
             AND bank.operatedAt BETWEEN capture.operatedAt - ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
                 AND capture.operatedAt + ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
             AND (capture.externalSource != '${ExternalSourceEnum.RECEIPT}' OR (

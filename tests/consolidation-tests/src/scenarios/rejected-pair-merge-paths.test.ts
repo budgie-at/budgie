@@ -27,25 +27,50 @@ import { rejectTransactionPair } from '../harness/reject-transaction-pair';
 import { runConsolidation } from '../harness/run-consolidation';
 import { rebuildStoredBalances, testQueryService, testSeedService, TestLayer } from '../harness/test-context';
 
+const seedBankAtMinutes = (accountId: number, externalId: string, minutes: number) =>
+    seedPurchaseBank(accountId, { externalId, operatedAt: addMilliseconds(BASE_TIME, minutes * MINUTE_MS) });
+
+const seedEarlierBankAndCapture = Effect.fnUntraced(function* (accountId: number) {
+    const farBank = yield* seedBankAtMinutes(accountId, 'bank-far', -20);
+    const capture = yield* seedPurchaseCapture(accountId, { operatedAt: BASE_TIME });
+
+    return { farBank, capture };
+});
+
 layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
     it.effect('pairs a capture with the next bank row after the user separated it from the nearest one', () =>
         Effect.gen(function* () {
             const card = yield* seedApplePayCardAccount('Card');
-            const nearBank = yield* seedPurchaseBank(card.id, {
-                externalId: 'bank-near',
-                operatedAt: addMilliseconds(BASE_TIME, 5 * MINUTE_MS)
-            });
-            const farBank = yield* seedPurchaseBank(card.id, {
-                externalId: 'bank-far',
-                operatedAt: addMilliseconds(BASE_TIME, -20 * MINUTE_MS)
-            });
-            const capture = yield* seedPurchaseCapture(card.id, { operatedAt: BASE_TIME });
+            const nearBank = yield* seedBankAtMinutes(card.id, 'bank-near', 5);
+            const { farBank, capture } = yield* seedEarlierBankAndCapture(card.id);
 
             yield* rejectTransactionPair(nearBank.id, capture.id);
 
             expect((yield* runConsolidation()).consolidated).toBe(1);
             yield* expectCaptureMerged(farBank.id, capture.id);
             yield* expectNotMerged([nearBank.id]);
+        })
+    );
+
+    it.effect('pairs a capture with the earlier charge when the nearest charge absorbed a receipt the user separated from it', () =>
+        Effect.gen(function* () {
+            const card = yield* seedApplePayCardAccount('Card');
+            const nearBank = yield* seedBankAtMinutes(card.id, 'bank-near', 5);
+            const receipt = yield* seedPurchaseBank(card.id, {
+                source: ExternalSourceEnum.RECEIPT,
+                externalId: 'receipt-1',
+                operatedAt: addMilliseconds(BASE_TIME, 6 * MINUTE_MS)
+            });
+
+            expect((yield* runConsolidation()).consolidated).toBe(1);
+            expect((yield* testQueryService.fetchTransactionById(receipt.id)).consolidationParentTransactionId).toBe(nearBank.id);
+
+            const { farBank, capture } = yield* seedEarlierBankAndCapture(card.id);
+
+            yield* rejectTransactionPair(receipt.id, capture.id);
+
+            expect((yield* runConsolidation()).consolidated).toBe(1);
+            yield* expectCaptureMerged(farBank.id, capture.id);
         })
     );
 

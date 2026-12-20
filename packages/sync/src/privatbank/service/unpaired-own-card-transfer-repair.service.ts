@@ -77,6 +77,22 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 `;
             };
 
+            const buildSupersededSource = (transactionAlias: string, entryAlias: string) => {
+                const transactionTable = sql.raw(transactionAlias);
+                const entryTable = sql.raw(entryAlias);
+
+                return sql`
+                    FROM transactions ${transactionTable}
+                    INNER JOIN transaction_entries ${entryTable} ON
+                        ${entryTable}.transaction_id = ${transactionTable}.id
+                        AND ${entryTable}.deleted_at IS NOT NULL
+                        AND ${entryTable}.original_transaction_id IS NULL
+                        AND ${entryTable}.kind = ${TransactionEntryKindEnum.PRIMARY}
+                    WHERE ${buildSupersededMatchPredicate(transactionAlias)}
+                        AND ${buildCounterpartAmountPredicate(`${entryAlias}.amount`)}
+                `;
+            };
+
             const candidatesSql = sql`
                 SELECT
                     transactions.id AS transactionId,
@@ -87,14 +103,8 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                             SELECT
                                 superseded_tx.id AS id,
                                 ABS(superseded_tx.operated_at - transactions.operated_at) AS distance
-                            FROM transactions superseded_tx
-                            INNER JOIN transaction_entries superseded_entry ON
-                                superseded_entry.transaction_id = superseded_tx.id
-                                AND superseded_entry.deleted_at IS NOT NULL
-                                AND superseded_entry.original_transaction_id IS NULL
-                                AND superseded_entry.kind = ${TransactionEntryKindEnum.PRIMARY}
-                            WHERE ${buildSupersededMatchPredicate('superseded_tx')}
-                                AND ${buildCounterpartAmountPredicate('superseded_entry.amount')}
+                            ${buildSupersededSource('superseded_tx', 'superseded_entry')}
+                                AND ${buildNotRejectedPairCondition(sql`superseded_tx.sync_id`, sql`transactions.sync_id`)}
                         ) superseded_candidate
                         ORDER BY superseded_candidate.distance
                         LIMIT 1
@@ -137,16 +147,12 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                             AND live_account.type = ${AccountTypeEnum.BANK_SYNC}
                             AND (${sql.raw(buildCardMaskPredicate('live_account'))})
                     )
-                    AND NOT EXISTS (
-                        SELECT 1 FROM transactions rejected_tx
-                        INNER JOIN transaction_entries rejected_entry ON
-                            rejected_entry.transaction_id = rejected_tx.id
-                            AND rejected_entry.deleted_at IS NOT NULL
-                            AND rejected_entry.original_transaction_id IS NULL
-                            AND rejected_entry.kind = ${TransactionEntryKindEnum.PRIMARY}
-                        WHERE ${buildSupersededMatchPredicate('rejected_tx')}
-                            AND ${buildCounterpartAmountPredicate('rejected_entry.amount')}
-                            AND NOT ${buildNotRejectedPairCondition(sql`rejected_tx.sync_id`, sql`transactions.sync_id`)}
+                    AND (
+                        NOT EXISTS (SELECT 1 ${buildSupersededSource('qualifying_tx', 'qualifying_entry')})
+                        OR EXISTS (
+                            SELECT 1 ${buildSupersededSource('allowed_tx', 'allowed_entry')}
+                                AND ${buildNotRejectedPairCondition(sql`allowed_tx.sync_id`, sql`transactions.sync_id`)}
+                        )
                     )
                     AND NOT EXISTS (
                         SELECT 1 FROM transactions counterpart_tx
