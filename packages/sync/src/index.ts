@@ -8,6 +8,7 @@ export { SyncDeferredError } from './core/error/sync-deferred.error';
 export { SyncNetworkError } from './core/error/sync-network.error';
 export { SyncConsentExpiredError } from './core/error/sync-consent-expired.error';
 export { SyncInvalidResponseError } from './core/error/sync-invalid-response.error';
+export { SyncAccountUnavailableError } from './core/error/sync-account-unavailable.error';
 export { SyncTokenAlreadyConnectedError } from './core/error/sync-token-already-connected.error';
 export { SyncTokenClientMismatchError } from './core/error/sync-token-client-mismatch.error';
 export { SyncTransactionTypeEnum } from './core/enum/sync-transaction-type.enum';
