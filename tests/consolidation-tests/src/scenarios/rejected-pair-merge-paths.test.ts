@@ -121,6 +121,29 @@ layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
         })
     );
 
+    it.effect(
+        'pairs a capture with the earlier charge when the nearest charge was separated from a receipt two levels under the capture',
+        () =>
+            Effect.gen(function* () {
+                const { card, nearBank, farBank, capture } = yield* seedNearBankFarBankAndCapture();
+                const middleReceipt = yield* seedReceiptAtMinutes(card.id, 1);
+                const deepReceipt = yield* seedPurchaseBank(card.id, {
+                    source: ExternalSourceEnum.RECEIPT,
+                    externalId: 'receipt-2',
+                    operatedAt: addMilliseconds(BASE_TIME, 2 * MINUTE_MS)
+                });
+
+                yield* parentConsolidationSource(middleReceipt.id, capture.id);
+                yield* parentConsolidationSource(deepReceipt.id, middleReceipt.id);
+                yield* testDb.run(
+                    sql`UPDATE transactions SET consolidation_type = ${TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE} WHERE id = ${capture.id}`
+                );
+                yield* rebuildStoredBalances;
+                yield* separateAndExpectFarBankMerged([nearBank.id, deepReceipt.id], farBank.id, capture.id);
+                yield* expectNotMerged([nearBank.id]);
+            })
+    );
+
     it.effect('pairs a capture with the earlier charge when the nearest charge was separated from a receipt the capture absorbed', () =>
         Effect.gen(function* () {
             const { card, nearBank, farBank, capture } = yield* seedNearBankFarBankAndCapture();

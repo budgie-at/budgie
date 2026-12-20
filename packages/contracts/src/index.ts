@@ -252,6 +252,7 @@ export { TransactionReceiptRepository } from './transaction-receipt/repository/t
 export { TransactionRejectedPairEntityTable } from './transaction-rejected-pair/table/transaction-rejected-pair-entity.table';
 export { TransactionRejectedPairRepository } from './transaction-rejected-pair/repository/transaction-rejected-pair.repository';
 export { buildNotRejectedPairCondition } from './transaction-rejected-pair/utils/build-not-rejected-pair-condition.util';
+export { buildConsolidationDescendantIdsSql } from './transaction-rejected-pair/utils/build-consolidation-descendant-ids-sql.util';
 export { buildNotRejectedPairSql } from './transaction-rejected-pair/utils/build-not-rejected-pair-sql.util';
 export type { ReceiptMatchCandidateInterface } from './transaction-receipt/interface/receipt-match-candidate.interface';
 
