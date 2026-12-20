@@ -150,7 +150,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     AND (
                         NOT EXISTS (SELECT 1 ${buildSupersededSource('qualifying_tx', 'qualifying_entry', false)})
                         OR EXISTS (
-                            SELECT 1 ${buildSupersededSource('allowed_tx', 'allowed_entry', false)}
+                            SELECT 1 ${buildSupersededSource('allowed_tx', 'allowed_entry', true)}
                                 AND ${buildNotRejectedPairCondition(sql`allowed_tx.sync_id`, sql`transactions.sync_id`)}
                         )
                     )
