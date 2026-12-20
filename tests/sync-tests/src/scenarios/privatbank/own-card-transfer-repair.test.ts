@@ -68,10 +68,8 @@ const seedOwnCardIncome = (accountId: number, title: string = OWN_CARD_INCOME_TI
         return yield* seed.updateTransaction(income.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title });
     });
 
-const softDeleteTransaction = (transactionId: number) =>
+const softDeleteTransaction = (transactionId: number, deletedAt: Date = new Date()) =>
     Effect.gen(function* () {
-        const deletedAt = new Date();
-
         yield* testDb.update(TransactionEntityTable).set({ deletedAt }).where(eq(TransactionEntityTable.id, transactionId));
         yield* testDb
             .update(TransactionEntryEntityTable)
@@ -469,9 +467,10 @@ describe('privatbank/own-card-transfer-repair', () => {
                 .update(TransactionEntityTable)
                 .set({ updatedBy: TransactionUpdatedByEnum.USER })
                 .where(eq(TransactionEntityTable.id, editedExpense.id));
-            yield* softDeleteTransaction(exactExpense.id);
-            yield* softDeleteTransaction(editedExpense.id);
-            yield* archiveAccount(archivedCard.id);
+            const archivedAt = new Date();
+            yield* softDeleteTransaction(exactExpense.id, archivedAt);
+            yield* softDeleteTransaction(editedExpense.id, archivedAt);
+            yield* archiveAccount(archivedCard.id, archivedAt);
 
             yield* expectSeparatedCounterpartKept(income, exactExpense);
             expect(yield* testQueryService.findTransactionById(editedExpense.id)).toBeDefined();
