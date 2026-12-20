@@ -991,7 +991,7 @@ describe('market-data/brokerage-trades', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('sells a new trade appended after same-second trades at its insertion position', () =>
+    it.effect('sells a new trade after same-second trades whose sync ids order before it', () =>
         Effect.gen(function* () {
             const { brokerageService, cash } = yield* createBrokerage;
             const integrationId = cash.integrationId ?? 0;
@@ -1000,6 +1000,12 @@ describe('market-data/brokerage-trades', () => {
 
             yield* brokerageService.sell(securityId, { quantity: 4, price: 125, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
             yield* brokerageService.buy(integrationId, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+
+            const [firstBuyId, firstSellId, secondBuyId] = yield* findTradeIds(securityId);
+
+            yield* setSyncId(firstBuyId, '00000000-0001');
+            yield* setSyncId(firstSellId, '00000000-0002');
+            yield* setSyncId(secondBuyId, '00000000-0003');
             yield* brokerageService.sell(securityId, { quantity: 7, price: 125, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
 
             expect(yield* fetchAccountBalance(securityId)).toBe(9_000_000);
