@@ -17,6 +17,7 @@ import { isDefined, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-com
 
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
+import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
 import { SYNC_SEARCH_TITLE_TABLES, SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
@@ -132,7 +133,10 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             isRefundMarkerMissingOnServer: boolean,
             descriptor: SyncTableDescriptorInterface
         ): string[] | null => {
-            const markerColumns = isRefundMarkerMissingOnServer ? [getSyncColumnName(descriptor, refundMarkerProperty)] : [];
+            const markerColumns = [
+                ...(isRefundMarkerMissingOnServer ? [getSyncColumnName(descriptor, refundMarkerProperty)] : []),
+                ...kept.filter(column => SYNC_ADD_ONLY_CHILD_TABLES.has(column))
+            ];
 
             if (hasOutbox) {
                 return [...new Set([...kept, ...markerColumns])].sort();

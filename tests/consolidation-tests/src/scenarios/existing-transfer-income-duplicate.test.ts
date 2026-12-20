@@ -1,11 +1,4 @@
-import {
-    AccountTypeEnum,
-    Db,
-    ExternalSourceEnum,
-    PRECISION,
-    TransactionConsolidationTypeEnum,
-    TransactionRejectedPairEntityTable
-} from '@budgie/contracts';
+import { AccountTypeEnum, ExternalSourceEnum, PRECISION, TransactionConsolidationTypeEnum } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -20,6 +13,7 @@ import {
     snapshotSourceState
 } from '../harness/consolidation-revert-audit';
 import { IBAN_BRIDGE_TRANSFER_MCC, parentConsolidationSource } from '../harness/iban-bridge-topology';
+import { rejectTransactionPair } from '../harness/reject-transaction-pair';
 import { expectSecondConsolidationRunStable, runConsolidation } from '../harness/run-consolidation';
 import { testQueryService, testSeedService, unconsolidateById, TestLayer } from '../harness/test-context';
 
@@ -90,26 +84,12 @@ const seedExistingTransferIncomeDuplicateFixture = (consolidationType: Transacti
         return { duplicateIncome, existingTransfer, sourceAccount, targetAccount };
     });
 
-const rejectPair = (leftTransactionId: number, rightTransactionId: number) =>
-    Effect.gen(function* () {
-        const left = yield* testQueryService.fetchTransactionById(leftTransactionId);
-        const right = yield* testQueryService.fetchTransactionById(rightTransactionId);
-        const [firstSyncId = '', secondSyncId = ''] = [left.syncId ?? '', right.syncId ?? ''].toSorted();
-
-        expect(firstSyncId).not.toBe('');
-        expect(secondSyncId).not.toBe('');
-
-        yield* Db.query(db =>
-            db.insert(TransactionRejectedPairEntityTable).values({ transactionId: rightTransactionId, firstSyncId, secondSyncId })
-        );
-    });
-
 layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
     it.effect('does not absorb an income duplicate into a transfer the user separated from it', () =>
         Effect.gen(function* () {
             const { duplicateIncome, existingTransfer } = yield* seedExistingTransferIncomeDuplicateFixture();
 
-            yield* rejectPair(existingTransfer.id, duplicateIncome.id);
+            yield* rejectTransactionPair(existingTransfer.id, duplicateIncome.id);
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
             expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
@@ -128,7 +108,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
             );
 
             yield* parentConsolidationSource(absorbedIncome.id, existingTransfer.id);
-            yield* rejectPair(absorbedIncome.id, duplicateIncome.id);
+            yield* rejectTransactionPair(absorbedIncome.id, duplicateIncome.id);
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
             expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();

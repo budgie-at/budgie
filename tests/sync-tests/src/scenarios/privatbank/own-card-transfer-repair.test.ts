@@ -8,6 +8,7 @@ import {
     ExternalSourceEnum,
     TransactionEntityTable,
     TransactionEntryEntityTable,
+    TransactionRejectedPairEntityTable,
     TransactionTypeEnum,
     TransactionUpdatedByEnum
 } from '@budgie/contracts';
@@ -387,6 +388,24 @@ describe('privatbank/own-card-transfer-repair', () => {
 
             expect(liveExpensesOnArchivedCard).toHaveLength(0);
             expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('skips an own-card income whose archived counterpart leg the user separated from it', () =>
+        Effect.gen(function* () {
+            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+            const { archivedCard, income } = yield* seedLiveIncomeAndArchivedCard;
+            const supersededExpense = yield* seedOwnCardCounterpartExpense(archivedCard.id);
+            const [firstSyncId, secondSyncId] = [income.syncId ?? '', supersededExpense.syncId ?? ''].toSorted();
+
+            yield* testDb.insert(TransactionRejectedPairEntityTable).values({ transactionId: income.id, firstSyncId, secondSyncId });
+            yield* softDeleteTransaction(supersededExpense.id);
+            yield* archiveAccount(archivedCard.id);
+
+            expect(yield* unpairedOwnCardTransferRepairService.countCandidates()).toBe(0);
+            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(0);
+            expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.INCOME);
+            expect(yield* testQueryService.findTransactionById(supersededExpense.id)).toBeDefined();
         }).pipe(Effect.provide(TestLayer))
     );
 

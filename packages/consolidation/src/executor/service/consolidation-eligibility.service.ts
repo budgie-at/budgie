@@ -29,9 +29,15 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     ...absorbedSyncIds
                 ]);
 
+            const findAbsorbedSyncIds = (canonicalTransactionIds: readonly number[]) =>
+                Effect.forEach(canonicalTransactionIds, canonicalTransactionId =>
+                    transactionRejectedPairRepository.findConsolidationChildSyncIds(canonicalTransactionId)
+                ).pipe(Effect.map(syncIdGroups => syncIdGroups.flat()));
+
             const findEligibleSourceTransactions = Effect.fn('ConsolidationEligibilityService.findEligibleSourceTransactions')(function* (
                 sourceTransactionIds: number[],
-                allowedMovedSourceTransactionIds: number[] = []
+                allowedMovedSourceTransactionIds: number[] = [],
+                targetCanonicalTransactionIds: number[] = []
             ) {
                 if (isEmptyArray(sourceTransactionIds)) {
                     return null;
@@ -51,7 +57,9 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     return null;
                 }
 
-                if (fresh.every(isEligibleLiveSource) && !(yield* hasRejectedPair(fresh))) {
+                const absorbedSyncIds = yield* findAbsorbedSyncIds([...allowedMovedSourceTransactionIds, ...targetCanonicalTransactionIds]);
+
+                if (fresh.every(isEligibleLiveSource) && !(yield* hasRejectedPair(fresh, absorbedSyncIds))) {
                     return fresh;
                 }
 
@@ -82,7 +90,7 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
 
                 const existingTransfer = allTransactions.find(transaction => transaction.id === existingTransferId);
                 const sourceTransactions = allTransactions.filter(transaction => transaction.id !== existingTransferId);
-                const absorbedSyncIds = yield* transactionRejectedPairRepository.findConsolidationChildSyncIds(existingTransferId);
+                const absorbedSyncIds = yield* findAbsorbedSyncIds([existingTransferId]);
 
                 if (
                     !isDefined(existingTransfer) ||
@@ -99,11 +107,13 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
 
             const areCandidatesStillEligible = Effect.fn('ConsolidationEligibilityService.areCandidatesStillEligible')(function* (
                 sourceTransactionIds: number[],
-                allowedMovedSourceTransactionIds: number[] = []
+                allowedMovedSourceTransactionIds: number[] = [],
+                targetCanonicalTransactionIds: number[] = []
             ) {
                 const eligibleSourceTransactions = yield* findEligibleSourceTransactions(
                     sourceTransactionIds,
-                    allowedMovedSourceTransactionIds
+                    allowedMovedSourceTransactionIds,
+                    targetCanonicalTransactionIds
                 );
 
                 return isDefined(eligibleSourceTransactions);

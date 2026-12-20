@@ -12,6 +12,7 @@ import { SYNC_NATURAL_KEY_PROPERTIES } from '../../mapping/constant/sync-natural
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { decodeSyncRecord } from '../../mapping/utils/decode-sync-record.util';
 import { joinSplitTransactions } from '../../mapping/utils/join-split-transactions.util';
+import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
 import { SYNC_CHILD_NATURAL_KEYS } from '../constant/sync-child-natural-keys.constant';
 import { SYNC_INSERT_PLACEHOLDERS } from '../constant/sync-insert-placeholders.constant';
@@ -40,7 +41,6 @@ import type { SyncResolutionsType } from '../type/sync-resolutions.type';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 const TRANSACTIONS_TABLE = 'transactions';
-const ADD_ONLY_CHILD_TABLES: ReadonlySet<string> = new Set(['transaction_rejected_pairs']);
 
 export class SyncChildApplyService extends Context.Service<SyncChildApplyService>()('@budgie/cloud-sync/SyncChildApplyService', {
     make: Effect.gen(function* () {
@@ -478,7 +478,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
             );
 
-            if (ADD_ONLY_CHILD_TABLES.has(tableName)) {
+            if (SYNC_ADD_ONLY_CHILD_TABLES.has(tableName)) {
                 if (isNotEmptyArray(unmatchedLocalRows)) {
                     keptColumns.push(tableName);
                 }

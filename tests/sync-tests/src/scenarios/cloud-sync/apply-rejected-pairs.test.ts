@@ -43,14 +43,14 @@ const separateLocallyThenPullRemoteEdit = (isOutboxClearedAfterSeparate: boolean
         yield* pushDevice(testDb, cloud);
         yield* pullDevice(deviceB, cloud, DEVICE_B);
 
-        return deviceB;
+        return { deviceB, cloud };
     });
 
 describe('cloud-sync/apply-rejected-pairs', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('two devices', it => {
         it.effect('keeps the pending upload of a local rejected pair when a remote edit omits it', () =>
             Effect.gen(function* () {
-                const deviceB = yield* separateLocallyThenPullRemoteEdit(false);
+                const { deviceB } = yield* separateLocallyThenPullRemoteEdit(false);
                 const outbox = yield* readOutboxRows(deviceB);
 
                 expect(yield* countRejectedPairs(deviceB)).toBe(1);
@@ -60,9 +60,26 @@ describe('cloud-sync/apply-rejected-pairs', () => {
             })
         );
 
+        it.effect('re-uploads a local rejected pair that an incoming record omits once the outbox is empty', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud } = yield* separateLocallyThenPullRemoteEdit(true);
+
+                expect(
+                    (yield* readOutboxRows(deviceB)).filter(
+                        row => row.recordType === 'Transaction' && row.changedColumns.includes('transaction_rejected_pairs')
+                    )
+                ).toHaveLength(1);
+
+                yield* pushDevice(deviceB, cloud);
+                yield* pullDevice(testDb, cloud, DEVICE_A);
+
+                expect(yield* countRejectedPairs(testDb)).toBe(1);
+            })
+        );
+
         it.effect('keeps a local rejected pair when an incoming record omits the rejected pairs', () =>
             Effect.gen(function* () {
-                const deviceB = yield* separateLocallyThenPullRemoteEdit(true);
+                const { deviceB } = yield* separateLocallyThenPullRemoteEdit(true);
 
                 expect(yield* deviceB.$client.unsafe<{ readonly title: string }>(`SELECT title FROM transactions`)).toEqual([
                     { title: 'Cafe edited' }

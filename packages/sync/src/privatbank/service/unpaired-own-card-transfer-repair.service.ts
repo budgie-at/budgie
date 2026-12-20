@@ -9,6 +9,7 @@ import {
     TransactionEntryTypeEnum,
     TransactionRepository,
     TransactionTypeEnum,
+    buildNotRejectedPairCondition,
     transactionFilters
 } from '@budgie/contracts';
 import { TransactionTransferService } from '@budgie/ledger';
@@ -61,6 +62,21 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 ' OR '
             );
 
+            const buildSupersededMatchPredicate = (alias: string) => {
+                const counterpart = sql.raw(alias);
+
+                return sql`
+                    ${counterpart}.deleted_at IS NOT NULL
+                    AND ${counterpart}.updated_by IS NULL
+                    AND ${counterpart}.id != transactions.id
+                    AND (
+                        (transactions.type = ${TransactionTypeEnum.INCOME} AND ${counterpart}.type = ${TransactionTypeEnum.EXPENSE} AND ${counterpart}.from_account_id = counterpart_account.id)
+                        OR (transactions.type = ${TransactionTypeEnum.EXPENSE} AND ${counterpart}.type = ${TransactionTypeEnum.INCOME} AND ${counterpart}.to_account_id = counterpart_account.id)
+                    )
+                    AND ABS(${counterpart}.operated_at - transactions.operated_at) <= ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
+                `;
+            };
+
             const candidatesSql = sql`
                 SELECT
                     transactions.id AS transactionId,
@@ -77,14 +93,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                                 AND superseded_entry.deleted_at IS NOT NULL
                                 AND superseded_entry.original_transaction_id IS NULL
                                 AND superseded_entry.kind = ${TransactionEntryKindEnum.PRIMARY}
-                            WHERE superseded_tx.deleted_at IS NOT NULL
-                                AND superseded_tx.updated_by IS NULL
-                                AND superseded_tx.id != transactions.id
-                                AND (
-                                    (transactions.type = ${TransactionTypeEnum.INCOME} AND superseded_tx.type = ${TransactionTypeEnum.EXPENSE} AND superseded_tx.from_account_id = counterpart_account.id)
-                                    OR (transactions.type = ${TransactionTypeEnum.EXPENSE} AND superseded_tx.type = ${TransactionTypeEnum.INCOME} AND superseded_tx.to_account_id = counterpart_account.id)
-                                )
-                                AND ABS(superseded_tx.operated_at - transactions.operated_at) <= ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
+                            WHERE ${buildSupersededMatchPredicate('superseded_tx')}
                                 AND ${buildCounterpartAmountPredicate('superseded_entry.amount')}
                         ) superseded_candidate
                         ORDER BY superseded_candidate.distance
@@ -127,6 +136,17 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                             AND live_account.id != own_account.id
                             AND live_account.type = ${AccountTypeEnum.BANK_SYNC}
                             AND (${sql.raw(buildCardMaskPredicate('live_account'))})
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM transactions rejected_tx
+                        INNER JOIN transaction_entries rejected_entry ON
+                            rejected_entry.transaction_id = rejected_tx.id
+                            AND rejected_entry.deleted_at IS NOT NULL
+                            AND rejected_entry.original_transaction_id IS NULL
+                            AND rejected_entry.kind = ${TransactionEntryKindEnum.PRIMARY}
+                        WHERE ${buildSupersededMatchPredicate('rejected_tx')}
+                            AND ${buildCounterpartAmountPredicate('rejected_entry.amount')}
+                            AND NOT ${buildNotRejectedPairCondition(sql`rejected_tx.sync_id`, sql`transactions.sync_id`)}
                     )
                     AND NOT EXISTS (
                         SELECT 1 FROM transactions counterpart_tx

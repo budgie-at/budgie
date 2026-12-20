@@ -209,17 +209,17 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
 
             const claimIbanBridgeEndLegs = Effect.fnUntraced(function* (
                 canonical: TransactionWithEntriesEntityInterface,
-                endLegTransactionIds: number[],
+                endLegIds: number[],
                 accountIds: number[]
             ) {
-                const endLegs = yield* consolidationEligibilityService.findEligibleSourceTransactions(endLegTransactionIds);
+                const legs = yield* consolidationEligibilityService.findEligibleSourceTransactions(endLegIds, [], [canonical.id]);
 
-                if (!isDefined(endLegs)) {
+                if (!isDefined(legs)) {
                     return false;
                 }
 
-                yield* consolidationMutationService.createMissingTransferFeeEntries(canonical.entries, endLegs, canonical.id, accountIds);
-                yield* consolidationMutationService.moveSourcesToCanonical(endLegTransactionIds, canonical.id);
+                yield* consolidationMutationService.createMissingTransferFeeEntries(canonical.entries, legs, canonical.id, accountIds);
+                yield* consolidationMutationService.moveSourcesToCanonical(endLegIds, canonical.id);
 
                 return true;
             });
@@ -346,19 +346,17 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                             return false;
                         }
 
-                        const existingCanonical = yield* transactionRepository.getByIdRaw(candidate.existingCanonicalTransferId);
+                        const canonicalId = candidate.existingCanonicalTransferId;
+                        const existingCanonical = yield* transactionRepository.getByIdRaw(canonicalId);
 
                         if (
                             !isUntouchedIbanBridgeCanonical(existingCanonical) ||
-                            !(yield* consolidationEligibilityService.areCandidatesStillEligible(sourceTransactionIds))
+                            !(yield* consolidationEligibilityService.areCandidatesStillEligible(sourceTransactionIds, [], [canonicalId]))
                         ) {
                             return false;
                         }
 
-                        yield* consolidationMutationService.moveSourcesToCanonical(
-                            sourceTransactionIds,
-                            candidate.existingCanonicalTransferId
-                        );
+                        yield* consolidationMutationService.moveSourcesToCanonical(sourceTransactionIds, canonicalId);
 
                         return true;
                     },

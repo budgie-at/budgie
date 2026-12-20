@@ -3,7 +3,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedPairSql
 } from '@budgie/contracts';
 
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
@@ -15,11 +16,13 @@ const APPLE_PAY_CAPTURE_APPROXIMATE_TIME_WINDOW_SECONDS = 3 * 60 * 60;
 const APPLE_PAY_CAPTURE_APPROXIMATE_AMOUNT_PERCENT = 1;
 const APPLE_PAY_CAPTURE_FOREIGN_CURRENCY_AMOUNT_PERCENT = 3;
 const PERCENT_DIVISOR = 100;
+const NOT_REJECTED_APPLE_PAY_PAIR_SQL = buildNotRejectedPairSql('bank.syncId', 'capture.syncId');
 
 export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
     WITH captures AS MATERIALIZED (
         SELECT
             capture_tx.id AS captureTransactionId,
+            capture_tx.sync_id AS syncId,
             capture_tx.external_source AS externalSource,
             capture_tx.operated_at AS operatedAt,
             capture_entry.account_id AS accountId,
@@ -64,6 +67,7 @@ export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
     bank_charges AS MATERIALIZED (
         SELECT
             bank_tx.id AS bankTransactionId,
+            bank_tx.sync_id AS syncId,
             bank_tx.external_source AS externalSource,
             bank_tx.operated_at AS operatedAt,
             bank_entry.account_id AS accountId,
@@ -136,6 +140,7 @@ export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
         INNER JOIN bank_charges bank
             ON bank.accountId = capture.accountId
             AND bank.bankTransactionId != capture.captureTransactionId
+            AND ${NOT_REJECTED_APPLE_PAY_PAIR_SQL}
             AND bank.operatedAt BETWEEN capture.operatedAt - ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
                 AND capture.operatedAt + ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
             AND (capture.externalSource != '${ExternalSourceEnum.RECEIPT}' OR (
