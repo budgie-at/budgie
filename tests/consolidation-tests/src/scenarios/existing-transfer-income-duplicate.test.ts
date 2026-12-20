@@ -98,6 +98,26 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
         })
     );
 
+    it.effect('pairs an existing transfer with the next income when the user separated it from the nearest', () =>
+        Effect.gen(function* () {
+            const { duplicateIncome, existingTransfer, targetAccount } = yield* seedExistingTransferIncomeDuplicateFixture();
+            const transferMccId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
+            const farIncome = yield* testSeedService.bankPairIncome(
+                { externalId: 'far-income', operatedAt: new Date(INCOME_DUPLICATE_OPERATED_AT.getTime() - 20 * 60 * 1000) },
+                { accountId: targetAccount.id, amount: INCOME_DUPLICATE_AMOUNT, mccCategoryId: transferMccId }
+            );
+
+            yield* rejectTransactionPair(existingTransfer.id, duplicateIncome.id);
+
+            expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
+
+            const canonicalId = yield* fetchIncomeDuplicateCanonicalId();
+
+            yield* expectConsolidationParent(farIncome.id, canonicalId);
+            expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
+        })
+    );
+
     it.effect('does not absorb an income duplicate that the user separated from a transaction already absorbed into the transfer', () =>
         Effect.gen(function* () {
             const { duplicateIncome, existingTransfer, targetAccount } = yield* seedExistingTransferIncomeDuplicateFixture();

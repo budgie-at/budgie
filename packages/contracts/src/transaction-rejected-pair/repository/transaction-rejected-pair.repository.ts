@@ -48,14 +48,18 @@ export class TransactionRejectedPairRepository extends Context.Service<Transacti
             findConsolidationChildSyncIds: Effect.fn('TransactionRejectedPairRepository.findConsolidationChildSyncIds')(function* (
                 canonicalTransactionId: number
             ) {
-                const children = yield* Db.query(db =>
-                    db.query.TransactionEntityTable.findMany({
-                        columns: { syncId: true },
-                        where: { consolidationParentTransactionId: canonicalTransactionId }
-                    })
+                const descendants = yield* Db.unsafeRead<{ readonly syncId: string | null }>(
+                    `WITH RECURSIVE descendants(id, sync_id) AS (
+                        SELECT id, sync_id FROM transactions WHERE id = ?
+                        UNION
+                        SELECT child.id, child.sync_id FROM transactions child
+                        INNER JOIN descendants parent ON child.consolidation_parent_transaction_id = parent.id
+                    )
+                    SELECT sync_id AS syncId FROM descendants`,
+                    [canonicalTransactionId]
                 );
 
-                return children.map(({ syncId }) => syncId).filter(isDefined);
+                return descendants.map(({ syncId }) => syncId).filter(isDefined);
             }),
 
             hasRejectedPair: Effect.fn('TransactionRejectedPairRepository.hasRejectedPair')(function* (syncIds: readonly string[]) {

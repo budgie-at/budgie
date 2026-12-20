@@ -1,5 +1,6 @@
-import { ExternalSourceEnum } from '@budgie/contracts';
+import { ExternalSourceEnum, TransactionConsolidationTypeEnum, TransactionRejectedPairRepository } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
+import { sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import {
@@ -11,11 +12,14 @@ import {
     seedApplePayCardAccount
 } from '../harness/apple-pay-capture-fixture';
 import { seedPurchaseBank, seedPurchaseCapture } from '../harness/apple-pay-capture-scenario';
+import { seedManualSupersessionCandidate } from '../harness/iban-bridge-supersession-fixture';
 import {
     fetchBridgeCanonicalId,
     seedIbanBridgeLegs,
     seedIbanBridgeSourceExpense,
     seedIbanBridgeTargetIncome,
+    parentConsolidationSource,
+    seedIbanBridgeCanonicalTransfer,
     seedIbanBridgeTopology
 } from '../harness/iban-bridge-topology';
 import {
@@ -25,10 +29,17 @@ import {
 } from '../harness/manual-expense-duplicate-fixture';
 import { rejectTransactionPair } from '../harness/reject-transaction-pair';
 import { runConsolidation } from '../harness/run-consolidation';
-import { rebuildStoredBalances, testQueryService, testSeedService, TestLayer } from '../harness/test-context';
+import { rebuildStoredBalances, testDb, testQueryService, testSeedService, TestLayer } from '../harness/test-context';
 
 const seedBankAtMinutes = (accountId: number, externalId: string, minutes: number) =>
     seedPurchaseBank(accountId, { externalId, operatedAt: addMilliseconds(BASE_TIME, minutes * MINUTE_MS) });
+
+const seedReceiptAtMinutes = (accountId: number, minutes: number) =>
+    seedPurchaseBank(accountId, {
+        source: ExternalSourceEnum.RECEIPT,
+        externalId: 'receipt-1',
+        operatedAt: addMilliseconds(BASE_TIME, minutes * MINUTE_MS)
+    });
 
 const seedEarlierBankAndCapture = Effect.fnUntraced(function* (accountId: number) {
     const farBank = yield* seedBankAtMinutes(accountId, 'bank-far', -20);
@@ -37,17 +48,60 @@ const seedEarlierBankAndCapture = Effect.fnUntraced(function* (accountId: number
     return { farBank, capture };
 });
 
+const seedNearBankFarBankAndCapture = Effect.fnUntraced(function* () {
+    const card = yield* seedApplePayCardAccount('Card');
+    const nearBank = yield* seedBankAtMinutes(card.id, 'bank-near', 5);
+    const { farBank, capture } = yield* seedEarlierBankAndCapture(card.id);
+
+    return { card, nearBank, farBank, capture };
+});
+
+const seedBridgeCanonicalWithAbsorbedSource = Effect.fnUntraced(function* () {
+    const topology = yield* seedIbanBridgeTopology;
+
+    yield* seedIbanBridgeLegs(topology.bridgeAccount.id, topology.transferMccId);
+
+    const sourceExpense = yield* seedIbanBridgeSourceExpense(
+        topology.sourceAccount.id,
+        topology.transferMccId,
+        topology.bridgeAccount.iban
+    );
+
+    yield* runConsolidation();
+
+    return { topology, sourceExpense, canonicalId: yield* fetchBridgeCanonicalId };
+});
+
+const expectEndLegNotClaimed = Effect.fnUntraced(function* (
+    topology: Effect.Success<ReturnType<typeof seedBridgeCanonicalWithAbsorbedSource>>['topology'],
+    sourceExpenseId: number
+) {
+    const targetIncome = yield* seedIbanBridgeTargetIncome(topology.targetAccount.id, topology.transferMccId);
+
+    yield* rebuildStoredBalances;
+    yield* rejectTransactionPair(sourceExpenseId, targetIncome.id);
+    yield* runConsolidation();
+
+    expect((yield* testQueryService.fetchTransactionById(targetIncome.id)).consolidationParentTransactionId).toBeNull();
+});
+
+const separateAndExpectFarBankMerged = Effect.fnUntraced(function* (
+    separated: readonly [number, number],
+    farBankId: number,
+    captureId: number
+) {
+    yield* rejectTransactionPair(...separated);
+
+    expect((yield* runConsolidation()).consolidated).toBe(1);
+    yield* expectCaptureMerged(farBankId, captureId);
+});
+
 layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
     it.effect('pairs a capture with the next bank row after the user separated it from the nearest one', () =>
         Effect.gen(function* () {
-            const card = yield* seedApplePayCardAccount('Card');
-            const nearBank = yield* seedBankAtMinutes(card.id, 'bank-near', 5);
-            const { farBank, capture } = yield* seedEarlierBankAndCapture(card.id);
+            const { nearBank, farBank, capture } = yield* seedNearBankFarBankAndCapture();
 
-            yield* rejectTransactionPair(nearBank.id, capture.id);
-
-            expect((yield* runConsolidation()).consolidated).toBe(1);
-            yield* expectCaptureMerged(farBank.id, capture.id);
+            yield* separateAndExpectFarBankMerged([nearBank.id, capture.id], farBank.id, capture.id);
             yield* expectNotMerged([nearBank.id]);
         })
     );
@@ -56,21 +110,29 @@ layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
         Effect.gen(function* () {
             const card = yield* seedApplePayCardAccount('Card');
             const nearBank = yield* seedBankAtMinutes(card.id, 'bank-near', 5);
-            const receipt = yield* seedPurchaseBank(card.id, {
-                source: ExternalSourceEnum.RECEIPT,
-                externalId: 'receipt-1',
-                operatedAt: addMilliseconds(BASE_TIME, 6 * MINUTE_MS)
-            });
+            const receipt = yield* seedReceiptAtMinutes(card.id, 6);
 
             expect((yield* runConsolidation()).consolidated).toBe(1);
             expect((yield* testQueryService.fetchTransactionById(receipt.id)).consolidationParentTransactionId).toBe(nearBank.id);
 
             const { farBank, capture } = yield* seedEarlierBankAndCapture(card.id);
 
-            yield* rejectTransactionPair(receipt.id, capture.id);
+            yield* separateAndExpectFarBankMerged([receipt.id, capture.id], farBank.id, capture.id);
+        })
+    );
 
-            expect((yield* runConsolidation()).consolidated).toBe(1);
-            yield* expectCaptureMerged(farBank.id, capture.id);
+    it.effect('pairs a capture with the earlier charge when the nearest charge was separated from a receipt the capture absorbed', () =>
+        Effect.gen(function* () {
+            const { card, nearBank, farBank, capture } = yield* seedNearBankFarBankAndCapture();
+            const receipt = yield* seedReceiptAtMinutes(card.id, 1);
+
+            yield* parentConsolidationSource(receipt.id, capture.id);
+            yield* testDb.run(
+                sql`UPDATE transactions SET consolidation_type = ${TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE} WHERE id = ${capture.id}`
+            );
+            yield* rebuildStoredBalances;
+            yield* separateAndExpectFarBankMerged([nearBank.id, receipt.id], farBank.id, capture.id);
+            yield* expectNotMerged([nearBank.id]);
         })
     );
 
@@ -109,11 +171,7 @@ layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
             expect((yield* runConsolidation()).consolidated).toBe(1);
             yield* expectCaptureMerged(bank.id, capture.id);
 
-            const receipt = yield* seedPurchaseBank(card.id, {
-                source: ExternalSourceEnum.RECEIPT,
-                externalId: 'receipt-1',
-                operatedAt: addMilliseconds(BASE_TIME, 2 * MINUTE_MS)
-            });
+            const receipt = yield* seedReceiptAtMinutes(card.id, 2);
 
             yield* rejectTransactionPair(capture.id, receipt.id);
 
@@ -125,29 +183,47 @@ layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
 
     it.effect('does not claim a bridge end leg the user separated from an end leg the bridge canonical already absorbed', () =>
         Effect.gen(function* () {
-            const topology = yield* seedIbanBridgeTopology;
-
-            yield* seedIbanBridgeLegs(topology.bridgeAccount.id, topology.transferMccId);
-
-            const sourceExpense = yield* seedIbanBridgeSourceExpense(
-                topology.sourceAccount.id,
-                topology.transferMccId,
-                topology.bridgeAccount.iban
-            );
-
-            yield* runConsolidation();
-
-            const canonicalId = yield* fetchBridgeCanonicalId;
+            const { topology, sourceExpense, canonicalId } = yield* seedBridgeCanonicalWithAbsorbedSource();
 
             expect((yield* testQueryService.fetchTransactionById(sourceExpense.id)).consolidationParentTransactionId).toBe(canonicalId);
+            yield* expectEndLegNotClaimed(topology, sourceExpense.id);
+        })
+    );
 
-            const targetIncome = yield* seedIbanBridgeTargetIncome(topology.targetAccount.id, topology.transferMccId);
+    it.effect('does not claim an end leg the user separated from a transaction absorbed two levels deep', () =>
+        Effect.gen(function* () {
+            const { topology, sourceExpense, canonicalId } = yield* seedBridgeCanonicalWithAbsorbedSource();
+            const intermediate = yield* seedIbanBridgeCanonicalTransfer(topology.sourceAccount.id, topology.bridgeAccount.id, null);
 
-            yield* rebuildStoredBalances;
-            yield* rejectTransactionPair(sourceExpense.id, targetIncome.id);
-            yield* runConsolidation();
+            yield* testDb.run(
+                sql`UPDATE transactions SET consolidation_parent_transaction_id = ${intermediate.id} WHERE id = ${sourceExpense.id}`
+            );
+            yield* testDb.run(
+                sql`UPDATE transactions SET consolidation_parent_transaction_id = ${canonicalId} WHERE id = ${intermediate.id}`
+            );
+            yield* expectEndLegNotClaimed(topology, sourceExpense.id);
+        })
+    );
 
-            expect((yield* testQueryService.fetchTransactionById(targetIncome.id)).consolidationParentTransactionId).toBeNull();
+    it.effect('lists every nested descendant of a canonical as absorbed', () =>
+        Effect.gen(function* () {
+            const { sourceAccount, supersededCanonical, canonical, bridgeIncome } = yield* seedManualSupersessionCandidate();
+            const nestedChild = yield* testSeedService.bankPairExpense(
+                { externalId: 'nested-child', operatedAt: BASE_TIME },
+                { accountId: sourceAccount.id, amount: 1000 }
+            );
+
+            yield* parentConsolidationSource(nestedChild.id, supersededCanonical.id);
+            yield* testDb.run(
+                sql`UPDATE transactions SET consolidation_parent_transaction_id = ${canonical.id} WHERE id = ${supersededCanonical.id}`
+            );
+
+            const syncIds = yield* Effect.flatMap(TransactionRejectedPairRepository, repository =>
+                repository.findConsolidationChildSyncIds(canonical.id)
+            ).pipe(Effect.provide(TransactionRejectedPairRepository.layer));
+            expect(new Set(syncIds)).toEqual(
+                new Set([canonical.syncId, bridgeIncome.syncId, supersededCanonical.syncId, nestedChild.syncId])
+            );
         })
     );
 });

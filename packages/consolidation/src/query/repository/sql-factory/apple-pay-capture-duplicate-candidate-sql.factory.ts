@@ -16,14 +16,12 @@ const APPLE_PAY_CAPTURE_APPROXIMATE_TIME_WINDOW_SECONDS = 3 * 60 * 60;
 const APPLE_PAY_CAPTURE_APPROXIMATE_AMOUNT_PERCENT = 1;
 const APPLE_PAY_CAPTURE_FOREIGN_CURRENCY_AMOUNT_PERCENT = 3;
 const PERCENT_DIVISOR = 100;
-const NOT_REJECTED_APPLE_PAY_PAIR_SQL = buildNotRejectedPairSql('bank.syncId', 'capture.syncId');
-const NOT_REJECTED_ABSORBED_APPLE_PAY_PAIR_SQL = buildNotRejectedPairSql('absorbed.sync_id', 'capture.syncId');
+const NOT_REJECTED_APPLE_PAY_MEMBER_PAIR_SQL = buildNotRejectedPairSql('bank_member.sync_id', 'capture_member.sync_id');
 
 export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
     WITH captures AS MATERIALIZED (
         SELECT
             capture_tx.id AS captureTransactionId,
-            capture_tx.sync_id AS syncId,
             capture_tx.external_source AS externalSource,
             capture_tx.operated_at AS operatedAt,
             capture_entry.account_id AS accountId,
@@ -68,7 +66,6 @@ export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
     bank_charges AS MATERIALIZED (
         SELECT
             bank_tx.id AS bankTransactionId,
-            bank_tx.sync_id AS syncId,
             bank_tx.external_source AS externalSource,
             bank_tx.operated_at AS operatedAt,
             bank_entry.account_id AS accountId,
@@ -141,11 +138,14 @@ export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
         INNER JOIN bank_charges bank
             ON bank.accountId = capture.accountId
             AND bank.bankTransactionId != capture.captureTransactionId
-            AND ${NOT_REJECTED_APPLE_PAY_PAIR_SQL}
             AND NOT EXISTS (
-                SELECT 1 FROM transactions absorbed
-                WHERE absorbed.consolidation_parent_transaction_id = bank.bankTransactionId
-                    AND NOT ${NOT_REJECTED_ABSORBED_APPLE_PAY_PAIR_SQL}
+                SELECT 1 FROM transactions bank_member
+                INNER JOIN transactions capture_member
+                    ON capture_member.id = capture.captureTransactionId
+                    OR capture_member.consolidation_parent_transaction_id = capture.captureTransactionId
+                WHERE (bank_member.id = bank.bankTransactionId
+                        OR bank_member.consolidation_parent_transaction_id = bank.bankTransactionId)
+                    AND NOT ${NOT_REJECTED_APPLE_PAY_MEMBER_PAIR_SQL}
             )
             AND bank.operatedAt BETWEEN capture.operatedAt - ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
                 AND capture.operatedAt + ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
