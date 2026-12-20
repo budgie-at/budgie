@@ -1,4 +1,4 @@
-import { and, eq, exists, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -17,7 +17,7 @@ import { DebtEventEntityTable } from '../../debt-event/table/debt-event-entity.t
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
 import { CategorySourceEnum } from '../enum/category-source.enum';
 import { TransactionEntryEntityTable } from '../table/transaction-entry-entity.table';
-import { buildArchivableEntryCondition } from '../utils/build-archivable-entry-condition.util';
+import { buildArchivableEntryCondition, buildRestorableEntryCondition } from '../utils/build-archivable-entry-condition.util';
 
 import type { AccountDebtTypeEnum } from '../../account/enum/account-debt-type.enum';
 import type { TransactionEntryCreateEntityInterface } from '../entity/transaction-entry-create-entity.interface';
@@ -280,11 +280,7 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 restoreByIds: (ids: readonly number[]) => setEntriesArchived(false, inArray(TransactionEntryEntityTable.id, [...ids])),
                 archiveByAccountIds: (accountIds: number[]) => setEntriesArchived(true, buildArchivableEntryCondition(accountIds)),
                 restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>
-                    setEntriesArchived(
-                        false,
-                        inArray(TransactionEntryEntityTable.accountId, accountIds),
-                        gte(TransactionEntryEntityTable.deletedAt, archivedAt)
-                    ),
+                    setEntriesArchived(false, buildRestorableEntryCondition(accountIds, archivedAt)),
                 deleteByAccountId: (accountId: number) =>
                     Db.query(db => db.delete(TransactionEntryEntityTable).where(eq(TransactionEntryEntityTable.accountId, accountId)))
             };

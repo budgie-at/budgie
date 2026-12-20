@@ -240,6 +240,7 @@ const getMinimumLedgerBalance = (accountId: number, operatedFrom: Date, comparis
                 WITH entries AS (
                     SELECT COALESCE(original_tx.operated_at, transactions.operated_at) AS operated_at,
                         transactions.type != '${TransactionTypeEnum.ADJUSTMENT}' AS is_trade,
+                        transactions.sync_id AS sync_id,
                         transactions.id AS transaction_id,
                         transaction_entries.id AS entry_id,
                         CASE WHEN transaction_entries.type = '${TransactionEntryTypeEnum.DEBIT}'
@@ -256,7 +257,7 @@ const getMinimumLedgerBalance = (accountId: number, operatedFrom: Date, comparis
                       AND (transaction_entries.original_transaction_id IS NULL OR transactions.consolidation_type = '${TransactionConsolidationTypeEnum.REFUND}')
                 ), balances AS (
                     SELECT operated_at,
-                        SUM(amount) OVER (ORDER BY operated_at, is_trade, transaction_id, entry_id ROWS UNBOUNDED PRECEDING) AS balance
+                        SUM(amount) OVER (ORDER BY operated_at, is_trade, sync_id, transaction_id, entry_id ROWS UNBOUNDED PRECEDING) AS balance
                     FROM entries
                 )
                 SELECT MIN(balance) AS balance FROM (
