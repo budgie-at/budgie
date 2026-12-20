@@ -7,6 +7,7 @@ import { REFUND_MANUAL_REVIEW_TIME_WINDOW_SECONDS } from '../constant/refund-man
 import { refundEdgeMetrics } from './refund-edge-metrics';
 import { refundLoadedWindowDeferrer } from './refund-loaded-window-deferrer';
 import { RefundMatchLedger } from './refund-match-ledger';
+import { refundRescueSelector } from './refund-rescue-selector';
 import { refundTwinResolver } from './refund-twin-resolver';
 
 import type { RefundEdgeRowInterface } from '../interface/refund-edge-row.interface';
@@ -32,14 +33,18 @@ class RefundCandidateMatcher {
         const baseContext = this.buildContext(rows, scope, includeReview);
         const guardedContext = this.runStages(baseContext, false);
         const rescuedContext = this.runStages(baseContext, true);
-        const context =
-            rescuedContext.ledger.assignments.length > guardedContext.ledger.assignments.length ? rescuedContext : guardedContext;
+        const rescuedRefundIds = refundRescueSelector.selectRescuedRefundIds(baseContext, guardedContext, rescuedContext);
+        const pickContext = (refundTransactionId: number): RefundMatchContextInterface =>
+            rescuedRefundIds.has(refundTransactionId) ? rescuedContext : guardedContext;
 
         return {
-            assignments: context.ledger.assignments.filter(edge => this.isEmitted(context.window, edge)),
+            assignments: [
+                ...guardedContext.ledger.assignments.filter(edge => !rescuedRefundIds.has(edge.refundTransactionId)),
+                ...rescuedContext.ledger.assignments.filter(edge => rescuedRefundIds.has(edge.refundTransactionId))
+            ].filter(edge => this.isEmitted(baseContext.window, edge)),
             reviewEdges: includeReview
-                ? context.refundEdgeLists
-                      .filter(edges => !context.ledger.isAssigned(edges[0].refundTransactionId))
+                ? baseContext.refundEdgeLists
+                      .filter(edges => !pickContext(edges[0].refundTransactionId).ledger.isAssigned(edges[0].refundTransactionId))
                       .map(edges => edges.find(edge => refundEdgeMetrics.isManuallySelectable(edge)))
                       .filter(isDefined)
                 : []

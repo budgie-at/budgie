@@ -276,14 +276,14 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds rejected best matc
 const makeWindowSeed = Effect.fnUntraced(function* () {
     const account = yield* testSeedService.account({ externalId: 'mono-card' });
 
-    return (externalId: string, dayOffset: number, amount: number, isRefund: boolean) =>
+    return (externalId: string, dayOffset: number, amount: number, isRefund: boolean, title = WINDOW_TITLE) =>
         seedTitledTransaction({
             accountId: account.id,
             amount,
             externalId,
             isRefund,
             operatedAt: new Date(WINDOW_BASE_OPERATED_AT.getTime() + dayOffset * DAY_MILLISECONDS),
-            title: WINDOW_TITLE
+            title
         });
 });
 
@@ -348,6 +348,38 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund
                     .map(refund => refund.consolidationParentTransactionId)
                     .filter(isDefined)
             ).toHaveLength(3);
+        })
+    );
+
+    it.effect('decides the rescue per independent merchant instead of once for every merchant', () =>
+        Effect.gen(function* () {
+            const seed = yield* makeWindowSeed();
+            const competingTitle = 'Bolt';
+
+            yield* seed('component-a-charge-0', 0, WINDOW_CHARGE_AMOUNT, false, competingTitle);
+            yield* seed('component-a-charge-1', 10, WINDOW_CHARGE_AMOUNT, false, competingTitle);
+            const refunds = [
+                yield* seed('component-a-refund-0', 5, convertToMicroUnits(70), true, competingTitle),
+                yield* seed('component-a-refund-1', 20, WINDOW_REFUND_AMOUNT, true, competingTitle),
+                yield* seed('component-a-refund-2', 31, convertToMicroUnits(90), true, competingTitle),
+                yield* seed('component-a-refund-3', 32, WINDOW_SMALL_REFUND_AMOUNT, true, competingTitle)
+            ];
+
+            for (const title of ['Lyft', 'Wolt']) {
+                yield* seed(`component-${title}-charge-0`, -5, WINDOW_CHARGE_AMOUNT, false, title);
+                yield* seed(`component-${title}-charge-1`, 5, WINDOW_CHARGE_AMOUNT, false, title);
+                refunds.push(yield* seed(`component-${title}-refund-0`, 15, WINDOW_REFUND_AMOUNT, true, title));
+                refunds.push(yield* seed(`component-${title}-refund-1`, 26, WINDOW_REFUND_AMOUNT, true, title));
+            }
+
+            yield* runConsolidation();
+
+            const parents = (yield* Effect.forEach(refunds, refund => testQueryService.fetchTransactionById(refund.id))).map(
+                refund => refund.consolidationParentTransactionId
+            );
+
+            expect(parents.slice(0, 4).filter(isDefined)).toHaveLength(3);
+            expect(parents.slice(4).filter(isDefined)).toHaveLength(4);
         })
     );
 });
