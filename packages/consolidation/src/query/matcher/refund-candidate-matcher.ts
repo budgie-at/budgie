@@ -5,7 +5,7 @@ import { isDefined } from '@rnw-community/shared';
 import { REFUND_MANUAL_REVIEW_TIME_WINDOW_SECONDS } from '../constant/refund-manual-review-time-window.constant';
 
 import { refundEdgeMetrics } from './refund-edge-metrics';
-import { refundLoadedWindowDeferrer } from './refund-loaded-window-deferrer';
+import { refundGraphWalker } from './refund-graph-walker';
 import { RefundMatchLedger } from './refund-match-ledger';
 import { refundRescueSelector } from './refund-rescue-selector';
 import { refundTwinResolver } from './refund-twin-resolver';
@@ -54,12 +54,30 @@ class RefundCandidateMatcher {
     private runStages(baseContext: RefundMatchContextInterface, isRescueEnabled: boolean): RefundMatchContextInterface {
         const context = { ...baseContext, ledger: new RefundMatchLedger() };
 
-        refundLoadedWindowDeferrer.defer(context);
+        this.deferLoadedWindow(context);
         this.assignForced(context, isRescueEnabled);
         this.assignTwins(context);
         this.assignNearest(context);
 
         return context;
+    }
+
+    private deferLoadedWindow(context: RefundMatchContextInterface): void {
+        const { window } = context;
+
+        if (isDefined(window)) {
+            refundGraphWalker.walk(
+                context,
+                context.autoRefundEdgeLists
+                    .filter(
+                        edges =>
+                            edges[0].refundOperatedAt - REFUND_TIME_WINDOW_SECONDS < window.loadedFrom ||
+                            edges.some(edge => edge.expenseOperatedAt + REFUND_TIME_WINDOW_SECONDS > window.loadedTo)
+                    )
+                    .map(edges => edges[0].refundTransactionId),
+                refundTransactionId => context.ledger.markUnsafe(refundTransactionId)
+            );
+        }
     }
 
     private buildContext(
