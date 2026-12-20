@@ -40,7 +40,9 @@ export class FileImportAccountService extends Context.Service<FileImportAccountS
                 bankAccount: SyncAccountInterface,
                 existingAccount: AccountEntityInterface | null
             ) {
-                if (definition.requiresActiveAccounts === true && !isDefined(existingAccount)) {
+                const isLinkedAccount =
+                    isDefined(existingAccount) && existingAccount.externalId === bankAccount.id && isDefined(existingAccount.integrationId);
+                if (definition.requiresActiveAccounts === true && !isLinkedAccount) {
                     return yield* SyncAccountUnavailableError.make({
                         provider: definition.provider,
                         accountId: bankAccount.id,

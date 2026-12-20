@@ -1,4 +1,11 @@
-import { AccountEntityTable, ExternalSourceEnum, TransactionConsolidationTypeEnum, TransactionEntityTable } from '@budgie/contracts';
+import {
+    AccountEntityTable,
+    BankIntegrationEntityTable,
+    ExternalSourceEnum,
+    SyncEntityTable,
+    TransactionConsolidationTypeEnum,
+    TransactionEntityTable
+} from '@budgie/contracts';
 import { LedgerWorkload, TransferConsolidationService } from '@budgie/ledger';
 import {
     EnableBankingSyncService,
@@ -131,6 +138,31 @@ describe('enable-banking/wise-statement-import', () => {
             expect(error).toBeInstanceOf(SyncAccountUnavailableError);
             expect(yield* testDb.select().from(AccountEntityTable)).toHaveLength(accountsBefore.length);
             expect(yield* fetchWiseExternalIds(eurAccount)).toEqual([]);
+        }).pipe(Effect.provide(wiseStatementLayer))
+    );
+
+    it.effect('fails a queued Wise import when disconnect released the matched account to manual', () =>
+        Effect.gen(function* () {
+            const { eurAccount } = yield* connectWise;
+            yield* importStatement(eurAccount, WISE_STATEMENT.EUR);
+            const enableBankingSyncService = yield* EnableBankingSyncService;
+            const syncWorkload = yield* SyncWorkload;
+            enableBankingStub.deleteSession('session-wise');
+            const integrationId = eurAccount.integrationId ?? 0;
+            const { runUser } = syncWorkload;
+            vi.spyOn(syncWorkload, 'runUser').mockImplementation(effect =>
+                Effect.andThen(enableBankingSyncService.disconnect(integrationId), runUser(effect))
+            );
+            const transactionsBefore = yield* fetchWiseExternalIds(eurAccount);
+
+            const error = yield* importStatement(eurAccount, WISE_STATEMENT.EUR).pipe(Effect.flip);
+
+            const [releasedAccount] = yield* testDb.select().from(AccountEntityTable).where(eq(AccountEntityTable.id, eurAccount.id));
+            expect(error).toBeInstanceOf(SyncAccountUnavailableError);
+            expect(releasedAccount).toMatchObject({ externalId: null, integrationId: null, deletedAt: null });
+            expect(yield* testDb.select().from(SyncEntityTable).where(eq(SyncEntityTable.accountId, eurAccount.id))).toHaveLength(0);
+            expect(yield* testDb.select().from(BankIntegrationEntityTable)).toHaveLength(0);
+            expect(yield* fetchWiseExternalIds(eurAccount)).toEqual(transactionsBefore);
         }).pipe(Effect.provide(wiseStatementLayer))
     );
 });
