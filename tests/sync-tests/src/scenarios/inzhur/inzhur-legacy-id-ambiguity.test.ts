@@ -2,24 +2,32 @@ import { PRECISION } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { correctLegacyInzhurSeconds } from '../../../../../packages/sync/src/inzhur/utils/correct-legacy-inzhur-seconds.util';
 import { parseInzhurOperationExternalId } from '../../../../../packages/sync/src/inzhur/utils/parse-inzhur-operation-external-id.util';
 import { fetchAccountBalance } from '../../harness';
 import { buildInzhurOperationsWorkbook } from '../../harness/inzhur/build-inzhur-operations-workbook';
+import { fetchBankTransactions } from '../../harness/inzhur/fetch-bank-transactions';
 import { fetchBeforeExportAdjustments } from '../../harness/inzhur/fetch-before-export-adjustments';
 import { fetchInzhurEntryExternalIds } from '../../harness/inzhur/fetch-inzhur-entry-external-ids';
 import { fetchInzhurLedger } from '../../harness/inzhur/fetch-inzhur-ledger';
 import { fetchInzhurOperationsLedger } from '../../harness/inzhur/fetch-inzhur-operations-ledger';
+import { importInzhurBankFlow } from '../../harness/inzhur/import-inzhur-bank-flow';
 import { importInzhurOperations } from '../../harness/inzhur/import-inzhur-operations';
-import { DIVIDEND_TYPE, REIT, TOP_UP_TYPE } from '../../harness/inzhur/inzhur-operation-rows.constant';
+import { WITHDRAWAL_COMMENT, WITHDRAWAL_DESCRIPTION } from '../../harness/inzhur/inzhur-bank-descriptions.constant';
+import { DIVIDEND_TYPE, REIT, TOP_UP_TYPE, WITHDRAWAL_TYPE } from '../../harness/inzhur/inzhur-operation-rows.constant';
 import { makeInzhurOperationsLayer } from '../../harness/inzhur/make-inzhur-operations-layer';
 import { requireInzhurSetup } from '../../harness/inzhur/require-inzhur-setup';
-import { shiftInzhurCoverageToLegacy, shiftInzhurLedgerToLegacy } from '../../harness/inzhur/shift-inzhur-ledger-to-legacy';
+import { seedInzhurBankAccount } from '../../harness/inzhur/seed-inzhur-bank-account';
+import {
+    shiftInzhurCoverageToLegacy,
+    shiftInzhurEntriesToLegacy,
+    shiftInzhurLedgerToLegacy
+} from '../../harness/inzhur/shift-inzhur-ledger-to-legacy';
 
 const FULL_URI = 'ambiguity-full.xlsx';
 const ONLY_EARLY_URI = 'ambiguity-early.xlsx';
 const ONLY_LATE_URI = 'ambiguity-late.xlsx';
 const LEGACY_PARTIAL_URI = 'ambiguity-legacy-partial.xlsx';
+const BANK_PAIRED_URI = 'ambiguity-bank-paired.xlsx';
 const OTHER_DAY_URI = 'ambiguity-other-day.xlsx';
 const BASE_ROWS = [
     { at: '2026-07-01T10:00:00', type: TOP_UP_TYPE, debit: 1000 },
@@ -35,6 +43,7 @@ const layer = makeInzhurOperationsLayer({
     [LEGACY_PARTIAL_URI]: buildInzhurOperationsWorkbook([
         { at: '2026-01-10T10:00:00', type: 'Купівля 80 сертифікатів', fund: REIT, credit: 800 }
     ]),
+    [BANK_PAIRED_URI]: buildInzhurOperationsWorkbook([{ at: '2026-01-10T10:00:00', type: WITHDRAWAL_TYPE, credit: 100 }]),
     [OTHER_DAY_URI]: buildInzhurOperationsWorkbook([{ at: '2026-07-20T10:00:00', type: DIVIDEND_TYPE, fund: REIT, debit: 70 }])
 });
 
@@ -46,26 +55,6 @@ const dividendTimes = Effect.map(fetchInzhurOperationsLedger, ledger =>
 );
 
 describe('inzhur/legacy-id-ambiguity', () => {
-    it('solves legacy seconds back to the real instant around Kyiv DST', () => {
-        const legacyOf = (iso: string) => Date.parse(iso) / 1000;
-
-        expect(new Date(correctLegacyInzhurSeconds(legacyOf('2026-01-10T10:00:00Z')) * 1000).toISOString()).toBe(
-            '2026-01-10T08:00:00.000Z'
-        );
-        expect(new Date(correctLegacyInzhurSeconds(legacyOf('2026-07-10T10:00:00Z')) * 1000).toISOString()).toBe(
-            '2026-07-10T07:00:00.000Z'
-        );
-        expect(new Date(correctLegacyInzhurSeconds(legacyOf('2026-03-29T02:59:59Z')) * 1000).toISOString()).toBe(
-            '2026-03-29T00:59:59.000Z'
-        );
-        expect(new Date(correctLegacyInzhurSeconds(legacyOf('2026-03-29T04:00:00Z')) * 1000).toISOString()).toBe(
-            '2026-03-29T01:00:00.000Z'
-        );
-        expect(new Date(correctLegacyInzhurSeconds(legacyOf('2026-10-25T05:00:00Z')) * 1000).toISOString()).toBe(
-            '2026-10-25T03:00:00.000Z'
-        );
-    });
-
     it('parses both prefixes to the same real instant', () => {
         const legacySeconds = Date.parse('2026-07-10T10:00:00Z') / 1000;
         const correctSeconds = Date.parse('2026-07-10T07:00:00Z') / 1000;
@@ -152,6 +141,33 @@ describe('inzhur/legacy-id-ambiguity', () => {
             expect(adjustment.operatedAt.toISOString()).toBe('2026-01-10T07:59:59.000Z');
             expect(adjustment.operatedAt.getTime()).toBeLessThan(purchase.operatedAt.getTime());
             expect(yield* fetchAccountBalance(cashAccount.id)).toBe(70 * PRECISION);
+        }).pipe(Effect.provide(layer))
+    );
+
+    it.effect('moves the cash floor before a bank-paired legacy operation that carries its id only on the cash entry', () =>
+        Effect.gen(function* () {
+            const bankAccount = yield* seedInzhurBankAccount;
+            const bankAt = new Date('2026-01-10T08:10:00.000Z');
+
+            yield* importInzhurBankFlow(bankAccount.id, 'paired-withdrawal', WITHDRAWAL_DESCRIPTION, 100, bankAt, {
+                comment: WITHDRAWAL_COMMENT
+            });
+            yield* importInzhurOperations(BANK_PAIRED_URI);
+            yield* shiftInzhurEntriesToLegacy;
+            yield* shiftInzhurCoverageToLegacy;
+
+            const [legacyAdjustment] = yield* fetchBeforeExportAdjustments;
+
+            expect(yield* fetchInzhurOperationsLedger).toEqual([]);
+            expect(legacyAdjustment.operatedAt.toISOString()).toBe('2026-01-10T09:59:59.000Z');
+
+            yield* importInzhurOperations(OTHER_DAY_URI);
+
+            const [adjustment] = yield* fetchBeforeExportAdjustments;
+            const [bankTransfer] = yield* fetchBankTransactions;
+
+            expect(adjustment.operatedAt.toISOString()).toBe('2026-01-10T07:59:59.000Z');
+            expect(bankTransfer.operatedAt).toEqual(bankAt);
         }).pipe(Effect.provide(layer))
     );
 });

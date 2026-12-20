@@ -1,5 +1,5 @@
 import { SyncEntityTable, TransactionEntityTable, TransactionEntryEntityTable } from '@budgie/contracts';
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { isDefined } from '@rnw-community/shared';
@@ -62,5 +62,19 @@ export const shiftInzhurCoverageToLegacy = Effect.gen(function* () {
             .update(TransactionEntityTable)
             .set({ operatedAt: new Date(adjustment.operatedAt.getTime() + shiftOf(adjustment.operatedAt)) })
             .where(eq(TransactionEntityTable.id, adjustment.id));
+    }
+}).pipe(Effect.asVoid);
+
+export const shiftInzhurEntriesToLegacy = Effect.gen(function* () {
+    const entries = yield* testDb
+        .select()
+        .from(TransactionEntryEntityTable)
+        .where(like(TransactionEntryEntityTable.externalId, 'inzhur:op2:%'));
+
+    for (const entry of entries) {
+        yield* testDb
+            .update(TransactionEntryEntityTable)
+            .set({ externalId: toShiftedLegacyId(entry.externalId ?? '') })
+            .where(eq(TransactionEntryEntityTable.id, entry.id));
     }
 }).pipe(Effect.asVoid);
