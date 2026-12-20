@@ -84,6 +84,34 @@ const seedExistingTransferIncomeDuplicateFixture = (consolidationType: Transacti
         return { duplicateIncome, existingTransfer, sourceAccount, targetAccount };
     });
 
+const seedNestedDescendant = (existingTransferId: number, targetAccountId: number) =>
+    Effect.gen(function* () {
+        const transferMccId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
+        const childIncome = yield* testSeedService.bankPairIncome(
+            { externalId: 'child-income', operatedAt: INCOME_DUPLICATE_OPERATED_AT },
+            { accountId: targetAccountId, amount: 7 * PRECISION, mccCategoryId: transferMccId }
+        );
+        const grandchildIncome = yield* testSeedService.bankPairIncome(
+            { externalId: 'grandchild-income', operatedAt: INCOME_DUPLICATE_OPERATED_AT },
+            { accountId: targetAccountId, amount: 8 * PRECISION, mccCategoryId: transferMccId }
+        );
+
+        yield* parentConsolidationSource(childIncome.id, existingTransferId);
+        yield* parentConsolidationSource(grandchildIncome.id, childIncome.id);
+
+        return grandchildIncome;
+    });
+
+const seedFarIncome = (targetAccountId: number) =>
+    Effect.gen(function* () {
+        const transferMccId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
+
+        return yield* testSeedService.bankPairIncome(
+            { externalId: 'far-income', operatedAt: new Date(INCOME_DUPLICATE_OPERATED_AT.getTime() - 20 * 60 * 1000) },
+            { accountId: targetAccountId, amount: INCOME_DUPLICATE_AMOUNT, mccCategoryId: transferMccId }
+        );
+    });
+
 layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
     it.effect('does not absorb an income duplicate into a transfer the user separated from it', () =>
         Effect.gen(function* () {
@@ -101,11 +129,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
     it.effect('pairs an existing transfer with the next income when the user separated it from the nearest', () =>
         Effect.gen(function* () {
             const { duplicateIncome, existingTransfer, targetAccount } = yield* seedExistingTransferIncomeDuplicateFixture();
-            const transferMccId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
-            const farIncome = yield* testSeedService.bankPairIncome(
-                { externalId: 'far-income', operatedAt: new Date(INCOME_DUPLICATE_OPERATED_AT.getTime() - 20 * 60 * 1000) },
-                { accountId: targetAccount.id, amount: INCOME_DUPLICATE_AMOUNT, mccCategoryId: transferMccId }
-            );
+            const farIncome = yield* seedFarIncome(targetAccount.id);
 
             yield* rejectTransactionPair(existingTransfer.id, duplicateIncome.id);
 
@@ -138,15 +162,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
     it.effect('pairs an existing transfer with the next income when the separated transfer sits two levels deep', () =>
         Effect.gen(function* () {
             const { duplicateIncome, existingTransfer, sourceAccount, targetAccount } = yield* seedExistingTransferIncomeDuplicateFixture();
-            const transferMccId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
-            const childIncome = yield* testSeedService.bankPairIncome(
-                { externalId: 'child-income', operatedAt: INCOME_DUPLICATE_OPERATED_AT },
-                { accountId: targetAccount.id, amount: 7 * PRECISION, mccCategoryId: transferMccId }
-            );
-            const grandchildIncome = yield* testSeedService.bankPairIncome(
-                { externalId: 'grandchild-income', operatedAt: INCOME_DUPLICATE_OPERATED_AT },
-                { accountId: targetAccount.id, amount: 8 * PRECISION, mccCategoryId: transferMccId }
-            );
+            const grandchildIncome = yield* seedNestedDescendant(existingTransfer.id, targetAccount.id);
             const alternativeTransfer = yield* testSeedService.directTransfer({
                 exchangeRate: 1,
                 operatedAt: new Date(INCOME_DUPLICATE_OPERATED_AT.getTime() + 30 * 60 * 1000),
@@ -159,8 +175,6 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
             });
             yield* testSeedService.updateTransaction(alternativeTransfer.id, { externalSource: ExternalSourceEnum.MONOBANK });
 
-            yield* parentConsolidationSource(childIncome.id, existingTransfer.id);
-            yield* parentConsolidationSource(grandchildIncome.id, childIncome.id);
             yield* rejectTransactionPair(grandchildIncome.id, duplicateIncome.id);
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
@@ -169,6 +183,28 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
 
             yield* expectConsolidationParent(alternativeTransfer.id, canonicalId);
             yield* expectConsolidationParent(duplicateIncome.id, canonicalId);
+        })
+    );
+
+    it.effect('pairs an existing transfer with the farther income when the nearer one was separated from a nested descendant', () =>
+        Effect.gen(function* () {
+            const { duplicateIncome, existingTransfer, sourceAccount, targetAccount } = yield* seedExistingTransferIncomeDuplicateFixture();
+            const farIncome = yield* seedFarIncome(targetAccount.id);
+            const grandchildIncome = yield* seedNestedDescendant(existingTransfer.id, targetAccount.id);
+
+            yield* rejectTransactionPair(grandchildIncome.id, duplicateIncome.id);
+
+            expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
+
+            const canonicalId = yield* fetchIncomeDuplicateCanonicalId();
+
+            yield* expectConsolidationParent(existingTransfer.id, canonicalId);
+            yield* expectConsolidationParent(farIncome.id, canonicalId);
+            expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
+            expect(yield* fetchLedgerBalances([sourceAccount.id, targetAccount.id])).toEqual([
+                [sourceAccount.id, -INCOME_DUPLICATE_AMOUNT],
+                [targetAccount.id, INCOME_DUPLICATE_AMOUNT * 2]
+            ]);
         })
     );
 
