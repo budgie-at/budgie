@@ -269,7 +269,10 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                 yield* inzhurBankFlowService.convert({ ...setup, fundAccounts }, null);
 
                 const fundAccountIds = fundAccounts.map(account => account.id);
-                const earliestConvertedAt = yield* inzhurLegacyExternalIdService.convert([cashAccountId, ...fundAccountIds]);
+                const { earliestConvertedAt, latestOperationAt } = yield* inzhurLegacyExternalIdService.convert([
+                    cashAccountId,
+                    ...fundAccountIds
+                ]);
 
                 const before = yield* transactionRepository.findByAccountIdsWithEntries([cashAccountId, ...fundAccountIds]);
                 const replacedPurchases = before.filter(
@@ -434,7 +437,12 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                     )
                 );
                 const coverageEnd = DateTime.toDateUtc(
-                    DateTime.makeUnsafe(Math.max(setup.cashSync.forwardSyncedAt?.getTime() ?? 0, plan.lastAt.getTime()))
+                    DateTime.makeUnsafe(
+                        Math.max(
+                            Number.isFinite(earliestConvertedAt) ? latestOperationAt : (setup.cashSync.forwardSyncedAt?.getTime() ?? 0),
+                            plan.lastAt.getTime()
+                        )
+                    )
                 );
                 yield* adjustOpeningCash(setup, coverageStart, coverageEnd);
 
