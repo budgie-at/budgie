@@ -1,11 +1,20 @@
-import { makeTestDbLayer } from '@budgie-at/test-kit';
+import { assertStoredBalancesMatchLedger, makeTestDbLayer } from '@budgie-at/test-kit';
 import { Db, InstrumentTypeEnum } from '@budgie/contracts';
 import { AccountArchiveService, LedgerWorkload } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { bootstrapDevices, expectSettled, refreshAndSettle, settleDevices, TestLayer, testDb } from '../../harness';
+import {
+    bootstrapDevices,
+    expectSettled,
+    pullWithAutomation,
+    pushDevice,
+    refreshAndSettle,
+    settleDevices,
+    TestLayer,
+    testDb
+} from '../../harness';
 import { createBrokerageWithBalance } from '../../harness/brokerage/create-brokerage-with-balance';
 
 import type { DB } from '@budgie/contracts';
@@ -136,6 +145,23 @@ describe('cloud-sync/archive-trade-concurrency', () => {
                 yield* expectWholeTradeLive(testDb, cashSyncId, securitySyncId);
                 yield* expectWholeTradeLive(deviceB, cashSyncId, securitySyncId);
                 yield* expectSettled(deviceB, rounds, 4);
+            })
+        );
+
+        it.effect('archives the trade on a device that pulls only the cash archive after archiving the security itself', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud, seeded } = yield* bootstrapDevices(() => seedBuy);
+                const cashSyncId = yield* syncIdOf(seeded.cashId);
+                const securitySyncId = yield* syncIdOf(seeded.securityId);
+
+                yield* onArchiveDevice(testDb, cashSyncId, false);
+                yield* pushDevice(testDb, cloud);
+                yield* onArchiveDevice(deviceB, securitySyncId, false);
+                yield* pushDevice(deviceB, cloud);
+                yield* pullWithAutomation(deviceB, cloud, 'device-b');
+
+                expect(yield* liveTradeEntries(deviceB, securitySyncId)).toEqual([]);
+                yield* assertStoredBalancesMatchLedger(deviceB);
             })
         );
     });
