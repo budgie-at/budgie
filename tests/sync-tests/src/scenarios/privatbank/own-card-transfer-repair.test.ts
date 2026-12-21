@@ -6,8 +6,10 @@ import {
     AccountRepository,
     AccountTypeEnum,
     ExternalSourceEnum,
+    InstrumentEntityTable,
     TransactionEntityTable,
     TransactionEntryEntityTable,
+    TransactionEntryTypeEnum,
     TransactionRejectedPairEntityTable,
     TransactionTypeEnum,
     TransactionUpdatedByEnum
@@ -20,9 +22,11 @@ import {
     UnpairedOwnCardTransferRepairService
 } from '@budgie/sync';
 import { describe, expect, it, vi } from '@effect/vitest';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { fetchAccountBalance, fetchCachedBalanceAmount, seed, testDb, TestLayer, testQueryService } from '../../harness';
 import {
@@ -46,24 +50,27 @@ const OWN_CARD_OPERATED_AT = new Date('2026-03-04T09:15:00.000Z');
 const ARCHIVED_BEFORE_INCOME_AT = new Date('2026-03-01T09:15:00.000Z');
 const CONVERSION_FAILURE_MESSAGE = 'conversion failed';
 
-const seedPrivatbankCard = (cardEnding: string) =>
+const seedPrivatbankCard = (cardEnding: string, instrumentId?: number) =>
     seed.account({
         title: `Privatbank •${cardEnding}`,
         type: AccountTypeEnum.BANK_SYNC,
         externalSource: ExternalSourceEnum.PRIVATBANK,
         externalId: `4000 **** **** ${cardEnding}`,
-        iban: `UA00PRIVATBANK${cardEnding}`
+        iban: `UA00PRIVATBANK${cardEnding}`,
+        ...(isDefined(instrumentId) && { instrumentId })
     });
 
 const archiveAccount = (accountId: number, archivedAt: Date = new Date()) =>
     Effect.asVoid(testDb.update(AccountEntityTable).set({ deletedAt: archivedAt }).where(eq(AccountEntityTable.id, accountId)));
 
-const seedOwnCardIncome = (accountId: number, title: string = OWN_CARD_INCOME_TITLE) =>
+const seedOwnCardIncome = (
+    accountId: number,
+    title: string = OWN_CARD_INCOME_TITLE,
+    operatedAt: Date = OWN_CARD_OPERATED_AT,
+    externalId: string = 'privatbank-own-card-income'
+) =>
     Effect.gen(function* () {
-        const income = yield* seed.bankPairIncome(
-            { externalId: 'privatbank-own-card-income', operatedAt: OWN_CARD_OPERATED_AT },
-            { accountId, amount: OWN_CARD_AMOUNT }
-        );
+        const income = yield* seed.bankPairIncome({ externalId, operatedAt }, { accountId, amount: OWN_CARD_AMOUNT });
 
         return yield* seed.updateTransaction(income.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title });
     });
@@ -142,11 +149,71 @@ const expectSeparatedCounterpartKept = Effect.fnUntraced(function* (
     expect(yield* testQueryService.findTransactionById(counterpart.id)).toBeDefined();
 });
 
-const seedUnrelatedExpense = (accountId: number, externalId: string, amount: number, operatedAt = OWN_CARD_OPERATED_AT) =>
+const seedUnrelatedExpense = (
+    accountId: number,
+    externalId: string,
+    amount: number,
+    operatedAt: Date = OWN_CARD_OPERATED_AT,
+    title: string = OWN_CARD_EXPENSE_TITLE
+) =>
     Effect.gen(function* () {
         const expense = yield* seed.bankPairExpense({ externalId, operatedAt }, { accountId, amount });
 
-        return yield* seed.updateTransaction(expense.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title: OWN_CARD_EXPENSE_TITLE });
+        return yield* seed.updateTransaction(expense.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title });
+    });
+
+const seedArchivedExpense = Effect.fnUntraced(function* (
+    accountId: number,
+    externalId: string,
+    amount: number,
+    operatedAt: Date = OWN_CARD_OPERATED_AT,
+    title: string = OWN_CARD_EXPENSE_TITLE
+) {
+    const expense = yield* seedUnrelatedExpense(accountId, externalId, amount, operatedAt, title);
+
+    yield* softDeleteTransaction(expense.id);
+
+    return expense;
+});
+
+const seedArchivedFeeEntry = Effect.fnUntraced(function* (transactionId: number, accountId: number, amount: number) {
+    yield* testDb.insert(TransactionEntryEntityTable).values({
+        transactionId,
+        accountId,
+        type: TransactionEntryTypeEnum.FEE,
+        amount,
+        externalId: null,
+        exchangeRate: 1,
+        toIban: null,
+        categoryId: null,
+        mccCategoryId: null,
+        originalTransactionId: null,
+        deletedAt: new Date()
+    });
+});
+
+const findOtherInstrumentId = Effect.gen(function* () {
+    const instruments = yield* testDb.select().from(InstrumentEntityTable);
+
+    return instruments.find(instrument => instrument.id !== 1)?.id;
+});
+
+const seedSecondOwnCardIncomeAndArchivedExpenses = Effect.fnUntraced(function* (liveCardId: number, archivedCardId: number) {
+    const atOffset = (seconds: number) => new Date(OWN_CARD_OPERATED_AT.getTime() + seconds * 1000);
+    const secondIncome = yield* seedOwnCardIncome(liveCardId, OWN_CARD_INCOME_TITLE, atOffset(15), 'privatbank-own-card-income-second');
+    const firstExpense = yield* seedArchivedExpense(archivedCardId, 'privatbank-own-card-expense-first', OWN_CARD_AMOUNT, atOffset(5));
+    const secondExpense = yield* seedArchivedExpense(archivedCardId, 'privatbank-own-card-expense-second', OWN_CARD_AMOUNT, atOffset(30));
+
+    return { firstExpense, secondExpense, secondIncome };
+});
+
+const seedArchivedOwnCardScenarioWithoutArchiving = () =>
+    Effect.gen(function* () {
+        const liveCard = yield* seedPrivatbankCard('1234');
+        const archivedCard = yield* seedPrivatbankCard('4321');
+        const income = yield* seedOwnCardIncome(liveCard.id);
+
+        return { archivedCard, income, liveCard };
     });
 
 const seedArchivedOwnCardScenario = () =>
@@ -234,6 +301,25 @@ const expectRepairedFromCounterpart = Effect.fnUntraced(function* (
     expect(yield* unpairedOwnCardTransferRepairService.countCandidates()).toBe(1);
     expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
     expect((yield* testQueryService.findTransactionById(income.id)).fromAccountId).toBe(archivedCard.id);
+});
+
+const expectIncomeConvertedAndExpenseKept = Effect.fnUntraced(function* (
+    archivedCard: AccountEntityInterface,
+    income: TransactionEntityInterface,
+    expense: TransactionEntityInterface
+) {
+    const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+    const accountArchiveService = yield* AccountArchiveService;
+
+    yield* archiveAccount(archivedCard.id);
+
+    expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+    expect(yield* testQueryService.findTransactionById(expense.id)).toBeDefined();
+    expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+
+    yield* accountArchiveService.restoreById(archivedCard.id);
+
+    expect(yield* fetchLiveExpensesFromAccount(archivedCard.id)).toHaveLength(1);
 });
 
 describe('privatbank/own-card-transfer-repair', () => {
@@ -954,6 +1040,137 @@ describe('privatbank/own-card-transfer-repair', () => {
             yield* importCardRows(card, [claimingRow, realCounterpart]);
 
             expect(yield* fetchLiveExpensesFromAccount(archivedCard.id)).toHaveLength(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps an archived expense in another currency and still converts the own-card income', () =>
+        Effect.gen(function* () {
+            const otherInstrumentId = yield* findOtherInstrumentId;
+
+            expect(otherInstrumentId).toBeDefined();
+
+            const liveCard = yield* seedPrivatbankCard('1234');
+            const archivedCard = yield* seedPrivatbankCard('4321', otherInstrumentId);
+            const income = yield* seedOwnCardIncome(liveCard.id);
+            const grocery = yield* seedArchivedExpense(archivedCard.id, 'privatbank-grocery', OWN_CARD_AMOUNT);
+
+            yield* expectIncomeConvertedAndExpenseKept(archivedCard, income, grocery);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps an archived same-currency expense that carries no own-card transfer evidence', () =>
+        Effect.gen(function* () {
+            const { archivedCard, income } = yield* seedLiveIncomeAndArchivedCard;
+            const grocery = yield* seedArchivedExpense(
+                archivedCard.id,
+                'privatbank-grocery',
+                OWN_CARD_AMOUNT,
+                OWN_CARD_OPERATED_AT,
+                'Grocery'
+            );
+
+            yield* expectIncomeConvertedAndExpenseKept(archivedCard, income, grocery);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([false, true])('keeps the sender fee when the archived leg carries it (explicit fee entry: %s)', hasFeeEntry =>
+        Effect.gen(function* () {
+            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+            const accountArchiveService = yield* AccountArchiveService;
+            const { archivedCard, income, liveCard } = yield* seedArchivedOwnCardScenarioWithoutArchiving();
+            const expense = yield* seedArchivedExpense(
+                archivedCard.id,
+                'privatbank-own-card-expense-fee',
+                hasFeeEntry ? OWN_CARD_AMOUNT : OWN_CARD_AMOUNT + OWN_CARD_FEE_AMOUNT
+            );
+
+            if (hasFeeEntry) {
+                yield* seedArchivedFeeEntry(expense.id, archivedCard.id, OWN_CARD_FEE_AMOUNT);
+            }
+            yield* archiveAccount(archivedCard.id);
+
+            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+            expect(yield* testQueryService.findTransactionById(expense.id)).toBeUndefined();
+            expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+
+            yield* accountArchiveService.restoreById(archivedCard.id);
+
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-(OWN_CARD_AMOUNT + OWN_CARD_FEE_AMOUNT));
+            expect(yield* fetchAccountBalance(liveCard.id)).toBe(OWN_CARD_AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('credits the archived card with its own leg when the live sender expense carries the fee', () =>
+        Effect.gen(function* () {
+            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+            const accountArchiveService = yield* AccountArchiveService;
+            const liveCard = yield* seedPrivatbankCard('1234');
+            const archivedCard = yield* seedPrivatbankCard('4321');
+            const outgoing = yield* seedUnrelatedExpense(
+                liveCard.id,
+                'privatbank-own-card-outgoing-fee',
+                OWN_CARD_AMOUNT + OWN_CARD_FEE_AMOUNT,
+                OWN_CARD_OPERATED_AT,
+                'На мою картку *4321'
+            );
+            const incoming = yield* seed.bankPairIncome(
+                { externalId: 'privatbank-own-card-incoming', operatedAt: OWN_CARD_OPERATED_AT },
+                { accountId: archivedCard.id, amount: OWN_CARD_AMOUNT }
+            );
+
+            yield* seed.updateTransaction(incoming.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title: 'Зі своєї картки *1234' });
+            yield* softDeleteTransaction(incoming.id);
+            yield* archiveAccount(archivedCard.id);
+
+            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+            expect(yield* testQueryService.findTransactionById(incoming.id)).toBeUndefined();
+            expect((yield* testQueryService.findTransactionById(outgoing.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+
+            yield* accountArchiveService.restoreById(archivedCard.id);
+
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(OWN_CARD_AMOUNT);
+            expect(yield* fetchAccountBalance(liveCard.id)).toBe(-(OWN_CARD_AMOUNT + OWN_CARD_FEE_AMOUNT));
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('lets two own-card incomes consume two distinct archived counterparts', () =>
+        Effect.gen(function* () {
+            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+            const accountArchiveService = yield* AccountArchiveService;
+            const { archivedCard, liveCard } = yield* seedArchivedOwnCardScenarioWithoutArchiving();
+            const { firstExpense, secondExpense } = yield* seedSecondOwnCardIncomeAndArchivedExpenses(liveCard.id, archivedCard.id);
+
+            yield* archiveAccount(archivedCard.id);
+
+            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(2);
+            expect(yield* testQueryService.findTransactionById(firstExpense.id)).toBeUndefined();
+            expect(yield* testQueryService.findTransactionById(secondExpense.id)).toBeUndefined();
+
+            yield* accountArchiveService.restoreById(archivedCard.id);
+
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-OWN_CARD_AMOUNT * 2);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('leaves the income and the archived counterpart untouched when deleting the counterpart fails', () =>
+        Effect.gen(function* () {
+            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+            const { archivedCard, income } = yield* seedArchivedOwnCardScenarioWithoutArchiving();
+            const expense = yield* seedArchivedExpense(archivedCard.id, 'privatbank-own-card-expense-locked', OWN_CARD_AMOUNT);
+
+            yield* archiveAccount(archivedCard.id);
+            yield* testDb.run(
+                sql.raw(
+                    "CREATE TRIGGER fail_counterpart_delete BEFORE DELETE ON transactions BEGIN SELECT RAISE(ABORT, 'delete failed'); END"
+                )
+            );
+
+            yield* unpairedOwnCardTransferRepairService.repair().pipe(Effect.sandbox, Effect.flip);
+            yield* testDb.run(sql.raw('DROP TRIGGER fail_counterpart_delete'));
+
+            expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.INCOME);
+            expect(yield* testQueryService.findTransactionById(expense.id)).toBeDefined();
+            expect(yield* unpairedOwnCardTransferRepairService.countCandidates()).toBe(1);
         }).pipe(Effect.provide(TestLayer))
     );
 

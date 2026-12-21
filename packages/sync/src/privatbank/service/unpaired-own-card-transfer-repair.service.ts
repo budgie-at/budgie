@@ -1,5 +1,7 @@
 import {
     AccountTypeEnum,
+    BANK_FEE_CATEGORY_ID,
+    CategorySourceEnum,
     Db,
     ExternalSourceEnum,
     PRECISION,
@@ -7,29 +9,29 @@ import {
     TransactionEntityTable,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionRepository,
     TransactionTypeEnum,
     buildNotRejectedPairCondition,
+    convertFromMicroUnits,
     transactionFilters
 } from '@budgie/contracts';
 import { TransactionTransferService } from '@budgie/ledger';
-import { and, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { SQLiteDialect } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { PRIVATBANK_OWN_CARD_TITLE_PHRASES } from '../constant/privatbank-own-card-title-phrases.constant';
 
+import type { UnpairedOwnCardSupersededAmountsInterface } from '../interface/unpaired-own-card-superseded-amounts.interface';
 import type { UnpairedOwnCardTransferCandidateInterface } from '../interface/unpaired-own-card-transfer-candidate.interface';
 
 export class UnpairedOwnCardTransferRepairService extends Context.Service<UnpairedOwnCardTransferRepairService>()(
     '@budgie/sync/UnpairedOwnCardTransferRepairService',
     {
         make: Effect.gen(function* () {
-            const transactionRepository = yield* TransactionRepository;
             const transactionTransferService = yield* TransactionTransferService;
             const counterpartAmountTolerance = 500 * PRECISION;
 
@@ -46,21 +48,20 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     )
                 `;
 
-            const buildCardMaskPredicate = (accountAlias: string): string => String.raw`
+            const buildCardMaskPredicate = (accountAlias: string, titleAlias: string = 'transactions'): string => String.raw`
                     (
                         ${accountAlias}.external_id IS NOT NULL
-                        AND SUBSTR(${accountAlias}.external_id, -4) = SUBSTR(transactions.title, INSTR(transactions.title, '*') + 1, 4)
+                        AND SUBSTR(${accountAlias}.external_id, -4) = SUBSTR(${titleAlias}.title, INSTR(${titleAlias}.title, '*') + 1, 4)
                     )
                     OR (
                         ${accountAlias}.external_id IS NULL
                         AND ${accountAlias}.iban IS NOT NULL
-                        AND SUBSTR(${accountAlias}.iban, -4) = SUBSTR(transactions.title, INSTR(transactions.title, '*') + 1, 4)
+                        AND SUBSTR(${accountAlias}.iban, -4) = SUBSTR(${titleAlias}.title, INSTR(${titleAlias}.title, '*') + 1, 4)
                     )
                 `;
 
-            const ownCardTitlePredicate = PRIVATBANK_OWN_CARD_TITLE_PHRASES.map(phrase => `transactions.title LIKE '%${phrase}%'`).join(
-                ' OR '
-            );
+            const buildOwnCardTitlePredicate = (titleAlias: string): string =>
+                PRIVATBANK_OWN_CARD_TITLE_PHRASES.map(phrase => `${titleAlias}.title LIKE '%${phrase}%'`).join(' OR ');
 
             const buildSupersededMatchPredicate = (alias: string, isDeletable: boolean) => {
                 const counterpart = sql.raw(alias);
@@ -68,7 +69,12 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 return sql`
                     ${counterpart}.deleted_at IS NOT NULL
                     ${isDeletable ? sql`AND ${counterpart}.updated_by IS NULL` : sql``}
+                    AND ${counterpart}.external_source = ${ExternalSourceEnum.PRIVATBANK}
                     AND ${counterpart}.id != transactions.id
+                    AND counterpart_account.instrument_id = own_account.instrument_id
+                    AND INSTR(${counterpart}.title, '*') > 0
+                    AND (${sql.raw(buildOwnCardTitlePredicate(alias))})
+                    AND (${sql.raw(buildCardMaskPredicate('own_account', alias))})
                     AND (
                         (transactions.type = ${TransactionTypeEnum.INCOME} AND ${counterpart}.type = ${TransactionTypeEnum.EXPENSE} AND ${counterpart}.from_account_id = counterpart_account.id)
                         OR (transactions.type = ${TransactionTypeEnum.EXPENSE} AND ${counterpart}.type = ${TransactionTypeEnum.INCOME} AND ${counterpart}.to_account_id = counterpart_account.id)
@@ -88,15 +94,17 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                         AND ${entryTable}.deleted_at IS NOT NULL
                         AND ${entryTable}.original_transaction_id IS NULL
                         AND ${entryTable}.kind = ${TransactionEntryKindEnum.PRIMARY}
+                        AND ${entryTable}.type = CASE WHEN transactions.type = ${TransactionTypeEnum.INCOME} THEN ${TransactionEntryTypeEnum.CREDIT} ELSE ${TransactionEntryTypeEnum.DEBIT} END
                     WHERE ${buildSupersededMatchPredicate(transactionAlias, isDeletable)}
                         AND ${buildCounterpartAmountPredicate(`${entryAlias}.amount`)}
                 `;
             };
 
-            const candidatesSql = sql`
+            const buildCandidatesSql = (transactionId: number | null) => sql`
                 SELECT
                     transactions.id AS transactionId,
                     transactions.type AS transactionType,
+                    transaction_entries.amount AS transactionAmount,
                     counterpart_account.id AS counterpartAccountId,
                     (
                         SELECT superseded_candidate.id FROM (
@@ -125,11 +133,12 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     AND counterpart_account.id != own_account.id
                     AND (${sql.raw(buildCardMaskPredicate('counterpart_account'))})
                 WHERE ${and(transactionFilters.buildVisibleTransactionCondition(), isNull(TransactionEntityTable.updatedBy))}
+                    ${isDefined(transactionId) ? sql`AND transactions.id = ${transactionId}` : sql``}
                     AND transactions.external_source = ${ExternalSourceEnum.PRIVATBANK}
                     AND transactions.type IN (${TransactionTypeEnum.INCOME}, ${TransactionTypeEnum.EXPENSE})
                     AND (transactions.from_account_id IS NULL OR transactions.to_account_id IS NULL)
                     AND INSTR(transactions.title, '*') > 0
-                    AND (${sql.raw(ownCardTitlePredicate)})
+                    AND (${sql.raw(buildOwnCardTitlePredicate('transactions'))})
                     AND transaction_entries.amount > 0
                     AND (
                         SELECT COUNT(*) FROM accounts archived_account
@@ -170,14 +179,29 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                             AND ABS(counterpart_tx.operated_at - transactions.operated_at) <= ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
                             AND ${buildCounterpartAmountPredicate('counterpart_entry.amount')}
                     )
+                ORDER BY transactions.operated_at, transactions.id
             `;
 
-            const candidatesQuery = new SQLiteDialect().sqlToQuery(candidatesSql);
+            const findCandidates = (transactionId: number | null) => {
+                const candidatesQuery = new SQLiteDialect().sqlToQuery(buildCandidatesSql(transactionId));
 
-            const findCandidates = () =>
-                Db.unsafeRead<UnpairedOwnCardTransferCandidateInterface>(candidatesQuery.sql, candidatesQuery.params);
+                return Db.unsafeRead<UnpairedOwnCardTransferCandidateInterface>(candidatesQuery.sql, candidatesQuery.params);
+            };
 
-            const convertCandidate = Effect.fnUntraced(function* (candidate: UnpairedOwnCardTransferCandidateInterface) {
+            const findSupersededAmounts = Effect.fnUntraced(function* (supersededTransactionId: number) {
+                const [amounts] = yield* Db.unsafeRead<UnpairedOwnCardSupersededAmountsInterface>(
+                    String.raw`SELECT
+                        COALESCE(MAX(CASE WHEN type != ? THEN amount END), 0) AS legAmount,
+                        COALESCE(SUM(CASE WHEN type = ? THEN amount END), 0) AS feeAmount
+                    FROM transaction_entries
+                    WHERE transaction_id = ? AND deleted_at IS NOT NULL AND original_transaction_id IS NULL AND kind = ?`,
+                    [TransactionEntryTypeEnum.FEE, TransactionEntryTypeEnum.FEE, supersededTransactionId, TransactionEntryKindEnum.PRIMARY]
+                );
+
+                return amounts;
+            });
+
+            const buildConversionParams = Effect.fnUntraced(function* (candidate: UnpairedOwnCardTransferCandidateInterface) {
                 const params = {
                     id: candidate.transactionId,
                     accountId: candidate.counterpartAccountId,
@@ -185,35 +209,98 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     feeEntries: []
                 };
 
-                if (candidate.transactionType === TransactionTypeEnum.INCOME) {
-                    yield* transactionTransferService.convertIncomeToTransfer(params);
-                } else {
-                    yield* transactionTransferService.convertExpenseToTransfer(params);
+                if (!isDefined(candidate.supersededTransactionId)) {
+                    return params;
                 }
 
-                if (isDefined(candidate.supersededTransactionId)) {
-                    yield* transactionRepository.deleteById(candidate.supersededTransactionId);
+                const { feeAmount, legAmount } = yield* findSupersededAmounts(candidate.supersededTransactionId);
+
+                if (candidate.transactionType === TransactionTypeEnum.EXPENSE) {
+                    return {
+                        ...params,
+                        ...(isPositiveNumber(legAmount) &&
+                            legAmount < candidate.transactionAmount && { customExchangeRate: candidate.transactionAmount / legAmount })
+                    };
+                }
+
+                const senderFee = legAmount + feeAmount - candidate.transactionAmount;
+
+                return {
+                    ...params,
+                    ...(isPositiveNumber(senderFee) && {
+                        feeEntries: [
+                            {
+                                type: TransactionEntryTypeEnum.FEE,
+                                kind: TransactionEntryKindEnum.PRIMARY,
+                                amount: convertFromMicroUnits(senderFee),
+                                categoryId: BANK_FEE_CATEGORY_ID,
+                                categorySource: CategorySourceEnum.FEE,
+                                mccCategoryId: null
+                            }
+                        ]
+                    })
+                };
+            });
+
+            const deleteSuperseded = Effect.fnUntraced(function* (supersededTransactionId: number) {
+                const deleted = yield* Db.query(db =>
+                    db
+                        .delete(TransactionEntityTable)
+                        .where(
+                            and(
+                                eq(TransactionEntityTable.id, supersededTransactionId),
+                                isNotNull(TransactionEntityTable.deletedAt),
+                                isNull(TransactionEntityTable.updatedBy)
+                            )
+                        )
+                        .returning({ id: TransactionEntityTable.id })
+                );
+
+                if (deleted.length !== 1) {
+                    return yield* Effect.die(new Error(`Superseded transaction ${supersededTransactionId} is no longer deletable`));
                 }
             });
 
-            return {
-                countCandidates: Effect.fn('UnpairedOwnCardTransferRepairService.countCandidates')(function* () {
-                    return (yield* findCandidates()).length;
-                }),
-                repair: Effect.fn('UnpairedOwnCardTransferRepairService.repair')(function* () {
-                    const candidates = yield* findCandidates();
+            const repairCandidate = Effect.fnUntraced(
+                function* (transactionId: number) {
+                    const [candidate] = yield* findCandidates(transactionId);
 
-                    for (const candidate of candidates) {
-                        yield* convertCandidate(candidate);
+                    if (!isDefined(candidate)) {
+                        return false;
                     }
 
-                    return candidates.length;
+                    const params = yield* buildConversionParams(candidate);
+
+                    if (candidate.transactionType === TransactionTypeEnum.INCOME) {
+                        yield* transactionTransferService.convertIncomeToTransfer(params);
+                    } else {
+                        yield* transactionTransferService.convertExpenseToTransfer(params);
+                    }
+
+                    if (isDefined(candidate.supersededTransactionId)) {
+                        yield* deleteSuperseded(candidate.supersededTransactionId);
+                    }
+
+                    return true;
+                },
+                effect => Db.transaction(effect)
+            );
+
+            return {
+                countCandidates: Effect.fn('UnpairedOwnCardTransferRepairService.countCandidates')(function* () {
+                    return (yield* findCandidates(null)).length;
+                }),
+                repair: Effect.fn('UnpairedOwnCardTransferRepairService.repair')(function* () {
+                    const candidates = yield* findCandidates(null);
+                    const outcomes = yield* Effect.forEach(candidates, candidate => repairCandidate(candidate.transactionId));
+
+                    return outcomes.filter(isRepaired => isRepaired).length;
                 })
             };
         })
     }
 ) {
     static readonly layer = Layer.effect(UnpairedOwnCardTransferRepairService, UnpairedOwnCardTransferRepairService.make).pipe(
-        Layer.provide([TransactionRepository.layer, TransactionTransferService.layer])
+        Layer.provide([TransactionTransferService.layer])
     );
 }
