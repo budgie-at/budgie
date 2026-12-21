@@ -5,12 +5,13 @@ import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-legacy-operation-external-id-prefix.constant';
 import { INZHUR_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-operation-external-id-prefix.constant';
 import { inzhurLegacySecondsToEpochSeconds } from '../utils/inzhur-legacy-seconds-to-epoch-seconds.util';
 import { isInzhurOperationExternalId } from '../utils/is-inzhur-operation-external-id.util';
+import { parseInzhurOperationExternalId } from '../utils/parse-inzhur-operation-external-id.util';
 
 export class InzhurLegacyExternalIdService extends Context.Service<InzhurLegacyExternalIdService>()(
     '@budgie/sync/InzhurLegacyExternalIdService',
@@ -38,49 +39,61 @@ export class InzhurLegacyExternalIdService extends Context.Service<InzhurLegacyE
                     let earliestConvertedAt = Number.POSITIVE_INFINITY;
                     let latestOperationAt = 0;
                     const transactions = yield* transactionRepository.findByAccountIdsWithEntries(accountIds);
-                    const liveConvertedIds = new Set(
-                        transactions.flatMap(transaction =>
-                            [transaction.externalId, ...transaction.entries.map(entry => entry.externalId)]
-                                .filter(isNotEmptyString)
-                                .filter(id => id.startsWith(INZHUR_OPERATION_EXTERNAL_ID_PREFIX))
-                        )
-                    );
+                    const operationIdsOf = (transaction: (typeof transactions)[number]) =>
+                        [transaction.externalId, ...transaction.entries.map(entry => entry.externalId)].filter(isInzhurOperationExternalId);
+                    const holdersOfConvertedId = new Map<string, (typeof transactions)[number][]>();
 
-                    const duplicates = transactions.filter(transaction =>
-                        [transaction.externalId, ...transaction.entries.map(entry => entry.externalId)]
-                            .filter(isLegacy)
-                            .some(id => liveConvertedIds.has(convertedIdOf(id)))
-                    );
+                    for (const transaction of transactions) {
+                        for (const id of operationIdsOf(transaction).filter(candidate => !isLegacy(candidate))) {
+                            holdersOfConvertedId.set(id, [...(holdersOfConvertedId.get(id) ?? []), transaction]);
+                        }
+                    }
 
-                    yield* Effect.forEach(duplicates, transaction => transactionService.purgeById(transaction.id), { discard: true });
+                    const purgedIds = new Set<number>();
 
-                    for (const transaction of transactions.filter(candidate => !duplicates.includes(candidate))) {
-                        let operatedAt = transaction.operatedAt.getTime();
+                    for (const transaction of transactions) {
+                        const legacyIds = operationIdsOf(transaction).filter(isLegacy);
+                        const twins = legacyIds.flatMap(id =>
+                            (holdersOfConvertedId.get(convertedIdOf(id)) ?? []).filter(holder => holder.id !== transaction.id)
+                        );
+
+                        for (const id of legacyIds) {
+                            earliestConvertedAt = Math.min(earliestConvertedAt, splitLegacy(id).correctedSeconds * millisecondsPerSecond);
+                        }
 
                         if (isLegacy(transaction.externalId)) {
-                            operatedAt = splitLegacy(transaction.externalId).correctedSeconds * millisecondsPerSecond;
-                            earliestConvertedAt = Math.min(earliestConvertedAt, operatedAt);
+                            if (isNotEmptyArray(twins)) {
+                                purgedIds.add(transaction.id);
+                            }
+                        } else {
+                            for (const twin of twins.filter(holder => isInzhurOperationExternalId(holder.externalId))) {
+                                purgedIds.add(twin.id);
+                            }
+                        }
+                    }
+
+                    yield* Effect.forEach([...purgedIds], id => transactionService.purgeById(id), { discard: true });
+
+                    for (const transaction of transactions.filter(candidate => !purgedIds.has(candidate.id))) {
+                        if (isLegacy(transaction.externalId)) {
                             yield* transactionRepository.updateById(transaction.id, {
                                 externalId: convertedIdOf(transaction.externalId),
-                                operatedAt: DateTime.toDateUtc(DateTime.makeUnsafe(operatedAt))
+                                operatedAt: DateTime.toDateUtc(
+                                    DateTime.makeUnsafe(splitLegacy(transaction.externalId).correctedSeconds * millisecondsPerSecond)
+                                )
                             });
                         }
 
-                        for (const entry of transaction.entries) {
-                            if (isLegacy(entry.externalId)) {
-                                const entryConvertedAt = splitLegacy(entry.externalId).correctedSeconds * millisecondsPerSecond;
-
-                                earliestConvertedAt = Math.min(earliestConvertedAt, entryConvertedAt);
-                                operatedAt = isLegacy(transaction.externalId) ? operatedAt : entryConvertedAt;
-                                yield* transactionEntryRepository.updateById(entry.id, { externalId: convertedIdOf(entry.externalId) });
-                            }
+                        for (const entry of transaction.entries.filter(candidate => isLegacy(candidate.externalId))) {
+                            yield* transactionEntryRepository.updateById(entry.id, { externalId: convertedIdOf(entry.externalId ?? '') });
                         }
 
-                        if (
-                            isInzhurOperationExternalId(transaction.externalId) ||
-                            transaction.entries.some(entry => isInzhurOperationExternalId(entry.externalId))
-                        ) {
-                            latestOperationAt = Math.max(latestOperationAt, operatedAt);
+                        for (const id of operationIdsOf(transaction)) {
+                            const occurredAt = parseInzhurOperationExternalId(id)?.occurredAt.getTime();
+
+                            if (isDefined(occurredAt)) {
+                                latestOperationAt = Math.max(latestOperationAt, occurredAt);
+                            }
                         }
                     }
 
