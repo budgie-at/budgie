@@ -131,6 +131,27 @@ const setSyncId = (transactionId: number, syncId: string) =>
 
 const buyTen = (price: number, operatedAt: Date) => ({ quantity: 10, price, fee: 0, operatedAt });
 
+const sellTenOnMarchTwo = (brokerageService: BrokerageService['Service'], securityId: number) =>
+    brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+
+const reconciledBalance = (brokerageService: BrokerageService['Service'], cashId: number) =>
+    Effect.andThen(brokerageService.reconcileFunding(FUNDING_TITLE, [cashId]), fetchAccountBalance(cashId));
+
+const createOtherCash = (instrumentId: number, integrationId: number | null) =>
+    Effect.flatMap(AccountService, accountService =>
+        accountService.create({
+            title: 'Broker cash',
+            type: AccountTypeEnum.STOCKS,
+            icon: UserIconNameEnum.ChartLine,
+            instrumentId,
+            currentBalance: 0,
+            includeInNetWorth: true,
+            isActive: true,
+            externalSource: ExternalSourceEnum.MANUAL,
+            integrationId
+        })
+    );
+
 const buyTenOnMarch = (day: number) =>
     Effect.gen(function* () {
         const brokerage = yield* createBrokerage;
@@ -461,22 +482,11 @@ describe('market-data/brokerage-trades', () => {
             const { dollar, cash, securityId } = yield* buyTwentyOne(37.8571);
             const accountArchiveService = yield* AccountArchiveService;
             const accountRepository = yield* AccountRepository;
-            const accountService = yield* AccountService;
             const [buyId] = yield* findTradeIds(securityId);
 
             yield* accountArchiveService.archiveById(cash.id);
 
-            const otherCash = yield* accountService.create({
-                title: 'Broker cash',
-                type: AccountTypeEnum.STOCKS,
-                icon: UserIconNameEnum.ChartLine,
-                instrumentId: dollar.id,
-                currentBalance: 0,
-                includeInNetWorth: true,
-                isActive: true,
-                externalSource: ExternalSourceEnum.MANUAL,
-                integrationId: cash.integrationId
-            });
+            const otherCash = yield* createOtherCash(dollar.id, cash.integrationId);
 
             expect(yield* readTrade(buyId)).toMatchObject({ isBuy: true, cashInstrument: { id: dollar.id }, quantity: 21_000_000 });
             expect(yield* editToBrokerTotal(buyId, securityId, dollar.id)).toMatchObject({ amount: 21, costBasis: 906.08 });
@@ -1279,7 +1289,7 @@ describe('market-data/brokerage-trades', () => {
             const accountArchiveService = yield* AccountArchiveService;
             const securityId = yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
 
-            yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* sellTenOnMarchTwo(brokerageService, securityId);
 
             const cashBalanceBefore = yield* fetchAccountBalance(cash.id);
             const fundingBefore = yield* fundingIds;
@@ -1298,16 +1308,14 @@ describe('market-data/brokerage-trades', () => {
             const accountArchiveService = yield* AccountArchiveService;
             const transactionService = yield* TransactionService;
 
-            yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* sellTenOnMarchTwo(brokerageService, securityId);
             yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
 
             const [openingBuyId] = yield* findTradeIds(securityId);
 
             yield* accountArchiveService.archiveById(securityId);
             yield* transactionService.deleteById(openingBuyId);
-            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
-
-            expect(yield* fetchAccountBalance(cash.id)).toBe(1_000_000_000);
+            expect(yield* reconciledBalance(brokerageService, cash.id)).toBe(1_000_000_000);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -1315,25 +1323,13 @@ describe('market-data/brokerage-trades', () => {
         Effect.gen(function* () {
             const { dollar, brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
             const accountArchiveService = yield* AccountArchiveService;
-            const otherCash = yield* (yield* AccountService).create({
-                title: 'Broker cash',
-                type: AccountTypeEnum.STOCKS,
-                icon: UserIconNameEnum.ChartLine,
-                instrumentId: dollar.id,
-                currentBalance: 0,
-                includeInNetWorth: true,
-                isActive: true,
-                externalSource: ExternalSourceEnum.MANUAL,
-                integrationId: cash.integrationId
-            });
+            const otherCash = yield* createOtherCash(dollar.id, cash.integrationId);
 
             yield* accountArchiveService.archiveById(cash.id);
-            yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* sellTenOnMarchTwo(brokerageService, securityId);
             yield* brokerageService.buy(cash.integrationId ?? 0, OTHER_LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
             yield* accountArchiveService.archiveById(securityId);
-            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [otherCash.id]);
-
-            expect(yield* fetchAccountBalance(otherCash.id)).toBe(0);
+            expect(yield* reconciledBalance(brokerageService, otherCash.id)).toBe(0);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -1341,12 +1337,10 @@ describe('market-data/brokerage-trades', () => {
         Effect.gen(function* () {
             const { brokerageService, cash, securityId } = yield* buyTenOnMarch(2);
 
-            yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* sellTenOnMarchTwo(brokerageService, securityId);
             yield* testDb.$client.unsafe("UPDATE accounts SET deleted_at = unixepoch('now') + 60 WHERE id = ?", [securityId]);
             yield* (yield* AccountArchiveService).reconcileTrades([securityId], []);
-            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
-
-            expect(yield* fetchAccountBalance(cash.id)).toBe(1_000_000_000);
+            expect(yield* reconciledBalance(brokerageService, cash.id)).toBe(1_000_000_000);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -1372,9 +1366,7 @@ describe('market-data/brokerage-trades', () => {
 
             const balanceAfterBuy = yield* fetchAccountBalance(cash.id);
 
-            yield* brokerageService.reconcileFunding(FUNDING_TITLE);
-
-            expect(balanceAfterBuy).toBe(yield* fetchAccountBalance(cash.id));
+            expect(balanceAfterBuy).toBe(yield* reconciledBalance(brokerageService, cash.id));
         }).pipe(Effect.provide(TestLayer))
     );
 });
