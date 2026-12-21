@@ -406,4 +406,84 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund
             expect(parents.slice(4).filter(isDefined)).toHaveLength(4);
         })
     );
+
+    it.effect('keeps the sole free covering charge for a window-constrained refund whose larger charges exact twin refunds take', () =>
+        Effect.gen(function* () {
+            const seed = yield* makeWindowSeed();
+
+            const firstCharge = yield* seed('twin-charge-0', 0, WINDOW_CHARGE_AMOUNT, false);
+            const secondCharge = yield* seed('twin-charge-1', 10, WINDOW_CHARGE_AMOUNT, false);
+            const largeCharges = [
+                yield* seed('twin-charge-2', 11, WINDOW_LARGE_CHARGE_AMOUNT, false),
+                yield* seed('twin-charge-3', 12, WINDOW_LARGE_CHARGE_AMOUNT, false)
+            ];
+            const twinRefunds = [
+                yield* seed('twin-refund-0', 15, WINDOW_LARGE_CHARGE_AMOUNT, true),
+                yield* seed('twin-refund-1', 16, WINDOW_LARGE_CHARGE_AMOUNT, true)
+            ];
+            const nearerRefund = yield* seed('twin-refund-2', 20, WINDOW_REFUND_AMOUNT, true);
+            const constrainedRefund = yield* seed('twin-refund-3', 31, WINDOW_REFUND_AMOUNT, true);
+
+            yield* runConsolidation();
+            yield* runConsolidation();
+
+            const parentOf = (refundId: number) =>
+                Effect.map(testQueryService.fetchTransactionById(refundId), transaction => transaction.consolidationParentTransactionId);
+
+            expect(new Set(yield* Effect.forEach(twinRefunds, refund => parentOf(refund.id)))).toEqual(
+                new Set(largeCharges.map(charge => charge.id))
+            );
+            expect(yield* Effect.forEach([nearerRefund, constrainedRefund], refund => parentOf(refund.id))).toEqual([
+                firstCharge.id,
+                secondCharge.id
+            ]);
+        })
+    );
+
+    it.effect('moves the flexible refund off a charge a forced partial refund leaves too small for the constrained refund', () =>
+        Effect.gen(function* () {
+            const seed = yield* makeWindowSeed();
+
+            const alternativeCharge = yield* seed('partial-charge-0', 0, WINDOW_CHARGE_AMOUNT, false);
+            const sharedCharge = yield* seed('partial-charge-1', 10, WINDOW_CHARGE_AMOUNT, false);
+            const largeCharge = yield* seed('partial-charge-2', 10, WINDOW_LARGE_CHARGE_AMOUNT, false);
+            const largeRefund = yield* seed('partial-refund-0', 15, convertToMicroUnits(150), true);
+            const flexibleRefund = yield* seed('partial-refund-1', 20, WINDOW_REFUND_AMOUNT, true);
+            const constrainedRefund = yield* seed('partial-refund-2', 31, WINDOW_REFUND_AMOUNT, true);
+
+            yield* runConsolidation();
+
+            expect(
+                yield* Effect.forEach([largeRefund, flexibleRefund, constrainedRefund], refund =>
+                    Effect.map(
+                        testQueryService.fetchTransactionById(refund.id),
+                        transaction => transaction.consolidationParentTransactionId
+                    )
+                )
+            ).toEqual([largeCharge.id, alternativeCharge.id, sharedCharge.id]);
+        })
+    );
+
+    it.effect('moves a refund forced onto the closer charge when a later refund can only take that charge', () =>
+        Effect.gen(function* () {
+            const seed = yield* makeWindowSeed();
+            const title = 'Bolt';
+
+            const alternativeCharge = yield* seed('forced-charge-0', 0, convertToMicroUnits(120), false, title);
+            const sharedCharge = yield* seed('forced-charge-1', 10, WINDOW_CHARGE_AMOUNT, false, title);
+            const earlyRefund = yield* seed('forced-refund-0', 20, WINDOW_REFUND_AMOUNT, true, title);
+            const constrainedRefund = yield* seed('forced-refund-1', 31, WINDOW_REFUND_AMOUNT, true, title);
+
+            yield* runConsolidation();
+
+            expect(
+                yield* Effect.forEach([earlyRefund, constrainedRefund], refund =>
+                    Effect.map(
+                        testQueryService.fetchTransactionById(refund.id),
+                        transaction => transaction.consolidationParentTransactionId
+                    )
+                )
+            ).toEqual([alternativeCharge.id, sharedCharge.id]);
+        })
+    );
 });

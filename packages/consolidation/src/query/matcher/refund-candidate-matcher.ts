@@ -7,7 +7,7 @@ import { REFUND_MANUAL_REVIEW_TIME_WINDOW_SECONDS } from '../constant/refund-man
 import { refundEdgeMetrics } from './refund-edge-metrics';
 import { refundGraphWalker } from './refund-graph-walker';
 import { RefundMatchLedger } from './refund-match-ledger';
-import { refundRescueSelector } from './refund-rescue-selector';
+import { refundStrandedRelocator } from './refund-stranded-relocator';
 import { refundTwinResolver } from './refund-twin-resolver';
 
 import type { RefundEdgeRowInterface } from '../interface/refund-edge-row.interface';
@@ -30,36 +30,23 @@ class RefundCandidateMatcher {
         scope: ConsolidationScanScopeInterface | null,
         includeReview = true
     ): RefundMatchResultInterface {
-        const baseContext = this.buildContext(rows, scope, includeReview);
-        const guardedContext = this.runStages(baseContext, false);
-        const rescuedContext = this.runStages(baseContext, true);
-        const rescuedRefundIds = refundRescueSelector.selectRescuedRefundIds(baseContext, guardedContext, rescuedContext);
-        const pickContext = (refundTransactionId: number): RefundMatchContextInterface =>
-            rescuedRefundIds.has(refundTransactionId) ? rescuedContext : guardedContext;
+        const context = this.buildContext(rows, scope, includeReview);
+
+        this.deferLoadedWindow(context);
+        this.assignForced(context);
+        this.assignTwins(context);
+        this.assignNearest(context);
+        refundStrandedRelocator.assignStranded(context);
 
         return {
-            assignments: [
-                ...guardedContext.ledger.assignments.filter(edge => !rescuedRefundIds.has(edge.refundTransactionId)),
-                ...rescuedContext.ledger.assignments.filter(edge => rescuedRefundIds.has(edge.refundTransactionId))
-            ].filter(edge => this.isEmitted(baseContext.window, edge)),
+            assignments: context.ledger.assignments.filter(edge => this.isEmitted(context.window, edge)),
             reviewEdges: includeReview
-                ? baseContext.refundEdgeLists
-                      .filter(edges => !pickContext(edges[0].refundTransactionId).ledger.isAssigned(edges[0].refundTransactionId))
+                ? context.refundEdgeLists
+                      .filter(edges => !context.ledger.isAssigned(edges[0].refundTransactionId))
                       .map(edges => edges.find(edge => refundEdgeMetrics.isManuallySelectable(edge)))
                       .filter(isDefined)
                 : []
         };
-    }
-
-    private runStages(baseContext: RefundMatchContextInterface, isRescueEnabled: boolean): RefundMatchContextInterface {
-        const context = { ...baseContext, ledger: new RefundMatchLedger() };
-
-        this.deferLoadedWindow(context);
-        this.assignForced(context, isRescueEnabled);
-        this.assignTwins(context);
-        this.assignNearest(context);
-
-        return context;
     }
 
     private deferLoadedWindow(context: RefundMatchContextInterface): void {
@@ -177,7 +164,7 @@ class RefundCandidateMatcher {
         }
     }
 
-    private assignForced(context: RefundMatchContextInterface, isRescueEnabled: boolean): void {
+    private assignForced(context: RefundMatchContextInterface): void {
         const resolvedBestEdges: RefundEdgeRowInterface[] = [];
         const bestAmbiguousEdgeByExpenseId = new Map<number, RefundEdgeRowInterface>();
 
@@ -189,27 +176,11 @@ class RefundCandidateMatcher {
             }
         }
 
-        const exactlyClaimedExpenseIds = new Set(
-            resolvedBestEdges.filter(edge => refundEdgeMetrics.getShortfall(edge) === 0).map(edge => edge.expenseTransactionId)
-        );
-        const hasSoleOpenCover = (edge: RefundEdgeRowInterface) =>
-            (context.refundEdgeListById.get(edge.refundTransactionId) ?? []).filter(
-                cover => cover === edge || !exactlyClaimedExpenseIds.has(cover.expenseTransactionId)
-            ).length === 1;
         const forcedEdges = resolvedBestEdges
             .filter(edge => {
                 const bestAmbiguous = bestAmbiguousEdgeByExpenseId.get(edge.expenseTransactionId);
 
-                return (
-                    !isDefined(bestAmbiguous) ||
-                    refundEdgeMetrics.compareExpenseRank(bestAmbiguous, edge) >= 0 ||
-                    (isRescueEnabled &&
-                        bestAmbiguous.confidenceBucket === edge.confidenceBucket &&
-                        hasSoleOpenCover(edge) &&
-                        (context.refundEdgeListById.get(bestAmbiguous.refundTransactionId) ?? []).some(alternative =>
-                            refundEdgeMetrics.isEquivalentAlternative(alternative, bestAmbiguous)
-                        ))
-                );
+                return !isDefined(bestAmbiguous) || refundEdgeMetrics.compareExpenseRank(bestAmbiguous, edge) >= 0;
             })
             .sort(
                 (left, right) => left.expenseTransactionId - right.expenseTransactionId || refundEdgeMetrics.compareExpenseRank(left, right)
