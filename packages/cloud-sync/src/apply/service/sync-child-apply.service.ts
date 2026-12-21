@@ -12,6 +12,7 @@ import { SYNC_NATURAL_KEY_PROPERTIES } from '../../mapping/constant/sync-natural
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { decodeSyncRecord } from '../../mapping/utils/decode-sync-record.util';
 import { joinSplitTransactions } from '../../mapping/utils/join-split-transactions.util';
+import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
 import { SYNC_CHILD_NATURAL_KEYS } from '../constant/sync-child-natural-keys.constant';
 import { SYNC_INSERT_PLACEHOLDERS } from '../constant/sync-insert-placeholders.constant';
@@ -473,20 +474,30 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 }
             }
 
-            for (const localRow of localRows.filter(candidate => !matchedLocalIds.has(candidate.localRowId))) {
-                if (!serverIdentities.has(identityOf(localRow))) {
-                    const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
-                    const localCells = toLocalCells(descriptor, localRow);
-                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
-                    const isUnchanged =
-                        isDefined(baseCells) && Object.entries(baseCells).every(([property, cell]) => localCells[property] === cell);
+            const unmatchedLocalRows = localRows.filter(
+                candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
+            );
 
-                    if (!isGated || isUnchanged) {
-                        yield* repository.deleteRow(tableName, localRow.localRowId);
-                        isWritten = true;
-                    } else {
-                        keptColumns.push(tableName);
-                    }
+            if (SYNC_ADD_ONLY_CHILD_TABLES.has(tableName)) {
+                if (isNotEmptyArray(unmatchedLocalRows)) {
+                    keptColumns.push(tableName);
+                }
+
+                return { isWritten, keptColumns };
+            }
+
+            for (const localRow of unmatchedLocalRows) {
+                const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
+                const localCells = toLocalCells(descriptor, localRow);
+                const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
+                const isUnchanged =
+                    isDefined(baseCells) && Object.entries(baseCells).every(([property, cell]) => localCells[property] === cell);
+
+                if (!isGated || isUnchanged) {
+                    yield* repository.deleteRow(tableName, localRow.localRowId);
+                    isWritten = true;
+                } else {
+                    keptColumns.push(tableName);
                 }
             }
 

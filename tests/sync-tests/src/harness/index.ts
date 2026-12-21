@@ -239,6 +239,7 @@ export type { ShareCloudsInterface } from './cloud/share-harness';
 export { seedCryptoSyncAccount } from './seed/seed-crypto-sync-account';
 export { seedDailyPrice } from './seed/seed-daily-price';
 export { seedReward } from './seed/seed-reward';
+export { seedOwnMonobankTransferExpense } from './seed/seed-own-monobank-transfer-expense';
 export { seedHistoricalRate } from './seed/seed-historical-rate';
 export { fetchEntryValuation } from './db/fetch-entry-valuation';
 export { readIsApplying } from './db/read-is-applying';

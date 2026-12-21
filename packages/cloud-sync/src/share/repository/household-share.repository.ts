@@ -138,7 +138,12 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     FROM transactions t
                     INNER JOIN transaction_tags tt ON tt.transaction_id = t.id
                     INNER JOIN tags g ON g.id = tt.tag_id
-                    WHERE t.sync_zone <> ? AND g.sync_zone <> t.sync_zone`,
+                    WHERE t.sync_zone <> ? AND g.sync_zone <> t.sync_zone
+                    UNION
+                    SELECT DISTINCT rejected_group.transaction_id
+                    FROM transaction_rejected_groups rejected_group
+                    INNER JOIN transactions t ON t.id = rejected_group.transaction_id
+                    WHERE rejected_group.sync_zone <> t.sync_zone`,
                 [PERSONAL_SYNC_ZONE, PERSONAL_SYNC_ZONE]
             ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
             findAlignmentEntries: (transactionIds: readonly number[]) =>
@@ -152,6 +157,13 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     INNER JOIN accounts a ON a.id = e.account_id
                     LEFT JOIN categories c ON c.id = e.category_id
                     WHERE t.id IN (${marks})`
+                ),
+            findTransactionsWithMisalignedRejectedGroups: (transactionIds: readonly number[]) =>
+                selectChunked<HouseholdRowIdentityInterface>(
+                    transactionIds,
+                    marks => `SELECT DISTINCT t.id AS id, t.sync_id AS syncId, t.sync_zone AS syncZone
+                    FROM transactions t INNER JOIN transaction_rejected_groups rejected_group ON rejected_group.transaction_id = t.id
+                    WHERE rejected_group.sync_zone <> t.sync_zone AND t.id IN (${marks})`
                 ),
             findAlignmentTags: (transactionIds: readonly number[]) =>
                 selectChunked<HouseholdAlignmentTagInterface>(
@@ -179,7 +191,12 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                         execute(['transaction_receipts'], `UPDATE transaction_receipts SET sync_zone = ? WHERE transaction_id = ?`, [
                             zone,
                             transactionId
-                        ])
+                        ]),
+                        execute(
+                            ['transaction_rejected_groups'],
+                            `UPDATE transaction_rejected_groups SET sync_zone = ? WHERE transaction_id = ?`,
+                            [zone, transactionId]
+                        )
                     ],
                     { discard: true }
                 ),

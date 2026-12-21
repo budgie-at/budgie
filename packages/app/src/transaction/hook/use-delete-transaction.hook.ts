@@ -41,7 +41,9 @@ export const useDeleteTransaction = () => {
     const deleteTransaction = (transactionId: number, options?: DeleteTransactionOptionsInterface) => {
         const isConsolidated = options?.isConsolidated === true;
         const title = isConsolidated ? t`Separate transactions?` : t`Are you sure?`;
-        const message = isConsolidated ? t`The merged transactions become separate entries again.` : t`This action cannot be undone.`;
+        const message = isConsolidated
+            ? t`The merged transactions become separate entries again. Budgie won't merge them again.`
+            : t`This action cannot be undone.`;
         const confirmText = isConsolidated ? t`Separate` : t`Delete`;
         const errorText = isConsolidated ? t`Could not separate transactions.` : t`Could not delete transaction.`;
 

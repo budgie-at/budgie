@@ -1,4 +1,4 @@
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { RemainingFeeRefundPool } from '../../refund/state/remaining-fee-refund-pool';
 
@@ -82,6 +82,18 @@ export class RefundMatchLedger {
 
         if (refundEdgeMetrics.isOriginalAmountReversal(edge)) {
             this.closedExpenseIds.add(edge.expenseTransactionId);
+        }
+    }
+
+    release(edge: RefundEdgeRowInterface): void {
+        const principalUsed = (this.principalUsedByExpenseId.get(edge.expenseTransactionId) ?? 0) - edge.refundAmount;
+
+        this.assignmentByRefundId.delete(edge.refundTransactionId);
+
+        if (isPositiveNumber(principalUsed)) {
+            this.principalUsedByExpenseId.set(edge.expenseTransactionId, principalUsed);
+        } else {
+            this.principalUsedByExpenseId.delete(edge.expenseTransactionId);
         }
     }
 

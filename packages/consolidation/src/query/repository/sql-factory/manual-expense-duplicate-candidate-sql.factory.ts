@@ -3,7 +3,8 @@ import {
     ExternalSourceEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { isDefined } from '@rnw-community/shared';
@@ -140,6 +141,7 @@ const buildEligiblePairsSql = (manualCteName: string): string => `
             )
             AND synced_entry.kind = '${TransactionEntryKindEnum.PRIMARY}'
             AND synced_entry.type = ${MANUAL_DUPLICATE_ENTRY_TYPE_SQL('synced_tx')}
+            AND ${buildNotRejectedMembersSql(['synced_tx.id', 'manual.manualTransactionId'])}
             AND (
                 manual.isReceipt = 0
                 OR NOT EXISTS (

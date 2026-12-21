@@ -1,0 +1,1 @@
+export const INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX = 'inzhur:op:';

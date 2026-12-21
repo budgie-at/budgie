@@ -5,7 +5,9 @@ import {
     Db,
     DebtEventRepository,
     ExternalSourceEnum,
+    isPreExistingCanonical,
     TransactionReceiptRepository,
+    TransactionRejectedGroupRepository,
     TransactionConsolidationTypeEnum,
     TransactionEntryRepository,
     TransactionRepository,
@@ -32,6 +34,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
         const mccCategoryRepository = yield* MccCategoryRepository;
         const settingsRepository = yield* SettingsRepository;
         const debtEventRepository = yield* DebtEventRepository;
+        const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
 
         const restoreSyncedCategory = Effect.fnUntraced(function* (entry: Pick<TransactionEntryEntityInterface, 'id' | 'mccCategoryId'>) {
             const mccCategory = isDefined(entry.mccCategoryId) ? yield* mccCategoryRepository.findById(entry.mccCategoryId) : null;
@@ -50,12 +53,6 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             isDefined(canonical.consolidationType) &&
             !isDefined(canonical.deletedAt) &&
             !isDefined(canonical.consolidationParentTransactionId);
-
-        const isPreExistingCanonical = (transaction: TransactionEntityInterface): boolean =>
-            transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND ||
-            transaction.consolidationType === TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE ||
-            isDefined(transaction.externalId) ||
-            isDefined(transaction.externalSource);
 
         const restoreManualExpenseDuplicateUserData = Effect.fnUntraced(function* (canonicalTransactionId: number) {
             const canonical = (yield* transactionRepository.findByIdsWithRefundConsolidationHistory([canonicalTransactionId])).at(0);
@@ -251,6 +248,8 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
 
                     if (canonical.consolidationType === TransactionConsolidationTypeEnum.REFUND) {
                         yield* transactionConsolidationRepository.disableRefundAutoPairingForChildren(canonical.id);
+                    } else {
+                        yield* transactionRejectedGroupRepository.rejectConsolidationGroup(canonical.id, isPreExistingCanonical(canonical));
                     }
 
                     yield* unconsolidateCanonical(canonical);
@@ -269,7 +268,8 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             TransactionTagsRepository.layer,
             MccCategoryRepository.layer,
             SettingsRepository.layer,
-            DebtEventRepository.layer
+            DebtEventRepository.layer,
+            TransactionRejectedGroupRepository.layer
         ])
     );
 }

@@ -16,6 +16,7 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isNotEmptyArray, isString } from '@rnw-community/shared';
 
 import { SyncApplyService } from '../../apply/service/sync-apply.service';
+import { SyncAutomationService } from '../../automation/service/sync-automation.service';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { SyncRestoreReconciliationService } from '../../reconciliation/service/sync-restore-reconciliation.service';
 import { ICloudAccountChangeType } from '../../transport/enum/icloud-account-change-type.enum';
@@ -35,6 +36,7 @@ import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncSafetyCopy } from '../port/cloud-sync-safety-copy.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { CloudSyncTransport } from '../port/cloud-sync-transport.port';
+import { automateSyncApplyResult } from '../utils/automate-sync-apply-result.util';
 
 import { CloudSyncDrainService } from './cloud-sync-drain.service';
 import { CloudSyncHouseholdService } from './cloud-sync-household.service';
@@ -51,6 +53,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
         const host = yield* CloudSyncHost;
         const settingsRepository = yield* SettingsRepository;
         const applyService = yield* SyncApplyService;
+        const automationService = yield* SyncAutomationService;
         const outboxRepository = yield* SyncOutboxRepository;
         const identityRepository = yield* SyncIdentityRepository;
         const resetRepository = yield* SyncResetRepository;
@@ -129,8 +132,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
 
             yield* refreshZones();
             yield* householdService.refreshPrivateOwnerName();
-            const resumed = yield* applyService.resume();
-            yield* state.trackOwnerTransferRetries(resumed.ownerTransferRetries);
+            yield* applyService.resume().pipe(Effect.flatMap(resumed => automateSyncApplyResult(state, automationService, resumed)));
             yield* transport.ensureZone(scope, CLOUD_SYNC_RECORDS.personalZoneName);
 
             for (const zone of state.zones.values()) {

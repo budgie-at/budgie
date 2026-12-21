@@ -196,6 +196,7 @@ export { loadMccCategoryLookupMap } from './mcc-category/utils/load-mcc-category
 export { TransactionTypeEnum } from './transaction/enum/transaction-type.enum';
 export { TransactionUpdatedByEnum } from './transaction/enum/transaction-updated-by.enum';
 export { TransactionConsolidationTypeEnum } from './transaction/enum/transaction-consolidation-type.enum';
+export { isPreExistingCanonical } from './transaction/utils/is-pre-existing-canonical.util';
 export { TransactionAssociationEnum } from './transaction/enum/transaction-association.enum';
 export { YieldKindEnum } from './transaction/enum/yield-kind.enum';
 export type { YieldFieldsInterface } from './transaction/interface/yield-fields.interface';
@@ -249,6 +250,13 @@ export { TransactionTagsRepository } from './transaction-tags/repository/transac
 export { TransactionReceiptEntityTable } from './transaction-receipt/table/transaction-receipt-entity.table';
 
 export { TransactionReceiptRepository } from './transaction-receipt/repository/transaction-receipt.repository';
+export { TransactionRejectedGroupEntityTable } from './transaction-rejected-group/table/transaction-rejected-group-entity.table';
+export { TransactionRejectedGroupRepository } from './transaction-rejected-group/repository/transaction-rejected-group.repository';
+export { buildNotRejectedPairCondition } from './transaction-rejected-group/utils/build-not-rejected-pair-condition.util';
+export { buildNotRejectedMembersSql } from './transaction-rejected-group/utils/build-not-rejected-members-sql.util';
+export { buildNotRejectedGroupSql } from './transaction-rejected-group/utils/build-not-rejected-group-sql.util';
+export { buildBlockingRejectedGroupMemberSql } from './transaction-rejected-group/utils/build-blocking-rejected-group-member-sql.util';
+export { RejectedGroupMemberSyncIdsSchema } from './transaction-rejected-group/constant/rejected-group-member-sync-ids-schema.constant';
 export type { ReceiptMatchCandidateInterface } from './transaction-receipt/interface/receipt-match-candidate.interface';
 
 export { ExpenseTransactionCreateInputSchema } from './transaction/schema/expense-transaction-create-input.schema';

@@ -8,6 +8,7 @@ import {
     MccCategoryEntityTable,
     TransactionEntityTable,
     TransactionEntryEntityTable,
+    TransactionRejectedGroupEntityTable,
     TransactionTagsEntityTable,
     TransactionViewRepository
 } from '@budgie/contracts';
@@ -99,7 +100,14 @@ export const categorizeInboxClustersAtom = (
 ) => categorizeInboxClustersFamily([labelKind, normalizeTransactionFilterKey(filters), todayMs]);
 
 const atmCashWithdrawalTransactionIdsFamily = databaseQueryFamily(
-    [TransactionEntityTable, TransactionEntryEntityTable, AccountEntityTable, InstrumentEntityTable, MccCategoryEntityTable],
+    [
+        TransactionEntityTable,
+        TransactionEntryEntityTable,
+        AccountEntityTable,
+        InstrumentEntityTable,
+        MccCategoryEntityTable,
+        TransactionRejectedGroupEntityTable
+    ],
     ConsolidationCoordinatorService,
     (consolidationCoordinatorService, transactionIds: readonly number[]) =>
         consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds(transactionIds)

@@ -1,11 +1,14 @@
 import { REFUND_TIME_WINDOW_SECONDS } from '@budgie/contracts';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
 import { REFUND_MANUAL_REVIEW_TIME_WINDOW_SECONDS } from '../constant/refund-manual-review-time-window.constant';
+import { REFUND_MERCHANT_MATCHED_BUCKETS } from '../constant/refund-merchant-matched-buckets.constant';
 
 import { refundEdgeMetrics } from './refund-edge-metrics';
+import { refundGraphWalker } from './refund-graph-walker';
 import { RefundMatchLedger } from './refund-match-ledger';
+import { RefundStrandedRelocator } from './refund-stranded-relocator';
 import { refundTwinResolver } from './refund-twin-resolver';
 
 import type { RefundEdgeRowInterface } from '../interface/refund-edge-row.interface';
@@ -15,12 +18,6 @@ import type { RefundMatchWindowInterface } from '../interface/refund-match-windo
 import type { ConsolidationScanScopeInterface } from '@budgie/contracts';
 
 class RefundCandidateMatcher {
-    private static readonly uniqueAmountBuckets = new Set<string>([
-        'AUTO_REFUND_EXACT_TITLE',
-        'AUTO_REFUND_LOCALIZED_REFUND_TITLE',
-        'AUTO_REFUND_PRIVATBANK_ORIGINAL_AMOUNT'
-    ]);
-
     private static readonly twinBuckets = new Set<string>(['AUTO_REFUND_EXACT_TITLE', 'AUTO_REFUND_LOCALIZED_REFUND_TITLE']);
 
     match(
@@ -30,10 +27,11 @@ class RefundCandidateMatcher {
     ): RefundMatchResultInterface {
         const context = this.buildContext(rows, scope, includeReview);
 
-        this.deferRefundsBeyondLoadedRows(context);
+        this.deferLoadedWindow(context);
         this.assignForced(context);
         this.assignTwins(context);
         this.assignNearest(context);
+        new RefundStrandedRelocator(context).assignStranded();
 
         return {
             assignments: context.ledger.assignments.filter(edge => this.isEmitted(context.window, edge)),
@@ -44,6 +42,24 @@ class RefundCandidateMatcher {
                       .filter(isDefined)
                 : []
         };
+    }
+
+    private deferLoadedWindow(context: RefundMatchContextInterface): void {
+        const { window } = context;
+
+        if (isDefined(window)) {
+            refundGraphWalker.walk(
+                context,
+                context.autoRefundEdgeLists
+                    .filter(
+                        edges =>
+                            edges[0].refundOperatedAt - REFUND_TIME_WINDOW_SECONDS < window.loadedFrom ||
+                            edges.some(edge => edge.expenseOperatedAt + REFUND_TIME_WINDOW_SECONDS > window.loadedTo)
+                    )
+                    .map(edges => edges[0].refundTransactionId),
+                refundTransactionId => context.ledger.markUnsafe(refundTransactionId)
+            );
+        }
     }
 
     private buildContext(
@@ -109,50 +125,6 @@ class RefundCandidateMatcher {
         return { scopeFrom, scopeTo, loadedFrom: scopeFrom - lookbackSeconds, loadedTo: scopeTo + REFUND_TIME_WINDOW_SECONDS };
     }
 
-    private enqueueUnsafeRefund(context: RefundMatchContextInterface, pendingIds: number[], refundTransactionId: number): void {
-        if (context.ledger.markUnsafe(refundTransactionId)) {
-            pendingIds.push(refundTransactionId);
-        }
-    }
-
-    private markUnsafe(context: RefundMatchContextInterface, refundTransactionIds: readonly number[]): void {
-        const pendingIds: number[] = [];
-        const expandedExpenseIds = new Set<number>();
-
-        for (const refundId of refundTransactionIds) {
-            this.enqueueUnsafeRefund(context, pendingIds, refundId);
-        }
-
-        while (isNotEmptyArray(pendingIds)) {
-            for (const edge of context.refundEdgeListById.get(pendingIds.pop() ?? 0) ?? []) {
-                if (!expandedExpenseIds.has(edge.expenseTransactionId)) {
-                    expandedExpenseIds.add(edge.expenseTransactionId);
-
-                    for (const expenseEdge of context.expenseEdgeLists.get(edge.expenseTransactionId) ?? []) {
-                        this.enqueueUnsafeRefund(context, pendingIds, expenseEdge.refundTransactionId);
-                    }
-                }
-            }
-        }
-    }
-
-    private deferRefundsBeyondLoadedRows(context: RefundMatchContextInterface): void {
-        const { window } = context;
-
-        if (isDefined(window)) {
-            this.markUnsafe(
-                context,
-                context.autoRefundEdgeLists
-                    .filter(
-                        edges =>
-                            edges[0].refundOperatedAt - REFUND_TIME_WINDOW_SECONDS < window.loadedFrom ||
-                            edges.some(edge => edge.expenseOperatedAt + REFUND_TIME_WINDOW_SECONDS > window.loadedTo)
-                    )
-                    .map(edges => edges[0].refundTransactionId)
-            );
-        }
-    }
-
     private isForcedSingle(edges: readonly RefundEdgeRowInterface[]): boolean {
         const bestShortfall = refundEdgeMetrics.getShortfall(edges[0]);
 
@@ -162,7 +134,7 @@ class RefundCandidateMatcher {
     private isUniqueExactAmount(context: RefundMatchContextInterface, edges: readonly RefundEdgeRowInterface[]): boolean {
         return (
             refundEdgeMetrics.getShortfall(edges[0]) === 0 &&
-            RefundCandidateMatcher.uniqueAmountBuckets.has(edges[0].confidenceBucket) &&
+            REFUND_MERCHANT_MATCHED_BUCKETS.has(edges[0].confidenceBucket) &&
             context.bestExpenseEdgeByExpenseId.get(edges[0].expenseTransactionId) === edges[0] &&
             (edges.length === 1 || refundEdgeMetrics.getShortfall(edges[1]) !== 0)
         );

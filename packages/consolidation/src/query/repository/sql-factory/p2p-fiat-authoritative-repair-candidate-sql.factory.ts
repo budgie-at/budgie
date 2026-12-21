@@ -3,7 +3,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
@@ -78,6 +79,7 @@ const CURRENT_MATCHING_BANK_ENTRY_COUNT_SQL = `
         AND bank_entry.original_transaction_id IS NOT NULL
         AND bank_entry.deleted_at IS NULL
         AND (${buildBankQuoteMatchSql('p2p_source.type', 'p2p_entry.quoted_amount', 'bank_source', 'bank_entry')})
+        AND ${buildNotRejectedMembersSql(['p2p_source.id', 'bank_source.id'])}
 `;
 
 const REPLACEMENT_MATCHING_BANK_TRANSACTION_COUNT_SQL = `
@@ -100,6 +102,7 @@ const REPLACEMENT_MATCHING_BANK_TRANSACTION_COUNT_SQL = `
         AND replacement_bank_entry.original_transaction_id IS NULL
         AND replacement_bank_entry.kind = '${TransactionEntryKindEnum.PRIMARY}'
         AND (${buildBankQuoteMatchSql('candidate.p2pSourceType', 'candidate.quotedAmount', 'replacement_bank_transaction', 'replacement_bank_entry')})
+        AND ${buildNotRejectedMembersSql(['candidate.p2pSourceTransactionId', 'replacement_bank_transaction.id'])}
 `;
 
 const SCOPED_EXISTING_SOURCE_CONDITION_SQL = `
@@ -166,6 +169,7 @@ export const buildP2pFiatAuthoritativeRepairCandidateSql = (scope: Consolidation
         candidate_canonicals AS (
             SELECT
                 canonical.id AS canonicalTransactionId,
+                p2p_source.id AS p2pSourceTransactionId,
                 p2p_source.type AS p2pSourceType,
                 p2p_source.operated_at AS p2pSourceOperatedAt,
                 p2p_entry.quoted_instrument_id AS quotedInstrumentId,

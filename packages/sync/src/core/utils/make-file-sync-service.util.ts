@@ -13,16 +13,17 @@ import { FileImportAccountService } from '../service/file-import-account.service
 import { SyncBalanceReconciliationService } from '../service/sync-balance-reconciliation.service';
 import { SyncOperationMetadataService } from '../service/sync-operation-metadata.service';
 
+import { buildFileSyncImportResult } from './build-file-sync-import-result.util';
 import { buildFileSyncImportReview } from './build-file-sync-import-review.util';
 import { isKnownSyncTransaction } from './is-known-sync-transaction.util';
 import { makeSyncService } from './make-sync-service.util';
 import { mapBankTransactionToCreateInput } from './map-bank-transaction-to-create-input.util';
 
 import type { FileBankSyncAccountImportResultInterface } from '../interface/file-bank-sync-account-import-result.interface';
-import type { FileBankSyncImportResultInterface } from '../interface/file-bank-sync-import-result.interface';
 import type { FileBasedSyncClientInterface } from '../interface/file-based-sync-client.interface';
 import type { FileSyncServiceDefinitionInterface } from '../interface/file-sync-service-definition.interface';
 import type { ImportContextInterface } from '../interface/import-context.interface';
+import type { PreparedFileImportInterface } from '../interface/prepared-file-import.interface';
 import type { SyncAccountInterface } from '../interface/sync-account.interface';
 import type { SyncTransactionInterface } from '../interface/sync-transaction.interface';
 import type { AccountEntityInterface } from '@budgie/contracts';
@@ -43,22 +44,6 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
     const syncService = yield* makeSyncService(definition);
     const resolveMccCategoryLookupKey =
         definition.resolveMccCategoryLookupKey ?? ((transaction: SyncTransactionInterface) => transaction.category ?? '');
-
-    const buildImportResult = (
-        accountCount: number,
-        accountImportResults: FileBankSyncAccountImportResultInterface[]
-    ): FileBankSyncImportResultInterface => {
-        const parsedTransactionCount = accountImportResults.reduce((total, result) => total + result.parsedTransactionCount, 0);
-        const newTransactionCount = accountImportResults.reduce((total, result) => total + result.newTransactions.length, 0);
-
-        return {
-            accountCount,
-            existingTransactionCount: parsedTransactionCount - newTransactionCount,
-            newTransactionCount,
-            parsedTransactionCount,
-            skippedTransactionCount: 0
-        };
-    };
 
     const createBankSyncRecord = Effect.fnUntraced(function* (accountId: number) {
         const existingSync = yield* syncRepository.getByAccountId(accountId);
@@ -85,14 +70,29 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
         yield* accountRepository.updateById(account.id, { integrationId: integration.id });
     });
 
+    const emptyAccountImportResult: FileBankSyncAccountImportResultInterface = {
+        newTransactions: [],
+        refilledTransactions: [],
+        rematchTransactions: [],
+        ruleTransactionInputs: [],
+        deferredRuleTransactionIds: [],
+        deferredRuleTransactionInputs: [],
+        parsedTransactionCount: 0
+    };
     const importAccountTransactions = Effect.fnUntraced(function* (
         client: FileBasedSyncClientInterface,
         bankAccount: SyncAccountInterface,
         context: ImportContextInterface
     ) {
-        const existingAccount = yield* syncService.findExistingSyncAccount(bankAccount);
+        const preparedAccount = context.resolvedAccounts.get(bankAccount.id);
+        const resolvedAccount = isDefined(preparedAccount) ? yield* accountRepository.findById(preparedAccount.id) : null;
+        if (isDefined(preparedAccount) && !isDefined(resolvedAccount)) {
+            return emptyAccountImportResult;
+        }
+        const existingAccount = resolvedAccount ?? (yield* syncService.findExistingSyncAccount(bankAccount));
+        yield* fileImportAccountService.requireActiveAccount(definition, bankAccount, existingAccount);
         const isRestored = !isDefined(existingAccount) && (yield* fileImportAccountService.restoreArchivedAccount(bankAccount, definition));
-        const account = yield* syncService.getOrCreateSyncAccount(bankAccount);
+        const account = resolvedAccount ?? (yield* syncService.getOrCreateSyncAccount(bankAccount));
         yield* createBankSyncRecord(account.id);
         yield* linkFileImportIntegration(account);
         const sync = yield* syncRepository.getByAccountId(account.id);
@@ -116,15 +116,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
         );
         const transactions = importableTransactions.filter(transaction => !transferLegDuplicates.has(transaction));
         if (!isNotEmptyArray(transactions)) {
-            return {
-                newTransactions: [],
-                refilledTransactions: [],
-                rematchTransactions: [],
-                ruleTransactionInputs: [],
-                deferredRuleTransactionIds: [],
-                deferredRuleTransactionInputs: [],
-                parsedTransactionCount: 0
-            } satisfies FileBankSyncAccountImportResultInterface;
+            return emptyAccountImportResult;
         }
         const transactionInputs = yield* syncOperationMetadataService.applyToInputs(
             transactions.map(transaction => {
@@ -182,12 +174,12 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
         } satisfies FileBankSyncAccountImportResultInterface;
     });
 
-    const importWork = Effect.fnUntraced(function* (client: FileBasedSyncClientInterface, bankAccounts: SyncAccountInterface[]) {
+    const importWork = Effect.fnUntraced(function* ({ client, bankAccounts, resolvedAccounts }: PreparedFileImportInterface<unknown>) {
         const [mccCategoryLookupMap, [existingTransactionIdMap, deletedExternalIds]] = yield* Effect.all([
             definition.resolveMccCategoryIdMap(client, bankAccounts),
             transactionService.findKnownExternalIds(definition.provider)
         ]);
-        const context: ImportContextInterface = { mccCategoryLookupMap, existingTransactionIdMap, deletedExternalIds };
+        const context: ImportContextInterface = { mccCategoryLookupMap, existingTransactionIdMap, deletedExternalIds, resolvedAccounts };
         const accountImportResults = yield* Db.transaction(
             Effect.forEach(bankAccounts, bankAccount =>
                 Effect.tap(importAccountTransactions(client, bankAccount, context), () => Effect.yieldNow)
@@ -227,11 +219,19 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
             yield* syncWorkload.enqueueTransferConsolidation(scope);
         }
 
-        return buildImportResult(bankAccounts.length, accountImportResults);
+        return buildFileSyncImportResult(bankAccounts.length, accountImportResults);
     });
 
+    const importPrepared = <Meta, Failure>(prepare: Effect.Effect<PreparedFileImportInterface<Meta>, Failure, Db>) =>
+        syncWorkload.runUser(
+            Effect.flatMap(prepare, prepared => Effect.map(importWork(prepared), result => ({ result, meta: prepared.meta })))
+        );
+
     const importParsed = (client: FileBasedSyncClientInterface, bankAccounts: SyncAccountInterface[]) =>
-        syncWorkload.runUser(importWork(client, bankAccounts));
+        Effect.map(
+            importPrepared(Effect.succeed({ client, bankAccounts, resolvedAccounts: new Map(), meta: null })),
+            ({ result }) => result
+        );
 
     const parseFile = Effect.fnUntraced(function* (uri: string) {
         const { client, bankAccounts } = yield* definition.parseFile(uri);
@@ -242,6 +242,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
     return {
         ...syncService,
         importParsed,
+        importPrepared,
         importPreview: Effect.fn('AbstractFileSyncService.importPreview')(function* (uri: string) {
             const { bankAccounts } = yield* parseFile(uri);
 
@@ -275,7 +276,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
             const { client, bankAccounts } = yield* parseFile(uri);
 
             if (!isNotEmptyArray(bankAccounts)) {
-                return buildImportResult(0, []);
+                return buildFileSyncImportResult(0, []);
             }
 
             const enabledAccountIds = new Set(
@@ -290,7 +291,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
             };
             const bankAccountsToImport = bankAccounts.filter(account => isEnabled(account) || newBankAccounts.includes(account));
             if (!isNotEmptyArray(bankAccountsToImport)) {
-                return buildImportResult(0, []);
+                return buildFileSyncImportResult(0, []);
             }
 
             return yield* importParsed(client, bankAccountsToImport);

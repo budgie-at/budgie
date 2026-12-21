@@ -1,4 +1,4 @@
-import { TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
+import { TransactionEntryTypeEnum, TransactionTypeEnum, buildNotRejectedMembersSql } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
 import { IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL } from '../../../shared/constant/iban-bridge-consolidation-types-sql.constant';
@@ -102,6 +102,7 @@ export const IBAN_BRIDGE_CANONICAL_SUPERSESSION_CANDIDATES_SQL = scopedSql`
                     AND superseded_tx.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL})
                     AND ${buildCalibratedTransferExclusionSql('superseded_tx', 'source_account.id, bridge_account.id')}
                     ${operatedAtScopeSql('superseded_tx.operated_at')}
+                    AND ${buildNotRejectedMembersSql(['superseded_tx.id', 'canonical_tx.id'])}
             )
             WHERE supersededMatchCount = 1
                 AND canonicalMatchCount = 1

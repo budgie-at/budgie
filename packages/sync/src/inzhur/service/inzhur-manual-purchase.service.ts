@@ -11,7 +11,6 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { INZHUR_BANK_DESCRIPTION_PATTERNS } from '../constant/inzhur-bank-description-patterns.constant';
 import { INZHUR_MANUAL_EXTERNAL_ID_PREFIX } from '../constant/inzhur-manual-external-id-prefix.constant';
-import { INZHUR_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-operation-external-id-prefix.constant';
 import { InzhurNotSetUpError } from '../error/inzhur-not-set-up.error';
 import { InzhurPurchaseBeforeTopUpError } from '../error/inzhur-purchase-before-top-up.error';
 import { InzhurPurchaseExceedsTopUpError } from '../error/inzhur-purchase-exceeds-top-up.error';
@@ -20,6 +19,7 @@ import { InzhurTopUpNotFoundError } from '../error/inzhur-top-up-not-found.error
 import { buildInzhurTradeEntries } from '../utils/build-inzhur-trade-entries.util';
 import { buildInzhurTransactionInput } from '../utils/build-inzhur-transaction-input.util';
 import { getKyivDayStart } from '../utils/get-kyiv-day-start.util';
+import { isInzhurOperationExternalId } from '../utils/is-inzhur-operation-external-id.util';
 import { toInzhurShortName } from '../utils/to-inzhur-short-name.util';
 import { toKyivDay } from '../utils/to-kyiv-day.util';
 
@@ -65,7 +65,7 @@ export class InzhurManualPurchaseService extends Context.Service<InzhurManualPur
                     if (
                         !isDefined(transaction.externalId) ||
                         cashEntry?.type !== TransactionEntryTypeEnum.DEBIT ||
-                        cashEntry.externalId?.startsWith(INZHUR_OPERATION_EXTERNAL_ID_PREFIX) === true
+                        isInzhurOperationExternalId(cashEntry.externalId)
                     ) {
                         return [];
                     }

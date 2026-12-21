@@ -98,6 +98,18 @@ const shareWithOwnerSecondDevice = Effect.gen(function* () {
     return { deviceB, clouds };
 });
 
+const insertPersonalRejectedGroup = (database: DB, title: string) =>
+    database.$client.unsafe(
+        `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids, transfer_member_sync_ids)
+        SELECT 'rejected-group', ?, id, json_array('a-other-sync-id', sync_id), '[]' FROM transactions WHERE title = ?`,
+        [PERSONAL_SYNC_ZONE, title]
+    );
+
+const expectRejectedGroupZone = (database: DB, zone: string) =>
+    Effect.gen(function* () {
+        expect(yield* queryRows(database, `SELECT sync_zone AS zone FROM transaction_rejected_groups`)).toEqual([{ zone }]);
+    });
+
 describe('cloud-sync/share-accounts', () => {
     shareDevices('two devices', it => {
         it.effect('moves an account with its history to the household and the member receives only the shared data', () =>
@@ -376,6 +388,85 @@ describe('cloud-sync/share-accounts', () => {
                     expect(yield* countRows(deviceB, `sync_pending`)).toBe(0);
                     yield* expectLedgers(testDb, deviceB);
                 })
+        );
+
+        it.effect('moves a rejected group row into the zone of its transaction and uploads it when zones are reconciled', () =>
+            Effect.gen(function* () {
+                const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+
+                yield* shareAndUpload(testDb, clouds, joint.id);
+                yield* insertPersonalRejectedGroup(testDb, 'Lunch');
+                yield* testDb.$client.unsafe(`DELETE FROM sync_outbox`);
+                yield* reconcileDevice(testDb);
+
+                yield* expectRejectedGroupZone(testDb, HOUSEHOLD_SYNC_ZONE);
+                expect(
+                    yield* queryRows(
+                        testDb,
+                        `SELECT o.sync_zone AS zone, o.operation AS operation FROM sync_outbox o
+                        INNER JOIN transactions t ON t.sync_id = o.sync_id WHERE t.title = 'Lunch'`
+                    )
+                ).toEqual([{ zone: HOUSEHOLD_SYNC_ZONE, operation: 'SAVE' }]);
+            })
+        );
+
+        it.effect('uploads a rejected group row moved together with a misplaced tag row when zones are reconciled', () =>
+            Effect.gen(function* () {
+                const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+
+                yield* shareAndUpload(testDb, clouds, joint.id);
+                yield* insertPersonalRejectedGroup(testDb, 'Dinner');
+                yield* testDb.$client.unsafe(
+                    `UPDATE transaction_tags SET sync_zone = ? WHERE transaction_id = (SELECT id FROM transactions WHERE title = 'Dinner')`,
+                    [PERSONAL_SYNC_ZONE]
+                );
+                yield* testDb.$client.unsafe(`DELETE FROM sync_outbox`);
+                yield* reconcileDevice(testDb);
+
+                yield* expectRejectedGroupZone(testDb, HOUSEHOLD_SYNC_ZONE);
+                expect(
+                    yield* queryRows(
+                        testDb,
+                        `SELECT o.sync_zone AS zone, o.changed_columns AS changedColumns FROM sync_outbox o
+                        INNER JOIN transactions t ON t.sync_id = o.sync_id WHERE t.title = 'Dinner'`
+                    )
+                ).toEqual([{ zone: HOUSEHOLD_SYNC_ZONE, changedColumns: '["transaction_rejected_groups"]' }]);
+            })
+        );
+
+        it.effect('moves the rejected group row of a merged child transaction when zones are reconciled', () =>
+            Effect.gen(function* () {
+                const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+
+                yield* shareAndUpload(testDb, clouds, joint.id);
+                yield* testDb.$client.unsafe(
+                    `DELETE FROM transaction_entries WHERE transaction_id = (SELECT id FROM transactions WHERE title = 'Lunch')`
+                );
+                yield* testDb.$client.unsafe(
+                    `UPDATE transactions SET consolidation_parent_transaction_id = (SELECT id FROM transactions WHERE title = 'Dinner')
+                    WHERE title = 'Lunch'`
+                );
+                yield* refreshAllBalances(testDb);
+                yield* insertPersonalRejectedGroup(testDb, 'Lunch');
+                yield* reconcileDevice(testDb);
+
+                yield* expectRejectedGroupZone(testDb, HOUSEHOLD_SYNC_ZONE);
+            })
+        );
+
+        it.effect('moves a local rejected group row with its transaction when the other owner device moves it', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.OWNER);
+
+                yield* pullZones(deviceB, clouds.personal, OWNER_DEVICE, [PERSONAL_SYNC_ZONE]);
+                yield* insertPersonalRejectedGroup(deviceB, 'Lunch');
+                yield* shareAndUpload(testDb, clouds, joint.id);
+                yield* pullZones(deviceB, clouds.personal, OWNER_DEVICE, [PERSONAL_SYNC_ZONE]);
+                yield* pullHousehold(deviceB, clouds, OWNER_DEVICE);
+
+                yield* expectTitleZones(deviceB, 'transactions', [...SHARED_TRANSACTIONS, ['Private snack', PERSONAL_SYNC_ZONE]]);
+                yield* expectRejectedGroupZone(deviceB, HOUSEHOLD_SYNC_ZONE);
+            })
         );
 
         it.effect('covers accounts added after Share everything is switched on', () =>

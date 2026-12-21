@@ -29,15 +29,17 @@ export const ConsolidationSourceModalContent = ({ transactionId }: Props) => {
     const largeText = useIsAccessibilityTextSize();
     const dismiss = useMorphingSheetDismiss();
     const { sources, consolidationType, hasError, isLoading, retry } = useGetConsolidationSourcesQuery(transactionId);
-    const revertConsolidation = useRevertConsolidation(transactionId, dismiss);
-    const sourceTitle = consolidationType === TransactionConsolidationTypeEnum.REFUND ? t`Refunds` : t`Sources`;
-    const contextLabel = consolidationType === TransactionConsolidationTypeEnum.REFUND ? t`Original expense` : t`Original transaction`;
+    const isRefund = consolidationType === TransactionConsolidationTypeEnum.REFUND;
+    const revertConsolidation = useRevertConsolidation(transactionId, dismiss, isRefund);
+    const sourceTitle = isRefund ? t`Refunds` : t`Sources`;
+    const contextLabel = isRefund ? t`Original expense` : t`Original transaction`;
+    const separationLabel = isRefund ? t`Undo Refund` : t`Separate all`;
     const showEmptyState = isEmptyArray(sources) && !hasError;
     const isRevertDisabled = isLoading || hasError || isEmptyArray(sources) || !isDefined(consolidationType);
 
     const separationAction = (
         <TransactionPickerAction
-            label={t`Separate all`}
+            label={separationLabel}
             onPress={revertConsolidation}
             disabled={isRevertDisabled}
             testID={ConsolidationSourceModalSelector.RevertButton}
@@ -75,7 +77,11 @@ export const ConsolidationSourceModalContent = ({ transactionId }: Props) => {
             </LoadingContent>
             {isRevertDisabled ? null : (
                 <Text dynamicTypeRamp="footnote" className="pt-md text-[13px] text-secondary-foreground" maxFontSizeMultiplier={1.3}>
-                    <Trans>Each source becomes a separate transaction.</Trans>
+                    {isRefund ? (
+                        <Trans>The refund and the purchase become separate entries again.</Trans>
+                    ) : (
+                        <Trans>Each source becomes a separate transaction.</Trans>
+                    )}
                 </Text>
             )}
         </TransactionPickerSheet>

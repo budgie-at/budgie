@@ -2,7 +2,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-bridge-chain-fx-tolerance.constant';
@@ -159,6 +160,7 @@ export const EXISTING_TRANSFER_BRIDGE_CANDIDATES_SQL = scopedSql`
                             AND ABS((bridge_income_entry.amount * 1.0 / source_expense_entry.amount) - aer.rate) / aer.rate <= ${TRANSFER_PAIR_IMPLIED_RATE_TOLERANCE}
                         )
                     )
+                    AND ${buildNotRejectedMembersSql(['existing_transfer.id', 'source_expense_tx.id', 'bridge_income_tx.id'])}
             )
             SELECT
                 'AUTO_EXISTING_TRANSFER_BRIDGE' as confidenceBucket,

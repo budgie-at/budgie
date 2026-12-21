@@ -1,0 +1,106 @@
+import { ICloudErrorCode } from '@budgie/cloud-sync';
+import { PERSONAL_SYNC_ZONE } from '@budgie/contracts';
+import { describe, expect, it } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
+
+import { failedSaveOf, flattenBatches, reconfigureAndAcknowledgeMeta, runSyncService, sentEvent, syncAccount, testDb } from '../../harness';
+
+import type { SyncServiceType } from '../../harness/cloud/sync-service-harness';
+
+const JsonRecord = Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.fromJsonString);
+
+const pushAccount = (context: Parameters<typeof reconfigureAndAcknowledgeMeta>[0], service: SyncServiceType, title: string = 'Cash') =>
+    Effect.gen(function* () {
+        yield* syncAccount(context, service, title);
+
+        const pushed = flattenBatches(context.transport.calls.savedBatches).findLast(({ recordType }) => recordType === 'Account');
+
+        if (pushed === undefined) {
+            return yield* Effect.die('account was not pushed');
+        }
+
+        return pushed;
+    });
+
+const serverConflictOf = (pushed: Effect.Success<ReturnType<typeof pushAccount>>, title: string) => ({
+    ...failedSaveOf(pushed, ICloudErrorCode.SERVER_RECORD_CHANGED, 'changed', null),
+    serverRecord: {
+        zoneName: pushed.zoneName,
+        ownerName: pushed.ownerName,
+        recordName: pushed.recordName,
+        recordType: pushed.recordType,
+        systemFields: 'system-server',
+        schemaVersion: pushed.schemaVersion,
+        encryptedFields: { ...pushed.encryptedFields, title }
+    }
+});
+
+const touchedAccountsSince = (context: Parameters<typeof reconfigureAndAcknowledgeMeta>[0], index: number) =>
+    context.automation.holder.results.slice(index).flatMap(result => result.touched['Account'] ?? []);
+
+const readAccountTitles = testDb.$client
+    .unsafe<{ readonly title: string }>('SELECT title FROM accounts')
+    .pipe(Effect.map(rows => rows.map(({ title }) => title)));
+
+describe('cloud-sync/sync-service automation', () => {
+    it.effect('runs the post-apply automation on a record applied from a server conflict', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const pushed = yield* pushAccount(context, service);
+                const automatedBefore = context.automation.holder.results.length;
+
+                yield* service.handleSentChanges(sentEvent({ failedSaves: [serverConflictOf(pushed, 'Theirs')] }));
+
+                expect(yield* readAccountTitles).toEqual(['Theirs']);
+                expect(touchedAccountsSince(context, automatedBefore)).toEqual([pushed.recordName]);
+            })
+        )
+    );
+
+    it.effect('runs the post-apply automation once for every server conflict of one sent event', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const cash = yield* pushAccount(context, service);
+                const card = yield* pushAccount(context, service, 'Card');
+                const automatedBefore = context.automation.holder.results.length;
+
+                yield* service.handleSentChanges(
+                    sentEvent({ failedSaves: [serverConflictOf(cash, 'Their cash'), serverConflictOf(card, 'Their card')] })
+                );
+
+                expect((yield* readAccountTitles).sort()).toEqual(['Their card', 'Their cash']);
+                expect(context.automation.holder.results).toHaveLength(automatedBefore + 1);
+                expect(touchedAccountsSince(context, automatedBefore).sort()).toEqual([card.recordName, cash.recordName].sort());
+            })
+        )
+    );
+
+    it.effect('runs the post-apply automation on records resumed after a schema pause', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const pushed = yield* pushAccount(context, service);
+                const payload = yield* Schema.encodeEffect(JsonRecord)({
+                    recordType: pushed.recordType,
+                    recordName: pushed.recordName,
+                    zone: PERSONAL_SYNC_ZONE,
+                    schemaVersion: pushed.schemaVersion,
+                    encryptedFields: { ...pushed.encryptedFields, title: 'Resumed' }
+                }).pipe(Effect.orDie);
+
+                yield* service.stopEngine;
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload) VALUES (?, ?, 'Account', 'SchemaVersion', ?, ?)`,
+                    [PERSONAL_SYNC_ZONE, pushed.recordName, PERSONAL_SYNC_ZONE, payload]
+                );
+
+                const automatedBefore = context.automation.holder.results.length;
+
+                yield* service.reconfigure;
+
+                expect(yield* readAccountTitles).toEqual(['Resumed']);
+                expect(touchedAccountsSince(context, automatedBefore)).toContain(pushed.recordName);
+            })
+        )
+    );
+});
