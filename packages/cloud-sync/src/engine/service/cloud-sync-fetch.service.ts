@@ -1,11 +1,4 @@
-import {
-    HOUSEHOLD_SYNC_ZONE,
-    PERSONAL_SYNC_ZONE,
-    SyncDatabaseScopeEnum,
-    SyncRecordRepository,
-    SyncZoneRoleEnum,
-    logAndContinue
-} from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncDatabaseScopeEnum, SyncRecordRepository, SyncZoneRoleEnum } from '@budgie/contracts';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -27,6 +20,7 @@ import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { CloudSyncTransport } from '../port/cloud-sync-transport.port';
+import { automateSyncApplyResult } from '../utils/automate-sync-apply-result.util';
 import { isCloudSyncSideRecordType } from '../utils/is-cloud-sync-side-record-type.util';
 import { toCloudSyncEnvelope } from '../utils/to-cloud-sync-envelope.util';
 
@@ -126,16 +120,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             };
         };
 
-        const automate = (result: SyncApplyResultInterface) =>
-            logAndContinue(
-                Effect.gen(function* () {
-                    yield* state.trackOwnerTransferRetries(result.ownerTransferRetries);
-                    for (const rejection of result.rejected) {
-                        yield* Effect.logError(rejection);
-                    }
-                    yield* automationService.afterApply(result);
-                })
-            );
+        const automate = (result: SyncApplyResultInterface) => automateSyncApplyResult(state, automationService, result);
 
         const flushPendingAutomation = Effect.fnUntraced(function* () {
             const pending = yield* Ref.getAndSet(pendingAutomationRef, null);
