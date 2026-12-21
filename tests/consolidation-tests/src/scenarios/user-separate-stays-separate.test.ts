@@ -67,15 +67,26 @@ const expectRefundKept = Effect.fnUntraced(function* (expenseId: number, refundI
     expect((yield* testQueryService.fetchTransactionById(refundId)).consolidationParentTransactionId).toBe(expenseId);
 });
 
-const consolidateAndSeparate = Effect.gen(function* () {
-    const transactionService = yield* TransactionService;
+const mergeTransferPair = Effect.gen(function* () {
     const transferMcc = yield* testQueryService.findMccByCode('4829');
     const pair = yield* testSeedService.amountTransferPair(TRANSFER_PAIR_AMOUNT, transferMcc.id);
 
     expect((yield* runConsolidation()).consolidated).toBe(1);
-    yield* transactionService.revertConsolidationByUser(yield* fetchSingleCanonicalId(TransactionConsolidationTypeEnum.TRANSFER_PAIR));
 
-    return { ...pair, transferMccId: transferMcc.id };
+    return {
+        ...pair,
+        transferMccId: transferMcc.id,
+        canonicalId: yield* fetchSingleCanonicalId(TransactionConsolidationTypeEnum.TRANSFER_PAIR)
+    };
+});
+
+const consolidateAndSeparate = Effect.gen(function* () {
+    const transactionService = yield* TransactionService;
+    const pair = yield* mergeTransferPair;
+
+    yield* transactionService.revertConsolidationByUser(pair.canonicalId);
+
+    return pair;
 });
 
 const expectTransferPairStaysSeparate = Effect.fnUntraced(function* (expenseId: number, incomeId: number) {
@@ -116,11 +127,9 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
     it.effect('records a Separate when the user deletes a merged transfer', () =>
         Effect.gen(function* () {
             const transactionService = yield* TransactionService;
-            const transferMcc = yield* testQueryService.findMccByCode('4829');
-            const { expense, income } = yield* testSeedService.amountTransferPair(TRANSFER_PAIR_AMOUNT, transferMcc.id);
+            const { expense, income, canonicalId } = yield* mergeTransferPair;
 
-            expect((yield* runConsolidation()).consolidated).toBe(1);
-            yield* transactionService.deleteById(yield* fetchSingleCanonicalId(TransactionConsolidationTypeEnum.TRANSFER_PAIR));
+            yield* transactionService.deleteById(canonicalId);
 
             yield* expectTransferPairStaysSeparate(expense.id, income.id);
         })
@@ -129,14 +138,10 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
     it.effect('remembers a Separate whose member has no sync id yet', () =>
         Effect.gen(function* () {
             const transactionService = yield* TransactionService;
-            const transferMcc = yield* testQueryService.findMccByCode('4829');
-            const { expense, income } = yield* testSeedService.amountTransferPair(TRANSFER_PAIR_AMOUNT, transferMcc.id);
+            const { expense, income, canonicalId } = yield* mergeTransferPair;
 
-            expect((yield* runConsolidation()).consolidated).toBe(1);
             yield* testDb.update(TransactionEntityTable).set({ syncId: null }).where(eq(TransactionEntityTable.id, income.id));
-            yield* transactionService.revertConsolidationByUser(
-                yield* fetchSingleCanonicalId(TransactionConsolidationTypeEnum.TRANSFER_PAIR)
-            );
+            yield* transactionService.revertConsolidationByUser(canonicalId);
 
             expect((yield* testQueryService.fetchTransactionById(income.id)).syncId).not.toBeNull();
             expect(yield* testDb.select().from(TransactionRejectedGroupEntityTable)).toHaveLength(2);

@@ -322,11 +322,14 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund
             const constrainedRefund = yield* seed('consumed-refund-2', 31, WINDOW_REFUND_AMOUNT, true);
 
             expect((yield* runConsolidation()).consolidated).toBe(3);
-            expect((yield* testQueryService.fetchTransactionById(exactRefund.id)).consolidationParentTransactionId).toBe(largeCharge.id);
-            expect((yield* testQueryService.fetchTransactionById(nearerRefund.id)).consolidationParentTransactionId).toBe(firstCharge.id);
-            expect((yield* testQueryService.fetchTransactionById(constrainedRefund.id)).consolidationParentTransactionId).toBe(
-                secondCharge.id
-            );
+            expect(
+                yield* Effect.forEach([exactRefund, nearerRefund, constrainedRefund], refund =>
+                    Effect.map(
+                        testQueryService.fetchTransactionById(refund.id),
+                        transaction => transaction.consolidationParentTransactionId
+                    )
+                )
+            ).toEqual([largeCharge.id, firstCharge.id, secondCharge.id]);
         })
     );
 
