@@ -4,7 +4,9 @@ import { TestSeedService, assertStoredBalancesMatchLedger, makeTestDbLayer } fro
 import { HouseholdShareService, CloudSyncService } from '@budgie/cloud-sync';
 import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, RejectedGroupMemberSyncIdsSchema } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
+import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
+import * as Order from 'effect/Order';
 import * as Schema from 'effect/Schema';
 
 import {
@@ -92,10 +94,9 @@ describe('cloud-sync/household leave', () => {
 
                 expect(personalTransactionSyncId).not.toBe(householdTransactionSyncId);
                 expect(groups).toHaveLength(1);
-                expect(yield* Schema.decodeEffect(RejectedGroupMemberSyncIdsSchema)(groups[0].memberSyncIds)).toEqual([
-                    'a-other-sync-id',
-                    personalTransactionSyncId
-                ]);
+                expect(yield* Schema.decodeEffect(RejectedGroupMemberSyncIdsSchema)(groups[0].memberSyncIds)).toEqual(
+                    Arr.sort(['a-other-sync-id', personalTransactionSyncId], Order.String)
+                );
             })
         );
 
