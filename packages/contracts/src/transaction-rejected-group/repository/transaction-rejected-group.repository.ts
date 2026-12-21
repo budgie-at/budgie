@@ -8,6 +8,7 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
+import { TransactionConsolidationTypeEnum } from '../../transaction/enum/transaction-consolidation-type.enum';
 import { RejectedGroupMemberSyncIdsSchema } from '../constant/rejected-group-member-sync-ids-schema.constant';
 import { TransactionRejectedGroupEntityTable } from '../table/transaction-rejected-group-entity.table';
 import { buildNotRejectedMembersSql } from '../utils/build-not-rejected-members-sql.util';
@@ -64,7 +65,10 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                 )
                 SELECT DISTINCT canonical.id FROM rejected_member_ancestors
                 INNER JOIN transactions canonical ON canonical.id = rejected_member_ancestors.ancestor_id
-                WHERE canonical.deleted_at IS NULL AND canonical.consolidation_type IS NOT NULL AND canonical.consolidation_parent_transaction_id IS NULL
+                WHERE canonical.deleted_at IS NULL
+                    AND canonical.consolidation_type IS NOT NULL
+                    AND canonical.consolidation_type <> '${TransactionConsolidationTypeEnum.REFUND}'
+                    AND canonical.consolidation_parent_transaction_id IS NULL
                 GROUP BY rejected_member_ancestors.member_sync_ids, canonical.id
                 HAVING COUNT(DISTINCT rejected_member_ancestors.member_sync_id) = json_array_length(rejected_member_ancestors.member_sync_ids)`
             ),

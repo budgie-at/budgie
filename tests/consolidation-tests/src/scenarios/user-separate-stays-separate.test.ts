@@ -1,3 +1,4 @@
+import { RefundConsolidationService } from '@budgie/consolidation';
 import {
     AccountEntityTable,
     AccountTypeEnum,
@@ -21,6 +22,7 @@ import { rebuildStoredBalances, testDb, testQueryService, testSeedService, TestL
 const TRANSFER_PAIR_AMOUNT = 250 * PRECISION;
 const SECOND_INCOME_OFFSET_MS = 10_000;
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
+const ATM_TITLE = 'ATM PRIVAT KYIV';
 
 const seedAtmWithdrawal = Effect.gen(function* () {
     const atmMcc = yield* testQueryService.findMccByCode('6011');
@@ -33,10 +35,36 @@ const seedAtmWithdrawal = Effect.gen(function* () {
         createdAt: new Date(Date.now() - 30 * DAY_MILLISECONDS)
     });
 
-    return yield* testSeedService.bankPairExpense(
+    const withdrawal = yield* testSeedService.bankPairExpense(
         { externalId: 'atm-withdrawal', operatedAt: new Date(Date.now() - DAY_MILLISECONDS) },
         { accountId: card.id, amount: 500 * PRECISION, mccCategoryId: atmMcc.id }
     );
+
+    return { withdrawal, card, atmMccId: atmMcc.id };
+});
+
+const separateAtmWithdrawalWithReversal = Effect.gen(function* () {
+    const transactionService = yield* TransactionService;
+    const { withdrawal, card, atmMccId } = yield* seedAtmWithdrawal;
+
+    expect((yield* runConsolidation()).consolidated).toBe(1);
+    yield* transactionService.revertConsolidationByUser(
+        yield* fetchSingleCanonicalId(TransactionConsolidationTypeEnum.ATM_CASH_WITHDRAWAL)
+    );
+
+    const reversal = yield* testSeedService.bankPairIncome(
+        { externalId: 'atm-reversal', operatedAt: new Date(withdrawal.operatedAt.getTime() + 60_000) },
+        { accountId: card.id, amount: 500 * PRECISION, mccCategoryId: atmMccId }
+    );
+
+    yield* rebuildStoredBalances;
+
+    return { withdrawal, reversal };
+});
+
+const expectRefundKept = Effect.fnUntraced(function* (expenseId: number, refundId: number) {
+    expect((yield* testQueryService.fetchTransactionById(expenseId)).consolidationType).toBe(TransactionConsolidationTypeEnum.REFUND);
+    expect((yield* testQueryService.fetchTransactionById(refundId)).consolidationParentTransactionId).toBe(expenseId);
 });
 
 const consolidateAndSeparate = Effect.gen(function* () {
@@ -102,7 +130,7 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
         Effect.gen(function* () {
             const transactionService = yield* TransactionService;
             const transferConsolidationService = yield* TransferConsolidationService;
-            const withdrawal = yield* seedAtmWithdrawal;
+            const { withdrawal } = yield* seedAtmWithdrawal;
 
             expect((yield* runConsolidation()).consolidated).toBe(1);
             yield* transactionService.revertConsolidationByUser(
@@ -150,6 +178,55 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
             expect(
                 yield* Effect.forEach(groups, group => Schema.decodeEffect(RejectedGroupMemberSyncIdsSchema)(group.memberSyncIds))
             ).toEqual([expect.arrayContaining([expense.syncId, income.syncId]), expect.arrayContaining([expense.syncId, income.syncId])]);
+        })
+    );
+
+    it.effect('keeps a user refund made after a Separate when automation separates rejected groups', () =>
+        Effect.gen(function* () {
+            const transferConsolidationService = yield* TransferConsolidationService;
+            const refundConsolidationService = yield* RefundConsolidationService;
+            const { expense, income } = yield* consolidateAndSeparate;
+
+            yield* refundConsolidationService.convertToRefund({ refundIncomeTransactionId: income.id, expenseTransactionId: expense.id });
+            yield* transferConsolidationService.separateRejectedGroups();
+
+            yield* expectRefundKept(expense.id, income.id);
+        })
+    );
+
+    it.effect('keeps a user refund of a separated ATM withdrawal when automation separates rejected groups', () =>
+        Effect.gen(function* () {
+            const transferConsolidationService = yield* TransferConsolidationService;
+            const refundConsolidationService = yield* RefundConsolidationService;
+            const { withdrawal, reversal } = yield* separateAtmWithdrawalWithReversal;
+
+            yield* refundConsolidationService.convertToRefund({
+                refundIncomeTransactionId: reversal.id,
+                expenseTransactionId: withdrawal.id
+            });
+            yield* transferConsolidationService.separateRejectedGroups();
+
+            yield* expectRefundKept(withdrawal.id, reversal.id);
+        })
+    );
+
+    it.effect('pairs the reversal of a separated ATM withdrawal as a refund once and keeps it across automation rounds', () =>
+        Effect.gen(function* () {
+            const transferConsolidationService = yield* TransferConsolidationService;
+            const { withdrawal, reversal } = yield* separateAtmWithdrawalWithReversal;
+
+            yield* testSeedService.updateTransaction(withdrawal.id, { title: ATM_TITLE });
+            yield* testSeedService.updateTransaction(reversal.id, { title: ATM_TITLE });
+
+            expect((yield* runConsolidation()).consolidated).toBe(1);
+            yield* transferConsolidationService.separateRejectedGroups();
+            yield* expectRefundKept(withdrawal.id, reversal.id);
+
+            for (const _round of [1, 2, 3]) {
+                expect((yield* runConsolidation()).consolidated).toBe(0);
+                yield* transferConsolidationService.separateRejectedGroups();
+                yield* expectRefundKept(withdrawal.id, reversal.id);
+            }
         })
     );
 });
