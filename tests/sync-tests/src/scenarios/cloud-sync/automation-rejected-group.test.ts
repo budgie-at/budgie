@@ -1,4 +1,6 @@
 import { makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
+import { UnconsolidationService } from '@budgie/consolidation';
+import { Db } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -28,6 +30,11 @@ const canonicalIdsOf = (database: DB) =>
             `SELECT id FROM transactions WHERE deleted_at IS NULL AND consolidation_type IS NOT NULL AND consolidation_parent_transaction_id IS NULL`
         )
         .pipe(Effect.map(rows => rows.map(({ id }) => id)));
+
+const rejectedGroupsOf = (database: DB) =>
+    database.$client.unsafe<{ readonly syncId: string; readonly memberSyncIds: string }>(
+        `SELECT sync_id AS syncId, member_sync_ids AS memberSyncIds FROM transaction_rejected_groups ORDER BY sync_id`
+    );
 
 const expectSeparated = (database: DB) =>
     Effect.gen(function* () {
@@ -117,6 +124,22 @@ describe('cloud-sync/automation-rejected-group', () => {
                 const { deviceB, cloud } = yield* mergeOnBothThenSeparateOnA;
 
                 yield* expectConverged(deviceB, cloud);
+            })
+        );
+
+        it.effect('adopts one rejected group when both devices separate the same merge offline', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud } = yield* mergeOnBothThenSeparateOnA;
+                const [canonicalId] = yield* canonicalIdsOf(deviceB);
+
+                yield* Effect.flatMap(UnconsolidationService, service => service.revertByUser(canonicalId)).pipe(
+                    Effect.provide(UnconsolidationService.layer),
+                    Effect.provideService(Db, deviceB)
+                );
+                yield* expectConverged(deviceB, cloud);
+                expect(yield* rejectedGroupsOf(deviceB)).toEqual(yield* rejectedGroupsOf(testDb));
+                expect(yield* testDb.$client.unsafe(`SELECT * FROM sync_pending`)).toEqual([]);
+                expect(yield* deviceB.$client.unsafe(`SELECT * FROM sync_pending`)).toEqual([]);
             })
         );
     });

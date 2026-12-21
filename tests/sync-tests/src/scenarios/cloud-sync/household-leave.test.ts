@@ -1,8 +1,14 @@
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { householdReadyAtom } from '@app/household/constant/household-ready-atom.constant';
 import { TestSeedService, assertStoredBalancesMatchLedger, makeTestDbLayer } from '@budgie-at/test-kit';
-import { HouseholdShareService, CloudSyncService } from '@budgie/cloud-sync';
-import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, RejectedGroupMemberSyncIdsSchema } from '@budgie/contracts';
+import { HouseholdMembershipService, HouseholdShareService, CloudSyncService } from '@budgie/cloud-sync';
+import {
+    Db,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    RejectedGroupMemberSyncIdsSchema,
+    TransactionRejectedGroupRepository
+} from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
@@ -24,6 +30,29 @@ import {
     acceptShareThen,
     makeSyncServiceContext
 } from '../../harness';
+
+import type { DB } from '@budgie/contracts';
+
+interface RejectedGroupRowInterface {
+    readonly ownerSyncId: string;
+    readonly zone: string;
+    readonly memberSyncIds: string;
+}
+
+const separateMixedGroup = (memberDb: DB) =>
+    memberDb.$client.unsafe(
+        `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
+        SELECT 'rejected-group-' || owner.id, owner.sync_zone, owner.id, json_array(MIN(personal.sync_id, household.sync_id), MAX(personal.sync_id, household.sync_id))
+        FROM (SELECT * FROM transactions WHERE sync_zone = ? LIMIT 1) AS personal, (SELECT * FROM transactions WHERE sync_zone = ?) AS household
+        INNER JOIN transactions owner ON owner.id IN (personal.id, household.id)`,
+        [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
+    );
+
+const rejectedGroupRowsOf = (memberDb: DB) =>
+    memberDb.$client.unsafe<RejectedGroupRowInterface>(
+        `SELECT t.sync_id AS ownerSyncId, g.sync_zone AS zone, g.member_sync_ids AS memberSyncIds
+        FROM transaction_rejected_groups g INNER JOIN transactions t ON t.id = g.transaction_id ORDER BY t.sync_id`
+    );
 
 describe('cloud-sync/household leave', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('member leaves', it => {
@@ -97,6 +126,56 @@ describe('cloud-sync/household leave', () => {
                 expect(yield* Schema.decodeEffect(RejectedGroupMemberSyncIdsSchema)(groups[0].memberSyncIds)).toEqual(
                     Arr.sort(['a-other-sync-id', personalTransactionSyncId], Order.String)
                 );
+            })
+        );
+
+        it.effect('keeps a group of personal and household members whole on every owner of the personal copy', () =>
+            Effect.gen(function* () {
+                const memberDb = yield* Db;
+                const cloud = new FakeCloudTransport();
+
+                yield* joinMember(memberDb, cloud);
+                yield* separateMixedGroup(memberDb);
+                yield* makeSyncServiceContext(memberDb).run(
+                    Effect.flatMap(HouseholdMembershipService, service => service.keepPersonalCopy())
+                );
+
+                const rows = yield* rejectedGroupRowsOf(memberDb);
+                const ownerSyncIds = rows.map(({ ownerSyncId }) => ownerSyncId);
+                const owners = yield* memberDb.$client.unsafe<{ readonly id: number }>(
+                    `SELECT id FROM transactions WHERE sync_id IN (?, ?)`,
+                    ownerSyncIds
+                );
+
+                expect(rows).toHaveLength(2);
+                expect(rows.map(({ zone }) => zone)).toEqual([PERSONAL_SYNC_ZONE, PERSONAL_SYNC_ZONE]);
+                expect(
+                    yield* Effect.forEach(rows, ({ memberSyncIds }) => Schema.decodeEffect(RejectedGroupMemberSyncIdsSchema)(memberSyncIds))
+                ).toEqual([Arr.sort(ownerSyncIds, Order.String), Arr.sort(ownerSyncIds, Order.String)]);
+                expect(
+                    yield* Effect.flatMap(TransactionRejectedGroupRepository, repository =>
+                        repository.hasRejectedGroup(owners.map(({ id }) => id))
+                    ).pipe(Effect.provide(TransactionRejectedGroupRepository.layer), Effect.provideService(Db, memberDb))
+                ).toBe(true);
+            })
+        );
+
+        it.effect('drops the household rows of a mixed group and keeps the personal row when the household data is dropped', () =>
+            Effect.gen(function* () {
+                const memberDb = yield* Db;
+                const cloud = new FakeCloudTransport();
+
+                yield* joinMember(memberDb, cloud);
+                yield* separateMixedGroup(memberDb);
+
+                const [personalRow] = (yield* rejectedGroupRowsOf(memberDb)).filter(({ zone }) => zone === PERSONAL_SYNC_ZONE);
+
+                yield* makeSyncServiceContext(memberDb).run(
+                    Effect.flatMap(HouseholdMembershipService, service => service.dropHouseholdData())
+                );
+
+                expect(yield* rejectedGroupRowsOf(memberDb)).toEqual([personalRow]);
+                yield* assertStoredBalancesMatchLedger(memberDb);
             })
         );
 
