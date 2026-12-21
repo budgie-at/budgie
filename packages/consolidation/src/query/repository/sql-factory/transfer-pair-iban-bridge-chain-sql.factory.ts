@@ -1,4 +1,4 @@
-import { TransactionEntryKindEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
+import { TransactionEntryKindEnum, TransactionEntryTypeEnum, TransactionTypeEnum, buildNotRejectedMembersSql } from '@budgie/contracts';
 
 import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-bridge-chain-fx-tolerance.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
@@ -196,6 +196,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                     AND (bridge_income_mcc.mcc_group_id IS NULL OR bridge_income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID})
                     AND (bridge_expense_mcc.mcc_group_id IS NULL OR bridge_expense_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID})
                     AND (target_income_mcc.mcc_group_id IS NULL OR target_income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID})
+                    AND ${buildNotRejectedMembersSql(['source_expense_tx.id', 'bridge_income_tx.id', 'bridge_expense_tx.id', 'target_income_tx.id'])}
             )
             WHERE sourceExpenseRank = 1
                 AND bridgeIncomeRank = 1

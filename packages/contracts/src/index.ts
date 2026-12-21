@@ -252,7 +252,7 @@ export { TransactionReceiptRepository } from './transaction-receipt/repository/t
 export { TransactionRejectedGroupEntityTable } from './transaction-rejected-group/table/transaction-rejected-group-entity.table';
 export { TransactionRejectedGroupRepository } from './transaction-rejected-group/repository/transaction-rejected-group.repository';
 export { buildNotRejectedPairCondition } from './transaction-rejected-group/utils/build-not-rejected-pair-condition.util';
-export { buildConsolidationMemberSyncIdsSql } from './transaction-rejected-group/utils/build-consolidation-member-sync-ids-sql.util';
+export { buildNotRejectedMembersSql } from './transaction-rejected-group/utils/build-not-rejected-members-sql.util';
 export { buildNotRejectedGroupSql } from './transaction-rejected-group/utils/build-not-rejected-group-sql.util';
 export { RejectedGroupMemberSyncIdsSchema } from './transaction-rejected-group/constant/rejected-group-member-sync-ids-schema.constant';
 export type { ReceiptMatchCandidateInterface } from './transaction-receipt/interface/receipt-match-candidate.interface';

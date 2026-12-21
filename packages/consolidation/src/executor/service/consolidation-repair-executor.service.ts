@@ -7,6 +7,7 @@ import {
     TransactionRepository,
     TransactionConsolidationRepository,
     TransactionReceiptRepository,
+    TransactionRejectedGroupRepository,
     TransactionTypeEnum
 } from '@budgie/contracts';
 import * as Context from 'effect/Context';
@@ -53,6 +54,7 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
             const unconsolidationService = yield* UnconsolidationService;
             const debtEventRepository = yield* DebtEventRepository;
             const transactionReceiptRepository = yield* TransactionReceiptRepository;
+            const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
             const millisecondsInSecond = 1000;
 
             const findById = (transactions: readonly TransactionWithEntriesEntityInterface[] | null | undefined, id: number) =>
@@ -165,9 +167,7 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                     absorbedSourceById,
                     incomingTitle: ''
                 });
-                const isFeeGroup = candidate.confidenceBucket === 'AUTO_REFUND_REJECTED_PAYMENT_FEE_TITLE';
-
-                if (isFeeGroup) {
+                if (candidate.confidenceBucket === 'AUTO_REFUND_REJECTED_PAYMENT_FEE_TITLE') {
                     return RemainingFeeRefundPool.fromAmounts(liveFeeAmounts, absorbedFeeAmounts).consumeAll(
                         openRefunds.map(({ entry }) => entry.amount)
                     );
@@ -325,7 +325,8 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                             claimedIncome?.consolidationParentTransactionId !== candidate.canonicalTransferId ||
                             !isDefined(interbankExpense) ||
                             isDefined(interbankExpense.deletedAt) ||
-                            isDefined(interbankExpense.consolidationParentTransactionId)
+                            isDefined(interbankExpense.consolidationParentTransactionId) ||
+                            (yield* transactionRejectedGroupRepository.hasRejectedGroup([claimedIncome.id, interbankExpense.id]))
                         ) {
                             return false;
                         }
@@ -563,7 +564,8 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
             ConsolidationMutationService.layer,
             UnconsolidationService.layer,
             DebtEventRepository.layer,
-            TransactionReceiptRepository.layer
+            TransactionReceiptRepository.layer,
+            TransactionRejectedGroupRepository.layer
         ])
     );
 }

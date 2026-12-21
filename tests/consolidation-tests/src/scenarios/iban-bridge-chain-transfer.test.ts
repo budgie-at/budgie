@@ -12,6 +12,8 @@ import {
     revertSingleCanonical
 } from '../harness/consolidation-revert-audit';
 import {
+    IBAN_BRIDGE_OPERATED_AT,
+    IBAN_BRIDGE_UAH_AMOUNT,
     seedIbanBridgeLegs,
     seedIbanBridgeSourceExpense,
     seedIbanBridgeTargetIncome,
@@ -19,7 +21,7 @@ import {
     expectBridgeLedgerAmounts
 } from '../harness/iban-bridge-topology';
 import { runConsolidation } from '../harness/run-consolidation';
-import { TestLayer, testQueryService } from '../harness/test-context';
+import { rebuildStoredBalances, TestLayer, testQueryService, testSeedService } from '../harness/test-context';
 
 const byTransactionId = (left: number, right: number): number => left - right;
 
@@ -111,6 +113,25 @@ layer(TestLayer)('consolidation/iban-bridge-chain-transfer', it => {
 
             expect(rootIds.filter((rootId, index) => rootId !== legIds[index])).not.toHaveLength(0);
             expect(new Set(rootIds).size).toBeGreaterThan(1);
+        })
+    );
+
+    it.effect('builds the chain with the next target income when the user separated the nearest one', () =>
+        Effect.gen(function* () {
+            const { targetAccount, transferMccId, sourceExpense, bridgeIncome, bridgeExpense, targetIncome } =
+                yield* seedIbanBridgeChainFixture();
+            const laterTargetIncome = yield* testSeedService.bankPairIncome(
+                { externalId: 'reclaim-target-income-later', operatedAt: new Date(IBAN_BRIDGE_OPERATED_AT.getTime() + 30_000) },
+                { accountId: targetAccount.id, amount: IBAN_BRIDGE_UAH_AMOUNT, mccCategoryId: transferMccId }
+            );
+
+            yield* rebuildStoredBalances;
+            yield* testSeedService.rejectedGroup([sourceExpense.id, bridgeIncome.id, bridgeExpense.id, targetIncome.id]);
+
+            expect((yield* runConsolidation()).consolidated).toBeGreaterThan(0);
+            expect(yield* fetchMovedSourceIds(yield* fetchChainCanonicalId())).toEqual(
+                [sourceExpense.id, bridgeIncome.id, bridgeExpense.id, laterTargetIncome.id].sort(byTransactionId)
+            );
         })
     );
 });

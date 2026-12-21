@@ -3,7 +3,8 @@ import {
     ExternalSourceEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL } from '../../../shared/constant/iban-bridge-consolidation-types-sql.constant';
@@ -224,8 +225,8 @@ export const IBAN_BRIDGE_CANONICAL_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     SUM(bridgeTopologyMatch) OVER (PARTITION BY incomeTransactionId) as bridgeIncomeMatchCount,
                     SUM(bridgeTopologyMatch) OVER (PARTITION BY existingCanonicalTransferId) as bridgeCanonicalMatchCount
                 FROM candidate_rows
-                WHERE directTargetMatch = 1
-                    OR bridgeTopologyMatch = 1
+                WHERE (directTargetMatch = 1 OR bridgeTopologyMatch = 1)
+                    AND ${buildNotRejectedMembersSql(['existingCanonicalTransferId', 'expenseTransactionId', 'incomeTransactionId'])}
             )
             SELECT
                 'AUTO_IBAN_BRIDGE_CANONICAL_DUPLICATE' as confidenceBucket,

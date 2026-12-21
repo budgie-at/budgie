@@ -1,4 +1,4 @@
-import { TransactionEntryKindEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
+import { TransactionEntryKindEnum, TransactionEntryTypeEnum, TransactionTypeEnum, buildNotRejectedMembersSql } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
 import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-bridge-chain-fx-tolerance.constant';
@@ -83,7 +83,8 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
             filtered_candidates AS (
                 SELECT *
                 FROM bridge_candidates
-                WHERE NOT EXISTS (
+                WHERE ${buildNotRejectedMembersSql(['bridge_candidates.expenseTransactionId', 'bridge_candidates.incomeTransactionId'])}
+                AND NOT EXISTS (
                     SELECT 1
                     FROM transactions direct_tx
                     WHERE direct_tx.type = '${TransactionTypeEnum.TRANSFER}'

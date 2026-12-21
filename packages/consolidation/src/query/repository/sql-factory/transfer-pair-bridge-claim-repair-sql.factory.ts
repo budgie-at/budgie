@@ -2,7 +2,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS } from '../../../shared/constant/transfer-pair-fast-time-window.constant';
@@ -86,6 +87,7 @@ export const BRIDGE_CLAIM_REPAIR_CANDIDATES_SQL = `
                             OR ${buildBridgeClaimTitleConditionSql('claimed_income.title', 'income_instrument.code')}
                         )
                         AND ABS(claimed_income_entry.amount * 1.0 / fx_expense_entry.amount - aer.rate) / aer.rate <= ${TRANSFER_PAIR_IMPLIED_RATE_TOLERANCE}
+                        AND ${buildNotRejectedMembersSql(['claimed_income.id', 'fx_expense.id'])}
                 )
             )
             SELECT

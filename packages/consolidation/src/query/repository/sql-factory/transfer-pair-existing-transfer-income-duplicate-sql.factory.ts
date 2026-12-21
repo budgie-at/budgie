@@ -1,7 +1,6 @@
 import {
     AccountTypeEnum,
-    buildConsolidationMemberSyncIdsSql,
-    buildNotRejectedGroupSql,
+    buildNotRejectedMembersSql,
     ExternalSourceEnum,
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
@@ -279,7 +278,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     COUNT(*) OVER (PARTITION BY existingTransferId) as existingTransferCandidateCount,
                     COUNT(*) OVER (PARTITION BY duplicateTransactionId) as duplicateCandidateCount
                 FROM candidate_rows candidate
-                WHERE ${buildNotRejectedGroupSql(buildConsolidationMemberSyncIdsSql(['candidate.existingTransferId', 'candidate.duplicateTransactionId']))}
+                WHERE ${buildNotRejectedMembersSql(['candidate.existingTransferId', 'candidate.duplicateTransactionId'])}
             )
             SELECT confidenceBucket, existingTransferId, existingTransferTitle, duplicateTransactionId, duplicateTransactionTitle,
                 sourceAccountId, targetAccountId, sourceAmount, amount, exchangeRate, timeDiff

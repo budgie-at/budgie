@@ -10,8 +10,7 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import { Db } from '../../@generic/service/db.service';
 import { RejectedGroupMemberSyncIdsSchema } from '../constant/rejected-group-member-sync-ids-schema.constant';
 import { TransactionRejectedGroupEntityTable } from '../table/transaction-rejected-group-entity.table';
-import { buildConsolidationMemberSyncIdsSql } from '../utils/build-consolidation-member-sync-ids-sql.util';
-import { buildNotRejectedGroupSql } from '../utils/build-not-rejected-group-sql.util';
+import { buildNotRejectedMembersSql } from '../utils/build-not-rejected-members-sql.util';
 
 export class TransactionRejectedGroupRepository extends Context.Service<TransactionRejectedGroupRepository>()(
     '@budgie/contracts/TransactionRejectedGroupRepository',
@@ -59,7 +58,7 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                 }
 
                 const rows = yield* Db.unsafeRead<{ readonly isAllowed: number }>(
-                    `SELECT ${buildNotRejectedGroupSql(buildConsolidationMemberSyncIdsSql(transactionIds.map(() => '?')))} AS isAllowed`,
+                    `SELECT ${buildNotRejectedMembersSql(transactionIds.map(() => '?'))} AS isAllowed`,
                     [...transactionIds, ...transactionIds]
                 );
 

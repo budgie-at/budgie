@@ -132,4 +132,18 @@ layer(TestLayer)('consolidation/bridge-claim-repair', it => {
             );
         })
     );
+
+    it.effect('keeps the pair when the user separated the bridge income from the fx expense that would claim it', () =>
+        Effect.gen(function* () {
+            const fixture = yield* seedStolenPairFixture();
+
+            yield* testSeedService.rejectedGroup([fixture.fxBridgeIncomeId, fixture.fxExpenseId]);
+
+            expect(yield* repair).toBe(0);
+            expect(yield* testQueryService.findTransactionById(fixture.canonicalId)).toBeDefined();
+            expect((yield* testQueryService.findTransactionById(fixture.fxBridgeIncomeId)).consolidationParentTransactionId).toBe(
+                fixture.canonicalId
+            );
+        })
+    );
 });

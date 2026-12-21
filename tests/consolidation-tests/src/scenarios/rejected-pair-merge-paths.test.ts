@@ -15,6 +15,8 @@ import { seedPurchaseBank, seedPurchaseCapture } from '../harness/apple-pay-capt
 import { seedManualSupersessionCandidate } from '../harness/iban-bridge-supersession-fixture';
 import {
     fetchBridgeCanonicalId,
+    IBAN_BRIDGE_OPERATED_AT,
+    IBAN_BRIDGE_UAH_AMOUNT,
     seedIbanBridgeLegs,
     seedIbanBridgeSourceExpense,
     seedIbanBridgeTargetIncome,
@@ -209,6 +211,24 @@ layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
 
             expect((yield* testQueryService.fetchTransactionById(sourceExpense.id)).consolidationParentTransactionId).toBe(canonicalId);
             yield* expectEndLegNotClaimed(topology, sourceExpense.id);
+        })
+    );
+
+    it.effect('claims the next end leg when the user separated the nearest one from the bridge canonical', () =>
+        Effect.gen(function* () {
+            const { topology, sourceExpense, canonicalId } = yield* seedBridgeCanonicalWithAbsorbedSource();
+            const nearTargetIncome = yield* seedIbanBridgeTargetIncome(topology.targetAccount.id, topology.transferMccId);
+            const laterTargetIncome = yield* testSeedService.bankPairIncome(
+                { externalId: 'reclaim-target-income-later', operatedAt: new Date(IBAN_BRIDGE_OPERATED_AT.getTime() + 30_000) },
+                { accountId: topology.targetAccount.id, amount: IBAN_BRIDGE_UAH_AMOUNT, mccCategoryId: topology.transferMccId }
+            );
+
+            yield* rebuildStoredBalances;
+            yield* testSeedService.rejectedGroup([sourceExpense.id, nearTargetIncome.id]);
+            yield* runConsolidation();
+
+            expect((yield* testQueryService.fetchTransactionById(nearTargetIncome.id)).consolidationParentTransactionId).toBeNull();
+            expect((yield* testQueryService.fetchTransactionById(laterTargetIncome.id)).consolidationParentTransactionId).toBe(canonicalId);
         })
     );
 
