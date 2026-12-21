@@ -1,10 +1,13 @@
 import {
+    TRANSFER_PAIR_SAME_BANK_HINTED_FEE_MAX_AMOUNT_DELTA,
+    TRANSFER_PAIR_SAME_BANK_HINTED_FEE_MAX_AMOUNT_DELTA_RATIO
+} from '@budgie/consolidation';
+import {
     AccountTypeEnum,
     BANK_FEE_CATEGORY_ID,
     CategorySourceEnum,
     Db,
     ExternalSourceEnum,
-    PRECISION,
     TRANSFER_PAIR_TIME_WINDOW_SECONDS,
     TransactionEntityTable,
     TransactionEntryKindEnum,
@@ -33,20 +36,18 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
     {
         make: Effect.gen(function* () {
             const transactionTransferService = yield* TransactionTransferService;
-            const maxFeeAmount = 500 * PRECISION;
-            const maxFeeRatio = 0.05;
 
             const buildCounterpartAmountPredicate = (counterpartAmountColumn: string) => sql`
                     (
                         (
                             transactions.type = ${TransactionTypeEnum.INCOME}
                             AND ${sql.raw(counterpartAmountColumn)} >= transaction_entries.amount
-                            AND ${sql.raw(counterpartAmountColumn)} - transaction_entries.amount <= MIN(${maxFeeAmount}, transaction_entries.amount * ${maxFeeRatio})
+                            AND ${sql.raw(counterpartAmountColumn)} - transaction_entries.amount <= MIN(${TRANSFER_PAIR_SAME_BANK_HINTED_FEE_MAX_AMOUNT_DELTA}, transaction_entries.amount * ${TRANSFER_PAIR_SAME_BANK_HINTED_FEE_MAX_AMOUNT_DELTA_RATIO})
                         )
                         OR (
                             transactions.type = ${TransactionTypeEnum.EXPENSE}
                             AND ${sql.raw(counterpartAmountColumn)} <= transaction_entries.amount
-                            AND transaction_entries.amount - ${sql.raw(counterpartAmountColumn)} <= MIN(${maxFeeAmount}, ${sql.raw(counterpartAmountColumn)} * ${maxFeeRatio})
+                            AND transaction_entries.amount - ${sql.raw(counterpartAmountColumn)} <= MIN(${TRANSFER_PAIR_SAME_BANK_HINTED_FEE_MAX_AMOUNT_DELTA}, ${sql.raw(counterpartAmountColumn)} * ${TRANSFER_PAIR_SAME_BANK_HINTED_FEE_MAX_AMOUNT_DELTA_RATIO})
                         )
                     )
                 `;
