@@ -37,6 +37,7 @@ import { testDb } from '../../harness/scenario/test-db';
 import type { SecurityTradeFormValues } from '@app/brokerage/constant/security-trade-form-schema.constant';
 
 const LISTING = { symbol: 'BGTX', name: 'Budgie Example Holdings', exchange: 'E2E Exchange', type: InstrumentTypeEnum.EQUITY } as const;
+const OTHER_LISTING = { ...LISTING, symbol: 'BGTY', name: 'Budgie Other Holdings' } as const;
 const TRADE_DAY = new Date('2026-03-02T12:00:00.000Z');
 const FUNDING_TITLE = 'Deposit';
 const MARCH = (day: number) => new Date(`2026-03-${String(day).padStart(2, '0')}T12:00:00.000Z`);
@@ -159,19 +160,18 @@ const createTradedBrokerage = Effect.gen(function* () {
     return { ...brokerage, securityId, buyId, sellId };
 });
 
-const buyBeforeSplit = (soldAfterSplit: number) =>
+const buyBeforeStoredSplit = (
+    trade: SecurityTradeFormValues,
+    price: number,
+    split: { readonly eventDate: string; readonly value: number }
+) =>
     Effect.gen(function* () {
         const dollar = yield* requireInstrument('USD');
 
         yield* testDb.$client.unsafe('UPDATE settings SET default_instrument_id = ?', [dollar.id]);
 
         const brokerage = yield* createBrokerage;
-        const securityId = yield* brokerage.brokerageService.buy(
-            brokerage.cash.integrationId ?? 0,
-            LISTING,
-            buyTen(100, new Date('2026-01-05T12:00:00.000Z')),
-            FUNDING_TITLE
-        );
+        const securityId = yield* brokerage.brokerageService.buy(brokerage.cash.integrationId ?? 0, LISTING, trade, FUNDING_TITLE);
         const security = yield* (yield* AccountRepository).findById(securityId);
         const instrumentId = security?.instrumentId ?? 0;
 
@@ -186,25 +186,35 @@ const buyBeforeSplit = (soldAfterSplit: number) =>
                     instrumentId,
                     quoteInstrumentId: dollar.id,
                     priceDate: new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
-                    price: 25,
-                    adjustedPrice: 25,
+                    price,
+                    adjustedPrice: price,
                     marketCap: null,
                     volume: null,
                     source: 'test'
                 }))
             );
             yield* (yield* InstrumentMarketEventRepository).insertMissing([
-                { instrumentId, type: InstrumentMarketEventTypeEnum.SPLIT, eventDate: '2026-02-02', value: 4, source: 'test' }
+                { instrumentId, type: InstrumentMarketEventTypeEnum.SPLIT, eventDate: split.eventDate, value: split.value, source: 'test' }
             ]);
         }).pipe(Effect.provide([InstrumentDailyMarketPriceRepository.layer, InstrumentMarketEventRepository.layer]));
 
+        return { ...brokerage, securityId };
+    });
+
+const buyBeforeSplit = (soldAfterSplit: number) =>
+    Effect.gen(function* () {
+        const brokerage = yield* buyBeforeStoredSplit(buyTen(100, new Date('2026-01-05T12:00:00.000Z')), 25, {
+            eventDate: '2026-02-02',
+            value: 4
+        });
+
         yield* brokerage.brokerageService.sell(
-            securityId,
+            brokerage.securityId,
             { quantity: soldAfterSplit, price: 25, fee: 0, operatedAt: new Date('2026-02-10T12:00:00.000Z') },
             FUNDING_TITLE
         );
 
-        return { ...brokerage, securityId };
+        return brokerage;
     });
 
 const editSellBeforeLaterBuy = (trade: SecurityTradeFormValues) =>
@@ -1126,7 +1136,7 @@ describe('market-data/brokerage-trades', () => {
                 yield* brokerageService.sell(securityId, { quantity: 20, price: 25, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
                 yield* brokerageService.buy(
                     cash.integrationId ?? 0,
-                    { ...LISTING, symbol: 'BGTY', name: 'Budgie Other Holdings' },
+                    OTHER_LISTING,
                     { quantity: 5, price: 100, fee: 0, operatedAt: MARCH(2) },
                     FUNDING_TITLE
                 );
@@ -1298,6 +1308,32 @@ describe('market-data/brokerage-trades', () => {
             yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
 
             expect(yield* fetchAccountBalance(cash.id)).toBe(1_000_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps counting an archived buy of an archived security as holding that covers a same-second sell into another cash', () =>
+        Effect.gen(function* () {
+            const { dollar, brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
+            const accountArchiveService = yield* AccountArchiveService;
+            const otherCash = yield* (yield* AccountService).create({
+                title: 'Broker cash',
+                type: AccountTypeEnum.STOCKS,
+                icon: UserIconNameEnum.ChartLine,
+                instrumentId: dollar.id,
+                currentBalance: 0,
+                includeInNetWorth: true,
+                isActive: true,
+                externalSource: ExternalSourceEnum.MANUAL,
+                integrationId: cash.integrationId
+            });
+
+            yield* accountArchiveService.archiveById(cash.id);
+            yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* brokerageService.buy(cash.integrationId ?? 0, OTHER_LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+            yield* accountArchiveService.archiveById(securityId);
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [otherCash.id]);
+
+            expect(yield* fetchAccountBalance(otherCash.id)).toBe(0);
         }).pipe(Effect.provide(TestLayer))
     );
 });

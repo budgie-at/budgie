@@ -41,7 +41,7 @@ export const buildCashSaleCoverageSql = (cashAccountId: number) => sql`(
         WHERE entry.account_id IN (SELECT account_id FROM security_accounts)
           AND (entry.deleted_at IS NULL OR entry.deleted_at >= holding_account.deleted_at)
           AND entry.original_transaction_id IS NULL
-          AND (transaction_row.deleted_at IS NULL OR (${IS_ADJUSTMENT_SQL} AND transaction_row.deleted_at >= holding_account.deleted_at))
+          AND (transaction_row.deleted_at IS NULL OR transaction_row.deleted_at >= holding_account.deleted_at)
           AND transaction_row.consolidation_parent_transaction_id IS NULL
     ), second_totals AS (
         SELECT account_id,
