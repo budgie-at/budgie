@@ -8,6 +8,7 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
+import { SyncIdentityRepository } from '../../cloud-sync/repository/sync-identity.repository';
 import { TransactionConsolidationTypeEnum } from '../../transaction/enum/transaction-consolidation-type.enum';
 import { isPreExistingCanonical } from '../../transaction/utils/is-pre-existing-canonical.util';
 import { RejectedGroupMemberSyncIdsSchema } from '../constant/rejected-group-member-sync-ids-schema.constant';
@@ -19,25 +20,25 @@ import type { TransactionEntityInterface } from '../../transaction/entity/transa
 export class TransactionRejectedGroupRepository extends Context.Service<TransactionRejectedGroupRepository>()(
     '@budgie/contracts/TransactionRejectedGroupRepository',
     {
-        make: Effect.succeed({
-            rejectConsolidationGroup: Effect.fn('TransactionRejectedGroupRepository.rejectConsolidationGroup')(function* (
-                canonicalTransactionId: number,
-                isCanonicalRetained: boolean
-            ) {
-                const findChildren = (parentIds: readonly number[]) =>
-                    Db.query(db =>
-                        db.query.TransactionEntityTable.findMany({
-                            columns: {
-                                id: true,
-                                syncId: true,
-                                syncZone: true,
-                                consolidationType: true,
-                                externalId: true,
-                                externalSource: true
-                            },
-                            where: { deletedAt: { isNull: true }, consolidationParentTransactionId: { in: [...parentIds] } }
-                        })
-                    );
+        make: Effect.gen(function* () {
+            const syncIdentityRepository = yield* SyncIdentityRepository;
+
+            const findChildren = (parentIds: readonly number[]) =>
+                Db.query(db =>
+                    db.query.TransactionEntityTable.findMany({
+                        columns: {
+                            id: true,
+                            syncId: true,
+                            syncZone: true,
+                            consolidationType: true,
+                            externalId: true,
+                            externalSource: true
+                        },
+                        where: { deletedAt: { isNull: true }, consolidationParentTransactionId: { in: [...parentIds] } }
+                    })
+                );
+
+            const findGroupMembers = Effect.fnUntraced(function* (canonicalTransactionId: number, isCanonicalRetained: boolean) {
                 const retainedCanonical = isCanonicalRetained
                     ? yield* Db.query(db =>
                           db.query.TransactionEntityTable.findMany({
@@ -58,26 +59,40 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                     parentIds = children.filter(isSyntheticCanonical).map(child => child.id);
                 }
 
-                const memberSyncIds = members.map(member => member.syncId).filter(isDefined);
+                return members;
+            });
 
-                if (!isNotEmptyArray(memberSyncIds) || memberSyncIds.length !== members.length) {
-                    return;
-                }
+            return {
+                rejectConsolidationGroup: Effect.fn('TransactionRejectedGroupRepository.rejectConsolidationGroup')(function* (
+                    canonicalTransactionId: number,
+                    isCanonicalRetained: boolean
+                ) {
+                    const foundMembers = yield* findGroupMembers(canonicalTransactionId, isCanonicalRetained);
+                    const members = foundMembers.every(member => isDefined(member.syncId))
+                        ? foundMembers
+                        : yield* syncIdentityRepository
+                              .backfill()
+                              .pipe(Effect.andThen(findGroupMembers(canonicalTransactionId, isCanonicalRetained)));
+                    const memberSyncIds = members.map(member => member.syncId).filter(isDefined);
 
-                const groupKey = yield* Schema.encodeEffect(RejectedGroupMemberSyncIdsSchema)(Arr.sort(memberSyncIds, Order.String)).pipe(
-                    Effect.orDie
-                );
+                    if (!isNotEmptyArray(memberSyncIds) || memberSyncIds.length !== members.length) {
+                        return;
+                    }
 
-                yield* Db.query(db =>
-                    db
-                        .insert(TransactionRejectedGroupEntityTable)
-                        .values(members.map(({ id, syncZone }) => ({ transactionId: id, syncZone, memberSyncIds: groupKey })))
-                        .onConflictDoNothing()
-                );
-            }),
+                    const groupKey = yield* Schema.encodeEffect(RejectedGroupMemberSyncIdsSchema)(
+                        Arr.sort(memberSyncIds, Order.String)
+                    ).pipe(Effect.orDie);
 
-            findCanonicalsContainingRejectedGroup: Db.unsafeRead<{ readonly id: number }>(
-                `WITH RECURSIVE rejected_member_ancestors(member_sync_ids, member_sync_id, ancestor_id) AS (
+                    yield* Db.query(db =>
+                        db
+                            .insert(TransactionRejectedGroupEntityTable)
+                            .values(members.map(({ id, syncZone }) => ({ transactionId: id, syncZone, memberSyncIds: groupKey })))
+                            .onConflictDoNothing()
+                    );
+                }),
+
+                findCanonicalsContainingRejectedGroup: Db.unsafeRead<{ readonly id: number }>(
+                    `WITH RECURSIVE rejected_member_ancestors(member_sync_ids, member_sync_id, ancestor_id) AS (
                     SELECT rejected_group.member_sync_ids, member.sync_id, member.id
                     FROM transaction_rejected_groups rejected_group
                     INNER JOIN json_each(rejected_group.member_sync_ids) rejected_member
@@ -96,24 +111,27 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                     AND canonical.consolidation_parent_transaction_id IS NULL
                 GROUP BY rejected_member_ancestors.member_sync_ids, canonical.id
                 HAVING COUNT(DISTINCT rejected_member_ancestors.member_sync_id) = json_array_length(rejected_member_ancestors.member_sync_ids)`
-            ),
+                ),
 
-            hasRejectedGroup: Effect.fn('TransactionRejectedGroupRepository.hasRejectedGroup')(function* (
-                transactionIds: readonly number[]
-            ) {
-                if (!isNotEmptyArray(transactionIds)) {
-                    return false;
-                }
+                hasRejectedGroup: Effect.fn('TransactionRejectedGroupRepository.hasRejectedGroup')(function* (
+                    transactionIds: readonly number[]
+                ) {
+                    if (!isNotEmptyArray(transactionIds)) {
+                        return false;
+                    }
 
-                const rows = yield* Db.unsafeRead<{ readonly isAllowed: number }>(
-                    `SELECT ${buildNotRejectedMembersSql(transactionIds.map(() => '?'))} AS isAllowed`,
-                    [...transactionIds, ...transactionIds]
-                );
+                    const rows = yield* Db.unsafeRead<{ readonly isAllowed: number }>(
+                        `SELECT ${buildNotRejectedMembersSql(transactionIds.map(() => '?'))} AS isAllowed`,
+                        [...transactionIds, ...transactionIds]
+                    );
 
-                return rows.some(({ isAllowed }) => isAllowed === 0);
-            })
+                    return rows.some(({ isAllowed }) => isAllowed === 0);
+                })
+            };
         })
     }
 ) {
-    static readonly layer = Layer.effect(TransactionRejectedGroupRepository, TransactionRejectedGroupRepository.make);
+    static readonly layer = Layer.effect(TransactionRejectedGroupRepository, TransactionRejectedGroupRepository.make).pipe(
+        Layer.provide(SyncIdentityRepository.layer)
+    );
 }

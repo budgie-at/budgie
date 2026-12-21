@@ -11,7 +11,7 @@ import {
 } from '@budgie/contracts';
 import { TransactionService, TransferConsolidationService } from '@budgie/ledger';
 import { expect, layer } from '@effect/vitest';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
@@ -122,6 +122,24 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
             expect((yield* runConsolidation()).consolidated).toBe(1);
             yield* transactionService.deleteById(yield* fetchSingleCanonicalId(TransactionConsolidationTypeEnum.TRANSFER_PAIR));
 
+            yield* expectTransferPairStaysSeparate(expense.id, income.id);
+        })
+    );
+
+    it.effect('remembers a Separate whose member has no sync id yet', () =>
+        Effect.gen(function* () {
+            const transactionService = yield* TransactionService;
+            const transferMcc = yield* testQueryService.findMccByCode('4829');
+            const { expense, income } = yield* testSeedService.amountTransferPair(TRANSFER_PAIR_AMOUNT, transferMcc.id);
+
+            expect((yield* runConsolidation()).consolidated).toBe(1);
+            yield* testDb.update(TransactionEntityTable).set({ syncId: null }).where(eq(TransactionEntityTable.id, income.id));
+            yield* transactionService.revertConsolidationByUser(
+                yield* fetchSingleCanonicalId(TransactionConsolidationTypeEnum.TRANSFER_PAIR)
+            );
+
+            expect((yield* testQueryService.fetchTransactionById(income.id)).syncId).not.toBeNull();
+            expect(yield* testDb.select().from(TransactionRejectedGroupEntityTable)).toHaveLength(2);
             yield* expectTransferPairStaysSeparate(expense.id, income.id);
         })
     );
