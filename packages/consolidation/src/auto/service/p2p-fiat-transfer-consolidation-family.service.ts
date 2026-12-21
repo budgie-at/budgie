@@ -239,13 +239,17 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
                 if (unreservedRows.length < rows.length) {
                     hadSelectionContention = true;
                 }
-                const unrejectedCandidates = yield* Effect.filter(
-                    [...buildBuyCandidates(unreservedRows), ...buildSellCandidates(unreservedRows)],
-                    candidate =>
-                        Effect.map(
-                            transactionRejectedGroupRepository.hasRejectedGroup(candidate.sourceTransactionIds),
-                            isRejected => !isRejected
-                        )
+                const candidates = [...buildBuyCandidates(unreservedRows), ...buildSellCandidates(unreservedRows)];
+                const rejectedGroupMemberIds = yield* transactionRejectedGroupRepository.findIdsInRejectedGroups(
+                    candidates.flatMap(candidate => candidate.sourceTransactionIds)
+                );
+                const unrejectedCandidates = yield* Effect.filter(candidates, candidate =>
+                    candidate.sourceTransactionIds.some(transactionId => rejectedGroupMemberIds.has(transactionId))
+                        ? Effect.map(
+                              transactionRejectedGroupRepository.hasRejectedGroup(candidate.sourceTransactionIds),
+                              isRejected => !isRejected
+                          )
+                        : Effect.succeed(true)
                 );
 
                 return [...authoritativeCandidates, ...selectCandidates(unrejectedCandidates)];

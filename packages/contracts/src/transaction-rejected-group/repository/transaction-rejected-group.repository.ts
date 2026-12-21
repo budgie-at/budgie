@@ -113,6 +113,31 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                 HAVING COUNT(DISTINCT rejected_member_ancestors.member_sync_id) = json_array_length(rejected_member_ancestors.member_sync_ids)`
                 ),
 
+                findIdsInRejectedGroups: Effect.fn('TransactionRejectedGroupRepository.findIdsInRejectedGroups')(function* (
+                    transactionIds: readonly number[]
+                ) {
+                    if (!isNotEmptyArray(transactionIds)) {
+                        return new Set<number>();
+                    }
+
+                    const transactionIdsJson = yield* Schema.encodeEffect(Schema.Finite.pipe(Schema.Array, Schema.fromJsonString))([
+                        ...new Set(transactionIds)
+                    ]).pipe(Effect.orDie);
+                    const rows = yield* Db.unsafeRead<{ readonly id: number }>(
+                        `WITH RECURSIVE candidate_tree(root_id, id) AS (
+                        SELECT value, value FROM json_each(?)
+                        UNION
+                        SELECT candidate_tree.root_id, child.id FROM transactions child
+                        INNER JOIN candidate_tree ON child.consolidation_parent_transaction_id = candidate_tree.id
+                    )
+                    SELECT DISTINCT candidate_tree.root_id AS id FROM candidate_tree
+                    WHERE EXISTS (SELECT 1 FROM transaction_rejected_groups rejected_group WHERE rejected_group.transaction_id = candidate_tree.id)`,
+                        [transactionIdsJson]
+                    );
+
+                    return new Set(rows.map(({ id }) => id));
+                }),
+
                 hasRejectedGroup: Effect.fn('TransactionRejectedGroupRepository.hasRejectedGroup')(function* (
                     transactionIds: readonly number[]
                 ) {
