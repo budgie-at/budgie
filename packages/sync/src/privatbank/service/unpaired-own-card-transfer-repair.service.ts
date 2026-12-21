@@ -20,9 +20,11 @@ import {
 import { TransactionTransferService } from '@budgie/ledger';
 import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { SQLiteDialect } from 'drizzle-orm/sqlite-core';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Order from 'effect/Order';
 
 import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
@@ -217,17 +219,17 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     candidates.map(candidate => candidate.transactionId),
                     options
                 );
-                const transactionsWithOptions = new Set(options.map(option => option.transactionId));
 
-                return candidates
-                    .filter(
-                        candidate =>
-                            assignedCounterparts.has(candidate.transactionId) || !transactionsWithOptions.has(candidate.transactionId)
-                    )
-                    .map(candidate => ({
+                return Arr.sort(
+                    candidates.map(candidate => ({
                         ...candidate,
                         supersededTransactionId: assignedCounterparts.get(candidate.transactionId) ?? null
-                    }));
+                    })),
+                    Order.mapInput(
+                        Order.Boolean,
+                        (candidate: UnpairedOwnCardTransferCandidateInterface) => !isDefined(candidate.supersededTransactionId)
+                    )
+                );
             });
 
             const findSupersededAmounts = Effect.fnUntraced(function* (supersededTransactionId: number) {
