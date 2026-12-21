@@ -25,6 +25,14 @@ const byTransactionId = (left: number, right: number): number => left - right;
 
 const fetchIncomeDuplicateCanonicalId = () => fetchSingleCanonicalId(TransactionConsolidationTypeEnum.TRANSFER_PAIR);
 
+const separateAndConsolidateIncomeDuplicate = Effect.fnUntraced(function* (separatedId: number, duplicateId: number) {
+    yield* testSeedService.rejectedGroup([separatedId, duplicateId]);
+
+    expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
+
+    return yield* fetchIncomeDuplicateCanonicalId();
+});
+
 const seedWrongDestinationFixture = () =>
     Effect.gen(function* () {
         const transferMccId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
@@ -174,11 +182,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
             });
             yield* testSeedService.updateTransaction(alternativeTransfer.id, { externalSource: ExternalSourceEnum.MONOBANK });
 
-            yield* testSeedService.rejectedGroup([grandchildIncome.id, duplicateIncome.id]);
-
-            expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
-
-            const canonicalId = yield* fetchIncomeDuplicateCanonicalId();
+            const canonicalId = yield* separateAndConsolidateIncomeDuplicate(grandchildIncome.id, duplicateIncome.id);
 
             yield* expectConsolidationParent(alternativeTransfer.id, canonicalId);
             yield* expectConsolidationParent(duplicateIncome.id, canonicalId);
@@ -191,11 +195,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
             const farIncome = yield* seedFarIncome(targetAccount.id);
             const grandchildIncome = yield* seedNestedDescendant(existingTransfer.id, targetAccount.id);
 
-            yield* testSeedService.rejectedGroup([grandchildIncome.id, duplicateIncome.id]);
-
-            expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
-
-            const canonicalId = yield* fetchIncomeDuplicateCanonicalId();
+            const canonicalId = yield* separateAndConsolidateIncomeDuplicate(grandchildIncome.id, duplicateIncome.id);
 
             yield* expectConsolidationParent(existingTransfer.id, canonicalId);
             yield* expectConsolidationParent(farIncome.id, canonicalId);

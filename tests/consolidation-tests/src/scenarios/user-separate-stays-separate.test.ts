@@ -50,15 +50,19 @@ const consolidateAndSeparate = Effect.gen(function* () {
     return { ...pair, transferMccId: transferMcc.id };
 });
 
+const expectTransferPairStaysSeparate = Effect.fnUntraced(function* (expenseId: number, incomeId: number) {
+    expect(yield* runConsolidation()).toMatchObject({ found: 0, consolidated: 0 });
+    expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
+    expect((yield* testQueryService.fetchTransactionById(expenseId)).consolidationParentTransactionId).toBeNull();
+    expect((yield* testQueryService.fetchTransactionById(incomeId)).consolidationParentTransactionId).toBeNull();
+});
+
 layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
     it.effect('does not pair a user-separated transfer pair again', () =>
         Effect.gen(function* () {
             const { expense, income } = yield* consolidateAndSeparate;
 
-            expect(yield* runConsolidation()).toMatchObject({ found: 0, consolidated: 0 });
-            expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
-            expect((yield* testQueryService.fetchTransactionById(expense.id)).consolidationParentTransactionId).toBeNull();
-            expect((yield* testQueryService.fetchTransactionById(income.id)).consolidationParentTransactionId).toBeNull();
+            yield* expectTransferPairStaysSeparate(expense.id, income.id);
         })
     );
 
@@ -90,9 +94,7 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
             expect((yield* runConsolidation()).consolidated).toBe(1);
             yield* transactionService.deleteById(yield* fetchSingleCanonicalId(TransactionConsolidationTypeEnum.TRANSFER_PAIR));
 
-            expect(yield* runConsolidation()).toMatchObject({ found: 0, consolidated: 0 });
-            expect((yield* testQueryService.fetchTransactionById(expense.id)).consolidationParentTransactionId).toBeNull();
-            expect((yield* testQueryService.fetchTransactionById(income.id)).consolidationParentTransactionId).toBeNull();
+            yield* expectTransferPairStaysSeparate(expense.id, income.id);
         })
     );
 
