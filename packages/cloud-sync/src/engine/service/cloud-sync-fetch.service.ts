@@ -1,11 +1,4 @@
-import {
-    HOUSEHOLD_SYNC_ZONE,
-    PERSONAL_SYNC_ZONE,
-    SyncDatabaseScopeEnum,
-    SyncRecordRepository,
-    SyncZoneRoleEnum,
-    logAndContinue
-} from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncDatabaseScopeEnum, SyncRecordRepository, SyncZoneRoleEnum } from '@budgie/contracts';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -27,7 +20,9 @@ import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { CloudSyncTransport } from '../port/cloud-sync-transport.port';
+import { automateSyncApplyResult } from '../utils/automate-sync-apply-result.util';
 import { isCloudSyncSideRecordType } from '../utils/is-cloud-sync-side-record-type.util';
+import { mergeSyncApplyResults } from '../utils/merge-sync-apply-results.util';
 import { toCloudSyncEnvelope } from '../utils/to-cloud-sync-envelope.util';
 
 import { BankOwnershipService } from './bank-ownership.service';
@@ -62,80 +57,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
         const pendingAutomationRef = yield* Ref.make<SyncApplyResultInterface | null>(null);
         const pendingPrivateStateSerializationRef = yield* Ref.make<string | null>(null);
 
-        const mergeRecordArrays = (
-            left: Readonly<Record<string, readonly string[]>>,
-            right: Readonly<Record<string, readonly string[]>>
-        ): Readonly<Record<string, readonly string[]>> => {
-            const merged = new Map<string, Set<string>>();
-
-            for (const source of [left, right]) {
-                for (const [key, values] of Object.entries(source)) {
-                    const existing = merged.get(key) ?? new Set<string>();
-
-                    values.forEach(value => existing.add(value));
-                    merged.set(key, existing);
-                }
-            }
-
-            return Object.fromEntries([...merged].map(([key, values]) => [key, [...values].sort()]));
-        };
-
-        const mergeApplyResults = (current: SyncApplyResultInterface, next: SyncApplyResultInterface): SyncApplyResultInterface => {
-            const retriesByKey = new Map<string, SyncApplyResultInterface['ownerTransferRetries'][number]>();
-
-            for (const retry of [...current.ownerTransferRetries, ...next.ownerTransferRetries]) {
-                retriesByKey.set(`${retry.linkId}|${retry.zone}`, retry);
-            }
-
-            const reenqueuedByKey = new Map<
-                string,
-                { readonly recordType: string; readonly syncZone: string; readonly syncId: string; readonly changedColumns: Set<string> }
-            >();
-
-            for (const entry of [...current.reenqueued, ...next.reenqueued]) {
-                const key = `${entry.syncZone}|${entry.syncId}`;
-                const existing = reenqueuedByKey.get(key);
-
-                if (isDefined(existing)) {
-                    entry.changedColumns.forEach(column => existing.changedColumns.add(column));
-                } else {
-                    reenqueuedByKey.set(key, {
-                        recordType: entry.recordType,
-                        syncZone: entry.syncZone,
-                        syncId: entry.syncId,
-                        changedColumns: new Set(entry.changedColumns)
-                    });
-                }
-            }
-
-            return {
-                ownerTransferRetries: [...retriesByKey.values()],
-                touched: mergeRecordArrays(current.touched, next.touched),
-                touchedRows: mergeRecordArrays(current.touchedRows, next.touchedRows),
-                deleted: mergeRecordArrays(current.deleted, next.deleted),
-                accountIds: [...new Set([...current.accountIds, ...next.accountIds])],
-                heldBack: next.heldBack,
-                skipped: current.skipped + next.skipped,
-                rejected: [...current.rejected, ...next.rejected],
-                pausedZones: next.pausedZones,
-                reenqueued: [...reenqueuedByKey.values()].map(entry => ({
-                    ...entry,
-                    changedColumns: [...entry.changedColumns].sort()
-                })),
-                merged: [...current.merged, ...next.merged]
-            };
-        };
-
-        const automate = (result: SyncApplyResultInterface) =>
-            logAndContinue(
-                Effect.gen(function* () {
-                    yield* state.trackOwnerTransferRetries(result.ownerTransferRetries);
-                    for (const rejection of result.rejected) {
-                        yield* Effect.logError(rejection);
-                    }
-                    yield* automationService.afterApply(result);
-                })
-            );
+        const automate = (result: SyncApplyResultInterface) => automateSyncApplyResult(state, automationService, result);
 
         const flushPendingAutomation = Effect.fnUntraced(function* () {
             const pending = yield* Ref.getAndSet(pendingAutomationRef, null);
@@ -318,7 +240,9 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
 
                 if (event.scope === ICloudSyncScope.PRIVATE && (yield* Ref.get(isFetchingPrivateRef))) {
                     yield* state.trackOwnerTransferRetries(result.ownerTransferRetries);
-                    yield* Ref.update(pendingAutomationRef, current => (isDefined(current) ? mergeApplyResults(current, result) : result));
+                    yield* Ref.update(pendingAutomationRef, current =>
+                        isDefined(current) ? mergeSyncApplyResults(current, result) : result
+                    );
                 } else {
                     yield* automate(result);
                 }

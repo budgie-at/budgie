@@ -1,4 +1,4 @@
-import { TransactionEntryRepository, TransactionRepository } from '@budgie/contracts';
+import { TransactionEntryRepository, TransactionRejectedGroupRepository, TransactionRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -13,6 +13,7 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
         make: Effect.gen(function* () {
             const transactionRepository = yield* TransactionRepository;
             const transactionEntryRepository = yield* TransactionEntryRepository;
+            const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
 
             const isEligibleLiveSource = (transaction: TransactionWithEntriesEntityInterface): boolean =>
                 !isDefined(transaction.consolidationParentTransactionId) &&
@@ -21,7 +22,8 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
 
             const findEligibleSourceTransactions = Effect.fn('ConsolidationEligibilityService.findEligibleSourceTransactions')(function* (
                 sourceTransactionIds: number[],
-                allowedMovedSourceTransactionIds: number[] = []
+                allowedMovedSourceTransactionIds: number[] = [],
+                targetCanonicalTransactionIds: number[] = []
             ) {
                 if (isEmptyArray(sourceTransactionIds)) {
                     return null;
@@ -41,7 +43,14 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     return null;
                 }
 
-                if (fresh.every(isEligibleLiveSource)) {
+                if (
+                    fresh.every(isEligibleLiveSource) &&
+                    !(yield* transactionRejectedGroupRepository.hasRejectedGroup([
+                        ...sourceTransactionIds,
+                        ...allowedMovedSourceTransactionIds,
+                        ...targetCanonicalTransactionIds
+                    ]))
+                ) {
                     return fresh;
                 }
 
@@ -77,7 +86,8 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     !isDefined(existingTransfer) ||
                     isDefined(existingTransfer.updatedBy) ||
                     !isEligibleLiveSource(existingTransfer) ||
-                    !sourceTransactions.every(isEligibleLiveSource)
+                    !sourceTransactions.every(isEligibleLiveSource) ||
+                    (yield* transactionRejectedGroupRepository.hasRejectedGroup(uniqueIds))
                 ) {
                     return null;
                 }
@@ -87,11 +97,13 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
 
             const areCandidatesStillEligible = Effect.fn('ConsolidationEligibilityService.areCandidatesStillEligible')(function* (
                 sourceTransactionIds: number[],
-                allowedMovedSourceTransactionIds: number[] = []
+                allowedMovedSourceTransactionIds: number[] = [],
+                targetCanonicalTransactionIds: number[] = []
             ) {
                 const eligibleSourceTransactions = yield* findEligibleSourceTransactions(
                     sourceTransactionIds,
-                    allowedMovedSourceTransactionIds
+                    allowedMovedSourceTransactionIds,
+                    targetCanonicalTransactionIds
                 );
 
                 return isDefined(eligibleSourceTransactions);
@@ -106,6 +118,6 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
     }
 ) {
     static readonly layer = Layer.effect(ConsolidationEligibilityService, ConsolidationEligibilityService.make).pipe(
-        Layer.provide([TransactionRepository.layer, TransactionEntryRepository.layer])
+        Layer.provide([TransactionRepository.layer, TransactionEntryRepository.layer, TransactionRejectedGroupRepository.layer])
     );
 }

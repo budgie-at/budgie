@@ -4,6 +4,7 @@ import {
     PERSONAL_SYNC_ZONE,
     RANDOM_SYNC_ID_SQL,
     SYNC_IDENTITY_TABLES,
+    SyncOutboxOperationEnum,
     SyncRecordTypeEnum,
     SyncApplyStateRepository
 } from '@budgie/contracts';
@@ -13,7 +14,9 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncAccountBalanceRefresher } from '../../apply/service/sync-account-balance-refresher.service';
+import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
+import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { HouseholdShareService } from '../../share/service/household-share.service';
 import { buildHouseholdRemovalStatements } from '../utils/build-household-removal-statements.util';
 
@@ -24,6 +27,7 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
             const applyStateRepository = yield* SyncApplyStateRepository;
             const householdShareService = yield* HouseholdShareService;
             const balanceRefresher = yield* SyncAccountBalanceRefresher;
+            const outboxRepository = yield* SyncOutboxRepository;
             const identityTableNames = SYNC_IDENTITY_TABLES.map(table => table.name);
             const movedTableNames = identityTableNames.filter(tableName => tableName !== 'categories' && tableName !== 'tags');
             const touchedTables = [
@@ -60,6 +64,51 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                     )
                 );
 
+            const rejectedGroupsTable = 'transaction_rejected_groups';
+            const hasCapturedMemberSql = `EXISTS (SELECT 1 FROM json_each(rejected_group.member_sync_ids) member WHERE member.value IN (SELECT old_sync_id FROM household_transaction_sync_ids))`;
+
+            const captureHouseholdTransactionSyncIds = Db.query(db =>
+                db.$client.unsafe(`DROP TABLE IF EXISTS household_transaction_sync_ids`)
+            ).pipe(
+                Effect.andThen(
+                    Db.query(db =>
+                        db.$client.unsafe(
+                            `CREATE TEMP TABLE household_transaction_sync_ids AS SELECT id, sync_id AS old_sync_id FROM transactions WHERE sync_zone = ? AND sync_id IS NOT NULL`,
+                            [HOUSEHOLD_SYNC_ZONE]
+                        )
+                    )
+                )
+            );
+
+            const remapSyncIdsSql = (column: string) => `(
+                SELECT json_group_array(value) FROM (
+                    SELECT COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = member.value), member.value) AS value
+                    FROM json_each(rejected_group.${column}) member
+                    ORDER BY value
+                )
+            )`;
+
+            const findRemappedGroupOwners = Db.query(db =>
+                db.$client.unsafe<{ readonly syncId: string; readonly syncZone: string }>(
+                    `SELECT DISTINCT owner.sync_id AS syncId, owner.sync_zone AS syncZone
+                    FROM ${rejectedGroupsTable} AS rejected_group
+                    INNER JOIN transactions AS owner ON owner.id = rejected_group.transaction_id
+                    WHERE owner.sync_id IS NOT NULL AND ${hasCapturedMemberSql}`
+                )
+            );
+
+            const remapRejectedGroups = Db.mutation(
+                { type: 'update', tables: [rejectedGroupsTable] },
+                Effect.forEach(
+                    [
+                        `UPDATE OR IGNORE ${rejectedGroupsTable} AS rejected_group SET member_sync_ids = ${remapSyncIdsSql('member_sync_ids')}, transfer_member_sync_ids = ${remapSyncIdsSql('transfer_member_sync_ids')} WHERE ${hasCapturedMemberSql}`,
+                        `DROP TABLE household_transaction_sync_ids`
+                    ],
+                    statement => Db.query(db => db.$client.unsafe(statement)),
+                    { discard: true }
+                )
+            );
+
             const enqueueUnrecordedPersonalRoots = Db.mutation(
                 { type: 'insert', tables: ['sync_outbox'] },
                 Effect.forEach(
@@ -88,9 +137,27 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                             yield* applyStateRepository.withoutTriggers(
                                 Effect.gen(function* () {
                                     yield* householdShareService.moveLabelsToPersonal();
+                                    yield* captureHouseholdTransactionSyncIds;
                                     yield* Db.mutation(
                                         { type: 'update', tables: movedTableNames },
                                         Effect.forEach(movedTableNames, moveTableToPersonal, { discard: true })
+                                    );
+                                    const remappedGroupOwners = yield* findRemappedGroupOwners;
+
+                                    const remappedGroupColumns = yield* stringifySyncJson([rejectedGroupsTable]);
+
+                                    yield* remapRejectedGroups;
+                                    yield* Effect.forEach(
+                                        remappedGroupOwners,
+                                        ({ syncId, syncZone }) =>
+                                            outboxRepository.enqueue({
+                                                recordType: SyncRecordTypeEnum.TRANSACTION,
+                                                syncZone,
+                                                syncId,
+                                                operation: SyncOutboxOperationEnum.SAVE,
+                                                changedColumns: remappedGroupColumns
+                                            }),
+                                        { discard: true }
                                     );
                                     yield* removeHouseholdRows;
                                 })
@@ -111,6 +178,6 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
     }
 ) {
     static readonly layer = Layer.effect(HouseholdMembershipService, HouseholdMembershipService.make).pipe(
-        Layer.provide([SyncApplyStateRepository.layer, HouseholdShareService.layer])
+        Layer.provide([SyncApplyStateRepository.layer, HouseholdShareService.layer, SyncOutboxRepository.layer])
     );
 }

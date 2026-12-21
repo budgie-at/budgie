@@ -54,7 +54,9 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
         await b.expectId(ctx, 'TransactionInfo.Row.Consolidation', 10_000);
         await sources('E2E Refund Partial', '+₴40');
         await b.tapId(ctx, 'ConsolidationSourceModal.RevertButton');
-        await t.confirmRevertConsolidation(ctx);
+        await expect(b.byText(screen, 'Undo refund?')).toBeVisible({ timeout: 10_000 });
+        await b.alertButton(screen, 'Undo Refund').tap();
+        await expect(b.byText(screen, 'Undo refund?')).toBeHidden({ timeout: 15_000 });
         await openInfo('3/income');
         await b.expectNoId(ctx, 'TransactionInfo.Row.RefundSummary', 10_000);
         await t.openInfoConversions(ctx);

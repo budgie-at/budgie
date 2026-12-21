@@ -25,7 +25,6 @@ import { buildPrimaryEntry } from '../../core/utils/build-primary-entry.util';
 import { INZHUR_BANK_DESCRIPTION_PATTERNS } from '../constant/inzhur-bank-description-patterns.constant';
 import { INZHUR_MANUAL_EXTERNAL_ID_PREFIX } from '../constant/inzhur-manual-external-id-prefix.constant';
 import { INZHUR_OPENING_BALANCE_EXTERNAL_ID } from '../constant/inzhur-opening-balance-external-id.constant';
-import { INZHUR_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-operation-external-id-prefix.constant';
 import { InzhurOperationKindEnum } from '../enum/inzhur-operation-kind.enum';
 import { InzhurPriceMissingError } from '../error/inzhur-price-missing.error';
 import { inzhurOperationsParser } from '../parser/inzhur-operations.parser';
@@ -36,6 +35,7 @@ import { buildInzhurTransactionInput } from '../utils/build-inzhur-transaction-i
 import { buildInzhurYieldFields } from '../utils/build-inzhur-yield-fields.util';
 import { findLowestDayEndBalance } from '../utils/find-lowest-day-end-balance.util';
 import { getKyivDayStart } from '../utils/get-kyiv-day-start.util';
+import { isInzhurOperationExternalId } from '../utils/is-inzhur-operation-external-id.util';
 import { isInzhurPeriod } from '../utils/is-inzhur-period.util';
 import { parseInzhurOperationExternalId } from '../utils/parse-inzhur-operation-external-id.util';
 import { sumSignedAccountEntries } from '../utils/sum-signed-account-entries.util';
@@ -44,6 +44,7 @@ import { toKyivDay } from '../utils/to-kyiv-day.util';
 
 import { InzhurBankFlowService } from './inzhur-bank-flow.service';
 import { InzhurFundAccountService } from './inzhur-fund-account.service';
+import { InzhurLegacyExternalIdService } from './inzhur-legacy-external-id.service';
 import { InzhurOpeningBalanceService } from './inzhur-opening-balance.service';
 import { InzhurOperationsBankPairingService } from './inzhur-operations-bank-pairing.service';
 import { InzhurSetupService } from './inzhur-setup.service';
@@ -72,6 +73,7 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
             const inzhurFundAccountService = yield* InzhurFundAccountService;
             const inzhurOperationsBankPairingService = yield* InzhurOperationsBankPairingService;
             const inzhurSetupService = yield* InzhurSetupService;
+            const inzhurLegacyExternalIdService = yield* InzhurLegacyExternalIdService;
             const syncFileReader = yield* SyncFileReader;
             const syncWorkload = yield* SyncWorkload;
             const millisecondsPerSecond = 1000;
@@ -217,16 +219,14 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                 const isPreExportBankFlow = (transaction: TransactionWithEntriesEntityInterface) =>
                     transaction.operatedAt < firstAt &&
                     INZHUR_BANK_DESCRIPTION_PATTERNS.externalSources.some(source => source === transaction.externalSource) &&
-                    !transaction.entries.some(entry => entry.externalId?.startsWith(INZHUR_OPERATION_EXTERNAL_ID_PREFIX));
+                    !transaction.entries.some(entry => isInzhurOperationExternalId(entry.externalId));
                 const movements = cashLedger
                     .filter(transaction => transaction.externalId !== INZHUR_OPENING_BALANCE_EXTERNAL_ID)
                     .map(transaction => ({
                         at:
                             parseInzhurOperationExternalId(
                                 transaction.entries.find(
-                                    entry =>
-                                        entry.accountId === cashAccountId &&
-                                        entry.externalId?.startsWith(INZHUR_OPERATION_EXTERNAL_ID_PREFIX)
+                                    entry => entry.accountId === cashAccountId && isInzhurOperationExternalId(entry.externalId)
                                 )?.externalId ??
                                     transaction.externalId ??
                                     ''
@@ -269,6 +269,11 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
                 yield* inzhurBankFlowService.convert({ ...setup, fundAccounts }, null);
 
                 const fundAccountIds = fundAccounts.map(account => account.id);
+                const { earliestConvertedAt, latestOperationAt } = yield* inzhurLegacyExternalIdService.convert([
+                    cashAccountId,
+                    ...fundAccountIds
+                ]);
+
                 const before = yield* transactionRepository.findByAccountIdsWithEntries([cashAccountId, ...fundAccountIds]);
                 const replacedPurchases = before.filter(
                     transaction => isInzhurPeriod(transaction, { from: periodStart, until: periodEnd }) && isManualPurchase(transaction)
@@ -424,11 +429,20 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
 
                 const coverageStart = DateTime.toDateUtc(
                     DateTime.makeUnsafe(
-                        Math.min(setup.cashSync.backwardSyncedAt?.getTime() ?? plan.firstAt.getTime(), plan.firstAt.getTime())
+                        Math.min(
+                            setup.cashSync.backwardSyncedAt?.getTime() ?? plan.firstAt.getTime(),
+                            plan.firstAt.getTime(),
+                            earliestConvertedAt
+                        )
                     )
                 );
                 const coverageEnd = DateTime.toDateUtc(
-                    DateTime.makeUnsafe(Math.max(setup.cashSync.forwardSyncedAt?.getTime() ?? 0, plan.lastAt.getTime()))
+                    DateTime.makeUnsafe(
+                        Math.max(
+                            Number.isFinite(earliestConvertedAt) ? latestOperationAt : (setup.cashSync.forwardSyncedAt?.getTime() ?? 0),
+                            plan.lastAt.getTime()
+                        )
+                    )
                 );
                 yield* adjustOpeningCash(setup, coverageStart, coverageEnd);
 
@@ -512,6 +526,7 @@ export class InzhurOperationsImportService extends Context.Service<InzhurOperati
             InzhurOpeningBalanceService.layer,
             InzhurOperationsBankPairingService.layer,
             InzhurFundAccountService.layer,
+            InzhurLegacyExternalIdService.layer,
             InzhurSetupService.layer
         ])
     );

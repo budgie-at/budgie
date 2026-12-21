@@ -2,7 +2,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
@@ -118,6 +119,7 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                 LEFT JOIN mcc_categories end_leg_mcc ON end_leg_mcc.id = end_leg_entry.mcc_category_id
                 WHERE (end_leg_mcc.mcc_group_id IS NULL OR end_leg_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID})
                     AND ${buildCalibratedTransferExclusionSql('end_leg_tx', 'invented_legs.accountId')}
+                    AND ${buildNotRejectedMembersSql(['invented_legs.canonicalTransactionId', 'end_leg_tx.id'])}
             ),
             ranked_rows AS (
                 SELECT

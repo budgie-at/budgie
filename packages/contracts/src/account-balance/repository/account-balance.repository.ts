@@ -34,6 +34,7 @@ import { TransactionConsolidationTypeEnum } from '../../transaction/enum/transac
 import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
 import { AccountBalanceEntityTable } from '../table/account-balance-entity.table';
+import { buildCashMovementRankSql, buildCashSaleCoverageSql } from '../utils/build-cash-movement-rank-sql.util';
 import { getDebtLedgerBalance } from '../utils/get-debt-ledger-balance.util';
 
 import type { DB } from '../../@generic/type/db.type';
@@ -232,6 +233,44 @@ const getDebtEventDirectionSumSql = (direction: DebtEventDirectionEnum) =>
         Number
     );
 
+const getMinimumLedgerBalance = (accountId: number, operatedFrom: Date, comparison: '>' | '>=') => {
+    const operatedFromSeconds = Math.floor(operatedFrom.getTime() / 1000);
+
+    return Db.unsafeRead<{ readonly balance: number }>(
+        String.raw`
+                WITH entries AS (
+                    SELECT COALESCE(original_tx.operated_at, transactions.operated_at) AS operated_at,
+                        transactions.type != '${TransactionTypeEnum.ADJUSTMENT}' AS is_trade,
+                        transactions.sync_id AS sync_id,
+                        transactions.id AS transaction_id,
+                        transaction_entries.id AS entry_id,
+                        CASE WHEN transaction_entries.type = '${TransactionEntryTypeEnum.DEBIT}'
+                            THEN transaction_entries.amount
+                            WHEN transaction_entries.type IN ('${TransactionEntryTypeEnum.CREDIT}', '${TransactionEntryTypeEnum.FEE}')
+                            THEN -transaction_entries.amount ELSE 0 END AS amount
+                    FROM transaction_entries
+                    INNER JOIN transactions ON transactions.id = transaction_entries.transaction_id
+                    LEFT JOIN transactions original_tx ON original_tx.id = transaction_entries.original_transaction_id
+                    WHERE transaction_entries.account_id = ?
+                      AND transaction_entries.deleted_at IS NULL
+                      AND transactions.deleted_at IS NULL
+                      AND transactions.consolidation_parent_transaction_id IS NULL
+                      AND (transaction_entries.original_transaction_id IS NULL OR transactions.consolidation_type = '${TransactionConsolidationTypeEnum.REFUND}')
+                ), balances AS (
+                    SELECT operated_at,
+                        SUM(amount) OVER (ORDER BY operated_at, is_trade, amount DESC, sync_id, transaction_id, entry_id ROWS UNBOUNDED PRECEDING) AS balance
+                    FROM entries
+                )
+                SELECT MIN(balance) AS balance FROM (
+                    SELECT COALESCE(SUM(amount), 0) AS balance FROM entries WHERE operated_at <= ?
+                    UNION ALL
+                    SELECT balance FROM balances WHERE operated_at ${comparison} ?
+                )
+            `,
+        [accountId, operatedFromSeconds, operatedFromSeconds]
+    ).pipe(Effect.map(([row]) => row.balance));
+};
+
 const getDebtLedgerAmounts = (accountIds: number[]) =>
     Db.query(db =>
         db
@@ -401,42 +440,8 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                 })
             );
         }),
-        getMinimumLedgerBalanceFrom: (accountId: number, operatedFrom: Date) => {
-            const operatedFromSeconds = Math.floor(operatedFrom.getTime() / 1000);
-
-            return Db.unsafeRead<{ readonly balance: number }>(
-                String.raw`
-                    WITH entries AS (
-                        SELECT COALESCE(original_tx.operated_at, transactions.operated_at) AS operated_at,
-                            transactions.type != '${TransactionTypeEnum.ADJUSTMENT}' AS is_trade,
-                            transactions.id AS transaction_id,
-                            transaction_entries.id AS entry_id,
-                            CASE WHEN transaction_entries.type = '${TransactionEntryTypeEnum.DEBIT}'
-                                THEN transaction_entries.amount
-                                WHEN transaction_entries.type IN ('${TransactionEntryTypeEnum.CREDIT}', '${TransactionEntryTypeEnum.FEE}')
-                                THEN -transaction_entries.amount ELSE 0 END AS amount
-                        FROM transaction_entries
-                        INNER JOIN transactions ON transactions.id = transaction_entries.transaction_id
-                        LEFT JOIN transactions original_tx ON original_tx.id = transaction_entries.original_transaction_id
-                        WHERE transaction_entries.account_id = ?
-                          AND transaction_entries.deleted_at IS NULL
-                          AND transactions.deleted_at IS NULL
-                          AND transactions.consolidation_parent_transaction_id IS NULL
-                          AND (transaction_entries.original_transaction_id IS NULL OR transactions.consolidation_type = '${TransactionConsolidationTypeEnum.REFUND}')
-                    ), balances AS (
-                        SELECT operated_at,
-                            SUM(amount) OVER (ORDER BY operated_at, is_trade, transaction_id, entry_id ROWS UNBOUNDED PRECEDING) AS balance
-                        FROM entries
-                    )
-                    SELECT MIN(balance) AS balance FROM (
-                        SELECT COALESCE(SUM(amount), 0) AS balance FROM entries WHERE operated_at <= ?
-                        UNION ALL
-                        SELECT balance FROM balances WHERE operated_at > ?
-                    )
-                `,
-                [accountId, operatedFromSeconds, operatedFromSeconds]
-            ).pipe(Effect.map(([row]) => row.balance));
-        },
+        getMinimumLedgerBalanceFrom: (accountId: number, operatedFrom: Date) => getMinimumLedgerBalance(accountId, operatedFrom, '>='),
+        getMinimumLedgerBalanceAfter: (accountId: number, operatedAt: Date) => getMinimumLedgerBalance(accountId, operatedAt, '>'),
         getLedgerMovements: (accountId: number) =>
             Db.query(db =>
                 db
@@ -448,6 +453,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                     })
                     .from(TransactionEntryEntityTable)
                     .innerJoin(TransactionEntityTable, eq(TransactionEntityTable.id, TransactionEntryEntityTable.transactionId))
+                    .leftJoin(buildCashSaleCoverageSql(accountId), sql`cash_sale_coverage.transaction_id = ${TransactionEntityTable.id}`)
                     .where(
                         and(
                             eq(TransactionEntryEntityTable.accountId, accountId),
@@ -457,7 +463,12 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                         )
                     )
                     .groupBy(TransactionEntityTable.id)
-                    .orderBy(asc(TransactionEntityTable.operatedAt), asc(TransactionEntityTable.id))
+                    .orderBy(
+                        asc(TransactionEntityTable.operatedAt),
+                        buildCashMovementRankSql(getTransactionsSumSql()),
+                        asc(TransactionEntityTable.syncId),
+                        asc(TransactionEntityTable.id)
+                    )
             ),
         getLedgerBalanceUntil: (accountId: number, operatedUntil: Date) => {
             const originalTransaction = alias(TransactionEntityTable, 'original_tx');

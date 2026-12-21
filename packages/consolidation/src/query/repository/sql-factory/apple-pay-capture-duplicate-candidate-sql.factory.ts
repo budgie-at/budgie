@@ -3,7 +3,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
@@ -136,6 +137,7 @@ export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
         INNER JOIN bank_charges bank
             ON bank.accountId = capture.accountId
             AND bank.bankTransactionId != capture.captureTransactionId
+            AND ${buildNotRejectedMembersSql(['bank.bankTransactionId', 'capture.captureTransactionId'])}
             AND bank.operatedAt BETWEEN capture.operatedAt - ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
                 AND capture.operatedAt + ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
             AND (capture.externalSource != '${ExternalSourceEnum.RECEIPT}' OR (

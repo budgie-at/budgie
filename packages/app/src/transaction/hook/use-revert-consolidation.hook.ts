@@ -36,7 +36,7 @@ export const useRevertConsolidation = (transactionId: number, onSuccess?: EmptyF
                     title: isRefund ? t`Undo refund?` : t`Separate transactions?`,
                     message: isRefund
                         ? t`The refund and the purchase become separate entries again.`
-                        : t`The merged transactions become separate entries again.`,
+                        : t`The merged transactions become separate entries again. Budgie won't merge them again.`,
                     confirmText: isRefund ? t`Undo Refund` : t`Separate`,
                     cancelText: t`Cancel`,
                     isDestructive: true

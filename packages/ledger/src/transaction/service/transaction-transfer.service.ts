@@ -5,6 +5,7 @@ import {
     Db,
     DebtEventRepository,
     TransactionEntryCreateEntityInterface,
+    TransactionEntryCreateInputInterface,
     TransactionEntryKindEnum,
     TransactionEntryRepository,
     TransactionEntryTypeEnum,
@@ -201,18 +202,33 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
             return yield* computeTransferConversion({ direction, params, transaction, fromAccount, toAccount, counterAmount });
         });
 
+        const mapInputFeeEntries = Effect.fnUntraced(function* (
+            entries: TransactionEntryCreateInputInterface[],
+            transactionId: number,
+            operatedAt: Date
+        ) {
+            const valuations = yield* entryBaseValuationService.valueEntries(entries, operatedAt);
+
+            return entries.map(entry => transactionMapEntryInputToCreateEntity(entry, transactionId, valuations.get(entry)));
+        });
+
         const buildConversionFeeEntries = Effect.fnUntraced(function* (
             params: ConvertToTransferParamsInterface,
             conversion: TransferConversionResultInterface
         ) {
-            if (isNotEmptyArray(params.feeEntries)) {
-                const feeEntries = params.feeEntries.map(entry => ({ ...entry, accountId: conversion.creditAccountId }));
-                const feeValuations = yield* entryBaseValuationService.valueEntries(feeEntries, conversion.operatedAt);
+            const carriedEntities = yield* mapInputFeeEntries([...(params.carriedFeeEntries ?? [])], params.id, conversion.operatedAt);
 
-                return feeEntries.map(entry => transactionMapEntryInputToCreateEntity(entry, params.id, feeValuations.get(entry)));
+            if (isNotEmptyArray(params.feeEntries)) {
+                const suppliedEntities = yield* mapInputFeeEntries(
+                    params.feeEntries.map(entry => ({ ...entry, accountId: conversion.creditAccountId })),
+                    params.id,
+                    conversion.operatedAt
+                );
+
+                return [...suppliedEntities, ...carriedEntities];
             }
 
-            return yield* Effect.forEach(
+            const retainedEntities = yield* Effect.forEach(
                 conversion.feeEntries,
                 entry =>
                     entryBaseValuationService
@@ -224,6 +240,8 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
                         .pipe(Effect.map(valuation => buildFeeEntryCreateEntity(params.id, entry, valuation))),
                 { concurrency: 'unbounded' }
             );
+
+            return [...retainedEntities, ...carriedEntities];
         });
 
         const persistTransferConversion = Effect.fnUntraced(

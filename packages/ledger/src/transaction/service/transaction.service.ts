@@ -139,7 +139,11 @@ export class TransactionService extends Context.Service<TransactionService>()('@
             yield* accountBalanceIncrementalService.updateAllBalances(true);
         });
 
-        const deleteTransaction = Effect.fn('TransactionService.deleteTransaction')(function* (id: number, shouldKeepTombstone: boolean) {
+        const deleteTransaction = Effect.fn('TransactionService.deleteTransaction')(function* (
+            id: number,
+            shouldKeepTombstone: boolean,
+            isUserSeparation: boolean
+        ) {
             if (yield* transactionRepository.isForeignTransferLeg(id)) {
                 return;
             }
@@ -147,7 +151,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
             if (isDefined(transaction?.consolidationType)) {
                 const affectedAccountIds = yield* unconsolidationService.collectAffectedAccountIds([id]);
 
-                if (transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND) {
+                if (isUserSeparation || transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND) {
                     yield* unconsolidationService.revertByUser(id);
                 } else {
                     yield* unconsolidationService.unconsolidateById(id);
@@ -208,8 +212,9 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                 },
                 effect => Db.transaction(effect)
             ),
-            deleteById: (id: number) => Db.transaction(deleteTransaction(id, true)),
-            purgeById: (id: number) => Db.transaction(deleteTransaction(id, false)),
+            deleteById: (id: number) => Db.transaction(deleteTransaction(id, true, true)),
+            deleteImportedDuplicateById: (id: number) => Db.transaction(deleteTransaction(id, true, false)),
+            purgeById: (id: number) => Db.transaction(deleteTransaction(id, false, false)),
             unconsolidateById: Effect.fn('TransactionService.unconsolidateById')(
                 function* (id: number) {
                     const affectedAccountIds = yield* unconsolidationService.collectAffectedAccountIds([id]);

@@ -1,0 +1,2 @@
+export const buildConsolidationMemberSyncIdsSql = (rootIdSqls: readonly string[]): string =>
+    `WITH RECURSIVE consolidation_members(id) AS (VALUES ${rootIdSqls.map(rootIdSql => `(${rootIdSql})`).join(', ')} UNION SELECT child.id FROM transactions child INNER JOIN consolidation_members parent ON child.consolidation_parent_transaction_id = parent.id) SELECT consolidation_member_tx.sync_id FROM transactions consolidation_member_tx WHERE consolidation_member_tx.id IN consolidation_members`;

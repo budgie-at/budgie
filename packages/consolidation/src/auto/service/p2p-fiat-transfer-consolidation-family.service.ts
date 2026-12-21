@@ -1,4 +1,4 @@
-import { AccountTypeEnum, YIELD_TO_UI } from '@budgie/contracts';
+import { AccountTypeEnum, TransactionRejectedGroupRepository, YIELD_TO_UI } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -26,6 +26,7 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
             const consolidationCandidateRepository = yield* ConsolidationCandidateRepository;
             const consolidationExecutorService = yield* ConsolidationExecutorService;
             const consolidationRepairExecutorService = yield* ConsolidationRepairExecutorService;
+            const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
             const maxBankExpenseCount = 3;
 
             const computeRateDifference = (impliedExchangeRate: number, expectedExchangeRate: number): number =>
@@ -238,9 +239,20 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
                 if (unreservedRows.length < rows.length) {
                     hadSelectionContention = true;
                 }
-                const atomicCandidates = selectCandidates([...buildBuyCandidates(unreservedRows), ...buildSellCandidates(unreservedRows)]);
+                const candidates = [...buildBuyCandidates(unreservedRows), ...buildSellCandidates(unreservedRows)];
+                const rejectedGroupMemberIds = yield* transactionRejectedGroupRepository.findIdsInRejectedGroups(
+                    candidates.flatMap(candidate => candidate.sourceTransactionIds)
+                );
+                const unrejectedCandidates = yield* Effect.filter(candidates, candidate =>
+                    candidate.sourceTransactionIds.some(transactionId => rejectedGroupMemberIds.has(transactionId))
+                        ? Effect.map(
+                              transactionRejectedGroupRepository.hasRejectedGroup(candidate.sourceTransactionIds),
+                              isRejected => !isRejected
+                          )
+                        : Effect.succeed(true)
+                );
 
-                return [...authoritativeCandidates, ...atomicCandidates];
+                return [...authoritativeCandidates, ...selectCandidates(unrejectedCandidates)];
             });
 
             return makeConsolidationFamilyStrategy<P2pFiatTransferCandidateInterface>(
@@ -291,7 +303,8 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
         Layer.provide([
             ConsolidationCandidateRepository.layer,
             ConsolidationExecutorService.layer,
-            ConsolidationRepairExecutorService.layer
+            ConsolidationRepairExecutorService.layer,
+            TransactionRejectedGroupRepository.layer
         ])
     );
 }

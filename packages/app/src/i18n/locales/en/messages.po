@@ -1475,6 +1475,10 @@ msgstr "account currency"
 msgid "Account name"
 msgstr "Account name"
 
+#: src/sync/hook/use-quick-import.hook.ts
+msgid "Account not connected"
+msgstr "Account not connected"
+
 #. js-lingui-explicit-id
 #: ../ledger/src/transaction/service/transfer-creation.service.ts
 msgid "transaction.accountNotFound"
@@ -10851,8 +10855,8 @@ msgstr "The key is missing or was rejected."
 
 #: src/transaction/hook/use-delete-transaction.hook.ts
 #: src/transaction/hook/use-revert-consolidation.hook.ts
-msgid "The merged transactions become separate entries again."
-msgstr "The merged transactions become separate entries again."
+msgid "The merged transactions become separate entries again. Budgie won't merge them again."
+msgstr "The merged transactions become separate entries again. Budgie won't merge them again."
 
 #: src/rule/constant/rule-condition-field.constant.ts
 msgid "The note on a payment"
@@ -10866,6 +10870,7 @@ msgstr "The price changed."
 msgid "The primary tag is used in summaries. Choose Make primary on another selected tag to change it."
 msgstr "The primary tag is used in summaries. Choose Make primary on another selected tag to change it."
 
+#: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 #: src/transaction/hook/use-revert-consolidation.hook.ts
 msgid "The refund and the purchase become separate entries again."
 msgstr "The refund and the purchase become separate entries again."
@@ -10941,6 +10946,10 @@ msgstr "This account"
 #: src/sync/component/enable-banking-connect-account-row/enable-banking-connect-account-row.tsx
 msgid "This account already syncs"
 msgstr "This account already syncs"
+
+#: src/sync/hook/use-quick-import.hook.ts
+msgid "This account is no longer connected. Reconnect it and import again."
+msgstr "This account is no longer connected. Reconnect it and import again."
 
 #: src/sync/constant/sync-error-label.constant.ts
 msgid "This account is not linked to the bank authorization. Link it in Enable Banking, then authorize again."
@@ -11709,9 +11718,11 @@ msgstr "Undo pay in parts"
 msgid "Undo pay in parts?"
 msgstr "Undo pay in parts?"
 
+#: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 #: src/transaction/components/convert-to-refund-footer/convert-to-refund-footer.tsx
 #: src/transaction/components/transaction-info-delete-row/transaction-info-delete-row.tsx
 #: src/transaction/components/transaction-list-revert-menu-item/transaction-list-revert-menu-item.tsx
+#: src/transaction/components/update-transaction-actions-menu/update-transaction-actions-menu.tsx
 #: src/transaction/hook/use-revert-consolidation.hook.ts
 msgid "Undo Refund"
 msgstr "Undo Refund"

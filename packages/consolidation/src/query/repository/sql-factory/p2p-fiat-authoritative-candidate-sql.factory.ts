@@ -4,7 +4,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { P2P_FIAT_BANK_ACCOUNT_TYPE_SQL } from '../../../shared/constant/p2p-fiat-bank-account-type-sql.constant';
@@ -174,4 +175,5 @@ export const buildP2pFiatAuthoritativeCandidateSql = scopedSql`
             AND (p2p.quotedAmount - bank.amount) * 1.0 / p2p.quotedAmount <= ${TRANSFER_PAIR_P2P_FIAT_AUTHORITATIVE_MAX_DELTA_RATIO}
     )
     SELECT * FROM authoritative_pairs
+    WHERE ${buildNotRejectedMembersSql(['authoritative_pairs.expenseTransactionId', 'authoritative_pairs.incomeTransactionId'])}
 `;

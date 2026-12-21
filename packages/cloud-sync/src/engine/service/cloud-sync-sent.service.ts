@@ -7,14 +7,17 @@ import * as Ref from 'effect/Ref';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { SyncApplyService } from '../../apply/service/sync-apply.service';
+import { SyncAutomationService } from '../../automation/service/sync-automation.service';
 import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
 import { SyncUploadService } from '../../upload/service/sync-upload.service';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
 import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
+import { automateSyncApplyResult } from '../utils/automate-sync-apply-result.util';
 import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
 import { isCloudSyncSideRecordType } from '../utils/is-cloud-sync-side-record-type.util';
+import { mergeSyncApplyResults } from '../utils/merge-sync-apply-results.util';
 import { toCloudSyncEnvelope } from '../utils/to-cloud-sync-envelope.util';
 
 import { CloudSyncDrainService } from './cloud-sync-drain.service';
@@ -30,6 +33,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
         const stateStore = yield* CloudSyncStateStore;
         const uploadService = yield* SyncUploadService;
         const applyService = yield* SyncApplyService;
+        const automationService = yield* SyncAutomationService;
         const identityRepository = yield* SyncIdentityRepository;
         const state = yield* CloudSyncSessionState;
         const drainService = yield* CloudSyncDrainService;
@@ -126,7 +130,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
             const label = state.labelOf(failure);
 
             if (!isDefined(label) || failure.isRetried) {
-                return;
+                return null;
             }
 
             const recordKey = buildCloudSyncKey(label, failure.recordName);
@@ -137,34 +141,34 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
             if (label === HOUSEHOLD_SYNC_ZONE && isHouseholdLossCode(failure.code)) {
                 yield* householdService.endHouseholdUnlocked(state.householdEndMode());
 
-                return;
+                return null;
             }
 
             if (failure.code === ICloudErrorCode.ZONE_NOT_FOUND || failure.code === ICloudErrorCode.ENCRYPTED_DATA_RESET) {
                 yield* engineService.recoverZoneUnlocked();
 
-                return;
+                return null;
             }
 
-            if (failure.code === ICloudErrorCode.SERVER_RECORD_CHANGED && isDefined(failure.serverRecord)) {
-                const { serverRecord } = failure;
+            const serverRecord = failure.code === ICloudErrorCode.SERVER_RECORD_CHANGED ? failure.serverRecord : null;
 
-                if (isSideRecord) {
-                    yield* storeSideRecord(toCloudSyncEnvelope(serverRecord, label), serverRecord.systemFields);
+            if (isDefined(serverRecord) && isSideRecord) {
+                yield* storeSideRecord(toCloudSyncEnvelope(serverRecord, label), serverRecord.systemFields);
 
-                    if ((yield* Ref.get(state.session)).isAwaitingMeta) {
-                        yield* engineService.stopEngineUnlocked();
-                        yield* engineService.reconfigureUnlocked();
-                    }
-
-                    return;
+                if ((yield* Ref.get(state.session)).isAwaitingMeta) {
+                    yield* engineService.stopEngineUnlocked();
+                    yield* engineService.reconfigureUnlocked();
                 }
 
-                yield* applyService.resolveConflict({
-                    record: toCloudSyncEnvelope(serverRecord, label),
-                    systemFields: serverRecord.systemFields
-                });
+                return null;
             }
+
+            const conflictResult = isDefined(serverRecord)
+                ? yield* applyService.resolveConflict({
+                      record: toCloudSyncEnvelope(serverRecord, label),
+                      systemFields: serverRecord.systemFields
+                  })
+                : null;
 
             if (failure.recordType === CLOUD_SYNC_RECORDS.metaRecordType && (yield* Ref.get(state.session)).isAwaitingMeta) {
                 yield* engineService.stopEngineUnlocked(
@@ -173,7 +177,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                         : state.failurePatch(CloudSyncStageEnum.SEND, failure.code)
                 );
 
-                return;
+                return conflictResult;
             }
 
             const itemKey = state.itemKeyByRecordKey.get(recordKey);
@@ -189,6 +193,8 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                     );
                 }
             }
+
+            return conflictResult;
         });
 
         return {
@@ -247,8 +253,14 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                 failures.sort((left, right) => Number(isGenericFailure(left.code)) - Number(isGenericFailure(right.code)));
 
                 const batchRecovery = batchRecoveryByZone(event);
-                for (const failure of failures) {
-                    yield* handleFailure(failure, batchRecovery);
+                const conflictResults = yield* Effect.forEach(failures, failure => handleFailure(failure, batchRecovery));
+                const [firstConflictResult, ...otherConflictResults] = conflictResults.filter(isDefined);
+                if (isDefined(firstConflictResult)) {
+                    yield* automateSyncApplyResult(
+                        state,
+                        automationService,
+                        otherConflictResults.reduce(mergeSyncApplyResults, firstConflictResult)
+                    );
                 }
 
                 yield* acknowledgeComplete(touched);

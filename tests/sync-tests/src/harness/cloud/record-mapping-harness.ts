@@ -79,6 +79,7 @@ const TABLE_ORDER = [
     'transaction_entries',
     'transaction_tags',
     'transaction_receipts',
+    'transaction_rejected_groups',
     'debt_events'
 ];
 
@@ -449,13 +450,14 @@ export const seedFullLedger = (database: DB) =>
             .from(TransactionEntryEntityTable)
             .where(eq(TransactionEntryEntityTable.transactionId, expense.id));
 
-        yield* seed.manualExpense({
+        const salary = yield* seed.manualExpense({
             accountId: cash.id,
             amount: 70_000_000,
             operatedAt: new Date('2026-10-03T10:00:00Z'),
             title: 'Salary',
             type: TransactionTypeEnum.INCOME
         });
+        yield* seed.rejectedGroup([expense.id, salary.id]);
 
         return {
             primaryInstrument,

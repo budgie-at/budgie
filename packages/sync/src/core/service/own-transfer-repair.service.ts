@@ -8,6 +8,7 @@ import {
     PRECISION,
     TransactionConsolidationTypeEnum,
     TransactionEntryTypeEnum,
+    TransactionRejectedGroupRepository,
     TransactionTypeEnum,
     UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID,
     UserIconNameEnum
@@ -36,6 +37,7 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
         const balances = yield* AccountBalanceIncrementalService;
         const accountRepository = yield* AccountRepository;
         const valuation = yield* EntryBaseValuationService;
+        const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
 
         const candidateEntries = (transaction: TransactionWithEntriesEntityInterface) =>
             transaction.entries.filter(
@@ -166,14 +168,17 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
             const findCounterparts = (leg: TransactionWithEntriesEntityInterface) => {
                 const { entry, key } = keyOf(leg);
 
-                return (isDefined(key) ? (groups.get(key) ?? []) : [])
-                    .filter(
-                        other =>
-                            other.entry.type !== entry.type &&
-                            other.entry.accountId !== entry.accountId &&
-                            enableBankingOwnTransferDetector.pairsAcrossDays(leg, other.transaction)
-                    )
-                    .map(other => other.transaction);
+                return Effect.filter(
+                    (isDefined(key) ? (groups.get(key) ?? []) : [])
+                        .filter(
+                            other =>
+                                other.entry.type !== entry.type &&
+                                other.entry.accountId !== entry.accountId &&
+                                enableBankingOwnTransferDetector.pairsAcrossDays(leg, other.transaction)
+                        )
+                        .map(other => other.transaction),
+                    other => Effect.map(transactionRejectedGroupRepository.hasRejectedGroup([leg.id, other.id]), isRejected => !isRejected)
+                );
             };
 
             return yield* Db.transaction(
@@ -183,12 +188,12 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                     let paired = 0;
 
                     for (const leg of legs) {
-                        const [counterpart, ...others] = consumed.has(leg.id) ? [] : findCounterparts(leg);
+                        const [counterpart, ...others] = consumed.has(leg.id) ? [] : yield* findCounterparts(leg);
 
                         if (
                             isDefined(counterpart) &&
                             isEmptyArray(others) &&
-                            findCounterparts(counterpart).length === 1 &&
+                            (yield* findCounterparts(counterpart)).length === 1 &&
                             (yield* pair(leg, counterpart))
                         ) {
                             consumed.add(counterpart.id);
@@ -269,11 +274,15 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
 
                     return {
                         eligible,
+                        rejectedTransactionIds: new Set(
+                            links.flatMap(link => (link.isRejected === 1 ? [link.transactionId, link.oppositeId] : []))
+                        ),
                         links: links.filter(link => {
                             const opposite = eligibleById.get(link.oppositeId);
                             const source = sourcesById.get(link.transactionId);
 
                             return (
+                                link.isRejected === 0 &&
                                 isDefined(opposite) &&
                                 isDefined(source) &&
                                 (accountsById.get(candidateEntries(opposite)[0].accountId)?.instrumentId ===
@@ -314,6 +323,9 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                     untrackedTransfers.flatMap(transfer =>
                         isDefined(transfer.untrackedAccountId) ? [[transfer.id, transfer.untrackedAccountId] as const] : []
                     )
+                );
+                const separatedTransactionIds = yield* transactionRejectedGroupRepository.findIdsInRejectedGroups(
+                    candidates.map(candidate => candidate.transaction.id)
                 );
                 const operatedAtRange = getOperatedAtRange([...candidates.map(candidate => candidate.transaction), ...untrackedTransfers]);
                 const rangeRates = yield* valuation.makeRangeRates(
@@ -405,7 +417,11 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                         if (isDefined(counterpart) && (yield* isPairable(transaction, account, matches, counterpart))) {
                             return { transaction, counterpart, target: null, untrackedInstrumentId: null };
                         }
-                        if (transaction.type === TransactionTypeEnum.TRANSFER) {
+                        if (
+                            transaction.type === TransactionTypeEnum.TRANSFER ||
+                            foundOpposites.rejectedTransactionIds.has(transaction.id) ||
+                            separatedTransactionIds.has(transaction.id)
+                        ) {
                             return null;
                         }
                         if (
@@ -478,7 +494,8 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
             ConsolidationExecutorService.layer,
             AccountBalanceIncrementalService.layer,
             AccountRepository.layer,
-            EntryBaseValuationService.layer
+            EntryBaseValuationService.layer,
+            TransactionRejectedGroupRepository.layer
         ])
     );
 }

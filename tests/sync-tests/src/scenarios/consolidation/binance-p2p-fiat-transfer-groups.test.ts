@@ -1,5 +1,5 @@
 import { AccountTypeEnum, ExternalSourceEnum, PRECISION } from '@budgie/contracts';
-import { TransferConsolidationService } from '@budgie/ledger';
+import { TransactionService, TransferConsolidationService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -25,24 +25,31 @@ const FIRST_MIXED_ACCOUNT_AMOUNT = Number('1500') * PRECISION;
 const SECOND_MIXED_ACCOUNT_AMOUNT = Number('2500') * PRECISION;
 const FIRST_SPLIT_OFFSET_MS = 113_000;
 const SECOND_SPLIT_OFFSET_MS = 158_000;
+const SINGLE_CHARGE_OFFSET_MS = 600_000;
+
+const seedSplitBuy = Effect.gen(function* () {
+    const { bankAccount, binanceAccount } = yield* seedP2pFiatTransferFixture();
+    const firstExpense = yield* seedBankPair.expense(
+        { externalId: 'mono-uah-split-1', operatedAt: new Date(P2P_OPERATED_AT.getTime() + FIRST_SPLIT_OFFSET_MS) },
+        { accountId: bankAccount.id, amount: SPLIT_FIRST_AMOUNT }
+    );
+    const secondExpense = yield* seedBankPair.expense(
+        { externalId: 'mono-uah-split-2', operatedAt: new Date(P2P_OPERATED_AT.getTime() + SECOND_SPLIT_OFFSET_MS) },
+        { accountId: bankAccount.id, amount: SPLIT_SECOND_AMOUNT }
+    );
+    const income = yield* seedBankPair.income(
+        { externalId: 'binance:c2c:buy-split', operatedAt: P2P_OPERATED_AT },
+        { accountId: binanceAccount.id, amount: SPLIT_USDT_AMOUNT }
+    );
+
+    return { bankAccount, binanceAccount, firstExpense, secondExpense, income };
+});
 
 describe('consolidation/binance-p2p-fiat-transfer grouped expenses', () => {
     it.effect('auto-consolidates two bank expenses that jointly fund one Binance P2P buy', () =>
         Effect.gen(function* () {
             const transferConsolidationService = yield* TransferConsolidationService;
-            const { bankAccount, binanceAccount } = yield* seedP2pFiatTransferFixture();
-            const firstExpense = yield* seedBankPair.expense(
-                { externalId: 'mono-uah-split-1', operatedAt: new Date(P2P_OPERATED_AT.getTime() + FIRST_SPLIT_OFFSET_MS) },
-                { accountId: bankAccount.id, amount: SPLIT_FIRST_AMOUNT }
-            );
-            const secondExpense = yield* seedBankPair.expense(
-                { externalId: 'mono-uah-split-2', operatedAt: new Date(P2P_OPERATED_AT.getTime() + SECOND_SPLIT_OFFSET_MS) },
-                { accountId: bankAccount.id, amount: SPLIT_SECOND_AMOUNT }
-            );
-            const income = yield* seedBankPair.income(
-                { externalId: 'binance:c2c:buy-split', operatedAt: P2P_OPERATED_AT },
-                { accountId: binanceAccount.id, amount: SPLIT_USDT_AMOUNT }
-            );
+            const { bankAccount, binanceAccount, firstExpense, secondExpense, income } = yield* seedSplitBuy;
 
             expect(yield* transferConsolidationService.consolidate(null)).toEqual({ found: 1, consolidated: 1 });
 
@@ -124,6 +131,31 @@ describe('consolidation/binance-p2p-fiat-transfer group limits', () => {
             const income = yield* seedP2pIncome('binance:c2c:buy-mixed', binanceAccount.id);
 
             yield* expectP2pUnconsolidated([firstExpense, secondExpense, income]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('pairs a separated P2P buy with a single charge instead of the combination the user separated', () =>
+        Effect.gen(function* () {
+            const transferConsolidationService = yield* TransferConsolidationService;
+            const transactionService = yield* TransactionService;
+            const { bankAccount, firstExpense, secondExpense, income } = yield* seedSplitBuy;
+
+            expect((yield* transferConsolidationService.consolidate(null)).consolidated).toBe(1);
+            yield* transactionService.revertConsolidationByUser((yield* fetchP2pCanonical).id);
+
+            const singleExpense = yield* seedBankPair.expense(
+                { externalId: 'mono-uah-single', operatedAt: new Date(P2P_OPERATED_AT.getTime() + SINGLE_CHARGE_OFFSET_MS) },
+                { accountId: bankAccount.id, amount: SPLIT_TOTAL_AMOUNT }
+            );
+
+            expect((yield* transferConsolidationService.consolidate(null)).consolidated).toBe(1);
+            const canonicalId = (yield* fetchP2pCanonical).id;
+
+            expect(
+                (yield* Effect.forEach([firstExpense, secondExpense, singleExpense, income], item =>
+                    testQueryService.findTransactionById(item.id)
+                )).map(transaction => transaction.consolidationParentTransactionId)
+            ).toEqual([null, null, canonicalId, canonicalId]);
         }).pipe(Effect.provide(TestLayer))
     );
 });

@@ -2,7 +2,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
@@ -99,6 +100,7 @@ export const IBAN_BRIDGE_DUPLICATE_PAIR_CANDIDATES_SQL = scopedSql`
                     ) = 2
                     AND ${buildNoClaimedLegSql('from_account_id')}
                     AND ${buildNoClaimedLegSql('to_account_id')}
+                    AND ${buildNotRejectedMembersSql(['bridge_tx.id', 'source_tx.id', 'target_tx.id'])}
             ),
             ranked_rows AS (
                 SELECT

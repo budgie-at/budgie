@@ -18,6 +18,7 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyString, isNumber, isString } from '@rnw-community/shared';
 
+import { SyncApplyRepository } from '../../apply/repository/sync-apply.repository';
 import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
 import { buildCloudSyncKey } from '../../engine/utils/build-cloud-sync-key.util';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
@@ -62,6 +63,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
         const syncOutboxRepository = yield* SyncOutboxRepository;
         const syncRecordRepository = yield* SyncRecordRepository;
         const syncUploadRepository = yield* SyncUploadRepository;
+        const syncApplyRepository = yield* SyncApplyRepository;
         const linkedRecordSchema = Schema.fromJsonString(Schema.Struct({ encryptedFields: Schema.Struct({ linkId: Schema.String }) }));
 
         const parseChangedColumns = (changedColumns: string): readonly string[] =>
@@ -561,6 +563,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                     Effect.gen(function* () {
                         yield* syncRecordRepository.bulkUpsert(upserts);
                         yield* syncRecordRepository.bulkRemove(deletes);
+                        yield* syncApplyRepository.removePendingBatch([...upserts, ...deletes]);
                         yield* syncOutboxRepository.acknowledgeBatch(sent);
                     })
                 );
@@ -569,6 +572,6 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
     })
 }) {
     static readonly layer = Layer.effect(SyncUploadService, SyncUploadService.make).pipe(
-        Layer.provide([SyncOutboxRepository.layer, SyncRecordRepository.layer, SyncUploadRepository.layer])
+        Layer.provide([SyncOutboxRepository.layer, SyncRecordRepository.layer, SyncUploadRepository.layer, SyncApplyRepository.layer])
     );
 }

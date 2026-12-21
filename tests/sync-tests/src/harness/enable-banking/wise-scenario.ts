@@ -19,10 +19,8 @@ export const EUR_HASH = 'hash-wise-eur';
 const USD_HASH = 'hash-wise-usd';
 const EUR_TO_USD_RATE = 1.1;
 
-export const connectWise = Effect.gen(function* () {
+export const authorizeWise = Effect.gen(function* () {
     const service = yield* EnableBankingSyncService;
-    yield* findOrSeedEur;
-    yield* seed.instrument({ code: 'USD', name: 'Dollar', symbol: '$' });
     enableBankingStub.authorizeSession(
         SESSION,
         WISE_ASPSP_NAME,
@@ -78,7 +76,15 @@ export const connectWise = Effect.gen(function* () {
 
     const [eurAccount] = yield* testDb.select().from(AccountEntityTable).where(eq(AccountEntityTable.externalId, EUR_HASH));
     const [usdAccount] = yield* testDb.select().from(AccountEntityTable).where(eq(AccountEntityTable.externalId, USD_HASH));
-    yield* seedExchangeRate(eurAccount.instrumentId, usdAccount.instrumentId, EUR_TO_USD_RATE);
 
     return { eurAccount, usdAccount };
+});
+
+export const connectWise = Effect.gen(function* () {
+    yield* findOrSeedEur;
+    yield* seed.instrument({ code: 'USD', name: 'Dollar', symbol: '$' });
+    const accounts = yield* authorizeWise;
+    yield* seedExchangeRate(accounts.eurAccount.instrumentId, accounts.usdAccount.instrumentId, EUR_TO_USD_RATE);
+
+    return accounts;
 });

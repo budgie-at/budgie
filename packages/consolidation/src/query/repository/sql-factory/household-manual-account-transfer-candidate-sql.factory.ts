@@ -1,4 +1,10 @@
-import { HOUSEHOLD_SYNC_ZONE, TransactionEntryKindEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
+import {
+    buildBlockingRejectedGroupMemberSql,
+    HOUSEHOLD_SYNC_ZONE,
+    TransactionEntryKindEnum,
+    TransactionEntryTypeEnum,
+    TransactionTypeEnum
+} from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
@@ -30,6 +36,7 @@ export const buildHouseholdManualAccountTransferCandidatesSql = (scope: Consolid
         AND source.deleted_at IS NULL
         AND source.consolidation_parent_transaction_id IS NULL
         AND source.consolidation_type IS NULL
+        AND NOT ${buildBlockingRejectedGroupMemberSql('source.id')}
         AND source.type IN ('${TransactionTypeEnum.EXPENSE}', '${TransactionTypeEnum.INCOME}')
         AND target.deleted_at IS NULL
         AND target.is_active = 1
