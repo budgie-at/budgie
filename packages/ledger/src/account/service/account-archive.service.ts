@@ -87,11 +87,9 @@ export class AccountArchiveService extends Context.Service<AccountArchiveService
                 yield* ledgerWorkload.runForeground(
                     Db.transaction(
                         Effect.gen(function* () {
-                            const changedAccountIds = yield* transactionRepository.reconcileTrades(accountIds, appliedEntrySyncIds);
+                            const tradeAccountIds = yield* transactionRepository.reconcileTrades(accountIds, appliedEntrySyncIds);
 
-                            if (isNotEmptyArray(changedAccountIds)) {
-                                yield* accountBalanceIncrementalService.updateBalancesByAccountIds(changedAccountIds);
-                            }
+                            yield* accountBalanceIncrementalService.updateBalancesByAccountIds(tradeAccountIds);
                         })
                     )
                 );

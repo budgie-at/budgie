@@ -72,11 +72,11 @@ const liveAccountSyncIds = (database: DB) =>
         .unsafe<{ readonly syncId: string }>(`SELECT sync_id AS syncId FROM accounts WHERE deleted_at IS NULL ORDER BY sync_id`)
         .pipe(Effect.map(accounts => accounts.map(({ syncId }) => syncId)));
 
-const expectWholeTradeLive = (database: DB, cashSyncId: string, securitySyncId: string) =>
+const expectLiveTrade = (database: DB, securitySyncId: string, accountSyncIds: string[], legAccountSyncIds: string[]) =>
     Effect.gen(function* () {
-        expect(yield* liveAccountSyncIds(database)).toEqual([cashSyncId, securitySyncId].toSorted());
+        expect(yield* liveAccountSyncIds(database)).toEqual(accountSyncIds.toSorted());
         expect((yield* liveTradeEntries(database, securitySyncId)).map(({ accountSyncId }) => accountSyncId).toSorted()).toEqual(
-            [cashSyncId, securitySyncId].toSorted()
+            legAccountSyncIds.toSorted()
         );
     });
 
@@ -88,18 +88,33 @@ const bootstrapTrade = Effect.gen(function* () {
     return { deviceB, cloud, cashSyncId, securitySyncId };
 });
 
-const settleAndExpectWholeTradeLive = (
+const settleAndExpectLiveTrade = (
     deviceB: DB,
     cloud: Parameters<typeof settleDevices>[2],
-    cashSyncId: string,
-    securitySyncId: string
+    securitySyncId: string,
+    accountSyncIds: string[],
+    legAccountSyncIds: string[]
 ) =>
     Effect.gen(function* () {
         const rounds = yield* settleDevices(testDb, deviceB, cloud);
 
-        yield* expectWholeTradeLive(testDb, cashSyncId, securitySyncId);
-        yield* expectWholeTradeLive(deviceB, cashSyncId, securitySyncId);
+        yield* expectLiveTrade(testDb, securitySyncId, accountSyncIds, legAccountSyncIds);
+        yield* expectLiveTrade(deviceB, securitySyncId, accountSyncIds, legAccountSyncIds);
         yield* expectSettled(deviceB, rounds, 4);
+    });
+
+const restoreWhileOtherDeviceArchives = (
+    deviceB: DB,
+    cloud: Parameters<typeof settleDevices>[2],
+    restoredSyncId: string,
+    archivedSyncId: string
+) =>
+    Effect.gen(function* () {
+        yield* onArchiveDevice(testDb, restoredSyncId, false);
+        yield* settleDevices(testDb, deviceB, cloud);
+
+        yield* onArchiveDevice(testDb, restoredSyncId, true);
+        yield* onArchiveDevice(deviceB, archivedSyncId, false);
     });
 
 describe('cloud-sync/archive-trade-concurrency', () => {
@@ -137,7 +152,7 @@ describe('cloud-sync/archive-trade-concurrency', () => {
                 yield* settleDevices(testDb, deviceB, cloud);
 
                 yield* onArchiveDevice(testDb, securitySyncId, true);
-                yield* settleAndExpectWholeTradeLive(deviceB, cloud, cashSyncId, securitySyncId);
+                yield* settleAndExpectLiveTrade(deviceB, cloud, securitySyncId, [cashSyncId, securitySyncId], [cashSyncId, securitySyncId]);
             })
         );
 
@@ -145,15 +160,35 @@ describe('cloud-sync/archive-trade-concurrency', () => {
             Effect.gen(function* () {
                 const { deviceB, cloud, cashSyncId, securitySyncId } = yield* bootstrapTrade;
 
-                yield* onArchiveDevice(testDb, securitySyncId, false);
-                yield* settleDevices(testDb, deviceB, cloud);
-
-                yield* onArchiveDevice(testDb, securitySyncId, true);
-                yield* onArchiveDevice(deviceB, cashSyncId, false);
+                yield* restoreWhileOtherDeviceArchives(deviceB, cloud, securitySyncId, cashSyncId);
                 yield* settleDevices(testDb, deviceB, cloud);
 
                 yield* onArchiveDevice(testDb, cashSyncId, true);
-                yield* settleAndExpectWholeTradeLive(deviceB, cloud, cashSyncId, securitySyncId);
+                yield* settleAndExpectLiveTrade(deviceB, cloud, securitySyncId, [cashSyncId, securitySyncId], [cashSyncId, securitySyncId]);
+            })
+        );
+
+        it.effect('restores the cash leg when the device archiving the cash account pulls a security restore before pushing', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud, cashSyncId, securitySyncId } = yield* bootstrapTrade;
+
+                yield* restoreWhileOtherDeviceArchives(deviceB, cloud, securitySyncId, cashSyncId);
+                yield* pushDevice(testDb, cloud);
+                yield* pullWithAutomation(deviceB, cloud, 'device-b');
+
+                yield* settleAndExpectLiveTrade(deviceB, cloud, securitySyncId, [securitySyncId], [cashSyncId, securitySyncId]);
+            })
+        );
+
+        it.effect('converges when the device restoring the cash account pulls a security archive before pushing', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud, cashSyncId, securitySyncId } = yield* bootstrapTrade;
+
+                yield* restoreWhileOtherDeviceArchives(deviceB, cloud, cashSyncId, securitySyncId);
+                yield* pushDevice(deviceB, cloud);
+                yield* pullWithAutomation(testDb, cloud, 'device-a');
+
+                yield* settleAndExpectLiveTrade(deviceB, cloud, securitySyncId, [cashSyncId], [cashSyncId]);
             })
         );
 

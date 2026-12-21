@@ -8,7 +8,7 @@ import { TransactionEntryEntityTable } from '../table/transaction-entry-entity.t
 
 const queryBuilder = new QueryBuilder();
 
-const buildLiveSecurityCounterpartQuery = (isLiveLegOnly: boolean) => {
+export const buildLiveSecurityCounterpartQuery = (isLiveLegOnly: boolean) => {
     const securityLegEntry = alias(TransactionEntryEntityTable, 'security_leg_entry');
 
     return queryBuilder

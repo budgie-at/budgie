@@ -43,7 +43,10 @@ import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.
 import { TransactionEntryAssociationEnum } from '../../transaction-entry/enum/transaction-entry-association.enum';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
-import { buildLiveTradeLegCondition } from '../../transaction-entry/utils/build-archivable-entry-condition.util';
+import {
+    buildLiveSecurityCounterpartQuery,
+    buildLiveTradeLegCondition
+} from '../../transaction-entry/utils/build-archivable-entry-condition.util';
 import { TransactionAssociationEnum } from '../enum/transaction-association.enum';
 import { TransactionTypeEnum } from '../enum/transaction-type.enum';
 import { TransactionUpdatedByEnum } from '../enum/transaction-updated-by.enum';
@@ -730,7 +733,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 const buildArchiveStamp = (hidingAccountDeletedAt: SQL) =>
                     sql`MAX(${Math.floor(Date.now() / 1000)}, COALESCE((${hidingAccountDeletedAt}), 0))`;
 
-                const archivedLegs = yield* Db.query(db =>
+                yield* Db.query(db =>
                     db
                         .update(TransactionEntryEntityTable)
                         .set({
@@ -743,9 +746,8 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                             )
                         })
                         .where(and(isTradeLeg, isNull(TransactionEntryEntityTable.deletedAt), not(buildLiveTradeLegCondition())))
-                        .returning({ accountId: TransactionEntryEntityTable.accountId })
                 );
-                const restoredLegs = yield* Db.query(db =>
+                yield* Db.query(db =>
                     db
                         .update(TransactionEntryEntityTable)
                         .set({ deletedAt: null })
@@ -758,13 +760,13 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                                     ? [
                                           or(
                                               isNull(TransactionEntryEntityTable.syncId),
-                                              notInArray(TransactionEntryEntityTable.syncId, [...appliedEntrySyncIds])
+                                              notInArray(TransactionEntryEntityTable.syncId, [...appliedEntrySyncIds]),
+                                              exists(buildLiveSecurityCounterpartQuery(true))
                                           )
                                       ]
                                     : [])
                             )
                         )
-                        .returning({ accountId: TransactionEntryEntityTable.accountId })
                 );
                 yield* Db.query(db =>
                     db
@@ -788,7 +790,14 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         .where(and(isTrade, isNotNull(TransactionEntityTable.deletedAt), hasLiveLeg))
                 );
 
-                return [...archivedLegs, ...restoredLegs].map(({ accountId }) => accountId);
+                const tradeLegs = yield* Db.query(db =>
+                    db
+                        .selectDistinct({ accountId: TransactionEntryEntityTable.accountId })
+                        .from(TransactionEntryEntityTable)
+                        .where(isTradeLeg)
+                );
+
+                return tradeLegs.map(({ accountId }) => accountId);
             }),
 
             restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>
