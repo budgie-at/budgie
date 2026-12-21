@@ -8,6 +8,7 @@ import {
     RejectedGroupMemberSyncIdsSchema,
     TransactionConsolidationTypeEnum,
     TransactionEntityTable,
+    TransactionEntryEntityTable,
     TransactionRejectedGroupEntityTable
 } from '@budgie/contracts';
 import { AccountBalanceIncrementalService, TransactionService, TransferConsolidationService } from '@budgie/ledger';
@@ -17,6 +18,11 @@ import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
 import { fetchSingleCanonicalId } from '../harness/consolidation-revert-audit';
+import {
+    seedManualExpenseDuplicateAccounts,
+    seedManualExpenseDuplicatePair,
+    seedManualExpenseDuplicatePairs
+} from '../harness/manual-expense-duplicate-fixture';
 import { runConsolidation } from '../harness/run-consolidation';
 import { rebuildStoredBalances, testDb, testQueryService, testSeedService, TestLayer } from '../harness/test-context';
 
@@ -271,6 +277,33 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
 
             expect((yield* testQueryService.fetchTransactionById(withdrawal.id)).consolidationParentTransactionId).toBeNull();
             yield* assertStoredBalancesMatchLedger(testDb);
+        })
+    );
+
+    it.effect('merges a separated ATM withdrawal into its manual duplicate and keeps that merge across automation', () =>
+        Effect.gen(function* () {
+            const transferConsolidationService = yield* TransferConsolidationService;
+            const atmMcc = yield* testQueryService.findMccByCode('6011');
+            const accounts = yield* seedManualExpenseDuplicateAccounts();
+
+            yield* seedManualExpenseDuplicatePairs(accounts, [0, 1, 2]);
+
+            const { synced, manual } = yield* seedManualExpenseDuplicatePair({ accounts, index: 3 });
+
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ mccCategoryId: atmMcc.id })
+                .where(eq(TransactionEntryEntityTable.transactionId, synced.id));
+            yield* testSeedService.rejectedGroup([synced.id]);
+            yield* rebuildStoredBalances;
+
+            yield* runConsolidation();
+            yield* transferConsolidationService.separateRejectedGroups();
+
+            expect((yield* testQueryService.fetchTransactionById(synced.id)).consolidationType).toBe(
+                TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE
+            );
+            expect((yield* testQueryService.fetchTransactionById(manual.id)).consolidationParentTransactionId).toBe(synced.id);
         })
     );
 });

@@ -109,6 +109,7 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                     AND canonical.consolidation_type IS NOT NULL
                     AND canonical.consolidation_type <> '${TransactionConsolidationTypeEnum.REFUND}'
                     AND canonical.consolidation_parent_transaction_id IS NULL
+                    AND (json_array_length(rejected_member_ancestors.member_sync_ids) > 1 OR canonical.consolidation_type = '${TransactionConsolidationTypeEnum.ATM_CASH_WITHDRAWAL}')
                 GROUP BY rejected_member_ancestors.member_sync_ids, canonical.id
                 HAVING COUNT(DISTINCT rejected_member_ancestors.member_sync_id) = json_array_length(rejected_member_ancestors.member_sync_ids)`
                 ),
