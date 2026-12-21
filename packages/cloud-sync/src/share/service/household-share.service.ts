@@ -181,11 +181,15 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         });
 
         const alignBatch = Effect.fnUntraced(function* (transactionIds: readonly number[], memo: LabeledMemoType) {
+            for (const transaction of yield* repository.findTransactionsWithMisalignedRejectedGroups(transactionIds)) {
+                yield* repository.setTransactionChildrenZone(transaction.id, transaction.syncZone);
+                yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, transaction.syncZone, transaction.syncId, [
+                    'transaction_rejected_groups'
+                ]);
+            }
+
             const entries = yield* repository.findAlignmentEntries(transactionIds);
             const tags = yield* repository.findAlignmentTags(transactionIds);
-            const misalignedGroupTransactionIds = new Set(
-                (yield* repository.findTransactionsWithMisalignedRejectedGroups(transactionIds)).map(({ id }) => id)
-            );
 
             for (const transactionId of transactionIds) {
                 const transactionEntries = entries.filter(entry => entry.transactionId === transactionId);
@@ -200,7 +204,6 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                         entry => isDefined(entry.categoryId) && isDefined(entry.categoryZone) && entry.categoryZone !== entry.accountZone
                     );
                     const retagged = transactionTags.filter(tag => tag.tagZone !== newHome);
-                    const isRejectedGroupMisaligned = misalignedGroupTransactionIds.has(transactionId);
 
                     for (const zone of new Set(misplacedEntries.map(entry => entry.accountZone))) {
                         yield* repository.setEntryZone(
@@ -225,27 +228,19 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
                     const isEntryChanged = isNotEmptyArray(misplacedEntries) || isNotEmptyArray(recategorized) || isNotEmptyArray(retagged);
 
-                    if (oldHome !== newHome || isRejectedGroupMisaligned || transactionTags.some(tag => tag.rowZone !== newHome)) {
+                    if (oldHome !== newHome || transactionTags.some(tag => tag.rowZone !== newHome)) {
                         yield* repository.setTransactionChildrenZone(transactionId, newHome);
                     }
 
                     if (oldHome !== newHome) {
                         yield* enqueueMove(SyncRecordTypeEnum.TRANSACTION, first.transactionSyncId, oldHome, newHome);
-                    } else if (isEntryChanged || isRejectedGroupMisaligned) {
+                    } else if (isEntryChanged) {
                         yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, newHome, first.transactionSyncId, [
-                            ...(isEntryChanged ? ['transaction_entries'] : []),
-                            ...(isNotEmptyArray(retagged) ? ['transaction_tags'] : []),
-                            ...(isRejectedGroupMisaligned ? ['transaction_rejected_groups'] : [])
+                            'transaction_entries',
+                            ...(isNotEmptyArray(retagged) ? ['transaction_tags'] : [])
                         ]);
                     }
                 }
-            }
-
-            for (const transaction of yield* repository.findTransactionsWithMisalignedRejectedGroups(transactionIds)) {
-                yield* repository.setTransactionChildrenZone(transaction.id, transaction.syncZone);
-                yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, transaction.syncZone, transaction.syncId, [
-                    'transaction_rejected_groups'
-                ]);
             }
         });
 
