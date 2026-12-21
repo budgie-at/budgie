@@ -10869,6 +10869,7 @@ msgstr "Ціна змінилася."
 msgid "The primary tag is used in summaries. Choose Make primary on another selected tag to change it."
 msgstr "Основний тег використовується у підсумках. Щоб змінити його, натисніть «Зробити основним» на іншому вибраному тегу."
 
+#: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 #: src/transaction/hook/use-revert-consolidation.hook.ts
 msgid "The refund and the purchase become separate entries again."
 msgstr "Повернення і покупка знову стануть окремими записами."
@@ -11716,6 +11717,7 @@ msgstr "Скасувати оплату частинами"
 msgid "Undo pay in parts?"
 msgstr "Скасувати оплату частинами?"
 
+#: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 #: src/transaction/components/convert-to-refund-footer/convert-to-refund-footer.tsx
 #: src/transaction/components/transaction-info-delete-row/transaction-info-delete-row.tsx
 #: src/transaction/components/transaction-list-revert-menu-item/transaction-list-revert-menu-item.tsx

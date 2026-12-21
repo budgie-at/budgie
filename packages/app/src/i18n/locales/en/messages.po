@@ -10870,6 +10870,7 @@ msgstr "The price changed."
 msgid "The primary tag is used in summaries. Choose Make primary on another selected tag to change it."
 msgstr "The primary tag is used in summaries. Choose Make primary on another selected tag to change it."
 
+#: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 #: src/transaction/hook/use-revert-consolidation.hook.ts
 msgid "The refund and the purchase become separate entries again."
 msgstr "The refund and the purchase become separate entries again."
@@ -11717,6 +11718,7 @@ msgstr "Undo pay in parts"
 msgid "Undo pay in parts?"
 msgstr "Undo pay in parts?"
 
+#: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 #: src/transaction/components/convert-to-refund-footer/convert-to-refund-footer.tsx
 #: src/transaction/components/transaction-info-delete-row/transaction-info-delete-row.tsx
 #: src/transaction/components/transaction-list-revert-menu-item/transaction-list-revert-menu-item.tsx
