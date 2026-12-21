@@ -1349,4 +1349,32 @@ describe('market-data/brokerage-trades', () => {
             expect(yield* fetchAccountBalance(cash.id)).toBe(1_000_000_000);
         }).pipe(Effect.provide(TestLayer))
     );
+
+    it.effect('funds a backdated buy against the split adjustment it changes', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId } = yield* buyBeforeStoredSplit(
+                { quantity: 1, price: 300, fee: 0, operatedAt: MARCH(1) },
+                100,
+                { eventDate: '2026-03-05', value: 3 }
+            );
+            const tradeOn = (quantity: number, operatedAt: Date) => ({ quantity, price: 100, fee: 0, operatedAt });
+
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE);
+            yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, tradeOn(2, MARCH(6)), FUNDING_TITLE);
+            yield* brokerageService.sell(securityId, tradeOn(5, MARCH(6)), FUNDING_TITLE);
+            yield* brokerageService.buy(cash.integrationId ?? 0, OTHER_LISTING, tradeOn(5, MARCH(6)), FUNDING_TITLE);
+            yield* brokerageService.buy(
+                cash.integrationId ?? 0,
+                LISTING,
+                { quantity: 1, price: 300, fee: 0, operatedAt: MARCH(2) },
+                FUNDING_TITLE
+            );
+
+            const balanceAfterBuy = yield* fetchAccountBalance(cash.id);
+
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE);
+
+            expect(balanceAfterBuy).toBe(yield* fetchAccountBalance(cash.id));
+        }).pipe(Effect.provide(TestLayer))
+    );
 });

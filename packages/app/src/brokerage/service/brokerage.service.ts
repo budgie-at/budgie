@@ -301,8 +301,8 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                         const input = yield* buildTradeInput(security, cash, trade, false);
 
                         yield* transferCreationService.createSyncedTransfers([input]);
-                        yield* reconcileCash(cash.id, fundingTitle);
                         yield* splitAdjustmentService.reconcile([account.id]);
+                        yield* reconcileCash(cash.id, fundingTitle);
 
                         return account.id;
                     })
@@ -333,8 +333,8 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                     const input = yield* buildTradeInput(security, cash, trade, true);
 
                     yield* transferCreationService.createSyncedTransfers([input]);
-                    yield* reconcileCash(cash.id, fundingTitle);
                     yield* splitAdjustmentService.reconcile([accountId]);
+                    yield* reconcileCash(cash.id, fundingTitle);
 
                     if ((yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(accountId, trade.operatedAt)) < 0) {
                         return yield* InsufficientSecurityHoldingError.make();
