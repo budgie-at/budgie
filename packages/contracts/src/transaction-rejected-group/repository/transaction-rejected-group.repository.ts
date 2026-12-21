@@ -16,6 +16,7 @@ import { isPreExistingCanonical } from '../../transaction/utils/is-pre-existing-
 import { REJECTED_GROUP_MEMBER_CONVERTED_TO_TRANSFER_SQL } from '../constant/rejected-group-member-converted-to-transfer-sql.constant';
 import { RejectedGroupMemberSyncIdsSchema } from '../constant/rejected-group-member-sync-ids-schema.constant';
 import { TransactionRejectedGroupEntityTable } from '../table/transaction-rejected-group-entity.table';
+import { buildBlockingRejectedGroupMemberSql } from '../utils/build-blocking-rejected-group-member-sql.util';
 import { buildNotRejectedMembersSql } from '../utils/build-not-rejected-members-sql.util';
 
 import type { TransactionEntityInterface } from '../../transaction/entity/transaction-entity.interface';
@@ -157,7 +158,7 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                         INNER JOIN candidate_tree ON child.consolidation_parent_transaction_id = candidate_tree.id
                     )
                     SELECT DISTINCT candidate_tree.root_id AS id FROM candidate_tree
-                    WHERE EXISTS (SELECT 1 FROM transaction_rejected_groups rejected_group WHERE rejected_group.transaction_id = candidate_tree.id)`,
+                    WHERE ${buildBlockingRejectedGroupMemberSql('candidate_tree.id')}`,
                         [transactionIdsJson]
                     );
 

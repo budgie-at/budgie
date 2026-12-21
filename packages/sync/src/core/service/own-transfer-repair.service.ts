@@ -324,6 +324,9 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                         isDefined(transfer.untrackedAccountId) ? [[transfer.id, transfer.untrackedAccountId] as const] : []
                     )
                 );
+                const separatedTransactionIds = yield* transactionRejectedGroupRepository.findIdsInRejectedGroups(
+                    candidates.map(candidate => candidate.transaction.id)
+                );
                 const operatedAtRange = getOperatedAtRange([...candidates.map(candidate => candidate.transaction), ...untrackedTransfers]);
                 const rangeRates = yield* valuation.makeRangeRates(
                     formatUtcDay(operatedAtRange.operatedAtFrom),
@@ -416,7 +419,8 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                         }
                         if (
                             transaction.type === TransactionTypeEnum.TRANSFER ||
-                            foundOpposites.rejectedTransactionIds.has(transaction.id)
+                            foundOpposites.rejectedTransactionIds.has(transaction.id) ||
+                            separatedTransactionIds.has(transaction.id)
                         ) {
                             return null;
                         }

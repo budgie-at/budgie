@@ -7,7 +7,7 @@ import {
     TransactionTypeEnum,
     UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID
 } from '@budgie/contracts';
-import { AccountBalanceIncrementalService, TransactionService } from '@budgie/ledger';
+import { AccountBalanceIncrementalService, TransactionService, TransferConsolidationService } from '@budgie/ledger';
 import { OwnTransferRepairService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
@@ -18,6 +18,8 @@ import { requireInstrument, seed, seedOwnMonobankTransferExpense, TestLayer, tes
 const operatedAt = new Date('2026-05-01T12:00:00Z');
 const OTHER_INCOME_OFFSET_MS = 10_000;
 const UNTRACKED_TRANSFER_AMOUNT = 300 * PRECISION;
+const HINTED_FEE_EXPENSE_AMOUNT = 1000 * PRECISION;
+const HINTED_FEE_INCOME_AMOUNT = 960 * PRECISION;
 
 const addIncome = (accountId: number, externalId: string, offsetMs = 0) =>
     Effect.gen(function* () {
@@ -63,6 +65,28 @@ const seedUntrackedTransfer = (sourceAccountId: number, targetAccountId: number,
 
         return transfer;
     });
+
+const seedPrivatbankCardTransfer = Effect.gen(function* () {
+    const uah = yield* requireInstrument('UAH');
+    const transferMcc = yield* testQueryService.findMccByCode('4829');
+    const [source, target] = yield* Effect.forEach(['0356', '5524'], suffix =>
+        seed.bankSyncAccount(`Privatbank ${suffix}`, ExternalSourceEnum.PRIVATBANK, `UA1111111${suffix}`, uah.id)
+    );
+    const expense = yield* seed.bankPairExpense(
+        { operatedAt, externalId: 'privatbank-own-expense' },
+        { accountId: source.id, amount: HINTED_FEE_EXPENSE_AMOUNT, mccCategoryId: transferMcc.id }
+    );
+    const income = yield* seed.bankPairIncome(
+        { operatedAt: new Date(operatedAt.getTime() + 30_000), externalId: 'privatbank-own-income' },
+        { accountId: target.id, amount: HINTED_FEE_INCOME_AMOUNT, mccCategoryId: transferMcc.id }
+    );
+
+    yield* seed.updateTransaction(expense.id, { title: 'На свою картку *5524', externalSource: ExternalSourceEnum.PRIVATBANK });
+    yield* seed.updateTransaction(income.id, { title: 'Зі своєї картки *0356', externalSource: ExternalSourceEnum.PRIVATBANK });
+    yield* Effect.flatMap(AccountBalanceIncrementalService, service => service.updateAllBalances(true));
+
+    return { expense, income };
+});
 
 describe('account/own-transfer-user-separate', () => {
     it.effect('does not repair a user-separated pair back into a transfer', () =>
@@ -122,6 +146,30 @@ describe('account/own-transfer-user-separate', () => {
             expect(parentId).not.toBeNull();
             expect((yield* testQueryService.findTransactionById(incoming.id)).consolidationParentTransactionId).toBe(parentId);
             expect((yield* testQueryService.findTransactionById(separated.id)).consolidationParentTransactionId).toBeNull();
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps a separated PrivatBank fee transfer separate instead of moving both legs to the untracked account', () =>
+        Effect.gen(function* () {
+            const repair = yield* OwnTransferRepairService;
+            const transactionService = yield* TransactionService;
+            const { expense, income } = yield* seedPrivatbankCardTransfer;
+
+            expect((yield* Effect.flatMap(TransferConsolidationService, service => service.consolidate(null))).consolidated).toBe(1);
+            const [canonical] = yield* testQueryService.fetchCanonicalsOfType(
+                TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER
+            );
+            yield* transactionService.revertConsolidationByUser(canonical.id);
+
+            expect(yield* repair.repair()).toBe(0);
+            expect(yield* testQueryService.findTransactionById(expense.id)).toMatchObject({
+                type: TransactionTypeEnum.EXPENSE,
+                consolidationParentTransactionId: null
+            });
+            expect(yield* testQueryService.findTransactionById(income.id)).toMatchObject({
+                type: TransactionTypeEnum.INCOME,
+                consolidationParentTransactionId: null
+            });
         }).pipe(Effect.provide(TestLayer))
     );
 });
