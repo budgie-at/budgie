@@ -7,7 +7,7 @@ import { REFUND_MANUAL_REVIEW_TIME_WINDOW_SECONDS } from '../constant/refund-man
 import { refundEdgeMetrics } from './refund-edge-metrics';
 import { refundGraphWalker } from './refund-graph-walker';
 import { RefundMatchLedger } from './refund-match-ledger';
-import { refundStrandedRelocator } from './refund-stranded-relocator';
+import { RefundStrandedRelocator } from './refund-stranded-relocator';
 import { refundTwinResolver } from './refund-twin-resolver';
 
 import type { RefundEdgeRowInterface } from '../interface/refund-edge-row.interface';
@@ -36,7 +36,7 @@ class RefundCandidateMatcher {
         this.assignForced(context);
         this.assignTwins(context);
         this.assignNearest(context);
-        refundStrandedRelocator.assignStranded(context);
+        new RefundStrandedRelocator(context).assignStranded();
 
         return {
             assignments: context.ledger.assignments.filter(edge => this.isEmitted(context.window, edge)),

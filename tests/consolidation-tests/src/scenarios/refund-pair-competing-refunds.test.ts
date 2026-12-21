@@ -507,6 +507,17 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund
                 { day: 16, amount: 40, chargeIndex: 0 },
                 { day: 35, amount: 80, chargeIndex: 1 }
             ]
+        },
+        {
+            name: 'the larger refund moving instead of a smaller one that would use the room it needs',
+            title: 'Lyft',
+            charges: [{ day: 0 }, { day: 10 }],
+            refunds: [
+                { day: 5, amount: 35, chargeIndex: 0 },
+                { day: 15, amount: 30, chargeIndex: 1 },
+                { day: 16, amount: 60, chargeIndex: 0 },
+                { day: 35, amount: 70, chargeIndex: 1 }
+            ]
         }
     ])('pairs every refund when $name makes room for a stranded refund', ({ title, charges, refunds }) =>
         Effect.gen(function* () {
