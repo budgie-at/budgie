@@ -1,9 +1,9 @@
-import { AccountRepository, AccountTypeEnum, ExternalSourceEnum, UserIconNameEnum } from '@budgie/contracts';
+import { AccountRepository, AccountTypeEnum, BankIntegrationRepository, ExternalSourceEnum, UserIconNameEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
 import { SyncAccountBalanceStateEnum } from '../../core/enum/sync-account-balance-state.enum';
 import { SyncAccountTypeEnum } from '../../core/enum/sync-account-type.enum';
@@ -21,6 +21,7 @@ import type { SyncAccountInterface } from '../../core/interface/sync-account.int
 export class WiseStatementImportService extends Context.Service<WiseStatementImportService>()('@budgie/sync/WiseStatementImportService', {
     make: Effect.gen(function* () {
         const accountRepository = yield* AccountRepository;
+        const bankIntegrationRepository = yield* BankIntegrationRepository;
         const syncFileReader = yield* SyncFileReader;
 
         const buildBankAccount = (id: string, currencyCode: string): SyncAccountInterface => ({
@@ -68,14 +69,15 @@ export class WiseStatementImportService extends Context.Service<WiseStatementImp
                 const { client, bankAccounts: fileBankAccounts } = yield* parseFile(uri);
                 const { result, meta } = yield* fileSyncService.importPrepared(
                     Effect.gen(function* () {
-                        const accounts = yield* accountRepository.findByIntegrationId(integrationId);
-                        if (!isNotEmptyArray(accounts)) {
+                        const integration = yield* bankIntegrationRepository.findById(integrationId);
+                        if (!isDefined(integration)) {
                             return yield* SyncAccountUnavailableError.make({
                                 provider: ExternalSourceEnum.WISE,
                                 accountId: String(integrationId),
                                 message: 'Wise connection is no longer available'
                             });
                         }
+                        const accounts = yield* accountRepository.findByIntegrationId(integrationId);
                         const matches = fileBankAccounts.flatMap(({ currencyCode }) => {
                             const candidates = accounts.filter(account => account.instrument.code === currencyCode);
                             const [account] = candidates;
@@ -115,6 +117,6 @@ export class WiseStatementImportService extends Context.Service<WiseStatementImp
     })
 }) {
     static readonly layer = Layer.effect(WiseStatementImportService, WiseStatementImportService.make).pipe(
-        Layer.provide([fileSyncDependenciesLayer, AccountRepository.layer])
+        Layer.provide([fileSyncDependenciesLayer, AccountRepository.layer, BankIntegrationRepository.layer])
     );
 }

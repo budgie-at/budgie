@@ -8,7 +8,7 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntityTable
 } from '@budgie/contracts';
-import { LedgerWorkload, TransferConsolidationService } from '@budgie/ledger';
+import { AccountArchiveService, LedgerWorkload, TransferConsolidationService } from '@budgie/ledger';
 import {
     EnableBankingSyncService,
     SyncAccountUnavailableError,
@@ -240,6 +240,20 @@ describe('enable-banking/wise-statement-import', () => {
             expect(result).toMatchObject({ newTransactionCount: 6 });
             expect(yield* fetchWiseExternalIds(otherAccount)).toEqual([]);
             expect(yield* fetchWiseExternalIds(eurAccount)).toHaveLength(6);
+        }).pipe(Effect.provide(wiseStatementLayer))
+    );
+    it.effect('skips every row instead of asking to reconnect when all accounts of a live connection are archived', () =>
+        Effect.gen(function* () {
+            const { eurAccount, usdAccount } = yield* connectWise;
+            const accountArchiveService = yield* AccountArchiveService;
+            yield* accountArchiveService.archiveById(eurAccount.id);
+            yield* accountArchiveService.archiveById(usdAccount.id);
+
+            const result = yield* importStatement(eurAccount, WISE_STATEMENT.EUR);
+
+            expect(result).toMatchObject({ accountCount: 0, newTransactionCount: 0 });
+            expect(result.skippedTransactionCount).toBeGreaterThan(0);
+            expect(yield* fetchWiseExternalIds(eurAccount)).toEqual([]);
         }).pipe(Effect.provide(wiseStatementLayer))
     );
 });
