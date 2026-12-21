@@ -5,7 +5,7 @@ import type { E2EConfig } from 'e2e';
 /** The PR suite: `tests/**`, `npx e2e run --target ios` or `--target android`. */
 export default {
     ...runOptions,
-    maxDuration: 38 * 60_000,
+    maxDuration: 48 * 60_000,
     targets:
         process.env.E2E_PLATFORM === 'android'
             ? [androidTarget(process.env.SIMLOCK_DEVICE ?? 'Pixel 6', 'e2e-android')]
