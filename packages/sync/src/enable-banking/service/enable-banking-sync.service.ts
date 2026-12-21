@@ -28,6 +28,7 @@ import { SyncTokenClientMismatchError } from '../../core/error/sync-token-client
 import { SyncUnauthorizedError } from '../../core/error/sync-unauthorized.error';
 import { pollingSyncDependenciesLayer } from '../../core/layer/polling-sync-dependencies.layer';
 import { SyncRequestSigner } from '../../core/port/sync-request-signer.port';
+import { SyncWorkload } from '../../core/port/sync-workload.port';
 import { SyncBalanceReconciliationService } from '../../core/service/sync-balance-reconciliation.service';
 import { SyncIntegrationTokenService } from '../../core/service/sync-integration-token.service';
 import { generateDefaultSyncAccountTitle } from '../../core/utils/generate-default-sync-account-title.util';
@@ -57,6 +58,7 @@ import type { SyncEntityInterface } from '@budgie/contracts';
 export class EnableBankingSyncService extends Context.Service<EnableBankingSyncService>()('@budgie/sync/EnableBankingSyncService', {
     make: Effect.gen(function* () {
         const accountRepository = yield* AccountRepository;
+        const syncWorkload = yield* SyncWorkload;
         const encodeToken = Schema.encodeEffect(Schema.fromJsonString(EnableBankingTokenSchema));
         const bankIntegrationRepository = yield* BankIntegrationRepository;
         const instrumentRepository = yield* InstrumentRepository;
@@ -389,13 +391,19 @@ export class EnableBankingSyncService extends Context.Service<EnableBankingSyncS
                     yield* syncRequestSigner.deleteKey(credentials.applicationId);
                 }
 
-                for (const account of yield* accountRepository.findByIntegrationId(integrationId)) {
-                    if (!(yield* accountContinuation.release(account))) {
-                        yield* accountArchiveService.archiveById(account.id);
-                        yield* syncRepository.setEnabled(account.id, false);
-                    }
-                }
-                yield* bankIntegrationRepository.deleteById(integrationId);
+                yield* syncWorkload.runUser(
+                    Db.transaction(
+                        Effect.gen(function* () {
+                            for (const account of yield* accountRepository.findByIntegrationId(integrationId)) {
+                                if (!(yield* accountContinuation.release(account))) {
+                                    yield* accountArchiveService.archiveById(account.id);
+                                    yield* syncRepository.setEnabled(account.id, false);
+                                }
+                            }
+                            yield* bankIntegrationRepository.deleteById(integrationId);
+                        })
+                    )
+                );
 
                 return isSessionRevoked;
             })

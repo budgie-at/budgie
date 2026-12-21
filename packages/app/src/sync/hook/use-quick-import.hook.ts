@@ -1,5 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
+import * as Predicate from 'effect/Predicate';
 import * as DocumentPicker from 'expo-document-picker';
 import { useState } from 'react';
 import Toast from 'react-native-toast-message';
@@ -8,6 +9,7 @@ import { isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/sh
 
 import { useProcessingHaptic } from '../../@generic/hook/use-processing-haptic.hook';
 import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import { showErrorToast } from '../../@generic/utils/show-error-toast/show-error-toast';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
 import { QuickImportConfigInterface } from '../interface/quick-import-config.interface';
 
@@ -85,7 +87,14 @@ export const useQuickImport = (config: QuickImportConfigInterface | null): Quick
                 },
                 () => void setIsImporting(false),
                 showImportDoneToast
-            ).pipe(toastOnFailure(t`Import failed`))
+            ).pipe(
+                Effect.catchIf(Predicate.isTagged('SyncAccountUnavailableError'), () =>
+                    Effect.sync(() =>
+                        showErrorToast(t`Account not connected`, t`This account is no longer connected. Reconnect it and import again.`)
+                    )
+                ),
+                toastOnFailure(t`Import failed`)
+            )
         );
     };
 

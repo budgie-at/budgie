@@ -231,8 +231,17 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
         return buildImportResult(bankAccounts.length, accountImportResults);
     });
 
+    const importPrepared = <Meta, Failure>(
+        prepare: Effect.Effect<{ client: FileBasedSyncClientInterface; bankAccounts: SyncAccountInterface[]; meta: Meta }, Failure, Db>
+    ) =>
+        syncWorkload.runUser(
+            Effect.flatMap(prepare, ({ client, bankAccounts, meta }) =>
+                Effect.map(importWork(client, bankAccounts), result => ({ result, meta }))
+            )
+        );
+
     const importParsed = (client: FileBasedSyncClientInterface, bankAccounts: SyncAccountInterface[]) =>
-        syncWorkload.runUser(importWork(client, bankAccounts));
+        Effect.map(importPrepared(Effect.succeed({ client, bankAccounts, meta: null })), ({ result }) => result);
 
     const parseFile = Effect.fnUntraced(function* (uri: string) {
         const { client, bankAccounts } = yield* definition.parseFile(uri);
@@ -243,6 +252,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
     return {
         ...syncService,
         importParsed,
+        importPrepared,
         importPreview: Effect.fn('AbstractFileSyncService.importPreview')(function* (uri: string) {
             const { bankAccounts } = yield* parseFile(uri);
 

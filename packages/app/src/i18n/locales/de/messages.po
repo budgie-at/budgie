@@ -1474,6 +1474,10 @@ msgstr "Kontowährung"
 msgid "Account name"
 msgstr "Kontoname"
 
+#: src/sync/hook/use-quick-import.hook.ts
+msgid "Account not connected"
+msgstr "Konto nicht verbunden"
+
 #. js-lingui-explicit-id
 #: ../ledger/src/transaction/service/transfer-creation.service.ts
 msgid "transaction.accountNotFound"
@@ -10924,6 +10928,10 @@ msgstr "Dieses Konto"
 #: src/sync/component/enable-banking-connect-account-row/enable-banking-connect-account-row.tsx
 msgid "This account already syncs"
 msgstr "Dieses Konto wird bereits synchronisiert"
+
+#: src/sync/hook/use-quick-import.hook.ts
+msgid "This account is no longer connected. Reconnect it and import again."
+msgstr "Dieses Konto ist nicht mehr verbunden. Verbinde es erneut und importiere noch einmal."
 
 #: src/sync/constant/sync-error-label.constant.ts
 msgid "This account is not linked to the bank authorization. Link it in Enable Banking, then authorize again."
