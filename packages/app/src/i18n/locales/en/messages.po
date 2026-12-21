@@ -10855,8 +10855,8 @@ msgstr "The key is missing or was rejected."
 
 #: src/transaction/hook/use-delete-transaction.hook.ts
 #: src/transaction/hook/use-revert-consolidation.hook.ts
-msgid "The merged transactions become separate entries again."
-msgstr "The merged transactions become separate entries again."
+msgid "The merged transactions become separate entries again. Budgie won't merge them again."
+msgstr "The merged transactions become separate entries again. Budgie won't merge them again."
 
 #: src/rule/constant/rule-condition-field.constant.ts
 msgid "The note on a payment"

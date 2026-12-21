@@ -10854,8 +10854,8 @@ msgstr "La clé est absente ou a été rejetée."
 
 #: src/transaction/hook/use-delete-transaction.hook.ts
 #: src/transaction/hook/use-revert-consolidation.hook.ts
-msgid "The merged transactions become separate entries again."
-msgstr "Les transactions fusionnées redeviennent des entrées distinctes."
+msgid "The merged transactions become separate entries again. Budgie won't merge them again."
+msgstr "Les transactions fusionnées redeviennent des entrées distinctes. Budgie ne les fusionnera plus."
 
 #: src/rule/constant/rule-condition-field.constant.ts
 msgid "The note on a payment"

@@ -10854,8 +10854,8 @@ msgstr "Ключ відсутній або його відхилено."
 
 #: src/transaction/hook/use-delete-transaction.hook.ts
 #: src/transaction/hook/use-revert-consolidation.hook.ts
-msgid "The merged transactions become separate entries again."
-msgstr "Об’єднані транзакції знову стануть окремими записами."
+msgid "The merged transactions become separate entries again. Budgie won't merge them again."
+msgstr "Об’єднані транзакції знову стануть окремими записами. Budgie більше не об’єднуватиме їх."
 
 #: src/rule/constant/rule-condition-field.constant.ts
 msgid "The note on a payment"
