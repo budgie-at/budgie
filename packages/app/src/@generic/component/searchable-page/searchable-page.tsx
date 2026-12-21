@@ -5,6 +5,7 @@ import { CollapsibleHeaderBackdrop, ScreenChromeFrame } from '@rnw-community/rea
 import { EmptyFn } from '@rnw-community/shared';
 
 import { READABLE_CONTENT_CLASSNAME } from '../../constant/readable-content-classname.constant';
+import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../constant/screen-chrome-config.constant';
 import { STACKED_TITLE_CHROME_CONFIG } from '../../constant/stacked-title-chrome-config.constant';
 import { ScreenChromeThemeProvider } from '../../provider/screen-chrome-theme.provider';
 import { cn } from '../../utils/cn.util';
@@ -36,7 +37,7 @@ export const SearchablePage = (props: Props) => {
                         {children}
                     </View>
 
-                    <CollapsibleHeaderBackdrop />
+                    <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
 
                     <CollapsibleChromeHeader
                         leading={<GoBackButton onPress={onGoBack} />}

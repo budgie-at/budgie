@@ -24,7 +24,9 @@ export const StickyFooterBand = ({ children }: Props): ReactNode => {
     return (
         <KeyboardStickyView style={STICKY_FOOTER_STYLE} offset={keyboardOffset}>
             <View className="bg-surface" style={backdropStyle} pointerEvents="none" />
-            <ScreenChromeFooter style={FOOTER_STYLE}>{children}</ScreenChromeFooter>
+            <ScreenChromeFooter style={FOOTER_STYLE} showEdgeFade={false}>
+                {children}
+            </ScreenChromeFooter>
         </KeyboardStickyView>
     );
 };

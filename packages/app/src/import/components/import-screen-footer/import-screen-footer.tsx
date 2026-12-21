@@ -26,7 +26,6 @@ export const ImportScreenFooter = (props: Props) => {
 
     useProcessingHaptic(isLoading);
     const style = useResolveClassNames('bg-surface');
-    const edgeFadeProps = { height: 0 };
     const buttonClassName = isDisabled ? 'bg-cta-background/40 border-transparent opacity-100' : '';
     const blockerDescription = t({
         message: plural(missingRequiredCount, {
@@ -36,7 +35,7 @@ export const ImportScreenFooter = (props: Props) => {
     });
 
     return (
-        <ScreenChromeFooter style={style} edgeFadeProps={edgeFadeProps}>
+        <ScreenChromeFooter style={style} showEdgeFade={false}>
             <View className="bg-surface border-t-hairline border-surface-separator gap-y-[8px] px-5xl py-lg">
                 {isPositiveNumber(missingRequiredCount) ? (
                     <Text className="text-secondary-foreground px-3xl text-[13px] leading-[18px]">{blockerDescription}</Text>

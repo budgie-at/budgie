@@ -1,6 +1,6 @@
 import { TestSeedService } from '@budgie-at/test-kit';
 import { HouseholdShareService } from '@budgie/cloud-sync';
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
+import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -143,6 +143,124 @@ describe('cloud-sync/share-accounts', () => {
             })
         );
 
+        it.effect('requires consent to share the parent, sibling and their history when a child is selected', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint } = yield* seedJointHistory;
+                const seed = new TestSeedService(testDb);
+                const child = yield* seed.account({ title: 'Card', parentId: joint.id });
+                const sibling = yield* seed.account({ title: 'Savings', parentId: joint.id });
+
+                yield* seed.manualExpense({ accountId: sibling.id, amount: 2_000_000, operatedAt: OPERATED_AT, title: 'Trip' });
+                yield* refreshAllBalances(testDb);
+                yield* uploadDevice(testDb, clouds);
+
+                const shareChild = (confirmed: boolean) =>
+                    onShareDevice(
+                        testDb,
+                        Effect.flatMap(HouseholdShareService, service =>
+                            service.shareAccountsWithConfirmation([child.id], Effect.succeed(confirmed))
+                        )
+                    );
+
+                yield* shareChild(false);
+                expect(yield* countRows(testDb, `accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(4);
+                expect(yield* countRows(testDb, `transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(4);
+                expect(yield* countRows(testDb, 'sync_outbox')).toBe(0);
+
+                yield* shareChild(true);
+                yield* uploadDevice(testDb, clouds);
+
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, MEMBER_DEVICE));
+                yield* expectTitleZones(deviceB, 'accounts', [
+                    ['Card', HOUSEHOLD_SYNC_ZONE],
+                    ['Joint', HOUSEHOLD_SYNC_ZONE],
+                    ['Savings', HOUSEHOLD_SYNC_ZONE]
+                ]);
+                yield* expectTitleZones(deviceB, 'transactions', [...SHARED_TRANSACTIONS, ['Trip', HOUSEHOLD_SYNC_ZONE]]);
+                yield* expectLedgers(testDb, deviceB);
+            })
+        );
+
+        it.effect('skips confirmation for standalone accounts even if part of the selection is already shared', () =>
+            Effect.gen(function* () {
+                yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint, wallet } = yield* seedJointHistory;
+
+                yield* onShareDevice(
+                    testDb,
+                    Effect.gen(function* () {
+                        const service = yield* HouseholdShareService;
+                        const unexpectedPrompt = Effect.die('Unexpected group confirmation');
+
+                        yield* service.shareAccountsWithConfirmation([joint.id], unexpectedPrompt);
+                        yield* service.shareAccountsWithConfirmation([joint.id, wallet.id], unexpectedPrompt);
+                    })
+                );
+
+                expect(yield* countRows(testDb, `accounts WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}'`)).toBe(2);
+            })
+        );
+
+        it.effect('commits account changes and history batches separately', () =>
+            Effect.gen(function* () {
+                yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint } = yield* seedJointHistory;
+                const seed = new TestSeedService(testDb);
+                let commits = 0;
+
+                yield* Effect.forEach(
+                    Array.from({ length: 100 }, (_, index) => index),
+                    index =>
+                        seed.manualExpense({ accountId: joint.id, amount: 1_000_000, operatedAt: OPERATED_AT, title: `Expense ${index}` })
+                );
+                yield* refreshAllBalances(testDb);
+                yield* onShareDevice(
+                    testDb,
+                    Effect.flatMap(HouseholdShareService, service => service.shareAccount(joint.id))
+                ).pipe(
+                    Effect.provideService(Db.TransactionBoundary, transaction =>
+                        Effect.tap(transaction, () =>
+                            Effect.sync(() => {
+                                commits += 1;
+                            })
+                        )
+                    )
+                );
+
+                expect(commits).toBeGreaterThanOrEqual(3);
+                expect(yield* countRows(testDb, `transactions WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}'`)).toBe(102);
+            })
+        );
+
+        it.effect('asks again when a card changes parent during confirmation and respects cancellation', () =>
+            Effect.gen(function* () {
+                yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint, wallet } = yield* seedJointHistory;
+                const child = yield* new TestSeedService(testDb).account({ title: 'Card', parentId: joint.id });
+                let prompts = 0;
+                const confirm = Effect.gen(function* () {
+                    prompts += 1;
+                    if (prompts === 1) {
+                        yield* testDb.$client.unsafe('UPDATE accounts SET parent_id = ? WHERE id = ?', [wallet.id, child.id]);
+
+                        return true;
+                    }
+
+                    return false;
+                }).pipe(Effect.orDie);
+
+                yield* onShareDevice(
+                    testDb,
+                    Effect.flatMap(HouseholdShareService, service => service.shareAccountsWithConfirmation([child.id], confirm))
+                );
+
+                expect(prompts).toBe(2);
+                expect(yield* countRows(testDb, `accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(3);
+                expect(yield* countRows(testDb, `transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(3);
+            })
+        );
+
         it.effect('moves the account back on unshare and removes the shared data from the member', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
@@ -173,6 +291,31 @@ describe('cloud-sync/share-accounts', () => {
                 ).toBe(0);
                 expect(yield* countRows(testDb, `sync_outbox`)).toBe(0);
                 yield* expectLedgers(testDb, deviceB);
+            })
+        );
+
+        it.effect('unshares a child linked just before the account move starts', () =>
+            Effect.gen(function* () {
+                const { clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint, wallet } = yield* seedJointHistory;
+
+                yield* uploadDevice(testDb, clouds);
+                yield* onShareDevice(
+                    testDb,
+                    Effect.flatMap(HouseholdShareService, service => service.shareAccounts([joint.id, wallet.id]))
+                );
+                yield* uploadDevice(testDb, clouds);
+
+                const linkChild = yield* Effect.cached(
+                    testDb.$client.unsafe('UPDATE accounts SET parent_id = ? WHERE id = ?', [joint.id, wallet.id]).pipe(Effect.orDie)
+                );
+
+                yield* unshareAccount(testDb, joint.id).pipe(
+                    Effect.provideService(Db.TransactionBoundary, transaction => Effect.andThen(linkChild, transaction))
+                );
+
+                expect(yield* countRows(testDb, `accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(2);
+                expect(yield* countRows(testDb, `transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`)).toBe(3);
             })
         );
 

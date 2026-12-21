@@ -7,6 +7,7 @@ import { CollapsibleChromeLegendList } from '../../../@generic/component/collaps
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
+import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../../@generic/constant/screen-chrome-config.constant';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
 import { useTransactionFilterPageTitle } from '../../hook/use-transaction-filter-page-title.hook';
 import { TransactionSectionsList } from '../transaction-sections-list/transaction-sections-list';
@@ -66,7 +67,7 @@ export const AnalyticsTransactionsPageContent = ({ headerProps, summary, emptySt
                         />
                     </View>
 
-                    <CollapsibleHeaderBackdrop />
+                    <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
 
                     <CollapsibleChromeHeader leading={<HeaderBackButton />} expandedTitle={expandedTitle} collapsedTitle={collapsedTitle} />
                 </ScreenChromeFrame>

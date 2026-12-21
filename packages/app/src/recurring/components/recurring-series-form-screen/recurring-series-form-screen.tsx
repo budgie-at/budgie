@@ -82,7 +82,7 @@ export const RecurringSeriesFormScreen = ({ target, initialValues }: Props) => {
                     <View className="flex-1" testID={RecurringSeriesFormSelector.Page}>
                         <RecurringSeriesFormFields target={target} />
                         <View className="px-5xl pt-lg pb-md">
-                            <ScreenChromeFooter includeBottomSafeArea={false} style={FOOTER_STYLE}>
+                            <ScreenChromeFooter includeBottomSafeArea={false} style={FOOTER_STYLE} showEdgeFade={false}>
                                 {saveHint}
                                 <PillButton
                                     label={t`Save`}

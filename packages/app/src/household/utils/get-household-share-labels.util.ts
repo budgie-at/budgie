@@ -12,7 +12,9 @@ export const getHouseholdShareLabels = (
     const soloFooter = isAvailable
         ? t(msg`Includes accounts you add later.`)
         : t(msg`Includes accounts you add later. Starts when you sign in to iCloud.`);
-    const familyFooter = t(msg`Your family can see and edit the accounts you share. Sharing all includes accounts you add later.`);
+    const familyFooter = t(
+        msg`Your family can see and edit shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later.`
+    );
     const memberTitle = isDefined(organizerName) ? t(msg`Share your accounts with ${organizerName}`) : t(msg`Share your accounts`);
     const ownerTitle = hasJoinedMember ? t(msg`Choose what to share`) : t(msg`Sharing`);
     const title = isMember ? memberTitle : ownerTitle;

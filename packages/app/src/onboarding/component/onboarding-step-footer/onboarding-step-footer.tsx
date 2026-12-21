@@ -12,7 +12,6 @@ interface Props {
 }
 
 const IN_FLOW_STYLE = { position: 'relative' } as const;
-const HIDDEN_EDGE_FADE_PROPS = { style: { display: 'none' } } as const;
 
 export const OnboardingStepFooter = ({ children }: Props) => {
     const isKeyboardVisible = useKeyboardState(state => state.isVisible);
@@ -26,11 +25,7 @@ export const OnboardingStepFooter = ({ children }: Props) => {
 
     return (
         <Animated.View className="absolute inset-x-0 bottom-0" style={keyboardStyle} pointerEvents="box-none">
-            <ScreenChromeFooter
-                includeBottomSafeArea={false}
-                style={IN_FLOW_STYLE}
-                {...(isKeyboardVisible && { edgeFadeProps: HIDDEN_EDGE_FADE_PROPS })}
-            >
+            <ScreenChromeFooter includeBottomSafeArea={false} style={IN_FLOW_STYLE} showEdgeFade={false}>
                 <View className={cn('w-full', surfaceClassName)}>
                     <View className={cn('gap-y-md px-5xl', paddingClassName)}>{children}</View>
                     {isKeyboardVisible ? (

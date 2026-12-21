@@ -4,6 +4,7 @@ import { BottomChromeInsetProvider, CollapsibleHeaderBackdrop, ScreenChromeFrame
 import { isDefined } from '@rnw-community/shared';
 
 import { CHROME_TITLE_TEXT_PROPS } from '../../constant/chrome-title-text-props.constant';
+import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../constant/screen-chrome-config.constant';
 import { SCREEN_CHROME_CONTENT_INSET_TOP } from '../../constant/screen-chrome-content-inset.constant';
 import { TestIDPartEnum } from '../../enum/test-id-part.enum';
 import { ScreenChromeThemeProvider } from '../../provider/screen-chrome-theme.provider';
@@ -87,7 +88,7 @@ export const CollapsibleChromePage = ({
                         <View className={cn('px-5xl', contentClassName)}>{children}</View>
                     </ChromeKeyboardScrollView>
 
-                    <CollapsibleHeaderBackdrop />
+                    <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
 
                     <CollapsibleChromeHeader
                         {...testIDProps(testID, TestIDPartEnum.HEADER)}

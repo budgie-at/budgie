@@ -3362,8 +3362,8 @@ msgid "Choose what to track. Balances and history come straight from the bank."
 msgstr "Оберіть, що відстежувати. Баланси й історія надходять безпосередньо з банку."
 
 #: src/household/component/household-empty-content/household-empty-content.tsx
-msgid "Choose which accounts and budgets to share. Family members can see and edit what you share. Everything else stays private."
-msgstr "Виберіть, якими рахунками та бюджетами ділитися. Члени родини бачать і можуть редагувати те, чим ви ділитеся. Усе інше лишається приватним."
+msgid "Choose which accounts and budgets to share. Your family can see and edit what you share. Parent accounts and all their sub-accounts are shared together."
+msgstr "Виберіть, якими рахунками та бюджетами ділитися. Родина може бачити й редагувати те, чим ви ділитеся. Доступ до основного рахунку й усіх його субрахунків надається разом."
 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Choose which data to keep"
@@ -4752,6 +4752,10 @@ msgstr "не містить"
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "Does not contain"
 msgstr "Не містить"
+
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Don’t share"
+msgstr "Не ділитися"
 
 #: src/@generic/component/date-picker-sheet-content/date-picker-sheet-content.tsx
 #: src/@generic/component/keyboard-done-accessory/keyboard-done-accessory.tsx
@@ -8351,6 +8355,10 @@ msgstr "Виплата на ваш банк · {bankTitle}"
 msgid "Pair transfers and refunds"
 msgstr "Зіставляє перекази й повернення"
 
+#: src/account/utils/get-household-account-footer.util.ts
+msgid "Parent accounts and all their sub-accounts are shared together, including their transactions."
+msgstr "Доступ до основного рахунку й усіх його субрахунків, включно з їхніми транзакціями, надається разом."
+
 #: src/inzhur/component/inzhur-operations-period-header/inzhur-operations-period-header.tsx
 msgid "Part of your history. Older activity is not included."
 msgstr "Частина вашої історії. Старіша активність не включена."
@@ -9930,9 +9938,17 @@ msgstr "Ділитися рахунками з родиною"
 msgid "Share all {title}"
 msgstr "Ділитися всім: {title}"
 
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Share all related accounts?"
+msgstr "Поділитися всіма пов’язаними рахунками?"
+
 #: src/household/component/household-share-section/household-share-section.tsx
 msgid "Share all your accounts"
 msgstr "Ділитися всіма рахунками"
+
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Share related accounts"
+msgstr "Поділитися пов’язаними рахунками"
 
 #: src/account/component/household-share-account-row/household-share-account-row.tsx
 #: src/account/component/household-share-account-section/household-share-account-section.tsx
@@ -12442,8 +12458,12 @@ msgid "Your family"
 msgstr "Твоя сім'я"
 
 #: src/household/utils/get-household-share-labels.util.ts
-msgid "Your family can see and edit the accounts you share. Sharing all includes accounts you add later."
-msgstr "Ваша родина може бачити й редагувати рахунки, якими ви ділитеся. «Ділитися всіма» охоплює й рахунки, додані пізніше."
+msgid "Your family can see and edit shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
+msgstr "Родина може бачити й редагувати спільні рахунки та транзакції. Доступ до основного рахунку й усіх його субрахунків надається разом. Якщо поділитися всіма рахунками, нові рахунки теж стануть спільними."
+
+#: src/household/utils/update-household-account-sharing.util.ts
+msgid "Your family will be able to see and edit every selected account, its parent account, all sub-accounts in each group and their transactions."
+msgstr "Родина зможе бачити й редагувати всі вибрані рахунки, відповідні основні рахунки, усі субрахунки кожної групи та їхні транзакції."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Your key stays in this phone's secure storage."
