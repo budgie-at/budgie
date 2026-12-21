@@ -1,6 +1,6 @@
 {
     "name": "@budgie-at/app",
-    "version": "6.208.1",
+    "version": "6.208.2",
     "private": true,
     "scripts": {
         "android": "expo run:android",
@@ -53,7 +53,7 @@
         "@lingui/react": "6.12.0",
         "@op-engineering/op-sqlite": "18.2.5",
         "@rnw-community/react-native-collapsible-header": "^3.0.5",
-        "@rnw-community/react-native-screen-chrome": "^3.1.0",
+        "@rnw-community/react-native-screen-chrome": "^3.4.0",
         "@rnw-community/shared": "^3.0.5",
         "@vnaidin/react-native-cryptocurrency-icons": "0.0.37",
         "class-variance-authority": "^0.7.1",

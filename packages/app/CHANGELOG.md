@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.208.2](https://github.com/budgie-at/budgie/compare/v6.208.1...v6.208.2) (2026-12-18)
+
+### Bug Fixes
+
+* **app:** prevent edge blur from hiding resting content across all screens ([#2409](https://github.com/budgie-at/budgie/issues/2409)) ([48a1d97](https://github.com/budgie-at/budgie/commit/48a1d97cbc1b984eb98d76c35f2febba67a7dcfc))
+
+
 ## [6.208.1](https://github.com/budgie-at/budgie/compare/v6.208.0...v6.208.1) (2026-12-18)
 
 ### Bug Fixes

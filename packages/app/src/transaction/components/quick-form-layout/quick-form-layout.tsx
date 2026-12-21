@@ -59,7 +59,7 @@ export const QuickFormLayout = (props: Props) => {
                         </View>
                     </QuickFormScroll>
                     <KeyboardStickyView style={StyleSheet.absoluteFill} pointerEvents="box-none">
-                        <ScreenChromeFooter contentStyle={FOOTER_STYLE} includeBottomSafeArea={false}>
+                        <ScreenChromeFooter contentStyle={FOOTER_STYLE} includeBottomSafeArea={false} showEdgeFade={false}>
                             <View style={actionPlateStyle} className="bg-surface pt-[8px] pb-safe-or-[8px]">
                                 <SheetBottomFade className={fadeClassName} />
                                 {suggestions}
