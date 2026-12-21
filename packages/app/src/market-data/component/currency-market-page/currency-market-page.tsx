@@ -9,7 +9,6 @@ import { GroupedSurface } from '../../../@generic/component/grouped-surface/grou
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
 import { RevealGate } from '../../../@generic/component/reveal-gate/reveal-gate';
 import { SCREEN_CHROME_CONFIG } from '../../../@generic/constant/screen-chrome-config.constant';
-import { useGroupedSurfaceChromeConfig } from '../../../@generic/hook/use-grouped-surface-chrome-config.hook';
 import { getInstrumentUnitLabel } from '../../../instrument/utils/get-instrument-unit-label.util';
 import { defaultInstrumentIdAtom } from '../../../settings/constants/settings-atoms.constant';
 import { YieldEntryRow } from '../../../yield/component/yield-entry-row/yield-entry-row';
@@ -46,7 +45,6 @@ export const CurrencyMarketPage = ({ instrument: storedInstrument }: Props) => {
         storedInstrument.quoteInstrumentId ?? defaultInstrumentId
     );
 
-    const chromeConfig = useGroupedSurfaceChromeConfig(CURRENCY_MARKET_CHROME_CONFIG);
     const priceBottom = useSharedValue(HERO_PRICE_HEIGHT);
 
     const instrument = { ...storedInstrument, code: getInstrumentUnitLabel(storedInstrument) };
@@ -61,7 +59,7 @@ export const CurrencyMarketPage = ({ instrument: storedInstrument }: Props) => {
                     smallTitle={
                         <CurrencyMarketSmallTitle instrumentName={instrument.name} latestPrice={latestPrice} priceBottom={priceBottom} />
                     }
-                    chromeConfig={chromeConfig}
+                    chromeConfig={CURRENCY_MARKET_CHROME_CONFIG}
                     contentClassName="px-3xl gap-y-[28px] pb-8xl"
                 >
                     <CurrencyMarketOverview instrument={instrument} prices={prices} priceBottom={priceBottom} />

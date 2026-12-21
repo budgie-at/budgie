@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.208.3](https://github.com/budgie-at/budgie/compare/v6.208.2...v6.208.3) (2026-12-21)
+
+### Bug Fixes
+
+* **app:** upgrade screen chrome for even edge blur falloff ([#2413](https://github.com/budgie-at/budgie/issues/2413)) ([b15e3f0](https://github.com/budgie-at/budgie/commit/b15e3f09840e8a3a539795579dd2c001ce6e91aa))
+
+
 ## [6.208.2](https://github.com/budgie-at/budgie/compare/v6.208.1...v6.208.2) (2026-12-18)
 
 ### Bug Fixes

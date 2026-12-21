@@ -5,7 +5,6 @@ import { GroupedSurface } from '../../@generic/component/grouped-surface/grouped
 import { HeaderBackButton } from '../../@generic/component/header-back-button/header-back-button';
 import { RevealGate } from '../../@generic/component/reveal-gate/reveal-gate';
 import { SCREEN_CHROME_CONFIG } from '../../@generic/constant/screen-chrome-config.constant';
-import { useGroupedSurfaceChromeConfig } from '../../@generic/hook/use-grouped-surface-chrome-config.hook';
 import { WealthOverview } from '../../wealth/component/wealth-overview/wealth-overview';
 import { WealthSelector } from '../../wealth/selector/wealth.selector';
 
@@ -13,7 +12,6 @@ const WEALTH_CHROME_CONFIG = { ...SCREEN_CHROME_CONFIG, collapsedHeaderHeight: 4
 
 export default function WealthRoute() {
     const { t } = useLingui();
-    const chromeConfig = useGroupedSurfaceChromeConfig(WEALTH_CHROME_CONFIG);
 
     return (
         <GroupedSurface>
@@ -21,7 +19,7 @@ export default function WealthRoute() {
                 <CollapsibleChromePage
                     title={t`Wealth`}
                     leading={<HeaderBackButton />}
-                    chromeConfig={chromeConfig}
+                    chromeConfig={WEALTH_CHROME_CONFIG}
                     testID={WealthSelector.Page}
                     contentClassName="px-3xl pb-8xl"
                 >
