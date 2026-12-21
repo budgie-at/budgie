@@ -27,6 +27,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { PRIVATBANK_OWN_CARD_TITLE_PHRASES } from '../constant/privatbank-own-card-title-phrases.constant';
+import { matchOwnCardCounterparts } from '../utils/match-own-card-counterparts.util';
 
 import type { UnpairedOwnCardCounterpartOptionInterface } from '../interface/unpaired-own-card-counterpart-option.interface';
 import type { UnpairedOwnCardSupersededAmountsInterface } from '../interface/unpaired-own-card-superseded-amounts.interface';
@@ -211,16 +212,10 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
             const planRepairs = Effect.fnUntraced(function* () {
                 const candidates = yield* findCandidates(null);
                 const options = yield* findCounterpartOptions(null);
-                const assignedCounterparts = new Map<number, number>();
-                const consumedCounterparts = new Set<number>();
-
-                for (const option of options) {
-                    if (!assignedCounterparts.has(option.transactionId) && !consumedCounterparts.has(option.supersededTransactionId)) {
-                        assignedCounterparts.set(option.transactionId, option.supersededTransactionId);
-                        consumedCounterparts.add(option.supersededTransactionId);
-                    }
-                }
-
+                const assignedCounterparts = matchOwnCardCounterparts(
+                    candidates.map(candidate => candidate.transactionId),
+                    options
+                );
                 const transactionsWithOptions = new Set(options.map(option => option.transactionId));
 
                 return candidates

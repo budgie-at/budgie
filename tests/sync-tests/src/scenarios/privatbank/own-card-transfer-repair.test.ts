@@ -1338,6 +1338,25 @@ describe('privatbank/own-card-transfer-repair', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('reroutes an earlier own-card income so a later one keeps its only fitting counterpart', () =>
+        Effect.gen(function* () {
+            const hryvnia = SMALL_LEG_AMOUNT / 100;
+            const liveCard = yield* seedPrivatbankCard('1234');
+            const archivedCard = yield* seedPrivatbankCard('4321');
+            const widerExpense = yield* seedArchivedExpense(archivedCard.id, 'privatbank-wider-expense', 102 * hryvnia);
+            const onlyFitExpense = yield* seedArchivedExpense(archivedCard.id, 'privatbank-only-fit-expense', 101 * hryvnia, atOffset(60));
+
+            yield* archiveAccount(archivedCard.id);
+            yield* seedOwnCardIncome(liveCard.id, OWN_CARD_INCOME_TITLE, OWN_CARD_OPERATED_AT, 'privatbank-closer-income', 100 * hryvnia);
+            yield* seedOwnCardIncome(liveCard.id, OWN_CARD_INCOME_TITLE, atOffset(10), 'privatbank-only-fit-income', 101.5 * hryvnia);
+            yield* repairOnceAndRestoreArchivedCard(archivedCard, 2);
+
+            expect(yield* testQueryService.findTransactionById(widerExpense.id)).toBeUndefined();
+            expect(yield* testQueryService.findTransactionById(onlyFitExpense.id)).toBeUndefined();
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-203 * hryvnia);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('does not synthesize a sender leg in the run where another own-card income consumed the only counterpart', () =>
         Effect.gen(function* () {
             const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
