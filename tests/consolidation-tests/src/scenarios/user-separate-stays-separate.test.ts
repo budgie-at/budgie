@@ -101,6 +101,14 @@ const consolidateAndSeparate = Effect.gen(function* () {
     return pair;
 });
 
+const convertExpenseIntoTransfer = (expenseId: number, accountId: number) =>
+    Effect.gen(function* () {
+        yield* Effect.flatMap(TransactionTransferService, transactionTransferService =>
+            transactionTransferService.convertExpenseToTransfer({ id: expenseId, accountId, customExchangeRate: 0, feeEntries: [] })
+        ).pipe(Effect.provide(TransactionTransferService.layer));
+        yield* rebuildStoredBalances;
+    });
+
 const expectTransferPairStaysSeparate = Effect.fnUntraced(function* (expenseId: number, incomeId: number) {
     expect(yield* runConsolidation()).toMatchObject({ found: 0, consolidated: 0 });
     expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
@@ -316,15 +324,7 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
         Effect.gen(function* () {
             const { expense, fromAccount, toAccount } = yield* consolidateAndSeparate;
 
-            yield* Effect.flatMap(TransactionTransferService, transactionTransferService =>
-                transactionTransferService.convertExpenseToTransfer({
-                    id: expense.id,
-                    accountId: toAccount.id,
-                    customExchangeRate: 0,
-                    feeEntries: []
-                })
-            ).pipe(Effect.provide(TransactionTransferService.layer));
-            yield* rebuildStoredBalances;
+            yield* convertExpenseIntoTransfer(expense.id, toAccount.id);
             yield* runConsolidation();
 
             expect(yield* fetchLedgerBalances([fromAccount.id, toAccount.id])).toEqual([
@@ -339,15 +339,7 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
             const transactionService = yield* TransactionService;
             const { expense, income, toAccount } = yield* consolidateAndSeparate;
 
-            yield* Effect.flatMap(TransactionTransferService, transactionTransferService =>
-                transactionTransferService.convertExpenseToTransfer({
-                    id: expense.id,
-                    accountId: toAccount.id,
-                    customExchangeRate: 0,
-                    feeEntries: []
-                })
-            ).pipe(Effect.provide(TransactionTransferService.layer));
-            yield* rebuildStoredBalances;
+            yield* convertExpenseIntoTransfer(expense.id, toAccount.id);
 
             expect((yield* runConsolidation()).consolidated).toBe(1);
 

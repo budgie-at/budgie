@@ -94,6 +94,19 @@ const expectOnlyValidRejectedGroupApplied = (deviceB: DB, results: Effect.Succes
         ).toEqual([{ syncId: 'rejected-group' }]);
     });
 
+const expectRejectedGroupTransferMembersKept = (
+    deviceB: DB,
+    results: Effect.Success<ReturnType<typeof pullRejectedGroupWith>>['results']
+) =>
+    Effect.gen(function* () {
+        expect(results.flatMap(result => result.rejected)).toHaveLength(0);
+        expect(
+            yield* deviceB.$client.unsafe<{ readonly transferMemberSyncIds: string }>(
+                `SELECT transfer_member_sync_ids AS transferMemberSyncIds FROM transaction_rejected_groups`
+            )
+        ).toEqual([{ transferMemberSyncIds: '["z-other-sync-id"]' }]);
+    });
+
 describe('cloud-sync/apply-rejected-groups', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('two devices', it => {
         it.effect.each(['[]', '[""]', 'not-valid-json', '["z-other-sync-id","a-sync-id"]', '["a-sync-id","a-sync-id"]'])(
@@ -120,12 +133,7 @@ describe('cloud-sync/apply-rejected-groups', () => {
             Effect.gen(function* () {
                 const { deviceB, results } = yield* pullRejectedGroupWith(null);
 
-                expect(results.flatMap(result => result.rejected)).toHaveLength(0);
-                expect(
-                    yield* deviceB.$client.unsafe<{ readonly transferMemberSyncIds: string }>(
-                        `SELECT transfer_member_sync_ids AS transferMemberSyncIds FROM transaction_rejected_groups`
-                    )
-                ).toEqual([{ transferMemberSyncIds: '["z-other-sync-id"]' }]);
+                yield* expectRejectedGroupTransferMembersKept(deviceB, results);
             })
         );
 
@@ -154,12 +162,7 @@ describe('cloud-sync/apply-rejected-groups', () => {
 
                     const results = yield* pullDevice(deviceB, cloud, DEVICE_B);
 
-                    expect(results.flatMap(result => result.rejected)).toHaveLength(0);
-                    expect(
-                        yield* deviceB.$client.unsafe<{ readonly transferMemberSyncIds: string }>(
-                            `SELECT transfer_member_sync_ids AS transferMemberSyncIds FROM transaction_rejected_groups`
-                        )
-                    ).toEqual([{ transferMemberSyncIds: '["z-other-sync-id"]' }]);
+                    yield* expectRejectedGroupTransferMembersKept(deviceB, results);
                 })
         );
 
