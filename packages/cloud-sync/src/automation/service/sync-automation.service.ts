@@ -59,7 +59,7 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
                 yield* settleVoid(marketPricedRevaluationService.revalueTransactions(touchedSyncIds));
 
                 if (isNotEmptyArray(result.accountIds)) {
-                    yield* settleVoid(accountArchiveService.archiveTradesOfArchivedSecurities(result.accountIds));
+                    yield* settleVoid(accountArchiveService.reconcileTrades(result.accountIds));
                     yield* settleVoid(splitAdjustmentService.reconcile(result.accountIds));
                 }
 

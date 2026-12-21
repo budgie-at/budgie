@@ -3,8 +3,8 @@ import * as DateTime from 'effect/DateTime';
 
 import { SyncRecordTypeEnum } from '../../cloud-sync/enum/sync-record-type.enum';
 /* eslint-disable max-lines -- Transaction repository is the kitchen sink for tx queries + filter builders + bank-sync helpers */
-import { SQL, and, asc, count, eq, gt, gte, inArray, isNotNull, isNull, like, lte, ne, notExists, or, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/sqlite-core';
+import { SQL, and, asc, count, eq, exists, gt, gte, inArray, isNotNull, isNull, like, lte, ne, not, notExists, or, sql } from 'drizzle-orm';
+import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -17,9 +17,12 @@ import { ExternalSourceEnum } from '../../account/enum/external-source.enum';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { AccountExternalIdEntityTable } from '../../account/table/account-external-id-entity.table';
 import { PERSONAL_SYNC_ZONE } from '../../cloud-sync/constant/personal-sync-zone.constant';
+import { SECURITY_INSTRUMENT_TYPES } from '../../instrument/constant/security-instrument-types.constant';
+import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
 import { TransactionEntryAssociationEnum } from '../../transaction-entry/enum/transaction-entry-association.enum';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
+import { buildLiveTradeLegCondition } from '../../transaction-entry/utils/build-archivable-entry-condition.util';
 import { TransactionAssociationEnum } from '../enum/transaction-association.enum';
 import { TransactionTypeEnum } from '../enum/transaction-type.enum';
 import { TransactionUpdatedByEnum } from '../enum/transaction-updated-by.enum';
@@ -34,6 +37,31 @@ import type { PotentialExpenseDuplicateInputInterface } from '../interface/poten
 
 export class TransactionRepository extends Context.Service<TransactionRepository>()('@budgie/contracts/TransactionRepository', {
     make: Effect.sync(() => {
+        const queryBuilder = new QueryBuilder();
+
+        const buildTradeTransactionIds = (accountIds: readonly number[]) => {
+            const trade = alias(TransactionEntityTable, 'trade');
+            const touchedLeg = alias(TransactionEntryEntityTable, 'trade_touched_leg');
+            const securityLeg = alias(TransactionEntryEntityTable, 'trade_security_leg');
+            const securityAccount = alias(AccountEntityTable, 'trade_security_account');
+
+            return queryBuilder
+                .selectDistinct({ id: trade.id })
+                .from(trade)
+                .innerJoin(touchedLeg, eq(touchedLeg.transactionId, trade.id))
+                .innerJoin(securityLeg, eq(securityLeg.transactionId, trade.id))
+                .innerJoin(securityAccount, eq(securityAccount.id, securityLeg.accountId))
+                .innerJoin(InstrumentEntityTable, eq(InstrumentEntityTable.id, securityAccount.instrumentId))
+                .where(
+                    and(
+                        eq(trade.type, TransactionTypeEnum.TRANSFER),
+                        inArray(touchedLeg.accountId, [...accountIds]),
+                        isNull(securityLeg.originalTransactionId),
+                        inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES)
+                    )
+                );
+        };
+
         const TransferCounterpartAccountTable = alias(AccountEntityTable, 'transfer_counterpart_account');
         const NOT_DELETED_ENTRY_RELATION_WHERE = { deletedAt: { isNull: true } } as const;
         const ENTRIES_WITH_MCC_CATEGORY_RELATIONS = {
@@ -658,6 +686,51 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 ),
 
             truncate: Db.query(db => db.delete(TransactionEntityTable)),
+
+            reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (accountIds: readonly number[]) {
+                const isTrade = inArray(TransactionEntityTable.id, buildTradeTransactionIds(accountIds));
+                const isTradeLeg = inArray(TransactionEntryEntityTable.transactionId, buildTradeTransactionIds(accountIds));
+                const hasLiveLeg = exists(
+                    queryBuilder
+                        .select({ id: TransactionEntryEntityTable.id })
+                        .from(TransactionEntryEntityTable)
+                        .where(
+                            and(
+                                eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id),
+                                transactionFilters.buildLedgerEntryCondition()
+                            )
+                        )
+                );
+
+                const archivedLegs = yield* Db.query(db =>
+                    db
+                        .update(TransactionEntryEntityTable)
+                        .set({ deletedAt: new Date() })
+                        .where(and(isTradeLeg, isNull(TransactionEntryEntityTable.deletedAt), not(buildLiveTradeLegCondition())))
+                        .returning({ accountId: TransactionEntryEntityTable.accountId })
+                );
+                const restoredLegs = yield* Db.query(db =>
+                    db
+                        .update(TransactionEntryEntityTable)
+                        .set({ deletedAt: null })
+                        .where(and(isTradeLeg, isNotNull(TransactionEntryEntityTable.deletedAt), buildLiveTradeLegCondition()))
+                        .returning({ accountId: TransactionEntryEntityTable.accountId })
+                );
+                yield* Db.query(db =>
+                    db
+                        .update(TransactionEntityTable)
+                        .set({ deletedAt: new Date() })
+                        .where(and(isTrade, isNull(TransactionEntityTable.deletedAt), not(hasLiveLeg)))
+                );
+                yield* Db.query(db =>
+                    db
+                        .update(TransactionEntityTable)
+                        .set({ deletedAt: null })
+                        .where(and(isTrade, isNotNull(TransactionEntityTable.deletedAt), hasLiveLeg))
+                );
+
+                return [...archivedLegs, ...restoredLegs].map(({ accountId }) => accountId);
+            }),
 
             restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>
                 Db.query(db =>

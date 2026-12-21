@@ -8,10 +8,10 @@ import { TransactionEntryEntityTable } from '../table/transaction-entry-entity.t
 
 const queryBuilder = new QueryBuilder();
 
-const buildUnprotectedEntryCondition = () => {
+const buildLiveSecurityCounterpartQuery = (isLiveLegOnly: boolean) => {
     const securityLegEntry = alias(TransactionEntryEntityTable, 'security_leg_entry');
 
-    const hasActiveSecurityLeg = queryBuilder
+    return queryBuilder
         .select({ id: securityLegEntry.id })
         .from(securityLegEntry)
         .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, securityLegEntry.accountId))
@@ -20,14 +20,15 @@ const buildUnprotectedEntryCondition = () => {
             and(
                 eq(securityLegEntry.transactionId, TransactionEntryEntityTable.transactionId),
                 ne(securityLegEntry.accountId, TransactionEntryEntityTable.accountId),
-                isNull(securityLegEntry.deletedAt),
+                ...(isLiveLegOnly ? [isNull(securityLegEntry.deletedAt)] : []),
                 isNull(AccountEntityTable.deletedAt),
                 inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES)
             )
         );
-
-    return sql`${isNull(TransactionEntryEntityTable.deletedAt)} AND ${notExists(hasActiveSecurityLeg)}`;
 };
+
+const buildUnprotectedEntryCondition = () =>
+    sql`${isNull(TransactionEntryEntityTable.deletedAt)} AND ${notExists(buildLiveSecurityCounterpartQuery(true))}`;
 
 const buildRetainedEntryOnArchivedAccountCondition = (accountIds: number[]) => {
     const sharedLegEntry = alias(TransactionEntryEntityTable, 'shared_leg_entry');
@@ -59,3 +60,12 @@ export const buildArchivableEntryCondition = (accountIds: number[]) =>
 
 export const buildRestorableEntryCondition = (accountIds: number[], archivedAt: Date) =>
     sql`${gte(TransactionEntryEntityTable.deletedAt, archivedAt)} AND (${inArray(TransactionEntryEntityTable.accountId, accountIds)} OR (${buildRetainedEntryOnArchivedAccountCondition(accountIds)}))`;
+
+export const buildLiveTradeLegCondition = () => {
+    const isOnLiveAccount = queryBuilder
+        .select({ id: AccountEntityTable.id })
+        .from(AccountEntityTable)
+        .where(and(eq(AccountEntityTable.id, TransactionEntryEntityTable.accountId), isNull(AccountEntityTable.deletedAt)));
+
+    return sql`(${exists(isOnLiveAccount)} OR ${exists(buildLiveSecurityCounterpartQuery(false))})`;
+};
