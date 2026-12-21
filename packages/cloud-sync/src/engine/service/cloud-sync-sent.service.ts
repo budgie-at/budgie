@@ -256,7 +256,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                 const conflictResults = yield* Effect.forEach(failures, failure => handleFailure(failure, batchRecovery));
                 const [firstConflictResult, ...otherConflictResults] = conflictResults.filter(isDefined);
 
-                yield* acknowledgeComplete(touched);
+                const acknowledgement = yield* Effect.exit(acknowledgeComplete(touched));
 
                 if (isDefined(firstConflictResult)) {
                     yield* automateSyncApplyResult(
@@ -265,6 +265,8 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                         otherConflictResults.reduce(mergeSyncApplyResults, firstConflictResult)
                     );
                 }
+
+                yield* acknowledgement;
 
                 if (isNotEmptyArray(event.savedRecords) && state.quotaKeys.size === 0) {
                     yield* Ref.update(state.session, current => ({ ...current, isQuotaExceeded: false }));
