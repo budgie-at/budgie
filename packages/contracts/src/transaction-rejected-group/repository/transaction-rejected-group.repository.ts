@@ -1,3 +1,4 @@
+import { ne } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -103,7 +104,14 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                                     transferMemberSyncIds
                                 }))
                             )
-                            .onConflictDoNothing()
+                            .onConflictDoUpdate({
+                                target: [
+                                    TransactionRejectedGroupEntityTable.transactionId,
+                                    TransactionRejectedGroupEntityTable.memberSyncIds
+                                ],
+                                set: { transferMemberSyncIds },
+                                setWhere: ne(TransactionRejectedGroupEntityTable.transferMemberSyncIds, transferMemberSyncIds)
+                            })
                     );
                 }),
 

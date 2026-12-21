@@ -333,4 +333,29 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
             ]);
         })
     );
+
+    it.effect('keeps a transfer separate when the user separates it again after converting its expense', () =>
+        Effect.gen(function* () {
+            const transactionService = yield* TransactionService;
+            const { expense, income, toAccount } = yield* consolidateAndSeparate;
+
+            yield* Effect.flatMap(TransactionTransferService, transactionTransferService =>
+                transactionTransferService.convertExpenseToTransfer({
+                    id: expense.id,
+                    accountId: toAccount.id,
+                    customExchangeRate: 0,
+                    feeEntries: []
+                })
+            ).pipe(Effect.provide(TransactionTransferService.layer));
+            yield* rebuildStoredBalances;
+
+            expect((yield* runConsolidation()).consolidated).toBe(1);
+
+            yield* transactionService.revertConsolidationByUser(
+                yield* fetchSingleCanonicalId(TransactionConsolidationTypeEnum.TRANSFER_PAIR)
+            );
+
+            yield* expectTransferPairStaysSeparate(expense.id, income.id);
+        })
+    );
 });

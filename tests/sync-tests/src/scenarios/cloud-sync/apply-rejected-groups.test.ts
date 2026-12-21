@@ -115,6 +115,40 @@ describe('cloud-sync/apply-rejected-groups', () => {
             })
         );
 
+        it.effect.each([false, true])(
+            'updates the transfer members of a rejected group when another device separates the group again (local edit pending: %s)',
+            isLocalEditPending =>
+                Effect.gen(function* () {
+                    const deviceB = yield* Db;
+                    const cloud = new FakeCloudTransport();
+
+                    yield* pushSeededExpense(deviceB, cloud);
+                    yield* testDb.$client.unsafe(
+                        `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids, transfer_member_sync_ids)
+                    SELECT 'rejected-group', sync_zone, id, json_array(sync_id, 'z-other-sync-id'), '[]' FROM transactions`
+                    );
+                    yield* pushDevice(testDb, cloud);
+                    yield* pullDevice(deviceB, cloud, DEVICE_B);
+                    yield* testDb.$client.unsafe(
+                        `UPDATE transaction_rejected_groups SET transfer_member_sync_ids = json_array('z-other-sync-id')`
+                    );
+                    yield* pushDevice(testDb, cloud);
+
+                    if (isLocalEditPending) {
+                        yield* deviceB.$client.unsafe(`UPDATE transactions SET title = 'Cafe edited'`);
+                    }
+
+                    const results = yield* pullDevice(deviceB, cloud, DEVICE_B);
+
+                    expect(results.flatMap(result => result.rejected)).toHaveLength(0);
+                    expect(
+                        yield* deviceB.$client.unsafe<{ readonly transferMemberSyncIds: string }>(
+                            `SELECT transfer_member_sync_ids AS transferMemberSyncIds FROM transaction_rejected_groups`
+                        )
+                    ).toEqual([{ transferMemberSyncIds: '["z-other-sync-id"]' }]);
+                })
+        );
+
         it.effect('keeps the pending upload of a local rejected group when a remote edit omits it', () =>
             Effect.gen(function* () {
                 const { deviceB } = yield* separateLocallyThenPullRemoteEdit(false);
