@@ -47,7 +47,7 @@ test('06 tag', { tags: ['tags'] }, async ({ budgie }) => {
         await b.alertButton(screen, 'Delete').tap();
         await b.expectNoId(ctx, 'TagForm.Delete', 10_000);
         await b.expectNoId(ctx, 'TagCard.E2E Tag Search');
-        await id('TagPage.SearchInput').clear();
+        await b.clearSearch(ctx, 'TagPage.SearchInput');
         await b.expectId(ctx, 'TagCard.E2E Tag Primary');
         await b.expectNoId(ctx, 'TagCard.E2E Tag Search');
     });

@@ -177,6 +177,17 @@ export async function expectSettledId(ctx: Ctx, testId: string): Promise<void> {
     throw new Error(`${testId} kept moving for 5s`);
 }
 
+export async function clearSearch(ctx: Ctx, testId: string): Promise<void> {
+    if (isIos(ctx)) {
+        await byId(ctx.screen, testId).clear();
+        return;
+    }
+    await expectSettledId(ctx, testId);
+    const clear = ctx.screen.getByRole('button', { name: 'Tap to clear' });
+    await clear.tap();
+    await expect(clear).toBeHidden();
+}
+
 /** subflows/shared/select-category-by-search */
 export async function selectCategoryBySearch(ctx: Ctx, name: string): Promise<void> {
     const input = byId(ctx.screen, 'CategoryPickerBottomSheet.Input');
