@@ -18,7 +18,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { resolveHomeZone } from '../../mapping/utils/resolve-home-zone.util';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
@@ -219,7 +219,11 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                         yield* repository.setTransactionTag(tag.rowId, tagId, newHome);
                     }
 
-                    if (oldHome !== newHome || transactionTags.some(tag => tag.rowZone !== newHome)) {
+                    if (
+                        oldHome !== newHome ||
+                        transactionTags.some(tag => tag.rowZone !== newHome) ||
+                        isPositiveNumber(first.misalignedRejectedGroupCount)
+                    ) {
                         yield* repository.setTransactionChildrenZone(transactionId, newHome);
                     }
 

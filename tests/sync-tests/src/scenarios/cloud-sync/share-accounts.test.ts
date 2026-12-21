@@ -235,6 +235,24 @@ describe('cloud-sync/share-accounts', () => {
                 })
         );
 
+        it.effect('moves a rejected group row into the zone of its transaction when zones are reconciled', () =>
+            Effect.gen(function* () {
+                const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+
+                yield* shareAndUpload(testDb, clouds, joint.id);
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
+                    SELECT 'rejected-group', ?, id, json_array('a-other-sync-id', sync_id) FROM transactions WHERE title = 'Lunch'`,
+                    [PERSONAL_SYNC_ZONE]
+                );
+                yield* reconcileDevice(testDb);
+
+                expect(yield* queryRows(testDb, `SELECT sync_zone AS zone FROM transaction_rejected_groups`)).toEqual([
+                    { zone: HOUSEHOLD_SYNC_ZONE }
+                ]);
+            })
+        );
+
         it.effect('covers accounts added after Share everything is switched on', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);

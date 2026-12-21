@@ -138,7 +138,12 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     FROM transactions t
                     INNER JOIN transaction_tags tt ON tt.transaction_id = t.id
                     INNER JOIN tags g ON g.id = tt.tag_id
-                    WHERE t.sync_zone <> ? AND g.sync_zone <> t.sync_zone`,
+                    WHERE t.sync_zone <> ? AND g.sync_zone <> t.sync_zone
+                    UNION
+                    SELECT DISTINCT rejected_group.transaction_id
+                    FROM transaction_rejected_groups rejected_group
+                    INNER JOIN transactions t ON t.id = rejected_group.transaction_id
+                    WHERE rejected_group.sync_zone <> t.sync_zone`,
                 [PERSONAL_SYNC_ZONE, PERSONAL_SYNC_ZONE]
             ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
             findAlignmentEntries: (transactionIds: readonly number[]) =>
@@ -146,7 +151,9 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     transactionIds,
                     marks => `SELECT t.id AS transactionId, t.sync_id AS transactionSyncId, t.sync_zone AS transactionZone,
                         e.id AS entryId, e.sync_zone AS entryZone, a.sync_zone AS accountZone,
-                        e.category_id AS categoryId, c.sync_zone AS categoryZone
+                        e.category_id AS categoryId, c.sync_zone AS categoryZone,
+                        (SELECT COUNT(*) FROM transaction_rejected_groups rejected_group
+                            WHERE rejected_group.transaction_id = t.id AND rejected_group.sync_zone <> t.sync_zone) AS misalignedRejectedGroupCount
                     FROM transactions t
                     INNER JOIN transaction_entries e ON e.transaction_id = t.id
                     INNER JOIN accounts a ON a.id = e.account_id

@@ -7,4 +7,5 @@ export interface HouseholdAlignmentEntryInterface {
     readonly accountZone: string;
     readonly categoryId: number | null;
     readonly categoryZone: string | null;
+    readonly misalignedRejectedGroupCount: number;
 }
