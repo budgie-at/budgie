@@ -24,12 +24,14 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { PRIVATBANK_OWN_CARD_TITLE_PHRASES } from '../constant/privatbank-own-card-title-phrases.constant';
 
+import type { UnpairedOwnCardCounterpartOptionInterface } from '../interface/unpaired-own-card-counterpart-option.interface';
 import type { UnpairedOwnCardSupersededAmountsInterface } from '../interface/unpaired-own-card-superseded-amounts.interface';
 import type { UnpairedOwnCardTransferCandidateInterface } from '../interface/unpaired-own-card-transfer-candidate.interface';
+import type { SQL } from 'drizzle-orm';
 
 export class UnpairedOwnCardTransferRepairService extends Context.Service<UnpairedOwnCardTransferRepairService>()(
     '@budgie/sync/UnpairedOwnCardTransferRepairService',
@@ -87,40 +89,42 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 `;
             };
 
-            const buildCounterpartSource = (transactionAlias: string, entryAlias: string, isArchived: boolean, isDeletable: boolean) => {
+            const buildCounterpartJoin = (transactionAlias: string, entryAlias: string, isArchived: boolean) => {
                 const transactionTable = sql.raw(transactionAlias);
                 const entryTable = sql.raw(entryAlias);
 
                 return sql`
-                    FROM transactions ${transactionTable}
+                    transactions ${transactionTable}
                     INNER JOIN transaction_entries ${entryTable} ON
                         ${entryTable}.transaction_id = ${transactionTable}.id
                         AND ${entryTable}.deleted_at IS ${sql.raw(isArchived ? 'NOT NULL' : 'NULL')}
                         AND ${entryTable}.original_transaction_id IS NULL
                         AND ${entryTable}.kind = ${TransactionEntryKindEnum.PRIMARY}
                         AND ${entryTable}.type = CASE WHEN transactions.type = ${TransactionTypeEnum.INCOME} THEN ${TransactionEntryTypeEnum.CREDIT} ELSE ${TransactionEntryTypeEnum.DEBIT} END
-                    WHERE ${buildCounterpartMatchPredicate(transactionAlias, isArchived, isDeletable)}
-                        AND ${buildCounterpartAmountPredicate(`${entryAlias}.amount`)}
                 `;
             };
 
-            const buildCandidatesSql = (transactionId: number | null) => sql`
-                SELECT
-                    transactions.id AS transactionId,
-                    transactions.type AS transactionType,
-                    transaction_entries.amount AS transactionAmount,
-                    counterpart_account.id AS counterpartAccountId,
-                    (
-                        SELECT superseded_candidate.id FROM (
-                            SELECT
-                                superseded_tx.id AS id,
-                                ABS(superseded_tx.operated_at - transactions.operated_at) AS distance
-                            ${buildCounterpartSource('superseded_tx', 'superseded_entry', true, true)}
-                                AND ${buildNotRejectedPairCondition(sql`superseded_tx.sync_id`, sql`transactions.sync_id`)}
-                        ) superseded_candidate
-                        ORDER BY superseded_candidate.distance
-                        LIMIT 1
-                    ) AS supersededTransactionId
+            const buildCounterpartCondition = (
+                transactionAlias: string,
+                entryAlias: string,
+                isArchived: boolean,
+                isDeletable: boolean
+            ) => sql`
+                    ${buildCounterpartMatchPredicate(transactionAlias, isArchived, isDeletable)}
+                    AND ${buildCounterpartAmountPredicate(`${entryAlias}.amount`)}
+                `;
+
+            const buildCounterpartSource = (transactionAlias: string, entryAlias: string, isArchived: boolean, isDeletable: boolean) => sql`
+                    FROM ${buildCounterpartJoin(transactionAlias, entryAlias, isArchived)}
+                    WHERE ${buildCounterpartCondition(transactionAlias, entryAlias, isArchived, isDeletable)}
+                `;
+
+            const buildSupersededCondition = (transactionAlias: string, entryAlias: string) => sql`
+                    ${buildCounterpartCondition(transactionAlias, entryAlias, true, true)}
+                    AND ${buildNotRejectedPairCondition(sql`${sql.raw(transactionAlias)}.sync_id`, sql`transactions.sync_id`)}
+                `;
+
+            const buildCandidatesSource = (transactionId: number | null, supersededJoin: SQL) => sql`
                 FROM transactions
                 INNER JOIN transaction_entries ON
                     transaction_entries.transaction_id = transactions.id
@@ -136,6 +140,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     AND counterpart_account.type = ${AccountTypeEnum.BANK_SYNC}
                     AND counterpart_account.id != own_account.id
                     AND (${sql.raw(buildCardMaskPredicate('counterpart_account'))})
+                ${supersededJoin}
                 WHERE ${and(transactionFilters.buildVisibleTransactionCondition(), isNull(TransactionEntityTable.updatedBy))}
                     ${isDefined(transactionId) ? sql`AND transactions.id = ${transactionId}` : sql``}
                     AND transactions.external_source = ${ExternalSourceEnum.PRIVATBANK}
@@ -163,19 +168,71 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     AND (
                         NOT EXISTS (SELECT 1 ${buildCounterpartSource('qualifying_tx', 'qualifying_entry', true, false)})
                         OR EXISTS (
-                            SELECT 1 ${buildCounterpartSource('allowed_tx', 'allowed_entry', true, true)}
-                                AND ${buildNotRejectedPairCondition(sql`allowed_tx.sync_id`, sql`transactions.sync_id`)}
+                            SELECT 1 FROM ${buildCounterpartJoin('allowed_tx', 'allowed_entry', true)}
+                            WHERE ${buildSupersededCondition('allowed_tx', 'allowed_entry')}
                         )
                     )
                     AND NOT EXISTS (SELECT 1 ${buildCounterpartSource('live_counterpart_tx', 'live_counterpart_entry', false, false)})
-                ORDER BY transactions.operated_at, transactions.id
             `;
 
-            const findCandidates = (transactionId: number | null) => {
-                const candidatesQuery = new SQLiteDialect().sqlToQuery(buildCandidatesSql(transactionId));
+            const runQuery = <A extends object>(query: SQL) => {
+                const compiled = new SQLiteDialect().sqlToQuery(query);
 
-                return Db.unsafeRead<UnpairedOwnCardTransferCandidateInterface>(candidatesQuery.sql, candidatesQuery.params);
+                return Db.unsafeRead<A>(compiled.sql, compiled.params);
             };
+
+            const findCandidates = (transactionId: number | null) =>
+                runQuery<Omit<UnpairedOwnCardTransferCandidateInterface, 'supersededTransactionId'>>(sql`
+                    SELECT
+                        transactions.id AS transactionId,
+                        transactions.type AS transactionType,
+                        transaction_entries.amount AS transactionAmount,
+                        counterpart_account.id AS counterpartAccountId
+                    ${buildCandidatesSource(transactionId, sql``)}
+                    ORDER BY transactions.operated_at, transactions.id
+                `);
+
+            const findCounterpartOptions = (transactionId: number | null) =>
+                runQuery<UnpairedOwnCardCounterpartOptionInterface>(sql`
+                    SELECT
+                        transactions.id AS transactionId,
+                        superseded_tx.id AS supersededTransactionId
+                    ${buildCandidatesSource(
+                        transactionId,
+                        sql`INNER JOIN ${buildCounterpartJoin('superseded_tx', 'superseded_entry', true)} AND ${buildSupersededCondition('superseded_tx', 'superseded_entry')}`
+                    )}
+                    ORDER BY
+                        superseded_entry.amount = transaction_entries.amount DESC,
+                        ABS(superseded_tx.operated_at - transactions.operated_at),
+                        superseded_tx.sync_id,
+                        transactions.sync_id
+                `);
+
+            const planRepairs = Effect.fnUntraced(function* () {
+                const candidates = yield* findCandidates(null);
+                const options = yield* findCounterpartOptions(null);
+                const assignedCounterparts = new Map<number, number>();
+                const consumedCounterparts = new Set<number>();
+
+                for (const option of options) {
+                    if (!assignedCounterparts.has(option.transactionId) && !consumedCounterparts.has(option.supersededTransactionId)) {
+                        assignedCounterparts.set(option.transactionId, option.supersededTransactionId);
+                        consumedCounterparts.add(option.supersededTransactionId);
+                    }
+                }
+
+                const transactionsWithOptions = new Set(options.map(option => option.transactionId));
+
+                return candidates
+                    .filter(
+                        candidate =>
+                            assignedCounterparts.has(candidate.transactionId) || !transactionsWithOptions.has(candidate.transactionId)
+                    )
+                    .map(candidate => ({
+                        ...candidate,
+                        supersededTransactionId: assignedCounterparts.get(candidate.transactionId) ?? null
+                    }));
+            });
 
             const findSupersededAmounts = Effect.fnUntraced(function* (supersededTransactionId: number) {
                 const [amounts] = yield* Db.unsafeRead<UnpairedOwnCardSupersededAmountsInterface>(
@@ -250,13 +307,18 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
             });
 
             const repairCandidate = Effect.fnUntraced(
-                function* (transactionId: number) {
-                    const [candidate] = yield* findCandidates(transactionId);
+                function* (planned: UnpairedOwnCardTransferCandidateInterface) {
+                    const [current] = yield* findCandidates(planned.transactionId);
+                    const optionIds = (yield* findCounterpartOptions(planned.transactionId)).map(option => option.supersededTransactionId);
+                    const isPlannedCounterpartAvailable = isDefined(planned.supersededTransactionId)
+                        ? optionIds.includes(planned.supersededTransactionId)
+                        : isEmptyArray(optionIds);
 
-                    if (!isDefined(candidate)) {
+                    if (!isDefined(current) || !isPlannedCounterpartAvailable) {
                         return false;
                     }
 
+                    const candidate = { ...current, supersededTransactionId: planned.supersededTransactionId };
                     const params = yield* buildConversionParams(candidate);
 
                     if (candidate.transactionType === TransactionTypeEnum.INCOME) {
@@ -276,11 +338,11 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
 
             return {
                 countCandidates: Effect.fn('UnpairedOwnCardTransferRepairService.countCandidates')(function* () {
-                    return (yield* findCandidates(null)).length;
+                    return (yield* planRepairs()).length;
                 }),
                 repair: Effect.fn('UnpairedOwnCardTransferRepairService.repair')(function* () {
-                    const candidates = yield* findCandidates(null);
-                    const outcomes = yield* Effect.forEach(candidates, candidate => repairCandidate(candidate.transactionId));
+                    const plannedRepairs = yield* planRepairs();
+                    const outcomes = yield* Effect.forEach(plannedRepairs, repairCandidate);
 
                     return outcomes.filter(isRepaired => isRepaired).length;
                 })

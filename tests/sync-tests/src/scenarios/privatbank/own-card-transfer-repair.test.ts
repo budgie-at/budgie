@@ -66,10 +66,11 @@ const seedOwnCardIncome = (
     accountId: number,
     title: string = OWN_CARD_INCOME_TITLE,
     operatedAt: Date = OWN_CARD_OPERATED_AT,
-    externalId: string = 'privatbank-own-card-income'
+    externalId: string = 'privatbank-own-card-income',
+    amount: number = OWN_CARD_AMOUNT
 ) =>
     Effect.gen(function* () {
-        const income = yield* seed.bankPairIncome({ externalId, operatedAt }, { accountId, amount: OWN_CARD_AMOUNT });
+        const income = yield* seed.bankPairIncome({ externalId, operatedAt }, { accountId, amount });
 
         return yield* seed.updateTransaction(income.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title });
     });
@@ -199,8 +200,9 @@ const findOtherInstrumentId = Effect.gen(function* () {
     return instruments.find(instrument => instrument.id !== 1)?.id;
 });
 
+const atOffset = (seconds: number) => new Date(OWN_CARD_OPERATED_AT.getTime() + seconds * 1000);
+
 const seedSecondOwnCardIncomeAndArchivedExpenses = Effect.fnUntraced(function* (liveCardId: number, archivedCardId: number) {
-    const atOffset = (seconds: number) => new Date(OWN_CARD_OPERATED_AT.getTime() + seconds * 1000);
     const secondIncome = yield* seedOwnCardIncome(liveCardId, OWN_CARD_INCOME_TITLE, atOffset(15), 'privatbank-own-card-income-second');
     const firstExpense = yield* seedArchivedExpense(archivedCardId, 'privatbank-own-card-expense-first', OWN_CARD_AMOUNT, atOffset(5));
     const secondExpense = yield* seedArchivedExpense(archivedCardId, 'privatbank-own-card-expense-second', OWN_CARD_AMOUNT, atOffset(30));
@@ -358,11 +360,11 @@ const seedLiveIncomeAndArchivedOutgoing = Effect.fnUntraced(function* (
     return { archivedCard, expense, income, liveCard };
 });
 
-const repairOnceAndRestoreArchivedCard = Effect.fnUntraced(function* (archivedCard: AccountEntityInterface) {
+const repairOnceAndRestoreArchivedCard = Effect.fnUntraced(function* (archivedCard: AccountEntityInterface, repairedCount: number = 1) {
     const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
     const accountArchiveService = yield* AccountArchiveService;
 
-    expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+    expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(repairedCount);
 
     yield* accountArchiveService.restoreById(archivedCard.id);
 });
@@ -1304,6 +1306,44 @@ describe('privatbank/own-card-transfer-repair', () => {
             yield* accountArchiveService.restoreById(archivedCard.id);
 
             expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-OWN_CARD_AMOUNT * 2);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('gives each own-card income its exact archived counterpart before a closer fee-band one', () =>
+        Effect.gen(function* () {
+            const liveCard = yield* seedPrivatbankCard('1234');
+            const archivedCard = yield* seedPrivatbankCard('4321');
+            const feeBandAmount = SMALL_LEG_AMOUNT + SMALL_LEG_AMOUNT / 25;
+            const exactExpense = yield* seedArchivedExpense(archivedCard.id, 'privatbank-exact-expense', SMALL_LEG_AMOUNT);
+            const feeBandExpense = yield* seedArchivedExpense(archivedCard.id, 'privatbank-fee-band-expense', feeBandAmount, atOffset(2));
+
+            yield* archiveAccount(archivedCard.id);
+            yield* seedOwnCardIncome(liveCard.id, OWN_CARD_INCOME_TITLE, atOffset(2), 'privatbank-exact-income', SMALL_LEG_AMOUNT);
+            yield* seedOwnCardIncome(liveCard.id, OWN_CARD_INCOME_TITLE, atOffset(4), 'privatbank-fee-band-income', feeBandAmount);
+
+            yield* repairOnceAndRestoreArchivedCard(archivedCard, 2);
+
+            expect(yield* testQueryService.findTransactionById(exactExpense.id)).toBeUndefined();
+            expect(yield* testQueryService.findTransactionById(feeBandExpense.id)).toBeUndefined();
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-SMALL_LEG_AMOUNT - feeBandAmount);
+            expect(yield* fetchAccountBalance(liveCard.id)).toBe(SMALL_LEG_AMOUNT + feeBandAmount);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('does not synthesize a sender leg in the run where another own-card income consumed the only counterpart', () =>
+        Effect.gen(function* () {
+            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+            const { archivedCard, income, liveCard } = yield* seedArchivedOwnCardScenarioWithoutArchiving();
+            const expense = yield* seedArchivedExpense(archivedCard.id, 'privatbank-shared-expense', OWN_CARD_AMOUNT);
+            const laterIncome = yield* seedOwnCardIncome(liveCard.id, OWN_CARD_INCOME_TITLE, atOffset(2), 'privatbank-later-income');
+
+            yield* archiveAccount(archivedCard.id);
+
+            expect(yield* unpairedOwnCardTransferRepairService.countCandidates()).toBe(1);
+            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+            expect(yield* testQueryService.findTransactionById(expense.id)).toBeUndefined();
+            expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+            expect((yield* testQueryService.findTransactionById(laterIncome.id)).type).toBe(TransactionTypeEnum.INCOME);
         }).pipe(Effect.provide(TestLayer))
     );
 
