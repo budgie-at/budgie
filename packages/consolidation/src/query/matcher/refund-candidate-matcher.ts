@@ -189,6 +189,13 @@ class RefundCandidateMatcher {
             }
         }
 
+        const exactlyClaimedExpenseIds = new Set(
+            resolvedBestEdges.filter(edge => refundEdgeMetrics.getShortfall(edge) === 0).map(edge => edge.expenseTransactionId)
+        );
+        const hasSoleOpenCover = (edge: RefundEdgeRowInterface) =>
+            (context.refundEdgeListById.get(edge.refundTransactionId) ?? []).filter(
+                cover => cover === edge || !exactlyClaimedExpenseIds.has(cover.expenseTransactionId)
+            ).length === 1;
         const forcedEdges = resolvedBestEdges
             .filter(edge => {
                 const bestAmbiguous = bestAmbiguousEdgeByExpenseId.get(edge.expenseTransactionId);
@@ -198,7 +205,7 @@ class RefundCandidateMatcher {
                     refundEdgeMetrics.compareExpenseRank(bestAmbiguous, edge) >= 0 ||
                     (isRescueEnabled &&
                         bestAmbiguous.confidenceBucket === edge.confidenceBucket &&
-                        context.refundEdgeListById.get(edge.refundTransactionId)?.length === 1 &&
+                        hasSoleOpenCover(edge) &&
                         (context.refundEdgeListById.get(bestAmbiguous.refundTransactionId) ?? []).some(alternative =>
                             refundEdgeMetrics.isEquivalentAlternative(alternative, bestAmbiguous)
                         ))

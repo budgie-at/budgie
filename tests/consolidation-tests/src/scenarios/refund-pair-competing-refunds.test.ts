@@ -63,6 +63,7 @@ const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 const WINDOW_TITLE = 'Uber';
 const WINDOW_CHARGE_AMOUNT = convertToMicroUnits(100);
 const WINDOW_REFUND_AMOUNT = convertToMicroUnits(60);
+const WINDOW_LARGE_CHARGE_AMOUNT = convertToMicroUnits(200);
 const WINDOW_SMALL_CHARGE_AMOUNT = convertToMicroUnits(60);
 const WINDOW_SMALL_REFUND_AMOUNT = convertToMicroUnits(40);
 const WINDOW_BASE_OPERATED_AT = new Date(COMPETING_YEAR, 6, 1, 10, 0, 0);
@@ -307,6 +308,26 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund
                     secondCharge.id
                 );
             })
+    );
+
+    it.effect('keeps the sole free covering charge for a window-constrained refund whose larger charge an exact refund takes', () =>
+        Effect.gen(function* () {
+            const seed = yield* makeWindowSeed();
+
+            const firstCharge = yield* seed('consumed-charge-0', 0, WINDOW_CHARGE_AMOUNT, false);
+            const secondCharge = yield* seed('consumed-charge-1', 10, WINDOW_CHARGE_AMOUNT, false);
+            const largeCharge = yield* seed('consumed-charge-2', 10, WINDOW_LARGE_CHARGE_AMOUNT, false);
+            const exactRefund = yield* seed('consumed-refund-0', 15, WINDOW_LARGE_CHARGE_AMOUNT, true);
+            const nearerRefund = yield* seed('consumed-refund-1', 20, WINDOW_REFUND_AMOUNT, true);
+            const constrainedRefund = yield* seed('consumed-refund-2', 31, WINDOW_REFUND_AMOUNT, true);
+
+            expect((yield* runConsolidation()).consolidated).toBe(3);
+            expect((yield* testQueryService.fetchTransactionById(exactRefund.id)).consolidationParentTransactionId).toBe(largeCharge.id);
+            expect((yield* testQueryService.fetchTransactionById(nearerRefund.id)).consolidationParentTransactionId).toBe(firstCharge.id);
+            expect((yield* testQueryService.fetchTransactionById(constrainedRefund.id)).consolidationParentTransactionId).toBe(
+                secondCharge.id
+            );
+        })
     );
 
     it.effect('does not let a refund with an alternative charge take the only covering charge of a window-constrained refund', () =>
