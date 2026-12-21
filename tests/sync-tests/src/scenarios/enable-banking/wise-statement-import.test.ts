@@ -22,9 +22,10 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { fetchAccountBalance, freezeDateClock, testDb, TestLayer, testQueryService } from '../../harness';
+import { seedEnableBankingAccount } from '../../harness/enable-banking/enable-banking-scenario';
 import { enableBankingStub } from '../../harness/enable-banking/enable-banking-stub';
 import { readWiseStatement, WISE_STATEMENT } from '../../harness/enable-banking/wise-fixture';
-import { authorizeWise, connectWise } from '../../harness/enable-banking/wise-scenario';
+import { authorizeWise, connectWise, EUR_HASH } from '../../harness/enable-banking/wise-scenario';
 
 import type { AccountEntityInterface } from '@budgie/contracts';
 import type * as HttpClient from 'effect/http/HttpClient';
@@ -224,6 +225,21 @@ describe('enable-banking/wise-statement-import', () => {
                 });
             }
             expect(yield* testDb.select().from(BankIntegrationEntityTable)).toHaveLength(1);
+        }).pipe(Effect.provide(wiseStatementLayer))
+    );
+
+    it.effect('imports only into the accounts of the selected integration when another connection shares the external id', () =>
+        Effect.gen(function* () {
+            const { eurAccount } = yield* connectWise;
+            const { account: otherAccount } = yield* seedEnableBankingAccount({ hash: EUR_HASH, token: 'second-connection' });
+
+            expect(otherAccount.integrationId).not.toBe(eurAccount.integrationId);
+
+            const result = yield* importStatement(eurAccount, WISE_STATEMENT.EUR);
+
+            expect(result).toMatchObject({ newTransactionCount: 6 });
+            expect(yield* fetchWiseExternalIds(otherAccount)).toEqual([]);
+            expect(yield* fetchWiseExternalIds(eurAccount)).toHaveLength(6);
         }).pipe(Effect.provide(wiseStatementLayer))
     );
 });

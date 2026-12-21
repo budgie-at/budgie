@@ -81,7 +81,14 @@ export class WiseStatementImportService extends Context.Service<WiseStatementImp
                             const [account] = candidates;
 
                             return candidates.length === 1 && isDefined(account.externalId)
-                                ? [{ externalId: account.externalId, currencyCode, transactions: client.getTransactions(currencyCode) }]
+                                ? [
+                                      {
+                                          account,
+                                          externalId: account.externalId,
+                                          currencyCode,
+                                          transactions: client.getTransactions(currencyCode)
+                                      }
+                                  ]
                                 : [];
                         });
                         const transactionsByExternalId = new Map(matches.map(({ externalId, transactions }) => [externalId, transactions]));
@@ -96,6 +103,7 @@ export class WiseStatementImportService extends Context.Service<WiseStatementImp
                                 getTransactions: (externalId: string) => transactionsByExternalId.get(externalId) ?? []
                             },
                             bankAccounts,
+                            resolvedAccounts: new Map(matches.map(({ externalId, account }) => [externalId, account])),
                             meta: { accountCount: accounts.length, skippedTransactionCount }
                         };
                     })

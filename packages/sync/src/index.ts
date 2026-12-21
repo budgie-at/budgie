@@ -109,6 +109,7 @@ export type { FileBankSyncImportResultInterface } from './core/interface/file-ba
 export type { FileBankSyncImportReviewInterface } from './core/interface/file-bank-sync-import-review.interface';
 export type { FileBankSyncReviewTransactionInterface } from './core/interface/file-bank-sync-review-transaction.interface';
 export type { FileBasedSyncClientInterface } from './core/interface/file-based-sync-client.interface';
+export type { PreparedFileImportInterface } from './core/interface/prepared-file-import.interface';
 export type { FileSyncServiceDefinitionInterface } from './core/interface/file-sync-service-definition.interface';
 export type { SyncAccountPreviewInterface } from './core/interface/sync-account-preview.interface';
 export type { SyncDuplicateCandidateRowInterface } from './core/interface/sync-duplicate-candidate-row.interface';
