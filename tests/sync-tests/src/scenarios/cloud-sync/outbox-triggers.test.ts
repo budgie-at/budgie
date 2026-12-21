@@ -8,7 +8,7 @@ import {
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionReceiptEntityTable,
-    TransactionRejectedPairEntityTable,
+    TransactionRejectedGroupEntityTable,
     TransactionTagsEntityTable
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
@@ -207,15 +207,15 @@ describe('cloud-sync/outbox-triggers', () => {
         })
     );
 
-    it.effect('enqueues the parent transaction when a rejected pair is added', () =>
+    it.effect('enqueues the parent transaction when a rejected group is added', () =>
         Effect.gen(function* () {
             const { transaction, transactionSyncId } = yield* seedExpense;
 
             yield* testDb
-                .insert(TransactionRejectedPairEntityTable)
-                .values({ transactionId: transaction.id, firstSyncId: transactionSyncId, secondSyncId: `${transactionSyncId}-other` });
+                .insert(TransactionRejectedGroupEntityTable)
+                .values({ transactionId: transaction.id, memberSyncIds: `["${transactionSyncId}","${transactionSyncId}-other"]` });
 
-            expectSingleSave(yield* readOutbox, 'Transaction', transactionSyncId, ['transaction_rejected_pairs']);
+            expectSingleSave(yield* readOutbox, 'Transaction', transactionSyncId, ['transaction_rejected_groups']);
         })
     );
 

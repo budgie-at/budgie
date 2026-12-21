@@ -16,9 +16,9 @@ import {
 
 import type { DB } from '@budgie/contracts';
 
-const countRejectedPairs = (database: DB) =>
+const countRejectedGroups = (database: DB) =>
     database.$client
-        .unsafe<{ readonly count: number }>(`SELECT COUNT(*) AS count FROM transaction_rejected_pairs`)
+        .unsafe<{ readonly count: number }>(`SELECT COUNT(*) AS count FROM transaction_rejected_groups`)
         .pipe(Effect.map(([row]) => row.count));
 
 const separateLocallyThenPullRemoteEdit = (isOutboxClearedAfterSeparate: boolean) =>
@@ -31,8 +31,8 @@ const separateLocallyThenPullRemoteEdit = (isOutboxClearedAfterSeparate: boolean
         yield* pullDevice(testDb, cloud, DEVICE_A);
         yield* deviceB.$client.unsafe(`DELETE FROM sync_outbox`);
         yield* deviceB.$client.unsafe(
-            `INSERT INTO transaction_rejected_pairs (sync_id, sync_zone, transaction_id, first_sync_id, second_sync_id)
-            SELECT 'rejected-pair', sync_zone, id, sync_id, 'z-other-sync-id' FROM transactions`
+            `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
+            SELECT 'rejected-group', sync_zone, id, json_array(sync_id, 'z-other-sync-id') FROM transactions`
         );
 
         if (isOutboxClearedAfterSeparate) {
@@ -46,45 +46,45 @@ const separateLocallyThenPullRemoteEdit = (isOutboxClearedAfterSeparate: boolean
         return { deviceB, cloud };
     });
 
-describe('cloud-sync/apply-rejected-pairs', () => {
+describe('cloud-sync/apply-rejected-groups', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('two devices', it => {
-        it.effect('keeps the pending upload of a local rejected pair when a remote edit omits it', () =>
+        it.effect('keeps the pending upload of a local rejected group when a remote edit omits it', () =>
             Effect.gen(function* () {
                 const { deviceB } = yield* separateLocallyThenPullRemoteEdit(false);
                 const outbox = yield* readOutboxRows(deviceB);
 
-                expect(yield* countRejectedPairs(deviceB)).toBe(1);
+                expect(yield* countRejectedGroups(deviceB)).toBe(1);
                 expect(
-                    outbox.filter(row => row.recordType === 'Transaction' && row.changedColumns.includes('transaction_rejected_pairs'))
+                    outbox.filter(row => row.recordType === 'Transaction' && row.changedColumns.includes('transaction_rejected_groups'))
                 ).toHaveLength(1);
             })
         );
 
-        it.effect('re-uploads a local rejected pair that an incoming record omits once the outbox is empty', () =>
+        it.effect('re-uploads a local rejected group that an incoming record omits once the outbox is empty', () =>
             Effect.gen(function* () {
                 const { deviceB, cloud } = yield* separateLocallyThenPullRemoteEdit(true);
 
                 expect(
                     (yield* readOutboxRows(deviceB)).filter(
-                        row => row.recordType === 'Transaction' && row.changedColumns.includes('transaction_rejected_pairs')
+                        row => row.recordType === 'Transaction' && row.changedColumns.includes('transaction_rejected_groups')
                     )
                 ).toHaveLength(1);
 
                 yield* pushDevice(deviceB, cloud);
                 yield* pullDevice(testDb, cloud, DEVICE_A);
 
-                expect(yield* countRejectedPairs(testDb)).toBe(1);
+                expect(yield* countRejectedGroups(testDb)).toBe(1);
             })
         );
 
-        it.effect('keeps a local rejected pair when an incoming record omits the rejected pairs', () =>
+        it.effect('keeps a local rejected group when an incoming record omits the rejected groups', () =>
             Effect.gen(function* () {
                 const { deviceB } = yield* separateLocallyThenPullRemoteEdit(true);
 
                 expect(yield* deviceB.$client.unsafe<{ readonly title: string }>(`SELECT title FROM transactions`)).toEqual([
                     { title: 'Cafe edited' }
                 ]);
-                expect(yield* countRejectedPairs(deviceB)).toBe(1);
+                expect(yield* countRejectedGroups(deviceB)).toBe(1);
             })
         );
     });

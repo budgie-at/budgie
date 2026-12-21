@@ -249,11 +249,12 @@ export { TransactionTagsRepository } from './transaction-tags/repository/transac
 export { TransactionReceiptEntityTable } from './transaction-receipt/table/transaction-receipt-entity.table';
 
 export { TransactionReceiptRepository } from './transaction-receipt/repository/transaction-receipt.repository';
-export { TransactionRejectedPairEntityTable } from './transaction-rejected-pair/table/transaction-rejected-pair-entity.table';
-export { TransactionRejectedPairRepository } from './transaction-rejected-pair/repository/transaction-rejected-pair.repository';
-export { buildNotRejectedPairCondition } from './transaction-rejected-pair/utils/build-not-rejected-pair-condition.util';
-export { buildConsolidationDescendantIdsSql } from './transaction-rejected-pair/utils/build-consolidation-descendant-ids-sql.util';
-export { buildNotRejectedPairSql } from './transaction-rejected-pair/utils/build-not-rejected-pair-sql.util';
+export { TransactionRejectedGroupEntityTable } from './transaction-rejected-group/table/transaction-rejected-group-entity.table';
+export { TransactionRejectedGroupRepository } from './transaction-rejected-group/repository/transaction-rejected-group.repository';
+export { buildNotRejectedPairCondition } from './transaction-rejected-group/utils/build-not-rejected-pair-condition.util';
+export { buildConsolidationMemberSyncIdsSql } from './transaction-rejected-group/utils/build-consolidation-member-sync-ids-sql.util';
+export { buildNotRejectedGroupSql } from './transaction-rejected-group/utils/build-not-rejected-group-sql.util';
+export { RejectedGroupMemberSyncIdsSchema } from './transaction-rejected-group/constant/rejected-group-member-sync-ids-schema.constant';
 export type { ReceiptMatchCandidateInterface } from './transaction-receipt/interface/receipt-match-candidate.interface';
 
 export { ExpenseTransactionCreateInputSchema } from './transaction/schema/expense-transaction-create-input.schema';

@@ -64,7 +64,8 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                     )
                 );
 
-            const rejectedPairsTable = 'transaction_rejected_pairs';
+            const rejectedGroupsTable = 'transaction_rejected_groups';
+            const hasCapturedMemberSql = `EXISTS (SELECT 1 FROM json_each(rejected_group.member_sync_ids) member WHERE member.value IN (SELECT old_sync_id FROM household_transaction_sync_ids))`;
 
             const captureHouseholdTransactionSyncIds = Db.query(db =>
                 db.$client.unsafe(`DROP TABLE IF EXISTS household_transaction_sync_ids`)
@@ -79,26 +80,26 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 )
             );
 
-            const findRemappedPairOwners = Db.query(db =>
+            const findRemappedGroupOwners = Db.query(db =>
                 db.$client.unsafe<{ readonly syncId: string; readonly syncZone: string }>(
                     `SELECT DISTINCT owner.sync_id AS syncId, owner.sync_zone AS syncZone
-                    FROM ${rejectedPairsTable} AS pair
-                    INNER JOIN transactions AS owner ON owner.id = pair.transaction_id
-                    WHERE owner.sync_id IS NOT NULL
-                    AND (pair.first_sync_id IN (SELECT old_sync_id FROM household_transaction_sync_ids)
-                        OR pair.second_sync_id IN (SELECT old_sync_id FROM household_transaction_sync_ids))`
+                    FROM ${rejectedGroupsTable} AS rejected_group
+                    INNER JOIN transactions AS owner ON owner.id = rejected_group.transaction_id
+                    WHERE owner.sync_id IS NOT NULL AND ${hasCapturedMemberSql}`
                 )
             );
 
-            const remapRejectedPairs = Db.mutation(
-                { type: 'update', tables: [rejectedPairsTable] },
+            const remapRejectedGroups = Db.mutation(
+                { type: 'update', tables: [rejectedGroupsTable] },
                 Effect.forEach(
                     [
-                        ...['first_sync_id', 'second_sync_id'].map(
-                            column =>
-                                `UPDATE OR IGNORE ${rejectedPairsTable} SET ${column} = COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = ${rejectedPairsTable}.${column}), ${column})`
-                        ),
-                        `UPDATE OR IGNORE ${rejectedPairsTable} SET first_sync_id = MIN(first_sync_id, second_sync_id), second_sync_id = MAX(first_sync_id, second_sync_id)`,
+                        `UPDATE OR IGNORE ${rejectedGroupsTable} AS rejected_group SET member_sync_ids = (
+                            SELECT json_group_array(value) FROM (
+                                SELECT COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = member.value), member.value) AS value
+                                FROM json_each(rejected_group.member_sync_ids) member
+                                ORDER BY value
+                            )
+                        ) WHERE ${hasCapturedMemberSql}`,
                         `DROP TABLE household_transaction_sync_ids`
                     ],
                     statement => Db.query(db => db.$client.unsafe(statement)),
@@ -139,20 +140,20 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                                         { type: 'update', tables: movedTableNames },
                                         Effect.forEach(movedTableNames, moveTableToPersonal, { discard: true })
                                     );
-                                    const remappedPairOwners = yield* findRemappedPairOwners;
+                                    const remappedGroupOwners = yield* findRemappedGroupOwners;
 
-                                    const remappedPairColumns = yield* stringifySyncJson([rejectedPairsTable]);
+                                    const remappedGroupColumns = yield* stringifySyncJson([rejectedGroupsTable]);
 
-                                    yield* remapRejectedPairs;
+                                    yield* remapRejectedGroups;
                                     yield* Effect.forEach(
-                                        remappedPairOwners,
+                                        remappedGroupOwners,
                                         ({ syncId, syncZone }) =>
                                             outboxRepository.enqueue({
                                                 recordType: SyncRecordTypeEnum.TRANSACTION,
                                                 syncZone,
                                                 syncId,
                                                 operation: SyncOutboxOperationEnum.SAVE,
-                                                changedColumns: remappedPairColumns
+                                                changedColumns: remappedGroupColumns
                                             }),
                                         { discard: true }
                                     );

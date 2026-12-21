@@ -2,9 +2,10 @@ import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.consta
 import { householdReadyAtom } from '@app/household/constant/household-ready-atom.constant';
 import { TestSeedService, assertStoredBalancesMatchLedger, makeTestDbLayer } from '@budgie-at/test-kit';
 import { HouseholdShareService, CloudSyncService } from '@budgie/cloud-sync';
-import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE } from '@budgie/contracts';
+import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, RejectedGroupMemberSyncIdsSchema } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 
 import {
     FakeCloudTransport,
@@ -24,7 +25,7 @@ import {
 
 describe('cloud-sync/household leave', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('member leaves', it => {
-        it.effect('queues the personal owner of a rejected pair whose counterpart gets a fresh id', () =>
+        it.effect('queues the personal owner of a rejected group whose counterpart gets a fresh id', () =>
             Effect.gen(function* () {
                 const memberDb = yield* Db;
                 const cloud = new FakeCloudTransport();
@@ -32,8 +33,8 @@ describe('cloud-sync/household leave', () => {
                 yield* joinMember(memberDb, cloud);
 
                 yield* memberDb.$client.unsafe(
-                    `INSERT INTO transaction_rejected_pairs (sync_id, sync_zone, transaction_id, first_sync_id, second_sync_id)
-                    SELECT 'rejected-pair', owner.sync_zone, owner.id, MIN(owner.sync_id, moved.sync_id), MAX(owner.sync_id, moved.sync_id)
+                    `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
+                    SELECT 'rejected-group', owner.sync_zone, owner.id, json_array(MIN(owner.sync_id, moved.sync_id), MAX(owner.sync_id, moved.sync_id))
                     FROM (SELECT * FROM transactions WHERE sync_zone = ? LIMIT 1) AS owner, (SELECT * FROM transactions WHERE sync_zone = ?) AS moved`,
                     [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
                 );
@@ -49,15 +50,15 @@ describe('cloud-sync/household leave', () => {
                 const queued = yield* memberDb.$client.unsafe<{ readonly changedColumns: string }>(
                     `SELECT o.changed_columns AS changedColumns FROM sync_outbox o
                     INNER JOIN transactions t ON t.sync_id = o.sync_id AND t.sync_zone = o.sync_zone
-                    INNER JOIN transaction_rejected_pairs p ON p.transaction_id = t.id
+                    INNER JOIN transaction_rejected_groups g ON g.transaction_id = t.id
                     WHERE o.record_type = 'Transaction'`
                 );
 
-                expect(queued.some(({ changedColumns }) => changedColumns.includes('transaction_rejected_pairs'))).toBe(true);
+                expect(queued.some(({ changedColumns }) => changedColumns.includes('transaction_rejected_groups'))).toBe(true);
             })
         );
 
-        it.effect('rewrites rejected pairs to the fresh transaction ids of the personal copy', () =>
+        it.effect('rewrites rejected groups to the fresh transaction ids of the personal copy', () =>
             Effect.gen(function* () {
                 const memberDb = yield* Db;
                 const cloud = new FakeCloudTransport();
@@ -70,8 +71,8 @@ describe('cloud-sync/household leave', () => {
                 );
 
                 yield* memberDb.$client.unsafe(
-                    `INSERT INTO transaction_rejected_pairs (sync_id, sync_zone, transaction_id, first_sync_id, second_sync_id)
-                    SELECT 'rejected-pair', sync_zone, id, 'a-other-sync-id', sync_id FROM transactions WHERE sync_zone = ?`,
+                    `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
+                    SELECT 'rejected-group', sync_zone, id, json_array('a-other-sync-id', sync_id) FROM transactions WHERE sync_zone = ?`,
                     [HOUSEHOLD_SYNC_ZONE]
                 );
 
@@ -83,16 +84,18 @@ describe('cloud-sync/household leave', () => {
                 );
 
                 const [{ syncId: personalTransactionSyncId }] = yield* memberDb.$client.unsafe<{ readonly syncId: string }>(
-                    `SELECT t.sync_id AS syncId FROM transactions t INNER JOIN transaction_rejected_pairs p ON p.transaction_id = t.id`
+                    `SELECT t.sync_id AS syncId FROM transactions t INNER JOIN transaction_rejected_groups g ON g.transaction_id = t.id`
                 );
-                const pairs = yield* memberDb.$client.unsafe<{ readonly firstSyncId: string; readonly secondSyncId: string }>(
-                    `SELECT first_sync_id AS firstSyncId, second_sync_id AS secondSyncId FROM transaction_rejected_pairs`
+                const groups = yield* memberDb.$client.unsafe<{ readonly memberSyncIds: string }>(
+                    `SELECT member_sync_ids AS memberSyncIds FROM transaction_rejected_groups`
                 );
 
                 expect(personalTransactionSyncId).not.toBe(householdTransactionSyncId);
-                const [expectedFirstSyncId, expectedSecondSyncId] = ['a-other-sync-id', personalTransactionSyncId].toSorted();
-
-                expect(pairs).toEqual([{ firstSyncId: expectedFirstSyncId, secondSyncId: expectedSecondSyncId }]);
+                expect(groups).toHaveLength(1);
+                expect(yield* Schema.decodeEffect(RejectedGroupMemberSyncIdsSchema)(groups[0].memberSyncIds)).toEqual([
+                    'a-other-sync-id',
+                    personalTransactionSyncId
+                ]);
             })
         );
 

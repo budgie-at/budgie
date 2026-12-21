@@ -1,7 +1,7 @@
 import {
     AccountTypeEnum,
-    buildConsolidationDescendantIdsSql,
-    buildNotRejectedPairSql,
+    buildConsolidationMemberSyncIdsSql,
+    buildNotRejectedGroupSql,
     ExternalSourceEnum,
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
@@ -19,9 +19,6 @@ import { EXISTING_TRANSFER_LEGACY_CSV_DUPLICATE_CANDIDATES_SQL } from './transfe
 const EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS = 2 * 60 * 60;
 const APPROXIMATE_TARGET_AMOUNT_MAX_DELTA = 100_000_000;
 const APPROXIMATE_TARGET_AMOUNT_MAX_DELTA_RATIO = 0.005;
-const DUPLICATE_SYNC_ID_SQL = '(SELECT sync_id FROM transactions WHERE id = candidate.duplicateTransactionId)';
-const EXISTING_TRANSFER_MEMBER_IDS_SQL = buildConsolidationDescendantIdsSql('candidate.existingTransferId');
-const NOT_REJECTED_MEMBER_PAIR_SQL = buildNotRejectedPairSql('member.sync_id', DUPLICATE_SYNC_ID_SQL);
 
 export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
             WITH candidate_rows AS (
@@ -282,11 +279,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     COUNT(*) OVER (PARTITION BY existingTransferId) as existingTransferCandidateCount,
                     COUNT(*) OVER (PARTITION BY duplicateTransactionId) as duplicateCandidateCount
                 FROM candidate_rows candidate
-                WHERE NOT EXISTS (
-                        SELECT 1 FROM transactions member
-                        WHERE member.id IN ${EXISTING_TRANSFER_MEMBER_IDS_SQL}
-                            AND NOT ${NOT_REJECTED_MEMBER_PAIR_SQL}
-                    )
+                WHERE ${buildNotRejectedGroupSql(buildConsolidationMemberSyncIdsSql(['candidate.existingTransferId', 'candidate.duplicateTransactionId']))}
             )
             SELECT confidenceBucket, existingTransferId, existingTransferTitle, duplicateTransactionId, duplicateTransactionTitle,
                 sourceAccountId, targetAccountId, sourceAmount, amount, exchangeRate, timeDiff

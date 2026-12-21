@@ -358,7 +358,7 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
                         ...legDuplicates.copyIds,
                         ...legDuplicates.matches.map(([{ transactionId }]) => transactionId)
                     ],
-                    transactionId => transactionService.deleteById(transactionId),
+                    transactionId => transactionService.deleteImportedDuplicateById(transactionId),
                     { discard: true }
                 );
                 yield* Effect.forEach(

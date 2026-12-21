@@ -4,8 +4,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildConsolidationDescendantIdsSql,
-    buildNotRejectedPairSql
+    buildConsolidationMemberSyncIdsSql,
+    buildNotRejectedGroupSql
 } from '@budgie/contracts';
 
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
@@ -17,9 +17,6 @@ const APPLE_PAY_CAPTURE_APPROXIMATE_TIME_WINDOW_SECONDS = 3 * 60 * 60;
 const APPLE_PAY_CAPTURE_APPROXIMATE_AMOUNT_PERCENT = 1;
 const APPLE_PAY_CAPTURE_FOREIGN_CURRENCY_AMOUNT_PERCENT = 3;
 const PERCENT_DIVISOR = 100;
-const APPLE_PAY_CAPTURE_MEMBER_IDS_SQL = buildConsolidationDescendantIdsSql('capture.captureTransactionId');
-const APPLE_PAY_BANK_MEMBER_IDS_SQL = buildConsolidationDescendantIdsSql('bank.bankTransactionId');
-const NOT_REJECTED_APPLE_PAY_MEMBER_PAIR_SQL = buildNotRejectedPairSql('bank_member.sync_id', 'capture_member.sync_id');
 
 export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
     WITH captures AS MATERIALIZED (
@@ -141,13 +138,7 @@ export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
         INNER JOIN bank_charges bank
             ON bank.accountId = capture.accountId
             AND bank.bankTransactionId != capture.captureTransactionId
-            AND NOT EXISTS (
-                SELECT 1 FROM transactions bank_member
-                INNER JOIN transactions capture_member
-                    ON capture_member.id IN ${APPLE_PAY_CAPTURE_MEMBER_IDS_SQL}
-                WHERE bank_member.id IN ${APPLE_PAY_BANK_MEMBER_IDS_SQL}
-                    AND NOT ${NOT_REJECTED_APPLE_PAY_MEMBER_PAIR_SQL}
-            )
+            AND ${buildNotRejectedGroupSql(buildConsolidationMemberSyncIdsSql(['bank.bankTransactionId', 'capture.captureTransactionId']))}
             AND bank.operatedAt BETWEEN capture.operatedAt - ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
                 AND capture.operatedAt + ${APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS}
             AND (capture.externalSource != '${ExternalSourceEnum.RECEIPT}' OR (

@@ -16,7 +16,7 @@ export { MccCategoryEntityTable } from './mcc-category/table/mcc-category-entity
 export { TransactionEntityTable } from './transaction/table/transaction-entity.table';
 export { TransactionTagsEntityTable } from './transaction-tags/table/transaction-tags-entity.table';
 export { TransactionReceiptEntityTable } from './transaction-receipt/table/transaction-receipt-entity.table';
-export { TransactionRejectedPairEntityTable } from './transaction-rejected-pair/table/transaction-rejected-pair-entity.table';
+export { TransactionRejectedGroupEntityTable } from './transaction-rejected-group/table/transaction-rejected-group-entity.table';
 export { TransactionEntryEntityTable } from './transaction-entry/table/transaction-entry-entity.table';
 export { ExchangeRateEntityTable } from './exchange-rate/table/exchange-rate-entity.table';
 export { HistoricalExchangeRateEntityTable } from './historical-exchange-rate/table/historical-exchange-rate-entity.table';

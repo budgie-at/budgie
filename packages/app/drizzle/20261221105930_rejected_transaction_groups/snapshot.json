@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "1e15bd06-11bf-4559-8d08-93ec65c46ae3",
+  "id": "d692b8ea-9fc5-451a-a15c-eace0287548c",
   "prevIds": [
     "55f1d7d7-13dd-44eb-ad58-5b85b34785a2"
   ],
@@ -171,7 +171,7 @@
       "entityType": "tables"
     },
     {
-      "name": "transaction_rejected_pairs",
+      "name": "transaction_rejected_groups",
       "entityType": "tables"
     },
     {
@@ -5272,7 +5272,7 @@
       "generated": null,
       "name": "sync_id",
       "entityType": "columns",
-      "table": "transaction_rejected_pairs"
+      "table": "transaction_rejected_groups"
     },
     {
       "type": "text",
@@ -5282,7 +5282,7 @@
       "generated": null,
       "name": "sync_zone",
       "entityType": "columns",
-      "table": "transaction_rejected_pairs"
+      "table": "transaction_rejected_groups"
     },
     {
       "type": "integer",
@@ -5292,7 +5292,7 @@
       "generated": null,
       "name": "transaction_id",
       "entityType": "columns",
-      "table": "transaction_rejected_pairs"
+      "table": "transaction_rejected_groups"
     },
     {
       "type": "text",
@@ -5300,19 +5300,9 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
-      "name": "first_sync_id",
+      "name": "member_sync_ids",
       "entityType": "columns",
-      "table": "transaction_rejected_pairs"
-    },
-    {
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "second_sync_id",
-      "entityType": "columns",
-      "table": "transaction_rejected_pairs"
+      "table": "transaction_rejected_groups"
     },
     {
       "type": "text",
@@ -6345,9 +6335,9 @@
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
-      "name": "fk_transaction_rejected_pairs_transaction_id_transactions_id_fk",
+      "name": "fk_transaction_rejected_groups_transaction_id_transactions_id_fk",
       "entityType": "fks",
-      "table": "transaction_rejected_pairs"
+      "table": "transaction_rejected_groups"
     },
     {
       "columns": [
@@ -6432,13 +6422,13 @@
     },
     {
       "columns": [
-        "first_sync_id",
-        "second_sync_id"
+        "transaction_id",
+        "member_sync_ids"
       ],
       "nameExplicit": false,
-      "name": "transaction_rejected_pairs_pk",
+      "name": "transaction_rejected_groups_pk",
       "entityType": "pks",
-      "table": "transaction_rejected_pairs"
+      "table": "transaction_rejected_groups"
     },
     {
       "columns": [
@@ -8462,23 +8452,9 @@
       "isUnique": true,
       "where": null,
       "origin": "manual",
-      "name": "transaction_rejected_pairs_sync_identity_unq",
+      "name": "transaction_rejected_groups_sync_identity_unq",
       "entityType": "indexes",
-      "table": "transaction_rejected_pairs"
-    },
-    {
-      "columns": [
-        {
-          "value": "transaction_id",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "transaction_rejected_pairs_transaction_idx",
-      "entityType": "indexes",
-      "table": "transaction_rejected_pairs"
+      "table": "transaction_rejected_groups"
     },
     {
       "columns": [

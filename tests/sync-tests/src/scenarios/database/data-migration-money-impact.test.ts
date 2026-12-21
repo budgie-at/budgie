@@ -47,7 +47,7 @@ const PRE_MIGRATION_SCHEMA: Readonly<Record<string, readonly string[]>> = {
         'CREATE INDEX idx_transaction_entries_account_id ON transaction_entries (account_id)'
     ],
     [RECURRING_SMART_MIGRATION]: ['DROP TABLE recurring_series_transaction'],
-    '20261217210958_rejected_transaction_pairs': ['DROP TABLE transaction_rejected_pairs']
+    '20261221105930_rejected_transaction_groups': ['DROP TABLE transaction_rejected_groups']
 };
 
 const restorePreMigrationSchema = (migrationName: string) =>

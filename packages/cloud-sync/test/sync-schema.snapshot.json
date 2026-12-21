@@ -2473,19 +2473,15 @@
                                 }
                             }
                         },
-                        "rejectedPairs": {
+                        "rejectedGroups": {
                             "type": "string",
                             "contentMediaType": "application/json",
                             "contentSchema": {
                                 "type": "array",
                                 "items": {
                                     "type": "object",
-                                    "properties": {
-                                        "syncId": { "type": "string" },
-                                        "firstSyncId": { "type": "string" },
-                                        "secondSyncId": { "type": "string" }
-                                    },
-                                    "required": ["syncId", "firstSyncId", "secondSyncId"],
+                                    "properties": { "syncId": { "type": "string" }, "memberSyncIds": { "type": "string" } },
+                                    "required": ["syncId", "memberSyncIds"],
                                     "additionalProperties": true
                                 }
                             }
@@ -2570,7 +2566,7 @@
                     "merchantLegalName": "TEXT nullable",
                     "scannedAt": "TIMESTAMP"
                 },
-                "rejectedPairs": { "syncId": "TEXT", "firstSyncId": "TEXT", "secondSyncId": "TEXT" },
+                "rejectedGroups": { "syncId": "TEXT", "memberSyncIds": "TEXT" },
                 "legEntryPrivate": { "syncId": "TEXT", "toIban": "TEXT nullable" }
             }
         },

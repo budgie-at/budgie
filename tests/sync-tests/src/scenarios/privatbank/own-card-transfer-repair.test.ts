@@ -10,7 +10,6 @@ import {
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionEntryTypeEnum,
-    TransactionRejectedPairEntityTable,
     TransactionTypeEnum,
     TransactionUpdatedByEnum
 } from '@budgie/contracts';
@@ -108,9 +107,7 @@ const separateAndArchiveCounterpart = Effect.fnUntraced(function* (
     updatedBy: TransactionUpdatedByEnum | null = null
 ) {
     const counterpart = yield* seedOwnCardCounterpartExpense(archivedCard.id);
-    const [firstSyncId, secondSyncId] = [income.syncId ?? '', counterpart.syncId ?? ''].toSorted();
-
-    yield* testDb.insert(TransactionRejectedPairEntityTable).values({ transactionId: income.id, firstSyncId, secondSyncId });
+    yield* seed.rejectedGroup([income.id, counterpart.id]);
     yield* testDb.update(TransactionEntityTable).set({ updatedBy }).where(eq(TransactionEntityTable.id, counterpart.id));
     yield* softDeleteTransaction(counterpart.id);
     yield* archiveAccount(archivedCard.id);
@@ -130,9 +127,7 @@ const seedRejectedExactAndLaterExpenses = Effect.fnUntraced(function* (
         OWN_CARD_AMOUNT,
         new Date(OWN_CARD_OPERATED_AT.getTime() + 60_000)
     );
-    const [firstSyncId, secondSyncId] = [income.syncId ?? '', exactExpense.syncId ?? ''].toSorted();
-
-    yield* testDb.insert(TransactionRejectedPairEntityTable).values({ transactionId: income.id, firstSyncId, secondSyncId });
+    yield* seed.rejectedGroup([income.id, exactExpense.id]);
 
     return { exactExpense, laterExpense };
 });

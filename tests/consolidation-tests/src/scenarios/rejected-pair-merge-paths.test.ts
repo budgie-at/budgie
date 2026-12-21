@@ -1,4 +1,4 @@
-import { ExternalSourceEnum, TransactionConsolidationTypeEnum, TransactionRejectedPairRepository } from '@budgie/contracts';
+import { ExternalSourceEnum, TransactionConsolidationTypeEnum, TransactionRejectedGroupRepository } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import { sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
@@ -27,7 +27,6 @@ import {
     seedManualExpenseDuplicateAccounts,
     seedManualExpenseDuplicatePairs
 } from '../harness/manual-expense-duplicate-fixture';
-import { rejectTransactionPair } from '../harness/reject-transaction-pair';
 import { runConsolidation } from '../harness/run-consolidation';
 import { rebuildStoredBalances, testDb, testQueryService, testSeedService, TestLayer } from '../harness/test-context';
 
@@ -79,7 +78,7 @@ const expectEndLegNotClaimed = Effect.fnUntraced(function* (
     const targetIncome = yield* seedIbanBridgeTargetIncome(topology.targetAccount.id, topology.transferMccId);
 
     yield* rebuildStoredBalances;
-    yield* rejectTransactionPair(sourceExpenseId, targetIncome.id);
+    yield* testSeedService.rejectedGroup([sourceExpenseId, targetIncome.id]);
     yield* runConsolidation();
 
     expect((yield* testQueryService.fetchTransactionById(targetIncome.id)).consolidationParentTransactionId).toBeNull();
@@ -90,7 +89,7 @@ const separateAndExpectFarBankMerged = Effect.fnUntraced(function* (
     farBankId: number,
     captureId: number
 ) {
-    yield* rejectTransactionPair(...separated);
+    yield* testSeedService.rejectedGroup(separated);
 
     expect((yield* runConsolidation()).consolidated).toBe(1);
     yield* expectCaptureMerged(farBankId, captureId);
@@ -177,7 +176,7 @@ layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
             );
             const manual = yield* testSeedService.manualExpense({ accountId: accounts.manualAccount.id, amount, operatedAt });
 
-            yield* rejectTransactionPair(firstSynced.id, manual.id);
+            yield* testSeedService.rejectedGroup([firstSynced.id, manual.id]);
 
             expect((yield* runConsolidation()).consolidated).toBe(4);
             expect((yield* testQueryService.fetchTransactionById(manual.id)).consolidationParentTransactionId).toBe(secondSynced.id);
@@ -196,7 +195,7 @@ layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
 
             const receipt = yield* seedReceiptAtMinutes(card.id, 2);
 
-            yield* rejectTransactionPair(capture.id, receipt.id);
+            yield* testSeedService.rejectedGroup([capture.id, receipt.id]);
 
             yield* runConsolidation();
 
@@ -228,7 +227,7 @@ layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
         })
     );
 
-    it.effect('lists every nested descendant of a canonical as absorbed', () =>
+    it.effect('finds a rejected group among every nested descendant of a canonical', () =>
         Effect.gen(function* () {
             const { sourceAccount, supersededCanonical, canonical, bridgeIncome } = yield* seedManualSupersessionCandidate();
             const nestedChild = yield* testSeedService.bankPairExpense(
@@ -240,13 +239,15 @@ layer(TestLayer)('consolidation/rejected-pair-merge-paths', it => {
             yield* testDb.run(
                 sql`UPDATE transactions SET consolidation_parent_transaction_id = ${canonical.id} WHERE id = ${supersededCanonical.id}`
             );
+            yield* testSeedService.rejectedGroup([nestedChild.id, bridgeIncome.id]);
 
-            const syncIds = yield* Effect.flatMap(TransactionRejectedPairRepository, repository =>
-                repository.findConsolidationChildSyncIds(canonical.id)
-            ).pipe(Effect.provide(TransactionRejectedPairRepository.layer));
-            expect(new Set(syncIds)).toEqual(
-                new Set([canonical.syncId, bridgeIncome.syncId, supersededCanonical.syncId, nestedChild.syncId])
-            );
+            const hasRejectedGroup = (transactionIds: readonly number[]) =>
+                Effect.flatMap(TransactionRejectedGroupRepository, repository => repository.hasRejectedGroup(transactionIds)).pipe(
+                    Effect.provide(TransactionRejectedGroupRepository.layer)
+                );
+
+            expect(yield* hasRejectedGroup([canonical.id])).toBe(true);
+            expect(yield* hasRejectedGroup([supersededCanonical.id])).toBe(false);
         })
     );
 });

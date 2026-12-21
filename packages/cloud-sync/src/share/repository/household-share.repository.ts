@@ -181,8 +181,8 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                             transactionId
                         ]),
                         execute(
-                            ['transaction_rejected_pairs'],
-                            `UPDATE transaction_rejected_pairs SET sync_zone = ? WHERE transaction_id = ?`,
+                            ['transaction_rejected_groups'],
+                            `UPDATE transaction_rejected_groups SET sync_zone = ? WHERE transaction_id = ?`,
                             [zone, transactionId]
                         )
                     ],

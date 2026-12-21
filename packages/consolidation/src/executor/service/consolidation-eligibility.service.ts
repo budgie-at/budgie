@@ -1,4 +1,4 @@
-import { TransactionEntryRepository, TransactionRejectedPairRepository, TransactionRepository } from '@budgie/contracts';
+import { TransactionEntryRepository, TransactionRejectedGroupRepository, TransactionRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -13,26 +13,12 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
         make: Effect.gen(function* () {
             const transactionRepository = yield* TransactionRepository;
             const transactionEntryRepository = yield* TransactionEntryRepository;
-            const transactionRejectedPairRepository = yield* TransactionRejectedPairRepository;
+            const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
 
             const isEligibleLiveSource = (transaction: TransactionWithEntriesEntityInterface): boolean =>
                 !isDefined(transaction.consolidationParentTransactionId) &&
                 !isDefined(transaction.deletedAt) &&
                 isNotEmptyArray(transaction.entries);
-
-            const hasRejectedPair = (
-                transactions: readonly TransactionWithEntriesEntityInterface[],
-                absorbedSyncIds: readonly string[] = []
-            ) =>
-                transactionRejectedPairRepository.hasRejectedPair([
-                    ...transactions.map(transaction => transaction.syncId).filter(isDefined),
-                    ...absorbedSyncIds
-                ]);
-
-            const findAbsorbedSyncIds = (canonicalTransactionIds: readonly number[]) =>
-                Effect.forEach(canonicalTransactionIds, canonicalTransactionId =>
-                    transactionRejectedPairRepository.findConsolidationChildSyncIds(canonicalTransactionId)
-                ).pipe(Effect.map(syncIdGroups => syncIdGroups.flat()));
 
             const findEligibleSourceTransactions = Effect.fn('ConsolidationEligibilityService.findEligibleSourceTransactions')(function* (
                 sourceTransactionIds: number[],
@@ -57,9 +43,14 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     return null;
                 }
 
-                const absorbedSyncIds = yield* findAbsorbedSyncIds([...allowedMovedSourceTransactionIds, ...targetCanonicalTransactionIds]);
-
-                if (fresh.every(isEligibleLiveSource) && !(yield* hasRejectedPair(fresh, absorbedSyncIds))) {
+                if (
+                    fresh.every(isEligibleLiveSource) &&
+                    !(yield* transactionRejectedGroupRepository.hasRejectedGroup([
+                        ...sourceTransactionIds,
+                        ...allowedMovedSourceTransactionIds,
+                        ...targetCanonicalTransactionIds
+                    ]))
+                ) {
                     return fresh;
                 }
 
@@ -90,14 +81,13 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
 
                 const existingTransfer = allTransactions.find(transaction => transaction.id === existingTransferId);
                 const sourceTransactions = allTransactions.filter(transaction => transaction.id !== existingTransferId);
-                const absorbedSyncIds = yield* findAbsorbedSyncIds([existingTransferId]);
 
                 if (
                     !isDefined(existingTransfer) ||
                     isDefined(existingTransfer.updatedBy) ||
                     !isEligibleLiveSource(existingTransfer) ||
                     !sourceTransactions.every(isEligibleLiveSource) ||
-                    (yield* hasRejectedPair(allTransactions, absorbedSyncIds))
+                    (yield* transactionRejectedGroupRepository.hasRejectedGroup(uniqueIds))
                 ) {
                     return null;
                 }
@@ -128,6 +118,6 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
     }
 ) {
     static readonly layer = Layer.effect(ConsolidationEligibilityService, ConsolidationEligibilityService.make).pipe(
-        Layer.provide([TransactionRepository.layer, TransactionEntryRepository.layer, TransactionRejectedPairRepository.layer])
+        Layer.provide([TransactionRepository.layer, TransactionEntryRepository.layer, TransactionRejectedGroupRepository.layer])
     );
 }

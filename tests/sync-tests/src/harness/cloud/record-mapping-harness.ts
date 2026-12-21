@@ -41,7 +41,6 @@ import {
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionReceiptEntityTable,
-    TransactionRejectedPairEntityTable,
     TransactionTypeEnum,
     TransactionUpdatedByEnum
 } from '@budgie/contracts';
@@ -80,7 +79,7 @@ const TABLE_ORDER = [
     'transaction_entries',
     'transaction_tags',
     'transaction_receipts',
-    'transaction_rejected_pairs',
+    'transaction_rejected_groups',
     'debt_events'
 ];
 
@@ -458,9 +457,7 @@ export const seedFullLedger = (database: DB) =>
             title: 'Salary',
             type: TransactionTypeEnum.INCOME
         });
-        const [firstSyncId, secondSyncId] = [expense.syncId ?? '', salary.syncId ?? ''].toSorted();
-
-        yield* database.insert(TransactionRejectedPairEntityTable).values({ transactionId: expense.id, firstSyncId, secondSyncId });
+        yield* seed.rejectedGroup([expense.id, salary.id]);
 
         return {
             primaryInstrument,

@@ -6,7 +6,7 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedPairSql
+    buildNotRejectedGroupSql
 } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
@@ -244,7 +244,7 @@ export const buildTransferPairRankedCandidateBaseSql = scopedSql`
                 FROM expense_entries
                 INNER JOIN income_entries ON
                     income_entries.incomeAccountId != expense_entries.expenseAccountId
-                    AND ${buildNotRejectedPairSql('expense_entries.expenseTransactionSyncId', 'income_entries.incomeTransactionSyncId')}
+                    AND ${buildNotRejectedGroupSql('expense_entries.expenseTransactionSyncId, income_entries.incomeTransactionSyncId')}
                     AND income_entries.incomeOperatedAt BETWEEN
                         expense_entries.expenseOperatedAt - ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
                         AND expense_entries.expenseOperatedAt + ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}

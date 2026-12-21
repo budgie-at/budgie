@@ -6,7 +6,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildNotRejectedGroupSql
 } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
@@ -96,6 +97,7 @@ const buildCandidatesSql = (scope: ConsolidationScanScopeInterface | null, condi
                 AND expense_entry.type = '${TransactionEntryTypeEnum.CREDIT}'
                 AND expense_entry.amount > 0
                 AND expense_entry.original_transaction_id IS NULL
+                AND ${buildNotRejectedGroupSql('expense_tx.sync_id')}
                 AND (
                     expense_mcc.mcc = '${ATM_CASH_WITHDRAWAL_MCC}'
                     OR (

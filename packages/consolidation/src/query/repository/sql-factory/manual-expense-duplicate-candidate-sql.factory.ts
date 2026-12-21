@@ -4,7 +4,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedPairSql
+    buildConsolidationMemberSyncIdsSql,
+    buildNotRejectedGroupSql
 } from '@budgie/contracts';
 
 import { isDefined } from '@rnw-community/shared';
@@ -23,7 +24,6 @@ const MANUAL_DUPLICATE_ENTRY_TYPE_SQL = (transactionAlias: string): string =>
 const MANUAL_DUPLICATE_TRANSACTION_TYPES_SQL = `'${TransactionTypeEnum.EXPENSE}', '${TransactionTypeEnum.INCOME}'`;
 const MANUAL_ROW_COLUMNS_SQL = `
             manual_tx.id AS manualTransactionId,
-            manual_tx.sync_id AS manualSyncId,
             manual_tx.type AS transactionType,
             manual_tx.operated_at AS operatedAt,
             manual_entry.account_id AS accountId,
@@ -119,7 +119,6 @@ const buildEligiblePairsSql = (manualCteName: string): string => `
             AND synced_account.type = '${AccountTypeEnum.BANK_SYNC}'
             AND synced_account.instrument_id = manual.instrumentId
         WHERE synced_tx.type = manual.transactionType
-            AND ${buildNotRejectedPairSql('synced_tx.sync_id', 'manual.manualSyncId')}
             AND synced_tx.operated_at BETWEEN manual.operatedAt - ${MANUAL_EXPENSE_DUPLICATE_TIME_WINDOW_SECONDS}
                 AND manual.operatedAt + ${MANUAL_EXPENSE_DUPLICATE_TIME_WINDOW_SECONDS}
             AND synced_tx.deleted_at IS NULL
@@ -143,6 +142,7 @@ const buildEligiblePairsSql = (manualCteName: string): string => `
             )
             AND synced_entry.kind = '${TransactionEntryKindEnum.PRIMARY}'
             AND synced_entry.type = ${MANUAL_DUPLICATE_ENTRY_TYPE_SQL('synced_tx')}
+            AND ${buildNotRejectedGroupSql(buildConsolidationMemberSyncIdsSql(['synced_tx.id', 'manual.manualTransactionId']))}
             AND (
                 manual.isReceipt = 0
                 OR NOT EXISTS (

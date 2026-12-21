@@ -13,7 +13,6 @@ import {
     snapshotSourceState
 } from '../harness/consolidation-revert-audit';
 import { IBAN_BRIDGE_TRANSFER_MCC, parentConsolidationSource } from '../harness/iban-bridge-topology';
-import { rejectTransactionPair } from '../harness/reject-transaction-pair';
 import { expectSecondConsolidationRunStable, runConsolidation } from '../harness/run-consolidation';
 import { testQueryService, testSeedService, unconsolidateById, TestLayer } from '../harness/test-context';
 
@@ -117,7 +116,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
         Effect.gen(function* () {
             const { duplicateIncome, existingTransfer } = yield* seedExistingTransferIncomeDuplicateFixture();
 
-            yield* rejectTransactionPair(existingTransfer.id, duplicateIncome.id);
+            yield* testSeedService.rejectedGroup([existingTransfer.id, duplicateIncome.id]);
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
             expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
@@ -131,7 +130,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
             const { duplicateIncome, existingTransfer, targetAccount } = yield* seedExistingTransferIncomeDuplicateFixture();
             const farIncome = yield* seedFarIncome(targetAccount.id);
 
-            yield* rejectTransactionPair(existingTransfer.id, duplicateIncome.id);
+            yield* testSeedService.rejectedGroup([existingTransfer.id, duplicateIncome.id]);
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
 
@@ -152,7 +151,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
             );
 
             yield* parentConsolidationSource(absorbedIncome.id, existingTransfer.id);
-            yield* rejectTransactionPair(absorbedIncome.id, duplicateIncome.id);
+            yield* testSeedService.rejectedGroup([absorbedIncome.id, duplicateIncome.id]);
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
             expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
@@ -175,7 +174,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
             });
             yield* testSeedService.updateTransaction(alternativeTransfer.id, { externalSource: ExternalSourceEnum.MONOBANK });
 
-            yield* rejectTransactionPair(grandchildIncome.id, duplicateIncome.id);
+            yield* testSeedService.rejectedGroup([grandchildIncome.id, duplicateIncome.id]);
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
 
@@ -192,7 +191,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
             const farIncome = yield* seedFarIncome(targetAccount.id);
             const grandchildIncome = yield* seedNestedDescendant(existingTransfer.id, targetAccount.id);
 
-            yield* rejectTransactionPair(grandchildIncome.id, duplicateIncome.id);
+            yield* testSeedService.rejectedGroup([grandchildIncome.id, duplicateIncome.id]);
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
 

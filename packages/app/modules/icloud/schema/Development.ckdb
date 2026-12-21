@@ -290,7 +290,7 @@ DEFINE SCHEMA
         entries                              ENCRYPTED STRING,
         tags                                 ENCRYPTED STRING,
         receipts                             ENCRYPTED STRING,
-        rejectedPairs                        ENCRYPTED STRING,
+        rejectedGroups                       ENCRYPTED STRING,
         legEntryPrivate                      ENCRYPTED STRING,
         linkId                               ENCRYPTED STRING,
         legCount                             ENCRYPTED DOUBLE,
