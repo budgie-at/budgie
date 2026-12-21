@@ -11,7 +11,8 @@ export const TransactionRejectedGroupEntityTable = sqliteTable(
         transactionId: int('transaction_id', { mode: 'number' })
             .references(() => TransactionEntityTable.id, { onDelete: 'cascade' })
             .notNull(),
-        memberSyncIds: text('member_sync_ids').notNull()
+        memberSyncIds: text('member_sync_ids').notNull(),
+        transferMemberSyncIds: text('transfer_member_sync_ids').notNull()
     },
     ({ memberSyncIds, syncZone, syncId, transactionId }) => [
         syncIdentityUniqueIndex('transaction_rejected_groups', { syncZone, syncId }),

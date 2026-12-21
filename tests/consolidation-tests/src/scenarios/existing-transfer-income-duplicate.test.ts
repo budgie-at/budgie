@@ -1,4 +1,5 @@
 import { AccountTypeEnum, ExternalSourceEnum, PRECISION, TransactionConsolidationTypeEnum } from '@budgie/contracts';
+import { TransactionService } from '@budgie/ledger';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -128,6 +129,20 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
             expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
+            expect((yield* testQueryService.fetchTransactionById(existingTransfer.id)).consolidationParentTransactionId).toBeNull();
+            expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
+        })
+    );
+
+    it.effect('keeps an income duplicate apart from the existing transfer after the user separates their merge', () =>
+        Effect.gen(function* () {
+            const transactionService = yield* TransactionService;
+            const { duplicateIncome, existingTransfer } = yield* seedExistingTransferIncomeDuplicateFixture();
+
+            expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
+            yield* transactionService.revertConsolidationByUser(yield* fetchIncomeDuplicateCanonicalId());
+
+            expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
             expect((yield* testQueryService.fetchTransactionById(existingTransfer.id)).consolidationParentTransactionId).toBeNull();
             expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
         })

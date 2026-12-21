@@ -100,8 +100,8 @@ const shareWithOwnerSecondDevice = Effect.gen(function* () {
 
 const insertPersonalRejectedGroup = (database: DB, title: string) =>
     database.$client.unsafe(
-        `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
-        SELECT 'rejected-group', ?, id, json_array('a-other-sync-id', sync_id) FROM transactions WHERE title = ?`,
+        `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids, transfer_member_sync_ids)
+        SELECT 'rejected-group', ?, id, json_array('a-other-sync-id', sync_id), '[]' FROM transactions WHERE title = ?`,
         [PERSONAL_SYNC_ZONE, title]
     );
 

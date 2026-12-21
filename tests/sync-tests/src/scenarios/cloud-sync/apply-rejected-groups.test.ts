@@ -36,8 +36,8 @@ const separateLocallyThenPullRemoteEdit = (isOutboxClearedAfterSeparate: boolean
         yield* pullDevice(testDb, cloud, DEVICE_A);
         yield* deviceB.$client.unsafe(`DELETE FROM sync_outbox`);
         yield* deviceB.$client.unsafe(
-            `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
-            SELECT 'rejected-group', sync_zone, id, json_array(sync_id, 'z-other-sync-id') FROM transactions`
+            `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids, transfer_member_sync_ids)
+            SELECT 'rejected-group', sync_zone, id, json_array(sync_id, 'z-other-sync-id'), '[]' FROM transactions`
         );
 
         if (isOutboxClearedAfterSeparate) {
@@ -51,15 +51,15 @@ const separateLocallyThenPullRemoteEdit = (isOutboxClearedAfterSeparate: boolean
         return { deviceB, cloud };
     });
 
-const pullRejectedGroupWithMembers = (memberSyncIds: string) =>
+const pullRejectedGroupWith = (overrides: Readonly<Record<string, string>>) =>
     Effect.gen(function* () {
         const deviceB = yield* Db;
         const cloud = new FakeCloudTransport();
 
         yield* pushSeededExpense(deviceB, cloud);
         yield* testDb.$client.unsafe(
-            `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
-            SELECT 'rejected-group', sync_zone, id, json_array(sync_id, 'z-other-sync-id') FROM transactions`
+            `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids, transfer_member_sync_ids)
+            SELECT 'rejected-group', sync_zone, id, json_array(sync_id, 'z-other-sync-id'), json_array('z-other-sync-id') FROM transactions`
         );
         yield* pushDevice(testDb, cloud);
 
@@ -69,7 +69,7 @@ const pullRejectedGroupWithMembers = (memberSyncIds: string) =>
         const envelope = yield* Schema.decodeEffect(JsonRecord)(payload).pipe(Effect.orDie);
         const fields = yield* Schema.decodeUnknownEffect(UnknownRecord)(envelope['encryptedFields']).pipe(Effect.orDie);
         const groups = yield* Schema.decodeUnknownEffect(JsonRows)(fields['rejectedGroups']).pipe(Effect.orDie);
-        const rejectedGroups = yield* Schema.encodeEffect(JsonRows)(groups.map(group => ({ ...group, memberSyncIds }))).pipe(Effect.orDie);
+        const rejectedGroups = yield* Schema.encodeEffect(JsonRows)(groups.map(group => ({ ...group, ...overrides }))).pipe(Effect.orDie);
 
         cloud.upload([{ ...envelope, encryptedFields: { ...fields, rejectedGroups } }]);
 
@@ -84,11 +84,35 @@ describe('cloud-sync/apply-rejected-groups', () => {
             'rejects an incoming rejected group whose members are %s',
             memberSyncIds =>
                 Effect.gen(function* () {
-                    const { deviceB, results } = yield* pullRejectedGroupWithMembers(memberSyncIds);
+                    const { deviceB, results } = yield* pullRejectedGroupWith({ memberSyncIds });
 
                     expect(results.flatMap(result => result.rejected)).toHaveLength(1);
                     expect(yield* countRejectedGroups(deviceB)).toBe(0);
                 })
+        );
+
+        it.effect.each(['not-valid-json', '[""]', '["not-a-member"]', '["z-other-sync-id","z-other-sync-id"]'])(
+            'rejects an incoming rejected group whose transfer members are %s',
+            transferMemberSyncIds =>
+                Effect.gen(function* () {
+                    const { deviceB, results } = yield* pullRejectedGroupWith({ transferMemberSyncIds });
+
+                    expect(results.flatMap(result => result.rejected)).toHaveLength(1);
+                    expect(yield* countRejectedGroups(deviceB)).toBe(0);
+                })
+        );
+
+        it.effect('keeps the transfer members of a rejected group pulled from another device', () =>
+            Effect.gen(function* () {
+                const { deviceB, results } = yield* pullRejectedGroupWith({});
+
+                expect(results.flatMap(result => result.rejected)).toHaveLength(0);
+                expect(
+                    yield* deviceB.$client.unsafe<{ readonly transferMemberSyncIds: string }>(
+                        `SELECT transfer_member_sync_ids AS transferMemberSyncIds FROM transaction_rejected_groups`
+                    )
+                ).toEqual([{ transferMemberSyncIds: '["z-other-sync-id"]' }]);
+            })
         );
 
         it.effect('keeps the pending upload of a local rejected group when a remote edit omits it', () =>

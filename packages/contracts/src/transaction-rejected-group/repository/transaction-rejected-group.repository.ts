@@ -10,7 +10,9 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import { Db } from '../../@generic/service/db.service';
 import { SyncIdentityRepository } from '../../cloud-sync/repository/sync-identity.repository';
 import { TransactionConsolidationTypeEnum } from '../../transaction/enum/transaction-consolidation-type.enum';
+import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
 import { isPreExistingCanonical } from '../../transaction/utils/is-pre-existing-canonical.util';
+import { REJECTED_GROUP_MEMBER_CONVERTED_TO_TRANSFER_SQL } from '../constant/rejected-group-member-converted-to-transfer-sql.constant';
 import { RejectedGroupMemberSyncIdsSchema } from '../constant/rejected-group-member-sync-ids-schema.constant';
 import { TransactionRejectedGroupEntityTable } from '../table/transaction-rejected-group-entity.table';
 import { buildNotRejectedMembersSql } from '../utils/build-not-rejected-members-sql.util';
@@ -30,6 +32,7 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                             id: true,
                             syncId: true,
                             syncZone: true,
+                            type: true,
                             consolidationType: true,
                             externalId: true,
                             externalSource: true
@@ -42,12 +45,12 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                 const retainedCanonical = isCanonicalRetained
                     ? yield* Db.query(db =>
                           db.query.TransactionEntityTable.findMany({
-                              columns: { id: true, syncId: true, syncZone: true },
+                              columns: { id: true, syncId: true, syncZone: true, type: true },
                               where: { id: canonicalTransactionId, deletedAt: { isNull: true } }
                           })
                       )
                     : [];
-                const members: Pick<TransactionEntityInterface, 'id' | 'syncId' | 'syncZone'>[] = [...retainedCanonical];
+                const members: Pick<TransactionEntityInterface, 'id' | 'syncId' | 'syncZone' | 'type'>[] = [...retainedCanonical];
                 let parentIds: readonly number[] = [canonicalTransactionId];
 
                 while (isNotEmptyArray(parentIds)) {
@@ -79,14 +82,27 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                         return;
                     }
 
-                    const groupKey = yield* Schema.encodeEffect(RejectedGroupMemberSyncIdsSchema)(
-                        Arr.sort(memberSyncIds, Order.String)
-                    ).pipe(Effect.orDie);
+                    const encodeSyncIds = (syncIds: readonly string[]) =>
+                        Schema.encodeEffect(RejectedGroupMemberSyncIdsSchema)(Arr.sort(syncIds, Order.String)).pipe(Effect.orDie);
+                    const groupKey = yield* encodeSyncIds(memberSyncIds);
+                    const transferMemberSyncIds = yield* encodeSyncIds(
+                        members
+                            .filter(member => member.type === TransactionTypeEnum.TRANSFER)
+                            .map(member => member.syncId)
+                            .filter(isDefined)
+                    );
 
                     yield* Db.query(db =>
                         db
                             .insert(TransactionRejectedGroupEntityTable)
-                            .values(members.map(({ id, syncZone }) => ({ transactionId: id, syncZone, memberSyncIds: groupKey })))
+                            .values(
+                                members.map(({ id, syncZone }) => ({
+                                    transactionId: id,
+                                    syncZone,
+                                    memberSyncIds: groupKey,
+                                    transferMemberSyncIds
+                                }))
+                            )
                             .onConflictDoNothing()
                     );
                 }),
@@ -97,6 +113,7 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                     FROM transaction_rejected_groups rejected_group
                     INNER JOIN json_each(rejected_group.member_sync_ids) rejected_member
                     INNER JOIN transactions member ON member.sync_id = rejected_member.value AND member.deleted_at IS NULL
+                    WHERE json_array_length(rejected_group.member_sync_ids) = 1 OR NOT ${REJECTED_GROUP_MEMBER_CONVERTED_TO_TRANSFER_SQL}
                     UNION
                     SELECT rejected_member_ancestors.member_sync_ids, rejected_member_ancestors.member_sync_id, ancestor.consolidation_parent_transaction_id
                     FROM rejected_member_ancestors

@@ -37,12 +37,13 @@ interface RejectedGroupRowInterface {
     readonly ownerSyncId: string;
     readonly zone: string;
     readonly memberSyncIds: string;
+    readonly transferMemberSyncIds: string;
 }
 
 const separateMixedGroup = (memberDb: DB) =>
     memberDb.$client.unsafe(
-        `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
-        SELECT 'rejected-group-' || owner.id, owner.sync_zone, owner.id, json_array(MIN(personal.sync_id, household.sync_id), MAX(personal.sync_id, household.sync_id))
+        `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids, transfer_member_sync_ids)
+        SELECT 'rejected-group-' || owner.id, owner.sync_zone, owner.id, json_array(MIN(personal.sync_id, household.sync_id), MAX(personal.sync_id, household.sync_id)), json_array(household.sync_id)
         FROM (SELECT * FROM transactions WHERE sync_zone = ? LIMIT 1) AS personal, (SELECT * FROM transactions WHERE sync_zone = ?) AS household
         INNER JOIN transactions owner ON owner.id IN (personal.id, household.id)`,
         [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
@@ -50,7 +51,7 @@ const separateMixedGroup = (memberDb: DB) =>
 
 const rejectedGroupRowsOf = (memberDb: DB) =>
     memberDb.$client.unsafe<RejectedGroupRowInterface>(
-        `SELECT t.sync_id AS ownerSyncId, g.sync_zone AS zone, g.member_sync_ids AS memberSyncIds
+        `SELECT t.sync_id AS ownerSyncId, g.sync_zone AS zone, g.member_sync_ids AS memberSyncIds, g.transfer_member_sync_ids AS transferMemberSyncIds
         FROM transaction_rejected_groups g INNER JOIN transactions t ON t.id = g.transaction_id ORDER BY t.sync_id`
     );
 
@@ -64,8 +65,8 @@ describe('cloud-sync/household leave', () => {
                 yield* joinMember(memberDb, cloud);
 
                 yield* memberDb.$client.unsafe(
-                    `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
-                    SELECT 'rejected-group', owner.sync_zone, owner.id, json_array(MIN(owner.sync_id, moved.sync_id), MAX(owner.sync_id, moved.sync_id))
+                    `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids, transfer_member_sync_ids)
+                    SELECT 'rejected-group', owner.sync_zone, owner.id, json_array(MIN(owner.sync_id, moved.sync_id), MAX(owner.sync_id, moved.sync_id)), '[]'
                     FROM (SELECT * FROM transactions WHERE sync_zone = ? LIMIT 1) AS owner, (SELECT * FROM transactions WHERE sync_zone = ?) AS moved`,
                     [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
                 );
@@ -102,8 +103,8 @@ describe('cloud-sync/household leave', () => {
                 );
 
                 yield* memberDb.$client.unsafe(
-                    `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids)
-                    SELECT 'rejected-group', sync_zone, id, json_array('a-other-sync-id', sync_id) FROM transactions WHERE sync_zone = ?`,
+                    `INSERT INTO transaction_rejected_groups (sync_id, sync_zone, transaction_id, member_sync_ids, transfer_member_sync_ids)
+                    SELECT 'rejected-group', sync_zone, id, json_array('a-other-sync-id', sync_id), '[]' FROM transactions WHERE sync_zone = ?`,
                     [HOUSEHOLD_SYNC_ZONE]
                 );
 
@@ -152,6 +153,13 @@ describe('cloud-sync/household leave', () => {
                 expect(
                     yield* Effect.forEach(rows, ({ memberSyncIds }) => Schema.decodeEffect(RejectedGroupMemberSyncIdsSchema)(memberSyncIds))
                 ).toEqual([Arr.sort(ownerSyncIds, Order.String), Arr.sort(ownerSyncIds, Order.String)]);
+                expect(
+                    yield* Effect.forEach(rows, ({ transferMemberSyncIds }) =>
+                        Schema.decodeEffect(RejectedGroupMemberSyncIdsSchema)(transferMemberSyncIds).pipe(
+                            Effect.map(syncIds => syncIds.every(syncId => ownerSyncIds.includes(syncId)) && syncIds.length === 1)
+                        )
+                    )
+                ).toEqual([true, true]);
                 expect(
                     yield* Effect.flatMap(TransactionRejectedGroupRepository, repository =>
                         repository.hasRejectedGroup(owners.map(({ id }) => id))

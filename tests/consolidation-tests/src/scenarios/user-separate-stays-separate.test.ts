@@ -11,13 +11,18 @@ import {
     TransactionEntryEntityTable,
     TransactionRejectedGroupEntityTable
 } from '@budgie/contracts';
-import { AccountBalanceIncrementalService, TransactionService, TransferConsolidationService } from '@budgie/ledger';
+import {
+    AccountBalanceIncrementalService,
+    TransactionService,
+    TransactionTransferService,
+    TransferConsolidationService
+} from '@budgie/ledger';
 import { expect, layer, vi } from '@effect/vitest';
 import { eq, inArray } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
-import { fetchSingleCanonicalId } from '../harness/consolidation-revert-audit';
+import { fetchLedgerBalances, fetchSingleCanonicalId } from '../harness/consolidation-revert-audit';
 import {
     seedManualExpenseDuplicateAccounts,
     seedManualExpenseDuplicatePair,
@@ -304,6 +309,28 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
                 TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE
             );
             expect((yield* testQueryService.fetchTransactionById(manual.id)).consolidationParentTransactionId).toBe(synced.id);
+        })
+    );
+
+    it.effect('lets a separated transfer merge again once the user converts its expense into that transfer', () =>
+        Effect.gen(function* () {
+            const { expense, fromAccount, toAccount } = yield* consolidateAndSeparate;
+
+            yield* Effect.flatMap(TransactionTransferService, transactionTransferService =>
+                transactionTransferService.convertExpenseToTransfer({
+                    id: expense.id,
+                    accountId: toAccount.id,
+                    customExchangeRate: 0,
+                    feeEntries: []
+                })
+            ).pipe(Effect.provide(TransactionTransferService.layer));
+            yield* rebuildStoredBalances;
+            yield* runConsolidation();
+
+            expect(yield* fetchLedgerBalances([fromAccount.id, toAccount.id])).toEqual([
+                [fromAccount.id, -TRANSFER_PAIR_AMOUNT],
+                [toAccount.id, TRANSFER_PAIR_AMOUNT]
+            ]);
         })
     );
 });

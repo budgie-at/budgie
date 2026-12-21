@@ -14,30 +14,26 @@ import type { SyncRecordDecoderInterface } from '../interface/sync-record-decode
 import type { SyncRecordDefinitionInterface } from '../interface/sync-record-definition.interface';
 import type { SyncTableDescriptorInterface } from '../interface/sync-table-descriptor.interface';
 
-const RejectedGroupMemberSyncIdsSchema = Schema.Array(Schema.NonEmptyString)
-    .check(
-        Schema.isMinLength(1),
-        Schema.makeFilter(memberSyncIds =>
-            memberSyncIds.every((memberSyncId, index) => index === 0 || memberSyncIds[index - 1] < memberSyncId)
-        )
-    )
-    .pipe(Schema.fromJsonString);
+const RejectedGroupSyncIdsSchema = Schema.Array(Schema.NonEmptyString).check(
+    Schema.makeFilter(syncIds => syncIds.every((syncId, index) => index === 0 || syncIds[index - 1] < syncId))
+);
+const RejectedGroupMemberSyncIdsSchema = RejectedGroupSyncIdsSchema.check(Schema.isMinLength(1)).pipe(Schema.fromJsonString);
+const RejectedGroupTransferMemberSyncIdsSchema = RejectedGroupSyncIdsSchema.pipe(Schema.fromJsonString);
 
-const SYNC_COLUMN_VALUE_SCHEMAS: Readonly<Record<string, Readonly<Record<string, Schema.ConstraintDecoder<unknown>>>>> = {
-    transaction_rejected_groups: {
-        memberSyncIds: Schema.String.check(
-            Schema.makeFilter(value => Option.isSome(Schema.decodeOption(RejectedGroupMemberSyncIdsSchema)(value)))
-        )
+const SYNC_ROW_FILTERS: Readonly<Record<string, (row: Readonly<Record<string, unknown>>) => boolean>> = {
+    transaction_rejected_groups: row => {
+        const memberSyncIds = Schema.decodeUnknownOption(RejectedGroupMemberSyncIdsSchema)(row['memberSyncIds']);
+        const transferMemberSyncIds = Schema.decodeUnknownOption(RejectedGroupTransferMemberSyncIdsSchema)(row['transferMemberSyncIds']);
+
+        return (
+            Option.isSome(memberSyncIds) &&
+            Option.isSome(transferMemberSyncIds) &&
+            transferMemberSyncIds.value.every(syncId => memberSyncIds.value.includes(syncId))
+        );
     }
 };
 
-const buildValueSchema = (column: SyncColumnDescriptorInterface, tableName: string): Schema.ConstraintDecoder<unknown> => {
-    const columnSchema = SYNC_COLUMN_VALUE_SCHEMAS[tableName]?.[column.property];
-
-    if (isDefined(columnSchema)) {
-        return columnSchema;
-    }
-
+const buildValueSchema = (column: SyncColumnDescriptorInterface): Schema.ConstraintDecoder<unknown> => {
     if (isDefined(column.reference)) {
         return Schema.String;
     }
@@ -49,13 +45,10 @@ const buildValueSchema = (column: SyncColumnDescriptorInterface, tableName: stri
     return column.kind === SyncColumnKindEnum.BOOLEAN ? Schema.Boolean : Schema.Finite;
 };
 
-const buildFields = ({ columns, tableName }: SyncTableDescriptorInterface): Record<string, Schema.ConstraintDecoder<unknown>> =>
+const buildFields = ({ columns }: SyncTableDescriptorInterface): Record<string, Schema.ConstraintDecoder<unknown>> =>
     Object.fromEntries(
         columns.flatMap((column): (readonly [string, Schema.ConstraintDecoder<unknown>])[] => [
-            [
-                column.field,
-                column.isRequired ? buildValueSchema(column, tableName) : Schema.optionalKey(buildValueSchema(column, tableName))
-            ],
+            [column.field, column.isRequired ? buildValueSchema(column) : Schema.optionalKey(buildValueSchema(column))],
             ...(column.reference?.tableName === 'instruments'
                 ? [
                       [
@@ -75,8 +68,15 @@ const buildLinkFields = (linkRole: SyncLinkRoleEnum | null): Record<string, Sche
     return linkRole === SyncLinkRoleEnum.LEG ? { linkId: Schema.String } : {};
 };
 
+const buildRowSchema = (descriptor: SyncTableDescriptorInterface): Schema.ConstraintDecoder<unknown> => {
+    const rowFilter = SYNC_ROW_FILTERS[descriptor.tableName];
+    const rowSchema = Schema.Struct(buildFields(descriptor));
+
+    return isDefined(rowFilter) ? rowSchema.check(Schema.makeFilter(rowFilter)) : rowSchema;
+};
+
 const buildRowsSchema = (descriptor: SyncTableDescriptorInterface): Schema.ConstraintDecoder<unknown> =>
-    Schema.Struct(buildFields(descriptor)).pipe(Schema.Array, Schema.fromJsonString, Schema.optionalKey);
+    Schema.Array(buildRowSchema(descriptor)).pipe(Schema.fromJsonString, Schema.optionalKey);
 
 const buildDecoder = (definition: SyncRecordDefinitionInterface): SyncRecordDecoderInterface => ({
     definition,

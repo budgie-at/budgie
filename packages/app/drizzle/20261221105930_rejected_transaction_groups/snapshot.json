@@ -5306,6 +5306,16 @@
     },
     {
       "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "transfer_member_sync_ids",
+      "entityType": "columns",
+      "table": "transaction_rejected_groups"
+    },
+    {
+      "type": "text",
       "notNull": false,
       "autoincrement": false,
       "default": null,

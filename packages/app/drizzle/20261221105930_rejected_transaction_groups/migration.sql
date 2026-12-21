@@ -3,6 +3,7 @@ CREATE TABLE `transaction_rejected_groups` (
 	`sync_zone` text DEFAULT 'personal' NOT NULL,
 	`transaction_id` integer NOT NULL,
 	`member_sync_ids` text NOT NULL,
+	`transfer_member_sync_ids` text NOT NULL,
 	CONSTRAINT `transaction_rejected_groups_pk` PRIMARY KEY(`transaction_id`, `member_sync_ids`),
 	CONSTRAINT `fk_transaction_rejected_groups_transaction_id_transactions_id_fk` FOREIGN KEY (`transaction_id`) REFERENCES `transactions`(`id`) ON DELETE CASCADE
 );

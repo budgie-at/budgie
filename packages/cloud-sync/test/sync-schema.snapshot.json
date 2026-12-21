@@ -2480,8 +2480,12 @@
                                 "type": "array",
                                 "items": {
                                     "type": "object",
-                                    "properties": { "syncId": { "type": "string" }, "memberSyncIds": { "type": "string" } },
-                                    "required": ["syncId", "memberSyncIds"],
+                                    "properties": {
+                                        "syncId": { "type": "string" },
+                                        "memberSyncIds": { "type": "string" },
+                                        "transferMemberSyncIds": { "type": "string" }
+                                    },
+                                    "required": ["syncId", "memberSyncIds", "transferMemberSyncIds"],
                                     "additionalProperties": true
                                 }
                             }
@@ -2566,7 +2570,7 @@
                     "merchantLegalName": "TEXT nullable",
                     "scannedAt": "TIMESTAMP"
                 },
-                "rejectedGroups": { "syncId": "TEXT", "memberSyncIds": "TEXT" },
+                "rejectedGroups": { "syncId": "TEXT", "memberSyncIds": "TEXT", "transferMemberSyncIds": "TEXT" },
                 "legEntryPrivate": { "syncId": "TEXT", "toIban": "TEXT nullable" }
             }
         },

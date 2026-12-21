@@ -80,6 +80,14 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 )
             );
 
+            const remapSyncIdsSql = (column: string) => `(
+                SELECT json_group_array(value) FROM (
+                    SELECT COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = member.value), member.value) AS value
+                    FROM json_each(rejected_group.${column}) member
+                    ORDER BY value
+                )
+            )`;
+
             const findRemappedGroupOwners = Db.query(db =>
                 db.$client.unsafe<{ readonly syncId: string; readonly syncZone: string }>(
                     `SELECT DISTINCT owner.sync_id AS syncId, owner.sync_zone AS syncZone
@@ -93,13 +101,7 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 { type: 'update', tables: [rejectedGroupsTable] },
                 Effect.forEach(
                     [
-                        `UPDATE OR IGNORE ${rejectedGroupsTable} AS rejected_group SET member_sync_ids = (
-                            SELECT json_group_array(value) FROM (
-                                SELECT COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = member.value), member.value) AS value
-                                FROM json_each(rejected_group.member_sync_ids) member
-                                ORDER BY value
-                            )
-                        ) WHERE ${hasCapturedMemberSql}`,
+                        `UPDATE OR IGNORE ${rejectedGroupsTable} AS rejected_group SET member_sync_ids = ${remapSyncIdsSql('member_sync_ids')}, transfer_member_sync_ids = ${remapSyncIdsSql('transfer_member_sync_ids')} WHERE ${hasCapturedMemberSql}`,
                         `DROP TABLE household_transaction_sync_ids`
                     ],
                     statement => Db.query(db => db.$client.unsafe(statement)),
