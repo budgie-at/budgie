@@ -67,7 +67,7 @@ export const buildCashSaleCoverageSql = (cashAccountId: number) => sql`(
         SELECT account_id,
             operated_at,
             transaction_id,
-            SUM(quantity) OVER (PARTITION BY account_id, operated_at ORDER BY sync_id, transaction_id ROWS UNBOUNDED PRECEDING) AS sold
+            SUM(quantity) OVER (PARTITION BY account_id, operated_at ORDER BY quantity, sync_id, transaction_id ROWS UNBOUNDED PRECEDING) AS sold
         FROM sales
     )
     SELECT cumulative_sales.transaction_id AS transaction_id,

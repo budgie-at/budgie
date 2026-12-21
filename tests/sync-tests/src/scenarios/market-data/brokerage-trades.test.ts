@@ -1252,4 +1252,27 @@ describe('market-data/brokerage-trades', () => {
             }
         }).pipe(Effect.provide(TestLayer))
     );
+
+    it.effect.each([
+        { name: 'larger sell sync id first', largerSellSyncId: 'aaaaaaaa-0000', smallerSellSyncId: 'zzzzzzzz-0000' },
+        { name: 'smaller sell sync id first', largerSellSyncId: 'zzzzzzzz-0000', smallerSellSyncId: 'aaaaaaaa-0000' }
+    ])(
+        'covers every same-second sell the opening holding can cover whatever their sync ids: $name',
+        ({ largerSellSyncId, smallerSellSyncId }) =>
+            Effect.gen(function* () {
+                const { brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
+
+                yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+                yield* brokerageService.sell(securityId, { quantity: 12, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+                yield* brokerageService.sell(securityId, { quantity: 8, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+
+                const [, , largerSellId, smallerSellId] = yield* findTradeIds(securityId);
+
+                yield* setSyncId(largerSellId, largerSellSyncId);
+                yield* setSyncId(smallerSellId, smallerSellSyncId);
+                yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
+
+                expect(yield* fetchAccountBalance(cash.id)).toBe(1_200_000_000);
+            }).pipe(Effect.provide(TestLayer))
+    );
 });
