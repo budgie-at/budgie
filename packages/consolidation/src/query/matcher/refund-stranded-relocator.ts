@@ -1,3 +1,5 @@
+import { REFUND_MERCHANT_MATCHED_BUCKETS } from '../constant/refund-merchant-matched-buckets.constant';
+
 import { refundEdgeMetrics } from './refund-edge-metrics';
 
 import type { RefundEdgeRowInterface } from '../interface/refund-edge-row.interface';
@@ -44,9 +46,7 @@ export class RefundStrandedRelocator {
 
         const holders = this.ledger.assignments.filter(
             holder =>
-                holder.expenseTransactionId === edge.expenseTransactionId &&
-                holder.confidenceBucket === edge.confidenceBucket &&
-                this.isRelocatable(holder)
+                holder.expenseTransactionId === edge.expenseTransactionId && this.canDisplace(holder, edge) && this.isRelocatable(holder)
         );
         const sufficientHolders = holders.filter(holder => this.isSufficientMove(holder, edge));
 
@@ -122,6 +122,13 @@ export class RefundStrandedRelocator {
         return (
             !refundEdgeMetrics.isOriginalAmountReversal(edge) &&
             refundEdgeMetrics.getMeasure(edge) <= this.ledger.getRemaining(edge) + holder.refundAmount
+        );
+    }
+
+    private canDisplace(holder: RefundEdgeRowInterface, edge: RefundEdgeRowInterface): boolean {
+        return (
+            holder.confidenceBucket === edge.confidenceBucket ||
+            (REFUND_MERCHANT_MATCHED_BUCKETS.has(holder.confidenceBucket) && REFUND_MERCHANT_MATCHED_BUCKETS.has(edge.confidenceBucket))
         );
     }
 

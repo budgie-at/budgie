@@ -518,6 +518,15 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund
                 { day: 16, amount: 60, chargeIndex: 0 },
                 { day: 35, amount: 70, chargeIndex: 1 }
             ]
+        },
+        {
+            name: 'an exact-title refund moving off the only charge a localized refund of the same merchant can take',
+            title: 'Uber',
+            charges: [{ day: 0 }, { day: 10 }],
+            refunds: [
+                { day: 20, amount: 60, chargeIndex: 0 },
+                { day: 31, amount: 60, chargeIndex: 1, title: 'Скасування. Uber' }
+            ]
         }
     ])('pairs every refund when $name makes room for a stranded refund', ({ title, charges, refunds }) =>
         Effect.gen(function* () {
@@ -526,7 +535,7 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund
                 seed(`relocate-charge-${index}`, charge.day, WINDOW_CHARGE_AMOUNT, false, title)
             );
             const seededRefunds = yield* Effect.forEach(refunds, (refund, index) =>
-                seed(`relocate-refund-${index}`, refund.day, convertToMicroUnits(refund.amount), true, title)
+                seed(`relocate-refund-${index}`, refund.day, convertToMicroUnits(refund.amount), true, refund.title ?? title)
             );
 
             yield* runConsolidation();

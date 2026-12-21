@@ -3,6 +3,7 @@ import { REFUND_TIME_WINDOW_SECONDS } from '@budgie/contracts';
 import { isDefined } from '@rnw-community/shared';
 
 import { REFUND_MANUAL_REVIEW_TIME_WINDOW_SECONDS } from '../constant/refund-manual-review-time-window.constant';
+import { REFUND_MERCHANT_MATCHED_BUCKETS } from '../constant/refund-merchant-matched-buckets.constant';
 
 import { refundEdgeMetrics } from './refund-edge-metrics';
 import { refundGraphWalker } from './refund-graph-walker';
@@ -17,12 +18,6 @@ import type { RefundMatchWindowInterface } from '../interface/refund-match-windo
 import type { ConsolidationScanScopeInterface } from '@budgie/contracts';
 
 class RefundCandidateMatcher {
-    private static readonly uniqueAmountBuckets = new Set<string>([
-        'AUTO_REFUND_EXACT_TITLE',
-        'AUTO_REFUND_LOCALIZED_REFUND_TITLE',
-        'AUTO_REFUND_PRIVATBANK_ORIGINAL_AMOUNT'
-    ]);
-
     private static readonly twinBuckets = new Set<string>(['AUTO_REFUND_EXACT_TITLE', 'AUTO_REFUND_LOCALIZED_REFUND_TITLE']);
 
     match(
@@ -139,7 +134,7 @@ class RefundCandidateMatcher {
     private isUniqueExactAmount(context: RefundMatchContextInterface, edges: readonly RefundEdgeRowInterface[]): boolean {
         return (
             refundEdgeMetrics.getShortfall(edges[0]) === 0 &&
-            RefundCandidateMatcher.uniqueAmountBuckets.has(edges[0].confidenceBucket) &&
+            REFUND_MERCHANT_MATCHED_BUCKETS.has(edges[0].confidenceBucket) &&
             context.bestExpenseEdgeByExpenseId.get(edges[0].expenseTransactionId) === edges[0] &&
             (edges.length === 1 || refundEdgeMetrics.getShortfall(edges[1]) !== 0)
         );
