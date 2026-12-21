@@ -7,6 +7,7 @@ import {
     RejectedGroupMemberSyncIdsSchema,
     TransactionConsolidationTypeEnum,
     TransactionRejectedGroupEntityTable,
+    TransactionRejectedGroupRepository,
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { AccountBalanceIncrementalService, TransactionService, TransferConsolidationService } from '@budgie/ledger';
@@ -17,6 +18,7 @@ import * as Schema from 'effect/Schema';
 import {
     P2P_OPERATED_AT,
     P2P_UAH_TOTAL,
+    explainQueryPlan,
     requireInstrument,
     seed,
     fetchAccountBalance,
@@ -34,6 +36,7 @@ const BRIDGE_AMOUNT = 5000 * PRECISION;
 const CHAIN_UAH_AMOUNT = 4000 * PRECISION;
 const BRIDGE_OPERATED_AT = new Date('2026-05-20T18:38:00Z');
 const HOUSEHOLD_TRANSFER_AMOUNT = 500 * PRECISION;
+const TRANSACTION_SCAN_PATTERN = /^SCAN (?:member|converted_tx|ancestor|canonical|child|rejected_owner|consolidation_member_tx)\b/u;
 
 const fetchParentId = (transactionId: number) =>
     Effect.map(testQueryService.findTransactionById(transactionId), transaction => transaction.consolidationParentTransactionId);
@@ -269,5 +272,19 @@ describe('consolidation/rejected-group-candidates', () => {
             });
             expect(yield* fetchAccountBalance(manualAccount.id)).toBe(HOUSEHOLD_TRANSFER_AMOUNT);
         }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('never scans the ledger for rejected groups on a database without planner statistics', () =>
+        Effect.gen(function* () {
+            const repository = yield* TransactionRejectedGroupRepository;
+            const plan = [
+                ...(yield* explainQueryPlan(repository.findCanonicalsContainingRejectedGroup)),
+                ...(yield* explainQueryPlan(repository.findIdsInRejectedGroups([1]))),
+                ...(yield* explainQueryPlan(repository.hasRejectedGroup([1, 2])))
+            ];
+
+            expect(plan).not.toEqual([]);
+            expect(plan.filter(detail => TRANSACTION_SCAN_PATTERN.test(detail))).toEqual([]);
+        }).pipe(Effect.provide([TransactionRejectedGroupRepository.layer, TestLayer]))
     );
 });
