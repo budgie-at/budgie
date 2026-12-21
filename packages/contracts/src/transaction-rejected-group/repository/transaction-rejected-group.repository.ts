@@ -50,6 +50,25 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                 );
             }),
 
+            findCanonicalsContainingRejectedGroup: Db.unsafeRead<{ readonly id: number }>(
+                `WITH RECURSIVE rejected_member_ancestors(member_sync_ids, member_sync_id, ancestor_id) AS (
+                    SELECT rejected_group.member_sync_ids, member.sync_id, member.id
+                    FROM transaction_rejected_groups rejected_group
+                    INNER JOIN json_each(rejected_group.member_sync_ids) rejected_member
+                    INNER JOIN transactions member ON member.sync_id = rejected_member.value AND member.deleted_at IS NULL
+                    UNION
+                    SELECT rejected_member_ancestors.member_sync_ids, rejected_member_ancestors.member_sync_id, ancestor.consolidation_parent_transaction_id
+                    FROM rejected_member_ancestors
+                    INNER JOIN transactions ancestor ON ancestor.id = rejected_member_ancestors.ancestor_id
+                    WHERE ancestor.consolidation_parent_transaction_id IS NOT NULL
+                )
+                SELECT DISTINCT canonical.id FROM rejected_member_ancestors
+                INNER JOIN transactions canonical ON canonical.id = rejected_member_ancestors.ancestor_id
+                WHERE canonical.deleted_at IS NULL AND canonical.consolidation_type IS NOT NULL AND canonical.consolidation_parent_transaction_id IS NULL
+                GROUP BY rejected_member_ancestors.member_sync_ids, canonical.id
+                HAVING COUNT(DISTINCT rejected_member_ancestors.member_sync_id) = json_array_length(rejected_member_ancestors.member_sync_ids)`
+            ),
+
             hasRejectedGroup: Effect.fn('TransactionRejectedGroupRepository.hasRejectedGroup')(function* (
                 transactionIds: readonly number[]
             ) {

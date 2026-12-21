@@ -1,10 +1,11 @@
-import { ConsolidationCandidateRepository, ConsolidationCoordinatorService } from '@budgie/consolidation';
+import { ConsolidationCandidateRepository, ConsolidationCoordinatorService, UnconsolidationService } from '@budgie/consolidation';
+import { TransactionRejectedGroupRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isPositiveNumber } from '@rnw-community/shared';
+import { isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { LedgerWorkload } from '../../@generic/port/ledger-workload.port';
 import { TransferConsolidationBankFlow } from '../../@generic/port/transfer-consolidation-bank-flow.port';
@@ -30,6 +31,8 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
             const consolidationCandidateRepository = yield* ConsolidationCandidateRepository;
             const transactionTransferService = yield* TransactionTransferService;
             const depositPayoutService = yield* DepositPayoutService;
+            const unconsolidationService = yield* UnconsolidationService;
+            const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
             const exclusive = yield* Semaphore.make(1);
 
             const runExclusive = <A, E, R>(effect: Effect.Effect<A, E, R>) => exclusive.withPermit(ledgerWorkload.runForeground(effect));
@@ -89,6 +92,15 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
 
                     return result;
                 }, runExclusive),
+                separateRejectedGroups: Effect.fn('TransferConsolidationService.separateRejectedGroups')(function* () {
+                    const { affectedAccountIds } = yield* unconsolidationService.unconsolidateAllNested(
+                        transactionRejectedGroupRepository.findCanonicalsContainingRejectedGroup
+                    );
+
+                    if (isNotEmptyArray(affectedAccountIds)) {
+                        yield* accountBalanceIncrementalService.updateBalancesByAccountIds(affectedAccountIds);
+                    }
+                }, runExclusive),
                 moveAtmCashWithdrawalsToCash: Effect.fn('TransferConsolidationService.moveAtmCashWithdrawalsToCash')(function* (
                     transactionIds: readonly number[]
                 ) {
@@ -110,7 +122,9 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
             InstallmentPlanService.layer,
             TransactionDebtSettlementService.layer,
             TransactionTransferService.layer,
-            DepositPayoutService.layer
+            DepositPayoutService.layer,
+            UnconsolidationService.layer,
+            TransactionRejectedGroupRepository.layer
         ])
     );
 }
