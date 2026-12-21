@@ -1134,23 +1134,34 @@ describe('market-data/brokerage-trades', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('counts a same-second split adjustment as holding that covers a sell before a same-second buy', () =>
-        Effect.gen(function* () {
-            const { brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
-            const balanceAdjustmentService = yield* BalanceAdjustmentService;
+    it.effect.each([
+        { name: 'its security is live', isSecurityArchived: false },
+        { name: 'its security is archived', isSecurityArchived: true }
+    ])(
+        'counts a same-second split adjustment as holding that covers a sell before a same-second buy when $name',
+        ({ isSecurityArchived }) =>
+            Effect.gen(function* () {
+                const { brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
+                const balanceAdjustmentService = yield* BalanceAdjustmentService;
+                const accountArchiveService = yield* AccountArchiveService;
 
-            yield* balanceAdjustmentService.createFromSource(securityId, 30_000_000, MARCH(2), { title: '', externalSource: null });
-            yield* brokerageService.sell(securityId, { quantity: 20, price: 25, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
-            yield* brokerageService.buy(
-                cash.integrationId ?? 0,
-                { ...LISTING, symbol: 'BGTY', name: 'Budgie Other Holdings' },
-                { quantity: 5, price: 100, fee: 0, operatedAt: MARCH(2) },
-                FUNDING_TITLE
-            );
+                yield* balanceAdjustmentService.createFromSource(securityId, 30_000_000, MARCH(2), { title: '', externalSource: null });
+                yield* brokerageService.sell(securityId, { quantity: 20, price: 25, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+                yield* brokerageService.buy(
+                    cash.integrationId ?? 0,
+                    { ...LISTING, symbol: 'BGTY', name: 'Budgie Other Holdings' },
+                    { quantity: 5, price: 100, fee: 0, operatedAt: MARCH(2) },
+                    FUNDING_TITLE
+                );
 
-            expect(yield* fundingIds).toHaveLength(1);
-            expect(yield* fetchAccountBalance(cash.id)).toBe(0);
-        }).pipe(Effect.provide(TestLayer))
+                if (isSecurityArchived) {
+                    yield* accountArchiveService.archiveById(securityId);
+                    yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
+                }
+
+                expect(yield* fundingIds).toHaveLength(1);
+                expect(yield* fetchAccountBalance(cash.id)).toBe(0);
+            }).pipe(Effect.provide(TestLayer))
     );
 
     const LEG_STATES = {
@@ -1291,31 +1302,6 @@ describe('market-data/brokerage-trades', () => {
 
             expect(yield* fetchAccountBalance(cash.id)).toBe(cashBalanceBefore);
             expect(yield* fundingIds).toEqual(fundingBefore);
-        }).pipe(Effect.provide(TestLayer))
-    );
-
-    it.effect('keeps the funding when the security whose same-second split covers a sell is archived', () =>
-        Effect.gen(function* () {
-            const { brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
-            const balanceAdjustmentService = yield* BalanceAdjustmentService;
-            const accountArchiveService = yield* AccountArchiveService;
-
-            yield* balanceAdjustmentService.createFromSource(securityId, 30_000_000, MARCH(2), { title: '', externalSource: null });
-            yield* brokerageService.sell(securityId, { quantity: 20, price: 25, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
-            yield* brokerageService.buy(
-                cash.integrationId ?? 0,
-                { ...LISTING, symbol: 'BGTY', name: 'Budgie Other Holdings' },
-                { quantity: 5, price: 100, fee: 0, operatedAt: MARCH(2) },
-                FUNDING_TITLE
-            );
-
-            const fundingBefore = yield* fundingIds;
-
-            yield* accountArchiveService.archiveById(securityId);
-            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
-
-            expect(yield* fundingIds).toEqual(fundingBefore);
-            expect(yield* fetchAccountBalance(cash.id)).toBe(0);
         }).pipe(Effect.provide(TestLayer))
     );
 
