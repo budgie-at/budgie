@@ -119,6 +119,18 @@ describe('cloud-sync/automation-rejected-group', () => {
             })
         );
 
+        it.effect('drops the held merge of the other device once its own separation is uploaded', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud } = yield* mergeOnBothThenSeparateOnA;
+
+                yield* pushDevice(deviceB, cloud);
+                yield* pullWithAutomation(testDb, cloud, 'device-a');
+                yield* pushDevice(testDb, cloud);
+
+                expect(yield* testDb.$client.unsafe(`SELECT * FROM sync_pending`)).toEqual([]);
+            })
+        );
+
         it.effect('converges on separate transactions when the merge and the separation upload concurrently', () =>
             Effect.gen(function* () {
                 const { deviceB, cloud } = yield* mergeOnBothThenSeparateOnA;
