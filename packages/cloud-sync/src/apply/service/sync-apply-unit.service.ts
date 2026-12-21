@@ -190,7 +190,9 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     source.localRowId
                 );
 
-                for (const localRow of localRows.filter(candidate => incomingIds.has(String(candidate['sync_id'])))) {
+                for (const localRow of localRows.filter(
+                    candidate => SYNC_ADD_ONLY_CHILD_TABLES.has(tableName) || incomingIds.has(String(candidate['sync_id']))
+                )) {
                     yield* repository.updateRow(tableName, localRow.localRowId, { sync_zone: decoded.zone });
                 }
             }

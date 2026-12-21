@@ -151,14 +151,19 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     transactionIds,
                     marks => `SELECT t.id AS transactionId, t.sync_id AS transactionSyncId, t.sync_zone AS transactionZone,
                         e.id AS entryId, e.sync_zone AS entryZone, a.sync_zone AS accountZone,
-                        e.category_id AS categoryId, c.sync_zone AS categoryZone,
-                        (SELECT COUNT(*) FROM transaction_rejected_groups rejected_group
-                            WHERE rejected_group.transaction_id = t.id AND rejected_group.sync_zone <> t.sync_zone) AS misalignedRejectedGroupCount
+                        e.category_id AS categoryId, c.sync_zone AS categoryZone
                     FROM transactions t
                     INNER JOIN transaction_entries e ON e.transaction_id = t.id
                     INNER JOIN accounts a ON a.id = e.account_id
                     LEFT JOIN categories c ON c.id = e.category_id
                     WHERE t.id IN (${marks})`
+                ),
+            findTransactionsWithMisalignedRejectedGroups: (transactionIds: readonly number[]) =>
+                selectChunked<HouseholdRowIdentityInterface>(
+                    transactionIds,
+                    marks => `SELECT DISTINCT t.id AS id, t.sync_id AS syncId, t.sync_zone AS syncZone
+                    FROM transactions t INNER JOIN transaction_rejected_groups rejected_group ON rejected_group.transaction_id = t.id
+                    WHERE rejected_group.sync_zone <> t.sync_zone AND t.id IN (${marks})`
                 ),
             findAlignmentTags: (transactionIds: readonly number[]) =>
                 selectChunked<HouseholdAlignmentTagInterface>(

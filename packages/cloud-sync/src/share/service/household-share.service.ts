@@ -18,7 +18,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { resolveHomeZone } from '../../mapping/utils/resolve-home-zone.util';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
@@ -219,11 +219,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                         yield* repository.setTransactionTag(tag.rowId, tagId, newHome);
                     }
 
-                    if (
-                        oldHome !== newHome ||
-                        transactionTags.some(tag => tag.rowZone !== newHome) ||
-                        isPositiveNumber(first.misalignedRejectedGroupCount)
-                    ) {
+                    if (oldHome !== newHome || transactionTags.some(tag => tag.rowZone !== newHome)) {
                         yield* repository.setTransactionChildrenZone(transactionId, newHome);
                     }
 
@@ -236,6 +232,13 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                         ]);
                     }
                 }
+            }
+
+            for (const transaction of yield* repository.findTransactionsWithMisalignedRejectedGroups(transactionIds)) {
+                yield* repository.setTransactionChildrenZone(transaction.id, transaction.syncZone);
+                yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, transaction.syncZone, transaction.syncId, [
+                    'transaction_rejected_groups'
+                ]);
             }
         });
 
