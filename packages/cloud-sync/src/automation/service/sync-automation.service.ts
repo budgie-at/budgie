@@ -55,7 +55,9 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
             afterApply: Effect.fn('SyncAutomationService.afterApply')(function* (result: SyncApplyResultInterface) {
                 const touchedSyncIds = result.touchedRows[TRANSACTIONS_TABLE] ?? [];
 
-                yield* settleVoid(transferConsolidationService.separateRejectedGroups());
+                if (isNotEmptyArray(touchedSyncIds)) {
+                    yield* settleVoid(transferConsolidationService.separateRejectedGroups());
+                }
 
                 yield* settleVoid(marketPricedRevaluationService.revalueTransactions(touchedSyncIds));
 

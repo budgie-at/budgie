@@ -1,3 +1,4 @@
+import { makeTestDatabase } from '@budgie-at/test-kit';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
@@ -14,7 +15,8 @@ import {
     DEVICE_A,
     DEVICE_B,
     pushSeededExpense,
-    readOutboxRows
+    readOutboxRows,
+    reapplyAutomation
 } from '../../harness';
 
 import type { DB } from '@budgie/contracts';
@@ -203,6 +205,21 @@ describe('cloud-sync/apply-rejected-groups', () => {
                     { title: 'Cafe edited' }
                 ]);
                 expect(yield* countRejectedGroups(deviceB)).toBe(1);
+            })
+        );
+        it.effect('looks for rejected groups to separate only after an apply that touched a transaction', () =>
+            Effect.gen(function* () {
+                const statements: string[] = [];
+                const database = yield* makeTestDatabase(testDb.$client, queryText => statements.push(queryText));
+                const countGroupReads = () => statements.filter(statement => statement.includes('transaction_rejected_groups')).length;
+
+                yield* reapplyAutomation(database, []);
+
+                expect(countGroupReads()).toBe(0);
+
+                yield* reapplyAutomation(database, ['touched-sync-id']);
+
+                expect(countGroupReads()).toBeGreaterThan(0);
             })
         );
     });
