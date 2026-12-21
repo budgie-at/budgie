@@ -79,6 +79,23 @@ export class AccountArchiveService extends Context.Service<AccountArchiveService
 
                 yield* ledgerWorkload.runForeground(Db.transaction(archiveByIdInTransaction(id)));
             }),
+            archiveTradesOfArchivedSecurities: Effect.fn('AccountArchiveService.archiveTradesOfArchivedSecurities')(function* (
+                accountIds: readonly number[]
+            ) {
+                const securityIds = yield* accountRepository.findArchivedSecurityIds(accountIds);
+
+                if (isNotEmptyArray(securityIds)) {
+                    yield* ledgerWorkload.runForeground(
+                        Db.transaction(
+                            Effect.gen(function* () {
+                                yield* transactionEntryRepository.archiveByAccountIds(securityIds);
+                                yield* transactionRepository.archiveByAccountIds(securityIds);
+                                yield* accountBalanceIncrementalService.updateBalancesByAccountIds([...accountIds]);
+                            })
+                        )
+                    );
+                }
+            }),
             archiveByIntegrationId: Effect.fn('AccountArchiveService.archiveByIntegrationId')(function* (integrationId: number) {
                 yield* YIELD_TO_UI;
 

@@ -2,13 +2,11 @@ import { and, eq, exists, gte, inArray, isNotNull, isNull, ne, notExists, sql } 
 import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 
 import { AccountEntityTable } from '../../account/table/account-entity.table';
-import { InstrumentTypeEnum } from '../../instrument/enum/instrument-type.enum';
+import { SECURITY_INSTRUMENT_TYPES } from '../../instrument/constant/security-instrument-types.constant';
 import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
 import { TransactionEntryEntityTable } from '../table/transaction-entry-entity.table';
 
 const queryBuilder = new QueryBuilder();
-
-const SECURITY_INSTRUMENT_TYPES = [InstrumentTypeEnum.EQUITY, InstrumentTypeEnum.ETF, InstrumentTypeEnum.FUND];
 
 const buildUnprotectedEntryCondition = () => {
     const securityLegEntry = alias(TransactionEntryEntityTable, 'security_leg_entry');

@@ -1,4 +1,4 @@
-import { and, count, eq, getTableColumns, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
+import { and, count, eq, getTableColumns, inArray, isNotNull, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -6,6 +6,8 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
+import { SECURITY_INSTRUMENT_TYPES } from '../../instrument/constant/security-instrument-types.constant';
+import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
 import { BANK_AUTHORITATIVE_ACCOUNT_TYPES } from '../constant/bank-authoritative-account-types.constant';
 import { AccountCreateEntityInterface } from '../entity/account-create-entity.interface';
 import { AccountUpdateEntityInterface } from '../entity/account-update-entity.interface';
@@ -148,6 +150,23 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                 ).pipe(Effect.map(([account]) => account)),
             archiveById: (id: number) =>
                 Db.query(db => db.update(AccountEntityTable).set({ deletedAt: new Date() }).where(eq(AccountEntityTable.id, id))),
+            findArchivedSecurityIds: Effect.fn('AccountRepository.findArchivedSecurityIds')(function* (ids: readonly number[]) {
+                const rows = yield* Db.query(db =>
+                    db
+                        .select({ id: AccountEntityTable.id })
+                        .from(AccountEntityTable)
+                        .innerJoin(InstrumentEntityTable, eq(InstrumentEntityTable.id, AccountEntityTable.instrumentId))
+                        .where(
+                            and(
+                                inArray(AccountEntityTable.id, [...ids]),
+                                isNotNull(AccountEntityTable.deletedAt),
+                                inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES)
+                            )
+                        )
+                );
+
+                return rows.map(({ id }) => id);
+            }),
             restoreById: (id: number) =>
                 Db.query(db =>
                     db
