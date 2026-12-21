@@ -93,7 +93,7 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
     );
 
     return (
-        <EntranceReveal step={4} className="gap-y-lg" skipEnteringOnAndroid={isEvent}>
+        <EntranceReveal step={4} className="gap-y-lg">
             <SectionHeader label={t`Categories`} />
 
             {rows}

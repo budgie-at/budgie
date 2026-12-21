@@ -24,9 +24,5 @@ export const BudgetWidgetContent = () => {
         <BudgetEmptyState testID={BudgetSelector.WidgetEmptyState} />
     );
 
-    return (
-        <EntranceReveal step={2} skipEnteringOnAndroid>
-            {widget}
-        </EntranceReveal>
-    );
+    return <EntranceReveal step={2}>{widget}</EntranceReveal>;
 };

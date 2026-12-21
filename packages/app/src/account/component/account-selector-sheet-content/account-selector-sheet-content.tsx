@@ -77,7 +77,7 @@ export const AccountSelectorSheetContent = ({ params, onSelect, onBack, classNam
                 isAutoFocused={isSearchAutoFocused}
             />
 
-            <SurfaceSettledSlot skipEnteringOnAndroid>
+            <SurfaceSettledSlot>
                 <AccountSelectContent
                     data={selectableAccounts}
                     initialAccountId={params.initialAccountId ?? null}

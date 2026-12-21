@@ -9,17 +9,15 @@ import type { ReactNode } from 'react';
 
 interface Props {
     readonly children: ReactNode;
-    readonly skipEnteringOnAndroid?: boolean;
 }
 
-export const SurfaceSettledSlot = ({ children, skipEnteringOnAndroid = false }: Props) => {
+export const SurfaceSettledSlot = ({ children }: Props) => {
     const isSettled = useSurfaceSettled();
-    const entering = skipEnteringOnAndroid ? skipOnAndroid(MOTION_FADE_IN) : MOTION_FADE_IN;
 
     return (
         <View className="flex-1">
             {isSettled ? (
-                <Animated.View className="flex-1" entering={entering}>
+                <Animated.View className="flex-1" entering={skipOnAndroid(MOTION_FADE_IN)}>
                     {children}
                 </Animated.View>
             ) : null}

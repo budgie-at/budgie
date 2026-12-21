@@ -18,12 +18,11 @@ interface Props {
     readonly step: number;
     readonly children: ReactNode;
     readonly className?: string;
-    readonly skipEnteringOnAndroid?: boolean;
 }
 
 const REDUCED_ENTERING = FadeIn.duration(ENTRANCE_REDUCED_DURATION);
 
-export const EntranceReveal = ({ step, children, className, skipEnteringOnAndroid = false }: Props) => {
+export const EntranceReveal = ({ step, children, className }: Props) => {
     const reducedMotion = useReducedMotion();
     const delay = Math.min(step, ENTRANCE_MAX_STEP) * ENTRANCE_STAGGER;
 
@@ -39,10 +38,9 @@ export const EntranceReveal = ({ step, children, className, skipEnteringOnAndroi
         };
     };
     const animation = reducedMotion ? REDUCED_ENTERING : motionEntering;
-    const entering = skipEnteringOnAndroid ? skipOnAndroid(animation) : animation;
 
     return (
-        <Animated.View entering={entering} className={className}>
+        <Animated.View entering={skipOnAndroid(animation)} className={className}>
             {children}
         </Animated.View>
     );

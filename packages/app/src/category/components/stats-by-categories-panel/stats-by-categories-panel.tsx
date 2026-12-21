@@ -68,7 +68,7 @@ export const StatsByCategoriesPanel = ({ filters, incomeByCategory, expenseByCat
             <PassiveIncomeAnalyticsCard date={filters.date} />
 
             {hasExpenseStats ? (
-                <EntranceReveal step={2} skipEnteringOnAndroid>
+                <EntranceReveal step={2}>
                     <StatsByCategories
                         title={t`Spending`}
                         footnote={footnote}
@@ -82,7 +82,7 @@ export const StatsByCategoriesPanel = ({ filters, incomeByCategory, expenseByCat
             ) : null}
 
             {hasIncomeStats ? (
-                <EntranceReveal step={3} skipEnteringOnAndroid>
+                <EntranceReveal step={3}>
                     <StatsByCategories
                         title={t`Income`}
                         {...(!hasExpenseStats && { footnote })}

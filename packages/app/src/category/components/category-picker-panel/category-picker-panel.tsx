@@ -64,7 +64,7 @@ export const CategoryPickerPanel = (props: Props) => {
 
                 <CategoryCreateRow onPress={handleCreatePress} />
                 <SelectorModalDescription title={title} description={description}>
-                    <SurfaceSettledSlot skipEnteringOnAndroid>
+                    <SurfaceSettledSlot>
                         <CategorySelectContent
                             listEmptyComponent={listEmptyComponent}
                             data={data}
