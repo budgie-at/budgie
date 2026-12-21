@@ -153,6 +153,19 @@ const setSyncId = (transactionId: number, syncId: string) =>
 
 const buyTen = (price: number, operatedAt: Date) => ({ quantity: 10, price, fee: 0, operatedAt });
 
+const buyTenOnMarch = (day: number) =>
+    Effect.gen(function* () {
+        const brokerage = yield* createBrokerage;
+        const securityId = yield* brokerage.brokerageService.buy(
+            brokerage.cash.integrationId ?? 0,
+            LISTING,
+            buyTen(100, MARCH(day)),
+            FUNDING_TITLE
+        );
+
+        return { ...brokerage, securityId };
+    });
+
 const createTradedBrokerage = Effect.gen(function* () {
     const brokerage = yield* createBrokerage;
     const securityId = yield* brokerage.brokerageService.buy(
@@ -1069,8 +1082,7 @@ describe('market-data/brokerage-trades', () => {
         { name: 'sorting before the sell', buySyncId: '00000000-0000-4000-8000-000000000000' }
     ])('sells on the day of an earlier buy whatever its sync id: $name', ({ buySyncId }) =>
         Effect.gen(function* () {
-            const { brokerageService, cash } = yield* createBrokerage;
-            const securityId = yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+            const { brokerageService, securityId } = yield* buyTenOnMarch(2);
             const [buyId] = yield* findTradeIds(securityId);
 
             yield* setSyncId(buyId, buySyncId);
@@ -1081,16 +1093,22 @@ describe('market-data/brokerage-trades', () => {
     );
 
     it.effect.each([
-        { name: 'sell sorting after the rebuy', sellSyncId: 'ffffffff-ffff-4fff-bfff-ffffffffffff', rebuySyncId: '00000000-0000-4000-8000-000000000001' },
-        { name: 'sell sorting before the rebuy', sellSyncId: '00000000-0000-4000-8000-000000000001', rebuySyncId: 'ffffffff-ffff-4fff-bfff-ffffffffffff' }
+        {
+            name: 'sell sorting after the rebuy',
+            sellSyncId: 'ffffffff-ffff-4fff-bfff-ffffffffffff',
+            rebuySyncId: '00000000-0000-4000-8000-000000000001'
+        },
+        {
+            name: 'sell sorting before the rebuy',
+            sellSyncId: '00000000-0000-4000-8000-000000000001',
+            rebuySyncId: 'ffffffff-ffff-4fff-bfff-ffffffffffff'
+        }
     ])('funds a same-day rotation with one deposit: $name', ({ sellSyncId, rebuySyncId }) =>
         Effect.gen(function* () {
-            const { brokerageService, cash } = yield* createBrokerage;
-            const integrationId = cash.integrationId ?? 0;
-            const securityId = yield* brokerageService.buy(integrationId, LISTING, buyTen(100, MARCH(1)), FUNDING_TITLE);
+            const { brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
 
             yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(3) }, FUNDING_TITLE);
-            yield* brokerageService.buy(integrationId, LISTING, buyTen(100, MARCH(3)), FUNDING_TITLE);
+            yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(3)), FUNDING_TITLE);
 
             const [, sellId, rebuyId] = yield* findTradeIds(securityId);
 
@@ -1100,6 +1118,106 @@ describe('market-data/brokerage-trades', () => {
 
             expect(yield* fundingIds).toHaveLength(1);
             expect(yield* fetchAccountBalance(cash.id)).toBe(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    const LEG_STATES = {
+        both: { archived: ['cash', 'security'], isTradeLive: false, isCashLive: false, isSecurityLive: false },
+        cash: { archived: ['cash'], isTradeLive: true, isCashLive: true, isSecurityLive: true },
+        security: { archived: ['security'], isTradeLive: true, isCashLive: true, isSecurityLive: false },
+        none: { archived: [], isTradeLive: true, isCashLive: true, isSecurityLive: true }
+    } as const;
+
+    const readLegState = (transactionId: number, securityId: number, cashId: number) =>
+        Effect.gen(function* () {
+            const [transaction] = yield* testDb.select().from(TransactionEntityTable).where(eq(TransactionEntityTable.id, transactionId));
+            const entries = yield* fetchExpenseEntries(transactionId);
+            const isLive = (accountId: number) => entries.some(entry => entry.accountId === accountId && !isDefined(entry.deletedAt));
+
+            return {
+                isTradeLive: !isDefined(transaction.deletedAt),
+                isCashLive: isLive(cashId),
+                isSecurityLive: isLive(securityId)
+            };
+        });
+
+    it.effect.each([
+        { name: 'archive cash only', steps: [['archive', 'cash']], expected: LEG_STATES.cash },
+        { name: 'archive security only', steps: [['archive', 'security']], expected: LEG_STATES.security },
+        ...[
+            ['cash', 'security'],
+            ['security', 'cash']
+        ].flatMap(([first, second]) => [
+            {
+                name: `${first} then ${second} archived`,
+                steps: [
+                    ['archive', first],
+                    ['archive', second]
+                ],
+                expected: LEG_STATES.both
+            },
+            {
+                name: `${first} then ${second} archived, restore cash only`,
+                steps: [
+                    ['archive', first],
+                    ['archive', second],
+                    ['restore', 'cash']
+                ],
+                expected: LEG_STATES.security
+            },
+            {
+                name: `${first} then ${second} archived, restore security only`,
+                steps: [
+                    ['archive', first],
+                    ['archive', second],
+                    ['restore', 'security']
+                ],
+                expected: LEG_STATES.cash
+            },
+            {
+                name: `${first} then ${second} archived, restore cash then security`,
+                steps: [
+                    ['archive', first],
+                    ['archive', second],
+                    ['restore', 'cash'],
+                    ['restore', 'security']
+                ],
+                expected: LEG_STATES.none
+            },
+            {
+                name: `${first} then ${second} archived, restore security then cash`,
+                steps: [
+                    ['archive', first],
+                    ['archive', second],
+                    ['restore', 'security'],
+                    ['restore', 'cash']
+                ],
+                expected: LEG_STATES.none
+            }
+        ])
+    ])('leaves the trade legs as if only the still archived accounts were archived: $name', ({ steps, expected }) =>
+        Effect.gen(function* () {
+            const { cash, securityId, buyId, sellId } = yield* createTradedBrokerage;
+            const accountArchiveService = yield* AccountArchiveService;
+            const cashBalanceBefore = yield* fetchAccountBalance(cash.id);
+
+            for (const [action, account] of steps) {
+                const accountId = account === 'cash' ? cash.id : securityId;
+
+                yield* action === 'archive' ? accountArchiveService.archiveById(accountId) : accountArchiveService.restoreById(accountId);
+            }
+
+            for (const transactionId of [buyId, sellId]) {
+                expect(yield* readLegState(transactionId, securityId, cash.id)).toEqual({
+                    isTradeLive: expected.isTradeLive,
+                    isCashLive: expected.isCashLive,
+                    isSecurityLive: expected.isSecurityLive
+                });
+            }
+
+            if (expected.isCashLive) {
+                expect(yield* fetchAccountBalance(cash.id)).toBe(cashBalanceBefore);
+            }
         }).pipe(Effect.provide(TestLayer))
     );
 });
