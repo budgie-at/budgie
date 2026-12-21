@@ -197,7 +197,8 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 runQuery<UnpairedOwnCardCounterpartOptionInterface>(sql`
                     SELECT
                         transactions.id AS transactionId,
-                        superseded_tx.id AS supersededTransactionId
+                        superseded_tx.id AS supersededTransactionId,
+                        superseded_entry.amount = transaction_entries.amount AS isExactAmount
                     ${buildCandidatesSource(
                         transactionId,
                         sql`INNER JOIN ${buildCounterpartJoin('superseded_tx', 'superseded_entry', true)} AND ${buildSupersededCondition('superseded_tx', 'superseded_entry')}`
