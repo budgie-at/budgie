@@ -369,6 +369,17 @@ const repairOnceAndRestoreArchivedCard = Effect.fnUntraced(function* (archivedCa
     yield* accountArchiveService.restoreById(archivedCard.id);
 });
 
+const expectIncomeRepairedSupersedingExpense = Effect.fnUntraced(function* (
+    income: TransactionEntityInterface,
+    expense: TransactionEntityInterface
+) {
+    const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+
+    expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+    expect(yield* testQueryService.findTransactionById(expense.id)).toBeUndefined();
+    expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+});
+
 const expectIncomeConvertedAndExpenseKept = Effect.fnUntraced(function* (
     archivedCard: AccountEntityInterface,
     income: TransactionEntityInterface,
@@ -1172,7 +1183,6 @@ describe('privatbank/own-card-transfer-repair', () => {
 
     it.effect.each([false, true])('keeps the sender fee when the archived leg carries it (explicit fee entry: %s)', hasFeeEntry =>
         Effect.gen(function* () {
-            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
             const accountArchiveService = yield* AccountArchiveService;
             const { archivedCard, income, liveCard } = yield* seedArchivedOwnCardScenarioWithoutArchiving();
             const expense = yield* seedArchivedExpense(
@@ -1186,9 +1196,7 @@ describe('privatbank/own-card-transfer-repair', () => {
             }
             yield* archiveAccount(archivedCard.id);
 
-            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
-            expect(yield* testQueryService.findTransactionById(expense.id)).toBeUndefined();
-            expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+            yield* expectIncomeRepairedSupersedingExpense(income, expense);
 
             yield* accountArchiveService.restoreById(archivedCard.id);
 
@@ -1340,9 +1348,7 @@ describe('privatbank/own-card-transfer-repair', () => {
             yield* archiveAccount(archivedCard.id);
 
             expect(yield* unpairedOwnCardTransferRepairService.countCandidates()).toBe(1);
-            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
-            expect(yield* testQueryService.findTransactionById(expense.id)).toBeUndefined();
-            expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+            yield* expectIncomeRepairedSupersedingExpense(income, expense);
             expect((yield* testQueryService.findTransactionById(laterIncome.id)).type).toBe(TransactionTypeEnum.INCOME);
         }).pipe(Effect.provide(TestLayer))
     );
