@@ -66,6 +66,12 @@ export async function navigateToTransactions(ctx: Ctx): Promise<void> {
     await expectId(ctx, 'TransactionsPage.Container', 10_000);
 }
 
+export async function openTransactionsTab(ctx: Ctx): Promise<void> {
+    await expectSettledId(ctx, 'TabBar.Transactions');
+    await tapId(ctx, 'TabBar.Transactions');
+    await expectId(ctx, 'TransactionsPage.Container', 10_000);
+}
+
 /** subflows/transactions/open-action-menu */
 export async function openActionMenu(ctx: Ctx, actionItemId = 'ActionItem.Expense'): Promise<void> {
     const item = byId(ctx.screen, `${actionItemId}.Label`);
@@ -89,12 +95,6 @@ export async function openTransactionForm(ctx: Ctx, actionItemId: string, formTi
             await tapId(ctx, `${actionItemId}.Label`);
         }
         await expect(title).toBeVisible();
-    }
-    if (!isIos(ctx)) {
-        await expectSettledId(ctx, 'TransactionForm.AmountInput');
-        if (!(await byId(ctx.screen, 'TransactionKeypad.Digit.1').isVisible())) {
-            await tapUntilId(ctx, 'TransactionForm.AmountInput', 'TransactionKeypad.Digit.1', 1, 5_000);
-        }
     }
     await expectId(ctx, 'TransactionKeypad.Digit.1');
 }

@@ -14,6 +14,8 @@ import {
 } from '@mobile-ci/e2e-simlock/steps';
 import { expect } from 'e2e';
 
+import { runOptions } from '../config.ts';
+
 import { BUNDLE_ID, clearDatabase, documentsOf, ensureFixtures, seedDatabase } from './fixtures.ts';
 
 import type { Device } from '@e2e-dev/mobile';
@@ -270,7 +272,7 @@ export class Budgie {
 
     /** Fails fast when `device.openApp()` returned but the app did not stay in the foreground, keeping the device's own account of why. */
     private async expectAndroidAppForeground(lease: string): Promise<void> {
-        const timeout = 15_000;
+        const timeout = runOptions.launchTimeout;
         try {
             await expect.poll(async () => (await this.ctx.device.foregroundApp()).bundleId, { timeout }).toBe(BUNDLE_ID);
         } catch {

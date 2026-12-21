@@ -78,7 +78,7 @@ test('38 onboarding first run', { tags: ['onboarding'] }, async ({ budgie }) => 
             const bank = b.byId(ctx.screen, 'OnboardingBalanceRow.2.Amount');
             await bank.tap();
             await expect(bank).toBeFocused();
-            await b.expectText(ctx, 'Done', 3_000);
+            await expect(b.byId(ctx.screen, 'OnboardingBalances.SaveButton').getByText('Done', { exact: true })).toBeVisible();
         }
         await b.expectId(ctx, 'OnboardingBalances.SaveButton', 3_000);
         await b.tapId(ctx, 'OnboardingBalances.SaveButton');

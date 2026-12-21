@@ -9,6 +9,7 @@ import {
     navigateToTransactions,
     openInfoConversions,
     openTransactionForm,
+    openTransactionsTab,
     selectAccount,
     submitTransactionAndWait,
     typeDigits
@@ -86,8 +87,7 @@ test('33 budget transactions', { tags: ['budget'] }, async ({ budgie }) => {
         if (b.isIos(ctx)) {
             await navigateToTransactions(ctx);
         } else if (!(await b.byId(screen, 'TransactionsPage.Container').isVisible())) {
-            await b.tapId(ctx, 'TabBar.Transactions');
-            await b.expectId(ctx, 'TransactionsPage.Container');
+            await openTransactionsTab(ctx);
         }
         await b.expectNoId(ctx, UPDATE_CARD);
         await b.expectId(ctx, 'TabBar.Home', 3_000);

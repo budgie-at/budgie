@@ -83,14 +83,22 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
     await b.phase('refunds consolidated', async () => {
         await t.navigateToTransactions(ctx);
         await b.scrollTo(ctx, card('Localized'), 'up');
-        await expect(id(card('Localized'))).toHaveAccessibleName(/^E2E Refund Localized, ₴18(?:,|$)/i);
-        await t.expectTransactionSubtitle(ctx, id(card('Localized')), /(?:^|, )Refunded(?:,|$)/i);
+        if (b.isIos(ctx)) {
+            await expect(b.byText(screen, /^E2E Refund Localized, ₴18, Refunded/i)).toBeVisible();
+        } else {
+            await expect(id(card('Localized'))).toHaveAccessibleName(/^E2E Refund Localized, ₴18(?:,|$)/i);
+            await t.expectTransactionSubtitle(ctx, id(card('Localized')), /(?:^|, )Refunded(?:,|$)/i);
+        }
         await b.expectNoId(ctx, 'TransactionCard.Amount.10');
         await b.expectId(ctx, card('Localized'));
         const full = id(card('Full'));
         await screen.scrollUntilVisible(full, { direction: 'down', timeout: 20_000 });
-        await expect(full).toHaveAccessibleName(/^E2E Refund Full, ₴55(?:,|$)/i);
-        await t.expectTransactionSubtitle(ctx, full, /(?:^|, )Refunded(?:,|$)/i);
+        if (b.isIos(ctx)) {
+            await expect(full).toHaveText(/^E2E Refund Full, ₴55, Refunded/i);
+        } else {
+            await expect(full).toHaveAccessibleName(/^E2E Refund Full, ₴55(?:,|$)/i);
+            await t.expectTransactionSubtitle(ctx, full, /(?:^|, )Refunded(?:,|$)/i);
+        }
         await b.expectNoId(ctx, 'TransactionCard.Amount.5');
         await b.scrollTo(ctx, 'TransactionCard.Amount.3');
         await b.expectId(ctx, 'TransactionCard.Amount.3');

@@ -15,7 +15,7 @@ import {
     tapUntil,
     type Ctx
 } from './core.ts';
-import { navigateToTransactions } from './transactions.ts';
+import { navigateToTransactions, openTransactionsTab } from './transactions.ts';
 
 async function importAutomaticallyMappedCsv(ctx: Ctx): Promise<void> {
     await expectId(ctx, 'ImportPresetPickerSelector.Toggle', 15_000);
@@ -32,9 +32,7 @@ export async function importTestTransactions(ctx: Ctx, csvFixturesUri: string, n
     if (isIos(ctx)) {
         await navigateToTransactions(ctx);
     } else {
-        await expectSettledId(ctx, 'TabBar.Transactions');
-        await tapId(ctx, 'TabBar.Transactions');
-        await expectId(ctx, 'TransactionsPage.Container', 10_000);
+        await openTransactionsTab(ctx);
     }
     if (expectedLabelId !== undefined) {
         await expectId(ctx, expectedLabelId, 30_000);

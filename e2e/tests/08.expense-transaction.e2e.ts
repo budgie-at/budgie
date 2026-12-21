@@ -13,14 +13,14 @@ test('08 expense transaction', { tags: ['transactions'] }, async ({ budgie }) =>
     const expectExpense = async (title: string, amount: string, category: string) => {
         const label = `${title}, ${amount}`;
         const card = id(`TransactionCard.Label.${title.replaceAll(' ', '_')}`);
-        const subtitle = id(`TransactionCard.Category.${category.replaceAll(' ', '_')}`);
+        const subtitleId = `TransactionCard.Category.${category.replaceAll(' ', '_')}`;
         const detail = `${category}, E2E Txn Account`;
         await expect(card).toBeVisible({ timeout: 5_000 });
         if (b.isIos(ctx)) {
-            await expect(subtitle).toHaveText(detail);
+            await expect(id(subtitleId)).toHaveText(detail);
             await expect(card).toHaveText(`${label}, ${detail}`);
         } else {
-            await expect(subtitle).toHaveAccessibleName(detail);
+            await expect(card.getByTestId(subtitleId)).toHaveAccessibleName(detail);
             await expect(card).toHaveAccessibleName(label);
         }
     };
