@@ -32,6 +32,7 @@ export async function revealChip(ctx: Ctx, anchorId: string, targetId: string, d
     if (await byId(ctx.screen, targetId).isVisible()) {
         return;
     }
+    const { x, width } = await settledBounds(ctx, 'TransactionsPage.Container');
     const anchor = byId(ctx.screen, anchorId);
     const chip = (await anchor.isVisible())
         ? anchor
@@ -40,7 +41,6 @@ export async function revealChip(ctx: Ctx, anchorId: string, targetId: string, d
     if (bounds === null) {
         throw new Error(`No visible filter chip to reveal ${targetId}`);
     }
-    const { x, width } = await settledBounds(ctx, 'TransactionsPage.Container');
     const y = bounds.y + bounds.height / 2;
     const left = { x: x + width * 0.1, y };
     const right = { x: x + width * 0.9, y };

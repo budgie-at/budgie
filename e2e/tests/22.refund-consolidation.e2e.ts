@@ -87,7 +87,7 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
             await expect(b.byText(screen, /^E2E Refund Localized, ₴18, Refunded/i)).toBeVisible();
         } else {
             await expect(id(card('Localized'))).toHaveAccessibleName(/^E2E Refund Localized, ₴18(?:,|$)/i);
-            await t.expectTransactionSubtitle(ctx, id(card('Localized')), /(?:^|, )Refunded(?:,|$)/i);
+            await t.expectTransactionSubtitle(ctx, id(card('Localized')), /Refunded(?:,|$)/i);
         }
         await b.expectNoId(ctx, 'TransactionCard.Amount.10');
         await b.expectId(ctx, card('Localized'));
@@ -97,7 +97,7 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
             await expect(full).toHaveText(/^E2E Refund Full, ₴55, Refunded/i);
         } else {
             await expect(full).toHaveAccessibleName(/^E2E Refund Full, ₴55(?:,|$)/i);
-            await t.expectTransactionSubtitle(ctx, full, /(?:^|, )Refunded(?:,|$)/i);
+            await t.expectTransactionSubtitle(ctx, full, /Refunded(?:,|$)/i);
         }
         await b.expectNoId(ctx, 'TransactionCard.Amount.5');
         await b.scrollTo(ctx, 'TransactionCard.Amount.3');
@@ -122,12 +122,7 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
             await b.expectText(ctx, 'E2E Refund Full');
             await b.expectSettledId(ctx, 'PageHeader.BackButton');
         }
-        await b.tapId(ctx, 'PageHeader.BackButton');
-        if (!b.isIos(ctx)) {
-            await b.expectNoId(ctx, 'TransactionInfo.Page');
-            await b.expectSettledId(ctx, 'TransactionsPage.Container');
-            await b.expectSettledId(ctx, 'TabBar.Analytics');
-        }
+        await t.backToTransactionList(ctx);
         await b.tapId(ctx, 'TabBar.Analytics');
         await b.expectId(ctx, 'AnalyticsPage.Container', 10_000);
         await b.scrollTo(ctx, 'CategoryStatisticsCard.Amount.Restaurants_Cafes.120000000');

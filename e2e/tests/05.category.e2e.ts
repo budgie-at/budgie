@@ -15,8 +15,7 @@ test('05 category', { tags: ['categories'] }, async ({ budgie }) => {
         const input = id('CategoryForm.Input');
         await b.expectNoId(ctx, 'IconSelector.SearchInput');
         if (!b.isIos(ctx)) {
-            await b.expectNoId(ctx, 'MorphScrim');
-            await b.expectSettledId(ctx, 'CategoryForm.Input');
+            await b.expectSheetSettled(ctx, 'CategoryForm.Input');
         }
         await input.tap();
         if (clear) {

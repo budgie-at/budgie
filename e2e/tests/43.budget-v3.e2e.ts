@@ -94,8 +94,8 @@ test('43 budget v3', { tags: ['budget'] }, async ({ budgie }) => {
         } else {
             await b.expectText(ctx, EVENT, 3_000);
         }
-        await expect(id('BudgetDetails.SpentLabel')).toHaveText('€42');
         await expect(id('BudgetDetails.LimitLabel')).toHaveText('€500');
+        await expect(id('BudgetDetails.SpentLabel')).toHaveText('€42');
         if (!b.isIos(ctx)) {
             const note = screen.getByText(disclosure, { exact: true }).first();
             await screen.scrollUntilVisible(note, { direction: 'down', timeout: 20_000 });
@@ -118,7 +118,7 @@ test('43 budget v3', { tags: ['budget'] }, async ({ budgie }) => {
         await b.tapId(ctx, 'DatePicker.Done');
         await expect(id('BudgetFund.SaveButton')).toBeEnabled({ timeout: 3_000 });
         await b.tapId(ctx, 'BudgetFund.SaveButton');
-        await b.expectId(ctx, 'BudgetDetails.Screen', b.isIos(ctx) ? 3_000 : undefined);
+        await b.expectId(ctx, 'BudgetDetails.Screen');
         const row = screen
             .getByTestId(/^BudgetDetails\.FundRow\./)
             .filter({ hasText: new RegExp(`^${FUND}, `) })

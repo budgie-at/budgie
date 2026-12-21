@@ -28,6 +28,7 @@ test('02 account cash', { tags: ['accounts'] }, async ({ budgie }) => {
         await a.openAccountSettings(ctx, ACCOUNT);
         await expect(b.byId(ctx.screen, 'CreateAccount.Amount')).toHaveValue(/^123,456,789(\.00)?$/);
         await b.tapId(ctx, 'PageHeader.BackButton');
+        await b.expectSettledId(ctx, 'AccountDetails.Page');
         await a.exitAccountDetailsToHome(ctx);
     });
 });

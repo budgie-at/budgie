@@ -21,14 +21,12 @@ import {
 
 import type { Locator } from 'e2e';
 
-const loc = (ctx: Ctx, id: string | RegExp): Locator => ctx.screen.getByTestId(id).first();
-
 /** subflows/shared/select-account-by-search: the account picker is open; search `name` and pick it. */
 export async function selectAccountBySearch(ctx: Ctx, name: string): Promise<void> {
     const input = byId(ctx.screen, 'AccountPickerBottomSheet.Input');
     await expectSettledId(ctx, 'AccountPickerBottomSheet.Input');
     if (!isIos(ctx)) {
-        await expect(loc(ctx, /^AccountPickerBottomSheet\.Option\./)).toBeVisible();
+        await expect(ctx.screen.getByTestId(/^AccountPickerBottomSheet\.Option\./).first()).toBeVisible();
     }
     await input.fill(name);
     if (isIos(ctx)) {
@@ -58,7 +56,7 @@ export async function openSettingsCard(
     destinationId: string,
     centreOn: string | undefined = typeof cardId === 'string' ? cardId : undefined
 ): Promise<void> {
-    const card = loc(ctx, cardId);
+    const card = ctx.screen.getByTestId(cardId).first();
     if (!(await card.isVisible())) {
         try {
             await ctx.screen.scrollUntilVisible(card, { direction: 'down', timeout: 15_000 });
@@ -246,7 +244,7 @@ export async function createDebtAccount(ctx: Ctx, debt: DebtAccount): Promise<vo
     const { screen } = ctx;
     await openNewAccount(ctx);
     await tapId(ctx, 'CreateAccount.DEBT');
-    await expectId(ctx, 'AccountForm.NameInput', isIos(ctx) ? 3_000 : undefined);
+    await expectId(ctx, 'AccountForm.NameInput');
 
     const amount = byId(screen, 'CreateAccount.Amount');
     await amount.clear();
@@ -338,11 +336,15 @@ async function activateInactiveAccount(ctx: Ctx, name: string): Promise<void> {
 }
 
 /** On the edit form: scroll to `rowId`, tap it, save. */
-async function toggleAndSave(ctx: Ctx, rowId: string, includeInNetWorth?: boolean): Promise<void> {
+async function toggleAndSave(
+    ctx: Ctx,
+    rowId: string,
+    expectedSwitch?: { readonly testId: string; readonly checked: boolean }
+): Promise<void> {
     await scrollToCentre(ctx, rowId);
     await tapId(ctx, rowId);
-    if (!isIos(ctx) && includeInNetWorth !== undefined) {
-        await expectSwitch(ctx, byId(ctx.screen, 'AccountForm.IncludeInNetWorthSwitch'), includeInNetWorth);
+    if (!isIos(ctx) && expectedSwitch) {
+        await expectSwitch(ctx, byId(ctx.screen, expectedSwitch.testId), expectedSwitch.checked);
     }
     await tapId(ctx, 'AccountForm.SubmitButton');
 }
@@ -406,11 +408,11 @@ export async function exerciseDebtAccount(ctx: Ctx, d: DebtExercise): Promise<vo
 
     await openAccountSettings(ctx, d.updatedName);
     const netWorthTimeout = isIos(ctx) ? 10_000 : 30_000;
-    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle', true);
+    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle', { testId: 'AccountForm.IncludeInNetWorthSwitch', checked: true });
     await expectId(ctx, `HomePage.NetWorthValue.${d.netWorthWhenIncluded}`, netWorthTimeout);
 
     await openAccountSettings(ctx, d.updatedName);
-    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle', false);
+    await toggleAndSave(ctx, 'AccountForm.IncludeInNetWorthTitle', { testId: 'AccountForm.IncludeInNetWorthSwitch', checked: false });
     await expectId(ctx, 'HomePage.NetWorthValue.0', netWorthTimeout);
 
     await openAccountSettings(ctx, d.updatedName);

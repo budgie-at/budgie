@@ -80,7 +80,7 @@ test('31 debt settlement attachments', { tags: ['debt'] }, async ({ budgie }) =>
     await b.phase('attach expense to lent debt from the list', async () => {
         await attachFromList('E2E_Debt_Attach_Expense', 'E2E Lent Expense Debt', false);
         await b.expectId(ctx, card('E2E_Debt_Attach_Expense'), 5_000);
-        await expectTransactionSubtitle(ctx, id(card('E2E_Debt_Attach_Expense')), /(?:^|, )From E2E Txn Account to E2E Lent Expense Debt$/);
+        await expectTransactionSubtitle(ctx, id(card('E2E_Debt_Attach_Expense')), /From E2E Txn Account to E2E Lent Expense Debt$/);
         await home();
         await balances(LENT, ['OutstandingAmount.13000', 'PaidAmount.2000', 'TotalAmount.15000', 'Percentage.13_33']);
         await b.expectNoId(ctx, 'TransactionCard.Badge.Adjustment');
@@ -121,7 +121,7 @@ test('31 debt settlement attachments', { tags: ['debt'] }, async ({ budgie }) =>
         await selectAccountBySearch(ctx, LENT);
         await b.tapId(ctx, 'PageHeader.BackButton');
         await b.expectId(ctx, income, 5_000);
-        await expectTransactionSubtitle(ctx, id(income), /(?:^|, )Repayment, E2E Lent Debt,/);
+        await expectTransactionSubtitle(ctx, id(income), /Repayment, E2E Lent Debt,/);
 
         await home();
         await balances(LENT, ['OutstandingAmount.12905_933', 'PaidAmount.2094_067', 'TotalAmount.15000', 'Percentage.13_96']);
@@ -163,7 +163,7 @@ test('31 debt settlement attachments', { tags: ['debt'] }, async ({ budgie }) =>
         await expect(b.byText(screen, `Debt · ${BORROWED}`)).toBeVisible();
         await submitTransactionAndReturnToList(ctx);
         await b.scrollTo(ctx, expense);
-        await expectTransactionSubtitle(ctx, id(expense), /(?:^|, )Repayment,/);
+        await expectTransactionSubtitle(ctx, id(expense), /Repayment,/);
         await borrowedFromHome();
         await balances(BORROWED, ['OutstandingAmount.274', 'PaidAmount.14726', 'TotalAmount.15000']);
         await exitAccountDetailsToHome(ctx);
@@ -176,7 +176,7 @@ test('31 debt settlement attachments', { tags: ['debt'] }, async ({ budgie }) =>
         await expect(b.byText(screen, `Debt · ${BORROWED}`)).toBeVisible();
         await submitTransactionAndReturnToList(ctx);
         await b.scrollTo(ctx, card('E2E_Borrowed_Debt_Attach_Income'));
-        await expectTransactionSubtitle(ctx, id(card('E2E_Borrowed_Debt_Attach_Income')), /(?:^|, )To E2E Txn Account$/);
+        await expectTransactionSubtitle(ctx, id(card('E2E_Borrowed_Debt_Attach_Income')), /To E2E Txn Account$/);
         await borrowedFromHome();
         await balances(BORROWED, ['OutstandingAmount.368_067', 'PaidAmount.14726', 'TotalAmount.15094_067', 'Percentage.97_56']);
         await exitAccountDetailsToHome(ctx);
@@ -192,7 +192,7 @@ test('31 debt settlement attachments', { tags: ['debt'] }, async ({ budgie }) =>
         await expectTransactionSubtitle(
             ctx,
             id(card('E2E_Completed_Debt_Attach_Income')),
-            /(?:^|, )(Repayment, E2E Txn Account|To E2E Txn Account)$/
+            /(Repayment, E2E Txn Account|To E2E Txn Account)$/
         );
         await home();
         await b.openLink(ctx, 'budgie://account/7/details');
@@ -223,7 +223,7 @@ test('31 debt settlement attachments', { tags: ['debt'] }, async ({ budgie }) =>
     await b.phase('cross-currency expense attached to borrowed debt', async () => {
         await attachFromList('E2E_Cross_Currency_Debt_Attach', BORROWED);
         await b.expectId(ctx, card('E2E_Cross_Currency_Debt_Attach'), 5_000);
-        await expectTransactionSubtitle(ctx, id(card('E2E_Cross_Currency_Debt_Attach')), /(?:^|, )Repayment, E2E Borrowed Debt,/);
+        await expectTransactionSubtitle(ctx, id(card('E2E_Cross_Currency_Debt_Attach')), /Repayment, E2E Borrowed Debt,/);
         await home();
         await balances(BORROWED, ['OutstandingAmount.281_767', 'PaidAmount.14812_3', 'TotalAmount.15094_067', 'Percentage.98_13']);
         await exitAccountDetailsToHome(ctx);

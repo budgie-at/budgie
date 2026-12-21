@@ -148,6 +148,11 @@ export async function openLink(ctx: Ctx, url: string): Promise<void> {
     }
 }
 
+export async function expectSheetSettled(ctx: Ctx, testId: string): Promise<void> {
+    await expectNoId(ctx, 'MorphScrim');
+    await expectSettledId(ctx, testId);
+}
+
 /** Waits until `testId` is visible and its frame holds still for one poll, so a sheet still springing in cannot slide another control under the next tap. */
 export async function expectSettledId(ctx: Ctx, testId: string): Promise<void> {
     const locator = byId(ctx.screen, testId);

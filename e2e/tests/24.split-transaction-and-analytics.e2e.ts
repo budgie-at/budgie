@@ -5,7 +5,7 @@ import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
 const LABEL = 'TransactionCard.Label.E2E_Split_Expense';
-const SPLIT_SUBTITLE = /(?:^|, )Groceries, Restaurants & Cafes, E2E Txn Account$/;
+const SPLIT_SUBTITLE = /Groceries, Restaurants & Cafes, E2E Txn Account$/;
 
 test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
@@ -77,12 +77,7 @@ test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ 
         await t.typeDigits(ctx, '45');
         await b.tapId(ctx, 'TransactionForm.SubmitButton');
         await b.expectId(ctx, 'TransactionInfo.Page', 15_000);
-        await b.tapId(ctx, 'PageHeader.BackButton');
-        if (!b.isIos(ctx)) {
-            await b.expectNoId(ctx, 'TransactionInfo.Page');
-            await b.expectSettledId(ctx, 'TransactionsPage.Container');
-            await b.expectSettledId(ctx, 'TabBar.Analytics');
-        }
+        await t.backToTransactionList(ctx);
     });
 
     await b.phase('category analytics and drilldown', async () => {

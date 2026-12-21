@@ -72,6 +72,15 @@ export async function openTransactionsTab(ctx: Ctx): Promise<void> {
     await expectId(ctx, 'TransactionsPage.Container', 10_000);
 }
 
+export async function backToTransactionList(ctx: Ctx): Promise<void> {
+    await tapId(ctx, 'PageHeader.BackButton');
+    if (!isIos(ctx)) {
+        await expectNoId(ctx, 'TransactionInfo.Page');
+        await expectSettledId(ctx, 'TransactionsPage.Container');
+        await expectSettledId(ctx, 'TabBar.Analytics');
+    }
+}
+
 /** subflows/transactions/open-action-menu */
 export async function openActionMenu(ctx: Ctx, actionItemId = 'ActionItem.Expense'): Promise<void> {
     const item = byId(ctx.screen, `${actionItemId}.Label`);
@@ -214,9 +223,10 @@ export async function longPressConvertToTransfer(ctx: Ctx, cardId: string): Prom
 export async function expectTransactionSubtitle(ctx: Ctx, card: Locator, subtitle: RegExp): Promise<void> {
     await expect(card).toBeVisible();
     if (isIos(ctx)) {
-        await expect(card).toHaveText(subtitle, { timeout: 10_000 });
+        await expect(card).toHaveText(new RegExp(`, ${subtitle.source}`, subtitle.flags), { timeout: 10_000 });
     } else {
-        await expect(card.getByRole('group', { name: subtitle, visible: true }).first()).toBeVisible({ timeout: 10_000 });
+        const name = new RegExp(`(?:^|, )${subtitle.source}`, subtitle.flags);
+        await expect(card.getByRole('group', { name, visible: true }).first()).toBeVisible({ timeout: 10_000 });
     }
 }
 

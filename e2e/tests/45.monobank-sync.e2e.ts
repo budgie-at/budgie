@@ -43,7 +43,7 @@ test('45 monobank sync', { tags: ['sync'] }, async ({ budgie }) => {
         await expect(grocery).toBeVisible({ timeout: 180_000 });
         await expect(salary).toBeVisible();
         if (!b.isIos(ctx)) {
-            const subtitle = new RegExp(`, ${card}$`, 'u');
+            const subtitle = new RegExp(`.*, ${card}$`, 'su');
             await expectTransactionSubtitle(ctx, grocery, subtitle);
             await expectTransactionSubtitle(ctx, salary, subtitle);
         }

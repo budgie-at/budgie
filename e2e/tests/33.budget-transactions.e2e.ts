@@ -86,7 +86,7 @@ test('33 budget transactions', { tags: ['budget'] }, async ({ budgie }) => {
         await deleteTransaction(ctx);
         if (b.isIos(ctx)) {
             await navigateToTransactions(ctx);
-        } else if (!(await b.byId(screen, 'TransactionsPage.Container').isVisible())) {
+        } else {
             await openTransactionsTab(ctx);
         }
         await b.expectNoId(ctx, UPDATE_CARD);
