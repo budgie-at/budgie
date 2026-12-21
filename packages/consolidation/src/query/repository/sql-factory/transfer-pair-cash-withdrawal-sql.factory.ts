@@ -6,8 +6,7 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    TransactionTypeEnum
 } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
@@ -116,7 +115,6 @@ const buildCandidatesSql = (scope: ConsolidationScanScopeInterface | null, condi
                 )
                 ${conditionSql}
                 ${buildConsolidationScanScopeSql(scope, 'expense_tx.operated_at')}
-                AND ${buildNotRejectedMembersSql(['expense_tx.id'])}
                 AND NOT EXISTS (SELECT 1 FROM transaction_rejected_groups separated_withdrawal WHERE separated_withdrawal.transaction_id = expense_tx.id AND json_array_length(separated_withdrawal.member_sync_ids) = 1)
         `;
 
