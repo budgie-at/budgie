@@ -4,7 +4,18 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
-import { failedSaveOf, flattenBatches, reconfigureAndAcknowledgeMeta, runSyncService, sentEvent, syncAccount, testDb } from '../../harness';
+import { isDefined } from '@rnw-community/shared';
+
+import {
+    failedSaveOf,
+    flattenBatches,
+    reconfigureAndAcknowledgeMeta,
+    runSyncService,
+    savedFrom,
+    sentEvent,
+    syncAccount,
+    testDb
+} from '../../harness';
 
 import type { SyncServiceType } from '../../harness/cloud/sync-service-harness';
 
@@ -72,6 +83,32 @@ describe('cloud-sync/sync-service automation', () => {
                 expect((yield* readAccountTitles).sort()).toEqual(['Their card', 'Their cash']);
                 expect(context.automation.holder.results).toHaveLength(automatedBefore + 1);
                 expect(touchedAccountsSince(context, automatedBefore).sort()).toEqual([card.recordName, cash.recordName].sort());
+            })
+        )
+    );
+
+    it.effect('acknowledges the accepted saves of a sent event before automating its server conflicts', () =>
+        runSyncService((context, service) =>
+            Effect.gen(function* () {
+                const cash = yield* pushAccount(context, service);
+                const card = yield* pushAccount(context, service, 'Card');
+
+                yield* testDb.$client.unsafe(`UPDATE accounts SET title = title || ' edited'`);
+                yield* service.drain;
+
+                const accepted = flattenBatches(context.transport.calls.savedBatches).findLast(
+                    ({ recordName }) => recordName === cash.recordName
+                );
+
+                yield* service.handleSentChanges(
+                    sentEvent({
+                        savedRecords: savedFrom(isDefined(accepted) ? [accepted] : [], 'system-accepted'),
+                        failedSaves: [serverConflictOf(card, 'Their card')]
+                    })
+                );
+
+                expect(accepted).toBeDefined();
+                expect(context.automation.holder.pendingSyncIds.at(-1)).not.toContain(cash.recordName);
             })
         )
     );

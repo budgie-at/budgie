@@ -255,6 +255,9 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                 const batchRecovery = batchRecoveryByZone(event);
                 const conflictResults = yield* Effect.forEach(failures, failure => handleFailure(failure, batchRecovery));
                 const [firstConflictResult, ...otherConflictResults] = conflictResults.filter(isDefined);
+
+                yield* acknowledgeComplete(touched);
+
                 if (isDefined(firstConflictResult)) {
                     yield* automateSyncApplyResult(
                         state,
@@ -262,8 +265,6 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                         otherConflictResults.reduce(mergeSyncApplyResults, firstConflictResult)
                     );
                 }
-
-                yield* acknowledgeComplete(touched);
 
                 if (isNotEmptyArray(event.savedRecords) && state.quotaKeys.size === 0) {
                     yield* Ref.update(state.session, current => ({ ...current, isQuotaExceeded: false }));
