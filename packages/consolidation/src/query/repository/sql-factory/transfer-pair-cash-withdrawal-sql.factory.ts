@@ -97,7 +97,6 @@ const buildCandidatesSql = (scope: ConsolidationScanScopeInterface | null, condi
                 AND expense_entry.type = '${TransactionEntryTypeEnum.CREDIT}'
                 AND expense_entry.amount > 0
                 AND expense_entry.original_transaction_id IS NULL
-                AND ${buildNotRejectedMembersSql(['expense_tx.id'])}
                 AND (
                     expense_mcc.mcc = '${ATM_CASH_WITHDRAWAL_MCC}'
                     OR (
@@ -117,6 +116,7 @@ const buildCandidatesSql = (scope: ConsolidationScanScopeInterface | null, condi
                 )
                 ${conditionSql}
                 ${buildConsolidationScanScopeSql(scope, 'expense_tx.operated_at')}
+                AND ${buildNotRejectedMembersSql(['expense_tx.id'])}
         `;
 
 export const buildAtmCashWithdrawalCandidatesSql = (
