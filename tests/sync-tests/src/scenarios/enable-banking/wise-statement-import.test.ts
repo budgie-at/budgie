@@ -29,17 +29,27 @@ import { authorizeWise, connectWise } from '../../harness/enable-banking/wise-sc
 import type { AccountEntityInterface } from '@budgie/contracts';
 import type * as HttpClient from 'effect/http/HttpClient';
 
-const wiseStatementLayer = Layer.fresh(WiseStatementImportService.layer).pipe(
-    Layer.provide(
-        Layer.succeed(SyncFileReader, {
-            readPdfTextItems: () => Effect.succeed([]),
-            readBytes: () => Effect.succeed(new Uint8Array()),
-            readText: uri => Effect.succeed(readWiseStatement(uri))
-        })
-    ),
-    Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect }))),
-    Layer.provideMerge(TestLayer)
-);
+const makeWiseStatementLayer = (beforeRead: () => Effect.Effect<void>) =>
+    Layer.fresh(WiseStatementImportService.layer).pipe(
+        Layer.provide(
+            Layer.succeed(SyncFileReader, {
+                readPdfTextItems: () => Effect.succeed([]),
+                readBytes: () => Effect.succeed(new Uint8Array()),
+                readText: uri => Effect.as(beforeRead(), readWiseStatement(uri))
+            })
+        ),
+        Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect }))),
+        Layer.provideMerge(TestLayer)
+    );
+
+const wiseStatementLayer = makeWiseStatementLayer(() => Effect.void);
+
+const beforeNextImport = <Requirements>(before: Effect.Effect<unknown, unknown, Requirements>) =>
+    Effect.gen(function* () {
+        const syncWorkload = yield* SyncWorkload;
+        const { runUser } = syncWorkload;
+        vi.spyOn(syncWorkload, 'runUser').mockImplementationOnce(effect => Effect.andThen(before, runUser(effect)));
+    });
 
 const importStatement = (account: Pick<AccountEntityInterface, 'integrationId'>, fileName: string) =>
     Effect.flatMap(WiseStatementImportService, service => service.importForIntegration(fileName, account.integrationId ?? 0));
@@ -53,6 +63,14 @@ const fetchWiseExternalIds = (account: Pick<AccountEntityInterface, 'id'>) =>
                 .map(row => row.externalId ?? '')
                 .sort((left, right) => left.localeCompare(right))
     );
+
+const expectImportUnavailable = (account: Pick<AccountEntityInterface, 'id' | 'integrationId'>) =>
+    Effect.gen(function* () {
+        const error = yield* importStatement(account, WISE_STATEMENT.EUR).pipe(Effect.flip);
+
+        expect(error).toBeInstanceOf(SyncAccountUnavailableError);
+        expect(yield* fetchWiseExternalIds(account)).toEqual([]);
+    });
 
 describe('enable-banking/wise-statement-import', () => {
     freezeDateClock(new Date('2023-03-20T12:00:00.000Z'));
@@ -128,13 +146,9 @@ describe('enable-banking/wise-statement-import', () => {
         Effect.gen(function* () {
             const { eurAccount } = yield* connectWise;
             const enableBankingSyncService = yield* EnableBankingSyncService;
-            const syncWorkload = yield* SyncWorkload;
             enableBankingStub.deleteSession('session-wise');
             const accountsBefore = yield* testDb.select().from(AccountEntityTable);
-            const { runUser } = syncWorkload;
-            vi.spyOn(syncWorkload, 'runUser').mockImplementationOnce(effect =>
-                Effect.andThen(enableBankingSyncService.disconnect(eurAccount.integrationId ?? 0), runUser(effect))
-            );
+            yield* beforeNextImport(enableBankingSyncService.disconnect(eurAccount.integrationId ?? 0));
 
             const error = yield* importStatement(eurAccount, WISE_STATEMENT.EUR).pipe(Effect.flip);
 
@@ -149,13 +163,9 @@ describe('enable-banking/wise-statement-import', () => {
             const { eurAccount } = yield* connectWise;
             yield* importStatement(eurAccount, WISE_STATEMENT.EUR);
             const enableBankingSyncService = yield* EnableBankingSyncService;
-            const syncWorkload = yield* SyncWorkload;
             enableBankingStub.deleteSession('session-wise');
             const integrationId = eurAccount.integrationId ?? 0;
-            const { runUser } = syncWorkload;
-            vi.spyOn(syncWorkload, 'runUser').mockImplementationOnce(effect =>
-                Effect.andThen(enableBankingSyncService.disconnect(integrationId), runUser(effect))
-            );
+            yield* beforeNextImport(enableBankingSyncService.disconnect(integrationId));
             const transactionsBefore = yield* fetchWiseExternalIds(eurAccount);
 
             const error = yield* importStatement(eurAccount, WISE_STATEMENT.EUR).pipe(Effect.flip);
@@ -170,54 +180,29 @@ describe('enable-banking/wise-statement-import', () => {
     );
 
     it.effect('fails when the disconnect completes while the statement file is being read', () => {
-        let onBeforeRead: Effect.Effect<void, unknown> | null = null;
-        const disconnectDuringReadLayer = Layer.fresh(WiseStatementImportService.layer).pipe(
-            Layer.provide(
-                Layer.succeed(SyncFileReader, {
-                    readPdfTextItems: () => Effect.succeed([]),
-                    readBytes: () => Effect.succeed(new Uint8Array()),
-                    readText: uri => Effect.as(Effect.orDie(onBeforeRead ?? Effect.void), readWiseStatement(uri))
-                })
-            ),
-            Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect }))),
-            Layer.provideMerge(TestLayer)
-        );
+        let onBeforeRead: Effect.Effect<void> = Effect.void;
 
         return Effect.gen(function* () {
             const { eurAccount } = yield* connectWise;
             const enableBankingSyncService = yield* EnableBankingSyncService;
             enableBankingStub.deleteSession('session-wise');
             const context = yield* Effect.context<Db | HttpClient.HttpClient>();
-            onBeforeRead = Effect.provide(Effect.asVoid(enableBankingSyncService.disconnect(eurAccount.integrationId ?? 0)), context);
+            onBeforeRead = enableBankingSyncService
+                .disconnect(eurAccount.integrationId ?? 0)
+                .pipe(Effect.asVoid, Effect.orDie, Effect.provide(context));
 
-            const error = yield* importStatement(eurAccount, WISE_STATEMENT.EUR).pipe(Effect.flip);
-
-            expect(error).toBeInstanceOf(SyncAccountUnavailableError);
-            expect(yield* fetchWiseExternalIds(eurAccount)).toEqual([]);
-        }).pipe(Effect.provide(disconnectDuringReadLayer));
+            yield* expectImportUnavailable(eurAccount);
+        }).pipe(Effect.provide(makeWiseStatementLayer(() => onBeforeRead)));
     });
 
     it.effect('fails a queued import of the old connection after the account reconnected under a new integration', () =>
         Effect.gen(function* () {
             const { eurAccount } = yield* connectWise;
             const enableBankingSyncService = yield* EnableBankingSyncService;
-            const syncWorkload = yield* SyncWorkload;
-            const oldIntegrationId = eurAccount.integrationId ?? 0;
-            const { runUser } = syncWorkload;
-            vi.spyOn(syncWorkload, 'runUser').mockImplementationOnce(effect =>
-                Effect.andThen(
-                    Effect.andThen(
-                        Effect.sync(() => enableBankingStub.deleteSession('session-wise')),
-                        enableBankingSyncService.disconnect(oldIntegrationId)
-                    ),
-                    Effect.andThen(authorizeWise, runUser(effect))
-                )
-            );
+            enableBankingStub.deleteSession('session-wise');
+            yield* beforeNextImport(enableBankingSyncService.disconnect(eurAccount.integrationId ?? 0).pipe(Effect.andThen(authorizeWise)));
 
-            const error = yield* importStatement(eurAccount, WISE_STATEMENT.EUR).pipe(Effect.flip);
-
-            expect(error).toBeInstanceOf(SyncAccountUnavailableError);
-            expect(yield* fetchWiseExternalIds(eurAccount)).toEqual([]);
+            yield* expectImportUnavailable(eurAccount);
         }).pipe(Effect.provide(wiseStatementLayer))
     );
 

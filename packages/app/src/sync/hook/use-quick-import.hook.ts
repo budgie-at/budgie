@@ -11,6 +11,7 @@ import { useProcessingHaptic } from '../../@generic/hook/use-processing-haptic.h
 import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { showErrorToast } from '../../@generic/utils/show-error-toast/show-error-toast';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
+import { SyncAccountUnavailableTagEnum } from '../enum/sync-account-unavailable-tag.enum';
 import { QuickImportConfigInterface } from '../interface/quick-import-config.interface';
 
 import type { FileBankSyncImportResultInterface } from '@budgie/sync';
@@ -88,10 +89,10 @@ export const useQuickImport = (config: QuickImportConfigInterface | null): Quick
                 () => void setIsImporting(false),
                 showImportDoneToast
             ).pipe(
-                Effect.catchIf(Predicate.isTagged('SyncAccountUnavailableError'), () =>
-                    Effect.sync(() =>
-                        showErrorToast(t`Account not connected`, t`This account is no longer connected. Reconnect it and import again.`)
-                    )
+                Effect.catchIf(Predicate.isTagged(SyncAccountUnavailableTagEnum.UNAVAILABLE), () =>
+                    Effect.sync(() => {
+                        showErrorToast(t`Account not connected`, t`This account is no longer connected. Reconnect it and import again.`);
+                    })
                 ),
                 toastOnFailure(t`Import failed`)
             )

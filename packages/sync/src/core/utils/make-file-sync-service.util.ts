@@ -13,13 +13,13 @@ import { FileImportAccountService } from '../service/file-import-account.service
 import { SyncBalanceReconciliationService } from '../service/sync-balance-reconciliation.service';
 import { SyncOperationMetadataService } from '../service/sync-operation-metadata.service';
 
+import { buildFileSyncImportResult } from './build-file-sync-import-result.util';
 import { buildFileSyncImportReview } from './build-file-sync-import-review.util';
 import { isKnownSyncTransaction } from './is-known-sync-transaction.util';
 import { makeSyncService } from './make-sync-service.util';
 import { mapBankTransactionToCreateInput } from './map-bank-transaction-to-create-input.util';
 
 import type { FileBankSyncAccountImportResultInterface } from '../interface/file-bank-sync-account-import-result.interface';
-import type { FileBankSyncImportResultInterface } from '../interface/file-bank-sync-import-result.interface';
 import type { FileBasedSyncClientInterface } from '../interface/file-based-sync-client.interface';
 import type { FileSyncServiceDefinitionInterface } from '../interface/file-sync-service-definition.interface';
 import type { ImportContextInterface } from '../interface/import-context.interface';
@@ -43,22 +43,6 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
     const syncService = yield* makeSyncService(definition);
     const resolveMccCategoryLookupKey =
         definition.resolveMccCategoryLookupKey ?? ((transaction: SyncTransactionInterface) => transaction.category ?? '');
-
-    const buildImportResult = (
-        accountCount: number,
-        accountImportResults: FileBankSyncAccountImportResultInterface[]
-    ): FileBankSyncImportResultInterface => {
-        const parsedTransactionCount = accountImportResults.reduce((total, result) => total + result.parsedTransactionCount, 0);
-        const newTransactionCount = accountImportResults.reduce((total, result) => total + result.newTransactions.length, 0);
-
-        return {
-            accountCount,
-            existingTransactionCount: parsedTransactionCount - newTransactionCount,
-            newTransactionCount,
-            parsedTransactionCount,
-            skippedTransactionCount: 0
-        };
-    };
 
     const createBankSyncRecord = Effect.fnUntraced(function* (accountId: number) {
         const existingSync = yield* syncRepository.getByAccountId(accountId);
@@ -228,7 +212,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
             yield* syncWorkload.enqueueTransferConsolidation(scope);
         }
 
-        return buildImportResult(bankAccounts.length, accountImportResults);
+        return buildFileSyncImportResult(bankAccounts.length, accountImportResults);
     });
 
     const importPrepared = <Meta, Failure>(
@@ -286,7 +270,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
             const { client, bankAccounts } = yield* parseFile(uri);
 
             if (!isNotEmptyArray(bankAccounts)) {
-                return buildImportResult(0, []);
+                return buildFileSyncImportResult(0, []);
             }
 
             const enabledAccountIds = new Set(
@@ -301,7 +285,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
             };
             const bankAccountsToImport = bankAccounts.filter(account => isEnabled(account) || newBankAccounts.includes(account));
             if (!isNotEmptyArray(bankAccountsToImport)) {
-                return buildImportResult(0, []);
+                return buildFileSyncImportResult(0, []);
             }
 
             return yield* importParsed(client, bankAccountsToImport);
