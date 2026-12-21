@@ -3,15 +3,17 @@ import {
     ExternalSourceEnum,
     PRECISION,
     TransactionConsolidationTypeEnum,
+    TransactionEntityTable,
     TransactionTypeEnum,
     UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID
 } from '@budgie/contracts';
 import { AccountBalanceIncrementalService, TransactionService } from '@budgie/ledger';
 import { OwnTransferRepairService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
+import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
-import { requireInstrument, seed, seedOwnMonobankTransferExpense, TestLayer, testQueryService } from '../../harness';
+import { requireInstrument, seed, seedOwnMonobankTransferExpense, TestLayer, testDb, testQueryService } from '../../harness';
 
 const operatedAt = new Date('2026-05-01T12:00:00Z');
 const OTHER_INCOME_OFFSET_MS = 10_000;
@@ -54,7 +56,10 @@ const seedUntrackedTransfer = (sourceAccountId: number, targetAccountId: number,
             toIban: null
         });
 
-        yield* seed.updateTransaction(transfer.id, { externalSource: ExternalSourceEnum.ENABLE_BANKING, externalId });
+        yield* testDb
+            .update(TransactionEntityTable)
+            .set({ externalSource: ExternalSourceEnum.ENABLE_BANKING, externalId })
+            .where(eq(TransactionEntityTable.id, transfer.id));
 
         return transfer;
     });
