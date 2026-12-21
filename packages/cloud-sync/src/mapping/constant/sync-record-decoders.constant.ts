@@ -1,5 +1,6 @@
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
+import * as SchemaGetter from 'effect/SchemaGetter';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -68,15 +69,21 @@ const buildLinkFields = (linkRole: SyncLinkRoleEnum | null): Record<string, Sche
     return linkRole === SyncLinkRoleEnum.LEG ? { linkId: Schema.String } : {};
 };
 
-const buildRowSchema = (descriptor: SyncTableDescriptorInterface): Schema.ConstraintDecoder<unknown> => {
+const buildRowsSchema = (descriptor: SyncTableDescriptorInterface): Schema.ConstraintDecoder<unknown> => {
     const rowFilter = SYNC_ROW_FILTERS[descriptor.tableName];
-    const rowSchema = Schema.Struct(buildFields(descriptor));
+    const rowsSchema = Schema.Array(Schema.Struct(buildFields(descriptor)));
 
-    return isDefined(rowFilter) ? rowSchema.check(Schema.makeFilter(rowFilter)) : rowSchema;
+    return (
+        isDefined(rowFilter)
+            ? rowsSchema.pipe(
+                  Schema.decodeTo(rowsSchema, {
+                      decode: SchemaGetter.transform(rows => rows.filter(rowFilter)),
+                      encode: SchemaGetter.transform(rows => rows)
+                  })
+              )
+            : rowsSchema
+    ).pipe(Schema.fromJsonString, Schema.optionalKey);
 };
-
-const buildRowsSchema = (descriptor: SyncTableDescriptorInterface): Schema.ConstraintDecoder<unknown> =>
-    Schema.Array(buildRowSchema(descriptor)).pipe(Schema.fromJsonString, Schema.optionalKey);
 
 const buildDecoder = (definition: SyncRecordDefinitionInterface): SyncRecordDecoderInterface => ({
     definition,

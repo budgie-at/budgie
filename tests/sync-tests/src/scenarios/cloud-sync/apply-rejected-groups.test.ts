@@ -2,6 +2,8 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
+import { isDefined } from '@rnw-community/shared';
+
 import {
     Db,
     FakeCloudTransport,
@@ -51,7 +53,7 @@ const separateLocallyThenPullRemoteEdit = (isOutboxClearedAfterSeparate: boolean
         return { deviceB, cloud };
     });
 
-const pullRejectedGroupWith = (overrides: Readonly<Record<string, string>>) =>
+const pullRejectedGroupWith = (overrides: Readonly<Record<string, string>> | null) =>
     Effect.gen(function* () {
         const deviceB = yield* Db;
         const cloud = new FakeCloudTransport();
@@ -69,42 +71,54 @@ const pullRejectedGroupWith = (overrides: Readonly<Record<string, string>>) =>
         const envelope = yield* Schema.decodeEffect(JsonRecord)(payload).pipe(Effect.orDie);
         const fields = yield* Schema.decodeUnknownEffect(UnknownRecord)(envelope['encryptedFields']).pipe(Effect.orDie);
         const groups = yield* Schema.decodeUnknownEffect(JsonRows)(fields['rejectedGroups']).pipe(Effect.orDie);
-        const rejectedGroups = yield* Schema.encodeEffect(JsonRows)(groups.map(group => ({ ...group, ...overrides }))).pipe(Effect.orDie);
+        const rejectedGroups = yield* Schema.encodeEffect(JsonRows)([
+            ...groups,
+            ...(isDefined(overrides) ? groups.map(group => ({ ...group, syncId: 'invalid-rejected-group', ...overrides })) : [])
+        ]).pipe(Effect.orDie);
 
-        cloud.upload([{ ...envelope, encryptedFields: { ...fields, rejectedGroups } }]);
+        cloud.upload([{ ...envelope, encryptedFields: { ...fields, title: 'Cafe edited', rejectedGroups } }]);
 
         const results = yield* pullDevice(deviceB, cloud, DEVICE_B);
 
         return { deviceB, results };
     });
 
+const expectOnlyValidRejectedGroupApplied = (deviceB: DB, results: Effect.Success<ReturnType<typeof pullRejectedGroupWith>>['results']) =>
+    Effect.gen(function* () {
+        expect(results.flatMap(result => result.rejected)).toHaveLength(0);
+        expect(yield* deviceB.$client.unsafe<{ readonly title: string }>(`SELECT title FROM transactions`)).toEqual([
+            { title: 'Cafe edited' }
+        ]);
+        expect(
+            yield* deviceB.$client.unsafe<{ readonly syncId: string }>(`SELECT sync_id AS syncId FROM transaction_rejected_groups`)
+        ).toEqual([{ syncId: 'rejected-group' }]);
+    });
+
 describe('cloud-sync/apply-rejected-groups', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('two devices', it => {
         it.effect.each(['[]', '[""]', 'not-valid-json', '["z-other-sync-id","a-sync-id"]', '["a-sync-id","a-sync-id"]'])(
-            'rejects an incoming rejected group whose members are %s',
+            'applies the transaction and its valid rejected group but drops an incoming group whose members are %s',
             memberSyncIds =>
                 Effect.gen(function* () {
                     const { deviceB, results } = yield* pullRejectedGroupWith({ memberSyncIds });
 
-                    expect(results.flatMap(result => result.rejected)).toHaveLength(1);
-                    expect(yield* countRejectedGroups(deviceB)).toBe(0);
+                    yield* expectOnlyValidRejectedGroupApplied(deviceB, results);
                 })
         );
 
         it.effect.each(['not-valid-json', '[""]', '["not-a-member"]', '["z-other-sync-id","z-other-sync-id"]'])(
-            'rejects an incoming rejected group whose transfer members are %s',
+            'applies the transaction and its valid rejected group but drops an incoming group whose transfer members are %s',
             transferMemberSyncIds =>
                 Effect.gen(function* () {
                     const { deviceB, results } = yield* pullRejectedGroupWith({ transferMemberSyncIds });
 
-                    expect(results.flatMap(result => result.rejected)).toHaveLength(1);
-                    expect(yield* countRejectedGroups(deviceB)).toBe(0);
+                    yield* expectOnlyValidRejectedGroupApplied(deviceB, results);
                 })
         );
 
         it.effect('keeps the transfer members of a rejected group pulled from another device', () =>
             Effect.gen(function* () {
-                const { deviceB, results } = yield* pullRejectedGroupWith({});
+                const { deviceB, results } = yield* pullRejectedGroupWith(null);
 
                 expect(results.flatMap(result => result.rejected)).toHaveLength(0);
                 expect(
