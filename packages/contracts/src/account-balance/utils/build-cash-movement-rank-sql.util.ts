@@ -24,7 +24,7 @@ export const buildCashSaleCoverageSql = (cashAccountId: number) => sql`(
             SELECT cash_leg.transaction_id FROM transaction_entries cash_leg
             WHERE cash_leg.account_id = ${cashAccountId} AND cash_leg.deleted_at IS NULL
           )
-          AND security_leg.deleted_at IS NULL
+          AND (security_leg.deleted_at IS NULL OR security_leg.deleted_at >= security_account.deleted_at)
           AND security_leg.type = ${TransactionEntryTypeEnum.CREDIT}
           AND security_instrument.type IN (${SECURITY_TYPES_SQL})
     ), holding_entries AS (
@@ -37,10 +37,11 @@ export const buildCashSaleCoverageSql = (cashAccountId: number) => sql`(
             ${SIGNED_AMOUNT_SQL} AS amount
         FROM transaction_entries entry
         INNER JOIN transactions transaction_row ON transaction_row.id = entry.transaction_id
+        INNER JOIN accounts holding_account ON holding_account.id = entry.account_id
         WHERE entry.account_id IN (SELECT account_id FROM security_accounts)
-          AND entry.deleted_at IS NULL
+          AND (entry.deleted_at IS NULL OR entry.deleted_at >= holding_account.deleted_at)
           AND entry.original_transaction_id IS NULL
-          AND transaction_row.deleted_at IS NULL
+          AND (transaction_row.deleted_at IS NULL OR (${IS_ADJUSTMENT_SQL} AND transaction_row.deleted_at >= holding_account.deleted_at))
           AND transaction_row.consolidation_parent_transaction_id IS NULL
     ), second_totals AS (
         SELECT account_id,

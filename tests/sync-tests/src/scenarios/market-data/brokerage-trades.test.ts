@@ -1275,4 +1275,66 @@ describe('market-data/brokerage-trades', () => {
                 expect(yield* fetchAccountBalance(cash.id)).toBe(1_200_000_000);
             }).pipe(Effect.provide(TestLayer))
     );
+    it.effect('keeps the cash and its funding when only the security of a same-second rotation is archived', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash } = yield* createBrokerage;
+            const accountArchiveService = yield* AccountArchiveService;
+            const securityId = yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+
+            yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+
+            const cashBalanceBefore = yield* fetchAccountBalance(cash.id);
+            const fundingBefore = yield* fundingIds;
+
+            yield* accountArchiveService.archiveById(securityId);
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
+
+            expect(yield* fetchAccountBalance(cash.id)).toBe(cashBalanceBefore);
+            expect(yield* fundingIds).toEqual(fundingBefore);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps the funding when the security whose same-second split covers a sell is archived', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
+            const balanceAdjustmentService = yield* BalanceAdjustmentService;
+            const accountArchiveService = yield* AccountArchiveService;
+
+            yield* balanceAdjustmentService.createFromSource(securityId, 30_000_000, MARCH(2), { title: '', externalSource: null });
+            yield* brokerageService.sell(securityId, { quantity: 20, price: 25, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* brokerageService.buy(
+                cash.integrationId ?? 0,
+                { ...LISTING, symbol: 'BGTY', name: 'Budgie Other Holdings' },
+                { quantity: 5, price: 100, fee: 0, operatedAt: MARCH(2) },
+                FUNDING_TITLE
+            );
+
+            const fundingBefore = yield* fundingIds;
+
+            yield* accountArchiveService.archiveById(securityId);
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
+
+            expect(yield* fundingIds).toEqual(fundingBefore);
+            expect(yield* fetchAccountBalance(cash.id)).toBe(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('stops counting a deleted buy of an archived security as holding that covers a same-second sell', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
+            const accountArchiveService = yield* AccountArchiveService;
+            const transactionService = yield* TransactionService;
+
+            yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+
+            const [openingBuyId] = yield* findTradeIds(securityId);
+
+            yield* accountArchiveService.archiveById(securityId);
+            yield* transactionService.deleteById(openingBuyId);
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
+
+            expect(yield* fetchAccountBalance(cash.id)).toBe(1_000_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
 });
