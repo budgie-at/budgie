@@ -5,4 +5,5 @@ export interface ConvertToTransferParamsInterface {
     readonly accountId: number;
     readonly customExchangeRate: number;
     readonly feeEntries: readonly Omit<TransactionEntryCreateInputInterface, 'accountId'>[];
+    readonly carriedFeeEntries?: readonly TransactionEntryCreateInputInterface[];
 }

@@ -162,16 +162,22 @@ const seedArchivedExpense = Effect.fnUntraced(function* (
     externalId: string,
     amount: number,
     operatedAt: Date = OWN_CARD_OPERATED_AT,
-    title: string = OWN_CARD_EXPENSE_TITLE
+    title: string = OWN_CARD_EXPENSE_TITLE,
+    deletedAt: Date = new Date()
 ) {
     const expense = yield* seedUnrelatedExpense(accountId, externalId, amount, operatedAt, title);
 
-    yield* softDeleteTransaction(expense.id);
+    yield* softDeleteTransaction(expense.id, deletedAt);
 
     return expense;
 });
 
-const seedArchivedFeeEntry = Effect.fnUntraced(function* (transactionId: number, accountId: number, amount: number) {
+const seedFeeEntry = Effect.fnUntraced(function* (
+    transactionId: number,
+    accountId: number,
+    amount: number,
+    deletedAt: Date | null = new Date()
+) {
     yield* testDb.insert(TransactionEntryEntityTable).values({
         transactionId,
         accountId,
@@ -183,7 +189,7 @@ const seedArchivedFeeEntry = Effect.fnUntraced(function* (transactionId: number,
         categoryId: null,
         mccCategoryId: null,
         originalTransactionId: null,
-        deletedAt: new Date()
+        deletedAt
     });
 });
 
@@ -298,15 +304,79 @@ const expectRepairedFromCounterpart = Effect.fnUntraced(function* (
     expect((yield* testQueryService.findTransactionById(income.id)).fromAccountId).toBe(archivedCard.id);
 });
 
+const seedLiveOutgoingAndArchivedIncoming = Effect.fnUntraced(function* (
+    outgoingAmount: number,
+    incomingAmount: number,
+    archivedAt: Date = new Date()
+) {
+    const liveCard = yield* seedPrivatbankCard('1234');
+    const archivedCard = yield* seedPrivatbankCard('4321');
+    const outgoing = yield* seedUnrelatedExpense(
+        liveCard.id,
+        'privatbank-own-card-outgoing',
+        outgoingAmount,
+        OWN_CARD_OPERATED_AT,
+        'На мою картку *4321'
+    );
+    const incoming = yield* seed.bankPairIncome(
+        { externalId: 'privatbank-own-card-incoming', operatedAt: OWN_CARD_OPERATED_AT },
+        { accountId: archivedCard.id, amount: incomingAmount }
+    );
+
+    yield* seed.updateTransaction(incoming.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title: 'Зі своєї картки *1234' });
+    yield* softDeleteTransaction(incoming.id, archivedAt);
+    yield* archiveAccount(archivedCard.id, archivedAt);
+
+    return { archivedCard, incoming, liveCard, outgoing };
+});
+
+const seedLiveIncomeAndArchivedOutgoing = Effect.fnUntraced(function* (
+    incomeAmount: number,
+    expenseAmount: number,
+    archivedAt: Date = new Date()
+) {
+    const liveCard = yield* seedPrivatbankCard('1234');
+    const archivedCard = yield* seedPrivatbankCard('4321');
+    const income = yield* seed.bankPairIncome(
+        { externalId: 'privatbank-own-card-income', operatedAt: OWN_CARD_OPERATED_AT },
+        { accountId: liveCard.id, amount: incomeAmount }
+    );
+
+    yield* seed.updateTransaction(income.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title: OWN_CARD_INCOME_TITLE });
+
+    const expense = yield* seedArchivedExpense(
+        archivedCard.id,
+        'privatbank-own-card-expense',
+        expenseAmount,
+        OWN_CARD_OPERATED_AT,
+        OWN_CARD_EXPENSE_TITLE,
+        archivedAt
+    );
+
+    yield* archiveAccount(archivedCard.id, archivedAt);
+
+    return { archivedCard, expense, income, liveCard };
+});
+
+const repairOnceAndRestoreArchivedCard = Effect.fnUntraced(function* (archivedCard: AccountEntityInterface) {
+    const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+    const accountArchiveService = yield* AccountArchiveService;
+
+    expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+
+    yield* accountArchiveService.restoreById(archivedCard.id);
+});
+
 const expectIncomeConvertedAndExpenseKept = Effect.fnUntraced(function* (
     archivedCard: AccountEntityInterface,
     income: TransactionEntityInterface,
-    expense: TransactionEntityInterface
+    expense: TransactionEntityInterface,
+    archivedAt: Date
 ) {
     const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
     const accountArchiveService = yield* AccountArchiveService;
 
-    yield* archiveAccount(archivedCard.id);
+    yield* archiveAccount(archivedCard.id, archivedAt);
 
     expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
     expect(yield* testQueryService.findTransactionById(expense.id)).toBeDefined();
@@ -1047,24 +1117,34 @@ describe('privatbank/own-card-transfer-repair', () => {
             const liveCard = yield* seedPrivatbankCard('1234');
             const archivedCard = yield* seedPrivatbankCard('4321', otherInstrumentId);
             const income = yield* seedOwnCardIncome(liveCard.id);
-            const grocery = yield* seedArchivedExpense(archivedCard.id, 'privatbank-grocery', OWN_CARD_AMOUNT);
+            const archivedAt = new Date();
+            const grocery = yield* seedArchivedExpense(
+                archivedCard.id,
+                'privatbank-grocery',
+                OWN_CARD_AMOUNT,
+                OWN_CARD_OPERATED_AT,
+                OWN_CARD_EXPENSE_TITLE,
+                archivedAt
+            );
 
-            yield* expectIncomeConvertedAndExpenseKept(archivedCard, income, grocery);
+            yield* expectIncomeConvertedAndExpenseKept(archivedCard, income, grocery, archivedAt);
         }).pipe(Effect.provide(TestLayer))
     );
 
     it.effect('keeps an archived same-currency expense that carries no own-card transfer evidence', () =>
         Effect.gen(function* () {
             const { archivedCard, income } = yield* seedLiveIncomeAndArchivedCard;
+            const archivedAt = new Date();
             const grocery = yield* seedArchivedExpense(
                 archivedCard.id,
                 'privatbank-grocery',
                 OWN_CARD_AMOUNT,
                 OWN_CARD_OPERATED_AT,
-                'Grocery'
+                'Grocery',
+                archivedAt
             );
 
-            yield* expectIncomeConvertedAndExpenseKept(archivedCard, income, grocery);
+            yield* expectIncomeConvertedAndExpenseKept(archivedCard, income, grocery, archivedAt);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -1080,7 +1160,7 @@ describe('privatbank/own-card-transfer-repair', () => {
             );
 
             if (hasFeeEntry) {
-                yield* seedArchivedFeeEntry(expense.id, archivedCard.id, OWN_CARD_FEE_AMOUNT);
+                yield* seedFeeEntry(expense.id, archivedCard.id, OWN_CARD_FEE_AMOUNT);
             }
             yield* archiveAccount(archivedCard.id);
 
@@ -1097,34 +1177,94 @@ describe('privatbank/own-card-transfer-repair', () => {
 
     it.effect('credits the archived card with its own leg when the live sender expense carries the fee', () =>
         Effect.gen(function* () {
-            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
-            const accountArchiveService = yield* AccountArchiveService;
-            const liveCard = yield* seedPrivatbankCard('1234');
-            const archivedCard = yield* seedPrivatbankCard('4321');
-            const outgoing = yield* seedUnrelatedExpense(
-                liveCard.id,
-                'privatbank-own-card-outgoing-fee',
+            const { archivedCard, incoming, liveCard, outgoing } = yield* seedLiveOutgoingAndArchivedIncoming(
                 OWN_CARD_AMOUNT + OWN_CARD_FEE_AMOUNT,
-                OWN_CARD_OPERATED_AT,
-                'На мою картку *4321'
-            );
-            const incoming = yield* seed.bankPairIncome(
-                { externalId: 'privatbank-own-card-incoming', operatedAt: OWN_CARD_OPERATED_AT },
-                { accountId: archivedCard.id, amount: OWN_CARD_AMOUNT }
+                OWN_CARD_AMOUNT
             );
 
-            yield* seed.updateTransaction(incoming.id, { externalSource: ExternalSourceEnum.PRIVATBANK, title: 'Зі своєї картки *1234' });
-            yield* softDeleteTransaction(incoming.id);
-            yield* archiveAccount(archivedCard.id);
+            yield* repairOnceAndRestoreArchivedCard(archivedCard);
 
-            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
             expect(yield* testQueryService.findTransactionById(incoming.id)).toBeUndefined();
             expect((yield* testQueryService.findTransactionById(outgoing.id)).type).toBe(TransactionTypeEnum.TRANSFER);
-
-            yield* accountArchiveService.restoreById(archivedCard.id);
-
             expect(yield* fetchAccountBalance(archivedCard.id)).toBe(OWN_CARD_AMOUNT);
             expect(yield* fetchAccountBalance(liveCard.id)).toBe(-(OWN_CARD_AMOUNT + OWN_CARD_FEE_AMOUNT));
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('repairs an own-card income despite an unrelated live same-amount expense on the archived card', () =>
+        Effect.gen(function* () {
+            const { archivedCard, income } = yield* seedLiveIncomeAndArchivedCard;
+
+            yield* seedUnrelatedExpense(archivedCard.id, 'privatbank-supermarket', OWN_CARD_AMOUNT, OWN_CARD_OPERATED_AT, 'Supermarket');
+            yield* archiveAccount(archivedCard.id);
+
+            yield* expectRepairedFromCounterpart(archivedCard, income);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps every fee entry on its own side when both own-card legs carry a fee (income direction)', () =>
+        Effect.gen(function* () {
+            const archivedAt = new Date();
+            const { archivedCard, expense, income, liveCard } = yield* seedLiveIncomeAndArchivedOutgoing(
+                OWN_CARD_AMOUNT,
+                OWN_CARD_AMOUNT,
+                archivedAt
+            );
+
+            yield* seedFeeEntry(income.id, liveCard.id, OWN_CARD_FEE_AMOUNT, null);
+            yield* seedFeeEntry(expense.id, archivedCard.id, OWN_CARD_FEE_AMOUNT * 2, archivedAt);
+            yield* repairOnceAndRestoreArchivedCard(archivedCard);
+
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-(OWN_CARD_AMOUNT + OWN_CARD_FEE_AMOUNT * 2));
+            expect(yield* fetchAccountBalance(liveCard.id)).toBe(OWN_CARD_AMOUNT - OWN_CARD_FEE_AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps the archived income fee entry on the archived card (expense direction)', () =>
+        Effect.gen(function* () {
+            const archivedAt = new Date();
+            const { archivedCard, incoming, liveCard, outgoing } = yield* seedLiveOutgoingAndArchivedIncoming(
+                OWN_CARD_AMOUNT,
+                OWN_CARD_AMOUNT,
+                archivedAt
+            );
+
+            yield* seedFeeEntry(incoming.id, archivedCard.id, OWN_CARD_FEE_AMOUNT, archivedAt);
+            yield* repairOnceAndRestoreArchivedCard(archivedCard);
+
+            expect((yield* testQueryService.findTransactionById(outgoing.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(OWN_CARD_AMOUNT - OWN_CARD_FEE_AMOUNT);
+            expect(yield* fetchAccountBalance(liveCard.id)).toBe(-OWN_CARD_AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps a much smaller archived income and converts a small own-card expense 1:1', () =>
+        Effect.gen(function* () {
+            const { archivedCard, incoming, outgoing } = yield* seedLiveOutgoingAndArchivedIncoming(
+                SMALL_LEG_AMOUNT,
+                SMALL_LEG_AMOUNT / 10
+            );
+
+            yield* repairOnceAndRestoreArchivedCard(archivedCard);
+
+            expect((yield* testQueryService.findTransactionById(outgoing.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+            expect(yield* testQueryService.findTransactionById(incoming.id)).toBeDefined();
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(SMALL_LEG_AMOUNT + SMALL_LEG_AMOUNT / 10);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps a much larger archived expense and fabricates no fee for a small own-card income', () =>
+        Effect.gen(function* () {
+            const { archivedCard, expense, liveCard } = yield* seedLiveIncomeAndArchivedOutgoing(
+                SMALL_LEG_AMOUNT / 10,
+                SMALL_LEG_AMOUNT * 5
+            );
+
+            yield* repairOnceAndRestoreArchivedCard(archivedCard);
+
+            expect(yield* testQueryService.findTransactionById(expense.id)).toBeDefined();
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-SMALL_LEG_AMOUNT * 5 - SMALL_LEG_AMOUNT / 10);
+            expect(yield* fetchAccountBalance(liveCard.id)).toBe(SMALL_LEG_AMOUNT / 10);
         }).pipe(Effect.provide(TestLayer))
     );
 

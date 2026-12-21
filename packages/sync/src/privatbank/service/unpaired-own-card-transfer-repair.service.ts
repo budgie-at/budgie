@@ -33,17 +33,20 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
     {
         make: Effect.gen(function* () {
             const transactionTransferService = yield* TransactionTransferService;
-            const counterpartAmountTolerance = 500 * PRECISION;
+            const maxFeeAmount = 500 * PRECISION;
+            const maxFeeRatio = 0.05;
 
             const buildCounterpartAmountPredicate = (counterpartAmountColumn: string) => sql`
                     (
                         (
                             transactions.type = ${TransactionTypeEnum.INCOME}
-                            AND ${sql.raw(counterpartAmountColumn)} BETWEEN transaction_entries.amount AND transaction_entries.amount + ${counterpartAmountTolerance}
+                            AND ${sql.raw(counterpartAmountColumn)} >= transaction_entries.amount
+                            AND ${sql.raw(counterpartAmountColumn)} - transaction_entries.amount <= MIN(${maxFeeAmount}, transaction_entries.amount * ${maxFeeRatio})
                         )
                         OR (
                             transactions.type = ${TransactionTypeEnum.EXPENSE}
-                            AND ${sql.raw(counterpartAmountColumn)} BETWEEN transaction_entries.amount - ${counterpartAmountTolerance} AND transaction_entries.amount
+                            AND ${sql.raw(counterpartAmountColumn)} <= transaction_entries.amount
+                            AND transaction_entries.amount - ${sql.raw(counterpartAmountColumn)} <= MIN(${maxFeeAmount}, ${sql.raw(counterpartAmountColumn)} * ${maxFeeRatio})
                         )
                     )
                 `;
@@ -63,11 +66,11 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
             const buildOwnCardTitlePredicate = (titleAlias: string): string =>
                 PRIVATBANK_OWN_CARD_TITLE_PHRASES.map(phrase => `${titleAlias}.title LIKE '%${phrase}%'`).join(' OR ');
 
-            const buildSupersededMatchPredicate = (alias: string, isDeletable: boolean) => {
+            const buildCounterpartMatchPredicate = (alias: string, isArchived: boolean, isDeletable: boolean) => {
                 const counterpart = sql.raw(alias);
 
                 return sql`
-                    ${counterpart}.deleted_at IS NOT NULL
+                    ${counterpart}.deleted_at IS ${sql.raw(isArchived ? 'NOT NULL' : 'NULL')}
                     ${isDeletable ? sql`AND ${counterpart}.updated_by IS NULL` : sql``}
                     AND ${counterpart}.external_source = ${ExternalSourceEnum.PRIVATBANK}
                     AND ${counterpart}.id != transactions.id
@@ -83,7 +86,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 `;
             };
 
-            const buildSupersededSource = (transactionAlias: string, entryAlias: string, isDeletable: boolean) => {
+            const buildCounterpartSource = (transactionAlias: string, entryAlias: string, isArchived: boolean, isDeletable: boolean) => {
                 const transactionTable = sql.raw(transactionAlias);
                 const entryTable = sql.raw(entryAlias);
 
@@ -91,11 +94,11 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     FROM transactions ${transactionTable}
                     INNER JOIN transaction_entries ${entryTable} ON
                         ${entryTable}.transaction_id = ${transactionTable}.id
-                        AND ${entryTable}.deleted_at IS NOT NULL
+                        AND ${entryTable}.deleted_at IS ${sql.raw(isArchived ? 'NOT NULL' : 'NULL')}
                         AND ${entryTable}.original_transaction_id IS NULL
                         AND ${entryTable}.kind = ${TransactionEntryKindEnum.PRIMARY}
                         AND ${entryTable}.type = CASE WHEN transactions.type = ${TransactionTypeEnum.INCOME} THEN ${TransactionEntryTypeEnum.CREDIT} ELSE ${TransactionEntryTypeEnum.DEBIT} END
-                    WHERE ${buildSupersededMatchPredicate(transactionAlias, isDeletable)}
+                    WHERE ${buildCounterpartMatchPredicate(transactionAlias, isArchived, isDeletable)}
                         AND ${buildCounterpartAmountPredicate(`${entryAlias}.amount`)}
                 `;
             };
@@ -111,7 +114,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                             SELECT
                                 superseded_tx.id AS id,
                                 ABS(superseded_tx.operated_at - transactions.operated_at) AS distance
-                            ${buildSupersededSource('superseded_tx', 'superseded_entry', true)}
+                            ${buildCounterpartSource('superseded_tx', 'superseded_entry', true, true)}
                                 AND ${buildNotRejectedPairCondition(sql`superseded_tx.sync_id`, sql`transactions.sync_id`)}
                         ) superseded_candidate
                         ORDER BY superseded_candidate.distance
@@ -157,28 +160,13 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                             AND (${sql.raw(buildCardMaskPredicate('live_account'))})
                     )
                     AND (
-                        NOT EXISTS (SELECT 1 ${buildSupersededSource('qualifying_tx', 'qualifying_entry', false)})
+                        NOT EXISTS (SELECT 1 ${buildCounterpartSource('qualifying_tx', 'qualifying_entry', true, false)})
                         OR EXISTS (
-                            SELECT 1 ${buildSupersededSource('allowed_tx', 'allowed_entry', true)}
+                            SELECT 1 ${buildCounterpartSource('allowed_tx', 'allowed_entry', true, true)}
                                 AND ${buildNotRejectedPairCondition(sql`allowed_tx.sync_id`, sql`transactions.sync_id`)}
                         )
                     )
-                    AND NOT EXISTS (
-                        SELECT 1 FROM transactions counterpart_tx
-                        INNER JOIN transaction_entries counterpart_entry ON
-                            counterpart_entry.transaction_id = counterpart_tx.id
-                            AND counterpart_entry.deleted_at IS NULL
-                            AND counterpart_entry.original_transaction_id IS NULL
-                            AND counterpart_entry.kind = ${TransactionEntryKindEnum.PRIMARY}
-                        WHERE counterpart_tx.deleted_at IS NULL
-                            AND counterpart_tx.id != transactions.id
-                            AND (
-                                (transactions.type = ${TransactionTypeEnum.INCOME} AND counterpart_tx.type = ${TransactionTypeEnum.EXPENSE} AND counterpart_tx.from_account_id = counterpart_account.id)
-                                OR (transactions.type = ${TransactionTypeEnum.EXPENSE} AND counterpart_tx.type = ${TransactionTypeEnum.INCOME} AND counterpart_tx.to_account_id = counterpart_account.id)
-                            )
-                            AND ABS(counterpart_tx.operated_at - transactions.operated_at) <= ${TRANSFER_PAIR_TIME_WINDOW_SECONDS}
-                            AND ${buildCounterpartAmountPredicate('counterpart_entry.amount')}
-                    )
+                    AND NOT EXISTS (SELECT 1 ${buildCounterpartSource('live_counterpart_tx', 'live_counterpart_entry', false, false)})
                 ORDER BY transactions.operated_at, transactions.id
             `;
 
@@ -206,7 +194,8 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     id: candidate.transactionId,
                     accountId: candidate.counterpartAccountId,
                     customExchangeRate: 1,
-                    feeEntries: []
+                    feeEntries: [],
+                    carriedFeeEntries: []
                 };
 
                 if (!isDefined(candidate.supersededTransactionId)) {
@@ -214,25 +203,23 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                 }
 
                 const { feeAmount, legAmount } = yield* findSupersededAmounts(candidate.supersededTransactionId);
-
-                if (candidate.transactionType === TransactionTypeEnum.EXPENSE) {
-                    return {
-                        ...params,
-                        ...(isPositiveNumber(legAmount) &&
-                            legAmount < candidate.transactionAmount && { customExchangeRate: candidate.transactionAmount / legAmount })
-                    };
-                }
-
-                const senderFee = legAmount + feeAmount - candidate.transactionAmount;
+                const isExpense = candidate.transactionType === TransactionTypeEnum.EXPENSE;
+                const carriedFee = isExpense ? feeAmount : legAmount + feeAmount - candidate.transactionAmount;
+                const customExchangeRate =
+                    isExpense && isPositiveNumber(legAmount) && legAmount < candidate.transactionAmount
+                        ? candidate.transactionAmount / legAmount
+                        : 1;
 
                 return {
                     ...params,
-                    ...(isPositiveNumber(senderFee) && {
-                        feeEntries: [
+                    customExchangeRate,
+                    ...(isPositiveNumber(carriedFee) && {
+                        carriedFeeEntries: [
                             {
+                                accountId: candidate.counterpartAccountId,
                                 type: TransactionEntryTypeEnum.FEE,
                                 kind: TransactionEntryKindEnum.PRIMARY,
-                                amount: convertFromMicroUnits(senderFee),
+                                amount: convertFromMicroUnits(carriedFee),
                                 categoryId: BANK_FEE_CATEGORY_ID,
                                 categorySource: CategorySourceEnum.FEE,
                                 mccCategoryId: null
