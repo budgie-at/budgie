@@ -9,6 +9,6 @@ export const SCREEN_CHROME_CONFIG: ScreenChromeConfigOverridesInterface = {
     topFadeHeight: 84,
     bottomFadeHeight: 96,
     headerBackdropHeight: 84,
-    intensity: 40,
-    maxBlurIntensity: 44
+    intensity: 22,
+    maxBlurIntensity: 22
 };
