@@ -1357,6 +1357,36 @@ describe('privatbank/own-card-transfer-repair', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('keeps an earlier income on its exact counterpart when a later income has a free fee-band one', () =>
+        Effect.gen(function* () {
+            const hryvnia = SMALL_LEG_AMOUNT / 100;
+            const liveCard = yield* seedPrivatbankCard('1234');
+            const archivedCard = yield* seedPrivatbankCard('4321');
+            const heldExactExpense = yield* seedArchivedExpense(
+                archivedCard.id,
+                'privatbank-held-exact-expense',
+                100 * hryvnia,
+                atOffset(5)
+            );
+            const freeFeeBandExpense = yield* seedArchivedExpense(
+                archivedCard.id,
+                'privatbank-free-fee-band-expense',
+                99.5 * hryvnia,
+                atOffset(200)
+            );
+            const widerExpense = yield* seedArchivedExpense(archivedCard.id, 'privatbank-unrelated-expense', 101 * hryvnia, atOffset(300));
+
+            yield* archiveAccount(archivedCard.id);
+            yield* seedOwnCardIncome(liveCard.id, OWN_CARD_INCOME_TITLE, atOffset(-100), 'privatbank-held-exact-income', 100 * hryvnia);
+            yield* seedOwnCardIncome(liveCard.id, OWN_CARD_INCOME_TITLE, atOffset(6), 'privatbank-later-income', 99 * hryvnia);
+            yield* repairOnceAndRestoreArchivedCard(archivedCard, 2);
+
+            expect(yield* testQueryService.findTransactionById(widerExpense.id)).toBeDefined();
+            expect(yield* testQueryService.findTransactionById(heldExactExpense.id)).toBeUndefined();
+            expect(yield* testQueryService.findTransactionById(freeFeeBandExpense.id)).toBeUndefined();
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('does not synthesize a sender leg in the run where another own-card income consumed the only counterpart', () =>
         Effect.gen(function* () {
             const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;

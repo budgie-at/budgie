@@ -8,6 +8,7 @@ export const matchOwnCardCounterparts = (
 ): Map<number, number> => {
     const counterpartsByTransaction = new Map<number, number[]>();
     const holdersByCounterpart = new Map<number, number>();
+    const matchedTransactions = new Set<number>();
 
     for (const option of options) {
         counterpartsByTransaction.set(option.transactionId, [
@@ -31,12 +32,22 @@ export const matchOwnCardCounterparts = (
             }
 
             holdersByCounterpart.set(counterpartId, transactionId);
+            matchedTransactions.add(transactionId);
 
             return true;
         });
 
+    for (const option of options) {
+        if (!matchedTransactions.has(option.transactionId) && !holdersByCounterpart.has(option.supersededTransactionId)) {
+            holdersByCounterpart.set(option.supersededTransactionId, option.transactionId);
+            matchedTransactions.add(option.transactionId);
+        }
+    }
+
     for (const transactionId of transactionIds) {
-        assign(transactionId, new Set());
+        if (!matchedTransactions.has(transactionId)) {
+            assign(transactionId, new Set());
+        }
     }
 
     return new Map([...holdersByCounterpart].map(([counterpartId, transactionId]) => [transactionId, counterpartId]));
