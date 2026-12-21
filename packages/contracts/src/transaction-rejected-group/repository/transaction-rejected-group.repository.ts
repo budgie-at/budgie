@@ -9,9 +9,12 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
 import { TransactionConsolidationTypeEnum } from '../../transaction/enum/transaction-consolidation-type.enum';
+import { isPreExistingCanonical } from '../../transaction/utils/is-pre-existing-canonical.util';
 import { RejectedGroupMemberSyncIdsSchema } from '../constant/rejected-group-member-sync-ids-schema.constant';
 import { TransactionRejectedGroupEntityTable } from '../table/transaction-rejected-group-entity.table';
 import { buildNotRejectedMembersSql } from '../utils/build-not-rejected-members-sql.util';
+
+import type { TransactionEntityInterface } from '../../transaction/entity/transaction-entity.interface';
 
 export class TransactionRejectedGroupRepository extends Context.Service<TransactionRejectedGroupRepository>()(
     '@budgie/contracts/TransactionRejectedGroupRepository',
@@ -21,18 +24,40 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                 canonicalTransactionId: number,
                 isCanonicalRetained: boolean
             ) {
-                const members = yield* Db.query(db =>
-                    db.query.TransactionEntityTable.findMany({
-                        columns: { id: true, syncId: true, syncZone: true },
-                        where: {
-                            deletedAt: { isNull: true },
-                            OR: [
-                                { consolidationParentTransactionId: canonicalTransactionId },
-                                ...(isCanonicalRetained ? [{ id: canonicalTransactionId }] : [])
-                            ]
-                        }
-                    })
-                );
+                const findChildren = (parentIds: readonly number[]) =>
+                    Db.query(db =>
+                        db.query.TransactionEntityTable.findMany({
+                            columns: {
+                                id: true,
+                                syncId: true,
+                                syncZone: true,
+                                consolidationType: true,
+                                externalId: true,
+                                externalSource: true
+                            },
+                            where: { deletedAt: { isNull: true }, consolidationParentTransactionId: { in: [...parentIds] } }
+                        })
+                    );
+                const retainedCanonical = isCanonicalRetained
+                    ? yield* Db.query(db =>
+                          db.query.TransactionEntityTable.findMany({
+                              columns: { id: true, syncId: true, syncZone: true },
+                              where: { id: canonicalTransactionId, deletedAt: { isNull: true } }
+                          })
+                      )
+                    : [];
+                const members: Pick<TransactionEntityInterface, 'id' | 'syncId' | 'syncZone'>[] = [...retainedCanonical];
+                let parentIds: readonly number[] = [canonicalTransactionId];
+
+                while (isNotEmptyArray(parentIds)) {
+                    const children = yield* findChildren(parentIds);
+                    const isSyntheticCanonical = (child: (typeof children)[number]) =>
+                        isDefined(child.consolidationType) && !isPreExistingCanonical(child);
+
+                    members.push(...children.filter(child => !isSyntheticCanonical(child)));
+                    parentIds = children.filter(isSyntheticCanonical).map(child => child.id);
+                }
+
                 const memberSyncIds = members.map(member => member.syncId).filter(isDefined);
 
                 if (!isNotEmptyArray(memberSyncIds) || memberSyncIds.length !== members.length) {

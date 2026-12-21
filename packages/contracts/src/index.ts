@@ -196,6 +196,7 @@ export { loadMccCategoryLookupMap } from './mcc-category/utils/load-mcc-category
 export { TransactionTypeEnum } from './transaction/enum/transaction-type.enum';
 export { TransactionUpdatedByEnum } from './transaction/enum/transaction-updated-by.enum';
 export { TransactionConsolidationTypeEnum } from './transaction/enum/transaction-consolidation-type.enum';
+export { isPreExistingCanonical } from './transaction/utils/is-pre-existing-canonical.util';
 export { TransactionAssociationEnum } from './transaction/enum/transaction-association.enum';
 export { YieldKindEnum } from './transaction/enum/yield-kind.enum';
 export type { YieldFieldsInterface } from './transaction/interface/yield-fields.interface';

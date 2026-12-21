@@ -1,8 +1,15 @@
 import { ConsolidationCoordinatorService } from '@budgie/consolidation';
-import { ExternalSourceEnum, PRECISION, TransactionConsolidationTypeEnum } from '@budgie/contracts';
+import {
+    ExternalSourceEnum,
+    PRECISION,
+    RejectedGroupMemberSyncIdsSchema,
+    TransactionConsolidationTypeEnum,
+    TransactionRejectedGroupEntityTable
+} from '@budgie/contracts';
 import { AccountBalanceIncrementalService, TransactionService, TransferConsolidationService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 
 import {
     P2P_OPERATED_AT,
@@ -13,12 +20,14 @@ import {
     seedP2pFiatTransferFixture,
     seedP2pIncome,
     TestLayer,
+    testDb,
     testQueryService
 } from '../../harness';
 
 const P2P_QUOTED_UNIT_PRICE = 40 * PRECISION;
 const P2P_ALTERNATIVE_BANK_AMOUNT = 4100 * PRECISION;
 const BRIDGE_AMOUNT = 5000 * PRECISION;
+const CHAIN_UAH_AMOUNT = 4000 * PRECISION;
 const BRIDGE_OPERATED_AT = new Date('2026-05-20T18:38:00Z');
 
 const fetchParentId = (transactionId: number) =>
@@ -132,6 +141,86 @@ describe('consolidation/rejected-group-candidates', () => {
             expect(yield* fetchParentId(farIncome.id)).toBe(canonicalId);
             expect(yield* fetchParentId(nearIncome.id)).toBeNull();
             expect(yield* coordinator.countAutoCandidates(null)).toBe(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('remembers the leaf transactions when the user separates a chain that wraps an earlier transfer pair', () =>
+        Effect.gen(function* () {
+            const consolidation = yield* TransferConsolidationService;
+            const transactionService = yield* TransactionService;
+            const eur = yield* requireInstrument('EUR');
+            const uah = yield* requireInstrument('UAH');
+            const transferMcc = yield* testQueryService.findMccByCode('4829');
+            const sourceAccount = yield* seed.bankSyncAccount('Source EUR', ExternalSourceEnum.MONOBANK, 'UA-CHAIN-SRC', eur.id);
+            const bridgeAccount = yield* seed.bankSyncAccount('Bridge UAH', ExternalSourceEnum.MONOBANK, 'UA-CHAIN-MID', uah.id);
+            const targetAccount = yield* seed.bankSyncAccount('Target UAH', ExternalSourceEnum.MONOBANK, 'UA-CHAIN-DST', uah.id);
+            const sourceExpense = yield* seed.bankPairExpense(
+                { externalId: 'chain-source', operatedAt: BRIDGE_OPERATED_AT },
+                {
+                    accountId: sourceAccount.id,
+                    amount: 100 * PRECISION,
+                    exchangeRate: 1,
+                    mccCategoryId: transferMcc.id,
+                    toIban: targetAccount.iban
+                }
+            );
+            const targetIncome = yield* seed.bankPairIncome(
+                { externalId: 'chain-target', operatedAt: new Date(BRIDGE_OPERATED_AT.getTime() + 1000) },
+                { accountId: targetAccount.id, amount: CHAIN_UAH_AMOUNT, exchangeRate: 40, mccCategoryId: transferMcc.id }
+            );
+
+            expect((yield* consolidation.consolidate(null)).consolidated).toBe(1);
+            const transferPairId = yield* fetchParentId(sourceExpense.id);
+
+            const bridgeIncome = yield* seed.bankPairIncome(
+                { externalId: 'chain-bridge-in', operatedAt: new Date(BRIDGE_OPERATED_AT.getTime() + 2000) },
+                {
+                    accountId: bridgeAccount.id,
+                    amount: CHAIN_UAH_AMOUNT,
+                    exchangeRate: 40,
+                    mccCategoryId: transferMcc.id,
+                    toIban: sourceAccount.iban
+                }
+            );
+            const bridgeExpense = yield* seed.bankPairExpense(
+                { externalId: 'chain-bridge-out', operatedAt: new Date(BRIDGE_OPERATED_AT.getTime() + 3000) },
+                {
+                    accountId: bridgeAccount.id,
+                    amount: CHAIN_UAH_AMOUNT,
+                    exchangeRate: 1,
+                    mccCategoryId: transferMcc.id,
+                    toIban: targetAccount.iban
+                }
+            );
+
+            expect((yield* consolidation.consolidate(null)).consolidated).toBe(1);
+            const [chain] = yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER);
+
+            expect(yield* fetchParentId(transferPairId ?? 0)).toBe(chain.id);
+
+            yield* transactionService.revertConsolidationByUser(chain.id);
+            yield* transactionService.unconsolidateById(transferPairId ?? 0);
+
+            const groups = yield* testDb.select().from(TransactionRejectedGroupEntityTable);
+
+            const legs = [sourceExpense, targetIncome, bridgeIncome, bridgeExpense];
+
+            expect(groups).toHaveLength(legs.length);
+            expect(groups.map(group => group.transactionId)).toEqual(expect.arrayContaining(legs.map(leg => leg.id)));
+            expect(yield* Schema.decodeEffect(RejectedGroupMemberSyncIdsSchema)(groups[0].memberSyncIds)).toEqual(
+                expect.arrayContaining(legs.map(leg => leg.syncId))
+            );
+
+            yield* consolidation.consolidate(null);
+
+            expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER)).toHaveLength(
+                0
+            );
+            const parentIds = yield* Effect.forEach([sourceExpense, targetIncome, bridgeIncome, bridgeExpense], leg =>
+                fetchParentId(leg.id)
+            );
+
+            expect(new Set(parentIds).size).toBeGreaterThan(1);
         }).pipe(Effect.provide(TestLayer))
     );
 });

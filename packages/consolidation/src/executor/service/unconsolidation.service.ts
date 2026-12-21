@@ -5,6 +5,7 @@ import {
     Db,
     DebtEventRepository,
     ExternalSourceEnum,
+    isPreExistingCanonical,
     TransactionReceiptRepository,
     TransactionRejectedGroupRepository,
     TransactionConsolidationTypeEnum,
@@ -52,12 +53,6 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             isDefined(canonical.consolidationType) &&
             !isDefined(canonical.deletedAt) &&
             !isDefined(canonical.consolidationParentTransactionId);
-
-        const isPreExistingCanonical = (transaction: TransactionEntityInterface): boolean =>
-            transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND ||
-            transaction.consolidationType === TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE ||
-            isDefined(transaction.externalId) ||
-            isDefined(transaction.externalSource);
 
         const restoreManualExpenseDuplicateUserData = Effect.fnUntraced(function* (canonicalTransactionId: number) {
             const canonical = (yield* transactionRepository.findByIdsWithRefundConsolidationHistory([canonicalTransactionId])).at(0);
