@@ -587,6 +587,26 @@ describe('privatbank/own-card-transfer-repair', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('keeps both legs of a repaired own-card transfer after archiving and restoring the live card', () =>
+        Effect.gen(function* () {
+            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+            const accountArchiveService = yield* AccountArchiveService;
+            const { income, liveCard } = yield* seedArchivedOwnCardScenario();
+
+            expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(1);
+
+            yield* accountArchiveService.archiveById(liveCard.id);
+            yield* accountArchiveService.restoreById(liveCard.id);
+
+            const liveLegs = yield* testDb
+                .select({ accountId: TransactionEntryEntityTable.accountId })
+                .from(TransactionEntryEntityTable)
+                .where(and(eq(TransactionEntryEntityTable.transactionId, income.id), isNull(TransactionEntryEntityTable.deletedAt)));
+
+            expect(liveLegs).toHaveLength(2);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('skips an own-card income whose archived counterpart leg the user separated from it', () =>
         Effect.gen(function* () {
             const { archivedCard, income } = yield* seedLiveIncomeAndArchivedCard;

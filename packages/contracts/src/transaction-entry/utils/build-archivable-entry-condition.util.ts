@@ -29,7 +29,7 @@ const buildUnprotectedEntryCondition = () => {
     return sql`${isNull(TransactionEntryEntityTable.deletedAt)} AND ${notExists(hasActiveSecurityLeg)}`;
 };
 
-const buildRetainedEntryOnArchivedAccountCondition = (accountIds: number[], isSecurityLegOnly: boolean) => {
+const buildRetainedEntryOnArchivedAccountCondition = (accountIds: number[]) => {
     const sharedLegEntry = alias(TransactionEntryEntityTable, 'shared_leg_entry');
 
     const isOnArchivedAccount = queryBuilder
@@ -47,7 +47,7 @@ const buildRetainedEntryOnArchivedAccountCondition = (accountIds: number[], isSe
                 eq(sharedLegEntry.transactionId, TransactionEntryEntityTable.transactionId),
                 ne(sharedLegEntry.accountId, TransactionEntryEntityTable.accountId),
                 inArray(sharedLegEntry.accountId, accountIds),
-                ...(isSecurityLegOnly ? [inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES)] : [])
+                inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES)
             )
         );
 
@@ -55,7 +55,7 @@ const buildRetainedEntryOnArchivedAccountCondition = (accountIds: number[], isSe
 };
 
 export const buildArchivableEntryCondition = (accountIds: number[]) =>
-    sql`${buildUnprotectedEntryCondition()} AND (${inArray(TransactionEntryEntityTable.accountId, accountIds)} OR (${buildRetainedEntryOnArchivedAccountCondition(accountIds, false)}))`;
+    sql`${buildUnprotectedEntryCondition()} AND (${inArray(TransactionEntryEntityTable.accountId, accountIds)} OR (${buildRetainedEntryOnArchivedAccountCondition(accountIds)}))`;
 
 export const buildRestorableEntryCondition = (accountIds: number[], archivedAt: Date) =>
-    sql`${gte(TransactionEntryEntityTable.deletedAt, archivedAt)} AND (${inArray(TransactionEntryEntityTable.accountId, accountIds)} OR (${buildRetainedEntryOnArchivedAccountCondition(accountIds, true)}))`;
+    sql`${gte(TransactionEntryEntityTable.deletedAt, archivedAt)} AND (${inArray(TransactionEntryEntityTable.accountId, accountIds)} OR (${buildRetainedEntryOnArchivedAccountCondition(accountIds)}))`;
