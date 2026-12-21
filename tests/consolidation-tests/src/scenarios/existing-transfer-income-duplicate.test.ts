@@ -121,28 +121,23 @@ const seedFarIncome = (targetAccountId: number) =>
     });
 
 layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
-    it.effect('does not absorb an income duplicate into a transfer the user separated from it', () =>
-        Effect.gen(function* () {
-            const { duplicateIncome, existingTransfer } = yield* seedExistingTransferIncomeDuplicateFixture();
-
-            yield* testSeedService.rejectedGroup([existingTransfer.id, duplicateIncome.id]);
-
-            expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
-            expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
-            expect((yield* testQueryService.fetchTransactionById(existingTransfer.id)).consolidationParentTransactionId).toBeNull();
-            expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
-        })
-    );
-
-    it.effect('keeps an income duplicate apart from the existing transfer after the user separates their merge', () =>
+    it.effect.each([
+        { name: 'its group is recorded', isMergedFirst: false },
+        { name: 'the user separates their merge', isMergedFirst: true }
+    ])('does not absorb an income duplicate into a transfer the user separated from it when $name', ({ isMergedFirst }) =>
         Effect.gen(function* () {
             const transactionService = yield* TransactionService;
             const { duplicateIncome, existingTransfer } = yield* seedExistingTransferIncomeDuplicateFixture();
 
-            expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
-            yield* transactionService.revertConsolidationByUser(yield* fetchIncomeDuplicateCanonicalId());
+            if (isMergedFirst) {
+                expect(yield* runConsolidation()).toMatchObject({ consolidated: 1 });
+                yield* transactionService.revertConsolidationByUser(yield* fetchIncomeDuplicateCanonicalId());
+            } else {
+                yield* testSeedService.rejectedGroup([existingTransfer.id, duplicateIncome.id]);
+            }
 
             expect(yield* runConsolidation()).toMatchObject({ consolidated: 0 });
+            expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(0);
             expect((yield* testQueryService.fetchTransactionById(existingTransfer.id)).consolidationParentTransactionId).toBeNull();
             expect((yield* testQueryService.fetchTransactionById(duplicateIncome.id)).consolidationParentTransactionId).toBeNull();
         })

@@ -1,36 +1,19 @@
-import { BrokerageService } from '@app/brokerage/service/brokerage.service';
 import { makeTestDbLayer } from '@budgie-at/test-kit';
-import { AccountTypeEnum, Db, InstrumentTypeEnum, UserIconNameEnum } from '@budgie/contracts';
+import { Db, InstrumentTypeEnum } from '@budgie/contracts';
 import { AccountArchiveService, LedgerWorkload } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import { HttpResponse, http } from 'msw';
 
-import { bootstrapDevices, expectSettled, refreshAndSettle, requireInstrument, TestLayer, testDb } from '../../harness';
-import { mockServer } from '../../harness/scenario/mock-server';
+import { bootstrapDevices, expectSettled, refreshAndSettle, TestLayer, testDb } from '../../harness';
+import { createBrokerageWithBalance } from '../../harness/brokerage/create-brokerage-with-balance';
 
 import type { DB } from '@budgie/contracts';
 
 const LISTING = { symbol: 'BGTX', name: 'Budgie Example Holdings', exchange: 'E2E Exchange', type: InstrumentTypeEnum.EQUITY } as const;
 
 const seedBuy = Effect.gen(function* () {
-    mockServer.use(
-        http.get('https://query1.finance.yahoo.com/v8/finance/chart/:symbol', () =>
-            HttpResponse.json({ chart: { result: [{ meta: { currency: 'USD' }, indicators: { quote: [{ close: [] }] } }] } })
-        )
-    );
-    const dollar = yield* requireInstrument('USD');
-    const brokerageService = yield* BrokerageService;
-    const cash = yield* brokerageService.create({
-        title: 'Broker',
-        type: AccountTypeEnum.STOCKS,
-        icon: UserIconNameEnum.ChartLine,
-        instrumentId: dollar.id,
-        currentBalance: 0,
-        includeInNetWorth: true,
-        isActive: true
-    });
+    const { brokerageService, cash } = yield* createBrokerageWithBalance(0);
     const securityId = yield* brokerageService.buy(
         cash.integrationId ?? 0,
         LISTING,

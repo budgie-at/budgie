@@ -211,13 +211,11 @@ describe('cloud-sync/outbox-triggers', () => {
         Effect.gen(function* () {
             const { transaction, transactionSyncId } = yield* seedExpense;
 
-            yield* testDb
-                .insert(TransactionRejectedGroupEntityTable)
-                .values({
-                    transactionId: transaction.id,
-                    memberSyncIds: `["${transactionSyncId}","${transactionSyncId}-other"]`,
-                    transferMemberSyncIds: '[]'
-                });
+            yield* testDb.insert(TransactionRejectedGroupEntityTable).values({
+                transactionId: transaction.id,
+                memberSyncIds: `["${transactionSyncId}","${transactionSyncId}-other"]`,
+                transferMemberSyncIds: '[]'
+            });
 
             expectSingleSave(yield* readOutbox, 'Transaction', transactionSyncId, ['transaction_rejected_groups']);
         })

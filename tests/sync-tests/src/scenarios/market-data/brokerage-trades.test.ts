@@ -27,12 +27,11 @@ import { InstrumentDailyMarketPriceRepository, InstrumentMarketEventRepository, 
 import { describe, expect, it } from '@effect/vitest';
 import { and, eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
-import { HttpResponse, http } from 'msw';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { fetchAccountBalance, fetchBalanceAdjustments, fetchExpenseEntries, requireInstrument, seed, TestLayer } from '../../harness';
-import { mockServer } from '../../harness/scenario/mock-server';
+import { createBrokerageWithBalance } from '../../harness/brokerage/create-brokerage-with-balance';
 import { testDb } from '../../harness/scenario/test-db';
 
 import type { SecurityTradeFormValues } from '@app/brokerage/constant/security-trade-form-schema.constant';
@@ -58,28 +57,6 @@ const findTradeIds = (securityId: number) =>
     Effect.map(testDb.select().from(TransactionEntryEntityTable).where(eq(TransactionEntryEntityTable.accountId, securityId)), entries =>
         entries.map(entry => entry.transactionId)
     );
-
-const createBrokerageWithBalance = (currentBalance: number) =>
-    Effect.gen(function* () {
-        mockServer.use(
-            http.get('https://query1.finance.yahoo.com/v8/finance/chart/:symbol', () =>
-                HttpResponse.json({ chart: { result: [{ meta: { currency: 'USD' }, indicators: { quote: [{ close: [] }] } }] } })
-            )
-        );
-        const dollar = yield* requireInstrument('USD');
-        const brokerageService = yield* BrokerageService;
-        const cash = yield* brokerageService.create({
-            title: 'Broker',
-            type: AccountTypeEnum.STOCKS,
-            icon: UserIconNameEnum.ChartLine,
-            instrumentId: dollar.id,
-            currentBalance,
-            includeInNetWorth: true,
-            isActive: true
-        });
-
-        return { dollar, brokerageService, cash };
-    });
 
 const createBrokerage = createBrokerageWithBalance(0);
 
