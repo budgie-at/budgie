@@ -21,6 +21,7 @@ import {
     ne,
     not,
     notExists,
+    notInArray,
     or,
     sql
 } from 'drizzle-orm';
@@ -707,7 +708,10 @@ export class TransactionRepository extends Context.Service<TransactionRepository
 
             truncate: Db.query(db => db.delete(TransactionEntityTable)),
 
-            reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (accountIds: readonly number[]) {
+            reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (
+                accountIds: readonly number[],
+                appliedEntrySyncIds: readonly string[]
+            ) {
                 const isTrade = inArray(TransactionEntityTable.id, buildTradeTransactionIds(accountIds));
                 const isTradeLeg = inArray(TransactionEntryEntityTable.transactionId, buildTradeTransactionIds(accountIds));
                 const hasLiveLeg = exists(
@@ -745,7 +749,21 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                     db
                         .update(TransactionEntryEntityTable)
                         .set({ deletedAt: null })
-                        .where(and(isTradeLeg, isNotNull(TransactionEntryEntityTable.deletedAt), buildLiveTradeLegCondition()))
+                        .where(
+                            and(
+                                isTradeLeg,
+                                isNotNull(TransactionEntryEntityTable.deletedAt),
+                                buildLiveTradeLegCondition(),
+                                ...(isNotEmptyArray(appliedEntrySyncIds)
+                                    ? [
+                                          or(
+                                              isNull(TransactionEntryEntityTable.syncId),
+                                              notInArray(TransactionEntryEntityTable.syncId, [...appliedEntrySyncIds])
+                                          )
+                                      ]
+                                    : [])
+                            )
+                        )
                         .returning({ accountId: TransactionEntryEntityTable.accountId })
                 );
                 yield* Db.query(db =>

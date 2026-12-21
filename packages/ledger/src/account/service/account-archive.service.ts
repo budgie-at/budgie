@@ -57,7 +57,7 @@ export class AccountArchiveService extends Context.Service<AccountArchiveService
         const archiveByIdInTransaction = Effect.fn('AccountArchiveService.archiveByIdInTransaction')(function* (id: number) {
             const { affectedAccountIds } = yield* unconsolidateActiveAutoByAccountId(id);
             yield* archiveAccountRows(id);
-            const tradeAccountIds = yield* transactionRepository.reconcileTrades([id]);
+            const tradeAccountIds = yield* transactionRepository.reconcileTrades([id], []);
             yield* accountBalanceIncrementalService.updateBalancesByAccountIds([...affectedAccountIds, ...tradeAccountIds]);
         });
 
@@ -80,11 +80,14 @@ export class AccountArchiveService extends Context.Service<AccountArchiveService
 
                 yield* ledgerWorkload.runForeground(Db.transaction(archiveByIdInTransaction(id)));
             }),
-            reconcileTrades: Effect.fn('AccountArchiveService.reconcileTrades')(function* (accountIds: readonly number[]) {
+            reconcileTrades: Effect.fn('AccountArchiveService.reconcileTrades')(function* (
+                accountIds: readonly number[],
+                appliedEntrySyncIds: readonly string[]
+            ) {
                 yield* ledgerWorkload.runForeground(
                     Db.transaction(
                         Effect.gen(function* () {
-                            const changedAccountIds = yield* transactionRepository.reconcileTrades(accountIds);
+                            const changedAccountIds = yield* transactionRepository.reconcileTrades(accountIds, appliedEntrySyncIds);
 
                             if (isNotEmptyArray(changedAccountIds)) {
                                 yield* accountBalanceIncrementalService.updateBalancesByAccountIds(changedAccountIds);
@@ -129,7 +132,7 @@ export class AccountArchiveService extends Context.Service<AccountArchiveService
                         yield* debtEventRepository.restoreByAccountIds([id]);
                         yield* transactionEntryRepository.restoreByAccountIds([id], archivedAt);
                         yield* transactionRepository.restoreByAccountIds([id], archivedAt);
-                        const tradeAccountIds = yield* transactionRepository.reconcileTrades([id]);
+                        const tradeAccountIds = yield* transactionRepository.reconcileTrades([id], []);
                         const restoredTransactions = yield* transactionRepository.findByAccountIdsWithEntries([id]);
 
                         yield* accountBalanceIncrementalService.updateBalancesByAccountIds([

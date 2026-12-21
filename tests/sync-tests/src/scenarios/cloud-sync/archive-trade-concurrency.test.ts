@@ -10,6 +10,7 @@ import {
     expectSettled,
     pullWithAutomation,
     pushDevice,
+    readOutboxRows,
     refreshAndSettle,
     settleDevices,
     TestLayer,
@@ -169,6 +170,23 @@ describe('cloud-sync/archive-trade-concurrency', () => {
                 expect(yield* liveTradeEntries(deviceB, securitySyncId)).toEqual([]);
                 yield* assertStoredBalancesMatchLedger(deviceB);
             })
+        );
+
+        it.effect.each([{ order: 'upload' }, { order: 'reverse' }] as const)(
+            'keeps the trade archived without a local save while another device archive arrives in single-record batches: $order',
+            ({ order }) =>
+                Effect.gen(function* () {
+                    const { deviceB, cloud, cashSyncId, securitySyncId } = yield* bootstrapTrade;
+
+                    yield* onArchiveDevice(testDb, securitySyncId, false);
+                    yield* onArchiveDevice(testDb, cashSyncId, false);
+                    yield* pushDevice(testDb, cloud);
+                    yield* pullWithAutomation(deviceB, cloud, 'device-b', { order, chunkSize: 1 });
+
+                    expect(yield* readOutboxRows(deviceB)).toEqual([]);
+                    expect(yield* liveTradeEntries(deviceB, securitySyncId)).toEqual([]);
+                    yield* assertStoredBalancesMatchLedger(deviceB);
+                })
         );
     });
 });
