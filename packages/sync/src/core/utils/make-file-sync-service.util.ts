@@ -70,12 +70,25 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
         yield* accountRepository.updateById(account.id, { integrationId: integration.id });
     });
 
+    const emptyAccountImportResult: FileBankSyncAccountImportResultInterface = {
+        newTransactions: [],
+        refilledTransactions: [],
+        rematchTransactions: [],
+        ruleTransactionInputs: [],
+        deferredRuleTransactionIds: [],
+        deferredRuleTransactionInputs: [],
+        parsedTransactionCount: 0
+    };
     const importAccountTransactions = Effect.fnUntraced(function* (
         client: FileBasedSyncClientInterface,
         bankAccount: SyncAccountInterface,
         context: ImportContextInterface
     ) {
-        const resolvedAccount = context.resolvedAccounts.get(bankAccount.id);
+        const preparedAccount = context.resolvedAccounts.get(bankAccount.id);
+        const resolvedAccount = isDefined(preparedAccount) ? yield* accountRepository.findById(preparedAccount.id) : null;
+        if (isDefined(preparedAccount) && !isDefined(resolvedAccount)) {
+            return emptyAccountImportResult;
+        }
         const existingAccount = resolvedAccount ?? (yield* syncService.findExistingSyncAccount(bankAccount));
         yield* fileImportAccountService.requireActiveAccount(definition, bankAccount, existingAccount);
         const isRestored = !isDefined(existingAccount) && (yield* fileImportAccountService.restoreArchivedAccount(bankAccount, definition));
@@ -103,15 +116,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
         );
         const transactions = importableTransactions.filter(transaction => !transferLegDuplicates.has(transaction));
         if (!isNotEmptyArray(transactions)) {
-            return {
-                newTransactions: [],
-                refilledTransactions: [],
-                rematchTransactions: [],
-                ruleTransactionInputs: [],
-                deferredRuleTransactionIds: [],
-                deferredRuleTransactionInputs: [],
-                parsedTransactionCount: 0
-            } satisfies FileBankSyncAccountImportResultInterface;
+            return emptyAccountImportResult;
         }
         const transactionInputs = yield* syncOperationMetadataService.applyToInputs(
             transactions.map(transaction => {

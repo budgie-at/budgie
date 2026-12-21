@@ -242,6 +242,29 @@ describe('enable-banking/wise-statement-import', () => {
             expect(yield* fetchWiseExternalIds(eurAccount)).toHaveLength(6);
         }).pipe(Effect.provide(wiseStatementLayer))
     );
+    it.effect('skips the rows of an account archived after the queued import resolved it', () =>
+        Effect.gen(function* () {
+            const { eurAccount } = yield* connectWise;
+            const transactionBoundary = yield* Db.TransactionBoundary;
+            const archiveBeforeImport = yield* Effect.cached(
+                testDb
+                    .update(AccountEntityTable)
+                    .set({ deletedAt: new Date() })
+                    .where(eq(AccountEntityTable.id, eurAccount.id))
+                    .pipe(Effect.orDie)
+            );
+
+            const result = yield* importStatement(eurAccount, WISE_STATEMENT.EUR).pipe(
+                Effect.provideService(Db.TransactionBoundary, transaction =>
+                    Effect.andThen(archiveBeforeImport, transactionBoundary(transaction))
+                )
+            );
+
+            expect(result).toMatchObject({ newTransactionCount: 0 });
+            expect(yield* fetchWiseExternalIds(eurAccount)).toEqual([]);
+        }).pipe(Effect.provide(wiseStatementLayer))
+    );
+
     it.effect('skips every row instead of asking to reconnect when all accounts of a live connection are archived', () =>
         Effect.gen(function* () {
             const { eurAccount, usdAccount } = yield* connectWise;
