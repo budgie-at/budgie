@@ -34,7 +34,7 @@ import { TransactionConsolidationTypeEnum } from '../../transaction/enum/transac
 import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
 import { AccountBalanceEntityTable } from '../table/account-balance-entity.table';
-import { buildCashMovementRankSql } from '../utils/build-cash-movement-rank-sql.util';
+import { buildCashMovementRankSql, buildCashSaleCoverageSql } from '../utils/build-cash-movement-rank-sql.util';
 import { getDebtLedgerBalance } from '../utils/get-debt-ledger-balance.util';
 
 import type { DB } from '../../@generic/type/db.type';
@@ -453,6 +453,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                     })
                     .from(TransactionEntryEntityTable)
                     .innerJoin(TransactionEntityTable, eq(TransactionEntityTable.id, TransactionEntryEntityTable.transactionId))
+                    .leftJoin(buildCashSaleCoverageSql(accountId), sql`cash_sale_coverage.transaction_id = ${TransactionEntityTable.id}`)
                     .where(
                         and(
                             eq(TransactionEntryEntityTable.accountId, accountId),

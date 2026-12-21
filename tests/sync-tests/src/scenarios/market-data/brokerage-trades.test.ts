@@ -1121,6 +1121,38 @@ describe('market-data/brokerage-trades', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('funds a rotation only with the opening holding when two same-second sells compete for it', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
+            const sell = { quantity: 10, price: 50, fee: 0, operatedAt: MARCH(2) };
+
+            yield* brokerageService.sell(securityId, sell, FUNDING_TITLE);
+            yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+            yield* brokerageService.sell(securityId, sell, FUNDING_TITLE);
+
+            expect(yield* fetchAccountBalance(cash.id)).toBe(500_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('counts a same-second split adjustment as holding that covers a sell before a same-second buy', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId } = yield* buyTenOnMarch(1);
+            const balanceAdjustmentService = yield* BalanceAdjustmentService;
+
+            yield* balanceAdjustmentService.createFromSource(securityId, 30_000_000, MARCH(2), { title: '', externalSource: null });
+            yield* brokerageService.sell(securityId, { quantity: 20, price: 25, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* brokerageService.buy(
+                cash.integrationId ?? 0,
+                { ...LISTING, symbol: 'BGTY', name: 'Budgie Other Holdings' },
+                { quantity: 5, price: 100, fee: 0, operatedAt: MARCH(2) },
+                FUNDING_TITLE
+            );
+
+            expect(yield* fundingIds).toHaveLength(1);
+            expect(yield* fetchAccountBalance(cash.id)).toBe(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     const LEG_STATES = {
         both: { archived: ['cash', 'security'], isTradeLive: false, isCashLive: false, isSecurityLive: false },
         cash: { archived: ['cash'], isTradeLive: true, isCashLive: true, isSecurityLive: true },
