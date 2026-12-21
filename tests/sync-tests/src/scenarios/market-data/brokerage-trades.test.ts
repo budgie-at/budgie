@@ -1336,4 +1336,17 @@ describe('market-data/brokerage-trades', () => {
             expect(yield* fetchAccountBalance(otherCash.id)).toBe(0);
         }).pipe(Effect.provide(TestLayer))
     );
+
+    it.effect('keeps the funding of a same-second rotation when its security was archived on a device whose clock runs ahead', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId } = yield* buyTenOnMarch(2);
+
+            yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+            yield* testDb.$client.unsafe("UPDATE accounts SET deleted_at = unixepoch('now') + 60 WHERE id = ?", [securityId]);
+            yield* (yield* AccountArchiveService).reconcileTrades([securityId]);
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
+
+            expect(yield* fetchAccountBalance(cash.id)).toBe(1_000_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
 });

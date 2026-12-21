@@ -3,7 +3,27 @@ import * as DateTime from 'effect/DateTime';
 
 import { SyncRecordTypeEnum } from '../../cloud-sync/enum/sync-record-type.enum';
 /* eslint-disable max-lines -- Transaction repository is the kitchen sink for tx queries + filter builders + bank-sync helpers */
-import { SQL, and, asc, count, eq, exists, gt, gte, inArray, isNotNull, isNull, like, lte, ne, not, notExists, or, sql } from 'drizzle-orm';
+import {
+    SQL,
+    and,
+    asc,
+    count,
+    eq,
+    exists,
+    gt,
+    gte,
+    inArray,
+    isNotNull,
+    isNull,
+    like,
+    lte,
+    max,
+    ne,
+    not,
+    notExists,
+    or,
+    sql
+} from 'drizzle-orm';
 import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -702,10 +722,22 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         )
                 );
 
+                const legAccount = alias(AccountEntityTable, 'trade_leg_account');
+                const buildArchiveStamp = (hidingAccountDeletedAt: SQL) =>
+                    sql`MAX(${Math.floor(Date.now() / 1000)}, COALESCE((${hidingAccountDeletedAt}), 0))`;
+
                 const archivedLegs = yield* Db.query(db =>
                     db
                         .update(TransactionEntryEntityTable)
-                        .set({ deletedAt: new Date() })
+                        .set({
+                            deletedAt: buildArchiveStamp(
+                                queryBuilder
+                                    .select({ deletedAt: legAccount.deletedAt })
+                                    .from(legAccount)
+                                    .where(eq(legAccount.id, TransactionEntryEntityTable.accountId))
+                                    .getSQL()
+                            )
+                        })
                         .where(and(isTradeLeg, isNull(TransactionEntryEntityTable.deletedAt), not(buildLiveTradeLegCondition())))
                         .returning({ accountId: TransactionEntryEntityTable.accountId })
                 );
@@ -719,7 +751,16 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 yield* Db.query(db =>
                     db
                         .update(TransactionEntityTable)
-                        .set({ deletedAt: new Date() })
+                        .set({
+                            deletedAt: buildArchiveStamp(
+                                queryBuilder
+                                    .select({ deletedAt: max(legAccount.deletedAt) })
+                                    .from(TransactionEntryEntityTable)
+                                    .innerJoin(legAccount, eq(legAccount.id, TransactionEntryEntityTable.accountId))
+                                    .where(eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                                    .getSQL()
+                            )
+                        })
                         .where(and(isTrade, isNull(TransactionEntityTable.deletedAt), not(hasLiveLeg)))
                 );
                 yield* Db.query(db =>
