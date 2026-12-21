@@ -486,4 +486,48 @@ layer(TestLayer)('consolidation/refund-pair-competing-refunds constrained refund
             ).toEqual([alternativeCharge.id, sharedCharge.id]);
         })
     );
+
+    it.effect.each([
+        {
+            name: 'a chain of refunds each moving one charge back',
+            title: 'Uber',
+            charges: [{ day: 0 }, { day: 20 }, { day: 40 }],
+            refunds: [
+                { day: 25, amount: 60, chargeIndex: 0 },
+                { day: 45, amount: 60, chargeIndex: 1 },
+                { day: 55, amount: 60, chargeIndex: 2 }
+            ]
+        },
+        {
+            name: 'several refunds moving off the only charge a later refund can take',
+            title: 'Bolt',
+            charges: [{ day: 0 }, { day: 10 }],
+            refunds: [
+                { day: 15, amount: 40, chargeIndex: 0 },
+                { day: 16, amount: 40, chargeIndex: 0 },
+                { day: 35, amount: 80, chargeIndex: 1 }
+            ]
+        }
+    ])('pairs every refund when $name makes room for a stranded refund', ({ title, charges, refunds }) =>
+        Effect.gen(function* () {
+            const seed = yield* makeWindowSeed();
+            const seededCharges = yield* Effect.forEach(charges, (charge, index) =>
+                seed(`relocate-charge-${index}`, charge.day, WINDOW_CHARGE_AMOUNT, false, title)
+            );
+            const seededRefunds = yield* Effect.forEach(refunds, (refund, index) =>
+                seed(`relocate-refund-${index}`, refund.day, convertToMicroUnits(refund.amount), true, title)
+            );
+
+            yield* runConsolidation();
+
+            expect(
+                yield* Effect.forEach(seededRefunds, refund =>
+                    Effect.map(
+                        testQueryService.fetchTransactionById(refund.id),
+                        transaction => transaction.consolidationParentTransactionId
+                    )
+                )
+            ).toEqual(refunds.map(({ chargeIndex }) => seededCharges[chargeIndex].id));
+        })
+    );
 });
