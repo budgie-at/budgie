@@ -1,13 +1,14 @@
 import { RuleConditionMatchTypeEnum, RuleCreateInputInterface } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-chrome-font-size-multiplier.constant';
 import { MOTION_FADE_IN, MOTION_FADE_OUT, MOTION_LAYOUT } from '../../../@generic/constant/motion.constant';
 import { useIsLargeTextSize } from '../../../@generic/hook/use-is-large-text-size.hook';
 import { cn } from '../../../@generic/utils/cn.util';
+import { skipOnAndroid } from '../../../@generic/utils/skip-on-android.util';
 import { useRuleConditionValueField } from '../../hooks/use-rule-condition-value-field.hook';
 import { RuleConditionFieldSelector } from '../rule-condition-field-selector/rule-condition-field-selector';
 import { RuleConditionOperatorSelector } from '../rule-condition-operator-selector/rule-condition-operator-selector';
@@ -26,7 +27,7 @@ interface Props {
     readonly onRemove: (index: number) => void;
 }
 
-const CONDITION_ENTERING = Platform.OS === 'android' ? void 0 : MOTION_FADE_IN;
+const CONDITION_ENTERING = skipOnAndroid(MOTION_FADE_IN);
 const CONTINUOUS_CORNERS = { borderCurve: 'continuous' } as const;
 
 export const RuleConditionRow = ({ index, isExpanded, canRemove, onExpand, onRemove }: Props) => {

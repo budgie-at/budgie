@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import Animated, { FadeIn, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 
 import {
@@ -11,6 +10,7 @@ import {
 } from '../../constant/entrance-motion.constant';
 import { EASE_OUT } from '../../constant/motion.constant';
 import { useReducedMotion } from '../../hook/use-reduced-motion.hook';
+import { skipOnAndroid } from '../../utils/skip-on-android.util';
 
 import type { ReactNode } from 'react';
 
@@ -39,7 +39,7 @@ export const EntranceReveal = ({ step, children, className, skipEnteringOnAndroi
         };
     };
     const animation = reducedMotion ? REDUCED_ENTERING : motionEntering;
-    const entering = skipEnteringOnAndroid && Platform.OS === 'android' ? void 0 : animation;
+    const entering = skipEnteringOnAndroid ? skipOnAndroid(animation) : animation;
 
     return (
         <Animated.View entering={entering} className={className}>
