@@ -1,4 +1,4 @@
-import { UserIconNameEnum } from '@budgie/contracts';
+import { TransactionConsolidationTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 
 import { isDefined } from '@rnw-community/shared';
@@ -22,6 +22,8 @@ interface Props {
 
 export const UpdateTransactionActionsMenu = ({ transaction, items, onDelete, onRevert }: Props) => {
     const { t } = useLingui();
+    const revertLabel =
+        transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND ? t`Undo Refund` : t`Separate Transactions`;
 
     return (
         <ActionsMenu
@@ -39,7 +41,7 @@ export const UpdateTransactionActionsMenu = ({ transaction, items, onDelete, onR
             {isDefined(onRevert) ? (
                 <ActionsMenuItem
                     icon={UserIconNameEnum.Undo2}
-                    label={t`Separate Transactions`}
+                    label={revertLabel}
                     onPress={onRevert}
                     variant="destructive"
                     testID={TransactionActionsMenuSelector.RevertButton}
