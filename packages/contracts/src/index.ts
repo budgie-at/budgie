@@ -255,6 +255,7 @@ export { TransactionRejectedGroupRepository } from './transaction-rejected-group
 export { buildNotRejectedPairCondition } from './transaction-rejected-group/utils/build-not-rejected-pair-condition.util';
 export { buildNotRejectedMembersSql } from './transaction-rejected-group/utils/build-not-rejected-members-sql.util';
 export { buildNotRejectedGroupSql } from './transaction-rejected-group/utils/build-not-rejected-group-sql.util';
+export { buildBlockingRejectedGroupMemberSql } from './transaction-rejected-group/utils/build-blocking-rejected-group-member-sql.util';
 export { RejectedGroupMemberSyncIdsSchema } from './transaction-rejected-group/constant/rejected-group-member-sync-ids-schema.constant';
 export type { ReceiptMatchCandidateInterface } from './transaction-receipt/interface/receipt-match-candidate.interface';
 

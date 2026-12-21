@@ -1,10 +1,13 @@
 import { ConsolidationCoordinatorService } from '@budgie/consolidation';
 import {
+    AccountTypeEnum,
     ExternalSourceEnum,
+    HOUSEHOLD_SYNC_ZONE,
     PRECISION,
     RejectedGroupMemberSyncIdsSchema,
     TransactionConsolidationTypeEnum,
-    TransactionRejectedGroupEntityTable
+    TransactionRejectedGroupEntityTable,
+    TransactionTypeEnum
 } from '@budgie/contracts';
 import { AccountBalanceIncrementalService, TransactionService, TransferConsolidationService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
@@ -16,6 +19,7 @@ import {
     P2P_UAH_TOTAL,
     requireInstrument,
     seed,
+    fetchAccountBalance,
     seedBankPair,
     seedP2pFiatTransferFixture,
     seedP2pIncome,
@@ -29,6 +33,7 @@ const P2P_ALTERNATIVE_BANK_AMOUNT = 4100 * PRECISION;
 const BRIDGE_AMOUNT = 5000 * PRECISION;
 const CHAIN_UAH_AMOUNT = 4000 * PRECISION;
 const BRIDGE_OPERATED_AT = new Date('2026-05-20T18:38:00Z');
+const HOUSEHOLD_TRANSFER_AMOUNT = 500 * PRECISION;
 
 const fetchParentId = (transactionId: number) =>
     Effect.map(testQueryService.findTransactionById(transactionId), transaction => transaction.consolidationParentTransactionId);
@@ -221,6 +226,48 @@ describe('consolidation/rejected-group-candidates', () => {
             );
 
             expect(new Set(parentIds).size).toBeGreaterThan(1);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps a separated expense to a household manual account an expense instead of converting it to a transfer', () =>
+        Effect.gen(function* () {
+            const consolidation = yield* TransferConsolidationService;
+            const transactionService = yield* TransactionService;
+            const uah = yield* requireInstrument('UAH');
+            const transferMcc = yield* testQueryService.findMccByCode('4829');
+            const bankAccount = yield* seed.bankSyncAccount('Monobank UAH', ExternalSourceEnum.MONOBANK, 'UA-HOUSEHOLD-BANK', uah.id);
+            const manualAccount = yield* seed.account({
+                title: 'Household manual',
+                type: AccountTypeEnum.BANK,
+                iban: 'UA-HOUSEHOLD-MANUAL',
+                instrumentId: uah.id,
+                syncZone: HOUSEHOLD_SYNC_ZONE
+            });
+            const expense = yield* seed.bankPairExpense(
+                { externalId: 'household-expense', operatedAt: BRIDGE_OPERATED_AT },
+                {
+                    accountId: bankAccount.id,
+                    amount: HOUSEHOLD_TRANSFER_AMOUNT,
+                    mccCategoryId: transferMcc.id,
+                    toIban: manualAccount.iban
+                }
+            );
+            yield* seed.bankPairIncome(
+                { externalId: 'household-income', operatedAt: new Date(BRIDGE_OPERATED_AT.getTime() + 5000) },
+                { accountId: manualAccount.id, amount: HOUSEHOLD_TRANSFER_AMOUNT, mccCategoryId: transferMcc.id }
+            );
+            yield* Effect.flatMap(AccountBalanceIncrementalService, service => service.updateAllBalances(true));
+
+            expect((yield* consolidation.consolidate(null)).consolidated).toBe(1);
+            yield* transactionService.revertConsolidationByUser((yield* fetchParentId(expense.id)) ?? 0);
+            yield* consolidation.consolidate(null);
+            yield* consolidation.consolidate(null);
+
+            expect(yield* testQueryService.findTransactionById(expense.id)).toMatchObject({
+                type: TransactionTypeEnum.EXPENSE,
+                consolidationParentTransactionId: null
+            });
+            expect(yield* fetchAccountBalance(manualAccount.id)).toBe(HOUSEHOLD_TRANSFER_AMOUNT);
         }).pipe(Effect.provide(TestLayer))
     );
 });
