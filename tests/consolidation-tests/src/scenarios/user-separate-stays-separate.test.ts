@@ -1,3 +1,4 @@
+import { assertStoredBalancesMatchLedger } from '@budgie-at/test-kit';
 import { RefundConsolidationService } from '@budgie/consolidation';
 import {
     AccountEntityTable,
@@ -9,8 +10,8 @@ import {
     TransactionEntityTable,
     TransactionRejectedGroupEntityTable
 } from '@budgie/contracts';
-import { TransactionService, TransferConsolidationService } from '@budgie/ledger';
-import { expect, layer } from '@effect/vitest';
+import { AccountBalanceIncrementalService, TransactionService, TransferConsolidationService } from '@budgie/ledger';
+import { expect, layer, vi } from '@effect/vitest';
 import { eq, inArray } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
@@ -250,6 +251,26 @@ layer(TestLayer)('consolidation/user-separate-stays-separate', it => {
                 yield* transferConsolidationService.separateRejectedGroups();
                 yield* expectRefundKept(withdrawal.id, reversal.id);
             }
+        })
+    );
+
+    it.effect('keeps stored balances right when automation separation fails and retries', () =>
+        Effect.gen(function* () {
+            const transferConsolidationService = yield* TransferConsolidationService;
+            const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
+            const { withdrawal } = yield* seedAtmWithdrawal;
+
+            expect((yield* runConsolidation()).consolidated).toBe(1);
+            yield* testSeedService.rejectedGroup([withdrawal.id]);
+            vi.spyOn(accountBalanceIncrementalService, 'updateBalancesByAccountIds').mockImplementationOnce(() =>
+                Effect.die('write failed')
+            );
+
+            expect((yield* Effect.exit(transferConsolidationService.separateRejectedGroups()))._tag).toBe('Failure');
+            yield* transferConsolidationService.separateRejectedGroups();
+
+            expect((yield* testQueryService.fetchTransactionById(withdrawal.id)).consolidationParentTransactionId).toBeNull();
+            yield* assertStoredBalancesMatchLedger(testDb);
         })
     );
 });

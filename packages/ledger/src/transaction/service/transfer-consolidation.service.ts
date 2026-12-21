@@ -1,5 +1,5 @@
 import { ConsolidationCandidateRepository, ConsolidationCoordinatorService, UnconsolidationService } from '@budgie/consolidation';
-import { TransactionRejectedGroupRepository } from '@budgie/contracts';
+import { Db, TransactionRejectedGroupRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -92,15 +92,19 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
 
                     return result;
                 }, runExclusive),
-                separateRejectedGroups: Effect.fn('TransferConsolidationService.separateRejectedGroups')(function* () {
-                    const { affectedAccountIds } = yield* unconsolidationService.unconsolidateAllNested(
-                        transactionRejectedGroupRepository.findCanonicalsContainingRejectedGroup
-                    );
+                separateRejectedGroups: Effect.fn('TransferConsolidationService.separateRejectedGroups')(
+                    function* () {
+                        const { affectedAccountIds } = yield* unconsolidationService.unconsolidateAllNested(
+                            transactionRejectedGroupRepository.findCanonicalsContainingRejectedGroup
+                        );
 
-                    if (isNotEmptyArray(affectedAccountIds)) {
-                        yield* accountBalanceIncrementalService.updateBalancesByAccountIds(affectedAccountIds);
-                    }
-                }, runExclusive),
+                        if (isNotEmptyArray(affectedAccountIds)) {
+                            yield* accountBalanceIncrementalService.updateBalancesByAccountIds(affectedAccountIds);
+                        }
+                    },
+                    effect => Db.transaction(effect),
+                    runExclusive
+                ),
                 moveAtmCashWithdrawalsToCash: Effect.fn('TransferConsolidationService.moveAtmCashWithdrawalsToCash')(function* (
                     transactionIds: readonly number[]
                 ) {
