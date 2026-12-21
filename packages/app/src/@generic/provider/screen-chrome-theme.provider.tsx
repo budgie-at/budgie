@@ -17,10 +17,13 @@ interface Props {
 export const ScreenChromeThemeProvider = ({ children, syncNativeScrollOffset, config = SCREEN_CHROME_CONFIG }: Props) => {
     const { theme } = useUniwind();
     const { backgroundColor } = useResolveClassNames('bg-grouped-surface/85');
+    const { backgroundColor: fallbackBackgroundColor } = useResolveClassNames('bg-grouped-surface/92');
 
     const veilColor = isString(backgroundColor) ? backgroundColor : 'transparent';
+    const fallbackVeilColor = isString(fallbackBackgroundColor) ? fallbackBackgroundColor : 'transparent';
     const veil = { solid: veilColor, wash: veilColor };
-    const veiledConfig = { ...config, colors: { light: veil, dark: veil } };
+    const fallbackVeil = { solid: fallbackVeilColor, wash: fallbackVeilColor };
+    const veiledConfig = { ...config, colors: { light: veil, dark: veil }, fallbackColors: { light: fallbackVeil, dark: fallbackVeil } };
 
     return (
         <ScreenChromeProvider colorScheme={theme} config={veiledConfig} syncNativeScrollOffset={syncNativeScrollOffset}>

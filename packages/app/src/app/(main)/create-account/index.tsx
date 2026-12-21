@@ -15,7 +15,6 @@ import { StackedLargeTitle } from '../../../@generic/component/stacked-large-tit
 import { StackedSmallTitle } from '../../../@generic/component/stacked-small-title/stacked-small-title';
 import { READABLE_CONTENT_CLASSNAME } from '../../../@generic/constant/readable-content-classname.constant';
 import { STACKED_TITLE_CHROME_CONFIG } from '../../../@generic/constant/stacked-title-chrome-config.constant';
-import { useGroupedSurfaceChromeConfig } from '../../../@generic/hook/use-grouped-surface-chrome-config.hook';
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
 import { CollapsibleChromeSearchProvider } from '../../../@generic/provider/collapsible-chrome-search.provider';
 import { cn } from '../../../@generic/utils/cn.util';
@@ -95,7 +94,6 @@ const MANUAL_OPTIONS: readonly CreateAccountManualOptionInterface[] = [
 export default function Index() {
     const { t } = useLingui();
     const [query, setQuery] = useState('');
-    const chromeConfig = useGroupedSurfaceChromeConfig(GROUPED_STACKED_TITLE_CHROME_CONFIG);
     const isAccessibilityTextSize = useIsAccessibilityTextSize();
 
     const normalizedQuery = foldSearchText(useDeferredValue(query).trim());
@@ -156,7 +154,7 @@ export default function Index() {
                     smallTitle={<StackedSmallTitle title={t`New Account`} />}
                     leading={<HeaderBackButton />}
                     contentClassName={cn('gap-y-[20px] pt-[20px]', READABLE_CONTENT_CLASSNAME)}
-                    chromeConfig={chromeConfig}
+                    chromeConfig={GROUPED_STACKED_TITLE_CHROME_CONFIG}
                 >
                     {isSearching ? (
                         <CreateBankSearchResults query={normalizedQuery}>
