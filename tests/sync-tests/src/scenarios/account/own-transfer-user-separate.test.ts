@@ -1,13 +1,21 @@
-import { ExternalSourceEnum, TransactionConsolidationTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
-import { TransactionService } from '@budgie/ledger';
+import {
+    AccountTypeEnum,
+    ExternalSourceEnum,
+    PRECISION,
+    TransactionConsolidationTypeEnum,
+    TransactionTypeEnum,
+    UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID
+} from '@budgie/contracts';
+import { AccountBalanceIncrementalService, TransactionService } from '@budgie/ledger';
 import { OwnTransferRepairService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { seed, seedOwnMonobankTransferExpense, TestLayer, testQueryService } from '../../harness';
+import { requireInstrument, seed, seedOwnMonobankTransferExpense, TestLayer, testQueryService } from '../../harness';
 
 const operatedAt = new Date('2026-05-01T12:00:00Z');
 const OTHER_INCOME_OFFSET_MS = 10_000;
+const UNTRACKED_TRANSFER_AMOUNT = 300 * PRECISION;
 
 const addIncome = (accountId: number, externalId: string, offsetMs = 0) =>
     Effect.gen(function* () {
@@ -32,6 +40,24 @@ const pairAndSeparate = Effect.gen(function* () {
 
     return { repair, target, expense, income };
 });
+
+const seedUntrackedTransfer = (sourceAccountId: number, targetAccountId: number, externalId: string) =>
+    Effect.gen(function* () {
+        const transfer = yield* seed.directTransfer({
+            sourceAccountId,
+            targetAccountId,
+            sourceAmount: UNTRACKED_TRANSFER_AMOUNT,
+            targetAmount: UNTRACKED_TRANSFER_AMOUNT,
+            exchangeRate: 1,
+            sourceEntryExchangeRate: 1,
+            operatedAt,
+            toIban: null
+        });
+
+        yield* seed.updateTransaction(transfer.id, { externalSource: ExternalSourceEnum.ENABLE_BANKING, externalId });
+
+        return transfer;
+    });
 
 describe('account/own-transfer-user-separate', () => {
     it.effect('does not repair a user-separated pair back into a transfer', () =>
@@ -60,6 +86,37 @@ describe('account/own-transfer-user-separate', () => {
             expect((yield* testQueryService.findTransactionById(expense.id)).consolidationParentTransactionId).toBe(canonical.id);
             expect((yield* testQueryService.findTransactionById(otherIncome.id)).consolidationParentTransactionId).toBe(canonical.id);
             expect((yield* testQueryService.findTransactionById(income.id)).consolidationParentTransactionId).toBeNull();
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('pairs an untracked transfer with its only remaining counterpart when the other one was separated', () =>
+        Effect.gen(function* () {
+            const repair = yield* OwnTransferRepairService;
+            const uah = yield* requireInstrument('UAH');
+            const [bankA, bankB, bankC] = yield* Effect.forEach(['A', 'B', 'C'], name =>
+                seed.bankSyncAccount(`Bank ${name}`, ExternalSourceEnum.ENABLE_BANKING, `UA-UNTRACKED-${name}`, uah.id)
+            );
+            const untracked = yield* seed.account({
+                title: 'Untracked own account',
+                externalId: UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID,
+                instrumentId: uah.id,
+                type: AccountTypeEnum.BANK,
+                isActive: false,
+                includeInNetWorth: false
+            });
+            const outgoing = yield* seedUntrackedTransfer(bankA.id, untracked.id, 'eb-outgoing');
+            const separated = yield* seedUntrackedTransfer(untracked.id, bankB.id, 'eb-separated');
+            const incoming = yield* seedUntrackedTransfer(untracked.id, bankC.id, 'eb-incoming');
+
+            yield* seed.rejectedGroup([outgoing.id, separated.id]);
+            yield* Effect.flatMap(AccountBalanceIncrementalService, service => service.updateAllBalances(true));
+
+            expect(yield* repair.repair()).toBe(1);
+            const parentId = (yield* testQueryService.findTransactionById(outgoing.id)).consolidationParentTransactionId;
+
+            expect(parentId).not.toBeNull();
+            expect((yield* testQueryService.findTransactionById(incoming.id)).consolidationParentTransactionId).toBe(parentId);
+            expect((yield* testQueryService.findTransactionById(separated.id)).consolidationParentTransactionId).toBeNull();
         }).pipe(Effect.provide(TestLayer))
     );
 });
