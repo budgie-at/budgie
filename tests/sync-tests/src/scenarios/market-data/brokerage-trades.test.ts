@@ -951,7 +951,7 @@ describe('market-data/brokerage-trades', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('rejects moving a sell onto the exact second of a backdated buy that would be ordered after it', () =>
+    it.effect('moves a sell onto the exact second of a backdated buy that covers it whatever their sync ids', () =>
         Effect.gen(function* () {
             const { brokerageService, cash, securityId, sellId } = yield* createTradedBrokerage;
 
@@ -966,15 +966,31 @@ describe('market-data/brokerage-trades', () => {
 
             yield* setSyncId(sellId, 'aaaaaaaa-0000');
             yield* setSyncId(backdatedBuyId, 'zzzzzzzz-0000');
-            yield* expectSellMoveRejected(brokerageService, sellId, MARCH(1));
+            yield* brokerageService.update(sellId, { quantity: 4, price: 125, fee: 0, operatedAt: MARCH(1) }, FUNDING_TITLE);
+
             expect(yield* fetchAccountBalance(securityId)).toBe(10_000_000);
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('rejects moving a sell onto the second of a backdated buy that does not cover it', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId, sellId } = yield* createTradedBrokerage;
+
+            yield* brokerageService.buy(
+                cash.integrationId ?? 0,
+                LISTING,
+                { quantity: 3, price: 100, fee: 0, operatedAt: MARCH(1) },
+                FUNDING_TITLE
+            );
+            yield* expectSellMoveRejected(brokerageService, sellId, MARCH(1));
+            expect(yield* fetchAccountBalance(securityId)).toBe(9_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect.each([
-        { name: 'sell first', sellSyncId: 'aaaaaaaa-0000', buySyncId: 'zzzzzzzz-0000', minimum: -7_000_000 },
-        { name: 'buy first', sellSyncId: 'zzzzzzzz-0000', buySyncId: 'aaaaaaaa-0000', minimum: 3_000_000 }
-    ])('orders same-second trades by sync id when computing the minimum holding: $name', ({ sellSyncId, buySyncId, minimum }) =>
+        { name: 'sell sync id first', sellSyncId: 'aaaaaaaa-0000', buySyncId: 'zzzzzzzz-0000' },
+        { name: 'buy sync id first', sellSyncId: 'zzzzzzzz-0000', buySyncId: 'aaaaaaaa-0000' }
+    ])('counts a same-second buy before the sell whatever their sync ids in the minimum holding: $name', ({ sellSyncId, buySyncId }) =>
         Effect.gen(function* () {
             const { brokerageService, cash } = yield* createBrokerage;
             const balances = yield* AccountBalanceRepository;
@@ -987,7 +1003,7 @@ describe('market-data/brokerage-trades', () => {
             yield* setSyncId(buyId, buySyncId);
             yield* setSyncId(sellId, sellSyncId);
 
-            expect(yield* balances.getMinimumLedgerBalanceFrom(securityId, MARCH(2))).toBe(minimum);
+            expect(yield* balances.getMinimumLedgerBalanceFrom(securityId, MARCH(2))).toBe(3_000_000);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -1045,6 +1061,45 @@ describe('market-data/brokerage-trades', () => {
             yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
 
             expect(yield* fundingIds).toEqual([lowestSyncIdFirst ? firstId : secondId]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'sorting after the sell', buySyncId: 'ffffffff-ffff-4fff-bfff-ffffffffffff' },
+        { name: 'sorting before the sell', buySyncId: '00000000-0000-4000-8000-000000000000' }
+    ])('sells on the day of an earlier buy whatever its sync id: $name', ({ buySyncId }) =>
+        Effect.gen(function* () {
+            const { brokerageService, cash } = yield* createBrokerage;
+            const securityId = yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+            const [buyId] = yield* findTradeIds(securityId);
+
+            yield* setSyncId(buyId, buySyncId);
+            yield* brokerageService.sell(securityId, { quantity: 5, price: 120, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+
+            expect(yield* fetchAccountBalance(securityId)).toBe(5_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'sell sorting after the rebuy', sellSyncId: 'ffffffff-ffff-4fff-bfff-ffffffffffff', rebuySyncId: '00000000-0000-4000-8000-000000000001' },
+        { name: 'sell sorting before the rebuy', sellSyncId: '00000000-0000-4000-8000-000000000001', rebuySyncId: 'ffffffff-ffff-4fff-bfff-ffffffffffff' }
+    ])('funds a same-day rotation with one deposit: $name', ({ sellSyncId, rebuySyncId }) =>
+        Effect.gen(function* () {
+            const { brokerageService, cash } = yield* createBrokerage;
+            const integrationId = cash.integrationId ?? 0;
+            const securityId = yield* brokerageService.buy(integrationId, LISTING, buyTen(100, MARCH(1)), FUNDING_TITLE);
+
+            yield* brokerageService.sell(securityId, { quantity: 10, price: 100, fee: 0, operatedAt: MARCH(3) }, FUNDING_TITLE);
+            yield* brokerageService.buy(integrationId, LISTING, buyTen(100, MARCH(3)), FUNDING_TITLE);
+
+            const [, sellId, rebuyId] = yield* findTradeIds(securityId);
+
+            yield* setSyncId(sellId, sellSyncId);
+            yield* setSyncId(rebuyId, rebuySyncId);
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE, [cash.id]);
+
+            expect(yield* fundingIds).toHaveLength(1);
+            expect(yield* fetchAccountBalance(cash.id)).toBe(0);
         }).pipe(Effect.provide(TestLayer))
     );
 });

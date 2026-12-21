@@ -34,6 +34,7 @@ import { TransactionConsolidationTypeEnum } from '../../transaction/enum/transac
 import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
 import { AccountBalanceEntityTable } from '../table/account-balance-entity.table';
+import { buildCashMovementRankSql } from '../utils/build-cash-movement-rank-sql.util';
 import { getDebtLedgerBalance } from '../utils/get-debt-ledger-balance.util';
 
 import type { DB } from '../../@generic/type/db.type';
@@ -257,7 +258,7 @@ const getMinimumLedgerBalance = (accountId: number, operatedFrom: Date, comparis
                       AND (transaction_entries.original_transaction_id IS NULL OR transactions.consolidation_type = '${TransactionConsolidationTypeEnum.REFUND}')
                 ), balances AS (
                     SELECT operated_at,
-                        SUM(amount) OVER (ORDER BY operated_at, is_trade, sync_id, transaction_id, entry_id ROWS UNBOUNDED PRECEDING) AS balance
+                        SUM(amount) OVER (ORDER BY operated_at, is_trade, amount DESC, sync_id, transaction_id, entry_id ROWS UNBOUNDED PRECEDING) AS balance
                     FROM entries
                 )
                 SELECT MIN(balance) AS balance FROM (
@@ -461,7 +462,12 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                         )
                     )
                     .groupBy(TransactionEntityTable.id)
-                    .orderBy(asc(TransactionEntityTable.operatedAt), asc(TransactionEntityTable.syncId), asc(TransactionEntityTable.id))
+                    .orderBy(
+                        asc(TransactionEntityTable.operatedAt),
+                        buildCashMovementRankSql(getTransactionsSumSql()),
+                        asc(TransactionEntityTable.syncId),
+                        asc(TransactionEntityTable.id)
+                    )
             ),
         getLedgerBalanceUntil: (accountId: number, operatedUntil: Date) => {
             const originalTransaction = alias(TransactionEntityTable, 'original_tx');
