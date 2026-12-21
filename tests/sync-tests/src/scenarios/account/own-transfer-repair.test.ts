@@ -11,7 +11,7 @@ import {
     TransactionTypeEnum,
     TransactionUpdatedByEnum
 } from '@budgie/contracts';
-import { AccountBalanceIncrementalService } from '@budgie/ledger';
+import { AccountBalanceIncrementalService, TransactionService } from '@budgie/ledger';
 import { EnableBankingSyncService, OwnTransferRepairService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import { and, eq } from 'drizzle-orm';
@@ -522,6 +522,27 @@ describe('account/own-transfer-repair', () => {
             expect(yield* repair.repair()).toBe(1);
             yield* expectUntrackedTransfer(expense.id, source.id);
             expect(yield* repair.repair()).toBe(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps a separated untracked transfer and its income apart', () =>
+        Effect.gen(function* () {
+            const { repair, target, expense } = yield* fixture;
+            yield* seed.updateTransaction(expense.id, { title: 'Коваленко Олена', externalSource: ExternalSourceEnum.ENABLE_BANKING });
+            expect(yield* repair.repair()).toBe(1);
+            const income = yield* seed.bankPairIncome(
+                { operatedAt: new Date(operatedAt.getTime() + 60_000), externalId: 'separated-income' },
+                { accountId: target.id, amount: 50_000_000 }
+            );
+            yield* seed.updateTransaction(income.id, { title: 'Коваленко Олена', externalSource: ExternalSourceEnum.MONOBANK });
+            expect(yield* repair.repair()).toBe(1);
+            const [canonical] = yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR);
+            yield* (yield* TransactionService).revertConsolidationByUser(canonical.id);
+            expect(yield* repair.repair()).toBe(0);
+            const separatedIncome = yield* testQueryService.findTransactionById(income.id);
+            expect(separatedIncome.type).toBe(TransactionTypeEnum.INCOME);
+            expect(separatedIncome.consolidationParentTransactionId).toBeNull();
+            expect((yield* testQueryService.findTransactionById(expense.id)).consolidationParentTransactionId).toBeNull();
         }).pipe(Effect.provide(TestLayer))
     );
 

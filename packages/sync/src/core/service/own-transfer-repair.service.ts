@@ -274,7 +274,9 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
 
                     return {
                         eligible,
-                        rejectedTransactionIds: new Set(links.filter(link => link.isRejected === 1).map(link => link.transactionId)),
+                        rejectedTransactionIds: new Set(
+                            links.flatMap(link => (link.isRejected === 1 ? [link.transactionId, link.oppositeId] : []))
+                        ),
                         links: links.filter(link => {
                             const opposite = eligibleById.get(link.oppositeId);
                             const source = sourcesById.get(link.transactionId);
