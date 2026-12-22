@@ -33,7 +33,7 @@ const seedAccounts = () =>
         const side = (accountId: number) => ({ accountId, amount: AMOUNT, mccCategoryId });
         const expense = (externalId: string, milliseconds: number) =>
             testSeedService.bankPairExpense({ externalId, operatedAt: after(milliseconds) }, side(fromAccount.id));
-        const income = (externalId: string, milliseconds: number) =>
+        const income = (externalId: string | null, milliseconds: number) =>
             testSeedService.bankPairIncome({ externalId, operatedAt: after(milliseconds) }, side(toAccount.id));
         const balances = fetchLedgerBalances([fromAccount.id, toAccount.id]).pipe(Effect.map(rows => rows.map(([, amount]) => amount)));
 
@@ -251,12 +251,15 @@ layer(TestLayer)('consolidation/existing-transfer-second-income', it => {
         })
     );
 
-    it.effect('keeps a second CSV income when the file has no transaction ids', () =>
+    it.effect.each([
+        { name: 'empty', externalId: '' },
+        { name: 'missing', externalId: null }
+    ])('keeps a second CSV income when transaction ids are $name', ({ externalId }) =>
         Effect.gen(function* () {
             const { balances, expense, income } = yield* seedAccounts();
             yield* expense('out-0', 0);
-            const first = yield* income('', SECOND);
-            const second = yield* income('', MINUTE);
+            const first = yield* income(externalId, SECOND);
+            const second = yield* income(externalId, MINUTE);
             yield* testSeedService.updateTransaction(first.id, { externalSource: ExternalSourceEnum.CSV });
             yield* testSeedService.updateTransaction(second.id, { externalSource: ExternalSourceEnum.CSV });
 
