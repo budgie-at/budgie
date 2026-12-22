@@ -92,9 +92,7 @@ export const AccountDetailsContent = ({ account, balance }: Props) => {
         <AccountDetailsMenuControls account={account}>
             <ScreenChromeThemeProvider config={ACCOUNT_DETAILS_SCREEN_CHROME_CONFIG}>
                 <ScreenChromeFrame>
-                    <View className="flex-1">
-                        <CollapsibleChromeTransactionList accountIds={accountIds}>{accountSummary}</CollapsibleChromeTransactionList>
-                    </View>
+                    <CollapsibleChromeTransactionList accountIds={accountIds}>{accountSummary}</CollapsibleChromeTransactionList>
 
                     <AccountDetailsHeaderBackdrop />
 

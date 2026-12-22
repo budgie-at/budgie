@@ -63,18 +63,16 @@ export const InstitutionDetailsPage = ({ integration, institution, balancesByAcc
         );
     const summary = <InstitutionDetailsSummary institution={institution} balancesByAccountId={balancesByAccountId} />;
 
-    const transactionList = (
+    const transactionList = isEmptyBrokerage ? (
         <View className="flex-1">
-            {isEmptyBrokerage ? (
-                <CollapsibleChromeLegendList data={NO_ITEMS} renderItem={renderNothing} ListHeaderComponent={summary} />
-            ) : (
-                <TransactionAccountTitlePrefixContext.Provider value={titlePrefix}>
-                    <CollapsibleChromeTransactionList accountIds={institution.accounts.map(account => account.id)}>
-                        {summary}
-                    </CollapsibleChromeTransactionList>
-                </TransactionAccountTitlePrefixContext.Provider>
-            )}
+            <CollapsibleChromeLegendList data={NO_ITEMS} renderItem={renderNothing} ListHeaderComponent={summary} />
         </View>
+    ) : (
+        <TransactionAccountTitlePrefixContext.Provider value={titlePrefix}>
+            <CollapsibleChromeTransactionList accountIds={institution.accounts.map(account => account.id)}>
+                {summary}
+            </CollapsibleChromeTransactionList>
+        </TransactionAccountTitlePrefixContext.Provider>
     );
 
     return (
