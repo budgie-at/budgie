@@ -91,6 +91,15 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
                     AND source_account.id != target_account.id
                     AND income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
+                    AND NOT EXISTS (
+                        WITH RECURSIVE transfer_members(id) AS (VALUES (existing_transfer.id) UNION SELECT child.id FROM transactions child
+                            INNER JOIN transfer_members parent ON child.consolidation_parent_transaction_id = parent.id)
+                        SELECT 1 FROM transfer_members CROSS JOIN transactions member ON member.id = transfer_members.id
+                        INNER JOIN transaction_entries member_entry INDEXED BY transaction_entries_original_transaction_idx ON
+                            member_entry.original_transaction_id = member.id AND member_entry.type = '${TransactionEntryTypeEnum.DEBIT}'
+                            AND member_entry.account_id = target_account.id AND member_entry.amount = income_entry.amount
+                        WHERE member.type = '${TransactionTypeEnum.INCOME}' AND member.external_source = income_tx.external_source AND member.external_id != income_tx.external_id
+                    )
                 UNION ALL
                 SELECT
                     'AUTO_EXISTING_TRANSFER_INACTIVE_TARGET_INCOME_DUPLICATE' as confidenceBucket,
