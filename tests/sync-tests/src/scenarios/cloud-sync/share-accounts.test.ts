@@ -1,8 +1,9 @@
 import { TestSeedService } from '@budgie-at/test-kit';
-import { HouseholdShareService } from '@budgie/cloud-sync';
+import { HouseholdShareService, SyncUploadService } from '@budgie/cloud-sync';
 import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 
 import {
     testDb,
@@ -104,6 +105,17 @@ const insertPersonalRejectedGroup = (database: DB, title: string) =>
         SELECT 'rejected-group', ?, id, json_array('a-other-sync-id', sync_id), '[]' FROM transactions WHERE title = ?`,
         [PERSONAL_SYNC_ZONE, title]
     );
+
+const shareJointWithMisalignedGroup = (title: string) =>
+    Effect.gen(function* () {
+        const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+
+        yield* shareAndUpload(testDb, clouds, joint.id);
+        yield* insertPersonalRejectedGroup(testDb, title);
+        yield* testDb.$client.unsafe(`DELETE FROM sync_outbox`);
+
+        return joint;
+    });
 
 const expectRejectedGroupZone = (database: DB, zone: string) =>
     Effect.gen(function* () {
@@ -390,13 +402,32 @@ describe('cloud-sync/share-accounts', () => {
                 })
         );
 
+        it.effect(
+            'queues the new copy of a moved transaction before the removal of the old one when its rejected group is misaligned',
+            () =>
+                Effect.gen(function* () {
+                    const joint = yield* shareJointWithMisalignedGroup('Dinner');
+
+                    yield* unshareAccount(testDb, joint.id);
+
+                    expect(
+                        yield* queryRows(
+                            testDb,
+                            `SELECT o.sync_zone AS zone, o.operation FROM sync_outbox o INNER JOIN transactions t ON t.sync_id = o.sync_id
+                        WHERE t.title = 'Dinner' ORDER BY o.id`
+                        )
+                    ).toEqual([
+                        { zone: PERSONAL_SYNC_ZONE, operation: 'SAVE' },
+                        { zone: HOUSEHOLD_SYNC_ZONE, operation: 'DELETE' }
+                    ]);
+                    yield* expectRejectedGroupZone(testDb, PERSONAL_SYNC_ZONE);
+                })
+        );
+
         it.effect('moves a rejected group row into the zone of its transaction and uploads it when zones are reconciled', () =>
             Effect.gen(function* () {
-                const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+                yield* shareJointWithMisalignedGroup('Lunch');
 
-                yield* shareAndUpload(testDb, clouds, joint.id);
-                yield* insertPersonalRejectedGroup(testDb, 'Lunch');
-                yield* testDb.$client.unsafe(`DELETE FROM sync_outbox`);
                 yield* reconcileDevice(testDb);
 
                 yield* expectRejectedGroupZone(testDb, HOUSEHOLD_SYNC_ZONE);
@@ -554,6 +585,58 @@ describe('cloud-sync/share-accounts', () => {
                     yield* expectTitleZones(database, 'accounts', JOINT_AND_WALLET);
                     yield* expectLedgers(database);
                 }
+            })
+        );
+
+        it.effect('finishes an interrupted unshare on the next reconcile', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.OWNER);
+
+                yield* shareAndUpload(testDb, clouds, joint.id);
+                yield* testDb.$client.unsafe(
+                    `CREATE TRIGGER stop_move BEFORE UPDATE OF sync_zone ON transaction_entries BEGIN SELECT RAISE(ABORT, 'interrupted'); END`
+                );
+
+                const interrupted = yield* Effect.exit(unshareAccount(testDb, joint.id));
+
+                yield* testDb.$client.unsafe(`DROP TRIGGER stop_move`);
+                expect(Exit.isFailure(interrupted)).toBe(true);
+
+                yield* reconcileDevice(testDb);
+                yield* uploadDevice(testDb, clouds);
+                yield* pullZones(deviceB, clouds.personal, OWNER_DEVICE, [PERSONAL_SYNC_ZONE]);
+                yield* pullHousehold(deviceB, clouds, OWNER_DEVICE);
+                yield* reconcileDevice(deviceB);
+
+                yield* expectTitleZones(deviceB, 'accounts', [
+                    ['Joint', PERSONAL_SYNC_ZONE],
+                    ['Wallet', PERSONAL_SYNC_ZONE]
+                ]);
+                yield* expectTitleZones(deviceB, 'transactions', [
+                    ['Dinner', PERSONAL_SYNC_ZONE],
+                    ['Lunch', PERSONAL_SYNC_ZONE],
+                    ['Private snack', PERSONAL_SYNC_ZONE]
+                ]);
+            })
+        );
+
+        it.effect.each([
+            { reason: 'an unsent edit was queued first', limit: 1, zones: [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE] },
+            { reason: 'the destination zone is paused', limit: 200, zones: [HOUSEHOLD_SYNC_ZONE] }
+        ])('uploads no removal before its destination when $reason', ({ limit, zones }) =>
+            Effect.gen(function* () {
+                const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+
+                yield* shareAndUpload(testDb, clouds, joint.id);
+                yield* testDb.$client.unsafe(`UPDATE transactions SET title = 'Supper' WHERE title = 'Dinner'`);
+                yield* unshareAccount(testDb, joint.id);
+
+                const batch = yield* onShareDevice(
+                    testDb,
+                    Effect.flatMap(SyncUploadService, service => service.pending(limit, new Set(), zones, null))
+                );
+
+                expect(batch.deletions).toEqual([]);
             })
         );
     });

@@ -1,10 +1,13 @@
 import {
     MOVED_TO_TOMBSTONE_SQL,
     MOVED_TO_TOMBSTONE_PARAMETERS,
+    HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     Db,
     SyncRecordTypeEnum,
     SyncOutboxEntityTable,
+    SyncOutboxOperationEnum,
+    SYNC_MOVED_FROM_MARKER_PREFIX,
     SYNC_MOVED_TO_MARKER_PREFIX
 } from '@budgie/contracts';
 import { and, count, eq, or, sql } from 'drizzle-orm';
@@ -92,7 +95,16 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
             findPending: (limit: number, sendableZones: readonly string[]) =>
                 Db.query(db =>
                     db.query.SyncOutboxEntityTable.findMany({
-                        where: { syncZone: { in: [...sendableZones] } },
+                        where: {
+                            syncZone: { in: [...sendableZones] },
+                            RAW: table =>
+                                sql`(${table.operation} <> ${SyncOutboxOperationEnum.DELETE} OR NOT EXISTS (
+                                    SELECT 1 FROM sync_outbox destination, json_each(destination.changed_columns) marker
+                                    WHERE destination.sync_zone IN (${PERSONAL_SYNC_ZONE}, ${HOUSEHOLD_SYNC_ZONE})
+                                        AND destination.sync_id = ${table.syncId}
+                                        AND marker.value = ${SYNC_MOVED_FROM_MARKER_PREFIX} || ${table.syncZone}
+                                ))`
+                        },
                         orderBy: { id: 'asc' },
                         limit
                     })

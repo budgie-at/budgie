@@ -3,6 +3,7 @@ import {
     AccountEntityTable,
     BudgetEntityTable,
     Db,
+    HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SyncRecordTypeEnum
 } from '@budgie/contracts';
@@ -134,6 +135,11 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     LEFT JOIN categories c ON c.id = e.category_id
                     WHERE a.sync_zone <> ? AND (e.sync_zone <> a.sync_zone OR (c.id IS NOT NULL AND c.sync_zone <> a.sync_zone))
                     UNION
+                    SELECT DISTINCT e.transaction_id
+                    FROM transaction_entries e
+                    INNER JOIN accounts a ON a.id = e.account_id
+                    WHERE e.sync_zone = ? AND a.sync_zone = ?
+                    UNION
                     SELECT DISTINCT t.id
                     FROM transactions t
                     INNER JOIN transaction_tags tt ON tt.transaction_id = t.id
@@ -144,7 +150,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     FROM transaction_rejected_groups rejected_group
                     INNER JOIN transactions t ON t.id = rejected_group.transaction_id
                     WHERE rejected_group.sync_zone <> t.sync_zone`,
-                [PERSONAL_SYNC_ZONE, PERSONAL_SYNC_ZONE]
+                [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, PERSONAL_SYNC_ZONE]
             ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
             findAlignmentEntries: (transactionIds: readonly number[]) =>
                 selectChunked<HouseholdAlignmentEntryInterface>(

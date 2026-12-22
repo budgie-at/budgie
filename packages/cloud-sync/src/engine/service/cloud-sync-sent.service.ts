@@ -6,6 +6,7 @@ import * as Ref from 'effect/Ref';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { SyncApplyRepository } from '../../apply/repository/sync-apply.repository';
 import { SyncApplyService } from '../../apply/service/sync-apply.service';
 import { SyncAutomationService } from '../../automation/service/sync-automation.service';
 import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
@@ -33,6 +34,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
         const stateStore = yield* CloudSyncStateStore;
         const uploadService = yield* SyncUploadService;
         const applyService = yield* SyncApplyService;
+        const applyRepository = yield* SyncApplyRepository;
         const automationService = yield* SyncAutomationService;
         const identityRepository = yield* SyncIdentityRepository;
         const state = yield* CloudSyncSessionState;
@@ -200,6 +202,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
         return {
             handleSentChanges: Effect.fn('CloudSyncSentService.handleSentChanges')(function* (event: ICloudSentChangesEvent) {
                 const touched = new Set<string>();
+                const settledKeys: { readonly syncZone: string; readonly syncId: string }[] = [];
 
                 for (const saved of event.savedRecords) {
                     const label = state.labelOf(saved);
@@ -224,6 +227,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                             if (isDefined(itemKey)) {
                                 state.pushed.get(itemKey)?.savedSystemFields.set(recordKey, saved.systemFields);
                                 touched.add(itemKey);
+                                settledKeys.push({ syncZone: label, syncId: saved.recordName });
                             }
                         }
                     }
@@ -239,11 +243,14 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                     const recordKey = isDefined(label) ? buildCloudSyncKey(label, deleted.recordName) : null;
                     const itemKey = isDefined(recordKey) ? state.itemKeyByRecordKey.get(recordKey) : void 0;
 
-                    if (isDefined(recordKey) && isDefined(itemKey)) {
+                    if (isDefined(label) && isDefined(recordKey) && isDefined(itemKey)) {
                         state.pushed.get(itemKey)?.deletedKeys.add(recordKey);
                         touched.add(itemKey);
+                        settledKeys.push({ syncZone: label, syncId: deleted.recordName });
                     }
                 }
+
+                const pendingRemoval = yield* Effect.exit(applyRepository.removePendingBatch(settledKeys));
 
                 const failures = [
                     ...event.failedSaves,
@@ -255,6 +262,9 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                 const batchRecovery = batchRecoveryByZone(event);
                 const conflictResults = yield* Effect.forEach(failures, failure => handleFailure(failure, batchRecovery));
                 const [firstConflictResult, ...otherConflictResults] = conflictResults.filter(isDefined);
+
+                const acknowledgement = yield* Effect.exit(Effect.andThen(pendingRemoval, acknowledgeComplete(touched)));
+
                 if (isDefined(firstConflictResult)) {
                     yield* automateSyncApplyResult(
                         state,
@@ -263,7 +273,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                     );
                 }
 
-                yield* acknowledgeComplete(touched);
+                yield* acknowledgement;
 
                 if (isNotEmptyArray(event.savedRecords) && state.quotaKeys.size === 0) {
                     yield* Ref.update(state.session, current => ({ ...current, isQuotaExceeded: false }));
@@ -277,6 +287,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
     static readonly layer = Layer.effect(CloudSyncSentService, CloudSyncSentService.make).pipe(
         Layer.provide([
             cloudSyncDomainLayer,
+            SyncApplyRepository.layer,
             CloudSyncSessionState.layer,
             CloudSyncDrainService.layer,
             CloudSyncEngineService.layer,

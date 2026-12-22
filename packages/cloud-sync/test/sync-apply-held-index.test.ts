@@ -15,6 +15,7 @@ import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-b
 import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.service';
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
+import { SyncMergeReleaseService } from '../src/apply/service/sync-merge-release.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../src/mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
@@ -29,7 +30,8 @@ const DONE_OUTCOME: SyncUnitOutcomeInterface = {
     isWritten: true,
     touchedRows: [],
     accountIds: [],
-    keptColumns: null
+    keptColumns: null,
+    leftMergeId: null
 };
 
 const makeCategoryRecord = (recordName: string, zone = PERSONAL_SYNC_ZONE, parentSyncId?: string): SyncIncomingRecordInterface => ({
@@ -156,7 +158,8 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 recordRepoLayer,
                 balanceRefresherLayer,
                 derivedMatcherLayer,
-                unitServiceLayer
+                unitServiceLayer,
+                Layer.mock(SyncMergeReleaseService, { separate: () => Effect.succeed([]) })
             )
         ),
         Layer.provideMerge(dbLayer)

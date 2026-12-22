@@ -26,11 +26,8 @@ export class RefundStrandedRelocator {
             const [{ refundTransactionId }] = edges;
 
             if (!this.ledger.isUnsafe(refundTransactionId) && !this.ledger.isAssigned(refundTransactionId)) {
-                edges.some(edge => {
-                    this.remainingMoveAttempts = RefundStrandedRelocator.maxMoveAttempts;
-
-                    return this.makeRoom(edge, new Set(), () => true);
-                });
+                this.remainingMoveAttempts = RefundStrandedRelocator.maxMoveAttempts;
+                edges.some(edge => this.makeRoom(edge, new Set(), () => true));
             }
         }
     }
