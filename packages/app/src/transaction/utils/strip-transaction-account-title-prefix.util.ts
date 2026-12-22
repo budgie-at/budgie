@@ -1,8 +1,8 @@
-import { isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 export const stripTransactionAccountTitlePrefix = (title: string | null | undefined, prefix: string | null): string | null => {
     if (!isNotEmptyString(title)) {
-        return title ?? null;
+        return isDefined(title) ? '' : null;
     }
 
     if (!isNotEmptyString(prefix) || !title.toLowerCase().startsWith(prefix.toLowerCase())) {

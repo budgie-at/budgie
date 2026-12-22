@@ -16,18 +16,17 @@
         }
     },
     "scripts": {
-        "ts": "node ../../scripts/typecheck.cjs --noEmit -p tsconfig.json",
-        "ts:native": "node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.json"
+        "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json"
     },
     "dependencies": {
         "@budgie/contracts": "workspace:^",
-        "@effect/sql-sqlite-node": "4.1.2",
-        "@rnw-community/shared": "^3.0.5",
+        "@effect/sql-sqlite-node": "4.2.1",
+        "@rnw-community/shared": "^3.5.1",
         "drizzle-orm": "1.0.0-rc.4"
     },
     "devDependencies": {
-        "@types/node": "26.6.6",
-        "effect": "4.1.2",
+        "@types/node": "26.6.12",
+        "effect": "4.2.1",
         "typescript": "npm:@typescript/typescript6@6.0.2"
     }
 }

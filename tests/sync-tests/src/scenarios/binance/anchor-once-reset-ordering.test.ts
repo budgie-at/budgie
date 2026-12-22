@@ -9,7 +9,6 @@ import {
 } from '@budgie/contracts';
 import { BinanceSyncService, BinanceWalletEnum, encodeBinanceAccountId } from '@budgie/sync';
 import { describe, expect, it, vi } from '@effect/vitest';
-import {} from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import {

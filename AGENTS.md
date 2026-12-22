@@ -610,7 +610,7 @@ export class RefundService extends Context.Service<RefundService>()('@budgie/app
 | **contracts** | Drizzle ORM, Effect, `makeLoggerLayer`                                                                                                                                                                          |
 | **landing**   | Next.js 16, React 19, Tailwind CSS 4, Lingui 6.5                                                                                                                                                                |
 | **sync**      | Effect (`effect/http`, Schema), date-fns                                                                                                                                                                        |
-| **Build**     | pnpm 12.16.1, Node >= 22.22.2, Lerna 10.1.1, TurboRepo 2.11.10, tsrs 0.21 + TypeScript 6 API, Oxlint 1.91 on tsrs via `effect-tsgo --tsrs-lint` (Effect rules from `@effect/tsgo` 0.67) + local `lint-rules/` JS plugin (no ESLint) |
+| **Build**     | pnpm 12.16.1, Node >= 22.22.2, Lerna 10.1.1, TurboRepo 2.11.17, tsrs from `@effect/tsgo` 0.79 (`effect-tsgo tsrs`) + TypeScript 6 API, Oxlint 1.98 on tsrs via `effect-tsgo --tsrs-lint` (Effect rules from `@effect/tsgo`) + local `lint-rules/` JS plugin (no ESLint) |
 
 ## Workflow
 

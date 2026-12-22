@@ -35,7 +35,7 @@ interface SuggestionResultInterface<T> {
 export const useSuggestionBase = <T>(params: UseSuggestionBaseParams<T>): UseSuggestionBaseReturn<T> => {
     const { enabled, readyChecks, requestKeyParts, fetchSuggestions } = params;
     const requestKey = JSON.stringify(requestKeyParts);
-    const isReady = enabled && readyChecks.every(isCheckReady => isCheckReady);
+    const isReady = enabled && readyChecks.every(Boolean);
 
     const [result, setResult] = useState<SuggestionResultInterface<T>>({
         key: null,

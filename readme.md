@@ -86,7 +86,7 @@ Screenshots show fixture data.
 | i18n | Lingui 6.12 |
 | On-device AI | `llama.rn` (embeddings, language model, Whisper) |
 | Landing site | Next.js 16, React 19, Tailwind CSS 4 |
-| Tooling | pnpm 12, Turborepo, Lerna, TypeScript 6 API with `tsrs` and `@typescript/native`, Oxlint with Effect rules, Oxfmt, Knip, jscpd |
+| Tooling | pnpm 12, Turborepo, Lerna, TypeScript 6 API, `tsrs` from `@effect/tsgo`, Oxlint with Effect rules, Oxfmt, Knip, jscpd |
 | Tests | Vitest and `@effect/vitest`; end-to-end tests on iOS simulators |
 
 ## Repository layout

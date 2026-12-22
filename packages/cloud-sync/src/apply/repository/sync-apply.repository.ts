@@ -247,7 +247,7 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
             isEmptyArray(keys)
                 ? Effect.succeed([])
                 : forEachPendingKeyChunk(keys, condition => Db.query(db => db.select().from(SyncPendingEntityTable).where(condition))).pipe(
-                      Effect.map(batches => batches.flat(2))
+                      Effect.map(batches => batches.flat().flat())
                   ),
         findPendingWaitingFor: (missingSyncIds: readonly string[]) =>
             isEmptyArray(missingSyncIds)

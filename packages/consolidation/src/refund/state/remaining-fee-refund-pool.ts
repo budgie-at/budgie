@@ -78,7 +78,7 @@ export class RemainingFeeRefundPool {
     private removeExactSlot(amount: number): boolean {
         const slotIndex = this.remainingSlots.indexOf(amount);
 
-        if (slotIndex < 0) {
+        if (slotIndex === -1) {
             return false;
         }
 

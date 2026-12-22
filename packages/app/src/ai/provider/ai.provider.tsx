@@ -30,7 +30,7 @@ export const AiProvider = ({ children }: Props) => {
             isAiChatEnabled,
             aiLanguageModel
         })
-    ].join();
+    ].join(',');
 
     useEffect(() => {
         if (!isSplashScreenHidden || !isAiEnabled) {

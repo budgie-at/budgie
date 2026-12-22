@@ -162,7 +162,7 @@ describe('matchImportColumns sample inference', () => {
         expect(matchImportColumns(['Value'], { Value: [sample] }).toAmount).toBe('Value');
     });
 
-    it.each(['+12,50', '1 234,56', '1\u00a0234,56', '1.234,56 €', '$1,234.56'])('does not infer unsafe amount %s', sample => {
+    it.each(['+12,50', '1 234,56', '1\u00A0234,56', '1.234,56 €', '$1,234.56'])('does not infer unsafe amount %s', sample => {
         expect(matchImportColumns(['Value'], { Value: [sample] }).toAmount).toBe('');
     });
 

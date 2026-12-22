@@ -340,7 +340,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     const plannedRepairs = yield* planRepairs();
                     const outcomes = yield* Effect.forEach(plannedRepairs, repairCandidate);
 
-                    return outcomes.filter(isRepaired => isRepaired).length;
+                    return outcomes.filter(Boolean).length;
                 })
             };
         })

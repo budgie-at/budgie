@@ -40,7 +40,7 @@ const EMPTY_CASH_RETURNS: (readonly [number, number])[] = [];
 const EMPTY_DAILY_CHANGES: readonly (readonly [string, DailyChangeInterface])[] = [];
 
 const getCashKey = (providerCashAccountIds: readonly (readonly [number, readonly number[]])[]): string =>
-    providerCashAccountIds.map(([integrationId, cashAccountIds]) => `${integrationId}:${cashAccountIds.join('-')}`).join();
+    providerCashAccountIds.map(([integrationId, cashAccountIds]) => `${integrationId}:${cashAccountIds.join('-')}`).join(',');
 
 const homePortfolioEntriesAtom = databaseQueryFamily(
     [TransactionEntryEntityTable, TransactionEntityTable, AccountEntityTable, InstrumentEntityTable],

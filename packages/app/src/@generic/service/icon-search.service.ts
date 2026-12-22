@@ -318,7 +318,7 @@ class IconSearchService {
 
         const exactOffset = keywords.indexOf(`|${term}|`, name.length - 1);
 
-        if (exactOffset >= 0) {
+        if (exactOffset !== -1) {
             const decay =
                 Math.min(exactOffset - name.length + 1, IconSearchService.EXACT_DECAY_LENGTH) / IconSearchService.EXACT_DECAY_LENGTH;
 

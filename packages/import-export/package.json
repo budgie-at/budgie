@@ -14,27 +14,26 @@
     "main": "./dist/esm/index.js",
     "types": "./dist/esm/index.d.ts",
     "scripts": {
-        "build": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json",
+        "build": "effect-tsgo tsrs -p tsconfig.json",
         "build:watch": "pnpm build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
         "lint": "oxlint --type-aware src",
         "test": "vitest run",
-        "ts": "node ../../scripts/typecheck.cjs --noEmit -p tsconfig.json && node ../../scripts/typecheck.cjs --noEmit -p tsconfig.test.json",
-        "ts:native": "node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.json && node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.test.json"
+        "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json && effect-tsgo tsrs --noEmit -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@budgie/ledger": "workspace:*",
-        "@rnw-community/shared": "^3.0.5",
+        "@rnw-community/shared": "^3.5.1",
         "date-fns": "^4.4.0",
-        "effect": "4.1.2",
-        "papaparse": "^5.7.0"
+        "effect": "4.2.1",
+        "papaparse": "^5.7.2"
     },
     "devDependencies": {
         "@budgie-at/test-kit": "workspace:*",
-        "@effect/vitest": "4.1.2",
-        "@types/node": "26.6.6",
-        "@types/papaparse": "^5",
-        "vitest": "5.1.0"
+        "@effect/vitest": "4.2.1",
+        "@types/node": "26.6.12",
+        "@types/papaparse": "^5.5.3",
+        "vitest": "5.1.2"
     }
 }

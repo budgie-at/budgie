@@ -17,7 +17,7 @@ export class ManualAudioStreamAdapter {
     private static readonly MIN_SPEECH_SAMPLES = 6400;
     /* eslint-enable @typescript-eslint/no-magic-numbers */
 
-    private capturedChunks: Float32Array[] = [];
+    private readonly capturedChunks: Float32Array[] = [];
 
     private capturedSampleCount = 0;
 

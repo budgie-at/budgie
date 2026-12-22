@@ -43,13 +43,13 @@ const isInvalidAmountValue = (condition: RuleCreateInputInterface['conditions'][
 const findConditionIssue = (conditions: RuleCreateInputInterface['conditions']): RuleFormIssueInterface | null => {
     const emptyIndex = conditions.findIndex(condition => !isNotEmptyString(condition.value.trim()) || isInvalidAmountValue(condition));
 
-    if (emptyIndex >= 0) {
+    if (emptyIndex !== -1) {
         return { message: msg`Add a value to continue`, conditionIndex: emptyIndex };
     }
 
     const rangeIndex = conditions.findIndex(isInvalidBetweenRange);
 
-    if (rangeIndex >= 0) {
+    if (rangeIndex !== -1) {
         return { message: msg`Add both amounts to continue`, conditionIndex: rangeIndex };
     }
 
@@ -57,7 +57,7 @@ const findConditionIssue = (conditions: RuleCreateInputInterface['conditions']):
         condition => condition.operator === RuleConditionOperatorEnum.MATCHES_REGEX && !isValidRulePattern(condition.value)
     );
 
-    return patternIndex >= 0 ? { message: msg`Fix the pattern to continue`, conditionIndex: patternIndex } : null;
+    return patternIndex === -1 ? null : { message: msg`Fix the pattern to continue`, conditionIndex: patternIndex };
 };
 
 export const getRuleFormIssue = (values: Pick<RuleCreateInputInterface, 'conditions' | 'actions'>): RuleFormIssueInterface | null => {
