@@ -116,15 +116,21 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             yield* transactionEntryRepository.moveBackToOriginalTransactions(canonicalId);
         });
 
+        const isRetained = Effect.fnUntraced(function* (canonical: TransactionEntityInterface) {
+            return isPreExistingCanonical(canonical) || (yield* transactionConsolidationRepository.isRetypedTransfer(canonical.id));
+        });
+
         const unconsolidateCanonical = Effect.fnUntraced(function* (canonical: TransactionEntityInterface) {
             if (canonical.consolidationType === TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE) {
                 yield* restoreManualExpenseDuplicateUserData(canonical.id);
             }
 
+            const isKept = yield* isRetained(canonical);
+
             yield* returnEntries(canonical.id);
             yield* transactionConsolidationRepository.clearConsolidationParent(canonical.id);
 
-            if (isPreExistingCanonical(canonical)) {
+            if (isKept) {
                 yield* transactionConsolidationRepository.setConsolidationType(canonical.id, null);
 
                 return;
@@ -255,7 +261,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                     if (canonical.consolidationType === TransactionConsolidationTypeEnum.REFUND) {
                         yield* transactionConsolidationRepository.disableRefundAutoPairingForChildren(canonical.id);
                     } else {
-                        yield* transactionRejectedGroupRepository.rejectConsolidationGroup(canonical.id, isPreExistingCanonical(canonical));
+                        yield* transactionRejectedGroupRepository.rejectConsolidationGroup(canonical.id, yield* isRetained(canonical));
                     }
 
                     yield* unconsolidateCanonical(canonical);
