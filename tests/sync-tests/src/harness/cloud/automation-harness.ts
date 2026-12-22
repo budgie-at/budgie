@@ -55,7 +55,8 @@ export const pullWithAutomation = (
     database: DB,
     cloud: FakeCloudTransport,
     deviceId: string,
-    options: FakeCloudDeliveryOptionsInterface = {}
+    options: FakeCloudDeliveryOptionsInterface = {},
+    afterBatch: Effect.Effect<unknown, unknown, Db> = Effect.void
 ) =>
     onAutomatedDevice(
         database,
@@ -66,6 +67,7 @@ export const pullWithAutomation = (
 
             for (const batch of cloud.pull(deviceId, options)) {
                 yield* automationService.afterApply(yield* applyService.apply(batch));
+                yield* afterBatch;
                 applied += 1;
             }
 
@@ -113,6 +115,8 @@ export const reapplyAutomation = (database: DB, transactionSyncIds: readonly str
                 touchedRows: { transactions: transactionSyncIds },
                 deleted: {},
                 accountIds: [],
+                replayedSyncIds: [],
+                replayedAccountIds: [],
                 heldBack: 0,
                 skipped: 0,
                 rejected: [],

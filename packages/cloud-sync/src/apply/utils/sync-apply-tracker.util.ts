@@ -1,5 +1,7 @@
 import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
+import { SYNC_WAKE_LIMIT } from '../constant/sync-wake-limit.constant';
+
 import type { SyncApplyResultInterface } from '../interface/sync-apply-result.interface';
 import type { SyncDerivedMergeInterface } from '../interface/sync-derived-merge.interface';
 import type { SyncOwnerTransferRetryInterface } from '../interface/sync-owner-transfer-retry.interface';
@@ -14,9 +16,17 @@ export class SyncApplyTracker {
     private readonly deletedByType = new Map<string, Set<string>>();
     private readonly accountIdSet = new Set<number>();
     private readonly leftMergeIdSet = new Set<number>();
+    private readonly transactionIdSet = new Set<number>();
+    private readonly replayedSyncIds = new Set<string>();
+    private readonly replayedAccountIds = new Set<number>();
     private readonly outboxDecisions = new Map<string, SyncReenqueuedRecordInterface>();
     private readonly rejectedRecords: SyncRejectedRecordInterface[] = [];
     private skippedCount = 0;
+    private remainingWakeBudget = SYNC_WAKE_LIMIT;
+
+    get wakeBudget(): number {
+        return this.remainingWakeBudget;
+    }
 
     get accountIds(): readonly number[] {
         return [...this.accountIdSet];
@@ -26,8 +36,8 @@ export class SyncApplyTracker {
         return [...this.leftMergeIdSet];
     }
 
-    get pendingOutboxDecisions(): readonly SyncReenqueuedRecordInterface[] {
-        return [...this.outboxDecisions.values()];
+    get transactionIds(): readonly number[] {
+        return [...this.transactionIdSet];
     }
 
     addTouched(recordType: string, syncId: string, touchedRows: ReadonlyArray<readonly [string, string]>): void {
@@ -47,6 +57,19 @@ export class SyncApplyTracker {
 
     addLeftMergeIds(mergeIds: readonly number[]): void {
         mergeIds.forEach(mergeId => this.leftMergeIdSet.add(mergeId));
+    }
+
+    addTransactionIds(transactionIds: readonly number[]): void {
+        transactionIds.forEach(transactionId => this.transactionIdSet.add(transactionId));
+    }
+
+    spendWakeBudget(count: number): void {
+        this.remainingWakeBudget -= count;
+    }
+
+    replay(syncIds: readonly string[], accountIds: readonly number[]): void {
+        syncIds.forEach(syncId => this.replayedSyncIds.add(syncId));
+        accountIds.forEach(accountId => this.replayedAccountIds.add(accountId));
     }
 
     decideOutbox(decision: SyncReenqueuedRecordInterface): void {
@@ -76,11 +99,13 @@ export class SyncApplyTracker {
             touchedRows: SyncApplyTracker.toRecord(this.touchedByTable),
             deleted: SyncApplyTracker.toRecord(this.deletedByType),
             accountIds: this.accountIds,
+            replayedSyncIds: [...this.replayedSyncIds].sort(),
+            replayedAccountIds: [...this.replayedAccountIds],
             heldBack,
             skipped: this.skippedCount,
             rejected: this.rejectedRecords,
             pausedZones,
-            reenqueued: this.pendingOutboxDecisions.filter(({ changedColumns }) => !isEmptyArray(changedColumns)),
+            reenqueued: [...this.outboxDecisions.values()].filter(({ changedColumns }) => !isEmptyArray(changedColumns)),
             merged
         };
     }

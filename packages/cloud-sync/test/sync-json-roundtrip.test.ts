@@ -5,6 +5,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
+import { SyncPendingRepository } from '../src/apply/repository/sync-pending.repository';
 import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.service';
 import { readStoredMovedTo } from '../src/apply/utils/read-stored-moved-to.util';
 import * as stringifySyncJsonModule from '../src/apply/utils/stringify-sync-json.util';
@@ -34,6 +35,7 @@ it.effect('loadBaseRows decodes stored records without invoking stringifySyncJso
         Layer.provide(
             Layer.mergeAll(
                 Layer.mock(SyncApplyRepository, {}),
+                Layer.mock(SyncPendingRepository, {}),
                 Layer.mock(SyncRecordRepository, {
                     findByKeys: () =>
                         Effect.succeed([

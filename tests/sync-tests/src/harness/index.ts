@@ -261,3 +261,34 @@ export { financeToolTestLayer } from './finance-chat/finance-tool-test-layer';
 export { toFieldRecord } from './finance-chat/to-field-record';
 export { makeLlamaServerFinanceChatModel } from './finance-chat/llama-server-finance-chat-model';
 export { withoutRequestTimeout } from './utils/without-request-timeout.util';
+export {
+    AMOUNT,
+    DELIVERIES,
+    pullBeforePush,
+    pullOnDeviceB,
+    settleAndExpectNothingLeft,
+    mergeDuplicateCaptureOnBoth,
+    mergeRefundOnBoth,
+    separateOnDeviceAThenPullOnB,
+    readBalances,
+    readLiveTransactions,
+    standalone,
+    expectOnBoth,
+    expectNothingPending,
+    separateOnDeviceA,
+    bootstrapTransferMccDevices,
+    seedTransferExpense,
+    seedTransferIncome,
+    expectSettledSeparateTransfer,
+    mergeNewIncomeOnDeviceB,
+    revertOnDeviceB,
+    revertCanonicalMergeOf,
+    revertMergeOf,
+    revertAllMerges,
+    mirrorMarketData,
+    reapplyAll,
+    pushNewIncomeMergeFromDeviceB,
+    seedNewIncomeOnDeviceB
+} from './cloud/concurrent-merge-harness';
+export { applyOnDevice, countLikeScans, holdAsAwaitingTransactions, pushExpensesAwaitingAParent } from './cloud/reference-loop-harness';
+export { mergeRefundByHand } from './cloud/merge-refund-by-hand';

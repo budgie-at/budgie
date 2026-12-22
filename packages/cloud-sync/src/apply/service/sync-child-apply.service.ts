@@ -19,6 +19,7 @@ import { SYNC_INSERT_PLACEHOLDERS } from '../constant/sync-insert-placeholders.c
 import { SYNC_JSON_UNKNOWN_SCHEMA } from '../constant/sync-json-unknown-schema.constant';
 import { SYNC_SEARCH_TITLE_TABLES, SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
+import { SyncPendingRepository } from '../repository/sync-pending.repository';
 import { diffSyncCells } from '../utils/diff-sync-cells.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
@@ -45,6 +46,7 @@ const TRANSACTIONS_TABLE = 'transactions';
 export class SyncChildApplyService extends Context.Service<SyncChildApplyService>()('@budgie/cloud-sync/SyncChildApplyService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
+        const pendingRepository = yield* SyncPendingRepository;
         const recordRepository = yield* SyncRecordRepository;
         const transactionEntryBaseValuationRepository = yield* TransactionEntryBaseValuationRepository;
         const entriesTable = 'transaction_entries';
@@ -120,7 +122,11 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
         });
 
         const findSplitHomeLocalId = Effect.fnUntraced(function* (linkId: string) {
-            for (const record of yield* repository.findFamilyRecords(linkId)) {
+            if (!(yield* pendingRepository.hasSplitLeg(linkId))) {
+                return null;
+            }
+
+            for (const record of yield* pendingRepository.findFamilyRecords(linkId)) {
                 const localId =
                     record.syncId === linkId ? null : yield* repository.findLocalId(TRANSACTIONS_TABLE, record.syncZone, record.syncId);
 
@@ -508,6 +514,11 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
     })
 }) {
     static readonly layer = Layer.effect(SyncChildApplyService, SyncChildApplyService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, SyncRecordRepository.layer, TransactionEntryBaseValuationRepository.layer])
+        Layer.provide([
+            SyncApplyRepository.layer,
+            SyncPendingRepository.layer,
+            SyncRecordRepository.layer,
+            TransactionEntryBaseValuationRepository.layer
+        ])
     );
 }

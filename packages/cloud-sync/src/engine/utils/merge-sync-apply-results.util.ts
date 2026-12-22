@@ -54,6 +54,8 @@ export const mergeSyncApplyResults = (current: SyncApplyResultInterface, next: S
         touchedRows: mergeRecordArrays(current.touchedRows, next.touchedRows),
         deleted: mergeRecordArrays(current.deleted, next.deleted),
         accountIds: [...new Set([...current.accountIds, ...next.accountIds])],
+        replayedSyncIds: [...new Set([...current.replayedSyncIds, ...next.replayedSyncIds])].sort(),
+        replayedAccountIds: [...new Set([...current.replayedAccountIds, ...next.replayedAccountIds])],
         heldBack: next.heldBack,
         skipped: current.skipped + next.skipped,
         rejected: [...current.rejected, ...next.rejected],

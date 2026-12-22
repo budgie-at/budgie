@@ -11,7 +11,12 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
+import { SyncPendingRepository } from '../src/apply/repository/sync-pending.repository';
 import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-balance-refresher.service';
+import { SyncApplyIntakeService } from '../src/apply/service/sync-apply-intake.service';
+import { SyncApplyPassService } from '../src/apply/service/sync-apply-pass.service';
+import { SyncApplyReplayService } from '../src/apply/service/sync-apply-replay.service';
+import { SyncApplyUnitBuilderService } from '../src/apply/service/sync-apply-unit-builder.service';
 import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.service';
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
@@ -109,11 +114,13 @@ const makeApplyHarness = (options: HarnessOptions) => {
 
     const dbLayer = makeTestDbLayer(null);
     const applyRepoLayer = Layer.mock(SyncApplyRepository, {
-        findPausedZones: () => Effect.succeed([]),
-        findPendingByKeys: () => Effect.succeed([]),
         savepoint: Effect.succeed([]),
         releaseSavepoint: Effect.succeed([]),
-        rollbackSavepoint: Effect.succeed([]),
+        rollbackSavepoint: Effect.succeed([])
+    });
+    const pendingRepoLayer = Layer.mock(SyncPendingRepository, {
+        findPausedZones: () => Effect.succeed([]),
+        findPendingByKeys: () => Effect.succeed([]),
         findFamilyRecords: linkId => Effect.succeed(options.familyRecords?.(linkId) ?? []),
         findPendingWaitingFor: missingSyncIds => Effect.succeed(options.waitingFor?.(missingSyncIds) ?? []),
         addPending: input =>
@@ -122,6 +129,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
             }),
         removePending: () => Effect.void,
         removePendingBatch: () => Effect.void,
+        findLastPendingId: Effect.succeed(0),
         countPending: Effect.sync(() => addedPending.length)
     });
     const applyStateLayer = Layer.mock(SyncApplyStateRepository, {
@@ -149,16 +157,25 @@ const makeApplyHarness = (options: HarnessOptions) => {
             })
     });
 
+    const unitBuilderLayer = Layer.effect(SyncApplyUnitBuilderService, SyncApplyUnitBuilderService.make).pipe(
+        Layer.provide(pendingRepoLayer)
+    );
+    const passDependencies = Layer.mergeAll(applyRepoLayer, pendingRepoLayer, outboxLayer, recordRepoLayer);
+    const intakeLayer = Layer.effect(SyncApplyIntakeService, SyncApplyIntakeService.make).pipe(
+        Layer.provide([passDependencies, Layer.mock(SyncApplyReplayService, { track: () => Effect.void })])
+    );
+    const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
+        Layer.provide([passDependencies, unitServiceLayer, unitBuilderLayer])
+    );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(
             Layer.mergeAll(
-                applyRepoLayer,
+                passDependencies,
                 applyStateLayer,
-                outboxLayer,
-                recordRepoLayer,
                 balanceRefresherLayer,
                 derivedMatcherLayer,
-                unitServiceLayer,
+                intakeLayer,
+                passLayer,
                 Layer.mock(SyncMergeReleaseService, { separate: () => Effect.succeed([]) })
             )
         ),
