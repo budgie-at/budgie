@@ -3,12 +3,12 @@ import { expect } from 'e2e';
 import * as a from '../support/budgie/accounts.ts';
 import * as c from '../support/budgie/categories.ts';
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
 const DEPOSIT = 'E2E Deposit Account';
 
-test('37 deposit lifecycle', { tags: ['accounts'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('37 deposit lifecycle', { tags: ['accounts'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const depositCard = async () => {

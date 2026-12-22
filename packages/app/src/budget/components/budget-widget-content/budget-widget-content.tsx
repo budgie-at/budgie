@@ -13,22 +13,16 @@ export const BudgetWidgetContent = () => {
         return null;
     }
 
-    if (!isDefined(data)) {
-        return (
-            <EntranceReveal step={2}>
-                <BudgetEmptyState testID={BudgetSelector.WidgetEmptyState} />
-            </EntranceReveal>
-        );
-    }
-
-    return (
-        <EntranceReveal step={2}>
-            <BudgetWidgetCard
-                budget={data.budget}
-                projection={data.projection}
-                instrument={data.instrument}
-                categoryTitlesById={data.categoryTitlesById}
-            />
-        </EntranceReveal>
+    const widget = isDefined(data) ? (
+        <BudgetWidgetCard
+            budget={data.budget}
+            projection={data.projection}
+            instrument={data.instrument}
+            categoryTitlesById={data.categoryTitlesById}
+        />
+    ) : (
+        <BudgetEmptyState testID={BudgetSelector.WidgetEmptyState} />
     );
+
+    return <EntranceReveal step={2}>{widget}</EntranceReveal>;
 };

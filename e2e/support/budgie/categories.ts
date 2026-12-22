@@ -1,6 +1,6 @@
 import { expect } from 'e2e';
 
-import { byId, done, expectId, expectNoId, expectSettledId, settledBounds, sleep, tapId, tapUntil, type Ctx } from './core.ts';
+import { byId, done, expectId, expectNoId, expectSettledId, isIos, settledBounds, sleep, tapId, tapUntil, type Ctx } from './core.ts';
 
 /**
  * subflows/shared/create-entity-from-transaction: open a picker from the
@@ -56,7 +56,9 @@ export async function selectCategory(ctx: Ctx, name: string): Promise<void> {
 export async function pickCategoryCard(ctx: Ctx, name: string): Promise<void> {
     await expectSettledId(ctx, 'CategoryPickerBottomSheet.Input');
     await byId(ctx.screen, 'CategoryPickerBottomSheet.Input').fill(name);
-    await done(ctx);
+    if (isIos(ctx)) {
+        await done(ctx);
+    }
     const card = byId(ctx.screen, `CategoryPickerBottomSheet.Card.${name}.Label`);
     await expect(card).toBeVisible({ timeout: 15_000 });
     await card.tap();

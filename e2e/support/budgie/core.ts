@@ -14,6 +14,8 @@ import {
 } from '@mobile-ci/e2e-simlock/steps';
 import { expect } from 'e2e';
 
+import { runOptions } from '../config.ts';
+
 import { BUNDLE_ID, clearDatabase, documentsOf, ensureFixtures, seedDatabase } from './fixtures.ts';
 
 import type { Device } from '@e2e-dev/mobile';
@@ -47,10 +49,8 @@ export async function expectSwitch(ctx: Ctx, locator: Locator, isOn: boolean, ti
     const options = timeout === undefined ? undefined : { timeout };
     if (isIos(ctx)) {
         await expect(locator).toHaveValue(isOn ? '1' : '0', options);
-    } else if (isOn) {
-        await expect(locator).toBeChecked(options);
     } else {
-        await expect(locator).not.toBeChecked(options);
+        await expect(locator).toBeChecked({ ...options, checked: isOn });
     }
 }
 
@@ -77,6 +77,21 @@ export async function tapText(ctx: Ctx, text: string | RegExp): Promise<void> {
 
 export async function fillId(ctx: Ctx, testId: string, text: string): Promise<void> {
     await byId(ctx.screen, testId).fill(text);
+}
+
+export async function typeAmountDigits(ctx: Ctx, testId: string, digits: string): Promise<void> {
+    const field = byId(ctx.screen, testId);
+    await field.tap();
+    if (isIos(ctx)) {
+        await expectId(ctx, 'inputView');
+        for (const digit of digits) {
+            await ctx.screen.getByText(digit, { exact: true }).last().tap();
+        }
+    } else {
+        await expect(field).toBeFocused();
+        await field.fill(digits);
+    }
+    await expect(field).toHaveValue(digits);
 }
 
 export async function expectId(ctx: Ctx, testId: string, timeout?: number): Promise<void> {
@@ -133,6 +148,11 @@ export async function openLink(ctx: Ctx, url: string): Promise<void> {
     }
 }
 
+export async function expectSheetSettled(ctx: Ctx, testId: string): Promise<void> {
+    await expectNoId(ctx, 'MorphScrim');
+    await expectSettledId(ctx, testId);
+}
+
 /** Waits until `testId` is visible and its frame holds still for one poll, so a sheet still springing in cannot slide another control under the next tap. */
 export async function expectSettledId(ctx: Ctx, testId: string): Promise<void> {
     const locator = byId(ctx.screen, testId);
@@ -155,6 +175,17 @@ export async function expectSettledId(ctx: Ctx, testId: string): Promise<void> {
         previous = current;
     }
     throw new Error(`${testId} kept moving for 5s`);
+}
+
+export async function clearSearch(ctx: Ctx, testId: string): Promise<void> {
+    if (isIos(ctx)) {
+        await byId(ctx.screen, testId).clear();
+        return;
+    }
+    await expectSettledId(ctx, testId);
+    const clear = ctx.screen.getByRole('button', { name: 'Tap to clear' });
+    await clear.tap();
+    await expect(clear).toBeHidden();
 }
 
 /** subflows/shared/select-category-by-search */
@@ -235,8 +266,10 @@ export class Budgie {
             }
         });
         await phase('launch', async () => {
-            await app.open();
-            if (!isIos(this.ctx)) {
+            if (isIos(this.ctx)) {
+                await app.open();
+            } else {
+                await this.ctx.device.openApp(BUNDLE_ID);
                 await this.expectAndroidAppForeground(lease);
             }
             const wait = options.wait ?? (options.fixture === undefined ? 'none' : 'balance');
@@ -253,10 +286,11 @@ export class Budgie {
         });
     }
 
-    /** Fails fast when `app.open()` returned but the app did not stay in the foreground, keeping the device's own account of why. */
+    /** Fails fast when `device.openApp()` returned but the app did not stay in the foreground, keeping the device's own account of why. */
     private async expectAndroidAppForeground(lease: string): Promise<void> {
+        const timeout = runOptions.launchTimeout;
         try {
-            await expect.poll(async () => (await this.ctx.device.foregroundApp()).bundleId, { timeout: 5_000 }).toBe(BUNDLE_ID);
+            await expect.poll(async () => (await this.ctx.device.foregroundApp()).bundleId, { timeout }).toBe(BUNDLE_ID);
         } catch {
             const sections = await Promise.all(
                 ANDROID_LAUNCH_DIAGNOSTICS.map(async command => {
@@ -268,7 +302,7 @@ export class Budgie {
             const file = join(DIAGNOSTICS_DIR, `android-launch-${lease}-${Date.now()}.txt`);
             writeFileSync(file, sections.join('\n\n'));
             throw new Error(
-                `app not foreground after launch: ${BUNDLE_ID} was not in the foreground within 5s of app.open(); device diagnostics in ${file}`
+                `Could not confirm ${BUNDLE_ID} in the foreground within ${timeout}ms of device.openApp(). Device diagnostics in ${file}`
             );
         }
     }

@@ -2,12 +2,12 @@ import { expect } from 'e2e';
 
 import * as bu from '../support/budgie/budget.ts';
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
 const ROW = 'RecurringPane.Row.E2E_Manual_Netflix';
 
-test('46 recurring manual series', { tags: ['recurring'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('46 recurring manual series', { tags: ['recurring'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
 
     await budgie.start({ fixture: '20.db' });
@@ -30,7 +30,9 @@ test('46 recurring manual series', { tags: ['recurring'], platforms: PENDING_AND
         await b.expectId(ctx, 'CategoryPickerBottomSheet.Input');
         await b.expectSettledId(ctx, 'CategoryPickerBottomSheet.Input');
         await b.tapId(ctx, 'CategoryPickerBottomSheet.Input');
-        await b.expectId(ctx, 'inputView');
+        if (b.isIos(ctx)) {
+            await b.expectId(ctx, 'inputView');
+        }
         await expect(b.byId(ctx.screen, 'CategoryPickerBottomSheet.Input')).toBeFocused();
         await b.selectCategoryBySearch(ctx, 'Groceries');
         await b.tapId(ctx, 'RecurringForm.Kind.EXPENSE');
