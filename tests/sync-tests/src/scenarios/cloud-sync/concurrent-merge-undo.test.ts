@@ -46,6 +46,8 @@ const readAccountId = (database: DB, externalId = 'mono-from') =>
         ([{ id }]) => id
     );
 
+const TRANSFER_SPACING_MS = 30 * 86_400_000;
+
 const operatedAfter = (milliseconds: number) => new Date(OPERATED_AT.getTime() + milliseconds);
 
 const bootstrapTwoTransfers = bootstrapDevices(seed =>
@@ -60,11 +62,11 @@ const bootstrapTwoTransfers = bootstrapDevices(seed =>
 
         for (const index of [0, 1]) {
             yield* seed.bankPairExpense(
-                { externalId: `out-${index}`, operatedAt: operatedAfter(index * 2_000) },
+                { externalId: `out-${index}`, operatedAt: operatedAfter(index * TRANSFER_SPACING_MS) },
                 { accountId: from, amount: AMOUNT, mccCategoryId }
             );
             yield* seed.bankPairIncome(
-                { externalId: `in-${index}`, operatedAt: operatedAfter(index * 2_000 + 1_000) },
+                { externalId: `in-${index}`, operatedAt: operatedAfter(index * TRANSFER_SPACING_MS + 1_000) },
                 { accountId: to, amount: AMOUNT, mccCategoryId }
             );
         }
