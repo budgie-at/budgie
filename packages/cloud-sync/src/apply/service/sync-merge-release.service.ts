@@ -20,27 +20,33 @@ export class SyncMergeReleaseService extends Context.Service<SyncMergeReleaseSer
                 .findConsolidationParentsByIds([mergeId])
                 .pipe(Effect.map(merges => merges.at(0)?.consolidationParentTransactionId ?? null));
 
+        const findOuterMergeIds = Effect.fn('SyncMergeReleaseService.findOuterMergeIds')(function* (mergeId: number) {
+            const outerMergeIds: number[] = [];
+            let outerMergeId = yield* findOuterMergeId(mergeId);
+
+            while (isDefined(outerMergeId) && !outerMergeIds.includes(outerMergeId)) {
+                outerMergeIds.unshift(outerMergeId);
+                outerMergeId = yield* findOuterMergeId(outerMergeId);
+            }
+
+            return outerMergeIds;
+        });
+
         return {
             returnEntries: (mergeId: number) => unconsolidationService.returnEntries(mergeId),
-            findOuterMergeIds: Effect.fn('SyncMergeReleaseService.findOuterMergeIds')(function* (mergeId: number) {
-                const outerMergeIds: number[] = [];
-                let outerMergeId = yield* findOuterMergeId(mergeId);
-
-                while (isDefined(outerMergeId) && !outerMergeIds.includes(outerMergeId)) {
-                    outerMergeIds.unshift(outerMergeId);
-                    outerMergeId = yield* findOuterMergeId(outerMergeId);
-                }
-
-                return outerMergeIds;
-            }),
+            findOuterMergeIds,
             separate: Effect.fn('SyncMergeReleaseService.separate')(function* (mergeIds: readonly number[]) {
                 if (isEmptyArray(mergeIds)) {
                     return [];
                 }
 
-                const merges = yield* transactionRepository.findByIds([...mergeIds]);
+                const mergeChains = yield* Effect.forEach(mergeIds, mergeId =>
+                    Effect.map(findOuterMergeIds(mergeId), outerMergeIds => [...outerMergeIds, mergeId])
+                );
+                const orderedMergeIds = [...new Set(mergeChains.flat())];
+                const merges = yield* transactionRepository.findByIds(orderedMergeIds);
                 const syntheticIds = new Set(merges.filter(merge => !isPreExistingCanonical(merge)).map(({ id }) => id));
-                const syntheticMergeIds = mergeIds.filter(mergeId => syntheticIds.has(mergeId));
+                const syntheticMergeIds = orderedMergeIds.filter(mergeId => syntheticIds.has(mergeId));
                 const accountIds = yield* unconsolidationService.collectAffectedAccountIds(syntheticMergeIds);
 
                 yield* Effect.forEach(syntheticMergeIds, mergeId => unconsolidationService.unconsolidateById(mergeId), { discard: true });

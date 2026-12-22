@@ -250,7 +250,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                     }
                 }
 
-                yield* applyRepository.removePendingBatch(settledKeys);
+                const pendingRemoval = yield* Effect.exit(applyRepository.removePendingBatch(settledKeys));
 
                 const failures = [
                     ...event.failedSaves,
@@ -263,7 +263,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                 const conflictResults = yield* Effect.forEach(failures, failure => handleFailure(failure, batchRecovery));
                 const [firstConflictResult, ...otherConflictResults] = conflictResults.filter(isDefined);
 
-                const acknowledgement = yield* Effect.exit(acknowledgeComplete(touched));
+                const acknowledgement = yield* Effect.exit(Effect.andThen(pendingRemoval, acknowledgeComplete(touched)));
 
                 if (isDefined(firstConflictResult)) {
                     yield* automateSyncApplyResult(

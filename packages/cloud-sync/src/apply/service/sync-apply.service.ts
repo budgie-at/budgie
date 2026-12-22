@@ -263,9 +263,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         }
 
                         if (isDefined(outcome.leftMergeId)) {
-                            const outerMergeIds = yield* mergeReleaseService.findOuterMergeIds(outcome.leftMergeId);
-
-                            tracker.addLeftMergeIds([...outerMergeIds, outcome.leftMergeId]);
+                            tracker.addLeftMergeIds([outcome.leftMergeId]);
                         }
 
                         if (isDefined(outcome.keptColumns)) {

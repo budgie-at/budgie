@@ -125,14 +125,18 @@ describe('cloud-sync/sync-service automation', () => {
         )
     );
 
-    it.effect('automates the server conflicts of a sent event whose acknowledgement fails', () =>
+    it.effect.each(['sync_outbox', 'sync_pending'])('automates the server conflicts of a sent event whose %s cleanup fails', tableName =>
         runSyncService((context, service) =>
             Effect.gen(function* () {
                 const { acceptedSyncId, event } = yield* sendAcceptedSaveWithConflict(context, service);
                 const automatedBefore = context.automation.holder.results.length;
 
                 yield* testDb.$client.unsafe(
-                    `CREATE TRIGGER fail_acknowledgement BEFORE DELETE ON sync_outbox WHEN OLD.sync_id = '${acceptedSyncId}' BEGIN SELECT RAISE(ABORT, 'acknowledgement failed'); END`
+                    `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload) VALUES (?, ?, 'Account', 'Account', 'missing', '{}')`,
+                    [PERSONAL_SYNC_ZONE, acceptedSyncId]
+                );
+                yield* testDb.$client.unsafe(
+                    `CREATE TRIGGER fail_acknowledgement BEFORE DELETE ON ${tableName} WHEN OLD.sync_id = '${acceptedSyncId}' BEGIN SELECT RAISE(ABORT, 'acknowledgement failed'); END`
                 );
 
                 const exit = yield* Effect.exit(service.handleSentChanges(event));
