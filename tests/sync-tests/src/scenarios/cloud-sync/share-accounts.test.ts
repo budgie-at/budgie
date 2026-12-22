@@ -105,6 +105,17 @@ const insertPersonalRejectedGroup = (database: DB, title: string) =>
         [PERSONAL_SYNC_ZONE, title]
     );
 
+const shareJointWithMisalignedGroup = (title: string) =>
+    Effect.gen(function* () {
+        const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+
+        yield* shareAndUpload(testDb, clouds, joint.id);
+        yield* insertPersonalRejectedGroup(testDb, title);
+        yield* testDb.$client.unsafe(`DELETE FROM sync_outbox`);
+
+        return joint;
+    });
+
 const expectRejectedGroupZone = (database: DB, zone: string) =>
     Effect.gen(function* () {
         expect(yield* queryRows(database, `SELECT sync_zone AS zone FROM transaction_rejected_groups`)).toEqual([{ zone }]);
@@ -390,13 +401,32 @@ describe('cloud-sync/share-accounts', () => {
                 })
         );
 
+        it.effect(
+            'queues the new copy of a moved transaction before the removal of the old one when its rejected group is misaligned',
+            () =>
+                Effect.gen(function* () {
+                    const joint = yield* shareJointWithMisalignedGroup('Dinner');
+
+                    yield* unshareAccount(testDb, joint.id);
+
+                    expect(
+                        yield* queryRows(
+                            testDb,
+                            `SELECT o.sync_zone AS zone, o.operation FROM sync_outbox o INNER JOIN transactions t ON t.sync_id = o.sync_id
+                        WHERE t.title = 'Dinner' ORDER BY o.id`
+                        )
+                    ).toEqual([
+                        { zone: PERSONAL_SYNC_ZONE, operation: 'SAVE' },
+                        { zone: HOUSEHOLD_SYNC_ZONE, operation: 'DELETE' }
+                    ]);
+                    yield* expectRejectedGroupZone(testDb, PERSONAL_SYNC_ZONE);
+                })
+        );
+
         it.effect('moves a rejected group row into the zone of its transaction and uploads it when zones are reconciled', () =>
             Effect.gen(function* () {
-                const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+                yield* shareJointWithMisalignedGroup('Lunch');
 
-                yield* shareAndUpload(testDb, clouds, joint.id);
-                yield* insertPersonalRejectedGroup(testDb, 'Lunch');
-                yield* testDb.$client.unsafe(`DELETE FROM sync_outbox`);
                 yield* reconcileDevice(testDb);
 
                 yield* expectRejectedGroupZone(testDb, HOUSEHOLD_SYNC_ZONE);
