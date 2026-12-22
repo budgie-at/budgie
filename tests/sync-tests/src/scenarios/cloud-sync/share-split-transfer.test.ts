@@ -1,8 +1,14 @@
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
-import { TestSeedService } from '@budgie-at/test-kit';
-import { CloudSyncStatusEnum, ICloudParticipantRole, ICloudSyncScope, SyncApplyService } from '@budgie/cloud-sync';
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, Db, SyncZoneRoleEnum } from '@budgie/contracts';
+import { resetTestDb, TestSeedService } from '@budgie-at/test-kit';
+import {
+    CloudSyncStatusEnum,
+    ICloudParticipantRole,
+    ICloudSyncScope,
+    SYNC_RECORD_SCHEMA_VERSION,
+    SyncApplyService
+} from '@budgie/cloud-sync';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, Db, SyncRecordTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -29,8 +35,11 @@ import {
     expectNoRejections,
     pullHousehold,
     shareAndUpload,
-    startHousehold
+    startHousehold,
+    onDevice
 } from '../../harness';
+
+import type { SyncIncomingRecordInterface } from '@budgie/cloud-sync';
 
 const OPERATED_AT = new Date('2026-10-06T10:00:00Z');
 const SHARED_AMOUNT = 7_654_321;
@@ -103,6 +112,55 @@ describe('cloud-sync/share-split-transfer', () => {
                 );
                 expect(yield* countRows(deviceB, 'transactions')).toBe(1);
                 expect(yield* queryRows(deviceB, 'SELECT amount FROM transaction_entries')).toEqual([{ amount: SHARED_AMOUNT }]);
+            })
+        );
+
+        it.effect('does not show a leg as its own transaction while its held home waits for an account', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startSharedTransfer(SyncZoneRoleEnum.PARTICIPANT);
+                const records = [...clouds.personal.pull('split'), ...clouds.household.pull('split')].flatMap(batch => batch.records);
+                const isAccount = (title: string) => (record: (typeof records)[number]) =>
+                    record.record['recordType'] === 'Account' && JSON.stringify(record.record['encryptedFields']).includes(title);
+                const home = records.filter(({ record }) => JSON.stringify(record['encryptedFields']).includes('Top up savings'));
+                const leg = records.filter(({ record }) => record['recordType'] === 'TransactionLeg');
+                const savings = records.filter(isAccount('Savings'));
+                const rest = records.filter(record => ![...home, ...leg, ...savings].includes(record));
+                const deliver = (batch: readonly SyncIncomingRecordInterface[]) =>
+                    onDevice(
+                        deviceB,
+                        Effect.flatMap(SyncApplyService, service => service.apply({ records: batch, deletions: [] }))
+                    );
+                const category = (recordName: string, parentSyncId?: string) => ({
+                    systemFields: null,
+                    record: {
+                        recordType: SyncRecordTypeEnum.CATEGORY,
+                        recordName,
+                        zone: HOUSEHOLD_SYNC_ZONE,
+                        schemaVersion: SYNC_RECORD_SCHEMA_VERSION,
+                        encryptedFields: { icon: 'Tag', title: recordName, ...(parentSyncId !== undefined && { parentSyncId }) }
+                    }
+                });
+                const categorizedLeg = leg.map(({ record, systemFields }) => ({
+                    systemFields,
+                    record: {
+                        ...record,
+                        encryptedFields: {
+                            ...record.encryptedFields,
+                            entries: String(record.encryptedFields['entries']).replace('{', '{"categorySyncId":"late-child",')
+                        }
+                    }
+                }));
+                const transfers = queryRows(deviceB, "SELECT id FROM transactions WHERE type = 'TRANSFER'");
+
+                yield* resetTestDb(deviceB);
+                yield* deliver(rest);
+                yield* deliver([category('late-child', 'late-parent')]);
+                yield* deliver(categorizedLeg);
+                yield* deliver([category('late-parent'), ...home]);
+                expect(yield* transfers).toEqual([]);
+                yield* deliver(savings);
+                expect(yield* transfers).toHaveLength(1);
+                expect(yield* countRows(deviceB, 'sync_pending')).toBe(0);
             })
         );
 

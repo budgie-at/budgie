@@ -225,6 +225,60 @@ describe('cloud-sync/merges waiting for their sources', () => {
                 })
         );
 
+        it.effect.each(['deleted soft', 'deleted hard', 'undone'] as const)(
+            'ends a peer merge at once when a source it claims left here: %s',
+            left =>
+                Effect.gen(function* () {
+                    const { phone, tablet } = yield* pair;
+
+                    if (left === 'undone') {
+                        yield* phone.merge;
+                        yield* phone.undo;
+                        yield* phone.run(`DELETE FROM sync_outbox WHERE operation = 'DELETE'`);
+                    } else {
+                        yield* phone.remove('tx-expense', left === 'deleted hard' ? 'hard' : 'soft');
+                    }
+
+                    yield* tablet.merge;
+                    yield* tablet.push;
+
+                    const delivered = left === 'undone' ? ['TRANSFER_PAIR'] : ['TRANSFER_PAIR', 'tx-income'];
+
+                    yield* phone.deliver(...(yield* tablet.records(...delivered)));
+                    yield* phone.expectState({ ...(left === 'undone' ? SEPARATE : separate([AMOUNT])), pending: 0 });
+                    yield* phone.matchesLedger;
+                })
+        );
+
+        it.effect.each(['never uploaded', 'uploaded before'])('takes the comment of a source whose merge was undone here: %s', history =>
+            Effect.gen(function* () {
+                const { phone, tablet, settle } = yield* pair;
+                const isUploaded = history === 'uploaded before';
+
+                yield* phone.merge;
+                yield* isUploaded ? settle : Effect.void;
+                yield* phone.undo;
+                yield* isUploaded ? phone.run(`DELETE FROM sync_outbox WHERE operation = 'DELETE'`) : tablet.merge;
+                yield* tablet.comment('tx-expense');
+                yield* tablet.push;
+                yield* phone.receive('tx-expense');
+                yield* phone.expectState({ merges: [], pending: 0 });
+                yield* phone.expectCount(`transactions WHERE comment = 'lunch'`, 1);
+            })
+        );
+
+        it.effect('shows a source from an earlier batch once the category of its merge arrives', () =>
+            Effect.gen(function* () {
+                const { tablet, merge, income } = yield* claimedForEmptyTablet;
+
+                yield* tablet.deliver(income);
+                yield* tablet.deliver(yield* editFirstEntry(merge, { categorySyncId: 'late-category' }));
+                yield* tablet.deliver(category('late-category'));
+                yield* tablet.expectState({ ...separate([AMOUNT]), pending: 1 });
+                yield* tablet.matchesLedger;
+            })
+        );
+
         it.effect('keeps an amount edited while its merge waits', () =>
             Effect.gen(function* () {
                 const { phone, both, exchanged, merge, expense, income } = yield* claimed;
