@@ -277,6 +277,10 @@ describe('consolidation/rejected-group-candidates', () => {
     it.effect('never scans the ledger for rejected groups on a database without planner statistics', () =>
         Effect.gen(function* () {
             const repository = yield* TransactionRejectedGroupRepository;
+
+            yield* testDb.$client.unsafe(`DELETE FROM sqlite_stat1`);
+            yield* testDb.$client.unsafe(`ANALYZE sqlite_schema`);
+
             const plan = [
                 ...(yield* explainQueryPlan(repository.findCanonicalsContainingRejectedGroup)),
                 ...(yield* explainQueryPlan(repository.findIdsInRejectedGroups([1]))),
