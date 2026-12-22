@@ -3,34 +3,19 @@ import { HOUSEHOLD_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import {
-    ABSORBED,
-    AMOUNT,
-    countRows,
-    expectLedgers,
-    LIVE_PAIRS,
-    pullHousehold,
-    queryRows,
-    readOutboxRows,
-    reapplyAll,
-    refreshAllBalances,
-    shareAccount,
-    startHousehold,
-    testDb,
-    uploadDevice
-} from '../../harness';
+import { countRows, expectLedgers, pullHousehold, readOutboxRows, shareAccount, startHousehold, testDb, uploadDevice } from '../../harness';
+import { PAIRED } from '../../harness/cloud/merge-devices';
+import { editsOf, readsOf } from '../../harness/cloud/merge-edits';
 
 const seedMergedTransfer = Effect.gen(function* () {
     const seed = new TestSeedService(testDb);
-    const joint = yield* seed.account({ title: 'Joint' });
-    const savings = yield* seed.account({ title: 'Savings' });
-    const [{ id: mccCategoryId }] = yield* queryRows<{ readonly id: number }>(testDb, `SELECT id FROM mcc_categories WHERE mcc = '4829'`);
-    const operatedAt = new Date('2026-10-06T10:00:00Z');
+    const joint = yield* seed.account({ title: 'Joint', externalId: 'mono-from' });
+    const savings = yield* seed.account({ title: 'Savings', externalId: 'mono-to' });
+    const device = editsOf(testDb);
 
-    yield* seed.bankPairExpense({ externalId: 'tx-expense', operatedAt }, { accountId: joint.id, amount: AMOUNT, mccCategoryId });
-    yield* seed.bankPairIncome({ externalId: 'tx-income', operatedAt }, { accountId: savings.id, amount: AMOUNT, mccCategoryId });
-    yield* reapplyAll(testDb);
-    yield* refreshAllBalances(testDb);
+    yield* device.bank('tx-expense', { mcc: '4829' });
+    yield* device.bank('tx-income', { mcc: '4829' });
+    yield* device.merge;
 
     return { joint, savings };
 });
@@ -55,8 +40,7 @@ describe('cloud-sync/moving a merged transaction between zones', () => {
                 yield* pullHousehold(testDb, clouds, 'device-a');
                 yield* pullHousehold(deviceB, clouds, 'device-b');
 
-                expect(yield* countRows(testDb, LIVE_PAIRS)).toBe(1);
-                expect(yield* countRows(testDb, ABSORBED)).toBe(2);
+                yield* readsOf(testDb).expectState(PAIRED);
                 expect(yield* countRows(testDb, 'transactions WHERE sync_zone = ?', [HOUSEHOLD_SYNC_ZONE])).toBeGreaterThan(0);
                 yield* expectLedgers(testDb, deviceB);
             })

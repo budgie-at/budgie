@@ -1,32 +1,22 @@
-import { assertStoredBalancesMatchLedger, makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
+import { makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
 import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import {
-    AMOUNT,
-    bootstrapTransferMccDevices,
-    expectOnBoth,
-    mergeDuplicateCaptureOnBoth,
     OPERATED_AT,
+    pullWithAutomation,
     pullZones,
+    queryRows,
     refreshAllBalances,
     shareAndUpload,
     shareDevices,
     startHousehold,
-    uploadDevice,
-    pullDevice,
-    pullWithAutomation,
-    pushDevice,
-    queryRows,
-    readBalances,
-    readLiveTransactions,
-    reapplyAll,
-    refreshAndSettle,
-    seedTransferExpense,
-    seedTransferIncome,
-    testDb
+    testDb,
+    uploadDevice
 } from '../../harness';
+import { captureMerged, PAIRED, pair, SEPARATE } from '../../harness/cloud/merge-devices';
+import { AMOUNT } from '../../harness/cloud/merge-edits';
 
 import type { ShareCloudsInterface } from '../../harness/cloud/share-harness';
 import type { DB } from '@budgie/contracts';
@@ -95,44 +85,28 @@ describe('cloud-sync/interrupted apply', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('the app stops between applying and automating', it => {
         it.effect('#2430 leaves replayed records unmerged with correct balances for a later run to merge', () =>
             Effect.gen(function* () {
-                const devices = yield* bootstrapTransferMccDevices;
-                const { deviceB, cloud } = devices;
+                const { tablet, cloud } = yield* pair;
 
-                yield* seedTransferExpense(devices);
-                yield* seedTransferIncome(devices, testDb);
-                yield* refreshAllBalances(testDb);
-                yield* pushDevice(testDb, cloud);
-                yield* pullDevice(deviceB, cloud, 'device-b');
-
-                expect((yield* readLiveTransactions(deviceB)).map(({ consolidationType }) => consolidationType)).toEqual([null, null]);
-
-                yield* pullWithAutomation(deviceB, cloud, 'device-b-replay');
-
-                expect((yield* readLiveTransactions(deviceB)).map(({ isAbsorbed }) => isAbsorbed)).toEqual([0, 0]);
-                expect(yield* readBalances(deviceB)).toEqual([-AMOUNT, AMOUNT]);
-                yield* assertStoredBalancesMatchLedger(deviceB);
-
-                yield* reapplyAll(deviceB);
-
-                expect((yield* readLiveTransactions(deviceB)).map(({ isAbsorbed }) => isAbsorbed)).toEqual([0, 1, 1]);
-                expect(yield* readBalances(deviceB)).toEqual([-AMOUNT, AMOUNT]);
-                yield* assertStoredBalancesMatchLedger(deviceB);
+                yield* tablet.expectState(SEPARATE);
+                yield* pullWithAutomation(tablet.database, cloud, 'device-b-replay');
+                yield* tablet.expectState(SEPARATE);
+                yield* tablet.matchesLedger;
+                yield* tablet.merge;
+                yield* tablet.expectState(PAIRED);
+                yield* tablet.matchesLedger;
             })
         );
 
         it.effect('#2430 writes no rows when replayed records leave nothing to do', () =>
             Effect.gen(function* () {
-                const { deviceB, cloud } = yield* mergeDuplicateCaptureOnBoth;
+                const { tablet, cloud, settle } = yield* captureMerged;
 
-                yield* refreshAndSettle(deviceB, cloud);
-                yield* pullWithAutomation(deviceB, cloud, 'device-b-first-replay');
-
-                yield* recordDataWrites(deviceB);
-
-                yield* pullWithAutomation(deviceB, cloud, 'device-b-replay');
-
-                expect(yield* queryRows(deviceB, `SELECT DISTINCT name FROM writes`)).toEqual([]);
-                yield* expectOnBoth(deviceB, readLiveTransactions, yield* readLiveTransactions(testDb));
+                yield* settle;
+                yield* pullWithAutomation(tablet.database, cloud, 'device-b-first-replay');
+                yield* recordDataWrites(tablet.database);
+                yield* pullWithAutomation(tablet.database, cloud, 'device-b-replay');
+                yield* tablet.expectCount('writes', 0);
+                yield* tablet.expectState({ links: ['Coffee Shop > bank-0'] });
             })
         );
     });
