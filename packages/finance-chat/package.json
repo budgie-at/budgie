@@ -17,10 +17,9 @@
         "build": "effect-tsgo tsrs -p tsconfig.json",
         "build:watch": "effect-tsgo tsrs -p tsconfig.json --watch",
         "clear": "rm -rf ./dist ./node_modules/.cache",
-        "lint": "oxlint --type-aware src",
         "test": "vitest run",
         "test:watch": "vitest",
-        "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json && effect-tsgo tsrs --noEmit -p tsconfig.test.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/budget": "workspace:*",

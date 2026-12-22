@@ -76,6 +76,7 @@
         "packages/app/scripts/**"
     ],
     "rules": {
+        "unicorn/prefer-blob-reading-methods": "off",
         "budgie/no-component-render-callback": "error",
         "effecttsgo/global-fetch": "error",
         "effecttsgo/global-fetch-in-effect": "error",
@@ -117,7 +118,6 @@
         "effecttsgo/yield-in-call-argument": "error",
         "effecttsgo/missed-pipeable-opportunity": "off",
         "effecttsgo/global-date-in-effect": "error",
-        "import/first": "off",
         "import/no-mutable-exports": "error",
         "typescript/consistent-generic-constructors": "error",
         "typescript/consistent-indexed-object-style": "error",
@@ -128,22 +128,17 @@
         "unicorn/custom-error-definition": "error",
         "unicorn/explicit-timer-delay": "error",
         "unicorn/no-document-cookie": "error",
-        "unicorn/no-magic-array-flat-depth": "error",
         "unicorn/no-useless-collection-argument": "error",
-        "unicorn/prefer-array-index-of": "off",
         "unicorn/prefer-default-parameters": "error",
         "unicorn/prefer-logical-operator-over-ternary": "error",
         "unicorn/prefer-modern-math-apis": "error",
         "unicorn/prefer-negative-index": "error",
         "unicorn/prefer-object-from-entries": "error",
-        "unicorn/prefer-response-static-json": "off",
         "unicorn/require-array-join-separator": "error",
         "unicorn/require-module-attributes": "error",
         "react/button-has-type": "error",
         "react/jsx-boolean-value": "error",
         "react/jsx-fragments": "error",
-        "react/no-clone-element": "off",
-        "react/no-react-children": "off",
         "react/prefer-function-component": "error",
         "react/self-closing-comp": "error",
         "typescript/prefer-readonly-parameter-types": "off",
@@ -251,7 +246,7 @@
                         "countThis": "never"
                     }
                 ],
-                "max-statements": "off",
+                "max-statements": ["error", { "max": 12 }, { "ignoreTopLevelFunctions": true }],
                 "new-cap": "off",
                 "no-alert": "error",
                 "no-array-constructor": "error",
@@ -960,6 +955,8 @@
                 "vitest/no-identical-title": "error",
                 "vitest/valid-expect": "error",
                 "vitest/no-standalone-expect": "off",
+                "oxc/approx-constant": "off",
+                "vitest/no-conditional-in-test": "off",
                 "vitest/require-mock-type-parameters": "off",
                 "vitest/expect-expect": "off",
                 "effecttsgo/strict-effect-provide": "off",
@@ -1223,14 +1220,6 @@
             }
         },
         {
-            "files": ["packages/*/test/**", "tests/**"],
-            "rules": {
-                "oxc/approx-constant": "off",
-                "vitest/no-conditional-in-test": "off"
-            },
-            "plugins": ["vitest"]
-        },
-        {
             "files": [
                 "packages/app/src/ai/service/llama-model.service.ts",
                 "packages/app/src/ai/store/progress.store.ts",
@@ -1242,6 +1231,45 @@
             ],
             "rules": {
                 "no-unused-private-class-members": "off"
+            }
+        },
+        {
+            "files": [
+                "packages/amount-input/src/utils/apply-amount-edit/apply-amount-edit.util.ts",
+                "packages/amount-input/src/utils/sanitize-amount-text/sanitize-amount-text.util.ts",
+                "packages/app/src/account/query/use-home-holding-returns.query.ts",
+                "packages/app/src/account/query/use-home-page-data.query.ts",
+                "packages/app/src/ai/constant/ai-system-status-atom.constant.ts",
+                "packages/app/src/ai/constant/ai-umbrella-status-atom.constant.ts",
+                "packages/app/src/brokerage/query/use-security-price.query.ts",
+                "packages/app/src/budget/utils/build-budget-forecast-geometry.util.ts",
+                "packages/app/src/@generic/drizzle/utils/resolve-backup-file.util.ts",
+                "packages/app/src/import/utils/match-import-columns.util.ts",
+                "packages/app/src/market-data/utils/build-market-chart-geometry.util.ts",
+                "packages/app/src/runway/query/use-runway.query.ts",
+                "packages/app/src/runway/utils/build-forecast-path.util.ts",
+                "packages/app/src/transaction/query/use-get-transaction-sections.query.ts",
+                "packages/app/src/transaction/utils/merge-pattern-categories.util.ts",
+                "packages/budget/src/tuning/utils/propose-limit-changes.util.ts",
+                "packages/cloud-sync/src/mapping/utils/decode-sync-record.util.ts",
+                "packages/cloud-sync/src/mapping/utils/join-split-transactions.util.ts",
+                "packages/finance-chat/src/engine/utils/scan-balanced-json-objects.util.ts",
+                "packages/landing/src/proxy.ts",
+                "packages/market/src/market-data/utils/calculate-instrument-position.util.ts",
+                "packages/market/src/wealth/utils/allocate-split-corrections.util.ts",
+                "packages/market/src/wealth/utils/sample-chart-points.util.ts",
+                "packages/recurring/src/series/recurring-matcher.ts",
+                "packages/recurring/src/series/recurring-projection.ts",
+                "packages/recurring/src/series/recurring-schedule.ts",
+                "packages/recurring/src/series/recurring-series.ts",
+                "packages/recurring/src/series/recurring-stream.ts",
+                "packages/rules/src/utils/compile-rule.util.ts",
+                "packages/rules/src/utils/select-suggest-condition.util.ts",
+                "packages/sync/src/core/utils/map-bank-transaction-to-create-input.util.ts",
+                "packages/sync/src/erste/parser/erste.parser.ts"
+            ],
+            "rules": {
+                "max-statements": "off"
             }
         }
     ]

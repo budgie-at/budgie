@@ -1,6 +1,5 @@
 {
     "threshold": 0,
-    "minLines": 6,
     "reporters": ["console", "html"],
     "output": "report/jscpd",
     "ignore": [

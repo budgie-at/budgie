@@ -83,7 +83,7 @@ Screenshots show fixture data.
 | Data | SQLite through `@op-engineering/op-sqlite` (SQLCipher, sqlite-vec, FTS5) and Drizzle ORM 1.0 RC |
 | Logic | [Effect](https://effect.website) 4: services, layers, typed errors, atoms for live queries |
 | Styling and UI | Uniwind 1.13 (Tailwind CSS 4 for React Native), Reanimated 4, LegendList |
-| i18n | Lingui 6.12 |
+| i18n | Lingui 6.13 |
 | On-device AI | `llama.rn` (embeddings, language model, Whisper) |
 | Landing site | Next.js 16, React 19, Tailwind CSS 4 |
 | Tooling | pnpm 12, Turborepo, Lerna, TypeScript 6 API, `tsrs` from `@effect/tsgo`, Oxlint with Effect rules, Oxfmt, Knip, jscpd |

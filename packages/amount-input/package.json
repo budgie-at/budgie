@@ -42,7 +42,6 @@
     "scripts": {
         "build": "rm -rf ./dist && bob build",
         "clear": "rm -rf coverage && rm -rf dist && rm -f *.tsbuildinfo",
-        "lint": "oxlint --type-aware src",
         "test": "vitest run",
         "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json && effect-tsgo tsrs --noEmit -p tsconfig.build.json"
     },

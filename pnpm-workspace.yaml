@@ -54,6 +54,7 @@ peerDependencyRules:
   allowedVersions:
     '@effect/sql-sqlite-react-native>@op-engineering/op-sqlite': 18.2.5
 
+minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - expo-eas-client@58.0.2
   - '@node-llama-cpp/linux-arm64@3.22.2'

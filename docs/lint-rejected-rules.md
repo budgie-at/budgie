@@ -28,7 +28,6 @@ Rules that are off, or exempted for a path, and why. Recheck after every Oxlint 
 | `effecttsgo/sql-tagged-row-type-to-sql-schema` | 6 | 2026-12-22 | Needs a Schema migration of raw SQL rows. |
 | `unicorn/no-useless-switch-case` | 43 | 2026-12-22 | Conflicts with exhaustive switches. |
 | `import/first` | 39 | 2026-12-22 | Tests declare mocks before importing the module under test. |
-| `eslint/max-statements (limit 12)` | 32 | 2026-12-22 | Oxlint 1.98 now exempts top-level functions only in single-function files. The limit of 15 for `.tsx` and hooks stays. |
 | `unicorn/prefer-at` | 27 | 2026-12-22 | Taste; `.at()` widens the type to include `undefined`. |
 | `unicorn/prefer-array-find` | 22 | 2026-12-22 | Taste; hits are in tests. |
 | `typescript/parameter-properties` | 18 | 2026-12-22 | Constructor parameter properties are used; no safe autofix. |
@@ -47,13 +46,13 @@ Rules that are off, or exempted for a path, and why. Recheck after every Oxlint 
 | `unicorn/prefer-query-selector` | 2 | 2026-12-22 | Taste. |
 | `unicorn/no-object-as-default-parameter` | 2 | 2026-12-22 | Test builders. |
 | `oxc/approx-constant` | 2 | 2026-12-22 | Off in tests only: fixture OCR coordinates, not constants. |
-| `unicorn/prefer-response-static-json` | 1 | 2026-12-22 | The e2e fake API runs on Hermes, which has no `Response.json`. |
 | `unicorn/prefer-array-index-of` | 1 | 2026-12-22 | `indexOf` rejects a wider value against a literal tuple. |
 | `unicorn/prefer-single-call` | 1 | 2026-12-22 | Taste. |
 | `unicorn/no-immediate-mutation` | 1 | 2026-12-22 | Taste. |
 | `typescript/no-unsafe-enum-assignment` | 1 | 2026-12-22 | False positive after a schema guard in sync apply. |
 | `typescript/no-unsafe-class-instance-assignment` | 1 | 2026-12-22 | Ref merging types in a scroll view. |
 | `typescript/prefer-reduce-type-parameter` | 0 | 2026-12-22 | Its autofix turns a `[] as const` initial value into invalid syntax. |
+| `unicorn/prefer-blob-reading-methods` | 0 | 2026-12-22 | React Native's `Blob` has no `text()` or `arrayBuffer()`. |
 
 ## Narrowed rules and path exemptions
 
@@ -64,7 +63,4 @@ Rules that are off, or exempted for a path, and why. Recheck after every Oxlint 
 | `typescript/prefer-nullish-coalescing` | `ignorePrimitives.boolean` | 2026-12-22 | `??` would change the result of `disabled \|\| isLoading`. |
 | `import/no-unassigned-import` | allows CSS and `server-only` | 2026-12-22 | Side-effect imports by design. |
 | 7 files listed in `.oxlintrc.json` | `no-unused-private-class-members` off | 2026-12-22 | Oxlint 1.98 reports used members (oxc-project/oxc#31538), 55 hits. `noUnusedLocals` covers them. |
-
-## Duplication
-
-`.jscpd.json` sets `minLines: 6`. jscpd 5.4.4 counts one line more than 5.4.2 did, so the default of 5 reported 26 five-line blocks that passed before (2026-12-22). The gate is unchanged.
+| 32 files listed in `.oxlintrc.json` | `max-statements` off | 2026-12-22 | Oxlint 1.98 exempts top-level functions only in single-function files. Remove files from the list, never add. |

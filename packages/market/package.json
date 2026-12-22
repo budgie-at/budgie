@@ -17,10 +17,9 @@
         "build": "effect-tsgo tsrs -p tsconfig.json",
         "build:watch": "pnpm build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
-        "lint": "oxlint --type-aware src",
         "test": "vitest run",
         "bench:yield": "vitest run --config vitest.bench.config.ts",
-        "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json && effect-tsgo tsrs --noEmit -p tsconfig.test.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/contracts": "workspace:^",
