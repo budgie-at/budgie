@@ -104,6 +104,8 @@ const seedNestedDescendant = (existingTransferId: number, targetAccountId: numbe
             { accountId: targetAccountId, amount: 8 * PRECISION, mccCategoryId: transferMccId }
         );
 
+        yield* testSeedService.updateTransaction(childIncome.id, { externalSource: ExternalSourceEnum.CSV });
+        yield* testSeedService.updateTransaction(grandchildIncome.id, { externalSource: ExternalSourceEnum.CSV });
         yield* parentConsolidationSource(childIncome.id, existingTransferId);
         yield* parentConsolidationSource(grandchildIncome.id, childIncome.id);
 
