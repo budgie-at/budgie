@@ -119,7 +119,6 @@
         "effecttsgo/strict-effect-provide": "error",
         "effecttsgo/new-schema-class": "error",
         "effecttsgo/yield-in-call-argument": "error",
-        "effecttsgo/missed-pipeable-opportunity": "off",
         "effecttsgo/global-date-in-effect": "error",
         "import/no-mutable-exports": "error",
         "typescript/consistent-generic-constructors": "error",
@@ -1211,7 +1210,6 @@
                 "max-lines": "off",
                 "max-lines-per-function": "off",
                 "no-await-in-loop": "off",
-                "unicorn/prefer-import-meta-properties": "off",
                 "unicorn/prefer-string-replace-all": "off"
             }
         },
