@@ -6,7 +6,7 @@ import type { SyncMergeParentInputInterface } from '../interface/sync-merge-pare
 import type { SyncCellType } from '../type/sync-cell.type';
 
 const decideWinner = ({ base, local, server, isLocalChanged, isLocalUndone }: SyncMergeParentInputInterface): SyncCellType => {
-    if (local.parent === server.parent || !isLocalChanged) {
+    if (!isLocalChanged) {
         return server.parent;
     }
 
