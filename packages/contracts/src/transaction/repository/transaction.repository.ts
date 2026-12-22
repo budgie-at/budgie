@@ -37,6 +37,7 @@ import { ExternalSourceEnum } from '../../account/enum/external-source.enum';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { AccountExternalIdEntityTable } from '../../account/table/account-external-id-entity.table';
 import { PERSONAL_SYNC_ZONE } from '../../cloud-sync/constant/personal-sync-zone.constant';
+import { SyncRecordEntityTable } from '../../cloud-sync/table/sync-record-entity.table';
 import { SECURITY_INSTRUMENT_TYPES } from '../../instrument/constant/security-instrument-types.constant';
 import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
 import { TransactionEntryAssociationEnum } from '../../transaction-entry/enum/transaction-entry-association.enum';
@@ -77,7 +78,19 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         eq(trade.type, TransactionTypeEnum.TRANSFER),
                         inArray(touchedLeg.accountId, [...accountIds]),
                         isNull(securityLeg.originalTransactionId),
-                        inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES)
+                        inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES),
+                        notExists(
+                            queryBuilder
+                                .select({ syncId: SyncRecordEntityTable.syncId })
+                                .from(SyncRecordEntityTable)
+                                .where(
+                                    and(
+                                        eq(SyncRecordEntityTable.syncZone, trade.syncZone),
+                                        eq(SyncRecordEntityTable.syncId, trade.syncId),
+                                        eq(SyncRecordEntityTable.recordType, SyncRecordTypeEnum.TRANSACTION_LEG)
+                                    )
+                                )
+                        )
                     )
                 );
         };

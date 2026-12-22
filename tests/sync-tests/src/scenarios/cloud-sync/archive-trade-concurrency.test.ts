@@ -1,5 +1,5 @@
 import { assertStoredBalancesMatchLedger, makeTestDbLayer, resetTestDb } from '@budgie-at/test-kit';
-import { Db, InstrumentTypeEnum } from '@budgie/contracts';
+import { Db, InstrumentTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
 import { AccountArchiveService, LedgerWorkload } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Context from 'effect/Context';
@@ -12,9 +12,13 @@ import {
     pullWithAutomation,
     pushDevice,
     refreshAndSettle,
+    readOutboxRows,
     settleDevices,
+    shareAndUpload,
+    startHousehold,
     TestLayer,
-    testDb
+    testDb,
+    uploadDevice
 } from '../../harness';
 import { createBrokerageWithBalance } from '../../harness/brokerage/create-brokerage-with-balance';
 
@@ -261,6 +265,34 @@ describe('cloud-sync/archive-trade-concurrency', () => {
                 yield* expectLiveTrade(deviceC, securitySyncId, [cashSyncId], [cashSyncId]);
                 yield* assertStoredBalancesMatchLedger(deviceC);
             })
+        );
+
+        it.effect.each([{ isCashArchived: false }, { isCashArchived: true }])(
+            'never edits the trade leg shared by another household member (cash archived too: $isCashArchived)',
+            ({ isCashArchived }) =>
+                Effect.gen(function* () {
+                    const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                    const { cashId, securityId } = yield* seedBuy;
+
+                    yield* uploadDevice(testDb, clouds);
+                    yield* shareAndUpload(testDb, clouds, securityId);
+                    yield* pullWithAutomation(deviceB, clouds.household, 'member');
+
+                    expect(yield* liveTradeEntries(deviceB, yield* syncIdOf(securityId))).toHaveLength(1);
+                    expect(yield* readOutboxRows(deviceB)).toEqual([]);
+
+                    yield* onArchiveDevice(testDb, yield* syncIdOf(securityId), false);
+
+                    if (isCashArchived) {
+                        yield* onArchiveDevice(testDb, yield* syncIdOf(cashId), false);
+                    }
+
+                    yield* uploadDevice(testDb, clouds);
+                    yield* pullWithAutomation(deviceB, clouds.household, 'member', { order: 'reverse', chunkSize: 1 });
+
+                    expect(yield* readOutboxRows(deviceB)).toEqual([]);
+                    yield* assertStoredBalancesMatchLedger(deviceB);
+                })
         );
 
         it.effect('archives the trade on a device that pulls only the cash archive after archiving the security itself', () =>
