@@ -262,9 +262,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                             tracker.addAccountIds(outcome.accountIds);
                         }
 
-                        if (isDefined(outcome.leftMergeId)) {
-                            tracker.addLeftMergeIds([outcome.leftMergeId]);
-                        }
+                        tracker.addLeftMergeIds(outcome.leftMergeIds);
 
                         if (isDefined(outcome.keptColumns)) {
                             tracker.decideOutbox({
