@@ -29,8 +29,6 @@ const CLOUD_ENTRIES = `SELECT json_extract(copy.value, '$.syncId'), json_extract
 const IS_KNOWN_HERE = `json_extract(copy.value, '$.deletedAt') IS NULL AND (json_extract(copy.value, '$.originalTransactionSyncId') IS NULL
     OR EXISTS (SELECT 1 FROM transactions o WHERE o.sync_id = json_extract(copy.value, '$.originalTransactionSyncId')
         AND (o.deleted_at IS NOT NULL OR o.consolidation_parent_transaction_id = t.id)))`;
-const IS_QUEUED_DELETE =
-    "EXISTS (SELECT 1 FROM sync_outbox o WHERE o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id AND o.operation = 'DELETE')";
 
 export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()('@budgie/cloud-sync/SyncMergeRepository', {
     make: Effect.sync(() => {
@@ -177,7 +175,7 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                 Db.unsafeRead<Pick<SyncMergeStateInterface, 'syncZone' | 'syncId'>>(
                     `SELECT t.sync_zone AS syncZone, t.sync_id AS syncId FROM transactions t
                     LEFT JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id AND r.record_type = 'Transaction'
-                    WHERE t.id ${IN_IDS} AND t.deleted_at IS NULL AND NOT ${IS_QUEUED_DELETE} AND (r.sync_id IS NOT NULL OR ${IS_QUEUED})
+                    WHERE t.id ${IN_IDS} AND t.deleted_at IS NULL AND (r.sync_id IS NOT NULL OR ${IS_QUEUED})
                         AND CASE WHEN t.consolidation_parent_transaction_id IS NULL
                             AND json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') IS NOT NULL
                         THEN json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') NOT IN (${SYNC_WAITING_MERGES_SQL})

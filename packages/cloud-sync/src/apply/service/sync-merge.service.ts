@@ -74,10 +74,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             }
 
             const orderedIds = yield* repository.withOuterMerges(endedIds);
-            const leftIdSet = new Set(leftIds);
-            const ended = (yield* repository.findStates(orderedIds)).filter(
-                state => leftIdSet.has(state.id) || !isPreExistingCanonical(state)
-            );
+            const ended = yield* repository.findStates(orderedIds);
             const accountIds = yield* unconsolidationService.collectAffectedAccountIds(orderedIds);
             const sources = yield* repository.findSourceIds(ended.map(({ id }) => id));
 

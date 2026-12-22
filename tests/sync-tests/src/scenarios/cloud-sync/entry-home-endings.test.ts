@@ -1,4 +1,5 @@
 import { makeTestDbLayer, resetTestDb } from '@budgie-at/test-kit';
+import { PRECISION } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -15,7 +16,7 @@ import {
     separate,
     startWith
 } from '../../harness/cloud/merge-devices';
-import { AMOUNT } from '../../harness/cloud/merge-edits';
+import { AMOUNT, byExternalId, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 import { editFirstEntry, editRecord, openRecord } from '../../harness/cloud/merge-records';
 import { testDb } from '../../harness/scenario/test-db';
 
@@ -122,7 +123,44 @@ const refusedRefund = refundMerged.pipe(
     )
 );
 
+const refundWithOthers = startWith(device => [
+    Effect.flatMap(device.accountId(), accountId =>
+        device.seed.refundedExpense({ accountId, expenseAmount: 50 * AMOUNT, refundAmounts: [50 * AMOUNT], title: 'StoreX' })
+    ),
+    device.bank('second', { seconds: -285 * 86_400, amount: 60 * AMOUNT }),
+    device.bank('third', { seconds: -284 * 86_400, amount: 60 * AMOUNT })
+]);
+
 const cases: readonly MergeCaseInterface[] = [
+    {
+        name: 'keeps a refund moved here when its old expense gets a peer comment',
+        start: refundMerged.pipe(Effect.tap(({ settle }) => settle)),
+        steps: ({ phone, tablet, exchanged }, delivery) => {
+            const moved = { links: ['rf-refund-0 > other-expense'] };
+
+            return [
+                phone.undo,
+                phone.mergeRefund('other-expense'),
+                tablet.comment('rf-expense'),
+                tablet.push,
+                phone.pull(delivery),
+                phone.expectState(moved),
+                exchanged(moved)
+            ];
+        }
+    },
+    {
+        name: 'ends an in-place merge whose only source was deleted here',
+        start: refund,
+        steps: ({ phone, tablet, exchanged }, delivery) => [
+            tablet.mergeRefund(),
+            tablet.push,
+            phone.remove('rf-refund-0'),
+            phone.pull(delivery),
+            phone.expectState({ links: [], merges: [] }),
+            exchanged({ links: [], merges: [] })
+        ]
+    },
     {
         name: 'ends a merge right after the pull when a source was deleted here',
         start: pairMergedOnTablet,
@@ -331,6 +369,68 @@ describe('cloud-sync/ending merges', () => {
                     yield* phone.expectState({ ...swapped, balances });
                     yield* exchanged({ ...swapped, balances });
                 }
+            })
+        );
+
+        it.effect.each(REMOVALS)('leaves no parent change behind when the merge of an unsent source is deleted: %s', how =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchanged } = yield* refundWithOthers;
+                const moved = { links: ['rf-refund-0 > third'] };
+
+                yield* phone.mergeRefund();
+                yield* phone.push;
+                yield* tablet.pull();
+
+                const merged = yield* phone.syncIdOf('rf-expense');
+
+                yield* phone.unmerge(merged);
+                yield* phone.mergeRefund('second');
+                yield* tablet.unmerge(merged);
+                yield* tablet.remove('second', how);
+                yield* tablet.mergeRefund('third');
+                yield* tablet.push;
+                yield* phone.receive('second');
+                yield* phone.expectCount(`sync_outbox WHERE changed_columns LIKE '%consolidation_parent%'`, 0);
+                yield* phone.pull();
+                yield* phone.expectState(moved);
+                yield* exchanged(moved);
+            })
+        );
+
+        it.effect('keeps an unsent amount over the peer amount when sync ends the merge', () =>
+            Effect.gen(function* () {
+                const { phone, tablet } = yield* pair;
+
+                yield* phone.editAmount('tx-expense');
+                yield* phone.insertMerge(INNER, 'tx-expense', 'tx-income');
+                yield* tablet.remove('tx-income');
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* tablet.editAmount('tx-expense', 5 * PRECISION);
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* phone.expectAmounts('tx-expense', [EDITED_AMOUNT]);
+            })
+        );
+
+        it.effect('ends a generated merge nested in an in-place merge when its source is deleted', () =>
+            Effect.gen(function* () {
+                const devices = yield* pairAnd('bank-0', 'hand-0');
+                const { phone, tablet } = devices;
+
+                yield* phone.insertMerge(INNER, 'tx-expense', 'tx-income');
+                yield* nameInner(devices);
+                yield* phone.absorb('bank-0', 'hand-0', 'MANUAL_EXPENSE_DUPLICATE');
+                yield* phone.run(
+                    `UPDATE transactions SET consolidation_parent_transaction_id = ${byExternalId('bank-0')} WHERE external_id = 'inner'`
+                );
+                yield* phone.run(`UPDATE transactions SET external_id = NULL WHERE external_id = 'inner'`);
+                yield* phone.push;
+                yield* tablet.pull();
+                yield* tablet.remove('tx-income');
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* phone.expectState({ merges: [], links: [] });
             })
         );
 
