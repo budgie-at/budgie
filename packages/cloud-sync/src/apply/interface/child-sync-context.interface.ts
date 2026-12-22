@@ -5,6 +5,8 @@ export interface ChildSyncContextInterface {
     readonly resolutions: SyncResolutionsType;
     readonly unitIds: Map<string, number>;
     readonly baseRows: ReadonlyMap<string, SyncRowInterface>;
+    readonly baseEntries: readonly SyncRowInterface[] | null;
+    readonly isUploaded: boolean;
     readonly isGated: boolean;
     readonly isParentTimingUnchanged: boolean;
 }

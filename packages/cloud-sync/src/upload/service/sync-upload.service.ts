@@ -23,10 +23,11 @@ import { buildCloudSyncKey } from '../../engine/utils/build-cloud-sync-key.util'
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { encodeSyncAggregate } from '../../mapping/utils/encode-sync-aggregate.util';
-import { SYNC_CHANGED_COLUMNS_SCHEMA } from '../../outbox/constant/sync-changed-columns-schema.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
+import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SyncUploadRepository } from '../repository/sync-upload.repository';
 import { isSyncAggregateRecordType } from '../type-guard/is-sync-aggregate-record-type.type-guard';
+import { keepWaitingParent } from '../utils/keep-waiting-parent.util';
 
 import type { SyncIdentityInterface } from '../../mapping/interface/sync-identity.interface';
 import type { SyncRecordInterface } from '../../mapping/interface/sync-record.interface';
@@ -63,9 +64,6 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
         const syncRecordRepository = yield* SyncRecordRepository;
         const syncUploadRepository = yield* SyncUploadRepository;
         const linkedRecordSchema = Schema.fromJsonString(Schema.Struct({ encryptedFields: Schema.Struct({ linkId: Schema.String }) }));
-
-        const parseChangedColumns = (changedColumns: string): readonly string[] =>
-            Option.getOrElse(Schema.decodeOption(SYNC_CHANGED_COLUMNS_SCHEMA)(changedColumns), () => []);
 
         const extractLinkId = (payload: string | null | undefined): string | null =>
             Option.getOrNull(
@@ -233,7 +231,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                 if (isSyncAggregateRecordType(row.recordType)) {
                     const targetZone =
                         row.operation === SyncOutboxOperationEnum.DELETE
-                            ? readSyncMoveMarker(parseChangedColumns(row.changedColumns), SYNC_MOVED_TO_MARKER_PREFIX)
+                            ? readSyncMoveMarker(readChangedColumns(row.changedColumns), SYNC_MOVED_TO_MARKER_PREFIX)
                             : row.syncZone;
 
                     if (isNotEmptyString(targetZone)) {
@@ -328,7 +326,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
             const { row, encodedRecords, movedFrom } = draft;
             const ownerId = metadata.householdOwnerIds.get(`${row.recordType}|${row.syncId}`) ?? null;
             const records = annotateRecords(
-                encodedRecords,
+                encodedRecords.map(record => keepWaitingParent(record, readChangedColumns(row.changedColumns), metadata)),
                 row,
                 { ...(isNotEmptyString(movedFrom) && { movedFrom }), ...(isNotEmptyString(ownerId) && { ownerId }) },
                 privateOwnerName
@@ -414,7 +412,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                 const loaded = loadedByRow.get(row) ?? null;
 
                 if (row.operation === SyncOutboxOperationEnum.DELETE) {
-                    const movedTo = readSyncMoveMarker(parseChangedColumns(row.changedColumns), SYNC_MOVED_TO_MARKER_PREFIX);
+                    const movedTo = readSyncMoveMarker(readChangedColumns(row.changedColumns), SYNC_MOVED_TO_MARKER_PREFIX);
                     const tombstone = isNotEmptyString(movedTo) ? yield* buildTombstone(row, movedTo, loaded, resolver) : null;
 
                     if (isDefined(tombstone)) {
@@ -432,7 +430,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                             kind: 'save',
                             row,
                             encodedRecords: encoded.success,
-                            movedFrom: readSyncMoveMarker(parseChangedColumns(row.changedColumns), SYNC_MOVED_FROM_MARKER_PREFIX)
+                            movedFrom: readSyncMoveMarker(readChangedColumns(row.changedColumns), SYNC_MOVED_FROM_MARKER_PREFIX)
                         });
                     }
                 } else {
@@ -470,11 +468,12 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                     ].map(key => [buildCloudSyncKey(key.syncZone, key.syncId), key])
                 ).values()
             ];
-            const { accountOwners, budgetOwners, storedRecords } = yield* Effect.all(
+            const { accountOwners, budgetOwners, storedRecords, waitingMerges } = yield* Effect.all(
                 {
                     accountOwners: syncUploadRepository.findHouseholdOwnerIds(SyncRecordTypeEnum.ACCOUNT, accountSyncIds),
                     budgetOwners: syncUploadRepository.findHouseholdOwnerIds(SyncRecordTypeEnum.BUDGET, budgetSyncIds),
-                    storedRecords: syncRecordRepository.findByKeys(syncRecordKeys)
+                    storedRecords: syncRecordRepository.findByKeys(syncRecordKeys),
+                    waitingMerges: syncUploadRepository.findWaitingMerges
                 },
                 { concurrency: 'unbounded' }
             );
@@ -496,6 +495,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
             return {
                 householdOwnerIds: new Map<string, string | null>([...accountOwners, ...budgetOwners]),
                 storedByKey,
+                waitingMerges,
                 legsBySyncId
             } satisfies SyncPendingMetadataInterface;
         });

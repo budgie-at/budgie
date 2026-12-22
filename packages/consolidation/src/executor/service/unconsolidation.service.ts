@@ -261,7 +261,9 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                     if (canonical.consolidationType === TransactionConsolidationTypeEnum.REFUND) {
                         yield* transactionConsolidationRepository.disableRefundAutoPairingForChildren(canonical.id);
                     } else {
-                        yield* transactionRejectedGroupRepository.rejectConsolidationGroup(canonical.id, yield* isRetained(canonical));
+                        const isKept = yield* isRetained(canonical);
+
+                        yield* transactionRejectedGroupRepository.rejectConsolidationGroup(canonical.id, isKept);
                     }
 
                     yield* unconsolidateCanonical(canonical);

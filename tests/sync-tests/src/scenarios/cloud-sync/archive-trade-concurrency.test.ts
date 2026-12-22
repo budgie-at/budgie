@@ -10,6 +10,7 @@ import * as Layer from 'effect/Layer';
 import {
     bootstrapDevices,
     expectSettled,
+    pullDevice,
     pullWithAutomation,
     pushDevice,
     refreshAndSettle,
@@ -148,6 +149,10 @@ const restoreWhileOtherDeviceArchives = (
         yield* onArchiveDevice(deviceB, archivedSyncId, false);
     });
 
+const pushRestoreAfterOtherDeviceArchives = (
+    ...[deviceB, cloud, restoredSyncId, archivedSyncId]: Parameters<typeof restoreWhileOtherDeviceArchives>
+) => restoreWhileOtherDeviceArchives(deviceB, cloud, restoredSyncId, archivedSyncId).pipe(Effect.andThen(pushDevice(testDb, cloud)));
+
 describe('cloud-sync/archive-trade-concurrency', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('two devices', it => {
         it.effect('archives a trade once its cash and security accounts are archived on different devices', () =>
@@ -203,8 +208,7 @@ describe('cloud-sync/archive-trade-concurrency', () => {
             Effect.gen(function* () {
                 const { deviceB, cloud, cashSyncId, securitySyncId } = yield* bootstrapTrade;
 
-                yield* restoreWhileOtherDeviceArchives(deviceB, cloud, securitySyncId, cashSyncId);
-                yield* pushDevice(testDb, cloud);
+                yield* pushRestoreAfterOtherDeviceArchives(deviceB, cloud, securitySyncId, cashSyncId);
                 yield* pullWithAutomation(deviceB, cloud, 'device-b');
 
                 yield* settleAndExpectLiveTrade(deviceB, cloud, securitySyncId, [securitySyncId], [cashSyncId, securitySyncId]);
@@ -377,6 +381,22 @@ describe('cloud-sync/archive-trade-concurrency', () => {
                     yield* assertStoredBalancesMatchLedger(deviceB);
                     expect(balances.get(memberAccountId) ?? 0).toBe(quantity);
                 })
+        );
+
+        it.effect('#2430 restores the trade legs when the replayed records follow an apply that was never automated', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud, cashSyncId, securitySyncId } = yield* bootstrapTrade;
+
+                yield* pushRestoreAfterOtherDeviceArchives(deviceB, cloud, securitySyncId, cashSyncId);
+                yield* pullDevice(deviceB, cloud, 'device-b');
+
+                expect(yield* liveTradeEntries(deviceB, securitySyncId)).not.toHaveLength(2);
+
+                yield* pullWithAutomation(deviceB, cloud, 'device-b-replay');
+
+                expect(yield* liveTradeEntries(deviceB, securitySyncId)).toHaveLength(2);
+                yield* assertStoredBalancesMatchLedger(deviceB);
+            })
         );
     });
 });

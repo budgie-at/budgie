@@ -18,6 +18,7 @@ import * as Layer from 'effect/Layer';
 
 import { isEmptyArray, isString } from '@rnw-community/shared';
 
+import { SYNC_WAITING_MERGES_SQL } from '../../apply/constant/sync-waiting-merges-sql.constant';
 import { SYNC_NATURAL_KEY_PROPERTIES } from '../../mapping/constant/sync-natural-key-properties.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 
@@ -115,6 +116,9 @@ export class SyncUploadRepository extends Context.Service<SyncUploadRepository>(
                     Db.query(db => db.select().from(SyncRecordEntityTable).where(inArray(SyncRecordEntityTable.syncId, chunk)))
                 );
             }),
+            findWaitingMerges: Db.unsafeRead<{ readonly sync_id: string }>(SYNC_WAITING_MERGES_SQL).pipe(
+                Effect.map(rows => new Set(rows.map(row => row.sync_id)))
+            ),
             findReferenceIdentities: Effect.fn('SyncUploadRepository.findReferenceIdentities')(function* (
                 tableName: string,
                 kind: SyncReferenceKindEnum,

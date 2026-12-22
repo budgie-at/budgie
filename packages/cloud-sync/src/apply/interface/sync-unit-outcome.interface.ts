@@ -7,4 +7,5 @@ export interface SyncUnitOutcomeInterface {
     readonly accountIds: readonly number[];
     readonly keptColumns: readonly string[] | null;
     readonly leftMergeIds: readonly number[];
+    readonly localId: number | null;
 }

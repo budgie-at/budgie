@@ -8,7 +8,7 @@ import * as Layer from 'effect/Layer';
 import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-options.interface';
 import type { FakeCloudTransport } from './fake-cloud-transport';
 import type { ShareCloudsInterface } from './share-harness';
-import type { SyncUploadAcknowledgementInterface, SyncApplyResultInterface } from '@budgie/cloud-sync';
+import type { SyncUploadAcknowledgementInterface } from '@budgie/cloud-sync';
 import type { DB } from '@budgie/contracts';
 
 const refresherLayer = Layer.effect(
@@ -65,13 +65,8 @@ export const applyPulledBatches = (
 ) =>
     Effect.gen(function* () {
         const applyService = yield* SyncApplyService;
-        const results: SyncApplyResultInterface[] = [];
 
-        for (const batch of cloud.pull(deviceId, options)) {
-            results.push(yield* applyService.apply(narrow(batch)));
-        }
-
-        return results;
+        return yield* Effect.forEach(cloud.pull(deviceId, options), batch => applyService.apply(narrow(batch)));
     });
 
 const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>

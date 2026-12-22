@@ -21,7 +21,7 @@ import { SyncAccountBalanceRefresher } from './sync-account-balance-refresher.se
 import { SyncApplyIntakeService } from './sync-apply-intake.service';
 import { SyncApplyPassService } from './sync-apply-pass.service';
 import { SyncDerivedMatcherService } from './sync-derived-matcher.service';
-import { SyncMergeReleaseService } from './sync-merge-release.service';
+import { SyncEntryHomeService } from './sync-entry-home.service';
 
 import type { SyncRecordDefinitionInterface } from '../../mapping/interface/sync-record-definition.interface';
 import type { SyncApplyBatchInterface } from '../interface/sync-apply-batch.interface';
@@ -40,7 +40,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         const derivedMatcher = yield* SyncDerivedMatcherService;
         const intakeService = yield* SyncApplyIntakeService;
         const passService = yield* SyncApplyPassService;
-        const mergeReleaseService = yield* SyncMergeReleaseService;
+        const homeService = yield* SyncEntryHomeService;
 
         const definitionsByRecordType = new Map<string, SyncRecordDefinitionInterface>(
             Object.values(SYNC_RECORD_DEFINITIONS).map(definition => [definition.recordType, definition] as const)
@@ -93,11 +93,11 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 if (isDefined(row)) {
                     if (tableName === 'transactions') {
                         const entryAccountIds = yield* repository.findEntryAccountIds(row.localRowId);
-                        const outerMergeIds = yield* mergeReleaseService.findOuterMergeIds(row.localRowId);
+                        const { outerIds, sourceIds } = yield* homeService.release(row.localRowId);
 
                         tracker.addAccountIds(entryAccountIds);
-                        tracker.addLeftMergeIds(outerMergeIds);
-                        yield* mergeReleaseService.returnEntries(row.localRowId);
+                        tracker.addLeftMergeIds(outerIds);
+                        tracker.addTransactionIds(sourceIds);
                     }
 
                     yield* repository.deleteRow(tableName, row.localRowId);
@@ -128,10 +128,6 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             for (const deletion of batch.deletions) {
                 yield* applyDeletion(deletion, pausedZones, tracker);
             }
-
-            if (isNotEmptyArray(tracker.accountIds)) {
-                yield* balanceRefresher.refresh(tracker.accountIds);
-            }
         });
 
         const applyOnce = Effect.fn('SyncApplyService.applyOnce')(
@@ -140,9 +136,16 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                 yield* applyStateRepository.withoutTriggers(applyBatch(batch, tracker));
 
-                const separatedAccountIds = yield* mergeReleaseService.separate(tracker.leftMergeIds);
+                const { accountIds, clearedIds } = yield* homeService.endMerges(tracker.leftMergeIds);
+                const settledAccountIds = yield* applyStateRepository.withoutTriggers(
+                    homeService.settle([...tracker.transactionIds, ...tracker.leftMergeIds], clearedIds)
+                );
 
-                tracker.addAccountIds(separatedAccountIds);
+                tracker.addAccountIds([...accountIds, ...settledAccountIds]);
+
+                if (isNotEmptyArray(tracker.accountIds)) {
+                    yield* balanceRefresher.refresh(tracker.accountIds);
+                }
 
                 const merged = yield* derivedMatcher.mergeRecurringSeries(tracker.touchedSyncIds(SyncRecordTypeEnum.RECURRING_SERIES));
                 const heldBack = yield* pendingRepository.countPending;
@@ -208,7 +211,9 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         });
 
         const apply = Effect.fn('SyncApplyService.apply')(function* (batch: SyncApplyBatchInterface) {
-            return yield* drainResolvable(yield* applyOnce(batch));
+            const result = yield* applyOnce(batch);
+
+            return yield* drainResolvable(result);
         });
 
         const resume = Effect.fn('SyncApplyService.resume')(function* () {
@@ -246,7 +251,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             SyncDerivedMatcherService.layer,
             SyncApplyIntakeService.layer,
             SyncApplyPassService.layer,
-            SyncMergeReleaseService.layer
+            SyncEntryHomeService.layer
         ])
     );
 }

@@ -1,6 +1,7 @@
 import { isDefined } from '@rnw-community/shared';
 
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
+import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-link-id.util';
 
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
@@ -38,6 +39,35 @@ export class SyncHeldQueue {
 
     delete(item: SyncApplyItemInterface): void {
         this.deleteByKey(SyncHeldQueue.keyOf(item));
+    }
+
+    findWaitingFor(names: readonly string[]): readonly string[] {
+        return names.flatMap(name =>
+            [...(this.heldByMissingKey.get(name) ?? [])].map(key => this.held.get(key)?.item.decoded.recordName).filter(isDefined)
+        );
+    }
+
+    findMerge(name: string): readonly SyncApplyItemInterface[] {
+        return [...(this.heldByRecordName.get(name) ?? []), ...(this.heldByLinkId.get(name) ?? [])]
+            .map(key => this.held.get(key))
+            .filter(isDefined)
+            .filter(({ missing }) => missing.tableName === 'transactions')
+            .map(({ item }) => item);
+    }
+
+    pullSeparable(): { readonly sources: SyncApplyItemInterface[]; readonly mergeNames: ReadonlySet<string> } {
+        const entries = [...this.held];
+        const keysOf = (property: string) => entries.filter(([, { missing }]) => missing.column === property);
+
+        return {
+            mergeNames: new Set(
+                keysOf('originalTransactionId').flatMap(([, { item }]) => [
+                    item.decoded.recordName,
+                    deriveTransactionLinkId(item.decoded.recordName)
+                ])
+            ),
+            sources: this.pullKeys(keysOf('consolidationParentTransactionId').map(([key]) => key))
+        };
     }
 
     pullWokenFromArrivals(arrivals: ReadonlySet<string>): {

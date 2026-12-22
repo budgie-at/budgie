@@ -9,7 +9,7 @@ import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.en
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { getSyncItemKey } from '../utils/get-sync-item-key.util';
 
-import { SyncChildApplyService } from './sync-child-apply.service';
+import { SyncReferenceResolutionService } from './sync-reference-resolution.service';
 
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
 import type { SyncApplyTracker } from '../utils/sync-apply-tracker.util';
@@ -17,7 +17,7 @@ import type { SyncApplyTracker } from '../utils/sync-apply-tracker.util';
 export class SyncApplyReplayService extends Context.Service<SyncApplyReplayService>()('@budgie/cloud-sync/SyncApplyReplayService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
-        const childApplyService = yield* SyncChildApplyService;
+        const resolutionService = yield* SyncReferenceResolutionService;
 
         return {
             track: Effect.fn('SyncApplyReplayService.track')(function* (
@@ -50,7 +50,7 @@ export class SyncApplyReplayService extends Context.Service<SyncApplyReplayServi
                         transactionIds.get(getSyncItemKey(item)) ??
                         transactionIds.get(homeKey ?? '') ??
                         (isLeg && isString(linkId)
-                            ? yield* childApplyService.resolveReference(
+                            ? yield* resolutionService.resolveReference(
                                   { column: '', tableName: 'transactions', kind: SyncReferenceKindEnum.SYNC_ID, key: linkId },
                                   zone,
                                   new Map()
@@ -75,6 +75,6 @@ export class SyncApplyReplayService extends Context.Service<SyncApplyReplayServi
     })
 }) {
     static readonly layer = Layer.effect(SyncApplyReplayService, SyncApplyReplayService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, SyncChildApplyService.layer])
+        Layer.provide([SyncApplyRepository.layer, SyncReferenceResolutionService.layer])
     );
 }

@@ -20,7 +20,8 @@ import { SyncApplyUnitBuilderService } from '../src/apply/service/sync-apply-uni
 import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.service';
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
-import { SyncMergeReleaseService } from '../src/apply/service/sync-merge-release.service';
+import { SyncEntryHomeService } from '../src/apply/service/sync-entry-home.service';
+import { SyncUnitRelocationService } from '../src/apply/service/sync-unit-relocation.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../src/mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
@@ -36,7 +37,8 @@ const DONE_OUTCOME: SyncUnitOutcomeInterface = {
     touchedRows: [],
     accountIds: [],
     keptColumns: null,
-    leftMergeIds: []
+    leftMergeIds: [],
+    localId: null
 };
 
 const makeCategoryRecord = (recordName: string, zone = PERSONAL_SYNC_ZONE, parentSyncId?: string): SyncIncomingRecordInterface => ({
@@ -148,7 +150,6 @@ const makeApplyHarness = (options: HarnessOptions) => {
         mergeRecurringSeries: () => Effect.succeed([])
     });
     const unitServiceLayer = Layer.mock(SyncApplyUnitService, {
-        redirectMovedUnit: unit => Effect.succeed(unit),
         applyUnit: unit =>
             Effect.sync(() => {
                 appliedAttempts.push(`${unit.decoded.zone}|${unit.decoded.recordName}`);
@@ -165,7 +166,12 @@ const makeApplyHarness = (options: HarnessOptions) => {
         Layer.provide([passDependencies, Layer.mock(SyncApplyReplayService, { track: () => Effect.void })])
     );
     const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
-        Layer.provide([passDependencies, unitServiceLayer, unitBuilderLayer])
+        Layer.provide([
+            passDependencies,
+            unitServiceLayer,
+            unitBuilderLayer,
+            Layer.mock(SyncUnitRelocationService, { redirect: unit => Effect.succeed(unit) })
+        ])
     );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(
@@ -176,7 +182,10 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 derivedMatcherLayer,
                 intakeLayer,
                 passLayer,
-                Layer.mock(SyncMergeReleaseService, { separate: () => Effect.succeed([]) })
+                Layer.mock(SyncEntryHomeService, {
+                    endMerges: () => Effect.succeed({ accountIds: [], clearedIds: [] }),
+                    settle: () => Effect.succeed([])
+                })
             )
         ),
         Layer.provideMerge(dbLayer)

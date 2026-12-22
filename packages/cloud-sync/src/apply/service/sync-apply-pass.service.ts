@@ -1,4 +1,6 @@
 import {
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
     SyncOutboxOperationEnum,
     SyncRecordRepository,
     SYNC_MOVED_FROM_MARKER_PREFIX,
@@ -26,6 +28,7 @@ import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
 import { SyncApplyUnitBuilderService } from './sync-apply-unit-builder.service';
 import { SyncApplyUnitService } from './sync-apply-unit.service';
+import { SyncUnitRelocationService } from './sync-unit-relocation.service';
 
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
@@ -41,6 +44,8 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const outboxRepository = yield* SyncOutboxRepository;
         const recordRepository = yield* SyncRecordRepository;
         const unitService = yield* SyncApplyUnitService;
+        const relocationService = yield* SyncUnitRelocationService;
+        const mergeParentProperty = 'consolidationParentTransactionId';
         const unitBuilder = yield* SyncApplyUnitBuilderService;
 
         const linkMissing = (item: SyncApplyItemInterface): SyncRowReferenceInterface => ({
@@ -72,15 +77,11 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             );
         });
 
-        const loadWaiting = Effect.fnUntraced(function* (
-            names: ReadonlySet<string>,
-            known: ReadonlySet<string>,
-            tracker: SyncApplyTracker
+        const decodePending = Effect.fnUntraced(function* (
+            rows: Effect.Success<ReturnType<typeof pendingRepository.findPendingByKeys>>,
+            known: ReadonlySet<string>
         ) {
-            const rows = yield* pendingRepository.findPendingWaitingFor([...names], tracker.wakeBudget);
             const items: SyncApplyItemInterface[] = [];
-
-            tracker.spendWakeBudget(rows.length);
 
             for (const row of rows) {
                 if (!known.has(`${row.syncZone}|${row.syncId}`)) {
@@ -93,6 +94,31 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             }
 
             return items;
+        });
+
+        const loadWaiting = Effect.fnUntraced(function* (
+            names: ReadonlySet<string>,
+            known: ReadonlySet<string>,
+            tracker: SyncApplyTracker
+        ) {
+            const rows = yield* pendingRepository.findPendingWaitingFor([...names], tracker.wakeBudget);
+
+            tracker.spendWakeBudget(rows.length);
+
+            return yield* decodePending(rows, known);
+        });
+
+        const findWaitingMerge = Effect.fnUntraced(function* (name: string, held: SyncHeldQueue) {
+            const inQueue = held.findMerge(name);
+            const zones = isNotEmptyArray(inQueue) ? [] : [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE];
+            const pending = yield* pendingRepository.findPendingByKeys(zones.map(syncZone => ({ syncZone, syncId: name })));
+            const stored = yield* decodePending(
+                pending.filter(({ missingRecordType }) => missingRecordType === 'transactions'),
+                new Set()
+            );
+            const { units } = yield* unitBuilder.build([...inQueue, ...stored]);
+
+            return units.at(0)?.decoded.rows ?? null;
         });
 
         const decideOutbox = Effect.fnUntraced(function* (decision: SyncReenqueuedRecordInterface) {
@@ -135,6 +161,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             }
 
             tracker.addLeftMergeIds(outcome.leftMergeIds);
+            tracker.addTransactionIds([outcome.localId].filter(isDefined));
 
             if (isDefined(outcome.keptColumns)) {
                 const decision = {
@@ -152,11 +179,17 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const applyUnit = Effect.fnUntraced(function* (
             rawUnit: SyncApplyUnitInterface,
             held: SyncHeldQueue,
-            arrivals: Set<string>,
-            tracker: SyncApplyTracker
+            tracker: SyncApplyTracker,
+            isLastPass: boolean
         ) {
-            const unit = yield* unitService.redirectMovedUnit(rawUnit);
-            const attempt = yield* inSavepoint(unitService.applyUnit(unit));
+            const unit = yield* relocationService.redirect(rawUnit);
+            const attempt = yield* inSavepoint(
+                unitService.applyUnit(
+                    unit,
+                    names => held.findWaitingFor(names),
+                    name => (isLastPass ? findWaitingMerge(name, held) : Effect.succeed(null))
+                )
+            );
 
             if (Result.isFailure(attempt)) {
                 for (const item of unit.incoming) {
@@ -177,33 +210,36 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     reason: getErrorMessage(attempt.failure)
                 });
 
-                return false;
+                return null;
             }
 
             const outcome = attempt.success;
             const { missing } = outcome;
 
             if (isDefined(missing)) {
-                unit.incoming.forEach(item => held.set(item, missing));
+                unit.incoming.forEach(item => {
+                    held.set(item, missing);
+                });
 
-                return false;
+                return null;
             }
 
             yield* persistApplied(unit);
 
-            unit.sources.forEach(source => held.delete(source));
-            [
+            unit.sources.forEach(source => {
+                held.delete(source);
+            });
+            const arrivals = [
                 ...unit.sources.map(source => source.decoded.recordName),
                 ...unit.decoded.rows.map(row => row.syncId),
                 ...outcome.touchedRows.map(([, syncId]) => syncId),
                 unit.decoded.recordName,
                 unit.decoded.linkId
-            ]
-                .filter(isDefined)
-                .forEach(name => arrivals.add(name));
+            ].filter(isDefined);
+
             yield* trackOutcome(unit, outcome, tracker);
 
-            return true;
+            return arrivals;
         });
 
         return {
@@ -218,17 +254,41 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     ...(yield* loadWaiting(received, new Set(fresh.map(getSyncItemKey)), tracker))
                 ];
 
+                let isLastPass = false;
+
                 while (isNotEmptyArray(queue)) {
                     const { units, incomplete } = yield* unitBuilder.build(queue);
                     const arrivals = new Set<string>();
+                    const named = new Set(units.flatMap(({ decoded }) => [decoded.recordName, decoded.linkId]));
+                    const independent: SyncApplyUnitInterface[] = [];
+                    const isDirect = !isLastPass;
                     let isProgressed = false;
 
-                    incomplete.forEach(item => held.set(item, linkMissing(item)));
+                    incomplete.forEach(item => {
+                        held.set(item, linkMissing(item));
+                    });
 
                     for (const unit of units) {
-                        const isApplied = yield* applyUnit(unit, held, arrivals, tracker);
+                        const merge = unit.decoded.rows[0].references.find(
+                            ({ column, key }) => isDirect && column === mergeParentProperty && named.has(key)
+                        );
 
-                        isProgressed ||= isApplied;
+                        if (isDefined(merge)) {
+                            unit.incoming.forEach(item => {
+                                held.set(item, merge);
+                            });
+                        } else {
+                            independent.push(unit);
+                        }
+                    }
+
+                    for (const unit of independent) {
+                        const arrived = yield* applyUnit(unit, held, tracker, isLastPass);
+
+                        arrived?.forEach(name => {
+                            arrivals.add(name);
+                        });
+                        isProgressed ||= isDefined(arrived);
                     }
 
                     if (isProgressed) {
@@ -239,6 +299,15 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                         queue = [...woken, ...wokenFromLinks, ...waiting];
                     } else {
                         queue = [];
+                    }
+
+                    isLastPass = !isLastPass && isEmptyArray(queue);
+
+                    if (isLastPass) {
+                        const { sources, mergeNames } = held.pullSeparable();
+                        const known = new Set([...sources, ...[...held.values].map(({ item }) => item)].map(getSyncItemKey));
+
+                        queue = [...sources, ...(yield* loadWaiting(mergeNames, known, tracker))];
                     }
                 }
 
@@ -264,6 +333,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             SyncOutboxRepository.layer,
             SyncRecordRepository.layer,
             SyncApplyUnitService.layer,
+            SyncUnitRelocationService.layer,
             SyncApplyUnitBuilderService.layer
         ])
     );
