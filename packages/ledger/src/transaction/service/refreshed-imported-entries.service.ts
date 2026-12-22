@@ -94,7 +94,7 @@ export class RefreshedImportedEntriesService extends Context.Service<RefreshedIm
 
                 const externalIdMatchIndex = inputEntries.findIndex(inputEntry => inputEntry.externalId === existingEntry.externalId);
 
-                return externalIdMatchIndex >= 0 ? externalIdMatchIndex : null;
+                return externalIdMatchIndex === -1 ? null : externalIdMatchIndex;
             };
 
             const findFallbackMatchIndexes = (

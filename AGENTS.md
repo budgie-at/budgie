@@ -495,7 +495,7 @@ transaction/
 | `x === ''`, `x.length === 0` on string                             | `!isNotEmptyString(x)` | ✓               |
 | `typeof x === 'number' && x > 0`, `x > 0` on number                | `isPositiveNumber(x)`  | —               |
 
-The "Lint" column marks rows enforced by `no-restricted-syntax` by the `budgie/shared-guards` rule (`lint-rules/rules/shared-guards.mjs`; `warn` in app code, `error` in effectful code). Un-linted rows must be caught at code review.
+The "Lint" column marks rows enforced by `no-restricted-syntax` by the `budgie/shared-guards` rule (`lint-rules/rules/shared-guards.mjs`; `error` in app and effectful code). Un-linted rows must be caught at code review.
 
 **Gotcha:** `isEmptyString` in `@rnw-community/shared` has type predicate `value is string` — when used as an early-return guard on a string-typed local, it narrows the else branch to `never` and breaks downstream code. Use `!isNotEmptyString(x)` instead.
 
@@ -605,12 +605,12 @@ export class RefundService extends Context.Service<RefundService>()('@budgie/app
 
 | Package       | Stack                                                                                                                                                                                                           |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **app**       | Expo 58, React 19 + Compiler, Expo Router 58, Drizzle ORM, Uniwind 1.12, Lingui 6.5                                                                                                                             |
+| **app**       | Expo 58, React 19 + Compiler, Expo Router 58, Drizzle ORM, Uniwind 1.12, Lingui 6.13                                                                                                                             |
 | **ai**        | Pure TypeScript, Effect                                                                                                                                                                                         |
 | **contracts** | Drizzle ORM, Effect, `makeLoggerLayer`                                                                                                                                                                          |
-| **landing**   | Next.js 16, React 19, Tailwind CSS 4, Lingui 6.5                                                                                                                                                                |
+| **landing**   | Next.js 16, React 19, Tailwind CSS 4, Lingui 6.13                                                                                                                                                                |
 | **sync**      | Effect (`effect/http`, Schema), date-fns                                                                                                                                                                        |
-| **Build**     | pnpm 12.16.1, Node >= 22.22.2, Lerna 10.1.1, TurboRepo 2.11.10, tsrs 0.21 + TypeScript 6 API, Oxlint 1.91 on tsrs via `effect-tsgo --tsrs-lint` (Effect rules from `@effect/tsgo` 0.67) + local `lint-rules/` JS plugin (no ESLint) |
+| **Build**     | pnpm 12.16.1, Node >= 22.22.2, Lerna 10.1.3, TurboRepo 2.11.17, tsrs from `@effect/tsgo` 0.79 (`effect-tsgo tsrs`) + TypeScript 6 API, Oxlint 1.98 on tsrs via `effect-tsgo --tsrs-lint` (Effect rules from `@effect/tsgo`) + local `lint-rules/` JS plugin (no ESLint) |
 
 ## Workflow
 

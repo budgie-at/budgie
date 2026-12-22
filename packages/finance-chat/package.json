@@ -14,28 +14,26 @@
     "main": "./dist/esm/index.js",
     "types": "./dist/esm/index.d.ts",
     "scripts": {
-        "build": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json",
-        "build:watch": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json --watch",
+        "build": "effect-tsgo tsrs -p tsconfig.json",
+        "build:watch": "effect-tsgo tsrs -p tsconfig.json --watch",
         "clear": "rm -rf ./dist ./node_modules/.cache",
-        "lint": "oxlint --type-aware src",
         "test": "vitest run",
         "test:watch": "vitest",
-        "ts": "node ../../scripts/typecheck.cjs --noEmit -p tsconfig.json && node ../../scripts/typecheck.cjs --noEmit -p tsconfig.test.json",
-        "ts:native": "node ../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json && node ../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.test.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-test.json -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/budget": "workspace:*",
         "@budgie/contracts": "workspace:^",
         "@budgie/recurring": "workspace:*",
-        "@rnw-community/shared": "^3.0.5",
+        "@rnw-community/shared": "^3.5.1",
         "date-fns": "^4.4.0",
-        "effect": "4.1.2"
+        "effect": "4.2.1"
     },
     "devDependencies": {
         "@budgie-at/test-kit": "workspace:*",
-        "@effect/vitest": "4.1.2",
-        "@types/node": "26.6.6",
+        "@effect/vitest": "4.2.1",
+        "@types/node": "26.6.12",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vitest": "5.1.0"
+        "vitest": "5.1.2"
     }
 }

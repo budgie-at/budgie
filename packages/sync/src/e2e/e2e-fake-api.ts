@@ -13,7 +13,7 @@ const REQUEST_PATTERN = /^https:\/\/([^/?#]+)([^?#]*)/u;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 const ISO_DATE_LENGTH = 10;
 const NINETY_DAYS = 90;
-const REJECTED_TOKEN_PATTERN = /^e2e-rejected/u;
+const REJECTED_TOKEN_PREFIX = 'e2e-rejected';
 
 const SYNTHETIC_BANK = 'E2E Synthetic Bank';
 const CONNECT_BANK = 'E2E Connect Bank';
@@ -226,7 +226,7 @@ export const installE2eFakeApi = (): void => {
             return Reflect.apply(realFetch, globalThis, [input, init]);
         }
 
-        if (REJECTED_TOKEN_PATTERN.test(new Headers(init?.headers).get('X-Token') ?? '')) {
+        if ((new Headers(init?.headers).get('X-Token') ?? '').startsWith(REJECTED_TOKEN_PREFIX)) {
             return Promise.resolve(respond(HTTP_STATUS_UNAUTHORIZED, { errorDescription: 'Unknown X-Token' }));
         }
 

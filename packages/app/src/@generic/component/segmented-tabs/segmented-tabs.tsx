@@ -28,7 +28,7 @@ export const SegmentedTabs = <T,>({ options, value, onChange }: Props<T>) => {
     const [, , hapticSelection] = useVibration();
     const labels = options.map(option => option.label);
     const selectedOptionIndex = options.findIndex(option => option.value === value);
-    const selectedIndex = selectedOptionIndex >= 0 ? selectedOptionIndex : null;
+    const selectedIndex = selectedOptionIndex === -1 ? null : selectedOptionIndex;
 
     const handleChange = (event: NativeSegmentedControlChangeEvent) => {
         const selectedOption = options[event.nativeEvent.selectedSegmentIndex];

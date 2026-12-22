@@ -194,7 +194,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                     funding => funding.amount === deposit.amount && funding.operatedAt.getTime() === deposit.operatedAt.getTime()
                 );
 
-                if (index < 0) {
+                if (index === -1) {
                     return true;
                 }
 

@@ -3,7 +3,7 @@ import * as Schema from 'effect/Schema';
 import { FinancePeriodEnum } from '../enum/finance-period.enum';
 
 const isCalendarDate = (value: string): boolean => {
-    const [year, month, day] = value.split('-').map(part => Number(part));
+    const [year, month, day] = value.split('-').map(Number);
     const roundTrip = new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
 
     return roundTrip === value;

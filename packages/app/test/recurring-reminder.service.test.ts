@@ -71,7 +71,7 @@ vi.mock('expo-notifications', () => ({
     cancelScheduledNotificationAsync: (identifier: string) => {
         notificationState.cancelCalls += 1;
         const index = notificationState.scheduled.findIndex(item => item.identifier === identifier);
-        if (index >= 0) {
+        if (index !== -1) {
             notificationState.scheduled.splice(index, 1);
         }
 

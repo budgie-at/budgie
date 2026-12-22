@@ -1,4 +1,11 @@
-import { AccountEntityTable, DEFAULT_SETTINGS, InstrumentEntityTable, SettingsEntityTable, SettingsRepository } from '@budgie/contracts';
+import {
+    AccountEntityTable,
+    DEFAULT_SETTINGS,
+    InstrumentEntityTable,
+    SettingsAssociationEnum,
+    SettingsEntityTable,
+    SettingsRepository
+} from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
@@ -34,7 +41,7 @@ export const isSettingsLoadingAtom = Atom.make(get => AsyncResult.isInitial(get(
 export const settingsAtom = Atom.map(settingsResultAtom, result => {
     const value = AsyncResult.getOrElse(result, () => null);
 
-    return isDefined(value) ? Struct.omit(value, ['defaultInstrument']) : DEFAULT_SETTINGS;
+    return isDefined(value) ? Struct.omit(value, [SettingsAssociationEnum.DEFAULT_INSTRUMENT]) : DEFAULT_SETTINGS;
 }).pipe(Atom.withEquality(Equal.equals));
 
 export const decimalPlacesAtom = Atom.map(settingsAtom, settings => (settings.showCents ? DEFAULT_DECIMAL_PLACES : 0));

@@ -327,6 +327,7 @@ export { HistoricalExchangeRateEntityTable } from './historical-exchange-rate/ta
 export type { HistoricalExchangeRateEntityInterface } from './historical-exchange-rate/entity/historical-exchange-rate-entity.interface';
 
 export { DEFAULT_SETTINGS } from './settings/constant/default-settings.constant';
+export { SettingsAssociationEnum } from './settings/enum/settings-association.enum';
 export { AiLanguageModelEnum } from './settings/enum/ai-language-model.enum';
 export { AiModelUnavailableReasonEnum } from './settings/enum/ai-model-unavailable-reason.enum';
 export { SettingsEntityTable } from './settings/table/settings-entity.table';

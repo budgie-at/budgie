@@ -105,7 +105,7 @@ const buildProjectedCumulative = (
 const findRunOutAt = (cumulative: readonly number[], limit: number, timeline: BudgetProjectionTimelineInterface): Date | null => {
     const crossingOffset = cumulative.findIndex(value => value > limit);
 
-    return crossingOffset < 0 ? null : addDays(timeline.periodStart, timeline.elapsedDays + crossingOffset - 1);
+    return crossingOffset === -1 ? null : addDays(timeline.periodStart, timeline.elapsedDays + crossingOffset - 1);
 };
 
 const resolveStatus = (spent: number, limit: number, projectedEnd: number | null): BudgetPaceStatusEnum => {

@@ -6,8 +6,7 @@
     "scripts": {
         "test": "vitest run",
         "test:watch": "vitest",
-        "ts": "node ../../scripts/typecheck.cjs --noEmit -p tsconfig.json",
-        "ts:native": "node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
     },
     "dependencies": {
         "@budgie-at/test-kit": "workspace:*",
@@ -24,18 +23,18 @@
         "@budgie/recurring": "workspace:*",
         "@budgie/rules": "workspace:*",
         "@budgie/sync": "workspace:*",
-        "@effect/sql-sqlite-node": "4.1.2",
-        "@effect/vitest": "4.1.2",
+        "@effect/sql-sqlite-node": "4.2.1",
+        "@effect/vitest": "4.2.1",
         "@liaugust/monobank-sdk": "^0.8.0",
-        "@rnw-community/shared": "^3.0.5",
+        "@rnw-community/shared": "^3.5.1",
         "drizzle-orm": "1.0.0-rc.4",
         "msw": "^3.0.3",
-        "vitest": "5.1.0"
+        "vitest": "5.1.2"
     },
     "devDependencies": {
-        "@lingui/core": "6.12.0",
-        "@types/node": "26.6.6",
-        "effect": "4.1.2",
+        "@lingui/core": "6.13.0",
+        "@types/node": "26.6.12",
+        "effect": "4.2.1",
         "react-native-toast-message": "^2.5.2",
         "typescript": "npm:@typescript/typescript6@6.0.2",
         "xlsx": "^0.18.5"
