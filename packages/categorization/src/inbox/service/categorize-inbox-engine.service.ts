@@ -263,16 +263,16 @@ class CategorizeInboxEngineService {
         return this.isCashWithdrawal(row) ? `${CategorizeInboxSectionEnum.CASH_WITHDRAWALS}|${exactKey}` : exactKey;
     }
 
-    private isCashWithdrawal = (row: Pick<CategorizeInboxRowInterface, 'type' | 'mcc' | 'title'>): boolean =>
+    private readonly isCashWithdrawal = (row: Pick<CategorizeInboxRowInterface, 'type' | 'mcc' | 'title'>): boolean =>
         this.isCashRow(row, TransactionTypeEnum.EXPENSE, CategorizeInboxEngineService.CASH_WITHDRAWAL_TITLE_PATTERN);
 
-    private isCashRow = (
+    private readonly isCashRow = (
         row: Pick<CategorizeInboxRowInterface, 'type' | 'mcc' | 'title'>,
         type: TransactionTypeEnum,
         titlePattern: RegExp
     ): boolean => row.type === type && (row.mcc === ATM_CASH_WITHDRAWAL_MCC || (!isDefined(row.mcc) && titlePattern.test(row.title)));
 
-    private isRefund = (row: Pick<CategorizeInboxRowInterface, 'type' | 'title'>): boolean =>
+    private readonly isRefund = (row: Pick<CategorizeInboxRowInterface, 'type' | 'title'>): boolean =>
         row.type === TransactionTypeEnum.INCOME &&
         CategorizeInboxEngineService.REFUND_PREFIXES.some(prefix => row.title.trim().toUpperCase().startsWith(prefix));
 
@@ -336,7 +336,7 @@ class CategorizeInboxEngineService {
             previous.displayTitle === next.displayTitle &&
             previous.ruleConditionValue === next.ruleConditionValue &&
             previous.totalBaseAmount === next.totalBaseAmount &&
-            previous.candidateLabelIds.join() === next.candidateLabelIds.join() &&
+            previous.candidateLabelIds.join(',') === next.candidateLabelIds.join(',') &&
             previous.rows.length === next.rows.length &&
             previous.rows.every((row, index) => this.isSameRow(row, next.rows[index]))
         );
@@ -421,15 +421,15 @@ class CategorizeInboxEngineService {
         );
     }
 
-    private normalizeTitle = (title: string): string => title.trim().replaceAll(/\s+/gu, ' ').toLowerCase();
+    private readonly normalizeTitle = (title: string): string => title.trim().replaceAll(/\s+/gu, ' ').toLowerCase();
 
-    private isGenericTransfer = (title: string): boolean =>
+    private readonly isGenericTransfer = (title: string): boolean =>
         CategorizeInboxEngineService.GENERIC_TRANSFER_TITLE_SET.has(this.normalizeTransferTitle(title));
 
-    private isTransferLike = (title: string): boolean =>
+    private readonly isTransferLike = (title: string): boolean =>
         CategorizeInboxEngineService.TRANSFER_TITLE_PREFIX_PATTERN.test(this.normalizeTransferTitle(title));
 
-    private normalizeTransferTitle = (title: string): string =>
+    private readonly normalizeTransferTitle = (title: string): string =>
         title
             .normalize('NFC')
             .toLowerCase()
@@ -548,7 +548,7 @@ class CategorizeInboxEngineService {
             .slice(0, maxCount)
             .findIndex((word, index) => titles.some(words => words[index].toLocaleLowerCase() !== word.toLocaleLowerCase()));
 
-        return mismatchIndex < 0 ? maxCount : mismatchIndex;
+        return mismatchIndex === -1 ? maxCount : mismatchIndex;
     }
 
     private computeSortScore(cluster: CategorizeInboxClusterInterface): number {
@@ -576,7 +576,7 @@ class CategorizeInboxEngineService {
         return groups;
     }
 
-    private rankLabelIds = (counts: ReadonlyMap<number, number>): number[] =>
+    private readonly rankLabelIds = (counts: ReadonlyMap<number, number>): number[] =>
         [...counts].sort(([leftId, left], [rightId, right]) => right - left || leftId - rightId).map(([labelId]) => labelId);
 
     private mostFrequent(values: readonly string[]): string {
@@ -587,7 +587,7 @@ class CategorizeInboxEngineService {
         return [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0];
     }
 
-    private sumValues = (values: Iterable<number>): number => [...values].reduce((total, value) => total + value, 0);
+    private readonly sumValues = (values: Iterable<number>): number => [...values].reduce((total, value) => total + value, 0);
 }
 
 export const categorizeInboxEngineService = new CategorizeInboxEngineService();

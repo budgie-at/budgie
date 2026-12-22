@@ -21,7 +21,6 @@ import {
     ne,
     not,
     notExists,
-    notInArray,
     or,
     sql
 } from 'drizzle-orm';
@@ -38,6 +37,7 @@ import { ExternalSourceEnum } from '../../account/enum/external-source.enum';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { AccountExternalIdEntityTable } from '../../account/table/account-external-id-entity.table';
 import { PERSONAL_SYNC_ZONE } from '../../cloud-sync/constant/personal-sync-zone.constant';
+import { SyncRecordEntityTable } from '../../cloud-sync/table/sync-record-entity.table';
 import { SECURITY_INSTRUMENT_TYPES } from '../../instrument/constant/security-instrument-types.constant';
 import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
 import { TransactionEntryAssociationEnum } from '../../transaction-entry/enum/transaction-entry-association.enum';
@@ -78,7 +78,19 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         eq(trade.type, TransactionTypeEnum.TRANSFER),
                         inArray(touchedLeg.accountId, [...accountIds]),
                         isNull(securityLeg.originalTransactionId),
-                        inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES)
+                        inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES),
+                        notExists(
+                            queryBuilder
+                                .select({ syncId: SyncRecordEntityTable.syncId })
+                                .from(SyncRecordEntityTable)
+                                .where(
+                                    and(
+                                        eq(SyncRecordEntityTable.syncZone, trade.syncZone),
+                                        eq(SyncRecordEntityTable.syncId, trade.syncId),
+                                        eq(SyncRecordEntityTable.recordType, SyncRecordTypeEnum.TRANSACTION_LEG)
+                                    )
+                                )
+                        )
                     )
                 );
         };
@@ -708,10 +720,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
 
             truncate: Db.query(db => db.delete(TransactionEntityTable)),
 
-            reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (
-                accountIds: readonly number[],
-                appliedEntrySyncIds: readonly string[]
-            ) {
+            reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (accountIds: readonly number[]) {
                 const isTrade = inArray(TransactionEntityTable.id, buildTradeTransactionIds(accountIds));
                 const isTradeLeg = inArray(TransactionEntryEntityTable.transactionId, buildTradeTransactionIds(accountIds));
                 const hasLiveLeg = exists(
@@ -730,7 +739,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 const buildArchiveStamp = (hidingAccountDeletedAt: SQL) =>
                     sql`MAX(${Math.floor(Date.now() / 1000)}, COALESCE((${hidingAccountDeletedAt}), 0))`;
 
-                const archivedLegs = yield* Db.query(db =>
+                yield* Db.query(db =>
                     db
                         .update(TransactionEntryEntityTable)
                         .set({
@@ -743,28 +752,12 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                             )
                         })
                         .where(and(isTradeLeg, isNull(TransactionEntryEntityTable.deletedAt), not(buildLiveTradeLegCondition())))
-                        .returning({ accountId: TransactionEntryEntityTable.accountId })
                 );
-                const restoredLegs = yield* Db.query(db =>
+                yield* Db.query(db =>
                     db
                         .update(TransactionEntryEntityTable)
                         .set({ deletedAt: null })
-                        .where(
-                            and(
-                                isTradeLeg,
-                                isNotNull(TransactionEntryEntityTable.deletedAt),
-                                buildLiveTradeLegCondition(),
-                                ...(isNotEmptyArray(appliedEntrySyncIds)
-                                    ? [
-                                          or(
-                                              isNull(TransactionEntryEntityTable.syncId),
-                                              notInArray(TransactionEntryEntityTable.syncId, [...appliedEntrySyncIds])
-                                          )
-                                      ]
-                                    : [])
-                            )
-                        )
-                        .returning({ accountId: TransactionEntryEntityTable.accountId })
+                        .where(and(isTradeLeg, isNotNull(TransactionEntryEntityTable.deletedAt), buildLiveTradeLegCondition()))
                 );
                 yield* Db.query(db =>
                     db
@@ -788,7 +781,14 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         .where(and(isTrade, isNotNull(TransactionEntityTable.deletedAt), hasLiveLeg))
                 );
 
-                return [...archivedLegs, ...restoredLegs].map(({ accountId }) => accountId);
+                const tradeLegs = yield* Db.query(db =>
+                    db
+                        .selectDistinct({ accountId: TransactionEntryEntityTable.accountId })
+                        .from(TransactionEntryEntityTable)
+                        .where(isTradeLeg)
+                );
+
+                return tradeLegs.map(({ accountId }) => accountId);
             }),
 
             restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>

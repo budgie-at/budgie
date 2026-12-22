@@ -1,12 +1,10 @@
 import { type SQL, sql } from 'drizzle-orm';
 
-import { InstrumentTypeEnum } from '../../instrument/enum/instrument-type.enum';
+import { SECURITY_INSTRUMENT_TYPES } from '../../instrument/constant/security-instrument-types.constant';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
 
-const SECURITY_TYPES_SQL = sql.raw(
-    [InstrumentTypeEnum.FUND, InstrumentTypeEnum.EQUITY, InstrumentTypeEnum.ETF].map(type => `'${type}'`).join(', ')
-);
+const SECURITY_TYPES_SQL = sql.raw(SECURITY_INSTRUMENT_TYPES.map(type => `'${type}'`).join(', '));
 
 const SIGNED_AMOUNT_SQL = sql.raw(
     `CASE entry.type WHEN '${TransactionEntryTypeEnum.DEBIT}' THEN entry.amount WHEN '${TransactionEntryTypeEnum.CREDIT}' THEN -entry.amount WHEN '${TransactionEntryTypeEnum.FEE}' THEN -entry.amount ELSE 0 END`

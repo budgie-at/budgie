@@ -102,7 +102,7 @@ export const buildYieldBarLayout = ({
         });
 
         tax.push(
-            topIndex < 0 && taxHeight === 0
+            topIndex === -1 && taxHeight === 0
                 ? { x: left, y: zeroY - TICK_HEIGHT, width: barWidth, height: TICK_HEIGHT, radius: 0 }
                 : { x: left, y: zeroY, width: barWidth, height: taxHeight, radius: 0 }
         );

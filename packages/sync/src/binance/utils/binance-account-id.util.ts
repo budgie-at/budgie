@@ -22,7 +22,7 @@ export const encodeBinanceAccountId = (accountId: BinanceAccountIdInterface): st
 export const decodeBinanceAccountId = (accountId: string): BinanceAccountIdInterface | null => {
     const separatorIndex = accountId.indexOf(BINANCE_ACCOUNT_ID_SEPARATOR);
 
-    if (separatorIndex < 0) {
+    if (separatorIndex === -1) {
         return null;
     }
 

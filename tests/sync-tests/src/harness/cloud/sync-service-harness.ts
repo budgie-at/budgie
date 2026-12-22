@@ -236,11 +236,20 @@ const EMPTY_STATE: CloudSyncStateInterface = {
 };
 
 const makeFakeAutomation = () => {
-    const holder: { readonly results: SyncApplyResultInterface[] } = { results: [] };
+    const holder: { readonly results: SyncApplyResultInterface[]; readonly pendingSyncIds: string[][] } = {
+        results: [],
+        pendingSyncIds: []
+    };
     const layer = Layer.succeed(SyncAutomationService, {
         afterApply: (result: SyncApplyResultInterface) =>
-            Effect.sync(() => {
+            Effect.gen(function* () {
+                const { $client } = yield* Db;
+                const pending = yield* $client
+                    .unsafe<{ readonly syncId: string }>('SELECT sync_id AS syncId FROM sync_outbox')
+                    .pipe(Effect.orDie);
+
                 holder.results.push(result);
+                holder.pendingSyncIds.push(pending.map(({ syncId }) => syncId));
 
                 return { consolidated: 0, ruleTransactionCount: 0, embeddingQueuedCount: 0, isRecurringDetected: false };
             })

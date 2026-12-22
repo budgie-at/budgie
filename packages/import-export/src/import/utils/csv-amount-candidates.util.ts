@@ -5,7 +5,7 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import type { CsvAmountCandidateInterface } from '../interface/csv-amount-candidate.interface';
 
 export const csvAmountCandidates = (value: string): CsvAmountCandidateInterface[] => {
-    const trimmed = value.trim().replaceAll(/[\u00a0\u202f]/gu, ' ');
+    const trimmed = value.trim().replaceAll(/[\u00A0\u202F]/gu, ' ');
     const currencies = trimmed.match(/\p{Sc}|[A-Za-z]+/gu) ?? [];
     const withoutCurrency = trimmed.replaceAll(/^[\p{Sc}A-Za-z ]+|[\p{Sc}A-Za-z ]+$/gu, '').trim();
     const negative = withoutCurrency.startsWith('(') && withoutCurrency.endsWith(')');
@@ -29,7 +29,7 @@ export const csvAmountCandidates = (value: string): CsvAmountCandidateInterface[
         const validGroups =
             /^[0-9]+$/u.test(integer) ||
             (isDefined(grouping) &&
-                /^[ .,\u00a0\u202f']$/u.test(grouping) &&
+                /^[ .,\u00A0\u202F']$/u.test(grouping) &&
                 /^[0-9]{1,3}$/u.test(groups[0] ?? '') &&
                 groups.slice(1).every(group => /^[0-9]{3}$/u.test(group)));
 

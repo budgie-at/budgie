@@ -1339,7 +1339,7 @@ describe('market-data/brokerage-trades', () => {
 
             yield* sellTenOnMarchTwo(brokerageService, securityId);
             yield* testDb.$client.unsafe("UPDATE accounts SET deleted_at = unixepoch('now') + 60 WHERE id = ?", [securityId]);
-            yield* (yield* AccountArchiveService).reconcileTrades([securityId], []);
+            yield* (yield* AccountArchiveService).reconcileTrades([securityId]);
             expect(yield* reconciledBalance(brokerageService, cash.id)).toBe(1_000_000_000);
         }).pipe(Effect.provide(TestLayer))
     );

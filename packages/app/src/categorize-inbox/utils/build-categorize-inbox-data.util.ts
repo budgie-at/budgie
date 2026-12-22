@@ -24,7 +24,7 @@ export const buildCategorizeInboxData = (items: CategorizeInboxListItemType[], f
     );
     const firstOlderIndex = filteredData.findIndex(item => 'section' in item && item.section === CategorizeInboxSectionEnum.OLDER);
     filteredData.splice(
-        firstOlderIndex < 0 ? filteredData.length : firstOlderIndex,
+        firstOlderIndex === -1 ? filteredData.length : firstOlderIndex,
         0,
         ...(isNotEmptyArray(hiddenOneOffs) && isInFilter(CategorizeInboxSectionEnum.ONE_OFFS)
             ? [{ key: 'one-offs-link', oneOffs: hiddenOneOffs }]

@@ -111,12 +111,17 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             }
         });
 
+        const returnEntries = Effect.fn('UnconsolidationService.returnEntries')(function* (canonicalId: number) {
+            yield* transactionConsolidationRepository.deleteMovedEntriesHeldByOriginalMerges(canonicalId);
+            yield* transactionEntryRepository.moveBackToOriginalTransactions(canonicalId);
+        });
+
         const unconsolidateCanonical = Effect.fnUntraced(function* (canonical: TransactionEntityInterface) {
             if (canonical.consolidationType === TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE) {
                 yield* restoreManualExpenseDuplicateUserData(canonical.id);
             }
 
-            yield* transactionEntryRepository.moveBackToOriginalTransactions(canonical.id);
+            yield* returnEntries(canonical.id);
             yield* transactionConsolidationRepository.clearConsolidationParent(canonical.id);
 
             if (isPreExistingCanonical(canonical)) {
@@ -190,6 +195,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
         );
 
         return {
+            returnEntries,
             unconsolidateById,
             collectAffectedAccountIds: Effect.fn('UnconsolidationService.collectAffectedAccountIds')(function* (
                 canonicalIds: readonly number[]

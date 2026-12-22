@@ -30,7 +30,7 @@ const OPERATOR_HELP: Record<RuleConditionOperatorEnum, MessageDescriptor> = {
 const getFirstIncompleteIndex = (conditions: RuleCreateInputInterface['conditions']) => {
     const incompleteIndex = conditions.findIndex(condition => !isNotEmptyString(condition.value.trim()));
 
-    return incompleteIndex >= 0 ? incompleteIndex : null;
+    return incompleteIndex === -1 ? null : incompleteIndex;
 };
 
 const DEFAULT_CONDITION = {

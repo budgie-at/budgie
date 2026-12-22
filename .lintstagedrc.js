@@ -10,7 +10,7 @@ module.exports = {
         const commands = [];
 
         if (lintFiles.length > 0) {
-            commands.push(`effect-tsgo --tsrs-lint oxlint --type-aware --fix ${lintFiles.join(' ')}`);
+            commands.push(`effect-tsgo --tsrs-lint oxlint --type-aware --deny-warnings --fix ${lintFiles.join(' ')}`);
         }
 
         if (formatFiles.length > 0) {

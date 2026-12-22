@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+### Bug Fixes
+
+* close the code council findings on the money correctness release ([#2424](https://github.com/budgie-at/budgie/issues/2424)) ([792eccb](https://github.com/budgie-at/budgie/commit/792eccb7e53d2765e6446a370610e43edd73a0f2))
+* money correctness across sync, ledger and consolidation ([#2406](https://github.com/budgie-at/budgie/issues/2406)) ([26b5913](https://github.com/budgie-at/budgie/commit/26b591325b1534b40e3363df4e17431f90af0415)), closes [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2263](https://github.com/budgie-at/budgie/issues/2263) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2263](https://github.com/budgie-at/budgie/issues/2263)
+
+
 ## [6.208.1](https://github.com/budgie-at/budgie/compare/v6.208.0...v6.208.1) (2026-12-18)
 
 ### Bug Fixes

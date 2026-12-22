@@ -35,6 +35,7 @@ import { toSyncApplyItem } from '../utils/to-sync-apply-item.util';
 import { SyncAccountBalanceRefresher } from './sync-account-balance-refresher.service';
 import { SyncApplyUnitService } from './sync-apply-unit.service';
 import { SyncDerivedMatcherService } from './sync-derived-matcher.service';
+import { SyncMergeReleaseService } from './sync-merge-release.service';
 
 import type { SyncRecordDefinitionInterface } from '../../mapping/interface/sync-record-definition.interface';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
@@ -55,6 +56,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         const balanceRefresher = yield* SyncAccountBalanceRefresher;
         const derivedMatcher = yield* SyncDerivedMatcherService;
         const unitService = yield* SyncApplyUnitService;
+        const mergeReleaseService = yield* SyncMergeReleaseService;
 
         const definitionsByRecordType = new Map<string, SyncRecordDefinitionInterface>(
             Object.values(SYNC_RECORD_DEFINITIONS).map(definition => [definition.recordType, definition] as const)
@@ -172,22 +174,6 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         });
 
         const persistApplied = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {
-            if (unit.sources.length === 1) {
-                const [source] = unit.sources;
-
-                yield* recordRepository.upsert({
-                    syncZone: source.decoded.zone,
-                    syncId: source.decoded.recordName,
-                    recordType: source.decoded.recordType,
-                    systemFields: source.systemFields,
-                    payload: source.envelopeJson,
-                    schemaVersion: SYNC_RECORD_SCHEMA_VERSION
-                });
-                yield* repository.removePending(source.decoded.zone, source.decoded.recordName);
-
-                return;
-            }
-
             yield* recordRepository.bulkUpsert(
                 unit.sources.map(source => ({
                     syncZone: source.decoded.zone,
@@ -274,6 +260,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         if (outcome.isWritten) {
                             tracker.addTouched(unit.decoded.recordType, unit.decoded.recordName, outcome.touchedRows);
                             tracker.addAccountIds(outcome.accountIds);
+                        }
+
+                        if (isDefined(outcome.leftMergeId)) {
+                            tracker.addLeftMergeIds([outcome.leftMergeId]);
                         }
 
                         if (isDefined(outcome.keptColumns)) {
@@ -449,8 +439,11 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 if (isDefined(row)) {
                     if (tableName === 'transactions') {
                         const entryAccountIds = yield* repository.findEntryAccountIds(row.localRowId);
+                        const outerMergeIds = yield* mergeReleaseService.findOuterMergeIds(row.localRowId);
 
                         tracker.addAccountIds(entryAccountIds);
+                        tracker.addLeftMergeIds(outerMergeIds);
+                        yield* mergeReleaseService.returnEntries(row.localRowId);
                     }
 
                     yield* repository.deleteRow(tableName, row.localRowId);
@@ -514,6 +507,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                               });
                     }
                 }
+
+                const separatedAccountIds = yield* mergeReleaseService.separate(tracker.leftMergeIds);
+
+                tracker.addAccountIds(separatedAccountIds);
 
                 const merged = yield* derivedMatcher.mergeRecurringSeries(tracker.touchedSyncIds(SyncRecordTypeEnum.RECURRING_SERIES));
 
@@ -583,7 +580,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             SyncOutboxRepository.layer,
             SyncRecordRepository.layer,
             SyncApplyUnitService.layer,
-            SyncDerivedMatcherService.layer
+            SyncDerivedMatcherService.layer,
+            SyncMergeReleaseService.layer
         ])
     );
 }

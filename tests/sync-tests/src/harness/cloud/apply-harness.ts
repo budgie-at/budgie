@@ -8,7 +8,7 @@ import * as Layer from 'effect/Layer';
 import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-options.interface';
 import type { FakeCloudTransport } from './fake-cloud-transport';
 import type { ShareCloudsInterface } from './share-harness';
-import type { SyncUploadAcknowledgementInterface, SyncApplyResultInterface } from '@budgie/cloud-sync';
+import type { SyncUploadAcknowledgementInterface } from '@budgie/cloud-sync';
 import type { DB } from '@budgie/contracts';
 
 const refresherLayer = Layer.effect(
@@ -65,16 +65,11 @@ export const applyPulledBatches = (
 ) =>
     Effect.gen(function* () {
         const applyService = yield* SyncApplyService;
-        const results: SyncApplyResultInterface[] = [];
 
-        for (const batch of cloud.pull(deviceId, options)) {
-            results.push(yield* applyService.apply(narrow(batch)));
-        }
-
-        return results;
+        return yield* Effect.forEach(cloud.pull(deviceId, options), batch => applyService.apply(narrow(batch)));
     });
 
-export const uploadDevice = (database: DB, clouds: ShareCloudsInterface) =>
+const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
     onDevice(
         database,
         Effect.gen(function* () {
@@ -129,11 +124,32 @@ export const uploadDevice = (database: DB, clouds: ShareCloudsInterface) =>
                 });
             }
 
+            for (const { sentRecords, deletedTargets } of acknowledgements) {
+                for (const { zone, recordName } of [...sentRecords.map(({ record }) => record), ...deletedTargets]) {
+                    yield* database.$client.unsafe(`DELETE FROM sync_pending WHERE sync_zone = ? AND sync_id = ?`, [zone, recordName]);
+                }
+            }
+
             yield* uploadService.acknowledge(acknowledgements);
 
             return batch;
         })
     );
+
+export const uploadDevice = Effect.fnUntraced(function* (database: DB, clouds: ShareCloudsInterface) {
+    const first = yield* uploadBatch(database, clouds);
+    const saves = [...first.saves];
+    const deletions = [...first.deletions];
+    let batch = first;
+
+    while (batch.saves.length + batch.deletions.length > 0) {
+        batch = yield* uploadBatch(database, clouds);
+        saves.push(...batch.saves);
+        deletions.push(...batch.deletions);
+    }
+
+    return { ...first, saves, deletions };
+});
 
 export const pushDevice = (database: DB, cloud: FakeCloudTransport) =>
     uploadDevice(database, { personal: cloud, household: cloud }).pipe(Effect.map(batch => batch.saves.length));

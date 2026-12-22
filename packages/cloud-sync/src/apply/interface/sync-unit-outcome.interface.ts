@@ -6,4 +6,5 @@ export interface SyncUnitOutcomeInterface {
     readonly touchedRows: ReadonlyArray<readonly [string, string]>;
     readonly accountIds: readonly number[];
     readonly keptColumns: readonly string[] | null;
+    readonly leftMergeId: number | null;
 }

@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+### Bug Fixes
+
+* **app:** keep Android controls visible and enable remaining E2E scenarios ([#2410](https://github.com/budgie-at/budgie/issues/2410)) ([46f8f7c](https://github.com/budgie-at/budgie/commit/46f8f7c971bf6efae5cdde12913931e923aa6ac9))
+* money correctness across sync, ledger and consolidation ([#2406](https://github.com/budgie-at/budgie/issues/2406)) ([26b5913](https://github.com/budgie-at/budgie/commit/26b591325b1534b40e3363df4e17431f90af0415)), closes [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2263](https://github.com/budgie-at/budgie/issues/2263) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2263](https://github.com/budgie-at/budgie/issues/2263)
+
+
 ## [6.208.3](https://github.com/budgie-at/budgie/compare/v6.208.2...v6.208.3) (2026-12-21)
 
 ### Bug Fixes

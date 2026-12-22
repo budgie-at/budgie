@@ -1,6 +1,6 @@
 {
     "$schema": "https://turborepo.com/schema.json",
-    "globalDependencies": ["tsconfig*.json", ".env*", "scripts/typecheck.cjs"],
+    "globalDependencies": ["tsconfig*.json", ".env*"],
     "tasks": {
         "release": {
             "dependsOn": ["^release"],
@@ -9,10 +9,6 @@
         "ts": {
             "dependsOn": ["^build"],
             "outputs": []
-        },
-        "ts:native": {
-            "dependsOn": ["^build"],
-            "outputs": ["node_modules/.cache/typecheck-native-*.json"]
         },
         "clear": {
             "outputs": []

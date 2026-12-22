@@ -33,7 +33,10 @@
         }
     ],
     "categories": {
-        "correctness": "error"
+        "correctness": "error",
+        "suspicious": "error",
+        "pedantic": "error",
+        "perf": "error"
     },
     "options": {
         "typeAware": true,
@@ -73,6 +76,10 @@
         "packages/app/scripts/**"
     ],
     "rules": {
+        "unicorn/prefer-blob-reading-methods": "off",
+        "unicorn/prefer-event-target": "off",
+        "unicorn/prefer-import-meta-properties": "off",
+        "unicorn/prefer-top-level-await": "off",
         "budgie/no-component-render-callback": "error",
         "effecttsgo/global-fetch": "error",
         "effecttsgo/global-fetch-in-effect": "error",
@@ -112,8 +119,74 @@
         "effecttsgo/strict-effect-provide": "error",
         "effecttsgo/new-schema-class": "error",
         "effecttsgo/yield-in-call-argument": "error",
-        "effecttsgo/missed-pipeable-opportunity": "error",
-        "effecttsgo/global-date-in-effect": "error"
+        "effecttsgo/global-date-in-effect": "error",
+        "import/no-mutable-exports": "error",
+        "typescript/consistent-generic-constructors": "error",
+        "typescript/consistent-indexed-object-style": "error",
+        "typescript/prefer-for-of": "error",
+        "typescript/prefer-readonly": "error",
+        "unicorn/consistent-date-clone": "error",
+        "unicorn/consistent-existence-index-check": "error",
+        "unicorn/custom-error-definition": "error",
+        "unicorn/explicit-timer-delay": "error",
+        "unicorn/no-document-cookie": "error",
+        "unicorn/no-useless-collection-argument": "error",
+        "unicorn/prefer-default-parameters": "error",
+        "unicorn/prefer-logical-operator-over-ternary": "error",
+        "unicorn/prefer-modern-math-apis": "error",
+        "unicorn/prefer-negative-index": "error",
+        "unicorn/prefer-object-from-entries": "error",
+        "unicorn/require-array-join-separator": "error",
+        "unicorn/require-module-attributes": "error",
+        "react/button-has-type": "error",
+        "react/jsx-boolean-value": "error",
+        "react/jsx-fragments": "error",
+        "react/prefer-function-component": "error",
+        "react/self-closing-comp": "error",
+        "typescript/prefer-readonly-parameter-types": "off",
+        "unicorn/no-array-callback-reference": "off",
+        "import/max-dependencies": "off",
+        "unicorn/consistent-function-scoping": "off",
+        "unicorn/no-array-sort": "off",
+        "typescript/strict-boolean-expressions": "off",
+        "oxc/no-map-spread": "off",
+        "typescript/strict-void-return": "off",
+        "unicorn/no-useless-undefined": "off",
+        "unicorn/no-useless-switch-case": "off",
+        "unicorn/prefer-at": "off",
+        "unicorn/prefer-array-find": "off",
+        "unicorn/prefer-number-coercion": "off",
+        "unicorn/no-array-reverse": "off",
+        "react/no-array-index-key": "off",
+        "unicorn/prefer-code-point": "off",
+        "unicorn/prefer-dom-node-dataset": "off",
+        "react/no-object-type-as-default-prop": "off",
+        "react/no-unstable-nested-components": "off",
+        "react/jsx-no-useless-fragment": "off",
+        "unicorn/prefer-query-selector": "off",
+        "unicorn/no-object-as-default-parameter": "off",
+        "unicorn/prefer-single-call": "off",
+        "unicorn/no-immediate-mutation": "off",
+        "typescript/no-unsafe-enum-assignment": "off",
+        "typescript/no-unsafe-class-instance-assignment": "off",
+        "react/rules-of-hooks": "off",
+        "typescript/prefer-nullish-coalescing": [
+            "error",
+            {
+                "ignorePrimitives": {
+                    "boolean": true
+                }
+            }
+        ],
+        "import/no-unassigned-import": [
+            "error",
+            {
+                "allow": ["**/*.css", "server-only"]
+            }
+        ],
+        "effecttsgo/promise-all-in-effect": "error",
+        "effecttsgo/promise-race-in-effect": "error",
+        "effecttsgo/for-loop-push-to-for-each": "error"
     },
     "overrides": [
         {
@@ -122,7 +195,7 @@
                 "accessor-pairs": "error",
                 "array-callback-return": "error",
                 "arrow-body-style": ["error", "as-needed"],
-                "block-scoped-var": "error",
+                "block-scoped-var": "off",
                 "capitalized-comments": "off",
                 "class-methods-use-this": "off",
                 "complexity": ["error", 25],
@@ -174,15 +247,7 @@
                         "countThis": "never"
                     }
                 ],
-                "max-statements": [
-                    "error",
-                    {
-                        "max": 12
-                    },
-                    {
-                        "ignoreTopLevelFunctions": true
-                    }
-                ],
+                "max-statements": ["error", { "max": 12 }, { "ignoreTopLevelFunctions": true }],
                 "new-cap": "off",
                 "no-alert": "error",
                 "no-array-constructor": "error",
@@ -334,7 +399,7 @@
                 "no-unsafe-negation": "error",
                 "no-unsafe-optional-chaining": "error",
                 "no-unused-expressions": "error",
-                "no-unused-labels": "error",
+                "no-unused-labels": "off",
                 "no-unused-private-class-members": "error",
                 "no-unused-vars": [
                     "error",
@@ -419,7 +484,7 @@
                 "typescript/no-duplicate-enum-values": "error",
                 "typescript/no-duplicate-type-constituents": "error",
                 "typescript/no-dynamic-delete": "error",
-                "typescript/no-empty-object-type": "warn",
+                "typescript/no-empty-object-type": "error",
                 "typescript/no-explicit-any": "error",
                 "typescript/no-extra-non-null-assertion": "error",
                 "typescript/no-extraneous-class": [
@@ -459,7 +524,7 @@
                 "typescript/no-unnecessary-type-assertion": "error",
                 "typescript/no-unnecessary-type-constraint": "error",
                 "typescript/no-unnecessary-type-conversion": "error",
-                "typescript/no-unnecessary-type-parameters": "warn",
+                "typescript/no-unnecessary-type-parameters": "error",
                 "typescript/no-unsafe-argument": "error",
                 "typescript/no-unsafe-assignment": "error",
                 "typescript/no-unsafe-call": "error",
@@ -477,7 +542,7 @@
                 "typescript/prefer-literal-enum-member": "error",
                 "typescript/prefer-namespace-keyword": "error",
                 "typescript/prefer-promise-reject-errors": "error",
-                "typescript/prefer-reduce-type-parameter": "error",
+                "typescript/prefer-reduce-type-parameter": "off",
                 "typescript/prefer-return-this-type": "error",
                 "typescript/related-getter-setter-pairs": "error",
                 "typescript/require-await": "off",
@@ -659,7 +724,7 @@
                 "import/default": "off",
                 "import/no-named-as-default": "off",
                 "import/no-named-as-default-member": "off",
-                "import/no-duplicates": "warn",
+                "import/no-duplicates": "error",
                 "import/no-cycle": "off",
                 "import/extensions": "off"
             },
@@ -767,15 +832,15 @@
             "rules": {
                 "promise/always-return": "error",
                 "promise/no-return-wrap": "error",
-                "promise/no-return-in-finally": "warn",
+                "promise/no-return-in-finally": "error",
                 "promise/param-names": "error",
                 "promise/catch-or-return": "error",
-                "promise/no-nesting": "warn",
-                "promise/no-promise-in-callback": "warn",
-                "promise/no-callback-in-promise": "warn",
+                "promise/no-nesting": "error",
+                "promise/no-promise-in-callback": "error",
+                "promise/no-callback-in-promise": "error",
                 "promise/avoid-new": "off",
                 "promise/no-new-statics": "error",
-                "promise/valid-params": "warn"
+                "promise/valid-params": "error"
             }
         },
         {
@@ -805,7 +870,7 @@
                 "react/react-in-jsx-scope": "off",
                 "react/require-render-return": "error",
                 "react/rules-of-hooks": "error",
-                "react/exhaustive-deps": "warn",
+                "react/exhaustive-deps": "error",
                 "max-statements": ["error", 15],
                 "@rnw-community/no-complex-jsx-logic": "error",
                 "react/jsx-curly-brace-presence": [
@@ -891,6 +956,8 @@
                 "vitest/no-identical-title": "error",
                 "vitest/valid-expect": "error",
                 "vitest/no-standalone-expect": "off",
+                "oxc/approx-constant": "off",
+                "vitest/no-conditional-in-test": "off",
                 "vitest/require-mock-type-parameters": "off",
                 "vitest/expect-expect": "off",
                 "effecttsgo/strict-effect-provide": "off",
@@ -935,7 +1002,7 @@
                 "packages/sync/src/**/*.ts"
             ],
             "rules": {
-                "budgie/shared-guards": "warn"
+                "budgie/shared-guards": "error"
             }
         },
         {
@@ -1127,6 +1194,82 @@
                         "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
                     }
                 ]
+            }
+        },
+        {
+            "files": ["**/*.{js,mjs,cjs}"],
+            "rules": {
+                "typescript/no-unsafe-member-access": "off",
+                "typescript/no-unsafe-call": "off",
+                "typescript/no-unsafe-assignment": "off",
+                "typescript/no-unsafe-return": "off",
+                "typescript/no-unsafe-argument": "off",
+                "typescript/no-confusing-void-expression": "off",
+                "require-unicode-regexp": "off",
+                "max-depth": "off",
+                "max-lines": "off",
+                "max-lines-per-function": "off",
+                "no-await-in-loop": "off",
+                "unicorn/prefer-string-replace-all": "off"
+            }
+        },
+        {
+            "files": ["packages/app/src/transaction/components/transfer-quick-form/transfer-quick-form.tsx"],
+            "rules": {
+                "react/set-state-in-effect": "off"
+            }
+        },
+        {
+            "files": [
+                "packages/app/src/ai/service/llama-model.service.ts",
+                "packages/app/src/ai/store/progress.store.ts",
+                "packages/app/src/@generic/service/icon-search.service.ts",
+                "packages/sync/src/binance/client/binance-signed.client.ts",
+                "packages/sync/src/binance/client/binance-weight-throttle.ts",
+                "packages/sync/src/monobank/client/monobank.client.ts",
+                "tests/test-kit/src/seed/service/test-seed.service.ts"
+            ],
+            "rules": {
+                "no-unused-private-class-members": "off"
+            }
+        },
+        {
+            "files": [
+                "packages/amount-input/src/utils/apply-amount-edit/apply-amount-edit.util.ts",
+                "packages/amount-input/src/utils/sanitize-amount-text/sanitize-amount-text.util.ts",
+                "packages/app/src/account/query/use-home-holding-returns.query.ts",
+                "packages/app/src/account/query/use-home-page-data.query.ts",
+                "packages/app/src/ai/constant/ai-system-status-atom.constant.ts",
+                "packages/app/src/ai/constant/ai-umbrella-status-atom.constant.ts",
+                "packages/app/src/brokerage/query/use-security-price.query.ts",
+                "packages/app/src/budget/utils/build-budget-forecast-geometry.util.ts",
+                "packages/app/src/@generic/drizzle/utils/resolve-backup-file.util.ts",
+                "packages/app/src/import/utils/match-import-columns.util.ts",
+                "packages/app/src/market-data/utils/build-market-chart-geometry.util.ts",
+                "packages/app/src/runway/query/use-runway.query.ts",
+                "packages/app/src/runway/utils/build-forecast-path.util.ts",
+                "packages/app/src/transaction/query/use-get-transaction-sections.query.ts",
+                "packages/app/src/transaction/utils/merge-pattern-categories.util.ts",
+                "packages/budget/src/tuning/utils/propose-limit-changes.util.ts",
+                "packages/cloud-sync/src/mapping/utils/decode-sync-record.util.ts",
+                "packages/cloud-sync/src/mapping/utils/join-split-transactions.util.ts",
+                "packages/finance-chat/src/engine/utils/scan-balanced-json-objects.util.ts",
+                "packages/landing/src/proxy.ts",
+                "packages/market/src/market-data/utils/calculate-instrument-position.util.ts",
+                "packages/market/src/wealth/utils/allocate-split-corrections.util.ts",
+                "packages/market/src/wealth/utils/sample-chart-points.util.ts",
+                "packages/recurring/src/series/recurring-matcher.ts",
+                "packages/recurring/src/series/recurring-projection.ts",
+                "packages/recurring/src/series/recurring-schedule.ts",
+                "packages/recurring/src/series/recurring-series.ts",
+                "packages/recurring/src/series/recurring-stream.ts",
+                "packages/rules/src/utils/compile-rule.util.ts",
+                "packages/rules/src/utils/select-suggest-condition.util.ts",
+                "packages/sync/src/core/utils/map-bank-transaction-to-create-input.util.ts",
+                "packages/sync/src/erste/parser/erste.parser.ts"
+            ],
+            "rules": {
+                "max-statements": "off"
             }
         }
     ]

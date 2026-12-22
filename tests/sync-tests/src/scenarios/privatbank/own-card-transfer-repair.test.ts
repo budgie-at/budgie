@@ -1387,19 +1387,36 @@ describe('privatbank/own-card-transfer-repair', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('does not synthesize a sender leg in the run where another own-card income consumed the only counterpart', () =>
-        Effect.gen(function* () {
-            const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
-            const { archivedCard, income, liveCard } = yield* seedArchivedOwnCardScenarioWithoutArchiving();
-            const expense = yield* seedArchivedExpense(archivedCard.id, 'privatbank-shared-expense', OWN_CARD_AMOUNT);
-            const laterIncome = yield* seedOwnCardIncome(liveCard.id, OWN_CARD_INCOME_TITLE, atOffset(2), 'privatbank-later-income');
+    it.effect.each([0, 2])(
+        'synthesizes the sender leg in the same run once another own-card income consumed the only counterpart (offset: %ss)',
+        expenseOffset =>
+            Effect.gen(function* () {
+                const unpairedOwnCardTransferRepairService = yield* UnpairedOwnCardTransferRepairService;
+                const accountArchiveService = yield* AccountArchiveService;
+                const { archivedCard, income, liveCard } = yield* seedArchivedOwnCardScenarioWithoutArchiving();
+                const expense = yield* seedArchivedExpense(
+                    archivedCard.id,
+                    'privatbank-shared-expense',
+                    OWN_CARD_AMOUNT,
+                    atOffset(expenseOffset)
+                );
+                const laterIncome = yield* seedOwnCardIncome(liveCard.id, OWN_CARD_INCOME_TITLE, atOffset(2), 'privatbank-later-income');
 
-            yield* archiveAccount(archivedCard.id);
+                yield* archiveAccount(archivedCard.id);
 
-            expect(yield* unpairedOwnCardTransferRepairService.countCandidates()).toBe(1);
-            yield* expectIncomeRepairedSupersedingExpense(income, expense);
-            expect((yield* testQueryService.findTransactionById(laterIncome.id)).type).toBe(TransactionTypeEnum.INCOME);
-        }).pipe(Effect.provide(TestLayer))
+                expect(yield* unpairedOwnCardTransferRepairService.countCandidates()).toBe(2);
+                expect(yield* unpairedOwnCardTransferRepairService.repair()).toBe(2);
+                yield* expectNothingLeftToRepair();
+
+                expect(yield* testQueryService.findTransactionById(expense.id)).toBeUndefined();
+                expect((yield* testQueryService.findTransactionById(income.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+                expect((yield* testQueryService.findTransactionById(laterIncome.id)).type).toBe(TransactionTypeEnum.TRANSFER);
+
+                yield* accountArchiveService.restoreById(archivedCard.id);
+
+                expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-OWN_CARD_AMOUNT * 2);
+                expect(yield* fetchAccountBalance(liveCard.id)).toBe(OWN_CARD_AMOUNT * 2);
+            }).pipe(Effect.provide(TestLayer))
     );
 
     it.effect('leaves the income and the archived counterpart untouched when deleting the counterpart fails', () =>
