@@ -191,6 +191,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
         });
 
         const admit = Effect.fnUntraced(function* (
+            unit: SyncApplyUnitInterface,
             decoded: SyncApplyUnitInterface['decoded'],
             outbox: SyncOutboxEntityInterface | undefined,
             heldFor: (names: readonly string[]) => readonly string[]
@@ -222,6 +223,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 resolutions,
                 source,
                 isMergeLost,
+                isMergeNamed: isDefined(entryApplyService.findMergeName(unit.decoded.rows)),
                 isRefused: claim.isRefused
             };
         });
@@ -230,7 +232,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             unit: SyncApplyUnitInterface,
             localParent: SyncLocalRowInterface,
             unitIds: Map<string, number>,
-            { outbox, resolutions, source, isMergeLost }: Effect.Success<ReturnType<typeof admit>>
+            { outbox, resolutions, source, isMergeLost, isMergeNamed }: Effect.Success<ReturnType<typeof admit>>
         ) {
             const { decoded } = unit;
             const { parent: parentDescriptor, children } = SYNC_RECORD_DEFINITIONS[decoded.recordType];
@@ -272,7 +274,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                           server: serverParentCells,
                           isLocalChanged: changedProperties.has(mergeParentProperty),
                           isMergeLost,
-                          isMergeNamed: isDefined(entryApplyService.findMergeName(decoded.rows)),
+                          isMergeNamed,
                           source
                       })
                     : { cells: markedCells, isParentKept: false, leftMergeIds: [] };
@@ -401,7 +403,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 return done;
             }
 
-            const admission = yield* admit(decoded, outbox, heldFor);
+            const admission = yield* admit(unit, decoded, outbox, heldFor);
 
             if (isDefined(admission.missing)) {
                 return { ...done, missing: admission.missing };

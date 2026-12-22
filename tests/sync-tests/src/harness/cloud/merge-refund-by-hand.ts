@@ -7,7 +7,7 @@ import { queryRows } from './share-harness';
 
 import type { DB } from '@budgie/contracts';
 
-export const mergeRefundByHand = (database: DB, expenseExternalId = 'rf-expense') =>
+export const mergeRefundByHand = (database: DB, expenseExternalId = 'rf-expense', refundExternalId = 'rf-refund-0') =>
     Effect.gen(function* () {
         const [{ id: expenseTransactionId }] = yield* queryRows<{ readonly id: number }>(
             database,
@@ -16,7 +16,8 @@ export const mergeRefundByHand = (database: DB, expenseExternalId = 'rf-expense'
         );
         const [{ id: refundIncomeTransactionId }] = yield* queryRows<{ readonly id: number }>(
             database,
-            `SELECT id FROM transactions WHERE external_id = 'rf-refund-0'`
+            `SELECT id FROM transactions WHERE external_id = ?`,
+            [refundExternalId]
         );
 
         yield* Effect.flatMap(RefundConsolidationService, service =>
