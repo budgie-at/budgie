@@ -219,6 +219,47 @@ describe('cloud-sync/automation-rejected-group', () => {
             })
         );
 
+        it.effect.each([1, 3, 100])('counts a nested transfer once after its outer merge is separated, in batches of %i', chunkSize =>
+            Effect.gen(function* () {
+                const { deviceB, cloud } = yield* bootstrapDevices(seed => seed.accountPair());
+                const seedA = new TestSeedService(testDb);
+                const [{ id: mccCategoryId }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
+                    `SELECT id FROM mcc_categories WHERE mcc = '4829'`
+                );
+                const [from, to] = yield* testDb.$client.unsafe<{ readonly id: number; readonly syncId: string }>(
+                    `SELECT id, sync_id AS syncId FROM accounts WHERE external_id IN ('mono-from', 'mono-to') ORDER BY external_id`
+                );
+                const secondsLater = (seconds: number) => new Date(OPERATED_AT.getTime() + seconds * 1000);
+
+                yield* seedA.bankPairExpense(
+                    { externalId: 'expense', operatedAt: OPERATED_AT },
+                    { accountId: from.id, amount: AMOUNT, mccCategoryId }
+                );
+                yield* seedA.bankPairIncome(
+                    { externalId: 'income', operatedAt: secondsLater(1) },
+                    { accountId: to.id, amount: AMOUNT, mccCategoryId }
+                );
+                yield* seedA.bankPairIncome(
+                    { externalId: 'duplicate', operatedAt: secondsLater(2) },
+                    { accountId: to.id, amount: AMOUNT, mccCategoryId }
+                );
+                yield* pushDevice(testDb, cloud);
+                yield* pullDevice(deviceB, cloud, 'device-b');
+                yield* reapplyOnBoth(deviceB);
+                yield* reapplyOnBoth(deviceB);
+                yield* separateOnA;
+                yield* pushDevice(deviceB, cloud);
+                yield* pushDevice(testDb, cloud);
+                yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
+                yield* refreshAndSettle(deviceB, cloud);
+
+                for (const database of [testDb, deviceB]) {
+                    expect(yield* ledgerTotalOf(database, from.syncId)).toBe(-AMOUNT);
+                    expect(yield* ledgerTotalOf(database, to.syncId)).toBe(2 * AMOUNT);
+                }
+            })
+        );
+
         it.effect('separates the merge on a replayed apply that changes no rows after an interrupted one', () =>
             Effect.gen(function* () {
                 const { deviceB, cloud } = yield* mergeOnBothThenSeparateOnA;
