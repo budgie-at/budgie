@@ -13,10 +13,10 @@ describe('decideMergeParent', () => {
     it.each([
         { row: '1: the row ends up deleted', base: NONE, local: FIRST, server: FIRST, isDeleted: true, expected: null },
         { row: '1: the winning merge does not exist here', base: NONE, local: NONE, server: side(SYNC_LOST_MERGE_ID), expected: null },
-        { row: '2: no unsent local change', base: NONE, local: FIRST, server: SECOND, isLocalChanged: false, expected: 2 },
-        { row: '2: local equals server', base: NONE, local: FIRST, server: FIRST, expected: 1 },
+        { row: '2: no unsent local change', base: NONE, local: FIRST, server: NONE, isLocalChanged: false, expected: null },
+        { row: '5: both sides name the same merge', base: NONE, local: FIRST, server: FIRST, expected: 1 },
         { row: '3: server equals base without a server undo', base: NONE, local: FIRST, server: NONE, expected: 1 },
-        { row: '4: the server dropped the parent of the base', base: FIRST, local: SECOND, server: NONE, expected: null },
+        { row: '4: the server dropped the parent of the base', base: FIRST, local: side(2, true), server: NONE, expected: null },
         { row: '4: the server newly marked the row', base: NONE, local: FIRST, server: side(null, true), expected: null },
         { row: '4: this device undid its merge', base: FIRST, local: NONE, server: SECOND, isLocalUndone: true, expected: null },
         { row: '5: two different merges keep the server one', base: NONE, local: FIRST, server: SECOND, expected: 2 },
