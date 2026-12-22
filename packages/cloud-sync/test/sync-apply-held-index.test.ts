@@ -11,17 +11,13 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
-import { SyncPendingRepository } from '../src/apply/repository/sync-pending.repository';
 import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-balance-refresher.service';
-import { SyncApplyIntakeService } from '../src/apply/service/sync-apply-intake.service';
 import { SyncApplyPassService } from '../src/apply/service/sync-apply-pass.service';
-import { SyncApplyReplayService } from '../src/apply/service/sync-apply-replay.service';
-import { SyncApplyUnitBuilderService } from '../src/apply/service/sync-apply-unit-builder.service';
 import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.service';
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
+import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.service';
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
-import { SyncEntryHomeService } from '../src/apply/service/sync-entry-home.service';
-import { SyncUnitRelocationService } from '../src/apply/service/sync-unit-relocation.service';
+import { SyncMergeService } from '../src/apply/service/sync-merge.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../src/mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
@@ -116,13 +112,11 @@ const makeApplyHarness = (options: HarnessOptions) => {
 
     const dbLayer = makeTestDbLayer(null);
     const applyRepoLayer = Layer.mock(SyncApplyRepository, {
-        savepoint: Effect.succeed([]),
-        releaseSavepoint: Effect.succeed([]),
-        rollbackSavepoint: Effect.succeed([])
-    });
-    const pendingRepoLayer = Layer.mock(SyncPendingRepository, {
         findPausedZones: () => Effect.succeed([]),
         findPendingByKeys: () => Effect.succeed([]),
+        savepoint: Effect.succeed([]),
+        releaseSavepoint: Effect.succeed([]),
+        rollbackSavepoint: Effect.succeed([]),
         findFamilyRecords: linkId => Effect.succeed(options.familyRecords?.(linkId) ?? []),
         findPendingWaitingFor: missingSyncIds => Effect.succeed(options.waitingFor?.(missingSyncIds) ?? []),
         addPending: input =>
@@ -150,6 +144,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
         mergeRecurringSeries: () => Effect.succeed([])
     });
     const unitServiceLayer = Layer.mock(SyncApplyUnitService, {
+        redirectMovedUnit: unit => Effect.succeed(unit),
         applyUnit: unit =>
             Effect.sync(() => {
                 appliedAttempts.push(`${unit.decoded.zone}|${unit.decoded.recordName}`);
@@ -158,31 +153,22 @@ const makeApplyHarness = (options: HarnessOptions) => {
             })
     });
 
-    const unitBuilderLayer = Layer.effect(SyncApplyUnitBuilderService, SyncApplyUnitBuilderService.make).pipe(
-        Layer.provide(pendingRepoLayer)
-    );
-    const passDependencies = Layer.mergeAll(applyRepoLayer, pendingRepoLayer, outboxLayer, recordRepoLayer);
-    const intakeLayer = Layer.effect(SyncApplyIntakeService, SyncApplyIntakeService.make).pipe(
-        Layer.provide([passDependencies, Layer.mock(SyncApplyReplayService, { track: () => Effect.void })])
-    );
     const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
-        Layer.provide([
-            passDependencies,
-            unitServiceLayer,
-            unitBuilderLayer,
-            Layer.mock(SyncUnitRelocationService, { redirect: unit => Effect.succeed(unit) })
-        ])
+        Layer.provide([applyRepoLayer, outboxLayer, recordRepoLayer, unitServiceLayer])
     );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(
             Layer.mergeAll(
-                passDependencies,
+                applyRepoLayer,
                 applyStateLayer,
+                outboxLayer,
+                recordRepoLayer,
                 balanceRefresherLayer,
                 derivedMatcherLayer,
-                intakeLayer,
                 passLayer,
-                Layer.mock(SyncEntryHomeService, {
+                Layer.mock(SyncChildApplyService, {}),
+                Layer.mock(SyncMergeService, {
+                    isGenerated: () => false,
                     endMerges: () => Effect.succeed({ accountIds: [], clearedIds: [] }),
                     settle: () => Effect.succeed([])
                 })

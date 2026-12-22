@@ -6,6 +6,8 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isNumber } from '@rnw-community/shared';
 
+import { SYNC_NATURAL_KEY_PROPERTIES } from '../../mapping/constant/sync-natural-key-properties.constant';
+import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
 import { SYNC_CHILD_NATURAL_KEYS } from '../constant/sync-child-natural-keys.constant';
@@ -21,13 +23,13 @@ import { readSyncReferenceId } from '../utils/read-sync-reference-id.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
 import { toServerCells } from '../utils/to-server-cells.util';
 
-import { SyncReferenceResolutionService } from './sync-reference-resolution.service';
-
+import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
 import type { SyncTableDescriptorInterface } from '../../mapping/interface/sync-table-descriptor.interface';
 import type { ChildSyncContextInterface } from '../interface/child-sync-context.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
+import type { SyncPreResolutionInterface } from '../interface/sync-pre-resolution.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
 import type { SyncResolutionsType } from '../type/sync-resolutions.type';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
@@ -35,9 +37,9 @@ import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 export class SyncChildApplyService extends Context.Service<SyncChildApplyService>()('@budgie/cloud-sync/SyncChildApplyService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
-        const { resolveReference } = yield* SyncReferenceResolutionService;
         const transactionEntryBaseValuationRepository = yield* TransactionEntryBaseValuationRepository;
         const entriesTable = 'transaction_entries';
+        const transactionsTable = 'transactions';
         const baseValuationProperties = ['baseInstrumentId', 'baseExchangeRate', 'baseAmount'];
         const tableColumnsCache = new WeakMap<SQLiteTable, ReturnType<typeof getTableColumns>>();
 
@@ -107,6 +109,214 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                       }
                     : server;
             };
+        });
+
+        const findSplitHomeLocalId = Effect.fnUntraced(function* (linkId: string) {
+            if (!(yield* repository.hasSplitLeg(linkId))) {
+                return null;
+            }
+
+            for (const record of yield* repository.findFamilyRecords(linkId)) {
+                const localId =
+                    record.syncId === linkId ? null : yield* repository.findLocalId(transactionsTable, record.syncZone, record.syncId);
+
+                if (isDefined(localId)) {
+                    return localId;
+                }
+            }
+
+            return null;
+        });
+
+        const resolveReference = Effect.fn('SyncChildApplyService.resolveReference')(function* (
+            reference: SyncRowReferenceInterface,
+            zone: string,
+            unitIds: ReadonlyMap<string, number>
+        ) {
+            if (reference.kind === SyncReferenceKindEnum.NATURAL_KEY) {
+                return reference.tableName === 'instruments'
+                    ? yield* repository.resolveInstrument(reference.key, reference.instrumentDefinition)
+                    : yield* repository.findNaturalKeyId(
+                          reference.tableName,
+                          SYNC_NATURAL_KEY_PROPERTIES[reference.tableName],
+                          reference.key
+                      );
+            }
+
+            const localId =
+                unitIds.get(getSyncRowKey(reference.tableName, reference.key)) ??
+                (yield* repository.findLocalId(reference.tableName, zone, reference.key));
+
+            return localId ?? (reference.tableName === transactionsTable ? yield* findSplitHomeLocalId(reference.key) : null);
+        });
+
+        const collectWantedReferences = (rows: readonly SyncRowInterface[], unitKeys: ReadonlySet<string>) => {
+            const syncIdsByTable = new Map<string, Set<string>>();
+            const naturalKeysByTable = new Map<string, Set<string>>();
+            const instrumentCodes = new Set<string>();
+
+            for (const row of rows) {
+                for (const reference of row.references) {
+                    if (reference.kind === SyncReferenceKindEnum.NATURAL_KEY) {
+                        if (reference.tableName === 'instruments') {
+                            instrumentCodes.add(reference.key);
+                        } else {
+                            const keys = naturalKeysByTable.get(reference.tableName) ?? new Set<string>();
+                            keys.add(reference.key);
+                            naturalKeysByTable.set(reference.tableName, keys);
+                        }
+                    } else if (!unitKeys.has(getSyncRowKey(reference.tableName, reference.key))) {
+                        const ids = syncIdsByTable.get(reference.tableName) ?? new Set<string>();
+                        ids.add(reference.key);
+                        syncIdsByTable.set(reference.tableName, ids);
+                    }
+                }
+            }
+
+            return { syncIdsByTable, naturalKeysByTable, instrumentCodes };
+        };
+
+        const loadPreResolvedMaps = Effect.fnUntraced(function* (rows: readonly SyncRowInterface[], unitKeys: ReadonlySet<string>) {
+            const { syncIdsByTable, naturalKeysByTable, instrumentCodes } = collectWantedReferences(rows, unitKeys);
+            const { syncEntries, naturalEntries, instrumentRows } = yield* Effect.all(
+                {
+                    syncEntries: Effect.forEach(
+                        [...syncIdsByTable.entries()],
+                        ([tableName, ids]) =>
+                            repository.findLocalIdsBySyncIds(tableName, [...ids]).pipe(Effect.map(found => [tableName, found] as const)),
+                        { concurrency: 'unbounded' }
+                    ),
+                    naturalEntries: Effect.forEach(
+                        [...naturalKeysByTable.entries()],
+                        ([tableName, keys]) =>
+                            repository
+                                .findNaturalKeyIds(tableName, SYNC_NATURAL_KEY_PROPERTIES[tableName], [...keys])
+                                .pipe(Effect.map(found => [tableName, found] as const)),
+                        { concurrency: 'unbounded' }
+                    ),
+                    instrumentRows: repository.findInstrumentIdsByCodes([...instrumentCodes])
+                },
+                { concurrency: 'unbounded' }
+            );
+
+            const syncZoneIdByTable = new Map<string, Map<string, number>>();
+            const syncFallbackIdByTable = new Map<string, Map<string, number>>();
+
+            for (const [tableName, found] of syncEntries) {
+                const byZone = new Map<string, number>();
+                const byFallback = new Map<string, number>();
+
+                for (const item of found) {
+                    const zoneKey = `${item.syncZone}|${item.syncId}`;
+
+                    if (!byZone.has(zoneKey)) {
+                        byZone.set(zoneKey, item.localId);
+                    }
+
+                    if (!byFallback.has(item.syncId)) {
+                        byFallback.set(item.syncId, item.localId);
+                    }
+                }
+
+                syncZoneIdByTable.set(tableName, byZone);
+                syncFallbackIdByTable.set(tableName, byFallback);
+            }
+
+            const naturalIdByTable = new Map<string, Map<string, number>>();
+
+            for (const [tableName, found] of naturalEntries) {
+                const byKey = new Map<string, number>();
+
+                for (const item of found) {
+                    if (!byKey.has(item.key)) {
+                        byKey.set(item.key, item.localId);
+                    }
+                }
+
+                naturalIdByTable.set(tableName, byKey);
+            }
+
+            const instrumentIdByCode = new Map(instrumentRows.map(item => [item.code, item.localId]));
+
+            return { syncZoneIdByTable, syncFallbackIdByTable, naturalIdByTable, instrumentIdByCode };
+        });
+
+        const preResolveRows = Effect.fn('SyncChildApplyService.preResolveRows')(function* (
+            rows: readonly SyncRowInterface[],
+            unitKeys: ReadonlySet<string>
+        ) {
+            const { syncZoneIdByTable, syncFallbackIdByTable, naturalIdByTable, instrumentIdByCode } = yield* loadPreResolvedMaps(
+                rows,
+                unitKeys
+            );
+            const splitHomeCache = new Map<string, number | null>();
+            const resolutions = new Map<SyncRowInterface, ReadonlyMap<string, number>>();
+            let missingTransaction: SyncRowReferenceInterface | null = null;
+
+            const resolveOne = Effect.fnUntraced(function* (reference: SyncRowReferenceInterface, zone: string) {
+                if (reference.kind === SyncReferenceKindEnum.NATURAL_KEY) {
+                    if (reference.tableName === 'instruments') {
+                        const existing = instrumentIdByCode.get(reference.key);
+
+                        if (isDefined(existing)) {
+                            return existing;
+                        }
+
+                        const resolved = yield* repository.resolveInstrument(reference.key, reference.instrumentDefinition);
+
+                        if (isDefined(resolved)) {
+                            instrumentIdByCode.set(reference.key, resolved);
+                        }
+
+                        return resolved;
+                    }
+
+                    return naturalIdByTable.get(reference.tableName)?.get(reference.key) ?? null;
+                }
+
+                const directId =
+                    syncZoneIdByTable.get(reference.tableName)?.get(`${zone}|${reference.key}`) ??
+                    syncFallbackIdByTable.get(reference.tableName)?.get(reference.key) ??
+                    null;
+
+                if (isDefined(directId) || reference.tableName !== transactionsTable) {
+                    return directId;
+                }
+
+                if (splitHomeCache.has(reference.key)) {
+                    return splitHomeCache.get(reference.key) ?? null;
+                }
+
+                const splitHomeId = yield* findSplitHomeLocalId(reference.key);
+                splitHomeCache.set(reference.key, splitHomeId);
+
+                return splitHomeId;
+            });
+
+            for (const row of rows) {
+                const rowResolutions = new Map<string, number>();
+
+                for (const reference of row.references) {
+                    const isInUnit =
+                        reference.kind === SyncReferenceKindEnum.SYNC_ID && unitKeys.has(getSyncRowKey(reference.tableName, reference.key));
+
+                    if (!isInUnit) {
+                        const localId = yield* resolveOne(reference, row.syncZone);
+
+                        if (isDefined(localId)) {
+                            rowResolutions.set(reference.column, localId);
+                        } else if (reference.kind === SyncReferenceKindEnum.SYNC_ID && reference.tableName === transactionsTable) {
+                            missingTransaction ??= reference.column === 'originalTransactionId' ? null : reference;
+                        } else {
+                            return { missing: reference, resolutions } satisfies SyncPreResolutionInterface;
+                        }
+                    }
+                }
+
+                resolutions.set(row, rowResolutions);
+            }
+
+            return { missing: missingTransaction, resolutions } satisfies SyncPreResolutionInterface;
         });
 
         const toBaseCells = Effect.fn('SyncChildApplyService.toBaseCells')(function* (
@@ -188,18 +398,18 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             );
         });
 
-        const withoutPlacement = (cells: Readonly<Record<string, SyncCellType>>): Record<string, SyncCellType> =>
-            Object.fromEntries(Object.entries(cells).filter(([property]) => property !== 'originalTransactionId'));
-
         const syncRows = Effect.fn('SyncChildApplyService.syncRows')(function* (
             tableName: string,
             serverRows: readonly SyncRowInterface[],
             localRows: readonly SyncLocalRowInterface[],
-            context: ChildSyncContextInterface & { readonly isAbsenceDeletion: boolean }
+            context: ChildSyncContextInterface
         ) {
             const { resolutions, unitIds, baseRows, isGated, isParentTimingUnchanged } = context;
-            const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
-            const readCells = tableName === entriesTable ? withoutPlacement : (cells: Record<string, SyncCellType>) => cells;
+            const tableDescriptor = SYNC_TABLE_DESCRIPTORS[tableName];
+            const columns = tableDescriptor.columns.filter(
+                ({ property }) => tableName !== entriesTable || property !== 'originalTransactionId'
+            );
+            const descriptor = { ...tableDescriptor, columns };
             const guardBaseValuation = yield* buildBaseValuationGuard(tableName, localRows, isParentTimingUnchanged);
             const authorship = SYNC_AUTHORSHIP_COLUMNS[tableName] ?? null;
             const serverIdentities = new Set(serverRows.map(row => `${row.syncZone}|${row.syncId}`));
@@ -209,7 +419,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             let isWritten = false;
 
             for (const serverRow of serverRows) {
-                const serverCells = readCells(toServerCells(descriptor, serverRow, resolutions, unitIds));
+                const serverCells = toServerCells(descriptor, serverRow, resolutions, unitIds);
                 const exactLocal = localByIdentity.get(`${serverRow.syncZone}|${serverRow.syncId}`);
                 const adoptedLocal = isDefined(exactLocal)
                     ? null
@@ -233,9 +443,8 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                         });
                     }
 
-                    const localCells = readCells(toLocalCells(descriptor, localRow));
-                    const storedCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
-                    const baseCells = isDefined(storedCells) ? readCells(storedCells) : null;
+                    const localCells = toLocalCells(descriptor, localRow);
+                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
                     const result = mergeSyncRow({
                         local: localCells,
                         base: baseCells,
@@ -273,11 +482,10 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 return { isWritten, keptColumns };
             }
 
-            for (const localRow of context.isAbsenceDeletion ? unmatchedLocalRows : []) {
+            for (const localRow of unmatchedLocalRows) {
                 const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
-                const localCells = readCells(toLocalCells(descriptor, localRow));
-                const storedCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
-                const baseCells = isDefined(storedCells) ? readCells(storedCells) : null;
+                const localCells = toLocalCells(descriptor, localRow);
+                const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
                 const isUnchanged =
                     isDefined(baseCells) && Object.entries(baseCells).every(([property, cell]) => localCells[property] === cell);
 
@@ -306,13 +514,13 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             );
             const serverRows = unit.decoded.rows.filter(row => row.tableName === tableName);
 
-            return yield* syncRows(tableName, serverRows, localRows, { ...context, isAbsenceDeletion: true });
+            return yield* syncRows(tableName, serverRows, localRows, context);
         });
 
-        return { toBaseCells, insertRow, syncRows, syncChildTable };
+        return { resolveReference, preResolveRows, toBaseCells, insertRow, syncRows, syncChildTable };
     })
 }) {
     static readonly layer = Layer.effect(SyncChildApplyService, SyncChildApplyService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, SyncReferenceResolutionService.layer, TransactionEntryBaseValuationRepository.layer])
+        Layer.provide([SyncApplyRepository.layer, TransactionEntryBaseValuationRepository.layer])
     );
 }

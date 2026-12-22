@@ -10,6 +10,7 @@ import type { SyncReenqueuedRecordInterface } from '../interface/sync-reenqueued
 import type { SyncRejectedRecordInterface } from '../interface/sync-rejected-record.interface';
 
 export class SyncApplyTracker {
+    wakeBudget = SYNC_WAKE_LIMIT;
     readonly ownerTransferRetries: SyncOwnerTransferRetryInterface[] = [];
     private readonly touchedByType = new Map<string, Set<string>>();
     private readonly touchedByTable = new Map<string, Set<string>>();
@@ -22,11 +23,6 @@ export class SyncApplyTracker {
     private readonly outboxDecisions = new Map<string, SyncReenqueuedRecordInterface>();
     private readonly rejectedRecords: SyncRejectedRecordInterface[] = [];
     private skippedCount = 0;
-    private remainingWakeBudget = SYNC_WAKE_LIMIT;
-
-    get wakeBudget(): number {
-        return this.remainingWakeBudget;
-    }
 
     get accountIds(): readonly number[] {
         return [...this.accountIdSet];
@@ -61,10 +57,6 @@ export class SyncApplyTracker {
 
     addTransactionIds(transactionIds: readonly number[]): void {
         transactionIds.forEach(transactionId => this.transactionIdSet.add(transactionId));
-    }
-
-    spendWakeBudget(count: number): void {
-        this.remainingWakeBudget -= count;
     }
 
     replay(syncIds: readonly string[], accountIds: readonly number[]): void {

@@ -5,101 +5,185 @@ import * as Layer from 'effect/Layer';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
+import { SYNC_WAITING_MERGES_SQL } from '../constant/sync-waiting-merges-sql.constant';
+
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncMergeSourceInterface } from '../interface/sync-merge-source.interface';
 import type { SyncMergeStateInterface } from '../interface/sync-merge-state.interface';
 
 const IN_IDS = 'IN (SELECT value FROM json_each(?))';
 const IS_QUEUED = 'EXISTS (SELECT 1 FROM sync_outbox o WHERE o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id)';
+const IS_LIVE_MERGE = `SELECT 1 FROM transactions p WHERE p.id = s.consolidation_parent_transaction_id
+    AND p.deleted_at IS NULL AND (p.consolidation_type IS NOT NULL OR p.type <> 'EXPENSE' OR s.type <> 'INCOME')`;
+const RECORD_TYPE = `SELECT json_extract(r.payload, '$.encryptedFields.consolidationType') FROM sync_record r WHERE r.sync_zone = p.sync_zone AND r.sync_id = p.sync_id`;
+const LOCAL_ENTRIES = `SELECT e.sync_id, e.type, e.amount, a.sync_id, CASE WHEN json_extract(r.payload, '$.encryptedFields.linkId') IS NULL THEN c.sync_id END
+    FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id LEFT JOIN categories c ON c.id = e.category_id
+    WHERE e.transaction_id = t.id AND e.deleted_at IS NULL`;
+const CLOUD_ENTRIES = `SELECT json_extract(copy.value, '$.syncId'), json_extract(copy.value, '$.type'), json_extract(copy.value, '$.amount'),
+        json_extract(copy.value, '$.accountSyncId'),
+        CASE WHEN json_extract(r.payload, '$.encryptedFields.linkId') IS NULL THEN json_extract(copy.value, '$.categorySyncId') END
+    FROM sync_record home, json_each(COALESCE(json_extract(home.payload, '$.encryptedFields.entries'), '[]')) copy
+    WHERE ((home.sync_zone = r.sync_zone AND home.sync_id = r.sync_id)
+        OR (home.sync_zone IN ('personal', 'household') AND home.sync_id = json_extract(r.payload, '$.encryptedFields.linkId')))`;
+const IS_KNOWN_HERE = `json_extract(copy.value, '$.deletedAt') IS NULL AND (json_extract(copy.value, '$.originalTransactionSyncId') IS NULL
+    OR EXISTS (SELECT 1 FROM transactions o WHERE o.sync_id = json_extract(copy.value, '$.originalTransactionSyncId')
+        AND (o.deleted_at IS NOT NULL OR o.consolidation_parent_transaction_id = t.id)))`;
+const IS_QUEUED_DELETE =
+    "EXISTS (SELECT 1 FROM sync_outbox o WHERE o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id AND o.operation = 'DELETE')";
 
 export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()('@budgie/cloud-sync/SyncMergeRepository', {
-    make: Effect.succeed({
-        findStates: (ids: readonly number[]) =>
-            Db.unsafeRead<SyncMergeStateInterface>(
-                `SELECT t.id, t.sync_id AS syncId, t.sync_zone AS syncZone, t.consolidation_parent_transaction_id AS parentId,
-                    t.consolidation_type AS consolidationType, t.external_id AS externalId, t.external_source AS externalSource,
-                    t.deleted_at AS deletedAt,
-                    (SELECT COUNT(*) FROM transactions s WHERE s.consolidation_parent_transaction_id = t.id AND s.deleted_at IS NULL) AS sourceCount,
-                    COALESCE(r.payload IS NOT NULL AND json_extract(r.payload, '$.encryptedFields.consolidationType') IS NULL, 0)
-                        AND NOT ${IS_QUEUED} AS isRecordUnmerged
-                FROM transactions t LEFT JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id
-                WHERE t.id ${IN_IDS}`,
-                [JSON.stringify(ids)]
-            ),
-        findSourceIds: (mergeIds: readonly number[]) =>
-            Db.unsafeRead<{ readonly id: number; readonly isEdited: number }>(
-                `SELECT t.id, EXISTS (SELECT 1 FROM sync_outbox o WHERE o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id
-                    AND o.changed_columns LIKE '%"transaction_entries"%') AS isEdited
-                FROM transactions t WHERE t.consolidation_parent_transaction_id ${IN_IDS}`,
-                [JSON.stringify(mergeIds)]
-            ),
-        hasSources: (mergeLocalId: number) =>
-            Db.unsafeRead<{ readonly found: number }>(
-                `SELECT 1 AS found FROM transactions WHERE consolidation_parent_transaction_id = ? AND deleted_at IS NULL LIMIT 1`,
-                [mergeLocalId]
-            ).pipe(Effect.map(isNotEmptyArray)),
-        findOwnedEntries: (transactionLocalId: number) =>
-            Db.unsafeRead<SyncLocalRowInterface>(
-                `SELECT rowid AS localRowId, * FROM transaction_entries WHERE transaction_id = ? AND original_transaction_id IS NULL
-                UNION ALL SELECT rowid AS localRowId, * FROM transaction_entries WHERE original_transaction_id = ?`,
-                [transactionLocalId, transactionLocalId]
-            ),
-        withOuterMerges: (ids: readonly number[]) =>
-            Db.unsafeRead<{ readonly id: number }>(
-                `WITH RECURSIVE family(id, depth) AS (SELECT value, 0 FROM json_each(?)
-                    UNION SELECT t.consolidation_parent_transaction_id, depth + 1 FROM family INNER JOIN transactions t ON t.id = family.id
-                    WHERE t.consolidation_parent_transaction_id IS NOT NULL AND depth < 20)
-                SELECT id FROM family GROUP BY id ORDER BY MAX(depth) DESC`,
-                [JSON.stringify(ids)]
-            ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
-        findWaitingFor: (names: readonly string[]) =>
-            Db.unsafeRead<{ readonly syncId: string }>(
-                `SELECT sync_id AS syncId FROM sync_pending WHERE missing_record_type = 'transactions'
-                    AND missing_sync_id ${IN_IDS}`,
-                [JSON.stringify(names)]
-            ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),
-        forgetChange: (
-            column: 'consolidation_parent_transaction_id' | 'transaction_entries',
-            transactions: readonly { readonly id: number }[]
-        ) =>
+    make: Effect.sync(() => {
+        const write = (tableName: string, type: 'update' | 'delete', sql: string, ids: readonly number[]) =>
             Db.mutation(
-                { type: 'update', tables: ['sync_outbox'] },
-                Db.query(db =>
-                    db.$client.unsafe(
-                        `UPDATE sync_outbox SET changed_columns = (SELECT json_group_array(value) FROM json_each(changed_columns)
-                            WHERE value <> ?)
-                        WHERE (sync_zone, sync_id) IN (SELECT t.sync_zone, t.sync_id FROM transactions t WHERE t.id ${IN_IDS})`,
-                        [column, JSON.stringify(transactions.map(({ id }) => id))]
+                { type, tables: [tableName] },
+                Db.query(db => db.$client.unsafe<{ readonly id: number }>(sql, [JSON.stringify(ids)]))
+            );
+
+        return {
+            findStates: (ids: readonly number[]) =>
+                Db.unsafeRead<SyncMergeStateInterface>(
+                    `SELECT t.id, t.sync_id AS syncId, t.sync_zone AS syncZone, t.consolidation_parent_transaction_id AS parentId,
+                        t.consolidation_type AS consolidationType, t.external_id AS externalId, t.external_source AS externalSource,
+                        t.deleted_at AS deletedAt,
+                        (SELECT COUNT(*) FROM transactions s WHERE s.consolidation_parent_transaction_id = t.id AND s.deleted_at IS NULL) AS sourceCount,
+                        COALESCE(r.payload IS NOT NULL AND json_extract(r.payload, '$.encryptedFields.consolidationType') IS NULL, 0)
+                            AND NOT ${IS_QUEUED} AS isRecordUnmerged
+                    FROM json_each(?) ids INNER JOIN transactions t ON t.id = ids.value
+                    LEFT JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id ORDER BY ids.key`,
+                    [JSON.stringify(ids)]
+                ),
+            findSourceIds: (mergeIds: readonly number[]) =>
+                Db.unsafeRead<{ readonly id: number; readonly isEdited: number }>(
+                    `SELECT t.id, EXISTS (SELECT 1 FROM sync_outbox o WHERE o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id
+                        AND o.changed_columns LIKE '%"transaction_entries"%') AS isEdited
+                    FROM transactions t WHERE t.consolidation_parent_transaction_id ${IN_IDS}`,
+                    [JSON.stringify(mergeIds)]
+                ),
+            findOwnedEntries: (transactionLocalId: number) =>
+                Db.unsafeRead<SyncLocalRowInterface>(
+                    `SELECT rowid AS localRowId, * FROM transaction_entries WHERE transaction_id = ? AND original_transaction_id IS NULL
+                    UNION ALL SELECT rowid AS localRowId, * FROM transaction_entries WHERE original_transaction_id = ?`,
+                    [transactionLocalId, transactionLocalId]
+                ),
+            withOuterMerges: (ids: readonly number[]) =>
+                Db.unsafeRead<{ readonly id: number }>(
+                    `WITH RECURSIVE family(id, depth) AS (SELECT value, 0 FROM json_each(?)
+                        UNION SELECT t.consolidation_parent_transaction_id, depth + 1 FROM family INNER JOIN transactions t ON t.id = family.id
+                        WHERE t.consolidation_parent_transaction_id IS NOT NULL AND depth < 20)
+                    SELECT id FROM family GROUP BY id ORDER BY MAX(depth) DESC`,
+                    [JSON.stringify(ids)]
+                ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+            findWaitingFor: (names: readonly string[]) =>
+                Db.unsafeRead<{ readonly syncId: string }>(
+                    `SELECT sync_id AS syncId FROM sync_pending WHERE missing_record_type = 'transactions'
+                        AND missing_sync_id ${IN_IDS}`,
+                    [JSON.stringify(names)]
+                ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),
+            forgetChange: (
+                column: 'consolidation_parent_transaction_id' | 'transaction_entries',
+                transactions: readonly { readonly id: number }[]
+            ) =>
+                Db.mutation(
+                    { type: 'update', tables: ['sync_outbox'] },
+                    Db.query(db =>
+                        db.$client.unsafe(
+                            `UPDATE sync_outbox SET changed_columns = (SELECT json_group_array(value) FROM json_each(changed_columns)
+                                WHERE value <> ?)
+                            WHERE (sync_zone, sync_id) IN (SELECT t.sync_zone, t.sync_id FROM transactions t WHERE t.id ${IN_IDS})`,
+                            [column, JSON.stringify(transactions.map(({ id }) => id))]
+                        )
                     )
+                ),
+            findSource: (transactionLocalId: number, claimedIds: readonly number[]) =>
+                Db.unsafeRead<SyncMergeSourceInterface>(
+                    `SELECT t.sync_id AS syncId, t.consolidation_parent_transaction_id AS parentId,
+                        t.deleted_at IS NOT NULL OR COALESCE(o.operation = 'DELETE', 0) AS isGone,
+                        t.consolidation_parent_transaction_id IS NULL
+                            AND COALESCE(o.changed_columns LIKE '%"consolidation_parent_transaction_id"%', 0)
+                            AND (json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') IS NOT NULL
+                                OR (t.refund_auto_pair_disabled = 1
+                                    AND COALESCE(json_extract(r.payload, '$.encryptedFields.refundAutoPairDisabled'), 0) = 0)
+                                OR EXISTS (SELECT 1 FROM transaction_rejected_groups g
+                                    WHERE g.transaction_id = t.id AND json_array_length(g.member_sync_ids) > 1 AND NOT EXISTS (
+                                        SELECT 1 FROM json_each(g.member_sync_ids) member WHERE member.value NOT IN (
+                                            SELECT claimed.sync_id FROM transactions claimed
+                                            INNER JOIN json_each(?) c ON c.value IN (claimed.id, claimed.consolidation_parent_transaction_id))))) AS isUndone,
+                        COALESCE(o.changed_columns LIKE '%"transaction_entries"%', 0) AS isEntriesPending,
+                        json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') AS recordParent
+                    FROM transactions t
+                    LEFT JOIN sync_outbox o ON o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id
+                    LEFT JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id
+                    WHERE t.id = ?`,
+                    [JSON.stringify(claimedIds), transactionLocalId]
+                ).pipe(Effect.map(rows => rows.at(0) ?? null)),
+            isDeletionPending: (syncId: string) =>
+                Db.unsafeRead<{ readonly found: number }>(
+                    `SELECT 1 AS found FROM sync_outbox WHERE sync_id = ? AND operation = 'DELETE' LIMIT 1`,
+                    [syncId]
+                ).pipe(Effect.map(isNotEmptyArray)),
+            expand: (ids: readonly number[]) =>
+                Db.unsafeRead<{ readonly id: number }>(
+                    `WITH touched AS (SELECT value AS id FROM json_each(?))
+                    SELECT id FROM touched
+                    UNION SELECT t.id FROM transactions t INNER JOIN touched ON t.consolidation_parent_transaction_id = touched.id
+                    UNION SELECT e.original_transaction_id FROM transaction_entries e INNER JOIN touched ON e.transaction_id = touched.id
+                        WHERE e.original_transaction_id IS NOT NULL`,
+                    [JSON.stringify(ids)]
+                ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+            findAccountIds: (ids: readonly number[]) =>
+                Db.unsafeRead<{ readonly accountId: number }>(
+                    `SELECT account_id AS accountId FROM transaction_entries WHERE transaction_id ${IN_IDS}
+                    UNION SELECT account_id FROM transaction_entries WHERE original_transaction_id ${IN_IDS}`,
+                    [JSON.stringify(ids), JSON.stringify(ids)]
+                ).pipe(Effect.map(rows => rows.map(({ accountId }) => accountId))),
+            clearTypes: (ids: readonly number[]) =>
+                write('transactions', 'update', `UPDATE transactions SET consolidation_type = NULL WHERE id ${IN_IDS}`, ids),
+            restoreTypes: (ids: readonly number[]) =>
+                write(
+                    'transactions',
+                    'update',
+                    `UPDATE transactions AS p SET consolidation_type = (${RECORD_TYPE})
+                    WHERE p.id IN (SELECT s.consolidation_parent_transaction_id FROM transactions s WHERE s.id ${IN_IDS} AND s.deleted_at IS NULL)
+                        AND p.consolidation_type IS NULL AND (${RECORD_TYPE}) IS NOT NULL`,
+                    ids
+                ),
+            clearDanglingParents: (ids: readonly number[]) =>
+                write(
+                    'transactions',
+                    'update',
+                    `UPDATE transactions AS s SET consolidation_parent_transaction_id = NULL
+                    WHERE s.id ${IN_IDS} AND s.consolidation_parent_transaction_id IS NOT NULL
+                        AND (s.deleted_at IS NOT NULL OR NOT EXISTS (${IS_LIVE_MERGE})) RETURNING id`,
+                    ids
+                ),
+            moveHome: (ids: readonly number[]) =>
+                write(
+                    'transaction_entries',
+                    'update',
+                    `UPDATE transaction_entries AS e SET transaction_id = home.id, original_transaction_id = NULLIF(source.id, home.id)
+                    FROM json_each(?) touched INNER JOIN transactions source ON source.id = touched.value
+                        INNER JOIN transactions home ON home.id = COALESCE(source.consolidation_parent_transaction_id, source.id)
+                    WHERE (e.original_transaction_id = source.id
+                            OR (e.transaction_id = source.id AND e.original_transaction_id IS NULL AND e.deleted_at IS NULL))
+                        AND e.transaction_id <> home.id`,
+                    ids
+                ),
+            deleteCopiesOf: (sourceId: number) =>
+                write('transaction_entries', 'delete', `DELETE FROM transaction_entries WHERE original_transaction_id ${IN_IDS}`, [
+                    sourceId
+                ]),
+            findStaleHomes: (ids: readonly number[]) =>
+                Db.unsafeRead<Pick<SyncMergeStateInterface, 'syncZone' | 'syncId'>>(
+                    `SELECT t.sync_zone AS syncZone, t.sync_id AS syncId FROM transactions t
+                    LEFT JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id AND r.record_type = 'Transaction'
+                    WHERE t.id ${IN_IDS} AND t.deleted_at IS NULL AND NOT ${IS_QUEUED_DELETE} AND (r.sync_id IS NOT NULL OR ${IS_QUEUED})
+                        AND CASE WHEN t.consolidation_parent_transaction_id IS NULL
+                            AND json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') IS NOT NULL
+                        THEN json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') NOT IN (${SYNC_WAITING_MERGES_SQL})
+                        ELSE EXISTS (${LOCAL_ENTRIES} EXCEPT ${CLOUD_ENTRIES}) OR EXISTS (${CLOUD_ENTRIES} AND ${IS_KNOWN_HERE} EXCEPT ${LOCAL_ENTRIES}) END`,
+                    [JSON.stringify(ids)]
                 )
-            ),
-        findSource: (transactionLocalId: number, claimedIds: readonly number[]) =>
-            Db.unsafeRead<SyncMergeSourceInterface>(
-                `SELECT t.sync_id AS syncId, t.consolidation_parent_transaction_id AS parentId,
-                    t.deleted_at IS NOT NULL OR COALESCE(o.operation = 'DELETE', 0) AS isGone,
-                    t.consolidation_parent_transaction_id IS NULL
-                        AND COALESCE(o.changed_columns LIKE '%"consolidation_parent_transaction_id"%', 0)
-                        AND (json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') IS NOT NULL
-                            OR (t.refund_auto_pair_disabled = 1
-                                AND COALESCE(json_extract(r.payload, '$.encryptedFields.refundAutoPairDisabled'), 0) = 0)
-                            OR EXISTS (SELECT 1 FROM transaction_rejected_groups g
-                                WHERE g.transaction_id = t.id AND json_array_length(g.member_sync_ids) > 1 AND NOT EXISTS (
-                                    SELECT 1 FROM json_each(g.member_sync_ids) member WHERE member.value NOT IN (
-                                        SELECT claimed.sync_id FROM transactions claimed
-                                        INNER JOIN json_each(?) c ON c.value IN (claimed.id, claimed.consolidation_parent_transaction_id))))) AS isUndone,
-                    COALESCE(o.changed_columns LIKE '%"transaction_entries"%', 0) AS isEntriesPending,
-                    json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') AS recordParent
-                FROM transactions t
-                LEFT JOIN sync_outbox o ON o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id
-                LEFT JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id
-                WHERE t.id = ?`,
-                [JSON.stringify(claimedIds), transactionLocalId]
-            ).pipe(Effect.map(rows => rows.at(0) ?? null)),
-        isDeletionPending: (syncId: string) =>
-            Db.unsafeRead<{ readonly found: number }>(
-                `SELECT 1 AS found FROM sync_outbox WHERE sync_id = ? AND operation = 'DELETE' LIMIT 1`,
-                [syncId]
-            ).pipe(Effect.map(isNotEmptyArray))
+        };
     })
 }) {
     static readonly layer = Layer.effect(SyncMergeRepository, SyncMergeRepository.make);

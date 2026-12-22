@@ -1,0 +1,216 @@
+import { UnconsolidationService } from '@budgie/consolidation';
+import { isPreExistingCanonical, SyncOutboxOperationEnum, SyncRecordTypeEnum, TransactionConsolidationTypeEnum } from '@budgie/contracts';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+
+import { isDefined, isEmptyArray, isNumber } from '@rnw-community/shared';
+
+import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-link-id.util';
+import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
+import { SYNC_LOST_MERGE_ID } from '../constant/sync-lost-merge-id.constant';
+import { SyncApplyRepository } from '../repository/sync-apply.repository';
+import { SyncMergeRepository } from '../repository/sync-merge.repository';
+import { decideMergeParent } from '../utils/decide-merge-parent.util';
+
+import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
+import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
+import type { SyncMergeParentContextInterface } from '../interface/sync-merge-parent-context.interface';
+import type { SyncMergeStateInterface } from '../interface/sync-merge-state.interface';
+import type { SyncCellType } from '../type/sync-cell.type';
+import type { SyncResolutionsType } from '../type/sync-resolutions.type';
+
+export class SyncMergeService extends Context.Service<SyncMergeService>()('@budgie/cloud-sync/SyncMergeService', {
+    make: Effect.gen(function* () {
+        const repository = yield* SyncMergeRepository;
+        const applyRepository = yield* SyncApplyRepository;
+        const outboxRepository = yield* SyncOutboxRepository;
+        const unconsolidationService = yield* UnconsolidationService;
+
+        const parentColumn = 'consolidation_parent_transaction_id';
+        const inPlaceTypes = new Set<unknown>([
+            TransactionConsolidationTypeEnum.REFUND,
+            TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE
+        ]);
+        const parentProperty: string = 'consolidationParentTransactionId';
+        const sideOf = (cells: Readonly<Record<string, SyncCellType>> | null) => ({
+            parent: isDefined(cells) && !(parentProperty in cells) ? SYNC_LOST_MERGE_ID : (cells?.[parentProperty] ?? null),
+            isMarked: cells?.['refundAutoPairDisabled'] === 1
+        });
+
+        const resolveType = Effect.fnUntraced(function* (
+            transactionLocalId: number,
+            merged: Readonly<Record<string, SyncCellType>>,
+            { base, local, server }: SyncMergeParentContextInterface
+        ) {
+            const { consolidationType: localType } = local;
+            const { consolidationType: serverType } = server;
+
+            if (isDefined(localType) && !isDefined(serverType)) {
+                const [state] = yield* repository.findStates([transactionLocalId]);
+
+                return { ...merged, consolidationType: state.sourceCount === 0 ? null : localType };
+            }
+
+            return isDefined(serverType) && !isDefined(localType) && base?.['consolidationType'] !== serverType
+                ? { ...merged, consolidationType: serverType }
+                : merged;
+        });
+
+        const endMerges = Effect.fnUntraced(function* (leftIds: readonly number[]) {
+            const states = yield* repository.findStates(leftIds);
+            const leftStates = states.filter(
+                state =>
+                    isDefined(state.consolidationType) &&
+                    !isDefined(state.deletedAt) &&
+                    (!isPreExistingCanonical(state) || state.sourceCount === 0)
+            );
+            const isCleared = (state: SyncMergeStateInterface): boolean => isPreExistingCanonical(state) && state.isRecordUnmerged === 1;
+            const clearedIds = leftStates.filter(isCleared).map(({ id }) => id);
+            const endedIds = leftStates.filter(state => !isCleared(state)).map(({ id }) => id);
+
+            if (isEmptyArray(endedIds)) {
+                return { accountIds: [], clearedIds };
+            }
+
+            const orderedIds = yield* repository.withOuterMerges(endedIds);
+            const leftIdSet = new Set(leftIds);
+            const ended = (yield* repository.findStates(orderedIds)).filter(
+                state => leftIdSet.has(state.id) || !isPreExistingCanonical(state)
+            );
+            const accountIds = yield* unconsolidationService.collectAffectedAccountIds(orderedIds);
+            const sources = yield* repository.findSourceIds(ended.map(({ id }) => id));
+
+            yield* Effect.forEach(ended, ({ id }) => unconsolidationService.unconsolidateById(id), { discard: true });
+            yield* applyRepository.removePendingBatch(ended);
+
+            yield* repository.forgetChange(parentColumn, sources);
+            yield* repository.forgetChange(
+                'transaction_entries',
+                sources.filter(({ isEdited }) => isEdited === 0)
+            );
+
+            return { accountIds, clearedIds };
+        });
+
+        return {
+            isGenerated: ({ recordType, rows: [{ values }] }: DecodedSyncRecordInterface): boolean =>
+                recordType === SyncRecordTypeEnum.TRANSACTION &&
+                isDefined(values['consolidationType']) &&
+                !isDefined(values['externalId']) &&
+                !isDefined(values['externalSource']) &&
+                !inPlaceTypes.has(values['consolidationType']),
+            check: Effect.fn('SyncMergeService.check')(function* (
+                { recordName, rows }: DecodedSyncRecordInterface,
+                resolutions: SyncResolutionsType,
+                heldFor: (names: readonly string[]) => readonly string[]
+            ) {
+                const names = [recordName, deriveTransactionLinkId(recordName)];
+                const claims = new Map(
+                    rows.flatMap(row =>
+                        row.references
+                            .filter(({ column }) => column === 'originalTransactionId')
+                            .map(
+                                reference => [reference.key, { reference, sourceId: resolutions.get(row)?.get(reference.column) }] as const
+                            )
+                    )
+                );
+                const claimedIds = [...claims.values()].map(({ sourceId }) => sourceId).filter(isDefined);
+                const waiting = new Set([...heldFor(names), ...(yield* repository.findWaitingFor(names))]);
+                const nameSet = new Set(names);
+                let unconfirmed: SyncRowReferenceInterface | null = null;
+                let isRefused = false;
+
+                for (const [key, { reference, sourceId }] of claims) {
+                    const source = isDefined(sourceId) ? yield* repository.findSource(sourceId, claimedIds) : null;
+                    const isLeft = isDefined(source)
+                        ? source.isGone === 1 || source.isUndone === 1
+                        : yield* repository.isDeletionPending(key);
+                    const isConfirmed = isDefined(source?.recordParent) && nameSet.has(source.recordParent);
+
+                    isRefused ||= isLeft;
+
+                    if (!isLeft && !isConfirmed && !waiting.has(source?.syncId ?? key)) {
+                        unconfirmed = reference;
+                    }
+                }
+
+                return { isRefused, unconfirmed };
+            }),
+            resolve: Effect.fn('SyncMergeService.resolve')(function* (
+                transactionLocalId: number,
+                merged: Readonly<Record<string, SyncCellType>>,
+                context: SyncMergeParentContextInterface
+            ) {
+                const { base, local, server, isLocalChanged, isMergeLost, isMergeNamed, source } = context;
+                const serverSide = sideOf(server);
+                const parent = decideMergeParent({
+                    base: sideOf(base),
+                    local: sideOf(local),
+                    server: isMergeLost ? { ...serverSide, parent: SYNC_LOST_MERGE_ID } : serverSide,
+                    isLocalChanged,
+                    isLocalUndone: source?.isUndone === 1,
+                    isDeleted: isDefined(merged['deletedAt'])
+                });
+                const isKeptHere = isLocalChanged && parent === local[parentProperty];
+                const isStillQueued = isDefined(parent) ? parent !== server[parentProperty] : isMergeNamed && source?.isUndone === 1;
+
+                return {
+                    cells: yield* resolveType(transactionLocalId, { ...merged, [parentProperty]: parent }, context),
+                    isParentKept: isKeptHere && isStillQueued,
+                    leftMergeIds: [local, server]
+                        .map(cells => cells[parentProperty])
+                        .filter(isNumber)
+                        .filter(mergeId => mergeId !== parent)
+                };
+            }),
+            release: Effect.fn('SyncMergeService.release')(function* (id: number) {
+                const outerIds = (yield* repository.withOuterMerges([id])).filter(outerId => outerId !== id);
+                const sources = yield* repository.findSourceIds([id]);
+
+                yield* repository.forgetChange(parentColumn, sources);
+                yield* unconsolidationService.returnEntries(id);
+                yield* repository.deleteCopiesOf(id);
+
+                return { outerIds, sourceIds: sources.map(source => source.id) };
+            }),
+            endMerges,
+            settle: Effect.fn('SyncMergeService.settle')(function* (touchedIds: readonly number[], clearedIds: readonly number[]) {
+                const ids = yield* repository.expand(touchedIds);
+
+                if (isEmptyArray(ids)) {
+                    return [];
+                }
+
+                const before = yield* repository.findAccountIds(ids);
+
+                yield* repository.clearTypes(clearedIds);
+                yield* repository.restoreTypes(ids);
+                const danglingIds = yield* repository.clearDanglingParents(ids);
+
+                yield* repository.forgetChange(parentColumn, danglingIds);
+                yield* repository.moveHome(ids);
+
+                const after = yield* repository.findAccountIds(ids);
+                const parentIds = (yield* repository.findStates(ids)).map(({ parentId }) => parentId).filter(isDefined);
+                const stale = yield* repository.findStaleHomes([...new Set([...ids, ...parentIds])]);
+
+                for (const { syncZone, syncId } of stale) {
+                    yield* outboxRepository.enqueue({
+                        recordType: SyncRecordTypeEnum.TRANSACTION,
+                        syncZone,
+                        syncId,
+                        operation: SyncOutboxOperationEnum.SAVE,
+                        changedColumns: '[]'
+                    });
+                }
+
+                return [...new Set([...before, ...after])];
+            })
+        };
+    })
+}) {
+    static readonly layer = Layer.effect(SyncMergeService, SyncMergeService.make).pipe(
+        Layer.provide([SyncApplyRepository.layer, SyncMergeRepository.layer, SyncOutboxRepository.layer, UnconsolidationService.layer])
+    );
+}

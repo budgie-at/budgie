@@ -6,7 +6,7 @@ import * as Ref from 'effect/Ref';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
-import { SyncPendingRepository } from '../../apply/repository/sync-pending.repository';
+import { SyncApplyRepository } from '../../apply/repository/sync-apply.repository';
 import { SyncApplyService } from '../../apply/service/sync-apply.service';
 import { SyncAutomationService } from '../../automation/service/sync-automation.service';
 import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
@@ -34,7 +34,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
         const stateStore = yield* CloudSyncStateStore;
         const uploadService = yield* SyncUploadService;
         const applyService = yield* SyncApplyService;
-        const pendingRepository = yield* SyncPendingRepository;
+        const applyRepository = yield* SyncApplyRepository;
         const automationService = yield* SyncAutomationService;
         const identityRepository = yield* SyncIdentityRepository;
         const state = yield* CloudSyncSessionState;
@@ -250,7 +250,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                     }
                 }
 
-                const pendingRemoval = yield* Effect.exit(pendingRepository.removePendingBatch(settledKeys));
+                const pendingRemoval = yield* Effect.exit(applyRepository.removePendingBatch(settledKeys));
 
                 const failures = [
                     ...event.failedSaves,
@@ -287,7 +287,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
     static readonly layer = Layer.effect(CloudSyncSentService, CloudSyncSentService.make).pipe(
         Layer.provide([
             cloudSyncDomainLayer,
-            SyncPendingRepository.layer,
+            SyncApplyRepository.layer,
             CloudSyncSessionState.layer,
             CloudSyncDrainService.layer,
             CloudSyncEngineService.layer,

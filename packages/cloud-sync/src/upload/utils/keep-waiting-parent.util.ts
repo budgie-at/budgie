@@ -22,26 +22,21 @@ export const keepWaitingParent = (
     changedColumns: readonly string[],
     { storedByKey, waitingMerges }: SyncPendingMetadataInterface
 ): SyncRecordInterface => {
-    const { encryptedFields } = record;
-    const stored = Option.getOrNull(
-        Option.flatMap(
-            Option.fromNullishOr(storedByKey.get(buildCloudSyncKey(record.zone, record.recordName))?.payload),
-            Schema.decodeOption(storedRecordSchema)
-        )
-    )?.encryptedFields;
+    const { entries, ...fields } = record.encryptedFields;
+    const storedRecord = storedByKey.get(buildCloudSyncKey(record.zone, record.recordName));
+    const stored = Option.getOrNull(Schema.decodeUnknownOption(storedRecordSchema)(storedRecord?.payload))?.encryptedFields;
 
     if (
         !isDefined(stored) ||
         !waitingMerges.has(stored.consolidationParentTransactionSyncId) ||
-        isDefined(encryptedFields['deletedAt']) ||
-        isDefined(encryptedFields['consolidationParentTransactionSyncId']) ||
+        isDefined(fields['deletedAt']) ||
+        isDefined(fields['consolidationParentTransactionSyncId']) ||
         changedColumns.includes('consolidation_parent_transaction_id')
     ) {
         return record;
     }
 
     const isEntriesKept = (stored.entries ?? '[]') !== '[]' || changedColumns.includes('transaction_entries');
-    const { entries, ...fields } = encryptedFields;
 
     return {
         ...record,

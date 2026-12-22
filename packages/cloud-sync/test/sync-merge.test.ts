@@ -6,10 +6,8 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
-import { SyncEntryHomeRepository } from '../src/apply/repository/sync-entry-home.repository';
 import { SyncMergeRepository } from '../src/apply/repository/sync-merge.repository';
-import { SyncPendingRepository } from '../src/apply/repository/sync-pending.repository';
-import { SyncEntryHomeService } from '../src/apply/service/sync-entry-home.service';
+import { SyncMergeService } from '../src/apply/service/sync-merge.service';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
 
 const INNER_ID = 1;
@@ -17,12 +15,10 @@ const OUTER_ID = 2;
 
 it.effect('undoes an outer merge before its inner merge, whichever was left first', () => {
     const undoneIds: number[] = [];
-    const layer = Layer.effect(SyncEntryHomeService, SyncEntryHomeService.make).pipe(
+    const layer = Layer.effect(SyncMergeService, SyncMergeService.make).pipe(
         Layer.provide([
             SyncApplyRepository.layer,
-            SyncEntryHomeRepository.layer,
             SyncMergeRepository.layer,
-            SyncPendingRepository.layer,
             SyncOutboxRepository.layer,
             Layer.mock(UnconsolidationService, {
                 collectAffectedAccountIds: () => Effect.succeed([]),
@@ -39,7 +35,7 @@ it.effect('undoes an outer merge before its inner merge, whichever was left firs
                 VALUES (${OUTER_ID}, '00000000-0000-5000-8000-000000000002', 'TRANSFER', '', 0, 1, 'TRANSFER_PAIR', NULL), (${INNER_ID}, '00000000-0000-5000-8000-000000000001', 'TRANSFER', '', 0, 1, 'TRANSFER_PAIR', ${OUTER_ID})`
             )
         );
-        yield* Effect.flatMap(SyncEntryHomeService, service => service.endMerges([INNER_ID, OUTER_ID]));
+        yield* Effect.flatMap(SyncMergeService, service => service.endMerges([INNER_ID, OUTER_ID]));
 
         expect(undoneIds).toEqual([OUTER_ID, INNER_ID]);
     }).pipe(Effect.provide(layer));
