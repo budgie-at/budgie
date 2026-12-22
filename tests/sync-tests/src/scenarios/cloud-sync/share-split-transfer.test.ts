@@ -38,6 +38,7 @@ import {
     startHousehold,
     onDevice
 } from '../../harness';
+import { editRecord, openRecord } from '../../harness/cloud/merge-records';
 
 import type { SyncIncomingRecordInterface } from '@budgie/cloud-sync';
 
@@ -119,11 +120,11 @@ describe('cloud-sync/share-split-transfer', () => {
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startSharedTransfer(SyncZoneRoleEnum.PARTICIPANT);
                 const records = [...clouds.personal.pull('split'), ...clouds.household.pull('split')].flatMap(batch => batch.records);
-                const isAccount = (title: string) => (record: (typeof records)[number]) =>
-                    record.record['recordType'] === 'Account' && JSON.stringify(record.record['encryptedFields']).includes(title);
-                const home = records.filter(({ record }) => JSON.stringify(record['encryptedFields']).includes('Top up savings'));
-                const leg = records.filter(({ record }) => record['recordType'] === 'TransactionLeg');
-                const savings = records.filter(isAccount('Savings'));
+                const isSavingsAccount = (record: (typeof records)[number]) =>
+                    openRecord(record).recordType === 'Account' && openRecord(record).encryptedFields['title'] === 'Savings';
+                const home = records.filter(record => openRecord(record).encryptedFields['title'] === 'Top up savings');
+                const leg = records.filter(record => openRecord(record).recordType === 'TransactionLeg');
+                const savings = records.filter(isSavingsAccount);
                 const rest = records.filter(record => ![...home, ...leg, ...savings].includes(record));
                 const deliver = (batch: readonly SyncIncomingRecordInterface[]) =>
                     onDevice(
@@ -140,16 +141,11 @@ describe('cloud-sync/share-split-transfer', () => {
                         encryptedFields: { icon: 'Tag', title: recordName, ...(parentSyncId !== undefined && { parentSyncId }) }
                     }
                 });
-                const categorizedLeg = leg.map(({ record, systemFields }) => ({
-                    systemFields,
-                    record: {
-                        ...record,
-                        encryptedFields: {
-                            ...record.encryptedFields,
-                            entries: String(record.encryptedFields['entries']).replace('{', '{"categorySyncId":"late-child",')
-                        }
-                    }
-                }));
+                const categorizedLeg = leg.map(record =>
+                    editRecord(record, {
+                        entries: String(openRecord(record).encryptedFields['entries']).replace('{', '{"categorySyncId":"late-child",')
+                    })
+                );
                 const transfers = queryRows(deviceB, "SELECT id FROM transactions WHERE type = 'TRANSFER'");
 
                 yield* resetTestDb(deviceB);
