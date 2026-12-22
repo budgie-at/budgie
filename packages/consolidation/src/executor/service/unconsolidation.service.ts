@@ -116,6 +116,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                 yield* restoreManualExpenseDuplicateUserData(canonical.id);
             }
 
+            yield* transactionConsolidationRepository.deleteMovedEntriesHeldByOriginalMerges(canonical.id);
             yield* transactionEntryRepository.moveBackToOriginalTransactions(canonical.id);
             yield* transactionConsolidationRepository.clearConsolidationParent(canonical.id);
 

@@ -1,4 +1,4 @@
-import { and, eq, exists, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, exists, gte, inArray, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -241,7 +241,7 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                             .where(eq(TransactionEntityTable.consolidationParentTransactionId, canonicalTransactionId))
                     ),
 
-                deleteMovedEntriesHeldByOriginals: (canonicalTransactionId: number) =>
+                deleteMovedEntriesHeldByOriginalMerges: (canonicalTransactionId: number) =>
                     Db.query(db =>
                         db.delete(TransactionEntryEntityTable).where(
                             and(
@@ -250,8 +250,15 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                                     queryBuilder
                                         .select({ id: heldEntry.id })
                                         .from(heldEntry)
+                                        .innerJoin(TransactionEntityTable, eq(TransactionEntityTable.id, heldEntry.transactionId))
                                         .where(
                                             and(
+                                                notInArray(TransactionEntityTable.consolidationType, [
+                                                    TransactionConsolidationTypeEnum.REFUND,
+                                                    TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE
+                                                ]),
+                                                isNull(TransactionEntityTable.externalId),
+                                                isNull(TransactionEntityTable.externalSource),
                                                 eq(heldEntry.transactionId, TransactionEntryEntityTable.originalTransactionId),
                                                 isNull(heldEntry.originalTransactionId),
                                                 isNull(heldEntry.deletedAt),

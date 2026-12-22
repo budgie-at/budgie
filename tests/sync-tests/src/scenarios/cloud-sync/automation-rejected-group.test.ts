@@ -1,6 +1,6 @@
 import { makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
 import { UnconsolidationService } from '@budgie/consolidation';
-import { Db } from '@budgie/contracts';
+import { Db, TransactionConsolidationRepository, TransactionConsolidationTypeEnum } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -219,7 +219,14 @@ describe('cloud-sync/automation-rejected-group', () => {
             })
         );
 
-        it.effect.each([1, 3, 100])('counts a nested transfer once after its outer merge is separated, in batches of %i', chunkSize =>
+        it.effect.each([
+            { chunkSize: 1, isMergeUploaded: true },
+            { chunkSize: 3, isMergeUploaded: true },
+            { chunkSize: 100, isMergeUploaded: true },
+            { chunkSize: 1, isMergeUploaded: false },
+            { chunkSize: 2, isMergeUploaded: false },
+            { chunkSize: 3, isMergeUploaded: false }
+        ])('counts a nested transfer once after its outer merge is separated: %o', ({ chunkSize, isMergeUploaded }) =>
             Effect.gen(function* () {
                 const { deviceB, cloud } = yield* bootstrapDevices(seed => seed.accountPair());
                 const seedA = new TestSeedService(testDb);
@@ -248,7 +255,11 @@ describe('cloud-sync/automation-rejected-group', () => {
                 yield* reapplyOnBoth(deviceB);
                 yield* reapplyOnBoth(deviceB);
                 yield* separateOnA;
-                yield* pushDevice(deviceB, cloud);
+
+                if (isMergeUploaded) {
+                    yield* pushDevice(deviceB, cloud);
+                }
+
                 yield* pushDevice(testDb, cloud);
                 yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
                 yield* refreshAndSettle(deviceB, cloud);
@@ -257,6 +268,62 @@ describe('cloud-sync/automation-rejected-group', () => {
                     expect(yield* ledgerTotalOf(database, from.syncId)).toBe(-AMOUNT);
                     expect(yield* ledgerTotalOf(database, to.syncId)).toBe(2 * AMOUNT);
                 }
+            })
+        );
+
+        it.effect.each([1, 2, 3])('keeps a split bank expense when its merge is separated, in batches of %i', chunkSize =>
+            Effect.gen(function* () {
+                const { deviceB, cloud } = yield* mergeOnBothThenSeparateOnA;
+
+                yield* testDb.$client.unsafe(
+                    `UPDATE transaction_entries SET amount = 6000000, base_amount = 6000000 WHERE external_id = 'tx-expense'`
+                );
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO transaction_entries (sync_id, transaction_id, account_id, type, amount, category_source, exchange_rate)
+                    SELECT '5b117000-0000-4000-8000-000000000001', transaction_id, account_id, type, 4000000, 'USER', 1
+                    FROM transaction_entries WHERE external_id = 'tx-expense'`
+                );
+                yield* pushDevice(testDb, cloud);
+                yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
+                yield* refreshAndSettle(deviceB, cloud);
+
+                for (const database of [testDb, deviceB]) {
+                    expect(
+                        yield* database.$client.unsafe(`SELECT COUNT(*) AS count FROM transaction_entries WHERE external_id = 'tx-expense'`)
+                    ).toEqual([{ count: 1 }]);
+                }
+            })
+        );
+
+        it.effect.each([
+            { type: TransactionConsolidationTypeEnum.TRANSFER_PAIR, entryCount: 1 },
+            { type: TransactionConsolidationTypeEnum.REFUND, entryCount: 2 },
+            { type: TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE, entryCount: 2 }
+        ])('drops a moved entry only when its original is a generated merge: %o', ({ type, entryCount }) =>
+            Effect.gen(function* () {
+                yield* seedPairOnBoth;
+
+                const [mergeId] = yield* canonicalIdsOf(testDb);
+
+                yield* testDb.$client.unsafe(
+                    `UPDATE transactions SET consolidation_type = ?, external_id = NULL, external_source = NULL WHERE external_id = 'tx-expense'`,
+                    [type]
+                );
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO transaction_entries (sync_id, transaction_id, account_id, type, kind, amount, category_source, exchange_rate)
+                    SELECT '5b117000-0000-4000-8000-000000000002', original_transaction_id, account_id, type, kind, 4000000, 'USER', 1
+                    FROM transaction_entries WHERE external_id = 'tx-expense'`
+                );
+                yield* Effect.flatMap(TransactionConsolidationRepository, repository =>
+                    repository.deleteMovedEntriesHeldByOriginalMerges(mergeId)
+                ).pipe(Effect.provide(TransactionConsolidationRepository.layer), Effect.provideService(Db, testDb));
+
+                expect(
+                    yield* testDb.$client.unsafe(
+                        `SELECT COUNT(*) AS count FROM transaction_entries
+                        WHERE external_id = 'tx-expense' OR sync_id = '5b117000-0000-4000-8000-000000000002'`
+                    )
+                ).toEqual([{ count: entryCount }]);
             })
         );
 

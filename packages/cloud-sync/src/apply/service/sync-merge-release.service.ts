@@ -23,7 +23,7 @@ export class SyncMergeReleaseService extends Context.Service<SyncMergeReleaseSer
 
         return {
             returnEntries: Effect.fn('SyncMergeReleaseService.returnEntries')(function* (mergeId: number) {
-                yield* transactionConsolidationRepository.deleteMovedEntriesHeldByOriginals(mergeId);
+                yield* transactionConsolidationRepository.deleteMovedEntriesHeldByOriginalMerges(mergeId);
                 yield* transactionEntryRepository.moveBackToOriginalTransactions(mergeId);
             }),
             separate: Effect.fn('SyncMergeReleaseService.separate')(function* (mergeIds: readonly number[]) {
@@ -35,15 +35,7 @@ export class SyncMergeReleaseService extends Context.Service<SyncMergeReleaseSer
                 const syntheticMergeIds = merges.filter(merge => !isPreExistingCanonical(merge)).map(({ id }) => id);
                 const accountIds = yield* unconsolidationService.collectAffectedAccountIds(syntheticMergeIds);
 
-                yield* Effect.forEach(
-                    syntheticMergeIds,
-                    mergeId =>
-                        Effect.andThen(
-                            transactionConsolidationRepository.deleteMovedEntriesHeldByOriginals(mergeId),
-                            unconsolidationService.unconsolidateById(mergeId)
-                        ),
-                    { discard: true }
-                );
+                yield* Effect.forEach(syntheticMergeIds, mergeId => unconsolidationService.unconsolidateById(mergeId), { discard: true });
                 yield* balanceRefresher.refresh(accountIds);
 
                 return accountIds;
