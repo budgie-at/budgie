@@ -53,6 +53,9 @@ Rules that are off, or exempted for a path, and why. Recheck after every Oxlint 
 | `typescript/no-unsafe-class-instance-assignment` | 1 | 2026-12-22 | Ref merging types in a scroll view. |
 | `typescript/prefer-reduce-type-parameter` | 0 | 2026-12-22 | Its autofix turns a `[] as const` initial value into invalid syntax. |
 | `unicorn/prefer-blob-reading-methods` | 0 | 2026-12-22 | React Native's `Blob` has no `text()` or `arrayBuffer()`. |
+| `unicorn/prefer-event-target` | 0 | 2026-12-22 | React Native has no `EventTarget`. |
+| `unicorn/prefer-import-meta-properties` | 0 | 2026-12-22 | Metro bundles the app as scripts, without `import.meta`. |
+| `unicorn/prefer-top-level-await` | 0 | 2026-12-22 | Metro bundles the app as scripts, without top-level `await`. |
 
 ## Narrowed rules and path exemptions
 

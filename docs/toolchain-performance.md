@@ -1,6 +1,6 @@
 # Native toolchain migration, 2026-10-25
 
-> Historical measurements. Since 2026-12-22 `ts` and `build` run `effect-tsgo tsrs` directly; `scripts/typecheck.cjs`, `ts:native`, `@typescript/native` and the `tsrs` dependency are gone.
+> Historical measurements. Since 2026-12-22 `ts` and `build` run `effect-tsgo tsrs` directly; `scripts/typecheck.cjs`, `ts:native`, `@typescript/native` and the `tsrs` dependency are gone. The text and commands below describe the tools as they were then.
 
 Budgie checks TypeScript with exactly pinned `tsrs@0.18.0-ts7.1.0-dev.20260929` on supported hosts. This matches ToolSense/frontend migration `d57e4fc864d6658aad0872ec6a9497eef1402ede` (PR 28697). Both the npm registry and upstream release notes still identify 0.18 as the published latest; 0.19 is a source candidate.
 

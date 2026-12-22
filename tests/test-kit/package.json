@@ -16,7 +16,7 @@
         }
     },
     "scripts": {
-        "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
     },
     "dependencies": {
         "@budgie/contracts": "workspace:^",

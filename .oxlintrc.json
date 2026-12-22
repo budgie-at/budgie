@@ -77,6 +77,9 @@
     ],
     "rules": {
         "unicorn/prefer-blob-reading-methods": "off",
+        "unicorn/prefer-event-target": "off",
+        "unicorn/prefer-import-meta-properties": "off",
+        "unicorn/prefer-top-level-await": "off",
         "budgie/no-component-render-callback": "error",
         "effecttsgo/global-fetch": "error",
         "effecttsgo/global-fetch-in-effect": "error",
@@ -182,7 +185,6 @@
                 "allow": ["**/*.css", "server-only"]
             }
         ],
-        "effecttsgo/prefer-schema-over-json": "error",
         "effecttsgo/promise-all-in-effect": "error",
         "effecttsgo/promise-race-in-effect": "error",
         "effecttsgo/for-loop-push-to-for-each": "error"

@@ -20,7 +20,7 @@
         "eval:categorization": "sh -c 'set -e; if [ \"$1\" = -- ]; then shift; fi; test -f \"$1\"; mkdir -p \"$HOME/.cache\" && BUDGIE_BACKUP_DB=\"$(realpath \"$1\")\" TMPDIR=\"$HOME/.cache\" vitest run test/categorization-eval.test.ts' eval-categorization",
         "test": "vitest run",
         "test:watch": "vitest",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit -p tsconfig.test.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-test.json -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/ai": "workspace:*",

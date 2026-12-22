@@ -43,7 +43,7 @@
         "build": "rm -rf ./dist && bob build",
         "clear": "rm -rf coverage && rm -rf dist && rm -f *.tsbuildinfo",
         "test": "vitest run",
-        "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json && effect-tsgo tsrs --noEmit -p tsconfig.build.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-build.json -p tsconfig.build.json"
     },
     "dependencies": {
         "@rnw-community/shared": "^3.5.1",

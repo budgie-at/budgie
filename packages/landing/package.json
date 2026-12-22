@@ -15,7 +15,7 @@
         "release:start": "next start",
         "seo:check": "node scripts/seo-check.mjs",
         "start": "next dev",
-        "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
     },
     "dependencies": {
         "@lingui/core": "6.13.0",

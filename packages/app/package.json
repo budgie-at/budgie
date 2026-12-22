@@ -21,7 +21,7 @@
         "start:clear": "expo start --dev-client -c",
         "store:notes": "node --experimental-strip-types scripts/generate-store-release-notes.ts",
         "test": "vitest run",
-        "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
     },
     "dependencies": {
         "@budgie/ai": "workspace:*",

@@ -6,7 +6,7 @@
     "scripts": {
         "test": "vitest run",
         "test:watch": "vitest",
-        "ts": "effect-tsgo tsrs --noEmit -p tsconfig.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
     },
     "dependencies": {
         "@budgie-at/test-kit": "workspace:*",
