@@ -1,4 +1,4 @@
-import { and, eq, exists, gte, inArray, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
+import { and, eq, exists, gte, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
 import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -264,13 +264,14 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                                                 isNull(heldEntry.deletedAt),
                                                 eq(heldEntry.accountId, TransactionEntryEntityTable.accountId),
                                                 eq(heldEntry.type, TransactionEntryEntityTable.type),
-                                                sql`${heldEntry.kind} IS ${TransactionEntryEntityTable.kind}`
+                                                eq(heldEntry.kind, TransactionEntryEntityTable.kind)
                                             )
                                         )
                                 )
                             )
                         )
                     ),
+
                 clearConsolidationParent: (canonicalTransactionId: number) =>
                     Db.query(db =>
                         db
