@@ -58,7 +58,7 @@ test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ 
         await b.expectId(ctx, 'SplitEntryRow.Amount.1');
         await amount(1, '25');
         await t.selectSplitCategory(ctx, 1, 'Restaurants & Cafes');
-        await b.tapId(ctx, 'SplitEntries.ConfirmButton');
+        await t.confirmSplit(ctx);
         await t.submitTransactionAndReturnToList(ctx);
         await b.expectId(ctx, LABEL, 5_000);
         await t.expectTransactionSubtitle(ctx, id(LABEL), SPLIT_SUBTITLE);
@@ -103,7 +103,7 @@ test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ 
         await amount(0, '15', true);
         await amount(1, '30', true);
         await t.selectSplitCategory(ctx, 1, 'Restaurants & Cafes');
-        await b.tapId(ctx, 'SplitEntries.ConfirmButton');
+        await t.confirmSplit(ctx);
         await t.submitTransactionAndReturnToList(ctx);
         await b.expectId(ctx, LABEL, 5_000);
         await t.expectTransactionSubtitle(ctx, id(LABEL), SPLIT_SUBTITLE);
@@ -149,7 +149,7 @@ test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ 
         await b.expectId(ctx, 'SplitEntryRow.Amount.1');
         await amount(1, '30');
         await t.selectSplitCategory(ctx, 1, 'Restaurants & Cafes');
-        await b.tapId(ctx, 'SplitEntries.ConfirmButton');
+        await t.confirmSplit(ctx);
         await b.expectNoId(ctx, 'SplitEntries.ConfirmButton', 5_000);
         await menuWithoutTransfer();
     });

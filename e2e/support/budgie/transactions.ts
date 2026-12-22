@@ -262,6 +262,12 @@ export async function selectSplitCategory(ctx: Ctx, entryIndex: number, category
     await tapId(ctx, `SplitEntryRow.Category.${entryIndex}`);
     await expectId(ctx, 'CategoryPickerBottomSheet.Input');
     await pickCategoryCard(ctx, category);
+    await expectSettledId(ctx, 'SplitEntries.ConfirmButton');
+}
+
+export async function confirmSplit(ctx: Ctx): Promise<void> {
+    await tapId(ctx, 'SplitEntries.ConfirmButton');
+    await expectNoId(ctx, 'MorphScrim', 5_000);
 }
 
 /** subflows/transactions/select-existing-tag */
