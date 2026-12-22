@@ -117,7 +117,11 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
         };
 
         const refundMarkerProperty = 'refundAutoPairDisabled';
-        const mergeParentProperty = 'consolidationParentTransactionId';
+
+        const findLeftMergeId = (
+            { consolidationParentTransactionId: mergeId }: Readonly<Record<string, SyncCellType>>,
+            merged: Readonly<Record<string, SyncCellType>>
+        ): number | null => (isNumber(mergeId) && merged['consolidationParentTransactionId'] !== mergeId ? mergeId : null);
 
         const raiseRefundMarker = (
             recordType: SyncRecordTypeEnum,
@@ -355,7 +359,6 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 const normalizedCells = normalizeMergedYield(decoded.recordType, result.merged);
                 const mergedCells = raiseRefundMarker(decoded.recordType, localCells, normalizedCells);
                 const updates = diffSyncCells(parentDescriptor, mergedCells, localCells);
-                const { [mergeParentProperty]: localMergeId } = localCells;
                 const kept = [
                     ...Object.keys(serverParentCells).filter(property => mergedCells[property] !== (serverParentCells[property] ?? null)),
                     ...[...changedProperties].filter(property => !(property in serverParentCells))
@@ -369,7 +372,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     isWritten = true;
                 }
 
-                leftMergeId = isNumber(localMergeId) && mergedCells[mergeParentProperty] !== localMergeId ? localMergeId : null;
+                leftMergeId = findLeftMergeId(localCells, mergedCells);
                 touchedRows.push([parentTable, parentRow.syncId]);
 
                 for (const tableName of new Set(definition.children.map(child => child.descriptor.tableName))) {

@@ -1,12 +1,9 @@
 import { makeTestDbLayer } from '@budgie-at/test-kit';
-import { UnconsolidationService } from '@budgie/consolidation';
 import {
     PERSONAL_SYNC_ZONE,
     SyncApplyStateRepository,
     SyncRecordRepository,
     SyncRecordTypeEnum,
-    TransactionEntryRepository,
-    TransactionRepository,
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
@@ -18,6 +15,7 @@ import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-b
 import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.service';
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
+import { SyncMergeReleaseService } from '../src/apply/service/sync-merge-release.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../src/mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
@@ -161,9 +159,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 balanceRefresherLayer,
                 derivedMatcherLayer,
                 unitServiceLayer,
-                TransactionEntryRepository.layer,
-                TransactionRepository.layer,
-                UnconsolidationService.layer
+                Layer.mock(SyncMergeReleaseService, { separate: () => Effect.succeed([]) })
             )
         ),
         Layer.provideMerge(dbLayer)

@@ -18,7 +18,6 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyString, isNumber, isString } from '@rnw-community/shared';
 
-import { SyncApplyRepository } from '../../apply/repository/sync-apply.repository';
 import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
 import { buildCloudSyncKey } from '../../engine/utils/build-cloud-sync-key.util';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
@@ -63,7 +62,6 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
         const syncOutboxRepository = yield* SyncOutboxRepository;
         const syncRecordRepository = yield* SyncRecordRepository;
         const syncUploadRepository = yield* SyncUploadRepository;
-        const syncApplyRepository = yield* SyncApplyRepository;
         const linkedRecordSchema = Schema.fromJsonString(Schema.Struct({ encryptedFields: Schema.Struct({ linkId: Schema.String }) }));
 
         const parseChangedColumns = (changedColumns: string): readonly string[] =>
@@ -303,13 +301,9 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
         ): readonly SyncRecordTargetInterface[] => {
             const home = records.find(record => record.recordType === SyncRecordTypeEnum.TRANSACTION);
 
-            if (!isDefined(home)) {
-                return [];
-            }
-
-            const linkId = [home.zone, movedFrom]
+            const linkId = [home?.zone, movedFrom]
                 .filter(isDefined)
-                .map(zone => extractLinkId(storedByKey.get(buildCloudSyncKey(zone, home.recordName))?.payload))
+                .map(zone => extractLinkId(storedByKey.get(buildCloudSyncKey(zone, home?.recordName ?? ''))?.payload))
                 .find(isDefined);
 
             if (!isDefined(linkId)) {
@@ -562,8 +556,6 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
 
                 return { saves, deletions, rejections } satisfies SyncUploadBatchInterface;
             }),
-            releaseSuperseded: (targets: readonly SyncRecordTargetInterface[]) =>
-                syncApplyRepository.removePendingBatch(targets.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName }))),
             acknowledge: Effect.fn('SyncUploadService.acknowledge')(function* (sent: readonly SyncUploadAcknowledgementInterface[]) {
                 const { upserts, deletes } = yield* prepareAcknowledgeBatch(sent);
 
@@ -579,6 +571,6 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
     })
 }) {
     static readonly layer = Layer.effect(SyncUploadService, SyncUploadService.make).pipe(
-        Layer.provide([SyncOutboxRepository.layer, SyncRecordRepository.layer, SyncUploadRepository.layer, SyncApplyRepository.layer])
+        Layer.provide([SyncOutboxRepository.layer, SyncRecordRepository.layer, SyncUploadRepository.layer])
     );
 }

@@ -45,8 +45,10 @@ export class SyncApplyTracker {
         accountIds.forEach(accountId => this.accountIdSet.add(accountId));
     }
 
-    addLeftMergeId(mergeId: number): void {
-        this.leftMergeIdSet.add(mergeId);
+    addLeftMergeId(mergeId: number | null): void {
+        if (isDefined(mergeId)) {
+            this.leftMergeIdSet.add(mergeId);
+        }
     }
 
     decideOutbox(decision: SyncReenqueuedRecordInterface): void {

@@ -404,7 +404,9 @@ describe('cloud-sync/share-split-transfer', () => {
 
                         yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(home, 'home') }));
                         yield* service.handleFetchedChanges(
-                            fetchedEvent(home.map(record => ({ ...record, schemaVersion: 999, systemFields: 'newer' })))
+                            fetchedEvent(
+                                home.map(record => ({ ...record, encryptedFields: {}, schemaVersion: 999, systemFields: 'newer' }))
+                            )
                         );
                         expect(yield* countHeld).toBe(1);
 

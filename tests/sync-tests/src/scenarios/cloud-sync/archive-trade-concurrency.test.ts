@@ -41,6 +41,16 @@ const seedBuy = Effect.gen(function* () {
     return { cashId: cash.id, securityId };
 }).pipe(Effect.provide(TestLayer));
 
+const shareBoughtSecurity = Effect.gen(function* () {
+    const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+    const { cashId, securityId } = yield* seedBuy;
+
+    yield* uploadDevice(testDb, clouds);
+    yield* shareAndUpload(testDb, clouds, securityId);
+
+    return { deviceB, clouds, cashId, securityId };
+});
+
 const onArchiveDevice = (database: DB, accountSyncId: string, isRestore: boolean) =>
     Effect.gen(function* () {
         const [{ id }] = yield* database.$client.unsafe<{ readonly id: number }>(`SELECT id FROM accounts WHERE sync_id = ?`, [
@@ -272,11 +282,8 @@ describe('cloud-sync/archive-trade-concurrency', () => {
             'never edits the trade leg shared by another household member (cash archived too: $isCashArchived)',
             ({ isCashArchived }) =>
                 Effect.gen(function* () {
-                    const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
-                    const { cashId, securityId } = yield* seedBuy;
+                    const { deviceB, clouds, cashId, securityId } = yield* shareBoughtSecurity;
 
-                    yield* uploadDevice(testDb, clouds);
-                    yield* shareAndUpload(testDb, clouds, securityId);
                     yield* pullWithAutomation(deviceB, clouds.household, 'member');
 
                     expect(yield* liveTradeEntries(deviceB, yield* syncIdOf(securityId))).toHaveLength(1);
@@ -340,11 +347,8 @@ describe('cloud-sync/archive-trade-concurrency', () => {
             'leaves no trade leg behind for a new member after both sides are shared and the owner runs $operation',
             ({ operation, quantity }) =>
                 Effect.gen(function* () {
-                    const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
-                    const { cashId, securityId } = yield* seedBuy;
+                    const { deviceB, clouds, cashId, securityId } = yield* shareBoughtSecurity;
 
-                    yield* uploadDevice(testDb, clouds);
-                    yield* shareAndUpload(testDb, clouds, securityId);
                     yield* shareAndUpload(testDb, clouds, cashId);
 
                     const [{ id }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
@@ -352,11 +356,13 @@ describe('cloud-sync/archive-trade-concurrency', () => {
                     );
                     const trade = { quantity: 12, price: 100, fee: 0, operatedAt: new Date('2026-03-02T12:00:00.000Z') };
 
-                    yield* (
-                        operation === 'edit'
-                            ? Effect.asVoid(Effect.flatMap(BrokerageService, service => service.update(id, trade, 'Deposit')))
-                            : Effect.asVoid(Effect.flatMap(TransactionService, service => service.deleteById(id)))
-                    ).pipe(Effect.provide(TestLayer));
+                    yield* Effect.gen(function* () {
+                        if (operation === 'edit') {
+                            yield* (yield* BrokerageService).update(id, trade, 'Deposit');
+                        } else {
+                            yield* (yield* TransactionService).deleteById(id);
+                        }
+                    }).pipe(Effect.provide(TestLayer));
                     yield* uploadDevice(testDb, clouds);
                     yield* pullWithAutomation(deviceB, clouds.household, 'member');
 

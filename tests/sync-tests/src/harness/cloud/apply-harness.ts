@@ -129,12 +129,12 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
                 });
             }
 
-            yield* uploadService.releaseSuperseded(
-                acknowledgements.flatMap(({ sentRecords, deletedTargets }) => [
-                    ...sentRecords.map(({ record }) => record),
-                    ...deletedTargets
-                ])
-            );
+            for (const { sentRecords, deletedTargets } of acknowledgements) {
+                for (const { zone, recordName } of [...sentRecords.map(({ record }) => record), ...deletedTargets]) {
+                    yield* database.$client.unsafe(`DELETE FROM sync_pending WHERE sync_zone = ? AND sync_id = ?`, [zone, recordName]);
+                }
+            }
+
             yield* uploadService.acknowledge(acknowledgements);
 
             return batch;
