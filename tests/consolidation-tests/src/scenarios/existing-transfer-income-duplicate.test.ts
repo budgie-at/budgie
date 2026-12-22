@@ -170,6 +170,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
                 { accountId: targetAccount.id, amount: 7 * PRECISION, mccCategoryId: transferMccId }
             );
 
+            yield* testSeedService.updateTransaction(absorbedIncome.id, { externalSource: ExternalSourceEnum.CSV });
             yield* parentConsolidationSource(absorbedIncome.id, existingTransfer.id);
             yield* testSeedService.rejectedGroup([absorbedIncome.id, duplicateIncome.id]);
 
