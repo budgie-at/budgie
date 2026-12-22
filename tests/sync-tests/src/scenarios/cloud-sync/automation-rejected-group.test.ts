@@ -141,6 +141,50 @@ const expectConverged = (deviceB: DB, cloud: FakeCloudTransport) =>
         yield* expectSeparated(deviceB);
     });
 
+const seedNestedPairOnBoth = Effect.gen(function* () {
+    const { deviceB, cloud } = yield* bootstrapDevices(seed => seed.accountPair());
+    const seedA = new TestSeedService(testDb);
+    const [{ id: mccCategoryId }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
+        `SELECT id FROM mcc_categories WHERE mcc = '4829'`
+    );
+    const [from, to] = yield* testDb.$client.unsafe<{ readonly id: number; readonly syncId: string }>(
+        `SELECT id, sync_id AS syncId FROM accounts WHERE external_id IN ('mono-from', 'mono-to') ORDER BY external_id`
+    );
+    const secondsLater = (seconds: number) => new Date(OPERATED_AT.getTime() + seconds * 1000);
+
+    yield* seedA.bankPairExpense({ externalId: 'expense', operatedAt: OPERATED_AT }, { accountId: from.id, amount: AMOUNT, mccCategoryId });
+    yield* seedA.bankPairIncome({ externalId: 'income', operatedAt: secondsLater(1) }, { accountId: to.id, amount: AMOUNT, mccCategoryId });
+    yield* seedA.bankPairIncome(
+        { externalId: 'duplicate', operatedAt: secondsLater(2) },
+        { accountId: to.id, amount: AMOUNT, mccCategoryId }
+    );
+    yield* pushDevice(testDb, cloud);
+    yield* pullDevice(deviceB, cloud, 'device-b');
+    yield* reapplyOnBoth(deviceB);
+
+    return { deviceB, cloud, from, to };
+});
+
+const expectNestedTotals = (
+    { deviceB, cloud, from, to }: Effect.Success<typeof seedNestedPairOnBoth>,
+    chunkSize: number,
+    isMergeUploaded: boolean
+) =>
+    Effect.gen(function* () {
+        if (isMergeUploaded) {
+            yield* pushDevice(deviceB, cloud);
+        }
+
+        yield* pushDevice(testDb, cloud);
+        yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
+        yield* refreshAndSettle(deviceB, cloud);
+
+        for (const database of [testDb, deviceB]) {
+            expect(yield* ledgerTotalOf(database, from.syncId)).toBe(-AMOUNT);
+            expect(yield* ledgerTotalOf(database, to.syncId)).toBe(2 * AMOUNT);
+        }
+    });
+
 describe('cloud-sync/automation-rejected-group', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('two devices', it => {
         it.effect('separates an automatic merge on the other device once the separated group arrives', () =>
@@ -228,46 +272,28 @@ describe('cloud-sync/automation-rejected-group', () => {
             { chunkSize: 3, isMergeUploaded: false }
         ])('counts a nested transfer once after its outer merge is separated: %o', ({ chunkSize, isMergeUploaded }) =>
             Effect.gen(function* () {
-                const { deviceB, cloud } = yield* bootstrapDevices(seed => seed.accountPair());
-                const seedA = new TestSeedService(testDb);
-                const [{ id: mccCategoryId }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
-                    `SELECT id FROM mcc_categories WHERE mcc = '4829'`
-                );
-                const [from, to] = yield* testDb.$client.unsafe<{ readonly id: number; readonly syncId: string }>(
-                    `SELECT id, sync_id AS syncId FROM accounts WHERE external_id IN ('mono-from', 'mono-to') ORDER BY external_id`
-                );
-                const secondsLater = (seconds: number) => new Date(OPERATED_AT.getTime() + seconds * 1000);
+                const { deviceB, cloud, from, to } = yield* seedNestedPairOnBoth;
 
-                yield* seedA.bankPairExpense(
-                    { externalId: 'expense', operatedAt: OPERATED_AT },
-                    { accountId: from.id, amount: AMOUNT, mccCategoryId }
-                );
-                yield* seedA.bankPairIncome(
-                    { externalId: 'income', operatedAt: secondsLater(1) },
-                    { accountId: to.id, amount: AMOUNT, mccCategoryId }
-                );
-                yield* seedA.bankPairIncome(
-                    { externalId: 'duplicate', operatedAt: secondsLater(2) },
-                    { accountId: to.id, amount: AMOUNT, mccCategoryId }
-                );
-                yield* pushDevice(testDb, cloud);
-                yield* pullDevice(deviceB, cloud, 'device-b');
-                yield* reapplyOnBoth(deviceB);
                 yield* reapplyOnBoth(deviceB);
                 yield* separateOnA;
 
-                if (isMergeUploaded) {
-                    yield* pushDevice(deviceB, cloud);
-                }
+                yield* expectNestedTotals({ deviceB, cloud, from, to }, chunkSize, isMergeUploaded);
+            })
+        );
 
-                yield* pushDevice(testDb, cloud);
-                yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
-                yield* refreshAndSettle(deviceB, cloud);
+        it.effect.each([
+            { chunkSize: 1, isMergeUploaded: false },
+            { chunkSize: 3, isMergeUploaded: false },
+            { chunkSize: 100, isMergeUploaded: false },
+            { chunkSize: 1, isMergeUploaded: true },
+            { chunkSize: 100, isMergeUploaded: true }
+        ])('undoes the outer merge when its inner merge is separated elsewhere: %o', ({ chunkSize, isMergeUploaded }) =>
+            Effect.gen(function* () {
+                const nested = yield* seedNestedPairOnBoth;
 
-                for (const database of [testDb, deviceB]) {
-                    expect(yield* ledgerTotalOf(database, from.syncId)).toBe(-AMOUNT);
-                    expect(yield* ledgerTotalOf(database, to.syncId)).toBe(2 * AMOUNT);
-                }
+                yield* reapplyAutomation(nested.deviceB, yield* syncIdsOf(nested.deviceB, 'transactions'));
+                yield* separateOnA;
+                yield* expectNestedTotals(nested, chunkSize, isMergeUploaded);
             })
         );
 

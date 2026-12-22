@@ -260,7 +260,12 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         if (outcome.isWritten) {
                             tracker.addTouched(unit.decoded.recordType, unit.decoded.recordName, outcome.touchedRows);
                             tracker.addAccountIds(outcome.accountIds);
-                            tracker.addLeftMergeId(outcome.leftMergeId);
+                        }
+
+                        if (isDefined(outcome.leftMergeId)) {
+                            const outerMergeIds = yield* mergeReleaseService.findOuterMergeIds(outcome.leftMergeId);
+
+                            tracker.addLeftMergeIds([...outerMergeIds, outcome.leftMergeId]);
                         }
 
                         if (isDefined(outcome.keptColumns)) {
@@ -436,8 +441,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 if (isDefined(row)) {
                     if (tableName === 'transactions') {
                         const entryAccountIds = yield* repository.findEntryAccountIds(row.localRowId);
+                        const outerMergeIds = yield* mergeReleaseService.findOuterMergeIds(row.localRowId);
 
                         tracker.addAccountIds(entryAccountIds);
+                        tracker.addLeftMergeIds(outerMergeIds);
                         yield* mergeReleaseService.returnEntries(row.localRowId);
                     }
 

@@ -1,15 +1,10 @@
 import { UnconsolidationService } from '@budgie/consolidation';
-import {
-    isPreExistingCanonical,
-    TransactionConsolidationRepository,
-    TransactionEntryRepository,
-    TransactionRepository
-} from '@budgie/contracts';
+import { isPreExistingCanonical, TransactionConsolidationRepository, TransactionRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { SyncAccountBalanceRefresher } from './sync-account-balance-refresher.service';
 
@@ -17,14 +12,26 @@ export class SyncMergeReleaseService extends Context.Service<SyncMergeReleaseSer
     make: Effect.gen(function* () {
         const transactionRepository = yield* TransactionRepository;
         const transactionConsolidationRepository = yield* TransactionConsolidationRepository;
-        const transactionEntryRepository = yield* TransactionEntryRepository;
         const unconsolidationService = yield* UnconsolidationService;
         const balanceRefresher = yield* SyncAccountBalanceRefresher;
 
+        const findOuterMergeId = (mergeId: number) =>
+            transactionConsolidationRepository
+                .findConsolidationParentsByIds([mergeId])
+                .pipe(Effect.map(merges => merges.at(0)?.consolidationParentTransactionId ?? null));
+
         return {
-            returnEntries: Effect.fn('SyncMergeReleaseService.returnEntries')(function* (mergeId: number) {
-                yield* transactionConsolidationRepository.deleteMovedEntriesHeldByOriginalMerges(mergeId);
-                yield* transactionEntryRepository.moveBackToOriginalTransactions(mergeId);
+            returnEntries: (mergeId: number) => unconsolidationService.returnEntries(mergeId),
+            findOuterMergeIds: Effect.fn('SyncMergeReleaseService.findOuterMergeIds')(function* (mergeId: number) {
+                const outerMergeIds: number[] = [];
+                let outerMergeId = yield* findOuterMergeId(mergeId);
+
+                while (isDefined(outerMergeId) && !outerMergeIds.includes(outerMergeId)) {
+                    outerMergeIds.unshift(outerMergeId);
+                    outerMergeId = yield* findOuterMergeId(outerMergeId);
+                }
+
+                return outerMergeIds;
             }),
             separate: Effect.fn('SyncMergeReleaseService.separate')(function* (mergeIds: readonly number[]) {
                 if (isEmptyArray(mergeIds)) {
@@ -32,7 +39,8 @@ export class SyncMergeReleaseService extends Context.Service<SyncMergeReleaseSer
                 }
 
                 const merges = yield* transactionRepository.findByIds([...mergeIds]);
-                const syntheticMergeIds = merges.filter(merge => !isPreExistingCanonical(merge)).map(({ id }) => id);
+                const syntheticIds = new Set(merges.filter(merge => !isPreExistingCanonical(merge)).map(({ id }) => id));
+                const syntheticMergeIds = mergeIds.filter(mergeId => syntheticIds.has(mergeId));
                 const accountIds = yield* unconsolidationService.collectAffectedAccountIds(syntheticMergeIds);
 
                 yield* Effect.forEach(syntheticMergeIds, mergeId => unconsolidationService.unconsolidateById(mergeId), { discard: true });
@@ -44,11 +52,6 @@ export class SyncMergeReleaseService extends Context.Service<SyncMergeReleaseSer
     })
 }) {
     static readonly layer = Layer.effect(SyncMergeReleaseService, SyncMergeReleaseService.make).pipe(
-        Layer.provide([
-            TransactionRepository.layer,
-            TransactionConsolidationRepository.layer,
-            TransactionEntryRepository.layer,
-            UnconsolidationService.layer
-        ])
+        Layer.provide([TransactionRepository.layer, TransactionConsolidationRepository.layer, UnconsolidationService.layer])
     );
 }
