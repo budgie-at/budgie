@@ -9,6 +9,7 @@ import {
     testDb,
     bootstrapDevices,
     expectSettled,
+    pullDevice,
     pullWithAutomation,
     pushDevice,
     reapplyAutomation,
@@ -104,6 +105,21 @@ describe('cloud-sync/automation-rejected-group', () => {
 
                 yield* expectSeparated(deviceB);
                 yield* expectConverged(deviceB, cloud);
+            })
+        );
+
+        it.effect('separates the merge on a replayed apply that changes no rows after an interrupted one', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud } = yield* mergeOnBothThenSeparateOnA;
+
+                yield* pushDevice(testDb, cloud);
+                yield* pushDevice(deviceB, cloud);
+                yield* pullDevice(testDb, cloud, 'device-a');
+
+                expect(yield* canonicalIdsOf(testDb)).toHaveLength(1);
+
+                yield* reapplyAutomation(testDb, []);
+                yield* expectSeparated(testDb);
             })
         );
 

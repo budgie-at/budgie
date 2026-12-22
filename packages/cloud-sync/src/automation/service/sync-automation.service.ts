@@ -21,7 +21,6 @@ import type { SyncAutomationResultInterface } from '../interface/sync-automation
 
 const TRANSACTIONS_TABLE = 'transactions';
 const RECURRING_SERIES_TABLE = 'recurring_series';
-const TRANSACTION_ENTRIES_TABLE = 'transaction_entries';
 
 export class SyncAutomationService extends Context.Service<SyncAutomationService>()('@budgie/cloud-sync/SyncAutomationService', {
     make: Effect.gen(function* () {
@@ -55,16 +54,12 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
             afterApply: Effect.fn('SyncAutomationService.afterApply')(function* (result: SyncApplyResultInterface) {
                 const touchedSyncIds = result.touchedRows[TRANSACTIONS_TABLE] ?? [];
 
-                if (isNotEmptyArray(touchedSyncIds)) {
-                    yield* settleVoid(transferConsolidationService.separateRejectedGroups());
-                }
+                yield* settleVoid(transferConsolidationService.separateRejectedGroups());
 
                 yield* settleVoid(marketPricedRevaluationService.revalueTransactions(touchedSyncIds));
 
                 if (isNotEmptyArray(result.accountIds)) {
-                    yield* settleVoid(
-                        accountArchiveService.reconcileTrades(result.accountIds, result.touchedRows[TRANSACTION_ENTRIES_TABLE] ?? [])
-                    );
+                    yield* settleVoid(accountArchiveService.reconcileTrades(result.accountIds));
                     yield* settleVoid(splitAdjustmentService.reconcile(result.accountIds));
                 }
 

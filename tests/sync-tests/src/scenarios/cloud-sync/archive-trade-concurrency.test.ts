@@ -1,7 +1,8 @@
-import { assertStoredBalancesMatchLedger, makeTestDbLayer } from '@budgie-at/test-kit';
+import { assertStoredBalancesMatchLedger, makeTestDbLayer, resetTestDb } from '@budgie-at/test-kit';
 import { Db, InstrumentTypeEnum } from '@budgie/contracts';
 import { AccountArchiveService, LedgerWorkload } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
+import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -10,7 +11,6 @@ import {
     expectSettled,
     pullWithAutomation,
     pushDevice,
-    readOutboxRows,
     refreshAndSettle,
     settleDevices,
     TestLayer,
@@ -21,6 +21,8 @@ import { createBrokerageWithBalance } from '../../harness/brokerage/create-broke
 import type { DB } from '@budgie/contracts';
 
 const LISTING = { symbol: 'BGTX', name: 'Budgie Example Holdings', exchange: 'E2E Exchange', type: InstrumentTypeEnum.EQUITY } as const;
+
+const ARCHIVE_LEAD_SECONDS = 5;
 
 const seedBuy = Effect.gen(function* () {
     const { brokerageService, cash } = yield* createBrokerageWithBalance(0);
@@ -101,6 +103,20 @@ const settleAndExpectLiveTrade = (
         yield* expectLiveTrade(testDb, securitySyncId, accountSyncIds, legAccountSyncIds);
         yield* expectLiveTrade(deviceB, securitySyncId, accountSyncIds, legAccountSyncIds);
         yield* expectSettled(deviceB, rounds, 4);
+    });
+
+const backdateArchive = (database: DB, archivedSyncId: string) =>
+    Effect.gen(function* () {
+        yield* database.$client.unsafe(`UPDATE accounts SET deleted_at = deleted_at - ? WHERE sync_id = ?`, [
+            ARCHIVE_LEAD_SECONDS,
+            archivedSyncId
+        ]);
+        yield* database.$client.unsafe(`UPDATE transaction_entries SET deleted_at = deleted_at - ? WHERE deleted_at IS NOT NULL`, [
+            ARCHIVE_LEAD_SECONDS
+        ]);
+        yield* database.$client.unsafe(`UPDATE transactions SET deleted_at = deleted_at - ? WHERE deleted_at IS NOT NULL`, [
+            ARCHIVE_LEAD_SECONDS
+        ]);
     });
 
 const restoreWhileOtherDeviceArchives = (
@@ -188,7 +204,62 @@ describe('cloud-sync/archive-trade-concurrency', () => {
                 yield* pushDevice(deviceB, cloud);
                 yield* pullWithAutomation(testDb, cloud, 'device-a');
 
+                yield* expectLiveTrade(testDb, securitySyncId, [cashSyncId], [cashSyncId]);
                 yield* settleAndExpectLiveTrade(deviceB, cloud, securitySyncId, [cashSyncId], [cashSyncId]);
+            })
+        );
+
+        it.effect.each([
+            { restored: 'cash', order: 'upload' },
+            { restored: 'cash', order: 'reverse' },
+            { restored: 'security', order: 'upload' },
+            { restored: 'security', order: 'reverse' }
+        ] as const)(
+            'keeps the live trade legs when the device restoring the $restored account pulls single-record batches before pushing: $order',
+            ({ restored, order }) =>
+                Effect.gen(function* () {
+                    const { deviceB, cloud, cashSyncId, securitySyncId } = yield* bootstrapTrade;
+                    const isCashRestored = restored === 'cash';
+                    const restoredSyncId = isCashRestored ? cashSyncId : securitySyncId;
+                    const archivedSyncId = isCashRestored ? securitySyncId : cashSyncId;
+
+                    yield* restoreWhileOtherDeviceArchives(deviceB, cloud, restoredSyncId, archivedSyncId);
+                    yield* backdateArchive(deviceB, archivedSyncId);
+                    yield* pushDevice(deviceB, cloud);
+                    yield* pullWithAutomation(testDb, cloud, 'device-a', { order, chunkSize: 1 });
+
+                    const legAccountSyncIds = isCashRestored ? [cashSyncId] : [cashSyncId, securitySyncId];
+
+                    yield* expectLiveTrade(testDb, securitySyncId, [restoredSyncId], legAccountSyncIds);
+                    yield* settleAndExpectLiveTrade(deviceB, cloud, securitySyncId, [restoredSyncId], legAccountSyncIds);
+                })
+        );
+
+        it.effect('keeps the cash leg on a third device that pulls a cash restore and a security archive together', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud, cashSyncId, securitySyncId } = yield* bootstrapTrade;
+                const deviceC = Context.get(yield* Layer.build(makeTestDbLayer(null)), Db);
+
+                yield* resetTestDb(deviceC);
+                yield* onArchiveDevice(testDb, cashSyncId, false);
+                yield* settleDevices(testDb, deviceB, cloud);
+                yield* pullWithAutomation(deviceC, cloud, 'device-c');
+
+                yield* onArchiveDevice(testDb, cashSyncId, true);
+                yield* onArchiveDevice(deviceB, securitySyncId, false);
+                yield* pushDevice(testDb, cloud);
+                yield* pushDevice(deviceB, cloud);
+                yield* pullWithAutomation(deviceC, cloud, 'device-c');
+                yield* pullWithAutomation(testDb, cloud, 'device-a');
+
+                yield* expectLiveTrade(deviceC, securitySyncId, [cashSyncId], [cashSyncId]);
+                yield* expectLiveTrade(testDb, securitySyncId, [cashSyncId], [cashSyncId]);
+                yield* pushDevice(deviceC, cloud);
+
+                yield* settleAndExpectLiveTrade(deviceB, cloud, securitySyncId, [cashSyncId], [cashSyncId]);
+                yield* pullWithAutomation(deviceC, cloud, 'device-c');
+                yield* expectLiveTrade(deviceC, securitySyncId, [cashSyncId], [cashSyncId]);
+                yield* assertStoredBalancesMatchLedger(deviceC);
             })
         );
 
@@ -208,7 +279,7 @@ describe('cloud-sync/archive-trade-concurrency', () => {
         );
 
         it.effect.each([{ order: 'upload' }, { order: 'reverse' }] as const)(
-            'keeps the trade archived without a local save while another device archive arrives in single-record batches: $order',
+            'keeps the trade archived while another device archive arrives in single-record batches: $order',
             ({ order }) =>
                 Effect.gen(function* () {
                     const { deviceB, cloud, cashSyncId, securitySyncId } = yield* bootstrapTrade;
@@ -218,9 +289,14 @@ describe('cloud-sync/archive-trade-concurrency', () => {
                     yield* pushDevice(testDb, cloud);
                     yield* pullWithAutomation(deviceB, cloud, 'device-b', { order, chunkSize: 1 });
 
-                    expect(yield* readOutboxRows(deviceB)).toEqual([]);
                     expect(yield* liveTradeEntries(deviceB, securitySyncId)).toEqual([]);
                     yield* assertStoredBalancesMatchLedger(deviceB);
+
+                    const rounds = yield* settleDevices(testDb, deviceB, cloud);
+
+                    yield* expectLiveTrade(testDb, securitySyncId, [], []);
+                    yield* expectLiveTrade(deviceB, securitySyncId, [], []);
+                    yield* expectSettled(deviceB, rounds, 4);
                 })
         );
     });

@@ -21,7 +21,6 @@ import {
     ne,
     not,
     notExists,
-    notInArray,
     or,
     sql
 } from 'drizzle-orm';
@@ -43,10 +42,7 @@ import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.
 import { TransactionEntryAssociationEnum } from '../../transaction-entry/enum/transaction-entry-association.enum';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
-import {
-    buildLiveSecurityCounterpartQuery,
-    buildLiveTradeLegCondition
-} from '../../transaction-entry/utils/build-archivable-entry-condition.util';
+import { buildLiveTradeLegCondition } from '../../transaction-entry/utils/build-archivable-entry-condition.util';
 import { TransactionAssociationEnum } from '../enum/transaction-association.enum';
 import { TransactionTypeEnum } from '../enum/transaction-type.enum';
 import { TransactionUpdatedByEnum } from '../enum/transaction-updated-by.enum';
@@ -711,10 +707,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
 
             truncate: Db.query(db => db.delete(TransactionEntityTable)),
 
-            reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (
-                accountIds: readonly number[],
-                appliedEntrySyncIds: readonly string[]
-            ) {
+            reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (accountIds: readonly number[]) {
                 const isTrade = inArray(TransactionEntityTable.id, buildTradeTransactionIds(accountIds));
                 const isTradeLeg = inArray(TransactionEntryEntityTable.transactionId, buildTradeTransactionIds(accountIds));
                 const hasLiveLeg = exists(
@@ -751,22 +744,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                     db
                         .update(TransactionEntryEntityTable)
                         .set({ deletedAt: null })
-                        .where(
-                            and(
-                                isTradeLeg,
-                                isNotNull(TransactionEntryEntityTable.deletedAt),
-                                buildLiveTradeLegCondition(),
-                                ...(isNotEmptyArray(appliedEntrySyncIds)
-                                    ? [
-                                          or(
-                                              isNull(TransactionEntryEntityTable.syncId),
-                                              notInArray(TransactionEntryEntityTable.syncId, [...appliedEntrySyncIds]),
-                                              exists(buildLiveSecurityCounterpartQuery(true))
-                                          )
-                                      ]
-                                    : [])
-                            )
-                        )
+                        .where(and(isTradeLeg, isNotNull(TransactionEntryEntityTable.deletedAt), buildLiveTradeLegCondition()))
                 );
                 yield* Db.query(db =>
                     db
