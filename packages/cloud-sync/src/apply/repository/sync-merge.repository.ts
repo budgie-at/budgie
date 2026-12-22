@@ -5,6 +5,7 @@ import * as Layer from 'effect/Layer';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
+import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
 import { SYNC_WAITING_MERGES_SQL } from '../constant/sync-waiting-merges-sql.constant';
 
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
@@ -24,7 +25,7 @@ const CLOUD_ENTRIES = `SELECT json_extract(copy.value, '$.syncId'), json_extract
         CASE WHEN json_extract(r.payload, '$.encryptedFields.linkId') IS NULL THEN json_extract(copy.value, '$.categorySyncId') END
     FROM sync_record home, json_each(COALESCE(json_extract(home.payload, '$.encryptedFields.entries'), '[]')) copy
     WHERE ((home.sync_zone = r.sync_zone AND home.sync_id = r.sync_id)
-        OR (home.sync_zone IN ('personal', 'household') AND home.sync_id = json_extract(r.payload, '$.encryptedFields.linkId')))`;
+        OR (home.${SYNC_ANY_ZONE_SQL} AND home.sync_id = json_extract(r.payload, '$.encryptedFields.linkId')))`;
 const IS_KNOWN_HERE = `json_extract(copy.value, '$.deletedAt') IS NULL AND (json_extract(copy.value, '$.originalTransactionSyncId') IS NULL
     OR EXISTS (SELECT 1 FROM transactions o WHERE o.sync_id = json_extract(copy.value, '$.originalTransactionSyncId')
         AND (o.deleted_at IS NOT NULL OR o.consolidation_parent_transaction_id = t.id)))`;
@@ -118,7 +119,7 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                 ).pipe(Effect.map(rows => rows.at(0) ?? null)),
             isDeletionPending: (syncId: string) =>
                 Db.unsafeRead<{ readonly found: number }>(
-                    `SELECT 1 AS found FROM sync_outbox WHERE sync_id = ? AND operation = 'DELETE' LIMIT 1`,
+                    `SELECT 1 AS found FROM sync_outbox WHERE ${SYNC_ANY_ZONE_SQL} AND sync_id = ? AND operation = 'DELETE' LIMIT 1`,
                     [syncId]
                 ).pipe(Effect.map(isNotEmptyArray)),
             expand: (ids: readonly number[]) =>

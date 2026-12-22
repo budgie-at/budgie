@@ -15,6 +15,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_NATURAL_KEY_PROPERTIES } from '../../mapping/constant/sync-natural-key-properties.constant';
+import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 
@@ -30,7 +31,7 @@ import type { SQL } from 'drizzle-orm';
 const SAVEPOINT = 'sync_apply_unit';
 const IS_FAMILY_TYPE = `record_type IN ('${SyncRecordTypeEnum.TRANSACTION}', '${SyncRecordTypeEnum.TRANSACTION_LEG}')`;
 const SYNC_ZONES = [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE];
-const IS_NAMED = `x.sync_zone IN ('${SYNC_ZONES.join("', '")}') AND x.sync_id = sync_pending.missing_sync_id`;
+const IS_NAMED = `x.${SYNC_ANY_ZONE_SQL} AND x.sync_id = sync_pending.missing_sync_id`;
 const IS_MISSING_ROW_PRESENT = [
     ...Object.keys(SYNC_TABLE_DESCRIPTORS).map(tableName => [tableName, `SELECT 1 FROM "${tableName}" x WHERE ${IS_NAMED}`]),
     ...Object.entries(SYNC_NATURAL_KEY_PROPERTIES).map(([tableName, column]) => [

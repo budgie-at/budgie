@@ -196,6 +196,35 @@ describe('cloud-sync/merges waiting for their sources', () => {
             })
         );
 
+        it.effect.each(['category', 'rejection'].flatMap(cause => ['tx-income', 'tx-expense'].map(side => ({ cause, side }))))(
+            'keeps a merge that waits for a %o when its separated source gets a comment',
+            ({ cause, side }) =>
+                Effect.gen(function* () {
+                    const { phone, tablet, merge, expense, income } = yield* claimed;
+
+                    const [seen, late] = side === 'tx-income' ? [income, expense] : [expense, income];
+
+                    yield* phone.deliver(merge, seen);
+
+                    if (cause === 'category') {
+                        yield* phone.deliver(yield* editFirstEntry(merge, { categorySyncId: 'late-category' }));
+                    } else {
+                        yield* phone.run(
+                            `CREATE TEMP TRIGGER reject_merge BEFORE INSERT ON transactions WHEN NEW.consolidation_type IS NOT NULL
+                            BEGIN SELECT RAISE(ABORT, 'rejected merge'); END`
+                        );
+                        yield* phone.deliver(late);
+                        yield* phone.run('DROP TRIGGER reject_merge');
+                        yield* phone.expectCount(`sync_pending WHERE missing_record_type = 'SchemaVersion'`, 1);
+                    }
+
+                    yield* phone.comment(side);
+                    yield* phone.push;
+                    yield* tablet.pull();
+                    yield* tablet.expectState({ merges: ['TRANSFER_PAIR'], balances: [-AMOUNT, AMOUNT] });
+                })
+        );
+
         it.effect('keeps an amount edited while its merge waits', () =>
             Effect.gen(function* () {
                 const { phone, both, exchanged, merge, expense, income } = yield* claimed;
