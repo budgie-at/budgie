@@ -26,7 +26,6 @@ Rules that are off, or exempted for a path, and why. Recheck after every Oxlint 
 | `effecttsgo/prefer-effect-number` | 235 | 2026-12-22 | Effect migration preference, not a defect. |
 | `effecttsgo/global-json` | 57 | 2026-12-22 | `effecttsgo/global-json-in-effect` stays on. |
 | `effecttsgo/sql-tagged-row-type-to-sql-schema` | 6 | 2026-12-22 | Needs a Schema migration of raw SQL rows. |
-| `eslint/no-unused-private-class-members` | 55 | 2026-12-22 | Oxlint 1.98 reports used members (oxc-project/oxc#31538). `noUnusedLocals` covers it. |
 | `unicorn/no-useless-switch-case` | 43 | 2026-12-22 | Conflicts with exhaustive switches. |
 | `import/first` | 39 | 2026-12-22 | Tests declare mocks before importing the module under test. |
 | `eslint/max-statements (limit 12)` | 32 | 2026-12-22 | Oxlint 1.98 now exempts top-level functions only in single-function files. The limit of 15 for `.tsx` and hooks stays. |
@@ -54,6 +53,7 @@ Rules that are off, or exempted for a path, and why. Recheck after every Oxlint 
 | `unicorn/no-immediate-mutation` | 1 | 2026-12-22 | Taste. |
 | `typescript/no-unsafe-enum-assignment` | 1 | 2026-12-22 | False positive after a schema guard in sync apply. |
 | `typescript/no-unsafe-class-instance-assignment` | 1 | 2026-12-22 | Ref merging types in a scroll view. |
+| `typescript/prefer-reduce-type-parameter` | 0 | 2026-12-22 | Its autofix turns a `[] as const` initial value into invalid syntax. |
 
 ## Narrowed rules and path exemptions
 
@@ -63,6 +63,7 @@ Rules that are off, or exempted for a path, and why. Recheck after every Oxlint 
 | `transfer-quick-form.tsx` | `react/set-state-in-effect` off | 2026-12-22 | One hit: the effect commits the destination amount when the keypad collapses. |
 | `typescript/prefer-nullish-coalescing` | `ignorePrimitives.boolean` | 2026-12-22 | `??` would change the result of `disabled \|\| isLoading`. |
 | `import/no-unassigned-import` | allows CSS and `server-only` | 2026-12-22 | Side-effect imports by design. |
+| 7 files listed in `.oxlintrc.json` | `no-unused-private-class-members` off | 2026-12-22 | Oxlint 1.98 reports used members (oxc-project/oxc#31538), 55 hits. `noUnusedLocals` covers them. |
 
 ## Duplication
 

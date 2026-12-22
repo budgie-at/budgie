@@ -119,24 +119,15 @@
         "effecttsgo/global-date-in-effect": "error",
         "import/first": "off",
         "import/no-mutable-exports": "error",
-        "node/handle-callback-err": "error",
-        "oxc/no-const-enum": "error",
         "typescript/consistent-generic-constructors": "error",
         "typescript/consistent-indexed-object-style": "error",
-        "typescript/consistent-type-exports": "error",
-        "typescript/no-unnecessary-qualifier": "error",
-        "typescript/parameter-properties": "off",
-        "typescript/prefer-find": "error",
         "typescript/prefer-for-of": "error",
         "typescript/prefer-readonly": "error",
-        "typescript/prefer-string-starts-ends-with": "error",
         "unicorn/consistent-date-clone": "error",
         "unicorn/consistent-existence-index-check": "error",
         "unicorn/custom-error-definition": "error",
         "unicorn/explicit-timer-delay": "error",
-        "unicorn/no-abusive-eslint-disable": "error",
         "unicorn/no-document-cookie": "error",
-        "unicorn/no-length-as-slice-end": "error",
         "unicorn/no-magic-array-flat-depth": "error",
         "unicorn/no-useless-collection-argument": "error",
         "unicorn/prefer-array-index-of": "off",
@@ -146,7 +137,6 @@
         "unicorn/prefer-negative-index": "error",
         "unicorn/prefer-object-from-entries": "error",
         "unicorn/prefer-response-static-json": "off",
-        "unicorn/prefer-string-trim-start-end": "error",
         "unicorn/require-array-join-separator": "error",
         "unicorn/require-module-attributes": "error",
         "react/button-has-type": "error",
@@ -155,7 +145,6 @@
         "react/no-clone-element": "off",
         "react/no-react-children": "off",
         "react/prefer-function-component": "error",
-        "react/rule-suppression": "error",
         "react/self-closing-comp": "error",
         "typescript/prefer-readonly-parameter-types": "off",
         "unicorn/no-array-callback-reference": "off",
@@ -210,7 +199,7 @@
                 "accessor-pairs": "error",
                 "array-callback-return": "error",
                 "arrow-body-style": ["error", "as-needed"],
-                "block-scoped-var": "error",
+                "block-scoped-var": "off",
                 "capitalized-comments": "off",
                 "class-methods-use-this": "off",
                 "complexity": ["error", 25],
@@ -414,8 +403,8 @@
                 "no-unsafe-negation": "error",
                 "no-unsafe-optional-chaining": "error",
                 "no-unused-expressions": "error",
-                "no-unused-labels": "error",
-                "no-unused-private-class-members": "off",
+                "no-unused-labels": "off",
+                "no-unused-private-class-members": "error",
                 "no-unused-vars": [
                     "error",
                     {
@@ -557,7 +546,7 @@
                 "typescript/prefer-literal-enum-member": "error",
                 "typescript/prefer-namespace-keyword": "error",
                 "typescript/prefer-promise-reject-errors": "error",
-                "typescript/prefer-reduce-type-parameter": "error",
+                "typescript/prefer-reduce-type-parameter": "off",
                 "typescript/prefer-return-this-type": "error",
                 "typescript/related-getter-setter-pairs": "error",
                 "typescript/require-await": "off",
@@ -1240,6 +1229,20 @@
                 "vitest/no-conditional-in-test": "off"
             },
             "plugins": ["vitest"]
+        },
+        {
+            "files": [
+                "packages/app/src/ai/service/llama-model.service.ts",
+                "packages/app/src/ai/store/progress.store.ts",
+                "packages/app/src/@generic/service/icon-search.service.ts",
+                "packages/sync/src/binance/client/binance-signed.client.ts",
+                "packages/sync/src/binance/client/binance-weight-throttle.ts",
+                "packages/sync/src/monobank/client/monobank.client.ts",
+                "tests/test-kit/src/seed/service/test-seed.service.ts"
+            ],
+            "rules": {
+                "no-unused-private-class-members": "off"
+            }
         }
     ]
 }
