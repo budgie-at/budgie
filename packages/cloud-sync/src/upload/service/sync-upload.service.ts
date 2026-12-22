@@ -297,6 +297,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
 
         const findStaleLegTargets = (
             records: readonly SyncRecordInterface[],
+            movedFrom: string | null,
             storedByKey: ReadonlyMap<string, typeof SyncRecordEntityTable.$inferSelect>,
             legsBySyncId: ReadonlyMap<string, readonly (typeof SyncRecordEntityTable.$inferSelect)[]>
         ): readonly SyncRecordTargetInterface[] => {
@@ -306,7 +307,10 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                 return [];
             }
 
-            const linkId = extractLinkId(storedByKey.get(buildCloudSyncKey(home.zone, home.recordName))?.payload);
+            const linkId = [home.zone, movedFrom]
+                .filter(isDefined)
+                .map(zone => extractLinkId(storedByKey.get(buildCloudSyncKey(zone, home.recordName))?.payload))
+                .find(isDefined);
 
             if (!isDefined(linkId)) {
                 return [];
@@ -341,7 +345,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                 syncId: row.syncId,
                 syncRevision: row.syncRevision,
                 records,
-                staleTargets: findStaleLegTargets(records, metadata.storedByKey, metadata.legsBySyncId)
+                staleTargets: findStaleLegTargets(records, movedFrom, metadata.storedByKey, metadata.legsBySyncId)
             };
         };
 
@@ -459,10 +463,12 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
             const syncRecordKeys = [
                 ...new Map(
                     [
-                        ...saveDrafts.flatMap(({ encodedRecords }) => {
+                        ...saveDrafts.flatMap(({ encodedRecords, movedFrom }) => {
                             const home = encodedRecords.find(record => record.recordType === SyncRecordTypeEnum.TRANSACTION);
 
-                            return isDefined(home) ? [{ syncZone: home.zone, syncId: home.recordName }] : [];
+                            return isDefined(home)
+                                ? [home.zone, movedFrom].filter(isDefined).map(syncZone => ({ syncZone, syncId: home.recordName }))
+                                : [];
                         }),
                         ...pendingDeletes
                             .filter(row => row.recordType === transactionRecordType)
@@ -556,6 +562,8 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
 
                 return { saves, deletions, rejections } satisfies SyncUploadBatchInterface;
             }),
+            releaseSuperseded: (targets: readonly SyncRecordTargetInterface[]) =>
+                syncApplyRepository.removePendingBatch(targets.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName }))),
             acknowledge: Effect.fn('SyncUploadService.acknowledge')(function* (sent: readonly SyncUploadAcknowledgementInterface[]) {
                 const { upserts, deletes } = yield* prepareAcknowledgeBatch(sent);
 
@@ -563,7 +571,6 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                     Effect.gen(function* () {
                         yield* syncRecordRepository.bulkUpsert(upserts);
                         yield* syncRecordRepository.bulkRemove(deletes);
-                        yield* syncApplyRepository.removePendingBatch([...upserts, ...deletes]);
                         yield* syncOutboxRepository.acknowledgeBatch(sent);
                     })
                 );

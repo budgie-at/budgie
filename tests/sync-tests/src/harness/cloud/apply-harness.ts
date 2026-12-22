@@ -74,7 +74,7 @@ export const applyPulledBatches = (
         return results;
     });
 
-export const uploadDevice = (database: DB, clouds: ShareCloudsInterface) =>
+const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
     onDevice(
         database,
         Effect.gen(function* () {
@@ -129,11 +129,32 @@ export const uploadDevice = (database: DB, clouds: ShareCloudsInterface) =>
                 });
             }
 
+            yield* uploadService.releaseSuperseded(
+                acknowledgements.flatMap(({ sentRecords, deletedTargets }) => [
+                    ...sentRecords.map(({ record }) => record),
+                    ...deletedTargets
+                ])
+            );
             yield* uploadService.acknowledge(acknowledgements);
 
             return batch;
         })
     );
+
+export const uploadDevice = Effect.fnUntraced(function* (database: DB, clouds: ShareCloudsInterface) {
+    const first = yield* uploadBatch(database, clouds);
+    const saves = [...first.saves];
+    const deletions = [...first.deletions];
+    let batch = first;
+
+    while (batch.saves.length + batch.deletions.length > 0) {
+        batch = yield* uploadBatch(database, clouds);
+        saves.push(...batch.saves);
+        deletions.push(...batch.deletions);
+    }
+
+    return { ...first, saves, deletions };
+});
 
 export const pushDevice = (database: DB, cloud: FakeCloudTransport) =>
     uploadDevice(database, { personal: cloud, household: cloud }).pipe(Effect.map(batch => batch.saves.length));

@@ -1,11 +1,15 @@
+import { UnconsolidationService } from '@budgie/consolidation';
 import {
     Db,
+    isPreExistingCanonical,
     SyncOutboxOperationEnum,
     SyncRecordTypeEnum,
     SyncApplyStateRepository,
     SyncRecordRepository,
     SYNC_MOVED_FROM_MARKER_PREFIX,
-    SYNC_MOVED_TO_MARKER_PREFIX
+    SYNC_MOVED_TO_MARKER_PREFIX,
+    TransactionEntryRepository,
+    TransactionRepository
 } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -55,6 +59,9 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         const balanceRefresher = yield* SyncAccountBalanceRefresher;
         const derivedMatcher = yield* SyncDerivedMatcherService;
         const unitService = yield* SyncApplyUnitService;
+        const transactionRepository = yield* TransactionRepository;
+        const transactionEntryRepository = yield* TransactionEntryRepository;
+        const unconsolidationService = yield* UnconsolidationService;
 
         const definitionsByRecordType = new Map<string, SyncRecordDefinitionInterface>(
             Object.values(SYNC_RECORD_DEFINITIONS).map(definition => [definition.recordType, definition] as const)
@@ -276,6 +283,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                             tracker.addAccountIds(outcome.accountIds);
                         }
 
+                        if (isDefined(outcome.leftMergeId)) {
+                            tracker.addLeftMergeId(outcome.leftMergeId);
+                        }
+
                         if (isDefined(outcome.keptColumns)) {
                             tracker.decideOutbox({
                                 recordType: unit.decoded.recordType,
@@ -451,6 +462,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         const entryAccountIds = yield* repository.findEntryAccountIds(row.localRowId);
 
                         tracker.addAccountIds(entryAccountIds);
+                        yield* transactionEntryRepository.moveBackToOriginalTransactions(row.localRowId);
                     }
 
                     yield* repository.deleteRow(tableName, row.localRowId);
@@ -479,6 +491,20 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             if (isNotEmptyArray(tracker.accountIds)) {
                 yield* balanceRefresher.refresh(tracker.accountIds);
             }
+        });
+
+        const separateLeftMerges = Effect.fnUntraced(function* (tracker: SyncApplyTracker) {
+            if (isEmptyArray(tracker.leftMergeIds)) {
+                return;
+            }
+
+            const merges = yield* transactionRepository.findByIds([...tracker.leftMergeIds]);
+            const syntheticMergeIds = merges.filter(merge => !isPreExistingCanonical(merge)).map(({ id }) => id);
+            const accountIds = yield* unconsolidationService.collectAffectedAccountIds(syntheticMergeIds);
+
+            yield* Effect.forEach(syntheticMergeIds, unconsolidationService.unconsolidateById, { discard: true });
+            yield* balanceRefresher.refresh(accountIds);
+            tracker.addAccountIds(accountIds);
         });
 
         const apply = Effect.fn('SyncApplyService.apply')(
@@ -514,6 +540,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                               });
                     }
                 }
+
+                yield* separateLeftMerges(tracker);
 
                 const merged = yield* derivedMatcher.mergeRecurringSeries(tracker.touchedSyncIds(SyncRecordTypeEnum.RECURRING_SERIES));
 
@@ -583,7 +611,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             SyncOutboxRepository.layer,
             SyncRecordRepository.layer,
             SyncApplyUnitService.layer,
-            SyncDerivedMatcherService.layer
+            SyncDerivedMatcherService.layer,
+            TransactionEntryRepository.layer,
+            TransactionRepository.layer,
+            UnconsolidationService.layer
         ])
     );
 }

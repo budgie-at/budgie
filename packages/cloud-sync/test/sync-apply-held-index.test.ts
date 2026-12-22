@@ -1,9 +1,12 @@
 import { makeTestDbLayer } from '@budgie-at/test-kit';
+import { UnconsolidationService } from '@budgie/consolidation';
 import {
     PERSONAL_SYNC_ZONE,
     SyncApplyStateRepository,
     SyncRecordRepository,
     SyncRecordTypeEnum,
+    TransactionEntryRepository,
+    TransactionRepository,
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
@@ -29,7 +32,8 @@ const DONE_OUTCOME: SyncUnitOutcomeInterface = {
     isWritten: true,
     touchedRows: [],
     accountIds: [],
-    keptColumns: null
+    keptColumns: null,
+    leftMergeId: null
 };
 
 const makeCategoryRecord = (recordName: string, zone = PERSONAL_SYNC_ZONE, parentSyncId?: string): SyncIncomingRecordInterface => ({
@@ -156,7 +160,10 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 recordRepoLayer,
                 balanceRefresherLayer,
                 derivedMatcherLayer,
-                unitServiceLayer
+                unitServiceLayer,
+                TransactionEntryRepository.layer,
+                TransactionRepository.layer,
+                UnconsolidationService.layer
             )
         ),
         Layer.provideMerge(dbLayer)

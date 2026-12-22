@@ -117,6 +117,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
         };
 
         const refundMarkerProperty = 'refundAutoPairDisabled';
+        const mergeParentProperty = 'consolidationParentTransactionId';
 
         const raiseRefundMarker = (
             recordType: SyncRecordTypeEnum,
@@ -278,7 +279,14 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const parentDescriptor = definition.parent;
             const [parentRow] = decoded.rows;
             const parentKey = getSyncRowKey(parentTable, parentRow.syncId);
-            const done: SyncUnitOutcomeInterface = { missing: null, isWritten: false, touchedRows: [], accountIds: [], keptColumns: null };
+            const done: SyncUnitOutcomeInterface = {
+                missing: null,
+                isWritten: false,
+                touchedRows: [],
+                accountIds: [],
+                keptColumns: null,
+                leftMergeId: null
+            };
             const held = (missing: SyncRowReferenceInterface): SyncUnitOutcomeInterface => ({ ...done, missing });
 
             if (isNotEmptyString(unit.movedTo)) {
@@ -310,6 +318,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const touchedRows: Array<readonly [string, string]> = [];
             let isWritten = false;
             let keptColumns: string[] | null = null;
+            let leftMergeId: number | null = null;
 
             if (isDefined(localParent)) {
                 const parentLocalId = localParent.localRowId;
@@ -346,6 +355,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 const normalizedCells = normalizeMergedYield(decoded.recordType, result.merged);
                 const mergedCells = raiseRefundMarker(decoded.recordType, localCells, normalizedCells);
                 const updates = diffSyncCells(parentDescriptor, mergedCells, localCells);
+                const { [mergeParentProperty]: localMergeId } = localCells;
                 const kept = [
                     ...Object.keys(serverParentCells).filter(property => mergedCells[property] !== (serverParentCells[property] ?? null)),
                     ...[...changedProperties].filter(property => !(property in serverParentCells))
@@ -359,6 +369,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     isWritten = true;
                 }
 
+                leftMergeId = isNumber(localMergeId) && mergedCells[mergeParentProperty] !== localMergeId ? localMergeId : null;
                 touchedRows.push([parentTable, parentRow.syncId]);
 
                 for (const tableName of new Set(definition.children.map(child => child.descriptor.tableName))) {
@@ -413,7 +424,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 accountIds.push(...[resolutions.get(parentRow)?.get('debtAccountId')].filter(isDefined));
             }
 
-            return { missing: null, isWritten, touchedRows, accountIds, keptColumns } satisfies SyncUnitOutcomeInterface;
+            return { missing: null, isWritten, touchedRows, accountIds, keptColumns, leftMergeId } satisfies SyncUnitOutcomeInterface;
         });
 
         return { applyUnit, redirectMovedUnit };

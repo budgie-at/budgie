@@ -15,15 +15,51 @@ import {
     reapplyAutomation,
     reapplyOnBoth,
     refreshAndSettle,
+    seedP2pFiatTransferFixture,
+    seedP2pPair,
     syncIdsOf,
     TestLayer,
-    OPERATED_AT
+    OPERATED_AT,
+    P2P_OPERATED_AT,
+    P2P_UAH_TOTAL,
+    P2P_USDT_AMOUNT
 } from '../../harness';
 
 import type { FakeCloudTransport } from '../../harness/cloud/fake-cloud-transport';
 import type { DB } from '@budgie/contracts';
 
 const AMOUNT = 10_000_000;
+const FIRST_LEG_AMOUNT = P2P_UAH_TOTAL * 0.96;
+
+const copyExchangeRates = (database: DB) =>
+    Effect.gen(function* () {
+        const rates = yield* testDb.$client.unsafe<{ readonly base: string; readonly quote: string; readonly rate: number }>(
+            `SELECT base.code AS base, quote.code AS quote, exchange_rate.rate AS rate FROM exchange_rates exchange_rate
+            INNER JOIN instruments base ON base.id = exchange_rate.base_instrument_id
+            INNER JOIN instruments quote ON quote.id = exchange_rate.quote_instrument_id`
+        );
+
+        for (const { base, quote, rate } of rates) {
+            yield* database.$client.unsafe(
+                `INSERT INTO exchange_rates (source, base_instrument_id, quote_instrument_id, rate)
+                SELECT 'test', base.id, quote.id, ? FROM instruments base, instruments quote WHERE base.code = ? AND quote.code = ?`,
+                [rate, base, quote]
+            );
+        }
+    });
+
+const ledgerTotalOf = (database: DB, accountSyncId: string | null) =>
+    database.$client
+        .unsafe<{ readonly total: number }>(
+            `SELECT SUM(CASE entry.type WHEN 'DEBIT' THEN entry.amount ELSE -entry.amount END) AS total
+            FROM transaction_entries entry
+            INNER JOIN transactions ON transactions.id = entry.transaction_id
+            INNER JOIN accounts ON accounts.id = entry.account_id
+            WHERE accounts.sync_id = ? AND entry.deleted_at IS NULL AND entry.original_transaction_id IS NULL
+                AND transactions.deleted_at IS NULL AND transactions.consolidation_parent_transaction_id IS NULL`,
+            [accountSyncId]
+        )
+        .pipe(Effect.map(([{ total }]) => total));
 
 const canonicalIdsOf = (database: DB) =>
     database.$client
@@ -50,7 +86,7 @@ const expectSeparated = (database: DB) =>
         ).toEqual([{ count: 2 }]);
     });
 
-const mergeOnBothThenSeparateOnA = Effect.gen(function* () {
+const seedPairOnBoth = Effect.gen(function* () {
     const { deviceB, cloud } = yield* bootstrapDevices(seed => seed.accountPair());
     const seedA = new TestSeedService(testDb);
     const [{ id: transferMccId }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
@@ -69,15 +105,26 @@ const mergeOnBothThenSeparateOnA = Effect.gen(function* () {
         { accountId: toAccount.id, amount: AMOUNT, mccCategoryId: transferMccId }
     );
     yield* pushDevice(testDb, cloud);
-    yield* pullWithAutomation(deviceB, cloud, 'device-b');
-    yield* reapplyAutomation(deviceB, yield* syncIdsOf(deviceB, 'transactions'));
+    yield* pullDevice(deviceB, cloud, 'device-b');
     yield* reapplyAutomation(testDb, yield* syncIdsOf(testDb, 'transactions'));
 
-    expect(yield* canonicalIdsOf(deviceB)).toHaveLength(1);
+    return { deviceB, cloud };
+});
 
+const separateOnA = Effect.gen(function* () {
     const [canonicalId] = yield* canonicalIdsOf(testDb);
 
     yield* Effect.flatMap(TransactionService, service => service.revertConsolidationByUser(canonicalId)).pipe(Effect.provide(TestLayer));
+});
+
+const mergeOnBothThenSeparateOnA = Effect.gen(function* () {
+    const { deviceB, cloud } = yield* seedPairOnBoth;
+
+    yield* reapplyAutomation(deviceB, yield* syncIdsOf(deviceB, 'transactions'));
+
+    expect(yield* canonicalIdsOf(deviceB)).toHaveLength(1);
+
+    yield* separateOnA;
 
     return { deviceB, cloud };
 });
@@ -105,6 +152,70 @@ describe('cloud-sync/automation-rejected-group', () => {
 
                 yield* expectSeparated(deviceB);
                 yield* expectConverged(deviceB, cloud);
+            })
+        );
+
+        it.effect.each([1, 2, 3])('stays separated when the separation arrives in batches of %i', chunkSize =>
+            Effect.gen(function* () {
+                const { deviceB, cloud } = yield* seedPairOnBoth;
+
+                yield* pushDevice(testDb, cloud);
+                yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
+
+                expect(yield* canonicalIdsOf(deviceB)).toHaveLength(1);
+
+                yield* separateOnA;
+                yield* pushDevice(testDb, cloud);
+                yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
+
+                yield* expectSeparated(deviceB);
+                yield* expectConverged(deviceB, cloud);
+            })
+        );
+
+        it.effect.each([1, 2, 10])('separates a larger merge that loses members to another device, in batches of %i', chunkSize =>
+            Effect.gen(function* () {
+                const {
+                    deviceB,
+                    cloud,
+                    seedB,
+                    seeded: { bankAccount, binanceAccount }
+                } = yield* bootstrapDevices(() => seedP2pFiatTransferFixture().pipe(Effect.provide(TestLayer)));
+                const [accountOnB] = yield* deviceB.$client.unsafe<{ readonly id: number }>(`SELECT id FROM accounts WHERE sync_id = ?`, [
+                    bankAccount.syncId
+                ]);
+
+                yield* seedP2pPair(
+                    { externalId: 'bank-1', accountId: bankAccount.id, amount: FIRST_LEG_AMOUNT },
+                    { externalId: 'binance:c2c:buy', accountId: binanceAccount.id, amount: P2P_USDT_AMOUNT }
+                ).pipe(Effect.provide(TestLayer));
+                yield* pushDevice(testDb, cloud);
+                yield* pullDevice(deviceB, cloud, 'device-b');
+                yield* reapplyAutomation(testDb, yield* syncIdsOf(testDb, 'transactions'));
+                yield* separateOnA;
+                yield* seedB.bankPairExpense(
+                    { externalId: 'bank-2', operatedAt: P2P_OPERATED_AT },
+                    { accountId: accountOnB.id, amount: P2P_UAH_TOTAL - FIRST_LEG_AMOUNT }
+                );
+                yield* copyExchangeRates(deviceB);
+                yield* reapplyAutomation(deviceB, yield* syncIdsOf(deviceB, 'transactions'));
+
+                expect(yield* canonicalIdsOf(deviceB)).toHaveLength(1);
+
+                yield* pushDevice(deviceB, cloud);
+                yield* pullWithAutomation(testDb, cloud, 'device-a', { chunkSize });
+                yield* pushDevice(testDb, cloud);
+                yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
+                yield* pushDevice(deviceB, cloud);
+                yield* pullWithAutomation(testDb, cloud, 'device-a', { chunkSize });
+
+                const rounds = yield* refreshAndSettle(deviceB, cloud);
+
+                expect(yield* canonicalIdsOf(testDb)).toEqual([]);
+                expect(yield* canonicalIdsOf(deviceB)).toEqual([]);
+                expect(yield* ledgerTotalOf(testDb, bankAccount.syncId)).toBe(-P2P_UAH_TOTAL);
+                expect(yield* ledgerTotalOf(deviceB, bankAccount.syncId)).toBe(-P2P_UAH_TOTAL);
+                yield* expectSettled(deviceB, rounds, 4);
             })
         );
 

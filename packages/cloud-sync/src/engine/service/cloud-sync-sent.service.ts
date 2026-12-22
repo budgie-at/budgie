@@ -27,6 +27,7 @@ import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
 import type { ICloudFailedSave } from '../../transport/interface/icloud-failed-save.interface';
 import type { ICloudSentChangesEvent } from '../../transport/interface/icloud-sent-changes-event.interface';
+import type { SyncRecordTargetInterface } from '../../upload/interface/sync-record-target.interface';
 
 export class CloudSyncSentService extends Context.Service<CloudSyncSentService>()('@budgie/cloud-sync/CloudSyncSentService', {
     make: Effect.gen(function* () {
@@ -200,6 +201,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
         return {
             handleSentChanges: Effect.fn('CloudSyncSentService.handleSentChanges')(function* (event: ICloudSentChangesEvent) {
                 const touched = new Set<string>();
+                const settledTargets: SyncRecordTargetInterface[] = [];
 
                 for (const saved of event.savedRecords) {
                     const label = state.labelOf(saved);
@@ -224,6 +226,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                             if (isDefined(itemKey)) {
                                 state.pushed.get(itemKey)?.savedSystemFields.set(recordKey, saved.systemFields);
                                 touched.add(itemKey);
+                                settledTargets.push({ zone: label, recordName: saved.recordName });
                             }
                         }
                     }
@@ -239,11 +242,14 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                     const recordKey = isDefined(label) ? buildCloudSyncKey(label, deleted.recordName) : null;
                     const itemKey = isDefined(recordKey) ? state.itemKeyByRecordKey.get(recordKey) : void 0;
 
-                    if (isDefined(recordKey) && isDefined(itemKey)) {
+                    if (isDefined(label) && isDefined(recordKey) && isDefined(itemKey)) {
                         state.pushed.get(itemKey)?.deletedKeys.add(recordKey);
                         touched.add(itemKey);
+                        settledTargets.push({ zone: label, recordName: deleted.recordName });
                     }
                 }
+
+                yield* uploadService.releaseSuperseded(settledTargets);
 
                 const failures = [
                     ...event.failedSaves,

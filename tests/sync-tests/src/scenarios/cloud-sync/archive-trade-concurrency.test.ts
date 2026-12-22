@@ -1,6 +1,7 @@
+import { BrokerageService } from '@app/brokerage/service/brokerage.service';
 import { assertStoredBalancesMatchLedger, makeTestDbLayer, resetTestDb } from '@budgie-at/test-kit';
-import { Db, InstrumentTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
-import { AccountArchiveService, LedgerWorkload } from '@budgie/ledger';
+import { AccountBalanceRepository, Db, InstrumentTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
+import { AccountArchiveService, LedgerWorkload, TransactionService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -329,6 +330,46 @@ describe('cloud-sync/archive-trade-concurrency', () => {
                     yield* expectLiveTrade(testDb, securitySyncId, [], []);
                     yield* expectLiveTrade(deviceB, securitySyncId, [], []);
                     yield* expectSettled(deviceB, rounds, 4);
+                })
+        );
+
+        it.effect.each([
+            { operation: 'edit', quantity: 12_000_000 },
+            { operation: 'delete', quantity: 0 }
+        ])(
+            'leaves no trade leg behind for a new member after both sides are shared and the owner runs $operation',
+            ({ operation, quantity }) =>
+                Effect.gen(function* () {
+                    const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                    const { cashId, securityId } = yield* seedBuy;
+
+                    yield* uploadDevice(testDb, clouds);
+                    yield* shareAndUpload(testDb, clouds, securityId);
+                    yield* shareAndUpload(testDb, clouds, cashId);
+
+                    const [{ id }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
+                        `SELECT id FROM transactions WHERE type = 'TRANSFER'`
+                    );
+                    const trade = { quantity: 12, price: 100, fee: 0, operatedAt: new Date('2026-03-02T12:00:00.000Z') };
+
+                    yield* (
+                        operation === 'edit'
+                            ? Effect.asVoid(Effect.flatMap(BrokerageService, service => service.update(id, trade, 'Deposit')))
+                            : Effect.asVoid(Effect.flatMap(TransactionService, service => service.deleteById(id)))
+                    ).pipe(Effect.provide(TestLayer));
+                    yield* uploadDevice(testDb, clouds);
+                    yield* pullWithAutomation(deviceB, clouds.household, 'member');
+
+                    const [{ id: memberAccountId }] = yield* deviceB.$client.unsafe<{ readonly id: number }>(
+                        `SELECT id FROM accounts WHERE sync_id = ?`,
+                        [yield* syncIdOf(securityId)]
+                    );
+                    const balances = yield* Effect.flatMap(AccountBalanceRepository, repository =>
+                        repository.getLedgerBalances([memberAccountId])
+                    ).pipe(Effect.provide(AccountBalanceRepository.layer), Effect.provideService(Db, deviceB));
+
+                    yield* assertStoredBalancesMatchLedger(deviceB);
+                    expect(balances.get(memberAccountId) ?? 0).toBe(quantity);
                 })
         );
     });
