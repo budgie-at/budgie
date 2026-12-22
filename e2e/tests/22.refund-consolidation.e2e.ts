@@ -2,12 +2,12 @@ import { expect } from 'e2e';
 
 import * as b from '../support/budgie/core.ts';
 import * as s from '../support/budgie/settings.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
 const card = (name: string) => `TransactionCard.Label.E2E_Refund_${name}`;
 
-test('22 refund consolidation', { tags: ['transactions'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const id = (testId: string) => b.byId(screen, testId);
@@ -15,10 +15,9 @@ test('22 refund consolidation', { tags: ['transactions'], platforms: PENDING_AND
         await b.openLink(ctx, `budgie://transactions/${path}`);
         await b.expectId(ctx, waitId, 10_000);
     };
-    const sources = async (row: RegExp) => {
+    const sources = async (title: string, amount: string) => {
         await b.tapId(ctx, 'TransactionInfo.Row.Consolidation');
-        await b.expectId(ctx, 'ConsolidationSourceModal.Row.0', 10_000);
-        await expect(b.byText(screen, row)).toBeVisible();
+        await t.expectConsolidationSource(ctx, 0, title, amount, 'E2E Refund Card');
     };
     const closeSources = async () => {
         await b.tapId(ctx, 'ConsolidationSourceModal.DoneButton');
@@ -36,6 +35,9 @@ test('22 refund consolidation', { tags: ['transactions'], platforms: PENDING_AND
         await expect(b.byText(screen, 'Refund')).toBeVisible();
         await b.tapId(ctx, 'ConvertToRefund.CandidateRow.2');
         await expect(id('ConvertToRefund.DoneButton')).toBeEnabled();
+        if (!b.isIos(ctx)) {
+            await b.expectSettledId(ctx, 'ConvertToRefund.SearchInput');
+        }
         await id('ConvertToRefund.SearchInput').fill('E2E Refund Full');
         await b.expectId(ctx, 'ConvertToRefund.CandidateRow.4');
         await b.expectNoId(ctx, 'ConvertToRefund.CandidateRow.2');
@@ -50,7 +52,7 @@ test('22 refund consolidation', { tags: ['transactions'], platforms: PENDING_AND
         await expect(b.byText(screen, 'Convert to Refund?')).toBeVisible();
         await b.alertButton(screen, 'Convert').tap();
         await b.expectId(ctx, 'TransactionInfo.Row.Consolidation', 10_000);
-        await sources(/^E2E Refund Partial, \+₴40, .*/i);
+        await sources('E2E Refund Partial', '+₴40');
         await b.tapId(ctx, 'ConsolidationSourceModal.RevertButton');
         await expect(b.byText(screen, 'Undo refund?')).toBeVisible({ timeout: 10_000 });
         await b.alertButton(screen, 'Undo Refund').tap();
@@ -83,15 +85,22 @@ test('22 refund consolidation', { tags: ['transactions'], platforms: PENDING_AND
     await b.phase('refunds consolidated', async () => {
         await t.navigateToTransactions(ctx);
         await b.scrollTo(ctx, card('Localized'), 'up');
-        await expect(b.byText(screen, /^E2E Refund Localized, ₴18, Refunded/i)).toBeVisible();
+        if (b.isIos(ctx)) {
+            await expect(b.byText(screen, /^E2E Refund Localized, ₴18, Refunded/i)).toBeVisible();
+        } else {
+            await expect(id(card('Localized'))).toHaveAccessibleName(/^E2E Refund Localized, ₴18(?:,|$)/i);
+            await t.expectTransactionSubtitle(ctx, id(card('Localized')), /Refunded(?:,|$)/i);
+        }
         await b.expectNoId(ctx, 'TransactionCard.Amount.10');
         await b.expectId(ctx, card('Localized'));
-        const full = screen
-            .getByTestId(card('Full'))
-            .filter({ hasText: /^E2E Refund Full, ₴55, Refunded/i })
-            .first();
+        const full = id(card('Full'));
         await screen.scrollUntilVisible(full, { direction: 'down', timeout: 20_000 });
-        await expect(full).toBeVisible();
+        if (b.isIos(ctx)) {
+            await expect(full).toHaveText(/^E2E Refund Full, ₴55, Refunded/i);
+        } else {
+            await expect(full).toHaveAccessibleName(/^E2E Refund Full, ₴55(?:,|$)/i);
+            await t.expectTransactionSubtitle(ctx, full, /Refunded(?:,|$)/i);
+        }
         await b.expectNoId(ctx, 'TransactionCard.Amount.5');
         await b.scrollTo(ctx, 'TransactionCard.Amount.3');
         await b.expectId(ctx, 'TransactionCard.Amount.3');
@@ -102,16 +111,20 @@ test('22 refund consolidation', { tags: ['transactions'], platforms: PENDING_AND
 
     await b.phase('consolidation sources', async () => {
         await openInfo('4/expense', 'TransactionInfo.Row.Consolidation');
-        await sources(/^E2E Refund Full, \+₴55, .*/i);
+        await sources('E2E Refund Full', '+₴55');
         await closeSources();
         await openInfo('9/expense', 'TransactionInfo.Row.Consolidation');
-        await sources(/^Скасування\. E2E Refund Localized, \+₴18, .*/i);
+        await sources('Скасування. E2E Refund Localized', '+₴18');
         await closeSources();
     });
 
     await b.phase('analytics', async () => {
         await b.tapId(ctx, 'PageHeader.BackButton');
-        await b.tapId(ctx, 'PageHeader.BackButton');
+        if (!b.isIos(ctx)) {
+            await b.expectText(ctx, 'E2E Refund Full');
+            await b.expectSettledId(ctx, 'PageHeader.BackButton');
+        }
+        await t.backToTransactionList(ctx);
         await b.tapId(ctx, 'TabBar.Analytics');
         await b.expectId(ctx, 'AnalyticsPage.Container', 10_000);
         await b.scrollTo(ctx, 'CategoryStatisticsCard.Amount.Restaurants_Cafes.120000000');

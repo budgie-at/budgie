@@ -1,11 +1,8 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
-import { MOTION_FADE_IN } from '../../constant/motion.constant';
-import { useSurfaceSettled } from '../../context/surface-settled.context';
 import { SelectorRowKindEnum } from '../../enum/selector-row-kind.enum';
 import { useFormsheetListContentStyle } from '../../hook/use-formsheet-list-content-style/use-formsheet-list-content-style.hook';
 import { useSectionIndex } from '../../hook/use-section-index/use-section-index.hook';
@@ -17,6 +14,7 @@ import { SectionIndexRail } from '../section-index-rail/section-index-rail';
 import { SelectorList } from '../selector-list/selector-list';
 import { SheetBottomFade } from '../sheet-bottom-fade/sheet-bottom-fade';
 import { SheetSurface } from '../sheet-surface/sheet-surface';
+import { SurfaceSettledSlot } from '../surface-settled-slot/surface-settled-slot';
 
 import type { SelectorListRowInterface } from '../../interface/selector-list-row.interface';
 import type { SelectorSectionInterface } from '../../interface/selector-section.interface';
@@ -52,7 +50,6 @@ export const SearchableSelectorList = <T,>({
     className
 }: Props<T>) => {
     const contentContainerStyle = useFormsheetListContentStyle();
-    const isSettled = useSurfaceSettled();
     const rows = flattenSelectorSections(sections, keyExtractor);
     const { listRef, sectionLetters, visibleLetter, handleSectionLetter, handleViewableItemsChanged } = useSectionIndex(rows);
     const hasRail = isNotEmptyArray(sectionLetters);
@@ -88,29 +85,15 @@ export const SearchableSelectorList = <T,>({
         <SheetSurface className={className}>
             {header}
 
-            <View className="flex-1">
-                {isSettled ? (
-                    <Animated.View className="flex-1" entering={MOTION_FADE_IN}>
-                        <SelectorList
-                            listRef={listRef}
-                            data={rows}
-                            keyExtractor={rowKeyExtractor}
-                            renderItem={renderRow}
-                            options={listOptions}
-                        >
-                            {hasRail ? (
-                                <View className="absolute z-30 justify-center pt-md" style={RAIL_POSITION_STYLE}>
-                                    <SectionIndexRail
-                                        letters={sectionLetters}
-                                        activeLetter={visibleLetter}
-                                        onSelect={handleSectionLetter}
-                                    />
-                                </View>
-                            ) : null}
-                        </SelectorList>
-                    </Animated.View>
-                ) : null}
-            </View>
+            <SurfaceSettledSlot>
+                <SelectorList listRef={listRef} data={rows} keyExtractor={rowKeyExtractor} renderItem={renderRow} options={listOptions}>
+                    {hasRail ? (
+                        <View className="absolute z-30 justify-center pt-md" style={RAIL_POSITION_STYLE}>
+                            <SectionIndexRail letters={sectionLetters} activeLetter={visibleLetter} onSelect={handleSectionLetter} />
+                        </View>
+                    ) : null}
+                </SelectorList>
+            </SurfaceSettledSlot>
 
             <SheetBottomFade />
         </SheetSurface>

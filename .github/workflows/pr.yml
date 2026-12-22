@@ -410,9 +410,11 @@ jobs:
             test-framework: e2e
             e2e-dir: e2e
             e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
-            e2e-workers: '2'
+            e2e-workers: '3'
             e2e-retries: '1'
-            e2e-timeout-minutes: 60
+            e2e-timeout-minutes: 90
+            e2e-capacity-wait-minutes: 30
+            e2e-full-capacity-wait-minutes: 0
             simlock-url: https://simlock.vitaliiyehorov.dev
         secrets:
             simlock-token: ${{ secrets.SIMLOCK_TOKEN }}

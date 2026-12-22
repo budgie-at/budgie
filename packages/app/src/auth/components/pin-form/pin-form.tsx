@@ -10,6 +10,7 @@ import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-
 import { EASE_OUT } from '../../../@generic/constant/motion.constant';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { cn } from '../../../@generic/utils/cn.util';
+import { skipOnAndroid } from '../../../@generic/utils/skip-on-android.util';
 import { PIN_LENGTH } from '../../constant/pin-length.constant';
 import { PIN_ERROR_FADE_DURATION_MS } from '../../constant/pin-motion.constant';
 import { PinFormStatusEnum } from '../../enum/pin-form-status.enum';
@@ -40,7 +41,7 @@ const DIGIT_ROWS = [
 
 const CONTENT_CONTAINER_STYLE = { flexGrow: 1, paddingBottom: 16 };
 
-const ERROR_ENTERING = FadeIn.duration(PIN_ERROR_FADE_DURATION_MS).easing(EASE_OUT);
+const ERROR_ENTERING = skipOnAndroid(FadeIn.duration(PIN_ERROR_FADE_DURATION_MS).easing(EASE_OUT));
 
 export const PinForm = ({ header, currentInput, error, status, onDigitPress, onDeletePress, children, footer }: Props) => {
     const [hapticNotification] = useVibration();

@@ -5,6 +5,7 @@ import { HapticPressable } from '../../../@generic/component/haptic-pressable/ha
 import { EASE_OUT, MOTION_BASE_DURATION, MOTION_LAYOUT } from '../../../@generic/constant/motion.constant';
 import { HapticPressFeedbackEnum } from '../../../@generic/enum/haptic-press-feedback.enum';
 import { cn } from '../../../@generic/utils/cn.util';
+import { skipOnAndroid } from '../../../@generic/utils/skip-on-android.util';
 
 interface Props {
     readonly index: number;
@@ -17,6 +18,7 @@ interface Props {
 const PILL_HIT_SLOP = 6;
 const STAGGER_STEP = 30;
 const STAGGER_MAX_INDEX = 3;
+const LAYOUT = skipOnAndroid(MOTION_LAYOUT);
 
 export const SuggestionPill = (props: Props) => {
     const { index, maxWidth = 'max-w-44', children, onPress, testID } = props;
@@ -26,7 +28,7 @@ export const SuggestionPill = (props: Props) => {
         .delay(Math.min(index, STAGGER_MAX_INDEX) * STAGGER_STEP);
 
     return (
-        <Animated.View entering={entering} layout={MOTION_LAYOUT}>
+        <Animated.View entering={entering} layout={LAYOUT}>
             <HapticPressable
                 className={cn('h-[32px] flex-row items-center gap-xs rounded-full bg-transaction-detail-row pl-xs pr-md', maxWidth)}
                 hitSlop={PILL_HIT_SLOP}

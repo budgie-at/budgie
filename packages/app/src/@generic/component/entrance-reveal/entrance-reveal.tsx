@@ -10,6 +10,7 @@ import {
 } from '../../constant/entrance-motion.constant';
 import { EASE_OUT } from '../../constant/motion.constant';
 import { useReducedMotion } from '../../hook/use-reduced-motion.hook';
+import { skipOnAndroid } from '../../utils/skip-on-android.util';
 
 import type { ReactNode } from 'react';
 
@@ -36,10 +37,10 @@ export const EntranceReveal = ({ step, children, className }: Props) => {
             }
         };
     };
-    const entering = reducedMotion ? REDUCED_ENTERING : motionEntering;
+    const animation = reducedMotion ? REDUCED_ENTERING : motionEntering;
 
     return (
-        <Animated.View entering={entering} className={className}>
+        <Animated.View entering={skipOnAndroid(animation)} className={className}>
             {children}
         </Animated.View>
     );

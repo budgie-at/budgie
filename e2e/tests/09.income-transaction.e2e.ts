@@ -2,10 +2,10 @@ import { expect } from 'e2e';
 
 import * as c from '../support/budgie/categories.ts';
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
-test('09 income transaction', { tags: ['transactions'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('09 income transaction', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const home = async (amount: string) => {
@@ -58,7 +58,7 @@ test('09 income transaction', { tags: ['transactions'], platforms: PENDING_ANDRO
         await b.expectId(ctx, 'TransactionActionsMenu.ConvertToTransferButton');
         await b.expectNoId(ctx, 'TransactionActionsMenu.StartDepositButton');
         await b.expectNoId(ctx, 'TransactionActionsMenu.RevertButton');
-        await b.tapId(ctx, 'TransactionActionsMenu.TriggerButton');
+        await t.closeMenu(ctx);
 
         await t.clearAmount(ctx);
         await t.typeDigits(ctx, '125');
