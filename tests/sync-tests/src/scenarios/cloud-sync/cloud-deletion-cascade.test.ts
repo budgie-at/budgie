@@ -1,9 +1,10 @@
-import { buildTestDb, makeTestDbLayer, testDb } from '@budgie-at/test-kit';
+import { buildTestDb, makeTestDbLayer } from '@budgie-at/test-kit';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { openDevice, startWith } from '../../harness/cloud/merge-devices';
 import { AMOUNT } from '../../harness/cloud/merge-edits';
+import { testDb } from '../../harness/scenario/test-db';
 
 const strictly = (start: ReturnType<typeof startWith>) =>
     Effect.tap(start, ({ cloud }) =>
@@ -52,9 +53,7 @@ const softDeletedRows = [
     { merge: merges[1], target: 'source', where: `title = 'Coffee Shop'` },
     { merge: merges[1], target: 'canonical', where: `external_id = 'tx-expense'` }
 ].flatMap(row =>
-    row.merge.accounts.flatMap(account =>
-        (['merging device', 'other device'] as const).map(archiver => ({ ...row, account, archiver }))
-    )
+    row.merge.accounts.flatMap(account => (['merging device', 'other device'] as const).map(archiver => ({ ...row, account, archiver })))
 );
 
 const categoryRows = [false, true].flatMap(isMerged => (['the deletion', 'the assignment'] as const).map(first => ({ isMerged, first })));
@@ -82,32 +81,30 @@ describe('cloud-sync/cloud deletions that cascade', () => {
                 })
         );
 
-        it.effect.each(softDeletedRows)(
-            '$merge.name with a soft deleted $target: $account archived and restored by the $archiver',
-            row =>
-                Effect.gen(function* () {
-                    const { phone, tablet, exchange } = yield* strictly(row.merge.start);
-                    const archiver = row.archiver === 'merging device' ? phone : tablet;
+        it.effect.each(softDeletedRows)('$merge.name with a soft deleted $target: $account archived and restored by the $archiver', row =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchange } = yield* strictly(row.merge.start);
+                const archiver = row.archiver === 'merging device' ? phone : tablet;
 
-                    yield* phone.consolidate;
-                    yield* phone.push;
-                    yield* tablet.pull();
-                    yield* phone.edit(`UPDATE transactions SET deleted_at = 1000 WHERE ${row.where}`);
-                    yield* exchange;
-                    const before = yield* phone.column<string>(ORIGINAL_ENTRIES);
+                yield* phone.consolidate;
+                yield* phone.push;
+                yield* tablet.pull();
+                yield* phone.edit(`UPDATE transactions SET deleted_at = 1000 WHERE ${row.where}`);
+                yield* exchange;
+                const before = yield* phone.column<string>(ORIGINAL_ENTRIES);
 
-                    yield* archiver.archive(row.account);
-                    yield* exchange;
-                    yield* archiver.restore(row.account);
-                    yield* exchange;
+                yield* archiver.archive(row.account);
+                yield* exchange;
+                yield* archiver.restore(row.account);
+                yield* exchange;
 
-                    expect(yield* phone.column<string>(ORIGINAL_ENTRIES)).toEqual(before);
-                    expect(yield* tablet.state).toEqual(yield* phone.state);
-                    yield* phone.matchesLedger;
-                    yield* tablet.matchesLedger;
-                    yield* tablet.startAgain();
-                    expect(yield* tablet.column<string>(ORIGINAL_ENTRIES)).toEqual(before);
-                })
+                expect(yield* phone.column<string>(ORIGINAL_ENTRIES)).toEqual(before);
+                expect(yield* tablet.state).toEqual(yield* phone.state);
+                yield* phone.matchesLedger;
+                yield* tablet.matchesLedger;
+                yield* tablet.startAgain();
+                expect(yield* tablet.column<string>(ORIGINAL_ENTRIES)).toEqual(before);
+            })
         );
 
         it.effect.each(accountRows)('$account deleted elsewhere while $order', row =>
@@ -148,39 +145,35 @@ describe('cloud-sync/cloud deletions that cascade', () => {
             })
         );
 
-        it.effect.each(['before', 'after'])(
-            'an expense moved off an account deleted elsewhere arrives %s the receiver uploads',
-            arrival =>
-                Effect.gen(function* () {
-                    const { phone, tablet, cloud } = yield* strictly(startWith(() => []));
-                    const third = openDevice(yield* Effect.promise(() => buildTestDb()), testDb, cloud, 'device-c');
-                    const devices = [phone, tablet, third];
+        it.effect.each(['before', 'after'])('an expense moved off an account deleted elsewhere arrives %s the receiver uploads', arrival =>
+            Effect.gen(function* () {
+                const { phone, tablet, cloud } = yield* strictly(startWith(() => []));
+                const third = openDevice(yield* Effect.promise(() => buildTestDb()), testDb, cloud, 'device-c');
+                const devices = [phone, tablet, third];
 
-                    yield* tablet.bank('tx-expense', { mcc: '4829' });
-                    yield* tablet.push;
-                    yield* third.pull();
-                    yield* tablet.move('tx-expense', 'mono-to');
-                    yield* phone.deleteAccount('mono-from');
-                    yield* phone.push;
-                    yield* third.pull();
-                    yield* arrival === 'before'
-                        ? Effect.all([tablet.push, third.pull(), third.push])
-                        : Effect.all([third.push, tablet.push, third.pull()]);
-                    yield* Effect.forEach(
-                        [1, 2, 3, 4],
-                        () => Effect.forEach(devices, device => Effect.andThen(device.push, device.pull())),
-                        { discard: true }
-                    );
+                yield* tablet.bank('tx-expense', { mcc: '4829' });
+                yield* tablet.push;
+                yield* third.pull();
+                yield* tablet.move('tx-expense', 'mono-to');
+                yield* phone.deleteAccount('mono-from');
+                yield* phone.push;
+                yield* third.pull();
+                yield* arrival === 'before'
+                    ? Effect.all([tablet.push, third.pull(), third.push])
+                    : Effect.all([third.push, tablet.push, third.pull()]);
+                yield* Effect.forEach([1, 2, 3, 4], () => Effect.forEach(devices, device => Effect.andThen(device.push, device.pull())), {
+                    discard: true
+                });
 
-                    for (const device of devices) {
-                        yield* device.expectBalances([-AMOUNT]);
-                        yield* device.expectState({ pending: 0, outbox: [] });
-                        yield* device.matchesLedger;
-                    }
+                for (const device of devices) {
+                    yield* device.expectBalances([-AMOUNT]);
+                    yield* device.expectState({ pending: 0, outbox: [] });
+                    yield* device.matchesLedger;
+                }
 
-                    yield* third.startAgain();
-                    yield* third.expectBalances([-AMOUNT]);
-                })
+                yield* third.startAgain();
+                yield* third.expectBalances([-AMOUNT]);
+            })
         );
 
         it.effect.each(categoryRows)('a category deleted elsewhere while assigned (merged $isMerged), $first uploads first', row =>
