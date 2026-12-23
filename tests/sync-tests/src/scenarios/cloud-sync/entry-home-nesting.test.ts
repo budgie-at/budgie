@@ -1,6 +1,6 @@
 import { makeTestDbLayer } from '@budgie-at/test-kit';
 import { ExternalSourceEnum } from '@budgie/contracts';
-import { describe, it } from '@effect/vitest';
+import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { OPERATED_AT } from '../../harness/cloud/cloud-fixtures';
@@ -107,6 +107,15 @@ const nestings: readonly NestingCaseInterface[] = [
     }
 ];
 
+const expectNoEmptyMerge = (device: Edits) =>
+    Effect.map(
+        device.column<string>(
+            `SELECT sync_id AS value FROM transactions t WHERE consolidation_type = 'MANUAL_EXPENSE_DUPLICATE' AND deleted_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM transactions s WHERE s.consolidation_parent_transaction_id = t.id AND s.deleted_at IS NULL)`
+        ),
+        ids => void expect(ids).toEqual([])
+    );
+
 const runAll = (device: Edits, steps: readonly Step[]) => Effect.forEach(steps, step => step(device), { discard: true });
 
 const acts = {
@@ -164,6 +173,8 @@ describe('cloud-sync/nested merges', () => {
                 } else {
                     yield* exchanged({ balances: [...nesting.expected[act]] });
                 }
+                yield* expectNoEmptyMerge(phone);
+                yield* expectNoEmptyMerge(tablet);
             })
         );
     });

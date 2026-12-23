@@ -83,6 +83,9 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             const sources = yield* repository.findSourceIds(ended.map(({ id }) => id));
 
             yield* Effect.forEach(ended, ({ id }) => unconsolidationService.unconsolidateById(id), { discard: true });
+            yield* repository.clearTypes(
+                leftStates.filter(state => isPreExistingCanonical(state) && isDefined(state.parentId)).map(({ id }) => id)
+            );
             yield* applyRepository.removePendingBatch(ended);
 
             yield* repository.forgetChange(parentColumn, sources);

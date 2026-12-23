@@ -161,6 +161,8 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                     UNION SELECT account_id FROM transaction_entries WHERE original_transaction_id ${IN_IDS}`,
                     [JSON.stringify(ids), JSON.stringify(ids)]
                 ).pipe(Effect.map(rows => rows.map(({ accountId }) => accountId))),
+            clearTypes: (ids: readonly number[]) =>
+                write('transactions', 'update', `UPDATE transactions SET consolidation_type = NULL WHERE id ${IN_IDS}`, ids),
             restoreTypes: (ids: readonly number[]) =>
                 write(
                     'transactions',
