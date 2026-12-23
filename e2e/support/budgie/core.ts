@@ -229,7 +229,6 @@ const ANDROID_LAUNCH_DIAGNOSTICS = [`dumpsys activity exit-info ${BUNDLE_ID}`, '
 export class Budgie {
     readonly api: SimlockApi = simlockApiFromEnv();
     #lease?: string;
-    #container?: string;
 
     constructor(readonly ctx: Ctx) {}
 
@@ -240,8 +239,7 @@ export class Budgie {
 
     /** The app data container: `E2E_CSV_FIXTURES_URI` is `file://<documents>/E2ECsvFixtures`. */
     async container(): Promise<string> {
-        this.#container ??= await ensureFixtures(this.api, await this.lease(), this.ctx.device.unstable_raw.platform);
-        return this.#container;
+        return ensureFixtures(this.api, await this.lease(), this.ctx.device.unstable_raw.platform);
     }
 
     async csvFixturesUri(): Promise<string> {
