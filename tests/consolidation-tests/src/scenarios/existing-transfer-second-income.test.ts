@@ -57,8 +57,13 @@ const fetchPairs = () => testQueryService.fetchCanonicalsOfType(TransactionConso
 const fetchParentId = (transactionId: number) =>
     testQueryService.fetchTransactionById(transactionId).pipe(Effect.map(transaction => transaction.consolidationParentTransactionId));
 
-const seedDirectTransfer = (fromAccountId: number, toAccountId: number) =>
+const seedDirectTransfer = (
+    fromAccountId: number,
+    toAccountId: number,
+    consolidationType: TransactionConsolidationTypeEnum | null = null
+) =>
     testSeedService.directTransfer({
+        consolidationType,
         exchangeRate: 1,
         operatedAt: OPERATED_AT,
         sourceAccountId: fromAccountId,
@@ -159,12 +164,14 @@ layer(TestLayer)('consolidation/existing-transfer-second-income', it => {
     );
 
     it.effect.each([
-        { name: 'a CSV import', externalSource: ExternalSourceEnum.CSV },
-        { name: 'a manual entry', externalSource: null }
-    ])('absorbs a bank income into a pair whose income came from $name', ({ externalSource }) =>
+        { name: 'a pair whose income came from a CSV import', externalSource: ExternalSourceEnum.CSV, isConverted: false },
+        { name: 'a pair whose income came from a manual entry', externalSource: null, isConverted: false },
+        { name: 'a converted transfer that took a CSV income', externalSource: ExternalSourceEnum.CSV, isConverted: true }
+    ])('absorbs a bank income into $name', ({ externalSource, isConverted }) =>
         Effect.gen(function* () {
-            const { balances, expense, income } = yield* seedAccounts();
-            yield* expense('out-0', 0);
+            const { balances, expense, fromAccount, income, toAccount } = yield* seedAccounts();
+            const outgoing = yield* isConverted ? seedDirectTransfer(fromAccount.id, toAccount.id) : expense('out-0', 0);
+            yield* testSeedService.updateTransaction(outgoing.id, { externalSource: ExternalSourceEnum.MONOBANK });
             const imported = yield* income('imported-income', SECOND);
             yield* testSeedService.updateTransaction(imported.id, { externalSource });
             yield* runConsolidation();
@@ -275,17 +282,7 @@ layer(TestLayer)('consolidation/existing-transfer-second-income', it => {
         Effect.gen(function* () {
             const { fromAccount, income } = yield* seedAccounts();
             const archived = yield* testSeedService.account({ title: 'Archived', type: AccountTypeEnum.BANK_SYNC, isActive: false });
-            const transfer = yield* testSeedService.directTransfer({
-                consolidationType: TransactionConsolidationTypeEnum.TRANSFER_PAIR,
-                exchangeRate: 1,
-                operatedAt: OPERATED_AT,
-                sourceAccountId: fromAccount.id,
-                sourceAmount: AMOUNT,
-                sourceEntryExchangeRate: 1,
-                targetAccountId: archived.id,
-                targetAmount: AMOUNT,
-                toIban: null
-            });
+            const transfer = yield* seedDirectTransfer(fromAccount.id, archived.id, TransactionConsolidationTypeEnum.TRANSFER_PAIR);
             yield* testSeedService.updateTransaction(transfer.id, { externalSource: ExternalSourceEnum.MONOBANK });
             const merged = yield* income('in-0', SECOND);
             yield* parentConsolidationSource(merged.id, transfer.id);
