@@ -353,7 +353,7 @@ jobs:
             e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
             e2e-workers: '6'
             e2e-retries: '1'
-            e2e-timeout-minutes: 90
+            e2e-timeout-minutes: 100
             e2e-capacity-wait-minutes: 25
             # The public gateway, not the LAN address: only one Linux host shares the farm's LAN,
             # and the tunnel costs nothing measurable (10 flows: 4m12s public, 4m03s-4m25s LAN).

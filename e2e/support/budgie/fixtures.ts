@@ -142,13 +142,6 @@ async function prepareSimulator(api: SimlockApi, leaseId: string, container: str
     }
 }
 
-async function stopApp(api: SimlockApi, leaseId: string): Promise<void> {
-    // terminate fails harmlessly when the app is not running; a keychain that survives does not:
-    // a PIN set by one test would lock the next one out.
-    await exec(api, leaseId, ['terminate', BUNDLE_ID]);
-    await mustExec(api, leaseId, ['keychain', 'reset']);
-}
-
 /** `install_database_fixture`: makes the staged fixture `name` (`25.db`, `31-debt.db`) the live database. */
 export async function seedDatabase(api: SimlockApi, leaseId: string, container: string, name: string): Promise<void> {
     const database = stagedFixtures().databases.get(name);
@@ -164,7 +157,10 @@ export async function clearDatabase(api: SimlockApi, leaseId: string, container:
         await androidShell(api, leaseId, ANDROID_RESET);
         return;
     }
-    await stopApp(api, leaseId);
+    // terminate fails harmlessly when the app is not running; a keychain that survives does not:
+    // a PIN set by one test would lock the next one out.
+    await exec(api, leaseId, ['terminate', BUNDLE_ID]);
+    await mustExec(api, leaseId, ['keychain', 'reset']);
     await mustDrop(api, leaseId, ['rm', `${container}/Documents/SQLite`, 'budgie.db']);
 }
 
