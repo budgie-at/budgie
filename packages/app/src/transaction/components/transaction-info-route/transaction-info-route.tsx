@@ -1,10 +1,11 @@
 import { TransactionTypeEnum } from '@budgie/contracts';
 import { Redirect, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
+import { useCloseOwnRoute } from '../../../@generic/hook/use-close-own-route.hook';
 import { IdParamInterface } from '../../../@generic/interface/id-param.interface';
-import { goBackOrReplace } from '../../../@generic/utils/go-back-or-replace.util';
+import { parsePositiveRouteParam } from '../../../@generic/utils/parse-positive-route-param.util';
 import { useGetTransactionByIdQuery } from '../../query/use-get-transaction-by-id.query';
 import { getTransactionHref } from '../../utils/get-transaction-href.util';
 import { TransactionInfoConsolidatedRoute } from '../transaction-info-consolidated-route/transaction-info-consolidated-route';
@@ -19,9 +20,9 @@ interface Props {
 
 export const TransactionInfoRoute = ({ children, transactionType }: Props) => {
     const isFocused = useIsFocused();
+    const closeOwnRoute = useCloseOwnRoute();
     const { id } = useLocalSearchParams<IdParamInterface>();
-    const parsedTransactionId = Number(id);
-    const transactionId = isPositiveNumber(parsedTransactionId) ? parsedTransactionId : null;
+    const transactionId = parsePositiveRouteParam(id);
     const { transaction, isLoading } = useGetTransactionByIdQuery(transactionId);
     const { transaction: parentTransaction, isLoading: isParentLoading } = useGetTransactionByIdQuery(
         isDefined(transaction) ? transaction.consolidationParentTransactionId : null
@@ -31,7 +32,7 @@ export const TransactionInfoRoute = ({ children, transactionType }: Props) => {
 
     useFocusEffect(() => {
         if (isMissing) {
-            goBackOrReplace('/');
+            closeOwnRoute();
         }
     });
 
