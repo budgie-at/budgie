@@ -27,6 +27,7 @@ export const LoadingContent = ({
     return (
         <View accessibilityState={accessibilityState} className={containerClassName}>
             <View
+                collapsable={false}
                 pointerEvents={contentPointerEvents}
                 accessibilityElementsHidden={isLoading}
                 importantForAccessibility={contentImportantForAccessibility}
