@@ -97,22 +97,28 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             return accountIds;
         });
 
-        const endAccountMerges = Effect.fnUntraced(function* (accountLocalId: number) {
-            const mergeIds = yield* repository.findMergesOfAccount(accountLocalId);
-            const family = yield* repository.withOuterMerges(mergeIds);
-            const ids = family.map(({ id }) => id);
+        const releaseCascades = Effect.fnUntraced(function* (tableName: string, localId: number) {
+            if (tableName === 'categories') {
+                yield* repository.clearCategory(localId);
+            }
+
+            if (tableName !== 'accounts') {
+                return { accountIds: [], transactionIds: [] };
+            }
+
+            const mergeIds = yield* repository.findMergesOfAccount(localId);
+            const ids = (yield* repository.withOuterMerges(mergeIds)).map(({ id }) => id);
             const accountIds = yield* unconsolidationService.collectAffectedAccountIds(ids);
             const sources = yield* repository.findSourceIds(ids);
 
             yield* Effect.forEach(ids, id => unconsolidationService.unconsolidateById(id), { discard: true });
-            yield* repository.deleteBalance(accountLocalId);
+            yield* repository.deleteBalance(localId);
 
             return { accountIds, transactionIds: [...ids, ...sources.map(({ id }) => id)] };
         });
 
         return {
-            endAccountMerges,
-            clearCategory: (categoryLocalId: number) => repository.clearCategory(categoryLocalId),
+            releaseCascades,
             removeSavesOfMissing: repository.removeSavesOfMissing,
             isGenerated: ({ recordType, rows: [{ values }] }: DecodedSyncRecordInterface): boolean =>
                 recordType === SyncRecordTypeEnum.TRANSACTION &&

@@ -167,13 +167,9 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             const server = yield* toEntryCells(serverRows);
             const baseCells = yield* toEntryCells(baseEntries);
             const base = toContent(baseCells);
-            const isLocalSame = Equal.equals(
-                toContent(localRows.map(row => toLocalCells(SYNC_TABLE_DESCRIPTORS[entriesTable], row))),
-                base
-            );
-            const isServerSame = Equal.equals(toContent(server), base);
+            const local = localRows.map(row => toLocalCells(SYNC_TABLE_DESCRIPTORS[entriesTable], row));
 
-            return { isHere: isLocalSame && !isServerSame, isThere: isServerSame && !isLocalSame, server };
+            return { isHere: Equal.equals(toContent(local), base), isThere: Equal.equals(toContent(server), base), server };
         });
 
         const carryCategory = Effect.fnUntraced(function* (

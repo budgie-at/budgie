@@ -226,19 +226,6 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 }
             }
         });
-        const releaseCascades = Effect.fnUntraced(function* (tableName: string, localId: number, tracker: SyncApplyTracker) {
-            if (tableName === 'accounts') {
-                const { accountIds, transactionIds } = yield* applyStateRepository.withTriggers(mergeService.endAccountMerges(localId));
-
-                tracker.addAccountIds(accountIds);
-                tracker.addTransactionIds(transactionIds);
-            }
-
-            if (tableName === 'categories') {
-                yield* applyStateRepository.withTriggers(mergeService.clearCategory(localId));
-            }
-        });
-
         const applyDeletion = Effect.fnUntraced(function* (
             deletion: SyncIncomingDeletionInterface,
             pausedZones: ReadonlySet<string>,
@@ -274,7 +261,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         tracker.addTransactionIds(sourceIds);
                     }
 
-                    yield* releaseCascades(tableName, row.localRowId, tracker);
+                    const released = yield* applyStateRepository.withTriggers(mergeService.releaseCascades(tableName, row.localRowId));
+
+                    tracker.addAccountIds(released.accountIds);
+                    tracker.addTransactionIds(released.transactionIds);
                     yield* repository.deleteRow(tableName, row.localRowId);
                     tracker.addDeleted(recordType, recordName);
 
