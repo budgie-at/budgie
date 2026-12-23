@@ -29,7 +29,6 @@ import { CloudSyncDrainService } from './cloud-sync-drain.service';
 import { CloudSyncHouseholdService } from './cloud-sync-household.service';
 import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
-import type { SyncApplyBatchInterface } from '../../apply/interface/sync-apply-batch.interface';
 import type { SyncApplyResultInterface } from '../../apply/interface/sync-apply-result.interface';
 import type { SyncIncomingDeletionInterface } from '../../apply/interface/sync-incoming-deletion.interface';
 import type { SyncIncomingRecordInterface } from '../../apply/interface/sync-incoming-record.interface';
@@ -88,7 +87,13 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             return true;
         });
 
-        const findPausedLabels = applyService.findPausedZones.pipe(Effect.map(zones => new Set(zones.map(({ syncZone }) => syncZone))));
+        const trackPausedLabels = applyService.findPausedZones.pipe(
+            Effect.map(zones => {
+                zones.forEach(({ syncZone }) => state.pausedLabels.add(syncZone));
+
+                return state.pausedLabels;
+            })
+        );
 
         const completeOwnerReconciliation = Effect.fnUntraced(function* (zoneName: string) {
             if (!(yield* householdService.isHouseholdShareActive(zoneName))) {
@@ -106,7 +111,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 return;
             }
 
-            const pausedLabels = yield* findPausedLabels;
+            const pausedLabels = yield* trackPausedLabels;
 
             if ((yield* Ref.get(state.session)).isReconciling) {
                 if (
@@ -130,17 +135,6 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             }
         });
 
-        const applyFetched = Effect.fnUntraced(function* (batch: SyncApplyBatchInterface) {
-            const pausedBefore = yield* findPausedLabels;
-            const applied = yield* applyService.apply(batch);
-            const pausedAfter = new Set(applied.pausedZones.map(({ syncZone }) => syncZone));
-            const isPauseEnded = [...pausedBefore].some(label => !pausedAfter.has(label));
-
-            return isPauseEnded && !pausedAfter.has(PERSONAL_SYNC_ZONE)
-                ? yield* applyService.resume().pipe(Effect.map(resumed => mergeSyncApplyResults(applied, resumed)))
-                : applied;
-        });
-
         const flushOwnerTransferRetries = Effect.fnUntraced(function* () {
             if (state.ownerTransferRetries.size === 0) {
                 return;
@@ -158,7 +152,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             if (
                 household?.databaseScope === SyncDatabaseScopeEnum.SHARED &&
                 !(yield* Ref.get(state.session)).isReconciling &&
-                (yield* findPausedLabels).size === 0 &&
+                (yield* trackPausedLabels).size === 0 &&
                 (yield* reconcileZone(HOUSEHOLD_SYNC_ZONE, ICloudSyncScope.SHARED, household.zoneName))
             ) {
                 yield* state.finishHouseholdReconciliation;
@@ -223,7 +217,9 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     }
                 }
 
-                const result = yield* applyFetched({ records, deletions });
+                yield* trackPausedLabels;
+
+                const result = yield* applyService.apply({ records, deletions });
 
                 yield* Ref.update(state.session, current => {
                     const unblocked = current.blocked === CloudSyncStatusEnum.UPDATE_REQUIRED ? null : current.blocked;

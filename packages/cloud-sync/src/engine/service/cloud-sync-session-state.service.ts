@@ -66,6 +66,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         const heldKeys = new Set<string>();
         const failedKeys = new Set<string>();
         const quotaKeys = new Set<string>();
+        const pausedLabels = new Set<string>();
 
         const publishOwnerNameForRole = Effect.fnUntraced(function* (role: SyncZoneRoleEnum | undefined) {
             const storedOwnerName = role === SyncZoneRoleEnum.PARTICIPANT ? (yield* stateStore.read).householdOwnerDisplayName : null;
@@ -141,6 +142,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             heldKeys,
             failedKeys,
             quotaKeys,
+            pausedLabels,
             publish,
             scopeOf: (label: string): ICloudSyncScope =>
                 zones.get(label)?.databaseScope === SyncDatabaseScopeEnum.SHARED ? ICloudSyncScope.SHARED : ICloudSyncScope.PRIVATE,
@@ -196,6 +198,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 heldKeys.clear();
                 failedKeys.clear();
                 quotaKeys.clear();
+                pausedLabels.clear();
             },
             refreshZones: Effect.fnUntraced(function* () {
                 yield* zoneRegistryRepository.upsert({

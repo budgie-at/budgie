@@ -208,7 +208,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
 
             const canSendTo = (label: string): boolean =>
                 (state.scopeOf(label) === ICloudSyncScope.SHARED ? isSharedReady : isPrivateReady) &&
-                !(label === HOUSEHOLD_SYNC_ZONE && current.isHouseholdReconciling);
+                !(current.isHouseholdReconciling && (label === HOUSEHOLD_SYNC_ZONE || state.pausedLabels.has(label)));
             const pausedZones = new Set((yield* applyService.findPausedZones).map(({ syncZone }) => syncZone));
 
             if (!current.isReconciling && !current.isHouseholdReconciling) {
