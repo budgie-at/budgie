@@ -30,13 +30,13 @@ const HAS_INCOME_FROM_SAME_BANK_SQL = buildHasMemberSql(
 export const EXISTING_TRANSFER_INCOME_GUARD_SQL = `(
                         income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
                         OR (
-                            income_entry.mcc_category_id IS NULL
-                            AND (income_entry.category_id IS NULL OR income_entry.category_source = '${CategorySourceEnum.AI}')
-                            AND ${buildIsBankRowSql('income_tx')}
+                            ${buildIsBankRowSql('income_tx')}
                             AND NOT ${buildPrefixLikeSql('income_tx.title', REFUND_PREFIXES)}
                             AND COALESCE(
                                 NULLIF(income_entry.to_iban, '') = NULLIF(source_account.iban, ''),
                                 ${buildIsUnknownIbanSql('income_entry.to_iban')}
+                                AND income_entry.mcc_category_id IS NULL
+                                AND (income_entry.category_id IS NULL OR income_entry.category_source = '${CategorySourceEnum.AI}')
                             )
                             AND ${HAS_MANUAL_TRANSFER_SQL}
                         )

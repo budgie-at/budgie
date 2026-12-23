@@ -864,6 +864,41 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
         })
     );
 
+    it.effect.each(ARRIVAL_ORDERS)(
+        'counts a transfer once when a rule gave the income a category, it names the sender and the rows arrive as %s, %s, %s',
+        order =>
+            Effect.gen(function* () {
+                const { fromAccount, toAccount } = yield* testSeedService.accountPair('AT001', 'AT002');
+                const category = yield* testSeedService.category('Income');
+                const rows = {
+                    expense: testSeedService.bankPairExpense(
+                        { externalId: 'out-0', operatedAt: after(4 * SECOND) },
+                        { accountId: fromAccount.id, amount: AMOUNT, toIban: 'AT002' }
+                    ),
+                    income: testSeedService
+                        .bankPairIncome(
+                            { externalId: 'in-0', operatedAt: after(5 * SECOND) },
+                            { accountId: toAccount.id, amount: AMOUNT, toIban: 'AT001' }
+                        )
+                        .pipe(
+                            Effect.tap(({ id }) =>
+                                testDb
+                                    .update(TransactionEntryEntityTable)
+                                    .set({ categoryId: category.id, categorySource: CategorySourceEnum.RULE })
+                                    .where(eq(TransactionEntryEntityTable.transactionId, id))
+                            )
+                        ),
+                    transfer: seedTransfer(fromAccount.id, toAccount.id)
+                };
+
+                yield* Effect.forEach(order, row => Effect.andThen(rows[row], consolidateNewRow));
+
+                const balances = yield* fetchLedgerBalances([fromAccount.id, toAccount.id]);
+                expect(balances.map(([, amount]) => amount)).toEqual([-AMOUNT, AMOUNT]);
+                yield* expectSecondConsolidationRunStable();
+            })
+    );
+
     it.effect('keeps a manual transfer whose received amount fits neither side of the bank pair', () =>
         Effect.gen(function* () {
             const { balances, expense, fromAccount, income, toAccount } = yield* seedAccounts();
