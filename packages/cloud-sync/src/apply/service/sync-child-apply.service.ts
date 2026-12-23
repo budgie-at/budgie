@@ -48,7 +48,10 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
         const recordRepository = yield* SyncRecordRepository;
         const transactionEntryBaseValuationRepository = yield* TransactionEntryBaseValuationRepository;
         const entriesTable = 'transaction_entries';
+        const originalTransactionProperty = 'originalTransactionId';
+        const originalTransactionColumn = 'original_transaction_id';
         const baseValuationProperties = ['baseInstrumentId', 'baseExchangeRate', 'baseAmount'];
+        const locallyDerivedProperties = new Set(['syncId', originalTransactionProperty, ...baseValuationProperties]);
         const tableColumnsCache = new WeakMap<SQLiteTable, ReturnType<typeof getTableColumns>>();
 
         const getCachedTableColumns = (table: SQLiteTable) => {
@@ -193,7 +196,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 yield* repository.updateRow(row.tableName, movedChild.localRowId, columns);
                 unitIds.set(getSyncRowKey(row.tableName, row.syncId), movedChild.localRowId);
 
-                return [movedChild['account_id']].filter(isNumber);
+                return movedChild.localRowId;
             }
 
             const localId = yield* repository.insertRow(row.tableName, columns);
@@ -204,7 +207,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 yield* repository.refreshSearchTitle(row.tableName, localId);
             }
 
-            return [];
+            return localId;
         });
 
         const collectWantedReferences = (rows: readonly SyncRowInterface[], unitKeys: ReadonlySet<string>) => {
@@ -402,29 +405,10 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             );
         });
 
-        const findMovedRows = Effect.fnUntraced(function* (
-            tableName: string,
-            localRows: readonly SyncLocalRowInterface[],
-            { baseRows, isGated }: ChildSyncContextInterface
-        ) {
-            if (!isGated) {
-                return [];
-            }
-
-            const localIdentities = new Set(localRows.map(identityOf));
-            const movedRows = yield* Effect.forEach(
-                [...baseRows.values()].filter(row => row.tableName === tableName && !localIdentities.has(`${row.syncZone}|${row.syncId}`)),
-                row => repository.findRow(tableName, row.syncZone, row.syncId)
-            );
-
-            return movedRows.filter(isDefined);
-        });
-
         const isUnchangedSinceBase = Effect.fnUntraced(function* (
             localRow: SyncLocalRowInterface,
             tableName: string,
-            { baseRows, unitIds }: ChildSyncContextInterface,
-            movedRowIds: ReadonlySet<number>
+            { baseRows, unitIds }: ChildSyncContextInterface
         ) {
             const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
             const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
@@ -435,9 +419,60 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
 
             const localCells = toLocalCells(descriptor, localRow);
             const baseCells = yield* toBaseCells(descriptor, baseRow, unitIds);
-            const ignoredProperties = new Set(['syncId', ...(movedRowIds.has(localRow.localRowId) ? ['originalTransactionId'] : [])]);
 
-            return Object.entries(baseCells).every(([property, cell]) => ignoredProperties.has(property) || localCells[property] === cell);
+            return Object.entries(baseCells).every(
+                ([property, cell]) => locallyDerivedProperties.has(property) || localCells[property] === cell
+            );
+        });
+
+        const findAdoptableRow = (
+            candidates: readonly SyncLocalRowInterface[],
+            tableName: string,
+            serverCells: Readonly<Record<string, SyncCellType>>
+        ): SyncLocalRowInterface | null => {
+            const naturalKeys = SYNC_CHILD_NATURAL_KEYS[tableName] ?? [];
+
+            return isEmptyArray(naturalKeys)
+                ? null
+                : (candidates.find(candidate => {
+                      const localCells = toLocalCells(SYNC_TABLE_DESCRIPTORS[tableName], candidate);
+
+                      return naturalKeys.every(property => localCells[property] === serverCells[property]);
+                  }) ?? null);
+        };
+
+        const buildHeldPlacement = (
+            mergeId: unknown,
+            localCells: Readonly<Record<string, SyncCellType>>,
+            serverCells: Readonly<Record<string, SyncCellType>>
+        ): Readonly<Record<string, SyncCellType>> => ({
+            [originalTransactionProperty]: (isDefined(mergeId) ? localCells : serverCells)[originalTransactionProperty] ?? null
+        });
+
+        const findHeldRows = (tableName: string, parentLocalId: number) =>
+            tableName === entriesTable
+                ? repository.findChildren(entriesTable, originalTransactionColumn, parentLocalId)
+                : Effect.succeed([]);
+
+        const removeUnmatchedRows = Effect.fnUntraced(function* (
+            unmatchedRows: readonly SyncLocalRowInterface[],
+            tableName: string,
+            context: ChildSyncContextInterface
+        ) {
+            const removedRows: SyncLocalRowInterface[] = [];
+
+            if (SYNC_ADD_ONLY_CHILD_TABLES.has(tableName)) {
+                return removedRows;
+            }
+
+            for (const localRow of unmatchedRows) {
+                if (!context.isGated || (yield* isUnchangedSinceBase(localRow, tableName, context))) {
+                    yield* repository.deleteRow(tableName, localRow.localRowId);
+                    removedRows.push(localRow);
+                }
+            }
+
+            return removedRows;
         });
 
         const syncChildTable = Effect.fn('SyncChildApplyService.syncChildTable')(function* (
@@ -446,108 +481,104 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             parentLocalId: number,
             context: ChildSyncContextInterface
         ) {
-            const { resolutions, unitIds, baseRows, isGated, isParentTimingUnchanged } = context;
+            const { resolutions, unitIds, baseRows, isGated, isParentTimingUnchanged, isMergedLocally, isUnmergedOnServer } = context;
             const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
             const parentColumn = getSyncColumnName(descriptor, descriptor.parentLink?.property ?? '');
             const serverRows = unit.decoded.rows.filter(row => row.tableName === tableName);
             const localRows = yield* repository.findChildren(tableName, parentColumn, parentLocalId);
-            const movedRows = yield* findMovedRows(tableName, localRows, context);
-            const knownRows = [...localRows, ...movedRows];
+            const heldRows = yield* findHeldRows(tableName, parentLocalId);
+            const knownRows = [...localRows, ...heldRows];
+            const mergeId = isMergedLocally && isUnmergedOnServer ? heldRows.at(0)?.[parentColumn] : null;
             const guardBaseValuation = yield* buildBaseValuationGuard(tableName, knownRows, isParentTimingUnchanged);
-            const authorship = SYNC_AUTHORSHIP_COLUMNS[tableName] ?? null;
-            const naturalKeys = SYNC_CHILD_NATURAL_KEYS[tableName] ?? [];
             const serverIdentities = new Set(serverRows.map(row => `${row.syncZone}|${row.syncId}`));
             const localByIdentity = new Map(knownRows.map(localRow => [identityOf(localRow), localRow]));
             const matchedLocalIds = new Set<number>();
+            const isUnmatched = (candidate: SyncLocalRowInterface) =>
+                !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate));
             const keptColumns: string[] = [];
             const accountIds: number[] = [];
             const holderIds: number[] = [];
-            const movedRowIds = new Set(movedRows.map(({ localRowId }) => localRowId));
-            const trackWrittenRow = (localRow: SyncLocalRowInterface, ...writtenAccountIds: readonly unknown[]) => {
-                accountIds.push(...[localRow['account_id'], ...writtenAccountIds].filter(isNumber));
-                holderIds.push(...(movedRowIds.has(localRow.localRowId) ? [localRow[parentColumn]].filter(isNumber) : []));
+            const trackHeldRow = (localRow: SyncLocalRowInterface, ...cells: readonly Readonly<Record<string, SyncCellType>>[]) => {
+                if (!heldRows.includes(localRow)) {
+                    return;
+                }
+
+                holderIds.push(Number(localRow[parentColumn]));
+                accountIds.push(...cells.map(({ accountId }) => accountId).filter(isNumber));
+                keptColumns.push(...(isDefined(mergeId) ? [tableName] : []));
             };
             let isWritten = false;
 
             for (const serverRow of serverRows) {
                 const serverCells = toServerCells(descriptor, serverRow, resolutions, unitIds);
                 const exactLocal = localByIdentity.get(`${serverRow.syncZone}|${serverRow.syncId}`);
-                const adoptedLocal =
-                    isDefined(exactLocal) || isEmptyArray(naturalKeys)
-                        ? null
-                        : (localRows.find(
-                              candidate =>
-                                  !matchedLocalIds.has(candidate.localRowId) &&
-                                  !serverIdentities.has(identityOf(candidate)) &&
-                                  naturalKeys.every(property => toLocalCells(descriptor, candidate)[property] === serverCells[property])
-                          ) ?? null);
-                const localRow = exactLocal ?? adoptedLocal;
-                const baseRow = baseRows.get(getSyncRowKey(tableName, serverRow.syncId));
+                const localRow = exactLocal ?? findAdoptableRow(knownRows.filter(isUnmatched), tableName, serverCells);
 
                 if (isDefined(localRow)) {
                     matchedLocalIds.add(localRow.localRowId);
 
-                    if (isDefined(adoptedLocal)) {
+                    if (!isDefined(exactLocal)) {
                         yield* repository.updateRow(tableName, localRow.localRowId, {
                             sync_id: serverRow.syncId,
                             sync_zone: serverRow.syncZone
                         });
+                        trackHeldRow(localRow);
                     }
 
                     const localCells = toLocalCells(descriptor, localRow);
-                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
+                    const baseRow = baseRows.get(getSyncRowKey(tableName, serverRow.syncId));
                     const result = mergeSyncRow({
                         local: localCells,
-                        base: baseCells,
+                        base: isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null,
                         server: guardBaseValuation(localCells, serverCells),
                         localChanged: isGated ? null : new Set(),
-                        authorship
+                        authorship: SYNC_AUTHORSHIP_COLUMNS[tableName] ?? null
                     });
-                    const updates = diffSyncCells(descriptor, result.merged, localCells);
+                    const isHeld = heldRows.includes(localRow);
+                    const placement = isHeld ? buildHeldPlacement(mergeId, localCells, serverCells) : {};
+                    const updates = {
+                        ...diffSyncCells(descriptor, { ...result.merged, ...placement }, localCells),
+                        ...(isHeld && !isDefined(mergeId) && { [parentColumn]: parentLocalId })
+                    };
 
                     if (isNotEmptyArray(Object.keys(updates))) {
                         yield* repository.updateRow(tableName, localRow.localRowId, updates);
-                        trackWrittenRow(localRow, result.merged['accountId']);
+                        trackHeldRow(localRow, localCells, result.merged);
                         isWritten = true;
                     }
 
-                    if (isNotEmptyArray(result.keptLocal) || movedRowIds.has(localRow.localRowId)) {
+                    if (isNotEmptyArray(result.keptLocal)) {
                         keptColumns.push(tableName);
                     }
-                } else if (isGated && isDefined(baseRow)) {
+                } else if (isGated && baseRows.has(getSyncRowKey(tableName, serverRow.syncId))) {
                     keptColumns.push(tableName);
                 } else {
-                    accountIds.push(...(yield* insertRow(serverRow, resolutions, unitIds)));
+                    const localId = yield* insertRow(serverRow, resolutions, unitIds);
+
+                    if (isNumber(mergeId)) {
+                        yield* repository.updateRow(tableName, localId, {
+                            [parentColumn]: mergeId,
+                            [originalTransactionColumn]: parentLocalId
+                        });
+                        trackHeldRow(heldRows[0], serverCells);
+                    }
+
                     isWritten = true;
                 }
             }
 
-            const isMergedOnServer = unit.decoded.rows[0].references.some(({ column }) => column === 'consolidationParentTransactionId');
-            const unmatchedLocalRows = (isMergedOnServer ? localRows : knownRows).filter(
-                candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
-            );
+            const unmatchedRows = (isUnmergedOnServer ? knownRows : localRows).filter(isUnmatched);
+            const removedRows = yield* removeUnmatchedRows(unmatchedRows, tableName, context);
 
-            if (SYNC_ADD_ONLY_CHILD_TABLES.has(tableName)) {
-                if (isNotEmptyArray(unmatchedLocalRows)) {
-                    keptColumns.push(tableName);
-                }
-
-                return { isWritten, keptColumns, accountIds, holderIds };
+            for (const removedRow of removedRows) {
+                trackHeldRow(removedRow, toLocalCells(descriptor, removedRow));
             }
 
-            for (const localRow of unmatchedLocalRows) {
-                const isRemovable = !isGated || (yield* isUnchangedSinceBase(localRow, tableName, context, movedRowIds));
-
-                if (isRemovable) {
-                    yield* repository.deleteRow(tableName, localRow.localRowId);
-                    trackWrittenRow(localRow);
-                    isWritten = true;
-                } else {
-                    keptColumns.push(tableName);
-                }
+            if (removedRows.length < unmatchedRows.length) {
+                keptColumns.push(tableName);
             }
 
-            return { isWritten, keptColumns, accountIds, holderIds };
+            return { isWritten: isWritten || isNotEmptyArray(removedRows), keptColumns, accountIds, holderIds };
         });
 
         return { resolveReference, preResolveRows, loadBaseRows, toBaseCells, insertRow, syncChildTable };

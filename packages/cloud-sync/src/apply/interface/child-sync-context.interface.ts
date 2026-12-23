@@ -7,4 +7,6 @@ export interface ChildSyncContextInterface {
     readonly baseRows: ReadonlyMap<string, SyncRowInterface>;
     readonly isGated: boolean;
     readonly isParentTimingUnchanged: boolean;
+    readonly isMergedLocally: boolean;
+    readonly isUnmergedOnServer: boolean;
 }

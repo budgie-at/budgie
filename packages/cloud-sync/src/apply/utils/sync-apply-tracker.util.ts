@@ -9,12 +9,12 @@ import type { SyncRejectedRecordInterface } from '../interface/sync-rejected-rec
 
 export class SyncApplyTracker {
     readonly ownerTransferRetries: SyncOwnerTransferRetryInterface[] = [];
-    readonly holderIds = new Set<number>();
     private readonly touchedByType = new Map<string, Set<string>>();
     private readonly touchedByTable = new Map<string, Set<string>>();
     private readonly deletedByType = new Map<string, Set<string>>();
     private readonly accountIdSet = new Set<number>();
     private readonly leftMergeIdSet = new Set<number>();
+    private readonly holderIdSet = new Set<number>();
     private readonly outboxDecisions = new Map<string, SyncReenqueuedRecordInterface>();
     private readonly rejectedRecords: SyncRejectedRecordInterface[] = [];
     private skippedCount = 0;
@@ -25,6 +25,10 @@ export class SyncApplyTracker {
 
     get leftMergeIds(): readonly number[] {
         return [...this.leftMergeIdSet];
+    }
+
+    get holderIds(): readonly number[] {
+        return [...this.holderIdSet];
     }
 
     get pendingOutboxDecisions(): readonly SyncReenqueuedRecordInterface[] {
@@ -48,6 +52,10 @@ export class SyncApplyTracker {
 
     addLeftMergeIds(mergeIds: readonly number[]): void {
         mergeIds.forEach(mergeId => this.leftMergeIdSet.add(mergeId));
+    }
+
+    addHolderIds(holderIds: readonly number[]): void {
+        holderIds.forEach(holderId => this.holderIdSet.add(holderId));
     }
 
     decideOutbox(decision: SyncReenqueuedRecordInterface): void {

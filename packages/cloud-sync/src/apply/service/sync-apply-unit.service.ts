@@ -116,12 +116,16 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 : merged;
         };
 
+        const mergeParentProperty = 'consolidationParentTransactionId';
         const refundMarkerProperty = 'refundAutoPairDisabled';
 
         const findLeftMergeId = (
-            { consolidationParentTransactionId: mergeId }: Readonly<Record<string, SyncCellType>>,
+            { [mergeParentProperty]: mergeId }: Readonly<Record<string, SyncCellType>>,
             merged: Readonly<Record<string, SyncCellType>>
-        ): number | null => (isNumber(mergeId) && merged['consolidationParentTransactionId'] !== mergeId ? mergeId : null);
+        ): number | null => (isNumber(mergeId) && merged[mergeParentProperty] !== mergeId ? mergeId : null);
+
+        const isUnmergedTransaction = (recordType: SyncRecordTypeEnum, cells: Readonly<Record<string, SyncCellType>>): boolean =>
+            recordType === SyncRecordTypeEnum.TRANSACTION && !isDefined(cells[mergeParentProperty]);
 
         const raiseRefundMarker = (
             recordType: SyncRecordTypeEnum,
@@ -383,7 +387,9 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                         unitIds,
                         baseRows,
                         isGated: isDefined(outbox) && changedColumns.includes(tableName),
-                        isParentTimingUnchanged: localCells['operatedAt'] === serverParentCells['operatedAt']
+                        isParentTimingUnchanged: localCells['operatedAt'] === serverParentCells['operatedAt'],
+                        isMergedLocally: isDefined(mergedCells[mergeParentProperty]),
+                        isUnmergedOnServer: isUnmergedTransaction(decoded.recordType, serverParentCells)
                     });
 
                     kept.push(...childResult.keptColumns);
@@ -406,7 +412,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 );
             } else {
                 for (const row of decoded.rows) {
-                    accountIds.push(...(yield* childApplyService.insertRow(row, resolutions, unitIds)));
+                    yield* childApplyService.insertRow(row, resolutions, unitIds);
                     touchedRows.push([row.tableName, row.syncId]);
                 }
 
