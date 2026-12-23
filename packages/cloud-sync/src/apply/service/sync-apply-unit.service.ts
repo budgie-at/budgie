@@ -216,7 +216,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 const standalone = yield* repository.findRow('transactions', source.decoded.zone, source.decoded.recordName);
 
                 if (isDefined(standalone)) {
-                    const entryAccountIds = yield* repository.findAccountIds(standalone.localRowId);
+                    const entryAccountIds = yield* mergeRepository.findAccountIds([standalone.localRowId]);
 
                     accountIds.push(...entryAccountIds);
                     yield* repository.deleteRow('transactions', standalone.localRowId);
@@ -352,7 +352,8 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
 
             unitIds.set(parentKey, parentLocalId);
 
-            const accountIds = decoded.recordType === SyncRecordTypeEnum.TRANSACTION ? yield* repository.findAccountIds(parentLocalId) : [];
+            const accountIds =
+                decoded.recordType === SyncRecordTypeEnum.TRANSACTION ? yield* mergeRepository.findAccountIds([parentLocalId]) : [];
             const incomingParentCells = toServerCells(parentDescriptor, parentRow, resolutions, unitIds);
             const serverParentCells = yield* keepLocalYieldCells(decoded.recordType, incomingParentCells, localCells, decoded.zone);
             const result = mergeSyncRow({
@@ -555,7 +556,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 accountIds: [
                     ...absorbedAccountIds,
                     ...written.accountIds,
-                    ...(isDefined(localParentId) && isTransaction ? yield* repository.findAccountIds(localParentId) : []),
+                    ...(isDefined(localParentId) && isTransaction ? yield* mergeRepository.findAccountIds([localParentId]) : []),
                     ...(decoded.recordType === SyncRecordTypeEnum.ACCOUNT ? [localParentId] : []),
                     ...(decoded.recordType === SyncRecordTypeEnum.DEBT_EVENT
                         ? [admission.resolutions.get(parentRow)?.get('debtAccountId')]

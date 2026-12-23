@@ -120,7 +120,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
 
         const releaseCascades = Effect.fnUntraced(function* (tableName: string, localId: number) {
             if (tableName === 'categories') {
-                yield* repository.clearCategory(localId);
+                yield* repository.clearReference('transaction_entries', 'category_id', localId);
                 yield* categoryRepository.deleteLearnedById(localId);
             }
 
@@ -135,7 +135,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
 
             yield* Effect.forEach(ids, id => unconsolidationService.unconsolidateById(id), { discard: true });
             yield* repository.deleteBalance(localId);
-            yield* repository.clearDefaultAccount(localId);
+            yield* repository.clearReference('settings', 'default_account_id', localId);
 
             const counterpartIds = yield* repository.findCounterpartAccountIds(localId);
 
@@ -216,6 +216,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 };
             }),
             release: Effect.fn('SyncMergeService.release')(function* (id: number, name: string) {
+                const accountIds = yield* repository.findAccountIds([id]);
                 const outerIds = (yield* repository.withOuterMerges([id])).map(row => row.id).filter(outerId => outerId !== id);
                 const sources = yield* repository.findSourceIds([id]);
 
@@ -226,7 +227,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
 
                 yield* enqueueSaves(naming);
 
-                return { outerIds, sourceIds: sources.map(source => source.id) };
+                return { accountIds, outerIds, sourceIds: sources.map(source => source.id) };
             }),
             endMerges,
             settle: Effect.fn('SyncMergeService.settle')(function* (touchedIds: readonly number[]) {

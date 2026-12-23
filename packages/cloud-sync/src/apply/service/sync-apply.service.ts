@@ -253,10 +253,9 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                 if (isDefined(row)) {
                     if (tableName === 'transactions') {
-                        const entryAccountIds = yield* repository.findAccountIds(row.localRowId);
-                        const { outerIds, sourceIds } = yield* mergeService.release(row.localRowId, recordName);
+                        const { accountIds, outerIds, sourceIds } = yield* mergeService.release(row.localRowId, recordName);
 
-                        tracker.addAccountIds(entryAccountIds);
+                        tracker.addAccountIds(accountIds);
                         tracker.addLeftMergeIds(outerIds);
                         tracker.addTransactionIds(sourceIds);
                     }

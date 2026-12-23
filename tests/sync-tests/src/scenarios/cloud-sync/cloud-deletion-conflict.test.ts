@@ -7,7 +7,6 @@ import { AMOUNT } from '../../harness/cloud/merge-edits';
 
 import type { Db } from '@budgie/contracts';
 
-
 type Devices = Effect.Success<ReturnType<typeof startWith>>;
 type Device = Devices['phone'];
 
@@ -105,30 +104,32 @@ describe('cloud-sync/conflicts that name something deleted here', () => {
                     yield* tablet.deleteAccount('mono-new');
                     yield* deletion === 'before' ? tablet.push : Effect.void;
                     yield* tablet.comment('tx-expense');
+                    yield* phone.run(`UPDATE transactions SET comment = 'dinner' WHERE external_id = 'tx-expense'`);
                     yield* phone.push;
                     yield* tablet.push;
                     yield* exchanged();
                     yield* expectBalances(devices, ['mono-from:-10', 'mono-to:10']);
+                    yield* phone.expectCount(`transactions WHERE comment = 'lunch'`, 1);
                 })
         );
 
-        it.effect.each(
-            ['move', 'deletion'].flatMap(uploaded => [false, true].map(isMerged => ({ uploaded, isMerged })))
-        )('the expense (merged $isMerged) moved elsewhere to an account deleted here, no edit here, the $uploaded uploads first', row =>
-            Effect.gen(function* () {
-                const devices = yield* strictly(shapes.pair.start);
-                const { phone, tablet, exchange, exchanged } = devices;
+        it.effect.each(['move', 'deletion'].flatMap(uploaded => [false, true].map(isMerged => ({ uploaded, isMerged }))))(
+            'the expense (merged $isMerged) moved elsewhere to an account deleted here, no edit here, the $uploaded uploads first',
+            row =>
+                Effect.gen(function* () {
+                    const devices = yield* strictly(shapes.pair.start);
+                    const { phone, tablet, exchange, exchanged } = devices;
 
-                yield* row.isMerged ? Effect.andThen(phone.consolidate, exchange) : Effect.void;
-                yield* tablet.deleteAccount('mono-new');
-                yield* phone.reissue('mono-from', 'mono-new');
-                yield* phone.comment('tx-expense');
-                yield* row.uploaded === 'move' ? Effect.andThen(phone.push, tablet.push) : Effect.andThen(tablet.push, phone.push);
-                yield* tablet.pull();
-                yield* exchanged();
-                yield* expectBalances(devices, ['mono-from:-10', 'mono-to:10']);
-                yield* phone.expectCount(`transactions WHERE comment = 'lunch'`, 1);
-            })
+                    yield* row.isMerged ? Effect.andThen(phone.consolidate, exchange) : Effect.void;
+                    yield* tablet.deleteAccount('mono-new');
+                    yield* phone.reissue('mono-from', 'mono-new');
+                    yield* phone.comment('tx-expense');
+                    yield* row.uploaded === 'move' ? Effect.andThen(phone.push, tablet.push) : Effect.andThen(tablet.push, phone.push);
+                    yield* tablet.pull();
+                    yield* exchanged();
+                    yield* expectBalances(devices, ['mono-from:-10', 'mono-to:10']);
+                    yield* phone.expectCount(`transactions WHERE comment = 'lunch'`, 1);
+                })
         );
 
         it.effect('stops uploading when two devices deleted the account and hold the old version', () =>
@@ -175,27 +176,122 @@ describe('cloud-sync/conflicts that name something deleted here', () => {
             })
         );
 
-        it.effect.each([false, true])('keeps waiting for an account that has not arrived yet (its household record deleted: %s)', isUnshared =>
+        it.effect('holds an edit of a merge undone here until its account arrives', () =>
             Effect.gen(function* () {
-                const devices = yield* strictly(
-                    startWith(device => [device.bank('tx-expense', { mcc: '4829' }), device.bank('tx-income', { mcc: '4829', seconds: 5 })])
-                );
-                const { phone, tablet, exchanged } = devices;
+                const devices = yield* strictly(shapes.pair.start);
+                const { phone, tablet, exchange, exchanged } = devices;
 
-                yield* phone.openAccount('mono-late');
-                yield* phone.move('tx-expense', 'mono-late');
-                yield* phone.push;
-                yield* tablet.comment('tx-expense');
-                yield* isUnshared
-                    ? tablet.run(`INSERT INTO sync_record (sync_zone, sync_id, record_type) VALUES ('household', 'mono-late', 'Deleted')`)
-                    : Effect.void;
-                yield* tablet.receive('tx-expense');
-                yield* tablet.expectState({ pending: 1 });
-                yield* tablet.pull();
+                yield* phone.consolidate;
+                yield* exchange;
+                yield* phone.undo;
+                yield* tablet.openAccount('mono-late');
+                yield* tablet.reissue('mono-from', 'mono-late');
+                yield* tablet.push;
+                yield* phone.receive('TRANSFER_PAIR');
+                yield* phone.expectState({ pending: 1 });
+                yield* phone.pull();
                 yield* exchanged();
                 yield* expectBalances(devices, ['mono-late:-10', 'mono-to:10']);
-                yield* phone.expectCount(`transactions WHERE comment = 'lunch'`, 1);
             })
+        );
+
+        it.effect('does not wait for a merge that was here and is deleted', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchange } = yield* strictly(shapes.pair.start);
+
+                yield* phone.consolidate;
+                yield* exchange;
+                yield* tablet.apply({
+                    records: [],
+                    deletions: [{ recordType: 'Transaction', zone: 'personal', recordName: yield* tablet.syncIdOf('TRANSFER_PAIR') }]
+                });
+                yield* tablet.editAmount('tx-expense');
+                yield* phone.comment('tx-expense');
+                yield* phone.push;
+                yield* tablet.receive('tx-expense');
+                yield* tablet.expectState({ pending: 0 });
+            })
+        );
+
+        it.effect('uploads a merge again when one of its sources is deleted with its account', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchange } = yield* strictly(
+                    startWith(device => [
+                        Effect.flatMap(Effect.all([device.accountId(), device.accountId('mono-to')]), ([accountId, refundAccountId]) =>
+                            device.seed.refundedExpense({
+                                accountId,
+                                refundAccountId,
+                                expenseAmount: 5 * AMOUNT,
+                                refundAmounts: [5 * AMOUNT],
+                                title: 'StoreX'
+                            })
+                        ),
+                        device.capture(0),
+                        device.run(`UPDATE transactions SET external_id = 'capture' WHERE title = 'Coffee Shop'`)
+                    ])
+                );
+
+                yield* phone.absorb('rf-expense', 'capture', 'MANUAL_EXPENSE_DUPLICATE');
+                yield* phone.run(`UPDATE transactions SET consolidation_type = NULL WHERE external_id = 'rf-expense'`);
+                yield* phone.mergeRefund();
+                yield* tablet.deleteAccount('mono-to');
+                yield* Effect.all([phone.push, tablet.push, phone.pull()]);
+                yield* exchange;
+                expect(yield* tablet.state).toEqual(yield* phone.state);
+            })
+        );
+
+        it.effect('returns nothing to a source deleted here after undoing the merge', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchange, exchanged } = yield* strictly(shapes.pair.start);
+
+                yield* phone.consolidate;
+                yield* exchange;
+                yield* phone.undo;
+                yield* phone.remove('tx-expense');
+                yield* tablet.editAmount('tx-expense');
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* phone.expectState({ entriesOfDeleted: 0 });
+                yield* exchanged();
+            })
+        );
+
+        it.effect.each(['never here', 'deleted in the household', 'deleted and waiting'])(
+            'keeps waiting for an account that is %s',
+            reason =>
+                Effect.gen(function* () {
+                    const devices = yield* strictly(
+                        startWith(device => [
+                            device.bank('tx-expense', { mcc: '4829' }),
+                            device.bank('tx-income', { mcc: '4829', seconds: 5 })
+                        ])
+                    );
+                    const { phone, tablet, exchanged } = devices;
+
+                    yield* phone.openAccount('mono-late');
+                    yield* phone.move('tx-expense', 'mono-late');
+                    yield* phone.push;
+                    yield* tablet.comment('tx-expense');
+                    yield* reason === 'never here'
+                        ? Effect.void
+                        : tablet.run(
+                              `INSERT INTO sync_record (sync_zone, sync_id, record_type) VALUES (?, 'mono-late', 'Deleted')`,
+                              reason === 'deleted and waiting' ? 'personal' : 'household'
+                          );
+                    yield* reason === 'deleted and waiting'
+                        ? tablet.run(
+                              `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload)
+                          VALUES ('personal', 'mono-late', 'Account', 'accounts', 'mono-parent', '{}')`
+                          )
+                        : Effect.void;
+                    yield* tablet.receive('tx-expense');
+                    yield* tablet.expectCount(`sync_pending WHERE record_type = 'Transaction'`, 1);
+                    yield* tablet.pull();
+                    yield* exchanged();
+                    yield* expectBalances(devices, ['mono-late:-10', 'mono-to:10']);
+                    yield* phone.expectCount(`transactions WHERE comment = 'lunch'`, 1);
+                })
         );
     });
 });

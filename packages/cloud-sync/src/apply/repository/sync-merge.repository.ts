@@ -42,12 +42,10 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
 
         return {
             hasSameInstrument: (accountLocalIds: readonly number[]) =>
-                accountLocalIds.length < 2
-                    ? Effect.succeed(true)
-                    : Db.unsafeRead<{ readonly total: number }>(
-                          'SELECT COUNT(DISTINCT instrument_id) AS total FROM accounts WHERE id IN (SELECT value FROM json_each(?))',
-                          [JSON.stringify(accountLocalIds)]
-                      ).pipe(Effect.map(([{ total }]) => total === 1)),
+                Db.unsafeRead<{ readonly total: number }>(
+                    `SELECT COUNT(DISTINCT instrument_id) AS total FROM accounts WHERE id ${IN_IDS}`,
+                    [JSON.stringify(accountLocalIds)]
+                ).pipe(Effect.map(([{ total }]) => total < 2)),
             findStates: (ids: readonly number[]) =>
                 Db.unsafeRead<SyncMergeStateInterface>(
                     `SELECT t.id, t.sync_id AS syncId, t.sync_zone AS syncZone, t.consolidation_parent_transaction_id AS parentId,
@@ -73,16 +71,10 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                             OR d.transaction_entry_id IN (SELECT id FROM transaction_entries WHERE account_id = ?1))`,
                     [accountLocalId]
                 ).pipe(Effect.map(rows => rows.map(({ accountId }) => accountId))),
-            clearDefaultAccount: (accountLocalId: number) =>
-                write('settings', 'update', `UPDATE settings SET default_account_id = NULL WHERE default_account_id ${IN_IDS}`, [
-                    accountLocalId
-                ]),
+            clearReference: (tableName: string, column: string, localId: number) =>
+                write(tableName, 'update', `UPDATE ${tableName} SET ${column} = NULL WHERE ${column} ${IN_IDS}`, [localId]),
             deleteBalance: (accountLocalId: number) =>
                 write('account_balances', 'delete', `DELETE FROM account_balances WHERE account_id ${IN_IDS}`, [accountLocalId]),
-            clearCategory: (categoryLocalId: number) =>
-                write('transaction_entries', 'update', `UPDATE transaction_entries SET category_id = NULL WHERE category_id ${IN_IDS}`, [
-                    categoryLocalId
-                ]),
             removeSavesOfMissing: Db.mutation(
                 { type: 'delete', tables: ['sync_outbox'] },
                 Db.query(db =>
@@ -185,8 +177,9 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
             findAccountIds: (ids: readonly number[]) =>
                 Db.unsafeRead<{ readonly accountId: number }>(
                     `SELECT account_id AS accountId FROM transaction_entries WHERE transaction_id ${IN_IDS}
-                    UNION SELECT account_id FROM transaction_entries WHERE original_transaction_id ${IN_IDS}`,
-                    [JSON.stringify(ids), JSON.stringify(ids)]
+                    UNION SELECT account_id FROM transaction_entries WHERE original_transaction_id ${IN_IDS}
+                    UNION SELECT debt_account_id FROM debt_events WHERE transaction_id ${IN_IDS}`,
+                    [JSON.stringify(ids), JSON.stringify(ids), JSON.stringify(ids)]
                 ).pipe(Effect.map(rows => rows.map(({ accountId }) => accountId))),
             clearTypes: (ids: readonly number[]) =>
                 write('transactions', 'update', `UPDATE transactions SET consolidation_type = NULL WHERE id ${IN_IDS}`, ids),

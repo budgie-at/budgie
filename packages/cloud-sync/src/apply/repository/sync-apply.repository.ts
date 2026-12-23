@@ -137,11 +137,6 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                 `SELECT rowid AS localId FROM "${tableName}" WHERE "${keyColumn}" = ? ORDER BY rowid LIMIT 1`,
                 [key]
             ).pipe(Effect.map(rows => rows.at(0)?.localId ?? null)),
-        findAccountIds: (transactionLocalId: number) =>
-            Db.unsafeRead<{ readonly accountId: number }>(
-                `SELECT account_id AS accountId FROM transaction_entries WHERE transaction_id = ?1 UNION SELECT debt_account_id FROM debt_events WHERE transaction_id = ?1`,
-                [transactionLocalId]
-            ).pipe(Effect.map(rows => rows.map(({ accountId }) => accountId))),
         insertRow: (tableName: string, columns: Readonly<Record<string, SyncCellType>>) => {
             const names = Object.keys(columns);
 

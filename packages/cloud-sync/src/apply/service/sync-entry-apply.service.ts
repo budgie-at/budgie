@@ -153,18 +153,18 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         const returnCopy = Effect.fnUntraced(function* (
             rows: readonly SyncRowInterface[],
             sourceId: number,
-            { syncId, isGone }: SyncMergeSourceInterface
+            { syncId }: SyncMergeSourceInterface
         ) {
             const storedRows = yield* loadStoredTransaction(syncId);
 
-            if (isGone === 1 || isNotEmptyArray(findOwnEntries(storedRows))) {
+            if (isNotEmptyArray(findOwnEntries(storedRows))) {
                 return [];
             }
 
             const copies = findCopies(rows, syncId);
             const { resolutions } = yield* childApplyService.preResolveRows(copies, new Set());
 
-            const before = yield* repository.findAccountIds(sourceId);
+            const before = yield* mergeRepository.findAccountIds([sourceId]);
             const localRows = yield* mergeRepository.findOwnedEntries(sourceId);
             const baseEntries = yield* findBaseEntries(storedRows, syncId);
 
@@ -178,9 +178,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 isParentTimingUnchanged: false
             });
 
-            yield* mergeRepository.alignAccounts(sourceId);
-
-            return [...before, ...(yield* repository.findAccountIds(sourceId))];
+            return [...before, ...(yield* mergeRepository.findAccountIds([sourceId]))];
         });
 
         const relate = (
@@ -243,8 +241,6 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                             isUploaded: isNotEmptyArray(storedRows),
                             isGated: source.isEntriesPending === 1 || (context.isGated && isDefined(baseEntries))
                         });
-
-                        yield* mergeRepository.alignAccounts(sourceId);
 
                         isWritten ||= result.isWritten;
                     }
