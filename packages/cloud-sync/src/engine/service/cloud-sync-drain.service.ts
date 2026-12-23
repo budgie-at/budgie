@@ -198,23 +198,24 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
 
         const drainUnlocked = Effect.fnUntraced(function* () {
             const current = yield* Ref.get(state.session);
-            const isPrivateReady = current.isEngineRunning && !current.isAwaitingMeta;
-            const canSendTo = (label: string): boolean =>
-                (state.scopeOf(label) === ICloudSyncScope.SHARED ? current.isSharedEngineRunning : isPrivateReady) &&
-                !(label === HOUSEHOLD_SYNC_ZONE ? current.isHouseholdReconciling : current.isReconciling);
-            const readyZones = [...state.zones.keys()].filter(canSendTo);
+            const isPrivateReady = current.isEngineRunning && !current.isAwaitingMeta && !current.isReconciling;
 
-            if (isEmptyArray(readyZones)) {
+            const isSharedReady = current.isSharedEngineRunning && !current.isHouseholdReconciling;
+
+            if (!isPrivateReady && !isSharedReady) {
                 return;
             }
 
+            const canSendTo = (label: string): boolean =>
+                (state.scopeOf(label) === ICloudSyncScope.SHARED ? isSharedReady : isPrivateReady) &&
+                !(label === HOUSEHOLD_SYNC_ZONE && current.isHouseholdReconciling);
             const pausedZones = new Set((yield* applyService.findPausedZones).map(({ syncZone }) => syncZone));
 
             if (!current.isReconciling && !current.isHouseholdReconciling) {
                 yield* householdShareService.reconcile();
             }
 
-            const sendableZones = readyZones.filter(label => !pausedZones.has(label));
+            const sendableZones = [...state.zones.keys()].filter(label => !pausedZones.has(label) && canSendTo(label));
             const skippedKeys = new Set([...state.pushed.keys(), ...state.failedKeys]);
             const privateOwnerName = yield* Ref.get(state.privateOwnerName);
             const batch = isEmptyArray(sendableZones)
@@ -346,7 +347,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 }
             }).pipe(Effect.ensuring(Effect.sync(registerAccepted)), Effect.tapError(reportSendFailure));
 
-            if (readyZones.includes(PERSONAL_SYNC_ZONE)) {
+            if (isPrivateReady) {
                 yield* pushHeartbeat().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
             }
 

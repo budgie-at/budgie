@@ -16,7 +16,6 @@ import { ICloudShareChange } from '../../transport/enum/icloud-share-change.enum
 import { ICloudShareOutcome } from '../../transport/enum/icloud-share-outcome.enum';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
-import { CloudSyncRestorePhaseEnum } from '../enum/cloud-sync-restore-phase.enum';
 import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
@@ -42,13 +41,6 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
             const scope = ICloudSyncScope.PRIVATE;
             const { locked, patch, refreshZones } = state;
             const { drainUnlocked, triggerSyncNow } = drainService;
-
-            const finishHouseholdReconciliation = patch({ isHouseholdReconciling: false }).pipe(
-                Effect.andThen(Ref.get(state.session)),
-                Effect.flatMap(({ isReconciling }) =>
-                    isReconciling ? Effect.void : stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE })
-                )
-            );
 
             const endHouseholdUnlocked = Effect.fnUntraced(function* (mode: HouseholdEndModeEnum) {
                 if ((yield* Ref.get(state.session)).isSharedEngineRunning) {
@@ -81,7 +73,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                 yield* patch({ isSharedEngineRunning: false });
 
                 if ((yield* Ref.get(state.session)).isHouseholdReconciling) {
-                    yield* finishHouseholdReconciliation;
+                    yield* state.finishHouseholdReconciliation;
                 }
 
                 yield* refreshZones();
@@ -275,7 +267,6 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
 
             return {
                 endHouseholdUnlocked,
-                finishHouseholdReconciliation,
                 prepareHouseholdOwnerZone,
                 isHouseholdShareActive,
                 refreshPrivateOwnerName,

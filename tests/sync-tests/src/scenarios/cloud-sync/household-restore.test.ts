@@ -394,29 +394,63 @@ describe('cloud-sync/household restore', () => {
         })
     );
 
-    it.effect.each([SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT])(
-        'applies a held unshared account before reconciling the household once the pause ends: %s',
-        role =>
-            Effect.gen(function* () {
-                const restore = yield* restoreUnsharedAccount(role);
+    it.effect.each(
+        [SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT].flatMap(role => [
+            { role, paused: ['Personal'] },
+            { role, paused: [HOUSEHOLD_CLOUD_ZONE, 'Personal'] }
+        ])
+    )('applies a held unshared account before reconciling the household once each pause ends: %j', ({ role, paused }) =>
+        Effect.gen(function* () {
+            const restore = yield* restoreUnsharedAccount(role);
+            const { recordName, recordType } = restore.unshared;
 
-                yield* restore.context.run(
-                    Effect.gen(function* () {
-                        const service = yield* restore.run;
-                        const newer = newerTag(role, 'Personal');
+            yield* restore.context.run(
+                Effect.gen(function* () {
+                    const service = yield* restore.run;
 
-                        restore.context.transport.behavior.zoneInventory = [restore.unshared];
-                        yield* service.handleFetchedChanges(fetchedEvent([newer]));
-                        yield* service.handleFetchedChanges(fetchedEvent([restore.unshared]));
+                    restore.context.transport.behavior.zoneInventory = [restore.unshared];
+                    yield* service.handleFetchedChanges(fetchedEvent(paused.map(zoneName => newerTag(role, zoneName))));
+                    yield* service.handleFetchedChanges({
+                        ...fetchedEvent([restore.unshared]),
+                        deletions: paused.length > 1 ? [{ ...newerTag(role, HOUSEHOLD_CLOUD_ZONE), recordName, recordType }] : []
+                    });
+                    yield* finishFetch(service);
+
+                    for (const zoneName of paused) {
+                        yield* service.handleFetchedChanges({ ...fetchedEvent(), deletions: [newerTag(role, zoneName)] });
                         yield* finishFetch(service);
-                        yield* service.handleFetchedChanges({ ...fetchedEvent(), deletions: [newer] });
-                        yield* finishFetch(service);
+                    }
 
-                        expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
-                    })
-                );
-                yield* expectUnsharedAccountKept;
-            })
+                    expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
+                })
+            );
+            yield* expectUnsharedAccountKept;
+        })
+    );
+
+    it.effect('applies a held deletion before a drain can upload the edited row', () =>
+        Effect.gen(function* () {
+            const newer = newerTag(SyncZoneRoleEnum.OWNER, 'Personal');
+            const restore = yield* restoreWithPausedZone(SyncZoneRoleEnum.OWNER, HOUSEHOLD_CLOUD_ZONE);
+            const { behavior } = restore.context.transport;
+
+            yield* restore.context.run(
+                Effect.gen(function* () {
+                    const service = yield* restore.run;
+
+                    behavior.zoneInventory = [...behavior.zoneInventory, { recordName: 'gone-personal', recordType: 'Tag' }];
+                    yield* finishFetch(service);
+                    yield* service.handleFetchedChanges(fetchedEvent([newer]));
+                    yield* service.handleFetchedChanges({ ...fetchedEvent(), deletions: [{ ...newer, recordName: 'gone-personal' }] });
+                    yield* testDb.$client.unsafe(`UPDATE tags SET title = 'Edited' WHERE sync_id = 'gone-personal'`);
+                    yield* service.handleFetchedChanges({ ...fetchedEvent(), deletions: [newer] });
+                    yield* service.drain;
+
+                    expect(yield* goneTagZones).toEqual([HOUSEHOLD_SYNC_ZONE]);
+                    expect(uploadedNames(restore.context.transport.calls)).not.toContain('gone-personal');
+                })
+            );
+        })
     );
 
     it.effect('keeps an unshared account when the shared fetch ends before the personal one', () =>

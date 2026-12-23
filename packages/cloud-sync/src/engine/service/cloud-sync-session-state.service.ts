@@ -20,6 +20,7 @@ import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
 import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
+import { CloudSyncRestorePhaseEnum } from '../enum/cloud-sync-restore-phase.enum';
 import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
@@ -122,6 +123,11 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                             ownerTransferRetries.set(linkId, targets);
                         }
                     })
+            ),
+            finishHouseholdReconciliation: Ref.updateAndGet(session, current => ({ ...current, isHouseholdReconciling: false })).pipe(
+                Effect.flatMap(({ isReconciling }) =>
+                    isReconciling ? Effect.void : stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE })
+                )
             ),
             locked: lock.withPermits(1),
             lockedBatch: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
