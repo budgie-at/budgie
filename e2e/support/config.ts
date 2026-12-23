@@ -42,8 +42,6 @@ function simlockTarget(platform: 'ios' | 'android', device: string, sessionPrefi
                 platform,
                 tenant: 'budgie-e2e',
                 device,
-                // Outlasts another suite: two that count the same free devices at once both start, and one waits here for its last slots.
-                queueMs: 40 * 60_000,
                 ...(platform === 'ios' && { extraApps: [E2E_DROP_APP] })
             })
         }),

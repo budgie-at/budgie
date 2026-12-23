@@ -79,7 +79,7 @@ export async function fillId(ctx: Ctx, testId: string, text: string): Promise<vo
     await byId(ctx.screen, testId).fill(text);
 }
 
-/** Fills a field that already holds focus: agent-device's Android fill reads the focus once after its own tap and reports a field focused a moment later as "Field focus was refused". */
+/** Focuses a field, then fills it: agent-device's Android fill reads the focus once after its own tap and reports a field focused a moment later as "Field focus was refused". */
 export async function fillFocusedId(ctx: Ctx, testId: string, text: string): Promise<void> {
     if (!isIos(ctx)) {
         await tapId(ctx, testId);
@@ -90,15 +90,14 @@ export async function fillFocusedId(ctx: Ctx, testId: string, text: string): Pro
 
 export async function typeAmountDigits(ctx: Ctx, testId: string, digits: string): Promise<void> {
     const field = byId(ctx.screen, testId);
-    await field.tap();
     if (isIos(ctx)) {
+        await field.tap();
         await expectId(ctx, 'inputView');
         for (const digit of digits) {
             await ctx.screen.getByText(digit, { exact: true }).last().tap();
         }
     } else {
-        await expect(field).toBeFocused();
-        await field.fill(digits);
+        await fillFocusedId(ctx, testId, digits);
     }
     await expect(field).toHaveValue(digits);
 }

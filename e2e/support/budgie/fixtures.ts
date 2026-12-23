@@ -13,6 +13,8 @@ export const BUNDLE_ID =
 
 const ANDROID_CONTAINER = `/data/data/${BUNDLE_ID}`;
 const ANDROID_FILES = `${ANDROID_CONTAINER}/files`;
+const ANDROID_SQLITE = `${ANDROID_FILES}/SQLite`;
+const ANDROID_RESET = `am force-stop ${BUNDLE_ID} && rm -f ${ANDROID_CONTAINER}/shared_prefs/SecureStore*.xml ${ANDROID_SQLITE}/budgie.db ${ANDROID_SQLITE}/budgie.db-wal ${ANDROID_SQLITE}/budgie.db-shm`;
 const ANDROID_PERMISSIONS = ['READ_CONTACTS', 'POST_NOTIFICATIONS'];
 
 export const documentsOf = (container: string): string => (container === ANDROID_CONTAINER ? ANDROID_FILES : `${container}/Documents`);
@@ -45,7 +47,9 @@ function stagedFixtures(): StagedFixtures {
         });
         const directory = join(container, 'Documents/E2EFixtures');
         staged = {
-            files: execFileSync('tar', ['--format=ustar', '--exclude=*.db', '-cf', '-', '-C', container, 'Documents']),
+            files: execFileSync('tar', ['--format=ustar', '--exclude=*.db', '-cf', '-', '-C', container, 'Documents'], {
+                maxBuffer: 512 * 1024 * 1024
+            }),
             databases: new Map(
                 readdirSync(directory)
                     .filter(name => name.endsWith('.db'))
@@ -172,28 +176,18 @@ export async function seedDatabase(api: SimlockApi, leaseId: string, container: 
 /** No database at all: the app starts as on first launch, fixtures still staged. */
 export async function clearDatabase(api: SimlockApi, leaseId: string, container: string): Promise<void> {
     if (container === ANDROID_CONTAINER) {
-        await resetAndroidApp(api, leaseId, 'true');
+        await androidShell(api, leaseId, ANDROID_RESET);
         return;
     }
     await stopApp(api, leaseId);
     await mustDrop(api, leaseId, ['rm', `${container}/Documents/SQLite`, 'budgie.db']);
 }
 
-async function resetAndroidApp(api: SimlockApi, leaseId: string, then: string, stdin?: string): Promise<void> {
-    const sqlite = `${ANDROID_FILES}/SQLite`;
+export async function installAndroidDatabase(api: SimlockApi, leaseId: string, database: Buffer): Promise<void> {
     await androidShell(
         api,
         leaseId,
-        `am force-stop ${BUNDLE_ID} && rm -f ${ANDROID_CONTAINER}/shared_prefs/SecureStore*.xml ${sqlite}/budgie.db ${sqlite}/budgie.db-wal ${sqlite}/budgie.db-shm && mkdir -p ${sqlite} && ${then}`,
-        stdin
-    );
-}
-
-export async function installAndroidDatabase(api: SimlockApi, leaseId: string, database: Buffer): Promise<void> {
-    await resetAndroidApp(
-        api,
-        leaseId,
-        `base64 -d | gunzip > ${ANDROID_FILES}/SQLite/budgie.db && ${androidOwn(`${ANDROID_FILES}/SQLite`)}`,
+        `${ANDROID_RESET} && mkdir -p ${ANDROID_SQLITE} && base64 -d | gunzip > ${ANDROID_SQLITE}/budgie.db && ${androidOwn(ANDROID_SQLITE)}`,
         gzipSync(database).toString('base64')
     );
 }
