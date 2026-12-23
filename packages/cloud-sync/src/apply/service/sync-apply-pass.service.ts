@@ -1,0 +1,396 @@
+import {
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    SyncOutboxOperationEnum,
+    SyncRecordRepository,
+    SyncRecordTypeEnum,
+    SYNC_MOVED_FROM_MARKER_PREFIX,
+    SYNC_MOVED_TO_MARKER_PREFIX
+} from '@budgie/contracts';
+import * as Arr from 'effect/Array';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Result from 'effect/Result';
+import * as Schema from 'effect/Schema';
+
+import { getErrorMessage, isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+
+import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
+import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
+import { joinSplitTransactions } from '../../mapping/utils/join-split-transactions.util';
+import { SYNC_CHANGED_COLUMNS_SCHEMA } from '../../outbox/constant/sync-changed-columns-schema.constant';
+import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
+import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
+import { SyncApplyRepository } from '../repository/sync-apply.repository';
+import { getSyncItemKey } from '../utils/get-sync-item-key.util';
+import { stringifySyncJson } from '../utils/stringify-sync-json.util';
+import { SyncHeldQueue } from '../utils/sync-held-queue.util';
+import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
+
+import { SyncApplyUnitService } from './sync-apply-unit.service';
+
+import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
+import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
+import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
+import type { SyncReenqueuedRecordInterface } from '../interface/sync-reenqueued-record.interface';
+import type { SyncUnitOutcomeInterface } from '../interface/sync-unit-outcome.interface';
+import type { SyncApplyTracker } from '../utils/sync-apply-tracker.util';
+
+export class SyncApplyPassService extends Context.Service<SyncApplyPassService>()('@budgie/cloud-sync/SyncApplyPassService', {
+    make: Effect.gen(function* () {
+        const repository = yield* SyncApplyRepository;
+        const outboxRepository = yield* SyncOutboxRepository;
+        const recordRepository = yield* SyncRecordRepository;
+        const unitService = yield* SyncApplyUnitService;
+        const mergeParentProperty = 'consolidationParentTransactionId';
+
+        const isTransaction = ({ decoded: { recordType } }: SyncApplyItemInterface): boolean =>
+            recordType === SyncRecordTypeEnum.TRANSACTION || recordType === SyncRecordTypeEnum.TRANSACTION_LEG;
+
+        const linkMissing = (item: SyncApplyItemInterface): SyncRowReferenceInterface => ({
+            column: '',
+            tableName: 'transactions',
+            kind: SyncReferenceKindEnum.SYNC_ID,
+            key: item.decoded.linkId ?? item.decoded.recordName
+        });
+
+        const decodeStored = (rows: readonly { readonly payload: string | null; readonly systemFields: string | null }[]) =>
+            Effect.forEach(rows, ({ payload, systemFields }) => Effect.option(toStoredSyncApplyItem(payload ?? '', systemFields))).pipe(
+                Effect.map(Arr.getSomes)
+            );
+
+        const loadFamilyItems = Effect.fnUntraced(function* (linkId: string, incoming: readonly SyncApplyItemInterface[]) {
+            const incomingKeys = new Set(incoming.map(getSyncItemKey));
+            const familyRecords = yield* repository.findFamilyRecords(linkId);
+            const latestByKey = new Map(
+                familyRecords
+                    .map(record => [`${record.syncZone}|${record.syncId}`, record] as const)
+                    .filter(([key]) => !incomingKeys.has(key))
+            );
+            const counterparts = yield* decodeStored([...latestByKey.values()]);
+
+            return [...incoming, ...counterparts];
+        });
+
+        const buildUnits = Effect.fnUntraced(function* (items: readonly SyncApplyItemInterface[]) {
+            const isSplit = (item: SyncApplyItemInterface): boolean =>
+                item.decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG || isDefined(item.decoded.linkId);
+            const units: SyncApplyUnitInterface[] = items
+                .filter(item => !isSplit(item))
+                .map(item => ({
+                    incoming: [item],
+                    sources: [item],
+                    decoded: item.decoded,
+                    movedTo: item.movedTo,
+                    movedFrom: item.movedFrom
+                }));
+            const incomplete: SyncApplyItemInterface[] = [];
+            const linkIds = new Set(
+                items
+                    .filter(isSplit)
+                    .map(({ decoded }) => decoded.linkId)
+                    .filter(isDefined)
+            );
+
+            for (const linkId of linkIds) {
+                const incoming = items.filter(({ decoded }) => decoded.linkId === linkId);
+                const family = yield* loadFamilyItems(linkId, incoming);
+                const [home] = joinSplitTransactions(family.map(({ decoded }) => decoded)).joined;
+
+                if (isDefined(home)) {
+                    units.push({ incoming, sources: family, decoded: home, movedTo: null, movedFrom: null });
+                } else if (family.some(({ decoded }) => decoded.recordType === SyncRecordTypeEnum.TRANSACTION)) {
+                    incomplete.push(...incoming);
+                } else {
+                    for (const item of incoming) {
+                        units.push({
+                            incoming: [item],
+                            sources: [item],
+                            decoded: { ...item.decoded, recordType: SyncRecordTypeEnum.TRANSACTION, linkId: null, legCount: 0 },
+                            movedTo: null,
+                            movedFrom: null
+                        });
+                    }
+                }
+            }
+
+            return { units, incomplete };
+        });
+
+        const inSavepoint = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+            repository.savepoint.pipe(
+                Effect.andThen(Effect.result(effect)),
+                Effect.tap(result => (Result.isSuccess(result) ? repository.releaseSavepoint : repository.rollbackSavepoint))
+            );
+
+        const persistApplied = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {
+            yield* recordRepository.bulkUpsert(
+                unit.sources.map(source => ({
+                    syncZone: source.decoded.zone,
+                    syncId: source.decoded.recordName,
+                    recordType: source.decoded.recordType,
+                    systemFields: source.systemFields,
+                    payload: source.envelopeJson,
+                    schemaVersion: SYNC_RECORD_SCHEMA_VERSION
+                }))
+            );
+            yield* repository.removePendingBatch(
+                unit.sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
+            );
+        });
+
+        const keepLocal = Effect.fnUntraced(function* ({
+            decoded: { zone, recordName, recordType },
+            systemFields
+        }: SyncApplyItemInterface) {
+            const stored = yield* recordRepository.find(zone, recordName);
+
+            yield* recordRepository.upsert({
+                syncZone: zone,
+                syncId: recordName,
+                recordType,
+                systemFields,
+                payload: stored?.payload ?? null,
+                schemaVersion: SYNC_RECORD_SCHEMA_VERSION
+            });
+            yield* repository.removePending(zone, recordName);
+        });
+
+        const loadWaiting = Effect.fnUntraced(function* (
+            names: ReadonlySet<string>,
+            known: ReadonlySet<string>,
+            tracker: SyncApplyTracker
+        ) {
+            const rows = yield* repository.findPendingWaitingFor([...names], tracker.wakeBudget);
+
+            tracker.wakeBudget -= rows.length;
+
+            return yield* decodeStored(rows.filter(row => !known.has(`${row.syncZone}|${row.syncId}`)));
+        });
+
+        const findWaitingMerge = Effect.fnUntraced(function* (name: string, held: SyncHeldQueue) {
+            const inQueue = held.findMerge(name);
+            const zones = isNotEmptyArray(inQueue) ? [] : [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE];
+            const pending = yield* repository.findPendingByKeys(zones.map(syncZone => ({ syncZone, syncId: name })));
+            const stored = yield* decodeStored(pending.filter(({ missingRecordType }) => missingRecordType === 'transactions'));
+            const { units } = yield* buildUnits([...inQueue, ...stored]);
+
+            return units.at(0)?.decoded.rows ?? null;
+        });
+
+        const holdPending = (item: SyncApplyItemInterface, missingRecordType: string, missingSyncId: string) =>
+            repository.addPending({
+                syncZone: item.decoded.zone,
+                syncId: item.decoded.recordName,
+                recordType: item.decoded.recordType,
+                missingRecordType,
+                missingSyncId,
+                systemFields: item.systemFields,
+                payload: item.envelopeJson
+            });
+
+        const decideOutbox = Effect.fnUntraced(function* (decision: SyncReenqueuedRecordInterface) {
+            const pending = yield* repository.findOutbox(decision.syncZone, decision.syncId);
+            const existingColumns = isDefined(pending)
+                ? yield* Schema.decodeEffect(SYNC_CHANGED_COLUMNS_SCHEMA)(pending.changedColumns).pipe(Effect.orDie)
+                : [];
+            const keptColumns = [
+                ...decision.changedColumns,
+                ...existingColumns.filter(
+                    column => column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) || column.startsWith(SYNC_MOVED_TO_MARKER_PREFIX)
+                )
+            ];
+
+            if (isEmptyArray(keptColumns)) {
+                yield* repository.removeOutbox(decision.syncZone, decision.syncId);
+            } else {
+                const changedColumns = yield* stringifySyncJson(keptColumns);
+
+                yield* isDefined(pending)
+                    ? outboxRepository.replaceChangedColumns(decision.syncZone, decision.syncId, changedColumns)
+                    : outboxRepository.enqueue({
+                          recordType: decision.recordType,
+                          syncZone: decision.syncZone,
+                          syncId: decision.syncId,
+                          operation: SyncOutboxOperationEnum.SAVE,
+                          changedColumns
+                      });
+            }
+        });
+
+        const trackOutcome = Effect.fnUntraced(function* (
+            unit: SyncApplyUnitInterface,
+            outcome: SyncUnitOutcomeInterface,
+            tracker: SyncApplyTracker
+        ) {
+            if (outcome.isWritten) {
+                tracker.addTouched(unit.decoded.recordType, unit.decoded.recordName, outcome.touchedRows);
+                tracker.addAccountIds(outcome.accountIds);
+            }
+
+            tracker.addLeftMergeIds(outcome.leftMergeIds);
+            tracker.addTransactionIds([outcome.localId].filter(isDefined));
+
+            if (isDefined(outcome.keptColumns)) {
+                const decision = {
+                    recordType: unit.decoded.recordType,
+                    syncZone: unit.decoded.zone,
+                    syncId: unit.decoded.recordName,
+                    changedColumns: outcome.keptColumns
+                };
+
+                yield* decideOutbox(decision);
+                tracker.decideOutbox(decision);
+            }
+        });
+
+        const applyUnit = Effect.fnUntraced(function* (
+            rawUnit: SyncApplyUnitInterface,
+            held: SyncHeldQueue,
+            tracker: SyncApplyTracker,
+            isLastPass: boolean
+        ) {
+            const unit = yield* unitService.redirectMovedUnit(rawUnit);
+            const attempt = yield* inSavepoint(
+                unitService.applyUnit(
+                    unit,
+                    names => held.findWaitingFor(names),
+                    name => (isLastPass ? findWaitingMerge(name, held) : Effect.succeed(null))
+                )
+            );
+
+            if (Result.isFailure(attempt)) {
+                for (const item of unit.incoming) {
+                    held.delete(item);
+                    yield* holdPending(item, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE, item.decoded.zone);
+                }
+                tracker.reject({
+                    recordType: unit.decoded.recordType,
+                    recordName: unit.decoded.recordName,
+                    reason: getErrorMessage(attempt.failure)
+                });
+
+                return [];
+            }
+
+            const outcome = attempt.success;
+            const { missing, isLocalKept } = outcome;
+
+            if (isLocalKept) {
+                for (const item of unit.incoming) {
+                    held.delete(item);
+                    yield* keepLocal(item);
+                }
+                yield* outboxRepository.enqueue({
+                    recordType: unit.decoded.recordType,
+                    syncZone: unit.decoded.zone,
+                    syncId: unit.decoded.recordName,
+                    operation: SyncOutboxOperationEnum.SAVE,
+                    changedColumns: '[]'
+                });
+
+                return [];
+            }
+
+            if (isDefined(missing)) {
+                unit.incoming.forEach(item => {
+                    held.set(item, missing);
+                });
+
+                return [];
+            }
+
+            yield* persistApplied(unit);
+
+            unit.sources.forEach(source => {
+                held.delete(source);
+            });
+            const arrivals = [
+                ...unit.sources.map(source => source.decoded.recordName),
+                ...unit.decoded.rows.map(row => row.syncId),
+                ...outcome.touchedRows.map(([, syncId]) => syncId),
+                unit.decoded.recordName,
+                unit.decoded.linkId
+            ].filter(isDefined);
+
+            yield* trackOutcome(unit, outcome, tracker);
+
+            return arrivals;
+        });
+
+        return {
+            process: Effect.fn('SyncApplyPassService.process')(function* (
+                fresh: readonly SyncApplyItemInterface[],
+                tracker: SyncApplyTracker
+            ) {
+                const held = new SyncHeldQueue();
+                const received = new Set(fresh.flatMap(({ decoded }) => [decoded.recordName, ...decoded.rows.map(row => row.syncId)]));
+                let queue: readonly SyncApplyItemInterface[] = [
+                    ...[...fresh].sort((left, right) => Number(isTransaction(left)) - Number(isTransaction(right))),
+                    ...(yield* loadWaiting(received, new Set(fresh.map(getSyncItemKey)), tracker))
+                ];
+
+                let isLastPass = false;
+
+                while (isNotEmptyArray(queue)) {
+                    const { units, incomplete } = yield* buildUnits(queue);
+                    const named = new Set(isLastPass ? [] : units.flatMap(({ decoded }) => [decoded.recordName, decoded.linkId]));
+                    const independent: SyncApplyUnitInterface[] = [];
+                    const arrivals = new Set<string>();
+
+                    incomplete.forEach(item => {
+                        held.set(item, linkMissing(item));
+                    });
+
+                    for (const unit of units) {
+                        const merge = unit.decoded.rows[0].references.find(
+                            ({ column, key }) => column === mergeParentProperty && named.has(key)
+                        );
+
+                        if (isDefined(merge)) {
+                            unit.incoming.forEach(item => {
+                                held.set(item, merge);
+                            });
+                        } else {
+                            independent.push(unit);
+                        }
+                    }
+
+                    for (const unit of independent) {
+                        const arrived = yield* applyUnit(unit, held, tracker, isLastPass);
+
+                        arrived.forEach(name => arrivals.add(name));
+                    }
+
+                    if (arrivals.size > 0) {
+                        const { woken, knownKeys } = held.pullWokenFromArrivals(arrivals);
+                        const waiting = yield* loadWaiting(arrivals, knownKeys, tracker);
+                        const wokenFromLinks = held.pullWokenForLinks([...woken, ...waiting]);
+
+                        queue = [...woken, ...wokenFromLinks, ...waiting];
+                    } else {
+                        queue = [];
+                    }
+
+                    isLastPass = !isLastPass && isEmptyArray(queue);
+
+                    if (isLastPass) {
+                        const { sources, mergeNames } = held.pullSeparable();
+                        const known = new Set([...sources, ...[...held.values].map(({ item }) => item)].map(getSyncItemKey));
+
+                        queue = [...sources, ...(yield* loadWaiting(mergeNames, known, tracker))];
+                    }
+                }
+
+                for (const { item, missing } of held.values) {
+                    yield* holdPending(item, missing.tableName, missing.key);
+                }
+            })
+        };
+    })
+}) {
+    static readonly layer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
+        Layer.provide([SyncApplyRepository.layer, SyncOutboxRepository.layer, SyncRecordRepository.layer, SyncApplyUnitService.layer])
+    );
+}

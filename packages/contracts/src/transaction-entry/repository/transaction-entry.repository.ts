@@ -163,25 +163,18 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                                 )
                             )
                     ),
-                moveBackToOriginalTransactions: (canonicalTransactionId: number) => {
-                    const otherMergeId = sql`(SELECT merge.id FROM transactions source CROSS JOIN transactions merge ON merge.id = source.consolidation_parent_transaction_id AND merge.deleted_at IS NULL WHERE source.id = original_transaction_id AND merge.id != ${canonicalTransactionId})`;
-
-                    return Db.query(db =>
+                moveBackToOriginalTransactions: (canonicalTransactionId: number) =>
+                    Db.query(db =>
                         db
                             .update(TransactionEntryEntityTable)
-                            .set({
-                                transactionId: sql`COALESCE(${otherMergeId}, original_transaction_id)`,
-                                originalTransactionId: sql`CASE WHEN ${otherMergeId} IS NOT NULL THEN original_transaction_id END`
-                            })
+                            .set({ transactionId: TransactionEntryEntityTable.originalTransactionId, originalTransactionId: null })
                             .where(
                                 and(
                                     eq(TransactionEntryEntityTable.transactionId, canonicalTransactionId),
-                                    isNotNull(TransactionEntryEntityTable.originalTransactionId),
-                                    isNull(TransactionEntryEntityTable.deletedAt)
+                                    isNotNull(TransactionEntryEntityTable.originalTransactionId)
                                 )
                             )
-                    );
-                },
+                    ),
                 create: (input: TransactionEntryCreateEntityInterface) =>
                     Db.query(db => db.insert(TransactionEntryEntityTable).values([input]).returning()).pipe(
                         Effect.map(([transactionEntry]) => transactionEntry)

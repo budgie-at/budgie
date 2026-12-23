@@ -15,7 +15,7 @@ import { isRecord, isString } from '@rnw-community/shared';
 
 import { testDb } from '../scenario/test-db';
 
-import { applyPulledBatches, deviceLayer } from './apply-harness';
+import { applyPulledBatches, deviceLayer, drainOutbox } from './apply-harness';
 
 import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-options.interface';
 import type { FakeCloudTransport } from './fake-cloud-transport';
@@ -107,3 +107,6 @@ export const reconcileDevice = (database: DB) =>
         database,
         Effect.flatMap(HouseholdShareService, service => service.reconcile())
     );
+
+export const uploadDevice = (database: DB, clouds: ShareCloudsInterface) =>
+    Effect.andThen(reconcileDevice(database), drainOutbox(database, clouds));

@@ -195,6 +195,20 @@ describe('cloud-sync/restore-reset reconciliation', () => {
             })
         );
 
+        it.effect('drops the marker of a deleted record without deleting anything', () =>
+            Effect.gen(function* () {
+                const { restored, cloud } = yield* setupBackup;
+
+                yield* restored.$client.unsafe(
+                    `INSERT INTO sync_record (sync_zone, sync_id, record_type) VALUES ('personal', 'gone', 'Deleted')`
+                );
+                const results = yield* reconcileWithoutFetch(restored, cloud.inventory(PERSONAL_SYNC_ZONE));
+
+                expect(results).toEqual([]);
+                expect(yield* restored.$client.unsafe(`SELECT 1 FROM sync_record WHERE record_type = 'Deleted'`)).toEqual([]);
+            })
+        );
+
         it.effect('uploads only rows the zone never held and keeps rows the zone holds out of the outbox', () =>
             Effect.gen(function* () {
                 const { restored, cloud, account } = yield* setupBackup;

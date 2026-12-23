@@ -6,10 +6,10 @@ import * as Effect from 'effect/Effect';
 
 import { testDb } from '../scenario/test-db';
 
-import { readOutboxRows, refreshAllBalances, uploadDevice } from './apply-harness';
+import { readOutboxRows, refreshAllBalances } from './apply-harness';
 import { onAutomatedDevice } from './automation-harness';
 import { FakeCloudTransport } from './fake-cloud-transport';
-import { onShareDevice, prepareHousehold, pullZones, queryRows, reconcileDevice } from './share-harness';
+import { onShareDevice, prepareHousehold, pullZones, queryRows, uploadDevice } from './share-harness';
 
 import type { ShareCloudsInterface } from './share-harness';
 import type { DB } from '@budgie/contracts';
@@ -50,7 +50,6 @@ const makeMemberClouds = (): MemberCloudsInterface => {
 
 const syncDevice = (database: DB, clouds: ShareCloudsInterface, deviceId: string, isAutomated: boolean) =>
     Effect.gen(function* () {
-        yield* reconcileDevice(database);
         const uploaded = yield* uploadDevice(database, clouds);
 
         const results = yield* pullZones(database, clouds.household, deviceId, [HOUSEHOLD_SYNC_ZONE]);

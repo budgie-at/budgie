@@ -5,6 +5,8 @@ import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+
 import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-options.interface';
 import type { FakeCloudTransport } from './fake-cloud-transport';
 import type { ShareCloudsInterface } from './share-harness';
@@ -90,22 +92,49 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
 
             const cloudFor = (zone: string): FakeCloudTransport => (zone === HOUSEHOLD_SYNC_ZONE ? clouds.household : clouds.personal);
 
-            for (const save of batch.saves) {
+            const recordRepository = yield* SyncRecordRepository;
+            const applyService = yield* SyncApplyService;
+            const findConflicts = Effect.fnUntraced(function* (records: (typeof batch.saves)[number]['records']) {
+                const stored = yield* recordRepository.findByKeys(
+                    records.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName }))
+                );
+
+                return records
+                    .map(({ zone, recordName }) =>
+                        cloudFor(zone).findStale(
+                            zone,
+                            recordName,
+                            stored.find(row => row.syncZone === zone && row.syncId === recordName)?.systemFields ?? null
+                        )
+                    )
+                    .filter(isDefined);
+            });
+
+            const uploadSave = (save: (typeof batch.saves)[number]) => {
                 const systemFields = save.records.map(record => cloudFor(record.zone).upload([record])[0]);
 
                 for (const target of save.staleTargets) {
                     cloudFor(target.zone).remove('TransactionLeg', target.zone, target.recordName);
                 }
 
-                acknowledgements.push({
+                return {
                     syncZone: save.syncZone,
                     syncId: save.syncId,
                     syncRevision: save.syncRevision,
                     sentRecords: save.records.map((record, index) => ({ record, systemFields: systemFields[index] })),
                     deletedTargets: save.staleTargets
-                });
-            }
+                };
+            };
 
+            for (const save of batch.saves) {
+                const conflicts = yield* findConflicts(save.records);
+
+                if (isNotEmptyArray(conflicts)) {
+                    yield* Effect.forEach(conflicts, conflict => applyService.resolveConflict(conflict), { discard: true });
+                } else {
+                    acknowledgements.push(uploadSave(save));
+                }
+            }
             for (const deletion of batch.deletions) {
                 for (const target of deletion.targets) {
                     cloudFor(target.zone).remove(
@@ -136,7 +165,7 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
         })
     );
 
-export const uploadDevice = Effect.fnUntraced(function* (database: DB, clouds: ShareCloudsInterface) {
+export const drainOutbox = Effect.fnUntraced(function* (database: DB, clouds: ShareCloudsInterface) {
     const first = yield* uploadBatch(database, clouds);
     const saves = [...first.saves];
     const deletions = [...first.deletions];
@@ -152,7 +181,7 @@ export const uploadDevice = Effect.fnUntraced(function* (database: DB, clouds: S
 });
 
 export const pushDevice = (database: DB, cloud: FakeCloudTransport) =>
-    uploadDevice(database, { personal: cloud, household: cloud }).pipe(Effect.map(batch => batch.saves.length));
+    drainOutbox(database, { personal: cloud, household: cloud }).pipe(Effect.map(batch => batch.saves.length));
 
 export const pullDevice = (database: DB, cloud: FakeCloudTransport, deviceId: string, options: FakeCloudDeliveryOptionsInterface = {}) =>
     onDevice(database, applyPulledBatches(cloud, deviceId, options));

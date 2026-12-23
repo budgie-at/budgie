@@ -132,8 +132,11 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                 `SELECT DISTINCT e.transaction_id AS id
                     FROM accounts a
                     INNER JOIN transaction_entries e ON e.account_id = a.id
+                    INNER JOIN transactions t ON t.id = e.transaction_id
                     LEFT JOIN categories c ON c.id = e.category_id
-                    WHERE a.sync_zone <> ? AND (e.sync_zone <> a.sync_zone OR (c.id IS NOT NULL AND c.sync_zone <> a.sync_zone))
+                    WHERE a.sync_zone <> ? AND (e.sync_zone <> a.sync_zone OR (c.id IS NOT NULL AND c.sync_zone <> a.sync_zone)
+                        OR (t.sync_zone <> a.sync_zone AND NOT EXISTS (SELECT 1 FROM transaction_entries o WHERE o.transaction_id = t.id AND o.sync_zone = t.sync_zone
+                            UNION ALL SELECT 1 FROM transactions o WHERE o.sync_zone = a.sync_zone AND o.sync_id = t.sync_id)))
                     UNION
                     SELECT DISTINCT e.transaction_id
                     FROM transaction_entries e

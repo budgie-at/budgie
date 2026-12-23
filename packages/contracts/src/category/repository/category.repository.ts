@@ -14,6 +14,8 @@ import { makeTranslatableRepository } from '../../@generic/utils/make-translatab
 import { DefaultCategoryTranslationEntityTable } from '../../category-translation/table/default-category-translation-entity.table';
 import { PERSONAL_SYNC_ZONE } from '../../cloud-sync/constant/personal-sync-zone.constant';
 import { deriveSeedSyncId } from '../../cloud-sync/utils/derive-seed-sync-id.util';
+import { CommentEmbeddingEntityTable } from '../../comment-embedding/table/comment-embedding-entity.table';
+import { MerchantEmbeddingEntityTable } from '../../merchant-embedding/table/merchant-embedding-entity.table';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
 import { BORROWING_CATEGORY_SEED_KEY } from '../constant/borrowing-category-seed-key.constant';
@@ -33,6 +35,14 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                     .values(inputs.map(input => ({ ...input, titleSearch: input.title.toLowerCase() })))
                     .returning()
             );
+
+        const deleteLearnedById = Effect.fn('CategoryRepository.deleteLearnedById')(function* (id: number) {
+            yield* Db.query(db => db.delete(MerchantEmbeddingEntityTable).where(eq(MerchantEmbeddingEntityTable.categoryId, id)));
+            yield* Db.query(db => db.delete(CommentEmbeddingEntityTable).where(eq(CommentEmbeddingEntityTable.categoryId, id)));
+            yield* Db.query(db =>
+                db.delete(DefaultCategoryTranslationEntityTable).where(eq(DefaultCategoryTranslationEntityTable.categoryId, id))
+            );
+        });
 
         const buildLocalizedCategoryBaseQuery = (db: DB, language: LanguageEnum) =>
             db
@@ -92,7 +102,14 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                         )
                         .limit(1)
                 ).pipe(Effect.map(categories => categories.at(0))),
-            deleteById: (id: number) => Db.query(db => db.delete(CategoryEntityTable).where(eq(CategoryEntityTable.id, id))),
+            deleteLearnedById,
+            deleteById: Effect.fn('CategoryRepository.deleteById')(
+                function* (id: number) {
+                    yield* deleteLearnedById(id);
+                    yield* Db.query(db => db.delete(CategoryEntityTable).where(eq(CategoryEntityTable.id, id)));
+                },
+                effect => Db.transaction(effect)
+            ),
             countTransactionEntries: (categoryId: number) =>
                 Db.query(db =>
                     db

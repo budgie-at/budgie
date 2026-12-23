@@ -12,10 +12,13 @@ import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
 import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-balance-refresher.service';
+import { SyncApplyPassService } from '../src/apply/service/sync-apply-pass.service';
 import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.service';
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
+import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.service';
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
-import { SyncMergeReleaseService } from '../src/apply/service/sync-merge-release.service';
+import { SyncEntryApplyService } from '../src/apply/service/sync-entry-apply.service';
+import { SyncMergeService } from '../src/apply/service/sync-merge.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../src/mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
@@ -27,11 +30,13 @@ import type { SyncPendingCreateEntityInterface } from '@budgie/contracts';
 
 const DONE_OUTCOME: SyncUnitOutcomeInterface = {
     missing: null,
+    isLocalKept: false,
     isWritten: true,
     touchedRows: [],
     accountIds: [],
     keptColumns: null,
-    leftMergeId: null
+    leftMergeIds: [],
+    localId: null
 };
 
 const makeCategoryRecord = (recordName: string, zone = PERSONAL_SYNC_ZONE, parentSyncId?: string): SyncIncomingRecordInterface => ({
@@ -122,12 +127,13 @@ const makeApplyHarness = (options: HarnessOptions) => {
             }),
         removePending: () => Effect.void,
         removePendingBatch: () => Effect.void,
+        findLastPendingId: Effect.succeed(0),
         countPending: Effect.sync(() => addedPending.length)
     });
     const applyStateLayer = Layer.mock(SyncApplyStateRepository, {
         withoutTriggers: <A, E, R>(effect: Effect.Effect<A, E, R>) => effect
     });
-    const outboxLayer = Layer.mock(SyncOutboxRepository, {});
+    const outboxLayer = Layer.mock(SyncOutboxRepository, { removeSavesOfMissing: Effect.succeed([]) });
     const recordRepoLayer = Layer.mock(SyncRecordRepository, {
         findByKeys: () => Effect.succeed([]),
         upsert: () => Effect.void,
@@ -149,6 +155,9 @@ const makeApplyHarness = (options: HarnessOptions) => {
             })
     });
 
+    const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
+        Layer.provide([applyRepoLayer, outboxLayer, recordRepoLayer, unitServiceLayer])
+    );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(
             Layer.mergeAll(
@@ -158,8 +167,14 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 recordRepoLayer,
                 balanceRefresherLayer,
                 derivedMatcherLayer,
-                unitServiceLayer,
-                Layer.mock(SyncMergeReleaseService, { separate: () => Effect.succeed([]) })
+                passLayer,
+                Layer.mock(SyncChildApplyService, {}),
+                Layer.mock(SyncEntryApplyService, { findMergeName: () => null }),
+                Layer.mock(SyncMergeService, {
+                    isGenerated: () => false,
+                    endMerges: () => Effect.succeed([]),
+                    settle: () => Effect.succeed([])
+                })
             )
         ),
         Layer.provideMerge(dbLayer)

@@ -802,7 +802,18 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                                     inArray(TransactionEntityTable.toAccountId, accountIds),
                                     inArray(TransactionEntityTable.fromAccountId, accountIds)
                                 ),
-                                gte(TransactionEntityTable.deletedAt, archivedAt)
+                                gte(TransactionEntityTable.deletedAt, archivedAt),
+                                exists(
+                                    db
+                                        .select({ id: TransactionEntryEntityTable.id })
+                                        .from(TransactionEntryEntityTable)
+                                        .where(
+                                            or(
+                                                eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id),
+                                                eq(TransactionEntryEntityTable.originalTransactionId, TransactionEntityTable.id)
+                                            )
+                                        )
+                                )
                             )
                         )
                 ),

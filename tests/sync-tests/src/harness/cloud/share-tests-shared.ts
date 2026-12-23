@@ -4,9 +4,8 @@ import { HOUSEHOLD_SYNC_ZONE, Db } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { uploadDevice } from './apply-harness';
 import { makeShareClouds } from './cloud-fixtures';
-import { onShareDevice, prepareHousehold, pullZones, queryRows } from './share-harness';
+import { onShareDevice, prepareHousehold, pullZones, queryRows, uploadDevice } from './share-harness';
 
 import type { ShareCloudsInterface } from './share-harness';
 import type { DB, SyncZoneRoleEnum } from '@budgie/contracts';

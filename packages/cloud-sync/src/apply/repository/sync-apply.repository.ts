@@ -1,13 +1,23 @@
-import { SyncRecordTypeEnum, InstrumentEntityTable, Db, SyncOutboxEntityTable, SyncPendingEntityTable } from '@budgie/contracts';
-import { and, eq, inArray, ne, sql } from 'drizzle-orm';
-import * as Arr from 'effect/Array';
+import {
+    Db,
+    HOUSEHOLD_SYNC_ZONE,
+    InstrumentEntityTable,
+    PERSONAL_SYNC_ZONE,
+    SyncOutboxEntityTable,
+    SyncPendingEntityTable,
+    SyncRecordTypeEnum
+} from '@budgie/contracts';
+import { and, between, eq, ne, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
+import { SYNC_NATURAL_KEY_PROPERTIES } from '../../mapping/constant/sync-natural-key-properties.constant';
+import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
+import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 
 import type { SYNC_INSTRUMENT_DEFINITION_SCHEMA } from '../../mapping/constant/sync-instrument-definition-schema.constant';
 import type { SyncFamilyRecordInterface } from '../interface/sync-family-record.interface';
@@ -15,40 +25,30 @@ import type { SyncLocalIdInterface } from '../interface/sync-local-id.interface'
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncPausedZoneInterface } from '../interface/sync-paused-zone.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
-import type { DbError, SyncPendingCreateEntityInterface } from '@budgie/contracts';
+import type { SyncPendingCreateEntityInterface } from '@budgie/contracts';
 import type { SQL } from 'drizzle-orm';
 
 const SAVEPOINT = 'sync_apply_unit';
-const CHUNK_SIZE = 500;
-
-const readInChunks = Effect.fnUntraced(function* <T>(
-    items: readonly string[],
-    runChunk: (chunk: readonly string[], placeholders: string) => Effect.Effect<readonly T[], DbError, Db>
-) {
-    if (isEmptyArray(items)) {
-        return [];
-    }
-
-    const chunks = yield* Effect.forEach(Arr.chunksOf(items, CHUNK_SIZE), chunk => runChunk(chunk, chunk.map(() => '?').join(', ')));
-
-    return chunks.flat();
-});
+const IS_FAMILY_TYPE = `record_type IN ('${SyncRecordTypeEnum.TRANSACTION}', '${SyncRecordTypeEnum.TRANSACTION_LEG}')`;
+const SYNC_ZONES = [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE];
+const IS_NAMED = `x.${SYNC_ANY_ZONE_SQL} AND x.sync_id = sync_pending.missing_sync_id`;
+const IS_MISSING_ROW_PRESENT = [
+    ...Object.keys(SYNC_TABLE_DESCRIPTORS).map(tableName => [tableName, `SELECT 1 FROM "${tableName}" x WHERE ${IS_NAMED}`]),
+    ...Object.entries(SYNC_NATURAL_KEY_PROPERTIES).map(([tableName, column]) => [
+        tableName,
+        `SELECT 1 FROM "${tableName}" x WHERE x."${column}" = sync_pending.missing_sync_id`
+    ]),
+    ['transactions', `SELECT 1 FROM sync_record x WHERE ${IS_NAMED}`],
+    ['transactions', `SELECT 1 FROM sync_pending x WHERE ${IS_NAMED}`]
+]
+    .map(([tableName, query]) => `(sync_pending.missing_record_type = '${tableName}' AND EXISTS (${query}))`)
+    .join(' OR ');
 
 const removePendingByCondition = (condition: SQL | undefined) => Db.query(db => db.delete(SyncPendingEntityTable).where(condition));
 
-const forEachPendingKeyChunk = <A, E, R>(
-    keys: readonly { readonly syncZone: string; readonly syncId: string }[],
-    runChunk: (condition: SQL | undefined) => Effect.Effect<A, E, R>
-) =>
-    Effect.forEach(Object.entries(Arr.groupBy(keys, ({ syncZone }) => syncZone)), ([syncZone, zoneKeys]) =>
-        Effect.forEach(
-            Arr.chunksOf(
-                zoneKeys.map(({ syncId }) => syncId),
-                CHUNK_SIZE
-            ),
-            chunk => runChunk(and(eq(SyncPendingEntityTable.syncZone, syncZone), inArray(SyncPendingEntityTable.syncId, chunk)))
-        )
-    );
+const isPendingKey = (keys: ReadonlyArray<{ readonly syncZone: string; readonly syncId: string }>) =>
+    sql`(${SyncPendingEntityTable.syncZone}, ${SyncPendingEntityTable.syncId}) IN (
+        SELECT json_extract(value, '$.syncZone'), json_extract(value, '$.syncId') FROM json_each(${JSON.stringify(keys)}))`;
 
 export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()('@budgie/cloud-sync/SyncApplyRepository', {
     make: Effect.succeed({
@@ -86,25 +86,19 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                 )
             ),
         findLocalIdsBySyncIds: (tableName: string, syncIds: readonly string[]) =>
-            readInChunks(syncIds, (chunk, placeholders) =>
-                Db.unsafeRead<{ readonly localId: number; readonly syncZone: string; readonly syncId: string }>(
-                    `SELECT rowid AS localId, sync_zone AS syncZone, sync_id AS syncId FROM "${tableName}" WHERE sync_id IN (${placeholders}) ORDER BY rowid`,
-                    chunk
-                )
+            Db.unsafeRead<{ readonly localId: number; readonly syncZone: string; readonly syncId: string }>(
+                `SELECT rowid AS localId, sync_zone AS syncZone, sync_id AS syncId FROM "${tableName}" WHERE sync_id IN (SELECT value FROM json_each(?)) ORDER BY rowid`,
+                [JSON.stringify(syncIds)]
             ),
         findInstrumentIdsByCodes: (codes: readonly string[]) =>
-            readInChunks(codes, (chunk, placeholders) =>
-                Db.unsafeRead<{ readonly localId: number; readonly code: string }>(
-                    `SELECT id AS localId, code FROM instruments WHERE code IN (${placeholders})`,
-                    chunk
-                )
+            Db.unsafeRead<{ readonly localId: number; readonly code: string }>(
+                `SELECT id AS localId, code FROM instruments WHERE code IN (SELECT value FROM json_each(?))`,
+                [JSON.stringify(codes)]
             ),
         findNaturalKeyIds: (tableName: string, keyColumn: string, keys: readonly string[]) =>
-            readInChunks(keys, (chunk, placeholders) =>
-                Db.unsafeRead<{ readonly localId: number; readonly key: string }>(
-                    `SELECT rowid AS localId, "${keyColumn}" AS key FROM "${tableName}" WHERE "${keyColumn}" IN (${placeholders}) ORDER BY rowid`,
-                    chunk
-                )
+            Db.unsafeRead<{ readonly localId: number; readonly key: string }>(
+                `SELECT rowid AS localId, "${keyColumn}" AS key FROM "${tableName}" WHERE "${keyColumn}" IN (SELECT value FROM json_each(?)) ORDER BY rowid`,
+                [JSON.stringify(keys)]
             ),
         resolveInstrument: Effect.fn('SyncApplyRepository.resolveInstrument')(function* (
             code: string,
@@ -143,11 +137,6 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                 `SELECT rowid AS localId FROM "${tableName}" WHERE "${keyColumn}" = ? ORDER BY rowid LIMIT 1`,
                 [key]
             ).pipe(Effect.map(rows => rows.at(0)?.localId ?? null)),
-        findEntryAccountIds: (transactionLocalId: number) =>
-            Db.unsafeRead<{ readonly accountId: number }>(
-                `SELECT DISTINCT account_id AS accountId FROM transaction_entries WHERE transaction_id = ?`,
-                [transactionLocalId]
-            ).pipe(Effect.map(rows => rows.map(({ accountId }) => accountId))),
         insertRow: (tableName: string, columns: Readonly<Record<string, SyncCellType>>) => {
             const names = Object.keys(columns);
 
@@ -186,24 +175,22 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                 { type: 'update', tables: [tableName] },
                 Db.query(db => db.$client.unsafe(`UPDATE "${tableName}" SET title_search = lower(title) WHERE rowid = ?`, [localId]))
             ),
+        findTransactionAccounts: (transactionLocalIds: readonly number[]) =>
+            Db.unsafeRead<{ readonly syncId: string; readonly accountId: number | null }>(
+                `SELECT t.sync_id AS syncId, e.account_id AS accountId FROM transactions t
+                        LEFT JOIN transaction_entries e ON e.transaction_id = t.id WHERE t.id IN (SELECT value FROM json_each(?))`,
+                [JSON.stringify(transactionLocalIds)]
+            ),
         findFamilyRecords: (linkId: string) => {
             const pattern = `%"linkId":"${linkId}"%`;
 
             return Db.unsafeRead<SyncFamilyRecordInterface>(
                 `SELECT sync_zone AS syncZone, sync_id AS syncId, payload, system_fields AS systemFields, 0 AS isPending
-                    FROM sync_record WHERE record_type IN (?, ?) AND payload LIKE ?
+                    FROM sync_record WHERE ${IS_FAMILY_TYPE} AND payload LIKE ?
                     UNION ALL
                     SELECT sync_zone, sync_id, payload, system_fields, 1
-                    FROM sync_pending WHERE record_type IN (?, ?) AND missing_record_type <> ? AND payload LIKE ?`,
-                [
-                    SyncRecordTypeEnum.TRANSACTION,
-                    SyncRecordTypeEnum.TRANSACTION_LEG,
-                    pattern,
-                    SyncRecordTypeEnum.TRANSACTION,
-                    SyncRecordTypeEnum.TRANSACTION_LEG,
-                    SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE,
-                    pattern
-                ]
+                    FROM sync_pending WHERE ${IS_FAMILY_TYPE} AND missing_record_type <> ? AND payload LIKE ?`,
+                [pattern, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE, pattern]
             );
         },
         findOutbox: (syncZone: string, syncId: string) =>
@@ -232,8 +219,7 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
             ),
         removePending: (syncZone: string, syncId: string) =>
             removePendingByCondition(and(eq(SyncPendingEntityTable.syncZone, syncZone), eq(SyncPendingEntityTable.syncId, syncId))),
-        removePendingBatch: (keys: readonly { readonly syncZone: string; readonly syncId: string }[]) =>
-            isNotEmptyArray(keys) ? forEachPendingKeyChunk(keys, removePendingByCondition) : Effect.void,
+        removePendingBatch: (keys: Parameters<typeof isPendingKey>[0]) => removePendingByCondition(isPendingKey(keys)),
         removePausedDeletion: (syncZone: string, syncId: string) =>
             removePendingByCondition(
                 and(
@@ -243,27 +229,22 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                     sql`json_extract(${SyncPendingEntityTable.payload}, '$.deletion') = 1`
                 )
             ),
-        findPendingByKeys: (keys: readonly { readonly syncZone: string; readonly syncId: string }[]) =>
-            isEmptyArray(keys)
-                ? Effect.succeed([])
-                : forEachPendingKeyChunk(keys, condition => Db.query(db => db.select().from(SyncPendingEntityTable).where(condition))).pipe(
-                      Effect.map(batches => batches.flat(2))
-                  ),
-        findPendingWaitingFor: (missingSyncIds: readonly string[]) =>
-            isEmptyArray(missingSyncIds)
-                ? Effect.succeed([])
-                : Db.query(db =>
-                      db
-                          .select()
-                          .from(SyncPendingEntityTable)
-                          .where(
-                              and(
-                                  inArray(SyncPendingEntityTable.missingSyncId, [...missingSyncIds]),
-                                  ne(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE)
-                              )
-                          )
-                          .orderBy(SyncPendingEntityTable.id)
-                  ),
+        findPendingByKeys: (keys: Parameters<typeof isPendingKey>[0]) =>
+            Db.query(db => db.select().from(SyncPendingEntityTable).where(isPendingKey(keys))),
+        findPendingWaitingFor: (missingSyncIds: readonly string[], limit: number) =>
+            Db.query(db =>
+                db
+                    .select()
+                    .from(SyncPendingEntityTable)
+                    .where(
+                        and(
+                            sql`${SyncPendingEntityTable.missingSyncId} IN (SELECT value FROM json_each(${JSON.stringify(missingSyncIds)}))`,
+                            ne(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE)
+                        )
+                    )
+                    .orderBy(SyncPendingEntityTable.id)
+                    .limit(limit)
+            ),
         findSchemaPaused: Db.query(db =>
             db
                 .select()
@@ -271,6 +252,26 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                 .where(eq(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE))
                 .orderBy(SyncPendingEntityTable.id)
         ),
+        findLastPendingId: Db.unsafeRead<{ readonly id: number | null }>('SELECT MAX(id) AS id FROM sync_pending').pipe(
+            Effect.map(rows => rows[0].id ?? 0)
+        ),
+        findResolvablePending: (afterId: number, lastId: number, limit: number) =>
+            Db.query(db =>
+                db
+                    .select()
+                    .from(SyncPendingEntityTable)
+                    .where(and(between(SyncPendingEntityTable.id, afterId + 1, lastId), sql.raw(`(${IS_MISSING_ROW_PRESENT})`)))
+                    .orderBy(SyncPendingEntityTable.id)
+                    .limit(limit)
+            ),
+        hasSplitLeg: (linkId: string) =>
+            Db.unsafeRead<{ readonly found: number }>(
+                `SELECT 1 AS found FROM sync_record WHERE sync_id = ? AND record_type = ?
+                    UNION ALL
+                    SELECT 1 FROM sync_pending WHERE sync_zone IN (?, ?) AND sync_id = ? AND record_type = ?
+                    LIMIT 1`,
+                [linkId, SyncRecordTypeEnum.TRANSACTION_LEG, ...SYNC_ZONES, linkId, SyncRecordTypeEnum.TRANSACTION_LEG]
+            ).pipe(Effect.map(isNotEmptyArray)),
         countPending: Db.unsafeRead<{ readonly total: number }>(
             `SELECT COUNT(*) AS total FROM sync_pending WHERE missing_record_type <> ?`,
             [SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE]
