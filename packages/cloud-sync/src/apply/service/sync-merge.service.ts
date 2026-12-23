@@ -107,16 +107,6 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             yield* Effect.forEach(ids, id => unconsolidationService.unconsolidateById(id), { discard: true });
             yield* repository.deleteBalance(accountLocalId);
 
-            for (const { syncZone, syncId } of yield* repository.findUploadedOfAccount(accountLocalId)) {
-                yield* outboxRepository.enqueue({
-                    recordType: SyncRecordTypeEnum.TRANSACTION,
-                    syncZone,
-                    syncId,
-                    operation: SyncOutboxOperationEnum.DELETE,
-                    changedColumns: '[]'
-                });
-            }
-
             return { accountIds, transactionIds: [...ids, ...sources.map(({ id }) => id)] };
         });
 

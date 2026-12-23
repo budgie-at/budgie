@@ -200,6 +200,13 @@ export const editsOf = (database: DB) => {
             Effect.flatMap(idOf(`categories WHERE title = '${title}'`), id =>
                 onServices(Effect.flatMap(CategoryService, service => service.deleteById(id)))
             ),
+        move: (externalId: string, to: string) =>
+            Effect.flatMap(accountId(to), id =>
+                edit(
+                    `UPDATE transaction_entries SET account_id = ? WHERE transaction_id = ${byExternalId(externalId)}`,
+                    id
+                ).pipe(Effect.andThen(edit(`UPDATE transactions SET from_account_id = ? WHERE external_id = ?`, id, externalId)))
+            ),
         removeNamed: (name: string) =>
             Effect.flatMap(idOf(`transactions WHERE COALESCE(external_id, title) = '${name}'`), id =>
                 onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))

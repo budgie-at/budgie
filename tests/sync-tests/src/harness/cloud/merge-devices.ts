@@ -46,7 +46,7 @@ export const REFUNDED = { links: ['rf-refund-0 > rf-expense'], merges: ['REFUND'
 
 let spies = 0;
 
-const openDevice = (database: DB, other: DB, cloud: FakeCloudTransport, deviceId: string) => {
+export const openDevice = (database: DB, other: DB, cloud: FakeCloudTransport, deviceId: string) => {
     const spy = Effect.sync(() => {
         spies += 1;
 

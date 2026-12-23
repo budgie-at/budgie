@@ -57,13 +57,6 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                 ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
             deleteBalance: (accountLocalId: number) =>
                 write('account_balances', 'delete', `DELETE FROM account_balances WHERE account_id ${IN_IDS}`, [accountLocalId]),
-            findUploadedOfAccount: (accountLocalId: number) =>
-                Db.unsafeRead<Pick<SyncMergeStateInterface, 'syncZone' | 'syncId'>>(
-                    `SELECT t.sync_zone AS syncZone, t.sync_id AS syncId FROM transactions t
-                    WHERE t.type <> 'TRANSFER' AND (t.from_account_id = ?1 OR t.to_account_id = ?1)
-                        AND (${IS_QUEUED} OR EXISTS (SELECT 1 FROM sync_record r WHERE r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id))`,
-                    [accountLocalId]
-                ),
             clearCategory: (categoryLocalId: number) =>
                 write('transaction_entries', 'update', `UPDATE transaction_entries SET category_id = NULL WHERE category_id ${IN_IDS}`, [
                     categoryLocalId
