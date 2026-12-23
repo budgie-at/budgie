@@ -168,6 +168,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 yield* stateStore.update({ stateSerialization: null, restorePhase: CloudSyncRestorePhaseEnum.FETCHING });
             }
 
+            yield* applyService.findPausedZones.pipe(Effect.map(state.trackPausedZones));
             yield* Ref.set(state.isBatchFailed, false);
             const startedFrom = yield* transport.startSync(scope, stateSerialization).pipe(
                 Effect.as(stateSerialization),

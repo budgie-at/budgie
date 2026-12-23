@@ -172,6 +172,8 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                   })
                 : null;
 
+            state.trackPausedZones(conflictResult?.pausedZones ?? []);
+
             if (failure.recordType === CLOUD_SYNC_RECORDS.metaRecordType && (yield* Ref.get(state.session)).isAwaitingMeta) {
                 yield* engineService.stopEngineUnlocked(
                     failure.code === ICloudErrorCode.QUOTA_EXCEEDED

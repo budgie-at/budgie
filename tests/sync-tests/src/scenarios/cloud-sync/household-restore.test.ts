@@ -4,6 +4,7 @@ import { TestSeedService, assertStoredBalancesMatchLedger, makeTestDbLayer } fro
 import {
     CloudSyncRestorePhaseEnum,
     CloudSyncStatusEnum,
+    ICloudErrorCode,
     ICloudParticipantRole,
     ICloudSyncScope,
     ICloudZoneChangeReason,
@@ -35,9 +36,11 @@ import {
     readPersonalBalances,
     refreshAllBalances,
     seedHouseholdLedger,
+    failedSaveOf,
     fetchedEvent,
     makeSyncServiceContext,
     metaWith,
+    sentEvent,
     syncService
 } from '../../harness';
 
@@ -134,6 +137,24 @@ const addRestoredTags = testDb.$client
             )
         )
     );
+
+const addTag = (syncId: string, syncZone: string) =>
+    testDb.$client.unsafe(`INSERT INTO tags (sync_id, sync_zone, title, title_search) VALUES (?, ?, ?, ?)`, [
+        syncId,
+        syncZone,
+        syncId,
+        syncId
+    ]);
+
+const conflictOf = (payload: ReturnType<typeof newerTag>, schemaVersion: number) =>
+    sentEvent({
+        failedSaves: [
+            {
+                ...failedSaveOf(payload, ICloudErrorCode.SERVER_RECORD_CHANGED, 'changed', null),
+                serverRecord: { ...payload, schemaVersion, encryptedFields: { title: 'Newer' } }
+            }
+        ]
+    });
 
 const goneTagZones = testDb.$client
     .unsafe<{ readonly zone: string }>(`SELECT sync_zone AS zone FROM tags WHERE sync_id LIKE 'gone-%' ORDER BY sync_zone`)
@@ -427,10 +448,15 @@ describe('cloud-sync/household restore', () => {
         })
     );
 
-    it.effect('does not upload an edited row whose deletion is held once the pause ends', () =>
+    it.effect.each(
+        [SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT].flatMap(role => [
+            { role, isHouseholdEnded: false },
+            { role, isHouseholdEnded: true }
+        ])
+    )('does not upload an edited row whose deletion is held once the pause ends: %j', ({ role, isHouseholdEnded }) =>
         Effect.gen(function* () {
-            const newer = newerTag(SyncZoneRoleEnum.OWNER, 'Personal');
-            const restore = yield* restoreWithPausedZone(SyncZoneRoleEnum.OWNER, HOUSEHOLD_CLOUD_ZONE);
+            const newer = newerTag(role, 'Personal');
+            const restore = yield* restoreWithPausedZone(role, HOUSEHOLD_CLOUD_ZONE);
             const { behavior } = restore.context.transport;
 
             yield* restore.context.run(
@@ -443,14 +469,66 @@ describe('cloud-sync/household restore', () => {
                     yield* service.handleFetchedChanges({ ...fetchedEvent(), deletions: [{ ...newer, recordName: 'gone-personal' }] });
                     yield* testDb.$client.unsafe(`UPDATE tags SET title = 'Edited' WHERE sync_id = 'gone-personal'`);
                     yield* service.handleFetchedChanges({ ...fetchedEvent(), deletions: [newer] });
+
+                    if (isHouseholdEnded) {
+                        yield* service.handleZoneChange(deletedHousehold(role));
+                    }
+
                     yield* finishFetch(service);
-                    expect(yield* goneTagZones).toEqual([HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]);
+                    expect(yield* countRows(testDb, `tags WHERE sync_id = 'gone-personal'`)).toBe(1);
 
                     yield* restartEngine(service);
-                    expect(yield* goneTagZones).toEqual([HOUSEHOLD_SYNC_ZONE]);
+                    expect(yield* countRows(testDb, `tags WHERE sync_id = 'gone-personal'`)).toBe(0);
                     expect(uploadedNames(restore.context.transport.calls)).not.toContain('gone-personal');
                 })
             );
+        })
+    );
+
+    it.effect('holds uploads of a zone paused by an upload conflict, also after a restart', () =>
+        Effect.gen(function* () {
+            const newer = newerTag(SyncZoneRoleEnum.OWNER, 'Personal');
+            const restore = yield* restoreWithPausedZone(SyncZoneRoleEnum.OWNER, HOUSEHOLD_CLOUD_ZONE);
+
+            yield* restore.context.run(
+                Effect.gen(function* () {
+                    const service = yield* restore.run;
+
+                    yield* finishFetch(service);
+                    yield* service.handleZoneChange(deletedHousehold(SyncZoneRoleEnum.OWNER));
+                    yield* service.handleSentChanges(conflictOf(newer, newer.schemaVersion));
+                    yield* addTag('new-personal', PERSONAL_SYNC_ZONE);
+                    yield* service.drain;
+                    expect(uploadedNames(restore.context.transport.calls)).not.toContain('new-personal');
+
+                    yield* restartEngine(service);
+                    expect(uploadedNames(restore.context.transport.calls)).not.toContain('new-personal');
+                })
+            );
+        })
+    );
+
+    it.effect('keeps an unshared account when an upload conflict ends the pause', () =>
+        Effect.gen(function* () {
+            const restore = yield* restoreUnsharedAccount(SyncZoneRoleEnum.PARTICIPANT);
+            const newer = newerTag(SyncZoneRoleEnum.PARTICIPANT, 'Personal');
+
+            yield* restore.context.run(
+                Effect.gen(function* () {
+                    const service = yield* restore.run;
+
+                    yield* service.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+                    restore.context.transport.behavior.zoneInventory = [restore.unshared];
+                    yield* service.handleFetchedChanges(fetchedEvent([newer, restore.unshared]));
+                    yield* service.handleSentChanges(conflictOf(newer, SYNC_RECORD_SCHEMA_VERSION));
+                    yield* service.handleDidFetch({ scope: ICloudSyncScope.SHARED });
+                    expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.FETCHING);
+
+                    yield* restartEngine(service);
+                    expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
+                })
+            );
+            yield* expectUnsharedAccountKept;
         })
     );
 
@@ -507,22 +585,29 @@ describe('cloud-sync/household restore', () => {
         })
     );
 
-    it.effect.each([SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT])('finishes the restore when a paused household ends: %s', role =>
-        Effect.gen(function* () {
-            const restore = yield* restoreWithPausedZone(role, HOUSEHOLD_CLOUD_ZONE);
+    it.effect.each([SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT])(
+        'finishes the restore when a paused household ends, and uploads a new one: %s',
+        role =>
+            Effect.gen(function* () {
+                const restore = yield* restoreWithPausedZone(role, HOUSEHOLD_CLOUD_ZONE);
 
-            yield* restore.context.run(
-                Effect.gen(function* () {
-                    const service = yield* restore.run;
+                yield* restore.context.run(
+                    Effect.gen(function* () {
+                        const service = yield* restore.run;
 
-                    yield* finishFetch(service);
-                    expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.FETCHING);
+                        yield* finishFetch(service);
+                        expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.FETCHING);
 
-                    yield* service.handleZoneChange(deletedHousehold(role));
-                    expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
-                })
-            );
-        })
+                        yield* service.handleZoneChange(deletedHousehold(role));
+                        expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
+
+                        yield* service.prepareHouseholdOwnerZone();
+                        yield* addTag('next-household', HOUSEHOLD_SYNC_ZONE);
+                        yield* service.drain;
+                        expect(uploadedNames(restore.context.transport.calls)).toContain('next-household');
+                    })
+                );
+            })
     );
 
     it.effect('uploads personal changes without sharing accounts while the household zone is paused', () =>
@@ -535,10 +620,8 @@ describe('cloud-sync/household restore', () => {
                     const { id } = yield* new TestSeedService(testDb).account({ title: 'Private' });
 
                     yield* testDb.$client.unsafe(`UPDATE settings SET household_share_everything = 1`);
-                    yield* testDb.$client.unsafe(
-                        `INSERT INTO tags (sync_id, sync_zone, title, title_search) VALUES ('new-personal', ?, 'New', 'new'), ('new-household', ?, 'New', 'new')`,
-                        [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
-                    );
+                    yield* addTag('new-personal', PERSONAL_SYNC_ZONE);
+                    yield* addTag('new-household', HOUSEHOLD_SYNC_ZONE);
                     yield* service.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
 
                     const uploaded = uploadedNames(restore.context.transport.calls);

@@ -66,6 +66,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                     }
                 }
 
+                state.pausedLabels.delete(HOUSEHOLD_SYNC_ZONE);
                 yield* mode === HouseholdEndModeEnum.KEEP_PERSONAL_COPY
                     ? householdMembershipService.keepPersonalCopy()
                     : householdMembershipService.dropHouseholdData();
@@ -73,7 +74,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                 yield* patch({ isSharedEngineRunning: false });
 
                 if ((yield* Ref.get(state.session)).isHouseholdReconciling) {
-                    yield* state.finishHouseholdReconciliation;
+                    yield* state.finishReconciliation({ isHouseholdReconciling: false });
                 }
 
                 yield* refreshZones();

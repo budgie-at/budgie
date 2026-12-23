@@ -87,20 +87,12 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             return true;
         });
 
-        const trackPausedLabels = applyService.findPausedZones.pipe(
-            Effect.map(zones => {
-                zones.forEach(({ syncZone }) => state.pausedLabels.add(syncZone));
-
-                return state.pausedLabels;
-            })
-        );
-
         const completeOwnerReconciliation = Effect.fnUntraced(function* (zoneName: string) {
             if (!(yield* householdService.isHouseholdShareActive(zoneName))) {
                 yield* transport.deleteZone(scope, zoneName).pipe(Effect.catchTags({ CloudSyncTransportError: () => Effect.void }));
                 yield* householdService.endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY);
             } else if (yield* reconcileZone(HOUSEHOLD_SYNC_ZONE, scope, zoneName)) {
-                yield* state.finishHouseholdReconciliation;
+                yield* state.finishReconciliation({ isHouseholdReconciling: false });
             }
         });
 
@@ -111,24 +103,20 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 return;
             }
 
-            const pausedLabels = yield* trackPausedLabels;
-
             if ((yield* Ref.get(state.session)).isReconciling) {
                 if (
-                    pausedLabels.has(PERSONAL_SYNC_ZONE) ||
+                    state.pausedLabels.has(PERSONAL_SYNC_ZONE) ||
                     !(yield* reconcileZone(PERSONAL_SYNC_ZONE, scope, CLOUD_SYNC_RECORDS.personalZoneName))
                 ) {
                     return;
                 }
 
-                yield* patch({ isReconciling: false });
+                yield* state.finishReconciliation({ isReconciling: false });
             }
 
             const household = state.zones.get(HOUSEHOLD_SYNC_ZONE);
 
-            if (!(yield* Ref.get(state.session)).isHouseholdReconciling) {
-                yield* state.finishHouseholdReconciliation;
-            } else if (isDefined(household) && pausedLabels.size === 0) {
+            if ((yield* Ref.get(state.session)).isHouseholdReconciling && isDefined(household) && state.pausedLabels.size === 0) {
                 yield* household.role === SyncZoneRoleEnum.OWNER
                     ? completeOwnerReconciliation(household.zoneName)
                     : triggerSyncNow(ICloudSyncScope.SHARED);
@@ -152,10 +140,10 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             if (
                 household?.databaseScope === SyncDatabaseScopeEnum.SHARED &&
                 !(yield* Ref.get(state.session)).isReconciling &&
-                (yield* trackPausedLabels).size === 0 &&
+                state.pausedLabels.size === 0 &&
                 (yield* reconcileZone(HOUSEHOLD_SYNC_ZONE, ICloudSyncScope.SHARED, household.zoneName))
             ) {
-                yield* state.finishHouseholdReconciliation;
+                yield* state.finishReconciliation({ isHouseholdReconciling: false });
             }
         });
 
@@ -217,9 +205,9 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     }
                 }
 
-                yield* trackPausedLabels;
-
                 const result = yield* applyService.apply({ records, deletions });
+
+                state.trackPausedZones(result.pausedZones);
 
                 yield* Ref.update(state.session, current => {
                     const unblocked = current.blocked === CloudSyncStatusEnum.UPDATE_REQUIRED ? null : current.blocked;
@@ -227,7 +215,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     return {
                         ...current,
                         fetchedRecordCount: current.fetchedRecordCount + event.records.length,
-                        blocked: isNotEmptyArray(result.pausedZones) ? CloudSyncStatusEnum.UPDATE_REQUIRED : unblocked
+                        blocked: state.pausedLabels.size > 0 ? CloudSyncStatusEnum.UPDATE_REQUIRED : unblocked
                     };
                 });
 

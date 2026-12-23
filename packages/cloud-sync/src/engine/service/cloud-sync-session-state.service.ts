@@ -28,6 +28,7 @@ import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
 
 import type { SyncOwnerTransferRetryInterface } from '../../apply/interface/sync-owner-transfer-retry.interface';
+import type { SyncPausedZoneInterface } from '../../apply/interface/sync-paused-zone.interface';
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
@@ -125,11 +126,14 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                         }
                     })
             ),
-            finishHouseholdReconciliation: Ref.updateAndGet(session, current => ({ ...current, isHouseholdReconciling: false })).pipe(
-                Effect.flatMap(({ isReconciling }) =>
-                    isReconciling ? Effect.void : stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE })
-                )
-            ),
+            finishReconciliation: (finished: Partial<Pick<CloudSyncSessionInterface, 'isReconciling' | 'isHouseholdReconciling'>>) =>
+                Ref.updateAndGet(session, current => ({ ...current, ...finished })).pipe(
+                    Effect.flatMap(({ isReconciling, isHouseholdReconciling }) =>
+                        isReconciling || isHouseholdReconciling
+                            ? Effect.void
+                            : stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE })
+                    )
+                ),
             locked: lock.withPermits(1),
             lockedBatch: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
                 lock.withPermits(1)(Effect.tapCause(effect, () => Ref.set(isBatchFailed, true))),
@@ -143,6 +147,9 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             failedKeys,
             quotaKeys,
             pausedLabels,
+            trackPausedZones: (pausedZones: readonly SyncPausedZoneInterface[]): void => {
+                pausedZones.forEach(({ syncZone }) => pausedLabels.add(syncZone));
+            },
             publish,
             scopeOf: (label: string): ICloudSyncScope =>
                 zones.get(label)?.databaseScope === SyncDatabaseScopeEnum.SHARED ? ICloudSyncScope.SHARED : ICloudSyncScope.PRIVATE,
