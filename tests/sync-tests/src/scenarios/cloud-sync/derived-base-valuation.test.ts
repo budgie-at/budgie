@@ -96,6 +96,36 @@ describe('cloud-sync/derived-base-valuation', () => {
             })
         );
 
+        it.effect('keeps a local Priced value when the unchanged entry sits in a merge here', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud, euroId, entry } = yield* seedRewardOnBothDevices(account =>
+                    new TestSeedService(testDb).manualExpense({
+                        accountId: account.id,
+                        amount: PRECISION,
+                        operatedAt: REWARD_AT,
+                        title: 'Merge'
+                    })
+                );
+
+                yield* testDb.$client.unsafe(
+                    `UPDATE transaction_entries SET original_transaction_id = transaction_id,
+                    transaction_id = (SELECT id FROM transactions WHERE title = 'Merge') WHERE id = ?`,
+                    [entry.id]
+                );
+                yield* deviceB.$client.unsafe(
+                    'UPDATE transaction_entries SET base_exchange_rate = NULL, base_amount = ? WHERE sync_id = ?',
+                    [48_000 * PRECISION, entry.syncId]
+                );
+                yield* returnFromDeviceB(deviceB, cloud);
+
+                expect(yield* fetchEntryValuation(testDb, entry.id)).toStrictEqual({
+                    baseInstrumentId: euroId,
+                    baseExchangeRate: 50_000,
+                    baseAmount: 50_000 * PRECISION
+                });
+            })
+        );
+
         it.effect('stores the incoming base value when the amount changed remotely', () =>
             Effect.gen(function* () {
                 const { deviceB, cloud, euroId, entry } = yield* seedRewardOnBothDevices();

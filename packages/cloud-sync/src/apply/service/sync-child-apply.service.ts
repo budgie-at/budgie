@@ -433,14 +433,16 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             const parentProperty = descriptor.parentLink?.property ?? '';
             const serverRows = unit.decoded.rows.filter(row => row.tableName === tableName);
             const localRows = yield* repository.findChildren(tableName, getSyncColumnName(descriptor, parentProperty), parentLocalId);
-            const guardBaseValuation = yield* buildBaseValuationGuard(tableName, localRows, isParentTimingUnchanged);
+            const movedRows = yield* findMovedRows(serverRows, localRows, context);
+            const knownRows = [...localRows, ...movedRows];
+            const guardBaseValuation = yield* buildBaseValuationGuard(tableName, knownRows, isParentTimingUnchanged);
             const authorship = SYNC_AUTHORSHIP_COLUMNS[tableName] ?? null;
             const naturalKeys = SYNC_CHILD_NATURAL_KEYS[tableName] ?? [];
             const serverIdentities = new Set(serverRows.map(row => `${row.syncZone}|${row.syncId}`));
-            const movedRows = yield* findMovedRows(serverRows, localRows, context);
-            const localByIdentity = new Map([...localRows, ...movedRows].map(localRow => [identityOf(localRow), localRow]));
+            const localByIdentity = new Map(knownRows.map(localRow => [identityOf(localRow), localRow]));
             const matchedLocalIds = new Set<number>();
             const keptColumns: string[] = [];
+            const accountIds: number[] = [];
             let isWritten = false;
 
             for (const serverRow of serverRows) {
@@ -481,6 +483,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
 
                     if (isNotEmptyArray(Object.keys(updates))) {
                         yield* repository.updateRow(tableName, localRow.localRowId, updates);
+                        accountIds.push(...[localCells['accountId'], result.merged['accountId']].filter(isNumber));
                         isWritten = true;
                     }
 
@@ -504,7 +507,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     keptColumns.push(tableName);
                 }
 
-                return { isWritten, keptColumns };
+                return { isWritten, keptColumns, accountIds };
             }
 
             for (const localRow of unmatchedLocalRows) {
@@ -522,7 +525,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 }
             }
 
-            return { isWritten, keptColumns };
+            return { isWritten, keptColumns, accountIds };
         });
 
         return { resolveReference, preResolveRows, loadBaseRows, toBaseCells, insertRow, syncChildTable };

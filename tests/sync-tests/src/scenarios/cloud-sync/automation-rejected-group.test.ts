@@ -362,6 +362,37 @@ describe('cloud-sync/automation-rejected-group', () => {
             })
         );
 
+        it.effect('refreshes the balance when an edited refund sits in its expense', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud } = yield* bootstrapDevices(seed => seed.accountPair());
+                const [account] = yield* testDb.$client.unsafe<{ readonly id: number }>(
+                    `SELECT id FROM accounts WHERE external_id = 'mono-from'`
+                );
+
+                yield* new TestSeedService(testDb).refundedExpense({
+                    accountId: account.id,
+                    expenseAmount: AMOUNT,
+                    refundAmounts: [4_000_000]
+                });
+                yield* pushDevice(testDb, cloud);
+                yield* pullDevice(deviceB, cloud, 'device-b');
+                yield* reapplyAutomation(deviceB, yield* syncIdsOf(deviceB, 'transactions'));
+                yield* testDb.$client.unsafe(
+                    `UPDATE transaction_entries SET amount = 3000000, base_amount = 3000000 WHERE external_id = 'rf-refund-0'`
+                );
+                yield* refreshAllBalances(testDb);
+                yield* pushDevice(testDb, cloud);
+                yield* pullDevice(deviceB, cloud, 'device-b');
+
+                expect(
+                    yield* deviceB.$client.unsafe(
+                        `SELECT amount, original_transaction_id IS NOT NULL AS isMerged FROM transaction_entries WHERE external_id = 'rf-refund-0'`
+                    )
+                ).toEqual([{ amount: 3_000_000, isMerged: 1 }]);
+                yield* assertStoredBalancesMatchLedger(deviceB);
+            })
+        );
+
         it.effect('does not bring back a merged entry the user deleted', () =>
             Effect.gen(function* () {
                 const { deviceB, cloud } = yield* seedPair;

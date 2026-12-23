@@ -385,6 +385,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     });
 
                     kept.push(...childResult.keptColumns);
+                    accountIds.push(...childResult.accountIds);
                     isWritten ||= childResult.isWritten;
 
                     if (childResult.isWritten) {
