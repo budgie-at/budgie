@@ -84,9 +84,6 @@ command -v jq >/dev/null 2>&1 || fail "'jq' is required to read $CONFIG_PATH"
 [ -f "$CONFIG_PATH" ] || fail "no capture config at $CONFIG_PATH"
 jq -e . "$CONFIG_PATH" >/dev/null 2>&1 || fail "$CONFIG_PATH is not valid JSON"
 
-if [ "$(jq -r '."capture-mode" // "direct"' "$CONFIG_PATH")" != 'direct' ]; then
-    fail "$CONFIG_PATH is not in capture-mode 'direct'; the e2e capture takes a capture-scenes manifest"
-fi
 flow_scenes=$(jq -r '[."capture-scenes"[] | select(has("flow")) | .name] | join(", ")' "$CONFIG_PATH")
 [ -z "$flow_scenes" ] || fail "scenes $flow_scenes declare a flow, which nothing here runs; name their e2e scene with 'test' (e2e/support/media/scenes.ts)"
 
