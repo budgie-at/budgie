@@ -45,7 +45,8 @@ const ACCEPTED_DUPLICATE_TYPE_SQL = `CASE
                                 WHEN SUM(member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL AND member.consolidation_type IS NULL) = 1
                                     AND SUM(member.type = '${TransactionTypeEnum.INCOME}') = COUNT(*) - 1
                                 THEN '${TransactionTypeEnum.EXPENSE}'
-                                WHEN MIN(member.type != '${TransactionTypeEnum.TRANSFER}' AND ${buildIsBankRowSql('member')}) = 1 AND SUM(member.type = '${TransactionTypeEnum.EXPENSE}') = 1
+                                WHEN MIN(member.type != '${TransactionTypeEnum.TRANSFER}' AND ${buildIsBankRowSql('member')}) = 1
+                                    AND SUM(member.type = '${TransactionTypeEnum.EXPENSE}') = 1
                                 THEN '${TransactionTypeEnum.TRANSFER}'
                             END
                             FROM transactions member
@@ -92,20 +93,28 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND existing_transfer.deleted_at IS NULL
                     AND existing_transfer.consolidation_parent_transaction_id IS NULL
                     AND existing_transfer.updated_by IS NULL
-                    AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') IN ('${TransactionConsolidationTypeEnum.TRANSFER_PAIR}', '${TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER}')
+                    AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') IN (
+                        '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}', '${TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER}'
+                    )
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
                     AND duplicate_tx.id != existing_transfer.id
                     AND duplicate_tx.consolidation_type IS NULL
                     AND CASE duplicate_tx.type
                         WHEN '${TransactionTypeEnum.EXPENSE}' THEN
                             ${buildIsBankRowSql('duplicate_tx')}
-                            AND COALESCE(NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''), ${buildIsUnknownIbanSql('duplicate_entry.to_iban')} AND (duplicate_entry.category_id IS NULL OR duplicate_entry.category_source != '${CategorySourceEnum.USER}') AND EXISTS (
-                                SELECT 1 FROM mcc_categories
-                                WHERE mcc_categories.id = duplicate_entry.mcc_category_id
-                                    AND mcc_categories.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
-                                    AND mcc_categories.mcc NOT IN (${MERCHANT_MCC_CODES_SQL})
-                                    AND (mcc_categories.mcc NOT IN (${CASH_MCC_CODES_SQL}) OR target_account.type = '${AccountTypeEnum.CASH}')
-                            ))
+                            AND COALESCE(
+                                NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''),
+                                ${buildIsUnknownIbanSql('duplicate_entry.to_iban')}
+                                AND (duplicate_entry.category_id IS NULL OR duplicate_entry.category_source != '${CategorySourceEnum.USER}')
+                                AND EXISTS (
+                                    SELECT 1
+                                    FROM mcc_categories
+                                    WHERE mcc_categories.id = duplicate_entry.mcc_category_id
+                                        AND mcc_categories.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
+                                        AND mcc_categories.mcc NOT IN (${MERCHANT_MCC_CODES_SQL})
+                                        AND (mcc_categories.mcc NOT IN (${CASH_MCC_CODES_SQL}) OR target_account.type = '${AccountTypeEnum.CASH}')
+                                )
+                            )
                         ELSE duplicate_tx.external_source IS NULL AND duplicate_tx.to_account_id = target_entry.account_id
                     END
                     AND NOT EXISTS (
@@ -119,7 +128,10 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                                 duplicate_tx.type = '${TransactionTypeEnum.TRANSFER}'
                                 AND other_entry.type = '${TransactionEntryTypeEnum.DEBIT}'
                                 AND other_entry.account_id = target_entry.account_id
-                                AND (other_entry.amount IN (source_entry.amount, target_entry.amount) OR source_account.instrument_id != target_account.instrument_id)
+                                AND (
+                                    other_entry.amount IN (source_entry.amount, target_entry.amount)
+                                    OR source_account.instrument_id != target_account.instrument_id
+                                )
                             )
                     )
                     AND NOT EXISTS (

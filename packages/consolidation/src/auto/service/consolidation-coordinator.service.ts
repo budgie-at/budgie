@@ -96,7 +96,12 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 const bankPairs = isNotEmptyArray(manualDuplicates)
                     ? yield* consolidationCandidateRepository.findTransferPairCandidates(scope)
                     : [];
-                const transferIdsWithIncome = new Set(incomes.map(({ existingTransferId }) => existingTransferId));
+                const runnableIncomes = isDefined(scope)
+                    ? incomes.filter(income =>
+                          scope.transactionIds.some(id => id === income.existingTransferId || id === income.duplicateTransactionId)
+                      )
+                    : incomes;
+                const transferIdsWithIncome = new Set(runnableIncomes.map(({ existingTransferId }) => existingTransferId));
                 const ownDuplicates = manualDuplicates.filter(candidate => {
                     const isUnconfirmed = candidate.confidenceBucket === MANUAL_TRANSFER_DUPLICATE_BUCKET;
                     const hasOwnBankPair = bankPairs.some(
@@ -110,7 +115,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                     return !hasOwnBankPair && !(isUnconfirmed && transferIdsWithIncome.has(candidate.existingTransferId));
                 });
 
-                return [...incomes, ...ownDuplicates].sort((left, right) => left.timeDiff - right.timeDiff);
+                return [...runnableIncomes, ...ownDuplicates].sort((left, right) => left.timeDiff - right.timeDiff);
             });
 
             const existingTransferDuplicateFamily = makeConsolidationFamilyStrategy({

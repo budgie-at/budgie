@@ -290,6 +290,24 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
         })
     );
 
+    it.effect('absorbs a late bank expense in scope although an income out of scope also fits the transfer', () =>
+        Effect.gen(function* () {
+            const { balances, expense, income, transfer } = yield* seedAccounts();
+            const bankIncome = yield* income();
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ toIban: 'DE999' })
+                .where(eq(TransactionEntryEntityTable.transactionId, bankIncome.id));
+            yield* transfer();
+            const { id } = yield* expense();
+            yield* rebuildStoredBalances;
+
+            yield* runConsolidation({ operatedAtFrom: after(-MINUTE), operatedAtTo: after(MINUTE), transactionIds: [id] });
+
+            expect(yield* balances).toEqual([-AMOUNT, AMOUNT]);
+        })
+    );
+
     it.effect('counts two manual transfers and their four bank rows as two transfers', () =>
         Effect.gen(function* () {
             const { balances, expense, income, transfer } = yield* seedAccounts();
@@ -828,6 +846,21 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
             yield* consolidateNewRow;
 
             expect(yield* fetchParentId(refund.id)).toBe(purchase.id);
+        })
+    );
+
+    it.effect('keeps an uncategorized refund with an English title next to a merged transfer', () =>
+        Effect.gen(function* () {
+            const { expense, income, transfer } = yield* seedAccounts();
+            yield* transfer();
+            yield* expense();
+            const refund = yield* income('refund', 10 * MINUTE);
+            yield* setMccCategory(refund.id, null);
+            yield* testSeedService.updateTransaction(refund.id, { title: 'REFUND AMAZON' });
+
+            yield* consolidateNewRow;
+
+            expect(yield* fetchParentId(refund.id)).toBeNull();
         })
     );
 
