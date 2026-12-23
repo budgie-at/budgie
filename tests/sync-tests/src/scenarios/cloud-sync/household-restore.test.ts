@@ -1,5 +1,13 @@
+import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
+import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
 import { assertStoredBalancesMatchLedger, makeTestDbLayer } from '@budgie-at/test-kit';
-import { CloudSyncRestorePhaseEnum, ICloudParticipantRole, ICloudSyncScope } from '@budgie/cloud-sync';
+import {
+    CloudSyncRestorePhaseEnum,
+    CloudSyncStatusEnum,
+    ICloudParticipantRole,
+    ICloudSyncScope,
+    SYNC_RECORD_SCHEMA_VERSION
+} from '@budgie/cloud-sync';
 import {
     Db,
     HOUSEHOLD_SYNC_ZONE,
@@ -28,6 +36,7 @@ import {
     syncService
 } from '../../harness';
 
+import type { SyncServiceType } from '../../harness';
 import type { DB } from '@budgie/contracts';
 
 const startRestore = (database: DB, role: SyncZoneRoleEnum, isPrivateFirst = true) => {
@@ -66,6 +75,69 @@ const startRestore = (database: DB, role: SyncZoneRoleEnum, isPrivateFirst = tru
         })
     };
 };
+
+const ZONE_CASES = [
+    { paused: HOUSEHOLD_SYNC_ZONE, zoneName: HOUSEHOLD_CLOUD_ZONE },
+    { paused: PERSONAL_SYNC_ZONE, zoneName: 'Personal' }
+] as const;
+
+const pauseZone = (service: SyncServiceType, role: SyncZoneRoleEnum, zoneName: string) =>
+    service.handleFetchedChanges(
+        fetchedEvent([
+            {
+                ...metaWith(''),
+                ...(role === SyncZoneRoleEnum.PARTICIPANT && zoneName === HOUSEHOLD_CLOUD_ZONE && { ownerName: OWNER_RECORD_NAME }),
+                zoneName,
+                recordName: 'newer-tag',
+                recordType: 'Tag',
+                schemaVersion: SYNC_RECORD_SCHEMA_VERSION + 1
+            }
+        ])
+    );
+
+const addRestoredTags = testDb.$client
+    .unsafe(
+        `INSERT INTO tags (sync_id, sync_zone, title, title_search) VALUES ('gone-personal', ?, 'Gone', 'gone'), ('gone-household', ?, 'Gone', 'gone')`,
+        [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
+    )
+    .pipe(
+        Effect.andThen(
+            testDb.$client.unsafe(
+                `INSERT INTO sync_record (sync_zone, sync_id, record_type, system_fields, updated_at)
+                SELECT sync_zone, sync_id, 'Tag', 'old', 1 FROM tags WHERE sync_id LIKE 'gone-%'`
+            )
+        )
+    );
+
+const goneTagZones = testDb.$client
+    .unsafe<{ readonly zone: string }>(`SELECT sync_zone AS zone FROM tags WHERE sync_id LIKE 'gone-%' ORDER BY sync_zone`)
+    .pipe(Effect.map(rows => rows.map(({ zone }) => zone)));
+
+const restoreWithPausedZone = (role: SyncZoneRoleEnum, zoneName: string) =>
+    Effect.gen(function* () {
+        yield* seedHouseholdLedger(testDb);
+        yield* addRestoredTags;
+
+        const restore = startRestore(testDb, role, false);
+
+        restore.context.transport.behavior.participants = participantsFor(ICloudParticipantRole.OWNER, ICloudParticipantRole.PRIVATE_USER);
+
+        return {
+            ...restore,
+            run: restore.run.pipe(
+                Effect.tap(service =>
+                    Effect.gen(function* () {
+                        const { behavior } = restore.context.transport;
+
+                        behavior.zoneInventory = yield* testDb.$client.unsafe<{ readonly recordName: string; readonly recordType: string }>(
+                            `SELECT sync_id AS recordName, record_type AS recordType FROM sync_record WHERE sync_id NOT LIKE 'gone-%'`
+                        );
+                        yield* pauseZone(service, role, zoneName);
+                    })
+                )
+            )
+        };
+    });
 
 describe('cloud-sync/household restore', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('participant restores a backup', it => {
@@ -179,6 +251,85 @@ describe('cloud-sync/household restore', () => {
             expect((yield* readPersonalBalances(testDb)).some(({ title }) => title === 'Household joint')).toBe(true);
             expect(restore.context.transport.calls.deletedZones).toEqual([HOUSEHOLD_CLOUD_ZONE]);
             yield* assertStoredBalancesMatchLedger(testDb);
+        })
+    );
+
+    it.effect.each(
+        [SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT].flatMap(role => ZONE_CASES.map(zoneCase => ({ ...zoneCase, role })))
+    )('reconciles only the zone that is not paused, and the other one after an upgrade: %j', ({ role, paused, zoneName }) =>
+        Effect.gen(function* () {
+            const restore = yield* restoreWithPausedZone(role, zoneName);
+            const { state } = restore.context.store.holder;
+
+            yield* restore.context.run(
+                Effect.gen(function* () {
+                    const service = yield* restore.run;
+                    const finishFetch = Effect.forEach([ICloudSyncScope.PRIVATE, ICloudSyncScope.SHARED], scope =>
+                        service.handleDidFetch({ scope })
+                    );
+
+                    yield* finishFetch;
+
+                    expect(yield* goneTagZones).toEqual([paused]);
+                    expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.FETCHING);
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.UPDATE_REQUIRED);
+
+                    yield* testDb.$client.unsafe(`UPDATE sync_pending SET payload = json_set(payload, '$.schemaVersion', ?)`, [
+                        SYNC_RECORD_SCHEMA_VERSION
+                    ]);
+                    yield* service.stopEngine;
+                    yield* service.reconfigure;
+                    yield* service.handleFetchedChanges(fetchedEvent([metaWith(state.resolvedLineageId ?? '')]));
+                    yield* finishFetch;
+
+                    expect(yield* goneTagZones).toEqual([]);
+                    expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
+                })
+            );
+            yield* assertStoredBalancesMatchLedger(testDb);
+        })
+    );
+
+    it.effect('uploads personal changes after the personal zone reconciles while the household zone is paused', () =>
+        Effect.gen(function* () {
+            const restore = yield* restoreWithPausedZone(SyncZoneRoleEnum.OWNER, HOUSEHOLD_CLOUD_ZONE);
+
+            yield* restore.context.run(
+                Effect.gen(function* () {
+                    const service = yield* restore.run;
+
+                    yield* testDb.$client.unsafe(
+                        `INSERT INTO tags (sync_id, sync_zone, title, title_search) VALUES ('new-personal', ?, 'New', 'new'), ('new-household', ?, 'New', 'new')`,
+                        [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
+                    );
+                    yield* service.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+
+                    const uploaded = restore.context.transport.calls.savedBatches.flat().map(({ recordName }) => recordName);
+
+                    expect(uploaded).toContain('new-personal');
+                    expect(uploaded).not.toContain('new-household');
+                })
+            );
+        })
+    );
+
+    it.effect.each(ZONE_CASES)('keeps the ended household in iCloud while a zone is paused: %j', ({ zoneName }) =>
+        Effect.gen(function* () {
+            const restore = yield* restoreWithPausedZone(SyncZoneRoleEnum.OWNER, zoneName);
+
+            restore.context.transport.behavior.participants = [];
+
+            yield* restore.context.run(
+                Effect.gen(function* () {
+                    const registry = yield* SyncZoneRegistryRepository;
+                    const service = yield* restore.run;
+
+                    yield* service.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+
+                    expect(restore.context.transport.calls.deletedZones).toEqual([]);
+                    expect(yield* registry.findByLabel(HOUSEHOLD_SYNC_ZONE)).toBeDefined();
+                })
+            );
         })
     );
 });
