@@ -1,4 +1,4 @@
-import { PERSONAL_SYNC_ZONE, SyncRecordRepository, logAndContinue } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordRepository, logAndContinue } from '@budgie/contracts';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -69,7 +69,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 isSharedEngineRunning: false,
                 isAwaitingMeta: false,
                 isReconciling: false,
-                isSharedReconciling: false,
+                isHouseholdReconciling: false,
                 isFetching: false
             });
         });
@@ -198,20 +198,23 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
 
         const drainUnlocked = Effect.fnUntraced(function* () {
             const current = yield* Ref.get(state.session);
-            const isPrivateReady = current.isEngineRunning && !current.isAwaitingMeta && !current.isReconciling;
+            const isPrivateReady = current.isEngineRunning && !current.isAwaitingMeta;
+            const canSendTo = (label: string): boolean =>
+                (state.scopeOf(label) === ICloudSyncScope.SHARED ? current.isSharedEngineRunning : isPrivateReady) &&
+                !(label === HOUSEHOLD_SYNC_ZONE ? current.isHouseholdReconciling : current.isReconciling);
+            const readyZones = [...state.zones.keys()].filter(canSendTo);
 
-            const isSharedReady = current.isSharedEngineRunning && !current.isSharedReconciling;
-
-            if (!isPrivateReady && !isSharedReady) {
+            if (isEmptyArray(readyZones)) {
                 return;
             }
 
-            const canSendTo = (label: string): boolean =>
-                state.scopeOf(label) === ICloudSyncScope.SHARED ? isSharedReady : isPrivateReady;
             const pausedZones = new Set((yield* applyService.findPausedZones).map(({ syncZone }) => syncZone));
-            yield* householdShareService.reconcile();
 
-            const sendableZones = [...state.zones.keys()].filter(label => !pausedZones.has(label) && canSendTo(label));
+            if (!current.isReconciling && !current.isHouseholdReconciling) {
+                yield* householdShareService.reconcile();
+            }
+
+            const sendableZones = readyZones.filter(label => !pausedZones.has(label));
             const skippedKeys = new Set([...state.pushed.keys(), ...state.failedKeys]);
             const privateOwnerName = yield* Ref.get(state.privateOwnerName);
             const batch = isEmptyArray(sendableZones)

@@ -44,7 +44,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             isSharedEngineRunning: false,
             isAwaitingMeta: false,
             isReconciling: false,
-            isSharedReconciling: false,
+            isHouseholdReconciling: false,
             isQuotaExceeded: false,
             isFetching: false,
             blocked: null,

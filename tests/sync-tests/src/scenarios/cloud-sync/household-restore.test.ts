@@ -1,6 +1,6 @@
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
-import { assertStoredBalancesMatchLedger, makeTestDbLayer } from '@budgie-at/test-kit';
+import { TestSeedService, assertStoredBalancesMatchLedger, makeTestDbLayer } from '@budgie-at/test-kit';
 import {
     CloudSyncRestorePhaseEnum,
     CloudSyncStatusEnum,
@@ -77,23 +77,25 @@ const startRestore = (database: DB, role: SyncZoneRoleEnum, isPrivateFirst = tru
 };
 
 const ZONE_CASES = [
-    { paused: HOUSEHOLD_SYNC_ZONE, zoneName: HOUSEHOLD_CLOUD_ZONE },
-    { paused: PERSONAL_SYNC_ZONE, zoneName: 'Personal' }
+    { zoneName: HOUSEHOLD_CLOUD_ZONE, waiting: [HOUSEHOLD_SYNC_ZONE] },
+    { zoneName: 'Personal', waiting: [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE] }
 ] as const;
 
-const pauseZone = (service: SyncServiceType, role: SyncZoneRoleEnum, zoneName: string) =>
-    service.handleFetchedChanges(
-        fetchedEvent([
-            {
-                ...metaWith(''),
-                ...(role === SyncZoneRoleEnum.PARTICIPANT && zoneName === HOUSEHOLD_CLOUD_ZONE && { ownerName: OWNER_RECORD_NAME }),
-                zoneName,
-                recordName: 'newer-tag',
-                recordType: 'Tag',
-                schemaVersion: SYNC_RECORD_SCHEMA_VERSION + 1
-            }
-        ])
-    );
+const ROLE_ZONE_CASES = [SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT].flatMap(role =>
+    ZONE_CASES.map(zoneCase => ({ ...zoneCase, role }))
+);
+
+const newerTag = (role: SyncZoneRoleEnum, zoneName: string) => ({
+    ...metaWith(''),
+    ...(role === SyncZoneRoleEnum.PARTICIPANT && zoneName === HOUSEHOLD_CLOUD_ZONE && { ownerName: OWNER_RECORD_NAME }),
+    zoneName,
+    recordName: 'newer-tag',
+    recordType: 'Tag',
+    schemaVersion: SYNC_RECORD_SCHEMA_VERSION + 1
+});
+
+const finishFetch = (service: SyncServiceType) =>
+    Effect.forEach([ICloudSyncScope.PRIVATE, ICloudSyncScope.SHARED], scope => service.handleDidFetch({ scope }));
 
 const addRestoredTags = testDb.$client
     .unsafe(
@@ -132,7 +134,7 @@ const restoreWithPausedZone = (role: SyncZoneRoleEnum, zoneName: string) =>
                         behavior.zoneInventory = yield* testDb.$client.unsafe<{ readonly recordName: string; readonly recordType: string }>(
                             `SELECT sync_id AS recordName, record_type AS recordType FROM sync_record WHERE sync_id NOT LIKE 'gone-%'`
                         );
-                        yield* pauseZone(service, role, zoneName);
+                        yield* service.handleFetchedChanges(fetchedEvent([newerTag(role, zoneName)]));
                     })
                 )
             )
@@ -254,35 +256,60 @@ describe('cloud-sync/household restore', () => {
         })
     );
 
-    it.effect.each(
-        [SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT].flatMap(role => ZONE_CASES.map(zoneCase => ({ ...zoneCase, role })))
-    )('reconciles only the zone that is not paused, and the other one after an upgrade: %j', ({ role, paused, zoneName }) =>
+    it.effect.each(ROLE_ZONE_CASES)(
+        'reconciles a paused zone after an upgrade, and the household last: %j',
+        ({ role, zoneName, waiting }) =>
+            Effect.gen(function* () {
+                const restore = yield* restoreWithPausedZone(role, zoneName);
+                const { state } = restore.context.store.holder;
+
+                yield* restore.context.run(
+                    Effect.gen(function* () {
+                        const service = yield* restore.run;
+
+                        yield* finishFetch(service);
+
+                        expect(yield* goneTagZones).toEqual(waiting);
+                        expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.FETCHING);
+                        expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.UPDATE_REQUIRED);
+
+                        yield* testDb.$client.unsafe(`UPDATE sync_pending SET payload = json_set(payload, '$.schemaVersion', ?)`, [
+                            SYNC_RECORD_SCHEMA_VERSION
+                        ]);
+                        yield* service.stopEngine;
+                        yield* service.reconfigure;
+                        yield* service.handleFetchedChanges(fetchedEvent([metaWith(state.resolvedLineageId ?? '')]));
+                        yield* finishFetch(service);
+
+                        expect(yield* goneTagZones).toEqual([]);
+                        expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
+                    })
+                );
+                yield* assertStoredBalancesMatchLedger(testDb);
+            })
+    );
+
+    it.effect.each(ROLE_ZONE_CASES)('reconciles before uploading once the newer record is deleted: %j', ({ role, zoneName, waiting }) =>
         Effect.gen(function* () {
             const restore = yield* restoreWithPausedZone(role, zoneName);
-            const { state } = restore.context.store.holder;
 
             yield* restore.context.run(
                 Effect.gen(function* () {
                     const service = yield* restore.run;
-                    const finishFetch = Effect.forEach([ICloudSyncScope.PRIVATE, ICloudSyncScope.SHARED], scope =>
-                        service.handleDidFetch({ scope })
-                    );
 
-                    yield* finishFetch;
+                    yield* finishFetch(service);
+                    expect(yield* goneTagZones).toEqual(waiting);
 
-                    expect(yield* goneTagZones).toEqual([paused]);
-                    expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.FETCHING);
-                    expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.UPDATE_REQUIRED);
+                    yield* testDb.$client.unsafe(`UPDATE tags SET title = 'Edited' WHERE sync_id LIKE 'gone-%'`);
+                    yield* service.handleFetchedChanges({ ...fetchedEvent(), deletions: [newerTag(role, zoneName)] });
+                    yield* finishFetch(service);
 
-                    yield* testDb.$client.unsafe(`UPDATE sync_pending SET payload = json_set(payload, '$.schemaVersion', ?)`, [
-                        SYNC_RECORD_SCHEMA_VERSION
-                    ]);
-                    yield* service.stopEngine;
-                    yield* service.reconfigure;
-                    yield* service.handleFetchedChanges(fetchedEvent([metaWith(state.resolvedLineageId ?? '')]));
-                    yield* finishFetch;
+                    const { savedBatches, sharedSavedBatches } = restore.context.transport.calls;
+                    const uploaded = [...savedBatches, ...sharedSavedBatches].flat().map(({ recordName }) => recordName);
 
                     expect(yield* goneTagZones).toEqual([]);
+                    expect(uploaded).not.toContain('gone-personal');
+                    expect(uploaded).not.toContain('gone-household');
                     expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
                 })
             );
@@ -290,14 +317,16 @@ describe('cloud-sync/household restore', () => {
         })
     );
 
-    it.effect('uploads personal changes after the personal zone reconciles while the household zone is paused', () =>
+    it.effect('uploads personal changes without sharing accounts while the household zone is paused', () =>
         Effect.gen(function* () {
             const restore = yield* restoreWithPausedZone(SyncZoneRoleEnum.OWNER, HOUSEHOLD_CLOUD_ZONE);
 
             yield* restore.context.run(
                 Effect.gen(function* () {
                     const service = yield* restore.run;
+                    const { id } = yield* new TestSeedService(testDb).account({ title: 'Private' });
 
+                    yield* testDb.$client.unsafe(`UPDATE settings SET household_share_everything = 1`);
                     yield* testDb.$client.unsafe(
                         `INSERT INTO tags (sync_id, sync_zone, title, title_search) VALUES ('new-personal', ?, 'New', 'new'), ('new-household', ?, 'New', 'new')`,
                         [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
@@ -308,6 +337,7 @@ describe('cloud-sync/household restore', () => {
 
                     expect(uploaded).toContain('new-personal');
                     expect(uploaded).not.toContain('new-household');
+                    expect(yield* countRows(testDb, 'accounts WHERE id = ? AND sync_zone = ?', [id, PERSONAL_SYNC_ZONE])).toBe(1);
                 })
             );
         })
