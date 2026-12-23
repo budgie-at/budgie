@@ -9,6 +9,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { useCloseOwnRoute } from '../@generic/hook/use-close-own-route.hook';
 import { useModalRouteState } from '../@generic/hook/use-modal-route-state/use-modal-route-state.hook';
 import { useModalRoute } from '../@generic/hook/use-modal-route/use-modal-route.hook';
 import { useMorphingSheetResult } from '../@generic/hook/use-morphing-sheet-result.hook';
@@ -48,6 +49,7 @@ export default function ConvertToTransferModal() {
     const currentParams = useConvertToTransferModalParams();
     useModalRouteState(currentParams);
     const { isLoading, run } = useSingleFlight();
+    const closeOwnRoute = useCloseOwnRoute();
 
     const transactionId = currentParams?.transactionId ?? 0;
     const transactionType = currentParams?.transactionType ?? TransactionTypeEnum.EXPENSE;
@@ -85,12 +87,7 @@ export default function ConvertToTransferModal() {
         }
 
         resolveConvertToTransfer(true, true);
-        if (router.canDismiss()) {
-            router.dismiss();
-        }
-        if (router.canGoBack()) {
-            router.back();
-        }
+        closeOwnRoute(2);
 
         router.push({ pathname: '/transactions/[id]/transfer', params: { id: String(transactionId) } });
     };

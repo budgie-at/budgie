@@ -1,15 +1,15 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { SingleStepMorphingSheet } from '../@generic/component/single-step-morphing-sheet/single-step-morphing-sheet';
-import { goBackOrReplace } from '../@generic/utils/go-back-or-replace.util';
+import { useCloseOwnRoute } from '../@generic/hook/use-close-own-route.hook';
 import { BudgetPeriodSummary } from '../budget/components/budget-period-summary/budget-period-summary';
 
 export default function BudgetPeriodSummaryModal() {
     const { snapshotId } = useLocalSearchParams<{ snapshotId: string }>();
-    const handleDismissed = () => void goBackOrReplace('/');
+    const closeOwnRoute = useCloseOwnRoute();
 
     return (
-        <SingleStepMorphingSheet onDismiss={handleDismissed}>
+        <SingleStepMorphingSheet onDismiss={closeOwnRoute}>
             <BudgetPeriodSummary snapshotId={Number(snapshotId)} />
         </SingleStepMorphingSheet>
     );

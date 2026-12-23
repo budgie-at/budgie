@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { isDefined } from '@rnw-community/shared';
 
 import { SingleStepMorphingSheet } from '../@generic/component/single-step-morphing-sheet/single-step-morphing-sheet';
+import { useCloseOwnRoute } from '../@generic/hook/use-close-own-route.hook';
 import { useModalRouteState } from '../@generic/hook/use-modal-route-state/use-modal-route-state.hook';
 import { useMorphingSheetResult } from '../@generic/hook/use-morphing-sheet-result.hook';
 import { parsePositiveRouteParam } from '../@generic/utils/parse-positive-route-param.util';
@@ -17,6 +18,7 @@ export default function MakeRecurringScreen() {
     const { t } = useLingui();
     const { transactionId } = useLocalSearchParams<{ transactionId?: string | string[] }>();
     const parsedTransactionId = parsePositiveRouteParam(transactionId);
+    const closeOwnRoute = useCloseOwnRoute();
 
     const handleResolved = (result: MakeRecurringResultType) => {
         if (result.kind === MakeRecurringResultKindEnum.CREATE) {
@@ -27,7 +29,7 @@ export default function MakeRecurringScreen() {
 
         const { seriesTitle: title } = result;
 
-        void router.back();
+        closeOwnRoute();
         showActionToast(t`Added to ${title}`, {
             label: t`View`,
             onPress: () => void router.push({ pathname: '/recurring/[id]', params: { id: String(result.seriesId) } })
