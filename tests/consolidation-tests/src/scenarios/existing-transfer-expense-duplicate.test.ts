@@ -135,6 +135,16 @@ const fetchParentId = (transactionId: number) =>
 const setMccCategory = (transactionId: number, mccCategoryId: number | null) =>
     testDb.update(TransactionEntryEntityTable).set({ mccCategoryId }).where(eq(TransactionEntryEntityTable.transactionId, transactionId));
 
+const moveToOtherAccount = (transactionId: number) =>
+    Effect.gen(function* () {
+        const { id: accountId } = yield* testSeedService.bankSyncAccount('Other', ExternalSourceEnum.MONOBANK, null);
+
+        yield* testDb
+            .update(TransactionEntryEntityTable)
+            .set({ accountId })
+            .where(eq(TransactionEntryEntityTable.transactionId, transactionId));
+    });
+
 const ARRIVAL_ORDERS = [
     ['transfer', 'expense', 'income'],
     ['transfer', 'income', 'expense'],
@@ -698,18 +708,31 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
     it.effect('leaves a bank expense to the income of the account it really went to', () =>
         Effect.gen(function* () {
             const { balances, expense, income, transfer } = yield* seedAccounts();
-            const otherAccount = yield* testSeedService.bankSyncAccount('Other', ExternalSourceEnum.MONOBANK, null);
             yield* transfer();
             const real = [yield* expense(), yield* income()];
-            yield* testDb
-                .update(TransactionEntryEntityTable)
-                .set({ accountId: otherAccount.id })
-                .where(eq(TransactionEntryEntityTable.transactionId, real[1].id));
+            yield* moveToOtherAccount(real[1].id);
 
             yield* consolidateNewRow;
 
             expect(yield* balances).toEqual([-2 * AMOUNT, AMOUNT]);
             expect(new Set(yield* Effect.forEach(real, ({ id }) => fetchParentId(id))).size).toBe(1);
+        })
+    );
+
+    it.effect('gives the expense to a transfer that already has its income, not to an income on a third account', () =>
+        Effect.gen(function* () {
+            const { balances, expense, income, transfer } = yield* seedAccounts();
+            yield* transfer();
+            yield* income();
+            yield* consolidateNewRow;
+            const other = yield* income('in-1');
+            yield* moveToOtherAccount(other.id);
+            yield* expense();
+
+            yield* consolidateNewRow;
+
+            expect(yield* balances).toEqual([-AMOUNT, AMOUNT]);
+            expect(yield* fetchParentId(other.id)).toBeNull();
         })
     );
 

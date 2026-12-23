@@ -55,6 +55,7 @@ const ACCEPTED_DUPLICATE_TYPE_SQL = `CASE
 export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
             WITH candidate_rows AS MATERIALIZED (
                 SELECT
+                    CASE WHEN existing_transfer.consolidation_type IS NULL THEN 'AUTO_MANUAL_TRANSFER_DUPLICATE' ELSE 'AUTO_MERGED_TRANSFER_DUPLICATE' END as confidenceBucket,
                     existing_transfer.id as existingTransferId,
                     existing_transfer.title as existingTransferTitle,
                     duplicate_tx.id as duplicateTransactionId,
@@ -141,7 +142,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 FROM candidate_rows candidate
                 WHERE ${buildNotSeparatedFromMembersSql('candidate.duplicateTransactionId', 'candidate.existingTransferId')}
             )
-            SELECT 'AUTO_MANUAL_TRANSFER_DUPLICATE' as confidenceBucket, existingTransferId, existingTransferTitle, duplicateTransactionId,
+            SELECT confidenceBucket, existingTransferId, existingTransferTitle, duplicateTransactionId,
                 duplicateTransactionTitle, sourceAccountId, targetAccountId, sourceAmount, amount, exchangeRate, timeDiff
             FROM ranked_candidates
             WHERE existingTransferRank = 1 AND duplicateRank = 1

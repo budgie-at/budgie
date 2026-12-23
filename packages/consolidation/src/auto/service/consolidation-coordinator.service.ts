@@ -91,12 +91,13 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
 
             const findManualDuplicatesWithoutOwnBankPair = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
                 const manualDuplicates = yield* consolidationCandidateRepository.findManualTransferDuplicateCandidates(scope);
-                const bankPairs = isNotEmptyArray(manualDuplicates)
+                const bankPairs = manualDuplicates.some(({ confidenceBucket }) => confidenceBucket === 'AUTO_MANUAL_TRANSFER_DUPLICATE')
                     ? yield* consolidationCandidateRepository.findTransferPairCandidates(scope)
                     : [];
 
                 return manualDuplicates.filter(
                     candidate =>
+                        candidate.confidenceBucket !== 'AUTO_MANUAL_TRANSFER_DUPLICATE' ||
                         !bankPairs.some(
                             pair =>
                                 pair.expenseTransactionId === candidate.duplicateTransactionId &&
