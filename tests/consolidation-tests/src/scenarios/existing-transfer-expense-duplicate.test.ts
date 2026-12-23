@@ -13,6 +13,8 @@ import { expect, layer } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
+import { isDefined } from '@rnw-community/shared';
+
 import {
     expectSourcesRestored,
     expectSourceStateRestored,
@@ -288,6 +290,36 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
             yield* runConsolidation();
 
             expect(yield* fetchParentId(other.id)).toBeNull();
+        })
+    );
+
+    it.effect.each([
+        { name: 'keeps an expense sent to another own account', row: 'expense', iban: null, ownIban: 'AT003', isKept: true },
+        { name: 'takes an expense sent to an unknown IBAN', row: 'expense', iban: null, ownIban: null, isKept: false },
+        { name: 'takes an expense when two accounts share the IBAN', row: 'expense', iban: 'AT003', ownIban: 'AT003', isKept: false },
+        { name: 'keeps an income from another own account', row: 'income', iban: null, ownIban: 'AT003', isKept: true },
+        { name: 'takes an income from an unknown IBAN', row: 'income', iban: null, ownIban: null, isKept: false },
+        { name: 'takes an income when two accounts share the IBAN', row: 'income', iban: 'AT003', ownIban: 'AT003', isKept: false }
+    ] as const)('$name', ({ row, iban, ownIban, isKept }) =>
+        Effect.gen(function* () {
+            const seeded = yield* seedAccounts();
+            const { toAccount: ownAccount } = yield* testSeedService.accountPair();
+            const { id: otherSideId } = row === 'expense' ? seeded.toAccount : seeded.fromAccount;
+            yield* testDb.update(AccountEntityTable).set({ iban }).where(eq(AccountEntityTable.id, otherSideId));
+            yield* testDb.update(AccountEntityTable).set({ iban: ownIban }).where(eq(AccountEntityTable.id, ownAccount.id));
+            yield* seeded.transfer();
+            if (row === 'income') {
+                yield* seeded.expense();
+            }
+            const { id } = yield* seeded[row]();
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ toIban: 'AT003', ...(row === 'income' && { mccCategoryId: null }) })
+                .where(eq(TransactionEntryEntityTable.transactionId, id));
+
+            yield* runConsolidation();
+
+            expect(isDefined(yield* fetchParentId(id))).toBe(!isKept);
         })
     );
 

@@ -11,6 +11,7 @@ import {
 
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
+import { buildIsUnknownIbanSql } from '../../utils/build-is-unknown-iban-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
@@ -93,7 +94,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND CASE duplicate_tx.type
                         WHEN '${TransactionTypeEnum.EXPENSE}' THEN
                             ${buildIsBankRowSql('duplicate_tx')}
-                            AND COALESCE(NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''), EXISTS (
+                            AND COALESCE(NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''), ${buildIsUnknownIbanSql('duplicate_entry.to_iban')} AND EXISTS (
                                 SELECT 1 FROM mcc_categories
                                 WHERE mcc_categories.id = duplicate_entry.mcc_category_id
                                     AND mcc_categories.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}

@@ -11,6 +11,7 @@ import {
 import { ARCHIVED_SOURCE_EXPENSE_DUPLICATE_BUCKET } from '../../../shared/constant/archived-source-expense-duplicate-bucket.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
+import { buildIsUnknownIbanSql } from '../../utils/build-is-unknown-iban-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
@@ -87,15 +88,14 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND existing_transfer.deleted_at IS NULL
                     AND existing_transfer.consolidation_parent_transaction_id IS NULL
                     AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
-                    AND existing_transfer.from_account_id IS NOT NULL
-                    AND existing_transfer.to_account_id IS NOT NULL
+                    AND existing_transfer.from_account_id IS NOT NULL AND existing_transfer.to_account_id IS NOT NULL
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
                     AND source_account.id != target_account.id
                     AND (
                         income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
                         OR (
                             income_entry.mcc_category_id IS NULL AND ${buildIsBankRowSql('income_tx')}
-                            AND COALESCE(NULLIF(income_entry.to_iban, '') = NULLIF(source_account.iban, ''), 1)
+                            AND COALESCE(NULLIF(income_entry.to_iban, '') = NULLIF(source_account.iban, ''), ${buildIsUnknownIbanSql('income_entry.to_iban')})
                             AND ${buildHasMemberSql(`member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL`)}
                         )
                     )
