@@ -1,6 +1,7 @@
 import {
     AccountTypeEnum,
     buildNotSeparatedFromMembersSql,
+    CategorySourceEnum,
     ExternalSourceEnum,
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
@@ -9,6 +10,7 @@ import {
 } from '@budgie/contracts';
 
 import { ARCHIVED_SOURCE_EXPENSE_DUPLICATE_BUCKET } from '../../../shared/constant/archived-source-expense-duplicate-bucket.constant';
+import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { buildIsUnknownIbanSql } from '../../utils/build-is-unknown-iban-sql.util';
@@ -17,7 +19,6 @@ import { scopedSql } from '../../utils/scoped-sql.util';
 
 import { EXISTING_TRANSFER_LEGACY_CSV_DUPLICATE_CANDIDATES_SQL } from './transfer-pair-existing-transfer-legacy-csv-duplicate-sql.factory';
 
-const EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS = 2 * 60 * 60;
 const APPROXIMATE_TARGET_AMOUNT_MAX_DELTA = 100_000_000;
 const APPROXIMATE_TARGET_AMOUNT_MAX_DELTA_RATIO = 0.005;
 
@@ -84,21 +85,19 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND income_entry.account_id = target_account.id
                     AND income_entry.amount = target_entry.amount
                 LEFT JOIN mcc_categories income_mcc ON income_mcc.id = income_entry.mcc_category_id
-                WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
-                    AND existing_transfer.deleted_at IS NULL
-                    AND existing_transfer.consolidation_parent_transaction_id IS NULL
+                WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}' AND existing_transfer.deleted_at IS NULL
+                    AND existing_transfer.consolidation_parent_transaction_id IS NULL AND source_account.id != target_account.id
                     AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
                     AND existing_transfer.from_account_id IS NOT NULL AND existing_transfer.to_account_id IS NOT NULL
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
-                    AND source_account.id != target_account.id
                     AND (
-                        income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
-                        OR (
-                            income_entry.mcc_category_id IS NULL AND ${buildIsBankRowSql('income_tx')}
+                        income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID} OR (
+                            income_entry.mcc_category_id IS NULL AND (income_entry.category_id IS NULL OR income_entry.category_source = '${CategorySourceEnum.AI}') AND ${buildIsBankRowSql('income_tx')}
                             AND COALESCE(NULLIF(income_entry.to_iban, '') = NULLIF(source_account.iban, ''), ${buildIsUnknownIbanSql('income_entry.to_iban')})
-                            AND ${buildHasMemberSql(`member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL`)}
+                            AND ${buildHasMemberSql(`member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL AND member.consolidation_type IS NULL`)}
                         )
                     )
+                    AND NOT EXISTS (SELECT 1 FROM transaction_entries other_entry WHERE other_entry.transaction_id = income_entry.transaction_id AND other_entry.deleted_at IS NULL AND other_entry.id != income_entry.id AND other_entry.type = income_entry.type)
                     AND NOT ${buildHasMemberSql(`existing_transfer.consolidation_type IS NOT NULL AND member.type = '${TransactionTypeEnum.INCOME}' AND ${buildIsBankRowSql('member')} AND member.external_source = income_tx.external_source`)}
                 UNION ALL
                 SELECT

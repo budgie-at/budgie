@@ -1,6 +1,12 @@
 import { makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
 import { UnconsolidationService } from '@budgie/consolidation';
-import { Db, ExternalSourceEnum, TransactionConsolidationRepository, TransactionConsolidationTypeEnum } from '@budgie/contracts';
+import {
+    Db,
+    ExternalSourceEnum,
+    SyncApplyStateRepository,
+    TransactionConsolidationRepository,
+    TransactionConsolidationTypeEnum
+} from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -141,6 +147,22 @@ const expectConverged = (deviceB: DB, cloud: FakeCloudTransport) =>
         yield* expectSeparated(deviceB);
     });
 
+const setMergeOrigin = (database: DB, origin: string) =>
+    Effect.flatMap(SyncApplyStateRepository, repository =>
+        repository.withoutTriggers(
+            database.$client.unsafe(
+                `UPDATE transactions SET external_source = ${origin}, external_id = ${origin} WHERE deleted_at IS NULL AND consolidation_type IS NOT NULL`
+            )
+        )
+    ).pipe(Effect.provide(SyncApplyStateRepository.layer), Effect.provideService(Db, database));
+
+const nestNextMerge = (deviceB: DB) =>
+    Effect.gen(function* () {
+        yield* Effect.forEach([testDb, deviceB], database => setMergeOrigin(database, `'${ExternalSourceEnum.MONOBANK}'`));
+        yield* reapplyOnBoth(deviceB);
+        yield* Effect.forEach([testDb, deviceB], database => setMergeOrigin(database, 'NULL'));
+    });
+
 const seedNestedPairOnBoth = Effect.gen(function* () {
     const { deviceB, cloud } = yield* bootstrapDevices(seed => seed.accountPair());
     const seedA = new TestSeedService(testDb);
@@ -154,6 +176,10 @@ const seedNestedPairOnBoth = Effect.gen(function* () {
 
     yield* seedA.bankPairExpense({ externalId: 'expense', operatedAt: OPERATED_AT }, { accountId: from.id, amount: AMOUNT, mccCategoryId });
     yield* seedA.bankPairIncome({ externalId: 'income', operatedAt: secondsLater(1) }, { accountId: to.id, amount: AMOUNT, mccCategoryId });
+    yield* pushDevice(testDb, cloud);
+    yield* pullDevice(deviceB, cloud, 'device-b');
+    yield* reapplyOnBoth(deviceB);
+
     const duplicate = yield* seedA.bankPairIncome(
         { externalId: 'duplicate', operatedAt: secondsLater(2) },
         { accountId: to.id, amount: AMOUNT, mccCategoryId }
@@ -161,9 +187,16 @@ const seedNestedPairOnBoth = Effect.gen(function* () {
     yield* seedA.updateTransaction(duplicate.id, { externalSource: ExternalSourceEnum.ERSTE });
     yield* pushDevice(testDb, cloud);
     yield* pullDevice(deviceB, cloud, 'device-b');
-    yield* reapplyOnBoth(deviceB);
+    yield* nestNextMerge(deviceB);
 
-    expect(yield* ledgerTotalOf(testDb, to.syncId)).toBe(AMOUNT);
+    for (const database of [testDb, deviceB]) {
+        expect(yield* ledgerTotalOf(database, to.syncId)).toBe(AMOUNT);
+        expect(
+            yield* database.$client.unsafe(
+                'SELECT id FROM transactions WHERE deleted_at IS NULL AND consolidation_type IS NOT NULL AND consolidation_parent_transaction_id IS NOT NULL'
+            )
+        ).toHaveLength(1);
+    }
 
     return { deviceB, cloud, from, to };
 });

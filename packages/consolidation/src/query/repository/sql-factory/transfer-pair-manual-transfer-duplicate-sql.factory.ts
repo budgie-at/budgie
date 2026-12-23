@@ -9,13 +9,13 @@ import {
     TransactionTypeEnum
 } from '@budgie/contracts';
 
+import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { buildIsUnknownIbanSql } from '../../utils/build-is-unknown-iban-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
-const MANUAL_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS = 2 * 60 * 60;
 const CASH_MCC_CODES_SQL = `'6010', '${ATM_CASH_WITHDRAWAL_MCC}'`;
 const MERCHANT_MCC_CODES_SQL = ['5811', '6211', '6300', '6381', '6399', '6513', '6760', '7012', '7032', '7033']
     .map(code => `'${code}'`)
@@ -73,8 +73,8 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     duplicate_tx.type IN ('${TransactionTypeEnum.EXPENSE}', '${TransactionTypeEnum.TRANSFER}')
                     AND duplicate_tx.deleted_at IS NULL
                     AND duplicate_tx.consolidation_parent_transaction_id IS NULL
-                    AND duplicate_tx.operated_at BETWEEN existing_transfer.operated_at - ${MANUAL_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
-                        AND existing_transfer.operated_at + ${MANUAL_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
+                    AND duplicate_tx.operated_at BETWEEN existing_transfer.operated_at - ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
+                        AND existing_transfer.operated_at + ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('duplicate_tx.operated_at')}
                 INNER JOIN transaction_entries duplicate_entry INDEXED BY transaction_entries_live_transaction_account_amount_idx ON
                     ${buildPrimaryLegSql('duplicate_entry', 'duplicate_tx', TransactionEntryTypeEnum.CREDIT)}

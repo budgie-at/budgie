@@ -94,7 +94,8 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                     Effect.zipWith(
                         consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(scope),
                         consolidationCandidateRepository.findManualTransferDuplicateCandidates(scope),
-                        (incomes, manualDuplicates) => [...incomes, ...manualDuplicates]
+                        (incomes, manualDuplicates) =>
+                            [...incomes, ...manualDuplicates].sort((left, right) => left.timeDiff - right.timeDiff)
                     ),
                 consolidateCandidate: candidate => consolidationRepairExecutorService.consolidateExistingTransferIncomeDuplicate(candidate),
                 getSourceTransactionIds: candidate => [candidate.existingTransferId, candidate.duplicateTransactionId],

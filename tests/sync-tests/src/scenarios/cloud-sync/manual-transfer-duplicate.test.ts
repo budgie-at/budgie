@@ -1,5 +1,5 @@
 import { makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
-import { AccountBalanceRepository, Db } from '@budgie/contracts';
+import { AccountBalanceRepository, Db, SyncApplyStateRepository } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -90,6 +90,30 @@ const deliverBankRows = (
         }
     });
 
+const mergeFirst = (database: DB, row: 'expense' | 'income') =>
+    Effect.gen(function* () {
+        const setDeletedAt = (deletedAt: string) =>
+            Effect.flatMap(SyncApplyStateRepository, repository =>
+                repository.withoutTriggers(
+                    database.$client.unsafe(
+                        `UPDATE transactions SET deleted_at = ${deletedAt} WHERE external_id IN ('expense', 'income') AND external_id != '${row}'`
+                    )
+                )
+            ).pipe(Effect.provide(SyncApplyStateRepository.layer), Effect.provideService(Db, database));
+
+        yield* setDeletedAt('1');
+        yield* reapplyAutomation(database, yield* syncIdsOf(database, 'transactions'));
+        yield* setDeletedAt('NULL');
+    });
+
+const separateOnA = Effect.gen(function* () {
+    const [{ id: canonicalId }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
+        'SELECT id FROM transactions WHERE deleted_at IS NULL AND consolidation_type IS NOT NULL'
+    );
+
+    yield* Effect.flatMap(TransactionService, service => service.revertConsolidationByUser(canonicalId)).pipe(Effect.provide(TestLayer));
+});
+
 const expectBalancesOnBoth = (deviceB: DB, expected: readonly number[]) =>
     Effect.gen(function* () {
         expect(yield* readBalances(testDb)).toEqual(expected);
@@ -119,11 +143,38 @@ describe('cloud-sync/manual-transfer-duplicate', () => {
             yield* seedBankRow(deviceB, 'expense');
             yield* reapplyOnBoth(deviceB);
             yield* refreshAndSettle(deviceB, cloud);
-            yield* reapplyOnBoth(deviceB);
-            yield* refreshAndSettle(deviceB, cloud);
 
             yield* expectBalancesOnBoth(deviceB, [-AMOUNT, AMOUNT]);
         }).pipe(Effect.provide(makeTestDbLayer(null)))
+    );
+
+    it.effect.each([
+        { mergedFirstOnA: 'income', mergedFirstOnB: 'expense' },
+        { mergedFirstOnA: 'expense', mergedFirstOnB: 'income' }
+    ] as const)(
+        'keeps every amount when A merges the $mergedFirstOnA first and B the $mergedFirstOnB',
+        ({ mergedFirstOnA, mergedFirstOnB }) =>
+            Effect.gen(function* () {
+                const { cloud, deviceB } = yield* seedManualTransferOnBoth;
+
+                yield* seedBankRow(testDb, 'expense');
+                yield* seedBankRow(testDb, 'income');
+                yield* pushDevice(testDb, cloud);
+                yield* pullDevice(deviceB, cloud, 'device-b');
+                yield* mergeFirst(testDb, mergedFirstOnA);
+                yield* mergeFirst(deviceB, mergedFirstOnB);
+                yield* reapplyOnBoth(deviceB);
+                yield* refreshAndSettle(deviceB, cloud);
+
+                yield* expectBalancesOnBoth(deviceB, [-AMOUNT, AMOUNT]);
+
+                yield* deviceB.$client.unsafe(`UPDATE transactions SET title = 'Edited' WHERE consolidation_type IS NOT NULL`);
+                yield* refreshAndSettle(deviceB, cloud);
+                yield* separateOnA;
+                yield* refreshAndSettle(deviceB, cloud);
+
+                yield* expectBalancesOnBoth(deviceB, [-2 * AMOUNT, 2 * AMOUNT]);
+            }).pipe(Effect.provide(makeTestDbLayer(null)))
     );
 
     it.effect.each(ARRIVALS.flatMap(arrivals => [1, 2, 100].map(chunkSize => ({ arrivals, chunkSize }))))(
@@ -135,13 +186,7 @@ describe('cloud-sync/manual-transfer-duplicate', () => {
 
                 yield* deliverBankRows(devices, arrivals, 'one device');
 
-                const [{ id: canonicalId }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
-                    'SELECT id FROM transactions WHERE deleted_at IS NULL AND consolidation_type IS NOT NULL'
-                );
-
-                yield* Effect.flatMap(TransactionService, service => service.revertConsolidationByUser(canonicalId)).pipe(
-                    Effect.provide(TestLayer)
-                );
+                yield* separateOnA;
                 yield* pushDevice(testDb, cloud);
                 yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
                 yield* refreshAndSettle(deviceB, cloud);

@@ -2,8 +2,10 @@ import {
     AccountEntityTable,
     AccountTypeEnum,
     ATM_CASH_WITHDRAWAL_MCC,
+    CategorySourceEnum,
     ExternalSourceEnum,
     PRECISION,
+    TransactionConsolidationTypeEnum,
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionEntryTypeEnum
@@ -274,6 +276,106 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
 
             yield* runConsolidation();
             yield* runConsolidation();
+
+            expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect('takes the closest bank pair when a transfer is entered after a second real income', () =>
+        Effect.gen(function* () {
+            const { balances, expense, income, transfer } = yield* seedAccounts();
+            yield* expense();
+            yield* income();
+            yield* consolidateNewRow;
+            yield* income('in-1', 30 * MINUTE);
+            yield* transfer();
+
+            yield* consolidateNewRow;
+
+            expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect('takes the closest income even when it has no category and a later one has', () =>
+        Effect.gen(function* () {
+            const { expense, income, transfer } = yield* seedAccounts();
+            yield* transfer();
+            yield* expense();
+            const own = yield* income();
+            yield* setMccCategory(own.id, null);
+            const later = yield* income('in-1', 30 * MINUTE);
+
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(own.id)).not.toBeNull();
+            expect(yield* fetchParentId(later.id)).toBeNull();
+        })
+    );
+
+    it.effect('settles two transfers that are ten minutes apart in one run', () =>
+        Effect.gen(function* () {
+            const { balances, expense, income, transfer } = yield* seedAccounts();
+            yield* transfer();
+            yield* transfer(10 * MINUTE);
+            yield* expense('out-0', 9 * MINUTE);
+            yield* income('in-0', 9 * MINUTE + SECOND);
+            yield* expense('out-1', 10 * MINUTE + SECOND);
+            yield* income('in-1', 10 * MINUTE + 2 * SECOND);
+
+            yield* runConsolidation();
+
+            expect(yield* balances).toEqual([-2 * AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect('keeps all the money of an income that is split into several entries', () =>
+        Effect.gen(function* () {
+            const { balances, expense, income, toAccount, transfer } = yield* seedAccounts();
+            yield* transfer();
+            yield* expense();
+            const split = yield* income();
+            yield* seedEntry(split.id, toAccount.id, TransactionEntryTypeEnum.DEBIT, 3 * PRECISION);
+            yield* setMccCategory(split.id, null);
+
+            yield* runConsolidation();
+
+            expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT + 3 * PRECISION]);
+        })
+    );
+
+    it.effect('keeps an income that the user gave a category', () =>
+        Effect.gen(function* () {
+            const { balances, expense, income, transfer } = yield* seedAccounts();
+            yield* transfer();
+            yield* expense();
+            const salary = yield* income();
+            const category = yield* testSeedService.category('Salary');
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ categoryId: category.id, categorySource: CategorySourceEnum.USER, mccCategoryId: null })
+                .where(eq(TransactionEntryEntityTable.transactionId, salary.id));
+
+            yield* runConsolidation();
+
+            expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect('keeps an uncategorized income next to an older nested merge without a manual transfer', () =>
+        Effect.gen(function* () {
+            const { balances, expense, fromAccount, income, toAccount } = yield* seedAccounts();
+            const bankExpense = yield* expense();
+            yield* income();
+            yield* runConsolidation();
+            const innerId = (yield* fetchParentId(bankExpense.id)) ?? 0;
+            const outer = yield* seedTransfer(fromAccount.id, toAccount.id);
+            const updateTransaction = (id: number, values: Partial<typeof TransactionEntityTable.$inferInsert>) =>
+                testDb.update(TransactionEntityTable).set(values).where(eq(TransactionEntityTable.id, id));
+            yield* updateTransaction(outer.id, { consolidationType: TransactionConsolidationTypeEnum.TRANSFER_PAIR });
+            yield* updateTransaction(innerId, { consolidationParentTransactionId: outer.id });
+            yield* setMccCategory((yield* income('in-1')).id, null);
+
+            yield* consolidateNewRow;
 
             expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
         })
