@@ -53,10 +53,6 @@ jobs:
       google-key-path: google-service-account.json
       install-command: bun install --frozen-lockfile
       build-command: bunx --no-install turbo run build --filter='@budgie/*'
-      install-cache-paths: |
-          node_modules/.bun/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-          node_modules/.bun/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-      install-cache-key: llama.rn-0.13.0-react-native-0.88.2
       package-manager: bun
       publish-env: |
         EXPO_NO_TELEMETRY=1

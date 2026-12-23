@@ -48,10 +48,6 @@ jobs:
             config-path: .github/store-screenshots.config.json
             call-scope: ios
             package-manager: bun
-            install-cache-paths: |
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-react-native-0.88.2
             expo-use-precompiled-modules: true
             # Not loadable from config-path (outside its allowed-keys list), and
             # byte-identical to pr.yml / media-smoke.yml / ios-native-cache.yml:
@@ -105,10 +101,6 @@ jobs:
             config-path: .github/store-screenshots-android.config.json
             call-scope: android
             package-manager: bun
-            install-cache-paths: |
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-react-native-0.88.2
             fingerprint-env: |
                 APP_VARIANT=e2e
                 EXPO_PUBLIC_AI_DISABLE=true

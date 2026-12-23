@@ -36,10 +36,6 @@ jobs:
       keep-releases: '5'
       asc-key-path: asc_api_key.p8
       install-command: bun install --frozen-lockfile
-      install-cache-paths: |
-          node_modules/.bun/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-          node_modules/.bun/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-      install-cache-key: llama.rn-0.13.0-react-native-0.88.2
       package-manager: bun
       publish-env: |
         EXPO_NO_TELEMETRY=1

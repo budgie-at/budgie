@@ -630,7 +630,7 @@ Every iOS simulator this repo touches — local Mac, remote Mac fleet, or CI —
 How to invoke it here:
 
 - Once per Mac: `brew install mobai-app/tap/simslim`.
-- By hand: `xcrun simctl boot <udid>`, then `. tests/app-tests/scripts/mobile-ci-slim-simulator.sh && slim_simulator <udid>`, then install and drive. That shim fetches mobile-ci's shared `scripts/slim-simulator.sh` at `MOBILE_CI_REF` (the single pin, currently v4.19.0 by SHA), caches it, and fails fast when it cannot. Every repo script that boots a simulator sources it.
+- By hand: `xcrun simctl boot <udid>`, then `. tests/app-tests/scripts/mobile-ci-slim-simulator.sh && slim_simulator <udid>`, then install and drive. That shim fetches mobile-ci's shared `scripts/slim-simulator.sh` at `MOBILE_CI_REF` (the single pin, currently v5.0.0 by SHA), caches it, and fails fast when it cannot. Every repo script that boots a simulator sources it.
 - In CI nothing is passed: every simulator comes from the simlock farm, whose workers boot them slim before a lease is granted.
 
 ### serve-sim

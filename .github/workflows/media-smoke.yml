@@ -88,10 +88,6 @@ jobs:
             e2e-timeout-minutes: 45
             simlock-url: https://simlock.vitaliiyehorov.dev
             install-command: bun install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-react-native-0.88.2
             package-manager: bun
             build-command: bunx --no-install turbo build --filter='@budgie/*'
             rct-use-prebuilt-rncore: true

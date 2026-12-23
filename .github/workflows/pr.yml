@@ -253,10 +253,6 @@ jobs:
             platforms: ios,android
             package-manager: bun
             install-command: bun install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-react-native-0.88.2
             runner-labels: '["self-hosted","trf-linux-amd64-4x8"]'
             build-command: bunx --no-install turbo build --filter='@budgie/*'
             release-tag-prefix: ota-pr${{ github.event.pull_request.number }}
@@ -276,11 +272,8 @@ jobs:
             app-env: |
                 APP_VARIANT=production
             package-manager: bun
-            install-command: bun install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-react-native-0.88.2
+            # The base of an older pull request still has only the pnpm lockfile.
+            install-command: if [ -f bun.lock ]; then bun install --frozen-lockfile; else npx --yes pnpm@12.16.1 install --frozen-lockfile; fi
             runner-labels: '["self-hosted","linux-portable-4x8"]'
             node-version: 22.22.2
 
@@ -324,10 +317,6 @@ jobs:
                 EXPO_PUBLIC_AI_DISABLE=true
                 EXPO_PUBLIC_LOGGING_DISABLE=true
             install-command: bun install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-react-native-0.88.2
             package-manager: bun
             build-command: bunx --no-install turbo build --filter='@budgie/*'
             rct-use-prebuilt-rncore: true
@@ -389,10 +378,6 @@ jobs:
                 EXPO_PUBLIC_AI_DISABLE=true
                 EXPO_PUBLIC_LOGGING_DISABLE=true
             install-command: bun install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.bun/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-react-native-0.88.2
             package-manager: bun
             build-command: bunx --no-install turbo build --filter='@budgie/*'
             fingerprint-env: |

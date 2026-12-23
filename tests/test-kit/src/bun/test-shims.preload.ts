@@ -153,8 +153,8 @@ plugin({
         }));
         build.onLoad({ filter: /.*/u, namespace: SHIM_NAMESPACE }, ({ path }) => ({ contents: VIRTUAL_SHIMS[path] ?? '', loader: 'js' }));
         build.onLoad({ filter: /\.sql$/u }, ({ path }) => ({
-            contents: `export default () => ${JSON.stringify(readFileSync(path, 'utf8').split('--> statement-breakpoint'))};`,
-            loader: 'js'
+            exports: { default: () => readFileSync(path, 'utf8').split('--> statement-breakpoint') },
+            loader: 'object'
         }));
     }
 });
