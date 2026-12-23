@@ -59,7 +59,7 @@ cat > "$CONFIG" <<'JSON'
         {
             "platform": "ios",
             "device": "iPhone 17 Pro Max",
-            "locales": ["en", { "id": "uk" }],
+            "locales": ["en", "uk"],
             "appearances": ["light", "dark"]
         },
         {
@@ -85,7 +85,7 @@ PLAN=$(bash "$TARGET" --config "$CONFIG" --output "$OUT" --dry-run)
 assert_contains "$PLAN" 'device: iPhone 17 Pro Max (slug iphone-17-pro-max)' 'iPhone device slug'
 assert_contains "$PLAN" 'device: iPad Pro 13-inch (M4) (slug ipad-pro-13-inch-m4)' 'iPad device slug drops the trailing paren'
 assert_contains "$PLAN" 'app-id: com.vitalyiegorov.budgie.e2e' 'app id read from ios-target'
-assert_contains "$PLAN" 'iphone-17-pro-max/uk/dark/01-home.png <- budgie:// (settle 4s)' 'object-form locales and the default settle'
+assert_contains "$PLAN" 'iphone-17-pro-max/uk/dark/01-home.png <- budgie:// (settle 4s)' 'every locale and the default settle'
 assert_contains "$PLAN" 'iphone-17-pro-max/en/light/02-transactions.png <- budgie://transactions (settle 7s)' 'per-scene settleSeconds'
 assert_contains "$PLAN" 'iphone-17-pro-max/en/light/06-account.png <- test net-worth-tracker-2' 'a test scene is captured under its scene name'
 assert_contains "$PLAN" 'iphone-17-pro-max/en/light/07-settings.png' 'scene appearance filter keeps light'

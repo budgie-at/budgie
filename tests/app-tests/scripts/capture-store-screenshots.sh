@@ -133,13 +133,13 @@ json_list() {
     jq -nc --arg list "$1" '$list | gsub("[,\\s]+"; " ") | split(" ") | map(select(. != ""))'
 }
 
-# plan <device> <slug> - the device's cells, as mobile-ci's capture-ios-e2e job plans them.
+# plan <device> <slug> - the device's cells, as mobile-ci's capture-ios job plans them.
 plan() {
     local device="$1" slug="$2" locales appearances scenes
     if [ -n "$LOCALES_OVERRIDE" ]; then
         locales=$(json_list "$LOCALES_OVERRIDE")
     else
-        locales=$(jq -c --arg device "$device" '[."capture-manifest"[] | select((.platform // "ios") == "ios" and .device == $device) | .locales[] | if type == "string" then . else .id end]' "$CONFIG_PATH")
+        locales=$(jq -c --arg device "$device" '[."capture-manifest"[] | select((.platform // "ios") == "ios" and .device == $device) | .locales[]]' "$CONFIG_PATH")
     fi
     if [ -n "$APPEARANCES_OVERRIDE" ]; then
         appearances=$(json_list "$APPEARANCES_OVERRIDE")
