@@ -55,14 +55,9 @@ export const toolStarted = (tool: string): FinanceChatModelEvent => ({ type: Fin
 
 export const answerDone = (text: string): FinanceChatModelEvent => ({ type: FinanceChatEventEnum.ANSWER_DONE, text });
 
-export const makeTurn = (
-    index: number,
-    sources: readonly FinanceChatSourceInterface[] = [],
-    answer = `a${index}`
-): FinanceChatTurnInterface => ({
+export const makeTurn = (index: number, answer = `a${index}`): FinanceChatTurnInterface => ({
     question: `q${index}`,
-    answer,
-    sources
+    answer
 });
 
 export const makeSource = (

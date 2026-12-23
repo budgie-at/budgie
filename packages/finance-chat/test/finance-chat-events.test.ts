@@ -236,6 +236,17 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
+    it.effect('hides a bare tool name while streaming and falls back when it is the whole answer', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(() => Stream.make(textSnapshot(RECURRING_TOOL.name), answerDone(RECURRING_TOOL.name)));
+
+            expect(yield* runAsk(scripted, [RECURRING_TOOL])).toEqual([
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                { type: FinanceChatEventEnum.ANSWER_FALLBACK }
+            ]);
+        })
+    );
+
     it.effect('preserves bracketed prose like account names in ANSWER_DONE', () =>
         expectAnswerDoneAfterValidCall('[Main] has €170.00.', '[Main] has €170.00.')
     );

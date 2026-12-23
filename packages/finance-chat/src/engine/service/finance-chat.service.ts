@@ -17,6 +17,7 @@ import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
+import { extractFinanceToolCalls } from '../utils/extract-finance-tool-calls.util';
 import { isPendingFinanceToolCallStream } from '../utils/is-pending-finance-tool-call-stream.util';
 import { isRawFinanceToolCallOutput } from '../utils/is-raw-finance-tool-call-output.util';
 import { normalizeFinanceToolArguments } from '../utils/normalize-finance-tool-arguments.util';
@@ -116,7 +117,15 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             ])
         );
 
-        const formatTurn = (turn: FinanceChatTurnInterface): string => `User: ${turn.question}\nBudgie: ${turn.answer}`;
+        const stripControlTokens = (text: string): string => {
+            const stripped = text.replaceAll(controlTokenPattern, '');
+
+            return stripped === text ? text : stripControlTokens(stripped);
+        };
+
+        const flatten = (text: string): string => stripControlTokens(text).replaceAll(whitespacePattern, ' ').trim();
+
+        const formatTurn = (turn: FinanceChatTurnInterface): string => `User: ${flatten(turn.question)}\nBudgie: ${flatten(turn.answer)}`;
 
         const buildPrompt = (question: string, turns: readonly FinanceChatTurnInterface[]): string =>
             isNotEmptyArray(turns)
@@ -135,14 +144,6 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
             return pipe(candidates, Arr.take(fittingCount), Arr.reverse);
         });
-
-        const stripControlTokens = (text: string): string => {
-            const stripped = text.replaceAll(controlTokenPattern, '');
-
-            return stripped === text ? text : stripControlTokens(stripped);
-        };
-
-        const flatten = (text: string): string => stripControlTokens(text).replaceAll(whitespacePattern, ' ').trim();
 
         const truncate = (text: string, limit: number): string => {
             if (!isPositiveNumber(limit)) {
@@ -275,6 +276,9 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const isUngrounded = (calls: Ref.Ref<number>, text: string) =>
             Ref.get(calls).pipe(Effect.map(callCount => callCount === 0 && digitPattern.test(text)));
 
+        const isToolCallText = (text: string): boolean =>
+            isRawFinanceToolCallOutput(text) || isNotEmptyArray(extractFinanceToolCalls(text, definitionsByName.keys()));
+
         const emitAnswer = (
             sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
             calls: Ref.Ref<number>,
@@ -282,7 +286,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         ): Stream.Stream<FinanceChatEvent> => {
             const trimmed = text.trim();
 
-            if (!isNotEmptyString(trimmed) || isRawFinanceToolCallOutput(trimmed)) {
+            if (!isNotEmptyString(trimmed) || isToolCallText(trimmed)) {
                 return Stream.succeed(fallbackEvent);
             }
 
@@ -300,7 +304,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             calls: Ref.Ref<number>
         ): Stream.Stream<FinanceChatEvent> => {
             if (event.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
-                if (isPendingFinanceToolCallStream(event.text)) {
+                if (isPendingFinanceToolCallStream(event.text) || isToolCallText(event.text)) {
                     return Stream.succeed<FinanceChatEvent>({ ...event, text: '' });
                 }
 

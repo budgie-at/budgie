@@ -2,6 +2,7 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
+import { File } from 'expo-file-system';
 import { beforeEach, vi } from 'vitest';
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
@@ -208,6 +209,40 @@ describe('AiModelDownloadService lazy initialization', () => {
                 totalBytes: AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes,
                 isComplete: false
             });
+        }).pipe(Effect.provide(downloadLayer))
+    );
+
+    it.effect('keeps a paused download of a model that has not changed', () =>
+        Effect.gen(function* () {
+            const totalBytes = AI_MODEL_FILES[AiSubsystemNameEnum.STT].estimatedBytes;
+            const resume = `{"resumeData":"data","bytesWritten":900,"totalBytes":${totalBytes},"reportedTotalBytes":${totalBytes}}`;
+            const contents = `{"hold":"PAUSED","resumes":{"${AiSubsystemNameEnum.STT}":${resume}}}`;
+            mockState.files.set('documents/ai-model-download.json', { contents, size: contents.length });
+            const service = yield* AiModelDownloadService;
+
+            yield* service.start(new Set([AiSubsystemNameEnum.STT]));
+
+            expect(appAtomRegistry.get(aiModelDownloadSnapshotAtom).models[AiSubsystemNameEnum.STT]).toEqual({
+                bytesWritten: 900,
+                totalBytes,
+                isComplete: false
+            });
+        }).pipe(Effect.provide(downloadLayer))
+    );
+
+    it.effect('stays paused when a previous model cannot be removed', () =>
+        Effect.gen(function* () {
+            const contents = '{"hold":"PAUSED","resumes":{}}';
+            mockState.files.set('documents/ai-model-download.json', { contents, size: contents.length });
+            mockState.files.set('documents/Qwen3-1.7B-Q4_K_M.gguf', { contents: '', size: 1_000 });
+            vi.spyOn(File.prototype, 'delete').mockImplementationOnce(() => {
+                throw new Error('locked');
+            });
+            const service = yield* AiModelDownloadService;
+
+            yield* service.start(new Set([AiSubsystemNameEnum.CHAT]));
+
+            expect(appAtomRegistry.get(aiModelDownloadSnapshotAtom).status).toBe(AiModelDownloadStatusEnum.PAUSED);
         }).pipe(Effect.provide(downloadLayer))
     );
 });

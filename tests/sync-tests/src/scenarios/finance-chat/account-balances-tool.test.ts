@@ -30,7 +30,7 @@ describe('ACCOUNT_BALANCES tool', () => {
                 in_crypto: '€0.00',
                 in_stocks: '€0.00',
                 in_savings: '€0.00',
-                in_bank_and_cash: '€120.00',
+                in_bank_and_cash: '€120.00, not counting 1 more with money',
                 accounts: '3'
             });
             expect(result.rows.map(toFieldRecord)).toEqual([
@@ -65,6 +65,19 @@ describe('ACCOUNT_BALANCES tool', () => {
                 in_bank_and_cash: '€100.00',
                 accounts: '5'
             });
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('says when crypto without a known price is left out instead of reporting no crypto', () =>
+        Effect.gen(function* () {
+            const tool = yield* AccountBalancesTool;
+            const { account } = yield* seedBitcoinCryptoAccount();
+
+            yield* seedLedgerBalance(account.id, convertToMicroUnits(0.02));
+
+            const result = yield* tool.run({});
+
+            expect(toFieldRecord(result.summary)['in_crypto']).toMatch(/0\.00, not counting 1 more with money$/u);
         }).pipe(Effect.provide(toolLayer))
     );
 

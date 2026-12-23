@@ -5,7 +5,7 @@ import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { ChatInvoker } from '../../chat/service/chat-invoker.service';
 import { ITEM_EXTRACTION_PROMPT, VOICE_EXTRACTION_GENERATION_OPTIONS } from '../constant/voice-prompt.constant';
@@ -68,7 +68,7 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
 
         const EXTRACTED_ITEM_SCHEMA = Schema.Struct({
             description: Schema.String,
-            amount: Schema.Finite,
+            amount: Schema.Finite.check(Schema.isGreaterThan(0)),
             currency: Schema.String.pipe(Schema.NullOr, Schema.optional)
         });
 
@@ -353,8 +353,7 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             return items
                 .map(item => decodeItem(item))
                 .filter(Option.isSome)
-                .map(item => mapToTransaction(item.value))
-                .filter(item => isPositiveNumber(item.amount));
+                .map(item => mapToTransaction(item.value));
         };
 
         const extractTransactions = Effect.fn('VoiceLlmService.extractTransactions')(function* (text: string) {

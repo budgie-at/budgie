@@ -1,5 +1,7 @@
 import { AccountTypeEnum, CRYPTO_ACCOUNT_TYPES } from '@budgie/contracts';
 
+import { isPositiveNumber } from '@rnw-community/shared';
+
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
 import type { BalanceAccountInterface } from '@budgie/contracts';
 
@@ -13,13 +15,12 @@ const ASSET_GROUPS = [
 export const buildAssetTotals = (
     accounts: readonly BalanceAccountInterface[],
     context: Pick<FinanceToolContextInterface, 'formatAmount'>
-) => {
-    const ownAccounts = accounts.filter(account => account.includeInNetWorth && account.isValued && !account.isSharedByOther);
+) =>
+    ASSET_GROUPS.map(({ key, types }) => {
+        const ownAccounts = accounts.filter(account => types.includes(account.type) && !account.isSharedByOther);
+        const counted = ownAccounts.filter(account => account.includeInNetWorth && account.isValued);
+        const leftOutCount = ownAccounts.filter(account => account.balance !== 0 && !counted.includes(account)).length;
+        const total = context.formatAmount(counted.reduce((sum, account) => sum + account.convertedBalance, 0));
 
-    return ASSET_GROUPS.map(({ key, types }) => ({
-        key,
-        value: context.formatAmount(
-            ownAccounts.filter(account => types.includes(account.type)).reduce((total, account) => total + account.convertedBalance, 0)
-        )
-    }));
-};
+        return { key, value: isPositiveNumber(leftOutCount) ? `${total}, not counting ${leftOutCount} more with money` : total };
+    });

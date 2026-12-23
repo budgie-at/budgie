@@ -7,6 +7,7 @@ import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 import * as PubSub from 'effect/PubSub';
+import * as Rec from 'effect/Record';
 import * as Ref from 'effect/Ref';
 import * as Schedule from 'effect/Schedule';
 import * as Schema from 'effect/Schema';
@@ -146,11 +147,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             yield* Effect.sync(() => void stateFile.writeSync(encoded));
         });
 
-        const forgetResume = (name: AiSubsystemNameEnum) => {
-            const resumes = Object.entries(state.resumes).filter(([filename]) => filename !== AI_MODEL_FILES[name].filename);
-
-            return writeState({ ...state, resumes: Object.fromEntries(resumes) });
-        };
+        const forgetResume = (name: AiSubsystemNameEnum) => writeState({ ...state, resumes: Rec.remove(state.resumes, name) });
 
         const rememberResume = Effect.fnUntraced(function* (name: AiSubsystemNameEnum, resumeData: string | undefined) {
             if (!isNotEmptyString(resumeData)) {
@@ -163,12 +160,12 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
 
             return yield* writeState({
                 ...state,
-                resumes: { ...state.resumes, [AI_MODEL_FILES[name].filename]: { resumeData, bytesWritten, totalBytes, reportedTotalBytes } }
+                resumes: { ...state.resumes, [name]: { resumeData, bytesWritten, totalBytes, reportedTotalBytes } }
             });
         });
 
         const findResumeData = (name: AiSubsystemNameEnum): string | null => {
-            const saved = state.resumes[AI_MODEL_FILES[name].filename];
+            const saved = state.resumes[name];
             if (isDefined(saved)) {
                 return saved.resumeData;
             }
@@ -367,7 +364,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             if (isModelComplete(name)) {
                 return { bytesWritten: modelFile.size, totalBytes: modelFile.size, isComplete: true };
             }
-            const saved = state.resumes[AI_MODEL_FILES[name].filename];
+            const saved = state.resumes[name];
             if (isDefined(saved)) {
                 if (isPositiveNumber(saved.reportedTotalBytes)) {
                     reportedTotals.set(name, saved.reportedTotalBytes);
@@ -391,10 +388,12 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
 
         const readState = (): typeof StateSchema.Type => {
             const stateFile = getStateFile();
-
-            return stateFile.exists
+            const currentSizes = new Set(Object.values(AI_MODEL_FILES).map(({ estimatedBytes }) => estimatedBytes));
+            const saved = stateFile.exists
                 ? Option.getOrElse(Schema.decodeOption(StateSchema)(stateFile.textSync()), () => emptyState)
                 : emptyState;
+
+            return { ...saved, resumes: Rec.filter(saved.resumes, ({ totalBytes }) => currentSizes.has(totalBytes)) };
         };
 
         const holdStatus: Partial<Record<AiModelDownloadHoldEnum, AiModelDownloadStatusEnum>> = {
@@ -418,7 +417,6 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                 Effect.try({
                     try: () => {
                         migrateLegacyWhisperModel();
-                        RETIRED_AI_MODEL_FILENAMES.forEach(filename => void deleteIfExists(new File(Paths.document, filename)));
                         state = readState();
                         patchSnapshot({
                             models: {
@@ -428,6 +426,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                             },
                             status: resolveInitialStatus()
                         });
+                        RETIRED_AI_MODEL_FILENAMES.forEach(filename => void deleteIfExists(new File(Paths.document, filename)));
                     },
                     catch: cause => AiModelDownloadError.make({ cause })
                 })
