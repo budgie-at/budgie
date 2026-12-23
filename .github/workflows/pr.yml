@@ -24,7 +24,7 @@ jobs:
         outputs:
             mobile: ${{ steps.gate.outputs.mobile }}
             e2e-scripts: ${{ steps.gate.outputs.e2e-scripts }}
-            farm-lane: ${{ steps.gate.outputs.farm-lane }}
+            ios-farm-lane: ${{ steps.gate.outputs.ios-farm-lane }}
         steps:
             - name: Compute mobile-impact gate
               id: gate
@@ -76,7 +76,7 @@ jobs:
 
                       core.setOutput('mobile', mobile ? 'true' : 'false');
                       core.setOutput('e2e-scripts', e2eScripts ? 'true' : 'false');
-                      core.setOutput('farm-lane', context.runNumber % 2 === 0 ? '' : '-2');
+                      core.setOutput('ios-farm-lane', context.runNumber % 2 === 0 ? '' : '-2');
 
     code-quality:
         name: Code quality checks
@@ -300,7 +300,7 @@ jobs:
             packages: write
             actions: read
         concurrency:
-            group: ios-simulator-farm${{ needs.detect-mobile-impact.outputs.farm-lane }}
+            group: ios-simulator-farm${{ needs.detect-mobile-impact.outputs.ios-farm-lane }}
             queue: max
             cancel-in-progress: false
         uses: rnw-community/mobile-ci/.github/workflows/ios-maestro.yml@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
@@ -353,7 +353,8 @@ jobs:
             e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
             e2e-workers: '6'
             e2e-retries: '1'
-            e2e-timeout-minutes: 60
+            e2e-timeout-minutes: 90
+            e2e-capacity-wait-minutes: 30
             # The public gateway, not the LAN address: only one Linux host shares the farm's LAN,
             # and the tunnel costs nothing measurable (10 flows: 4m12s public, 4m03s-4m25s LAN).
             simlock-url: https://simlock.vitaliiyehorov.dev
@@ -369,7 +370,7 @@ jobs:
             packages: write
             actions: read
         concurrency:
-            group: android-emulator-farm${{ needs.detect-mobile-impact.outputs.farm-lane }}
+            group: android-emulator-farm
             queue: max
             cancel-in-progress: false
         uses: rnw-community/mobile-ci/.github/workflows/android-maestro.yml@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
@@ -415,7 +416,7 @@ jobs:
             e2e-workers: '3'
             e2e-retries: '1'
             e2e-timeout-minutes: 90
-            e2e-capacity-wait-minutes: 40
+            e2e-capacity-wait-minutes: 30
             e2e-full-capacity-wait-minutes: 0
             simlock-url: https://simlock.vitaliiyehorov.dev
         secrets:

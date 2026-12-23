@@ -120,11 +120,12 @@ a Mac. Tests that drive an iOS-only surface carry `platforms: ['ios']`.
 
 Farm jobs queue so that overlapping runs do not split the farm into runs of one
 or two devices. The concurrency group sits on the whole reusable-workflow call,
-so it is held during the plan too; that is why `pr.yml` has two queues per
-platform and picks one by the parity of the run number (`farm-lane`). At most two
-pull request suites then use the farm: 6 of its 8 Android devices and 12 of its
-20 iOS devices. `media-smoke` and `store-screenshots` share the first iOS queue.
-Recount before adding a queue or raising `e2e-workers`.
+so it is held during the plan too. iOS has two queues, picked by the parity of
+the run number (`ios-farm-lane`), because the farm usually has room for a second
+iOS suite; `media-smoke` and `store-screenshots` share the first one. Android
+has one queue, because other users of the farm rarely leave room for a second
+Android suite. Check the farm's free devices (`simlock --gateway stats`) before
+adding a queue or raising `e2e-workers`.
 
 `.github/workflows/ios-native-cache.yml` is the warm-up that publishes both bases.
 It runs on a push to `main` touching `packages/app/**`, the lockfile or the
