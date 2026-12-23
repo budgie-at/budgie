@@ -135,6 +135,11 @@ const openDevices = (deviceB: DB, cloud: FakeCloudTransport) => {
     const expectEverywhere = (expected: Partial<State>, delivery?: FakeCloudDeliveryOptionsInterface) =>
         Effect.gen(function* () {
             const clean = { pending: 0, outbox: [], hollow: 0, entriesOfDeleted: 0 };
+            for (const _round of [1, 2, 3, 4, 5]) {
+                yield* Effect.all([phone.push, tablet.pull(), tablet.push, phone.pull()]);
+                expect([(yield* phone.state).outbox, (yield* tablet.state).outbox]).toEqual([[], []]);
+            }
+
             const end = yield* phone.state;
 
             expect(end).toMatchObject({ ...clean, ...expected });

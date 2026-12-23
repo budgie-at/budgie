@@ -1,7 +1,8 @@
 import { TestSeedService } from '@budgie-at/test-kit';
-import { RefundConsolidationService, UnconsolidationService } from '@budgie/consolidation';
+import { P2pTransferTitleResolver, RefundConsolidationService, UnconsolidationService } from '@budgie/consolidation';
 import { Db, ExternalSourceEnum, PRECISION } from '@budgie/contracts';
-import { TransactionService } from '@budgie/ledger';
+import { LedgerWorkload, TransactionService, TransferConsolidationService } from '@budgie/ledger';
+import { transferConsolidationBankFlowLayer } from '@budgie/sync';
 import { expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -21,7 +22,18 @@ export const HOLLOW = `transactions t WHERE t.deleted_at IS NULL AND t.consolida
 const LIVE_ENTRIES_OF_DELETED = `transaction_entries e INNER JOIN transactions t ON t.id = e.transaction_id WHERE t.deleted_at IS NOT NULL`;
 const LIVE_MERGES = `transactions WHERE consolidation_type IS NOT NULL AND consolidation_parent_transaction_id IS NULL AND deleted_at IS NULL`;
 
-const mergeServices = Layer.mergeAll(TransactionService.layer, UnconsolidationService.layer, RefundConsolidationService.layer);
+const mergeServices = Layer.mergeAll(
+    TransactionService.layer,
+    TransferConsolidationService.layer.pipe(
+        Layer.provide(transferConsolidationBankFlowLayer),
+        Layer.provide([
+            Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect })),
+            Layer.succeed(P2pTransferTitleResolver, (_direction, assetCode) => `P2P ${assetCode}`)
+        ])
+    ),
+    UnconsolidationService.layer,
+    RefundConsolidationService.layer
+);
 
 export const byExternalId = (externalId: string) => `(SELECT id FROM transactions WHERE external_id = '${externalId}')`;
 export const entriesOf = (externalId: string) => `COALESCE(original_transaction_id, transaction_id) = ${byExternalId(externalId)}`;
@@ -100,6 +112,7 @@ export const editsOf = (database: DB) => {
                 });
                 yield* refresh;
             }),
+        consolidate: onServices(Effect.flatMap(TransferConsolidationService, service => service.consolidate(null))),
         merge: Effect.flatMap(syncIdsOf(database, 'transactions'), syncIds => reapplyAutomation(database, syncIds)).pipe(
             Effect.andThen(refresh)
         ),
@@ -169,6 +182,10 @@ export const editsOf = (database: DB) => {
                 : Effect.flatMap(idOf(`transactions WHERE external_id = '${externalId}'`), id =>
                       onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))
                   ),
+        removeNamed: (name: string) =>
+            Effect.flatMap(idOf(`transactions WHERE COALESCE(external_id, title) = '${name}'`), id =>
+                onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))
+            ),
         comment: (externalId: string) => run(`UPDATE transactions SET comment = 'lunch' WHERE external_id = ?`, externalId),
         editAmount: (externalId: string, amount = EDITED_AMOUNT) =>
             edit(`UPDATE transaction_entries SET amount = ? WHERE ${entriesOf(externalId)}`, amount),
