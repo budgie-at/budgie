@@ -1,6 +1,6 @@
 import { TransactionEntryTypeEnum, UserIconNameEnum, convertFromMicroUnits } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import { Redirect, router } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
@@ -24,17 +24,16 @@ import { TransactionInfoRow } from '../transaction-info-row/transaction-info-row
 import { TransactionInfoScrollView } from '../transaction-info-scroll-view/transaction-info-scroll-view';
 
 import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
-import type { EmptyFn } from '@rnw-community/shared';
 
 interface Props {
     readonly transaction: TransactionWithRelationsEntityInterface;
     readonly parentTransaction: TransactionWithRelationsEntityInterface;
-    readonly onRemoved: EmptyFn;
 }
 
-export const RefundTransactionInfoContent = ({ transaction, parentTransaction, onRemoved }: Props) => {
+export const RefundTransactionInfoContent = ({ transaction, parentTransaction }: Props) => {
     const { t } = useLingui();
-    const removeRefund = useRevertConsolidation(parentTransaction.id, onRemoved, true);
+    const router = useRouter();
+    const removeRefund = useRevertConsolidation(parentTransaction.id, router.back, true);
     const formatAmount = useProtectedInstrumentAmountLabel();
     const { minimumHeight, handoff, onAmountLayout, onTitleLayout, onBodyLayout, onContentLayout, scrollRef, handleScrollEnd } =
         useTransactionInfoHandoff();

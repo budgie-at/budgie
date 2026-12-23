@@ -6,19 +6,17 @@ import { RefundTransactionInfoContent } from '../refund-transaction-info-content
 import { TransactionInfoPage } from '../transaction-info-page/transaction-info-page';
 
 import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
-import type { EmptyFn } from '@rnw-community/shared';
 
 interface Props {
     readonly transaction: TransactionWithRelationsEntityInterface;
     readonly parentTransaction: TransactionWithRelationsEntityInterface;
-    readonly onRefundRemoved: EmptyFn;
 }
 
-export const TransactionInfoConsolidatedRoute = ({ transaction, parentTransaction, onRefundRemoved }: Props) => {
+export const TransactionInfoConsolidatedRoute = ({ transaction, parentTransaction }: Props) => {
     if (transaction.type === TransactionTypeEnum.INCOME && transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND) {
         return (
             <TransactionInfoPage>
-                <RefundTransactionInfoContent transaction={transaction} parentTransaction={parentTransaction} onRemoved={onRefundRemoved} />
+                <RefundTransactionInfoContent transaction={transaction} parentTransaction={parentTransaction} />
             </TransactionInfoPage>
         );
     }
