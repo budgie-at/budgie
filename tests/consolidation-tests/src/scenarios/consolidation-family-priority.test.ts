@@ -62,10 +62,11 @@ layer(TestLayer)('consolidation/family-priority', it => {
                 'IBAN_BRIDGE_CANONICAL_DUPLICATE',
                 'IBAN_BRIDGE_TRANSFER',
                 'IBAN_BRIDGE_CANONICAL_SUPERSESSION',
-                'MANUAL_TRANSFER_DUPLICATE',
                 'EXISTING_TRANSFER_INCOME_DUPLICATE',
+                'MANUAL_TRANSFER_DUPLICATE',
                 'P2P_FIAT_TRANSFER',
                 'TRANSFER_PAIR',
+                'EXISTING_TRANSFER_INCOME_DUPLICATE',
                 'MANUAL_TRANSFER_DUPLICATE',
                 'REFUND',
                 'MANUAL_EXPENSE_DUPLICATE'

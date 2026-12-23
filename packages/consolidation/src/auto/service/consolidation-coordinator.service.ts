@@ -89,14 +89,13 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 return TransactionConsolidationTypeEnum.TRANSFER_PAIR;
             };
 
-            const existingTransferIncomeDuplicateFamily = makeConsolidationFamilyStrategy({
-                findCandidates: scope => consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(scope),
-                consolidateCandidate: candidate => consolidationRepairExecutorService.consolidateExistingTransferIncomeDuplicate(candidate),
-                getSourceTransactionIds: candidate => [candidate.existingTransferId, candidate.duplicateTransactionId]
-            });
-
-            const manualTransferDuplicateFamily = makeConsolidationFamilyStrategy({
-                findCandidates: scope => consolidationCandidateRepository.findManualTransferDuplicateCandidates(scope),
+            const existingTransferDuplicateFamily = makeConsolidationFamilyStrategy({
+                findCandidates: scope =>
+                    Effect.zipWith(
+                        consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(scope),
+                        consolidationCandidateRepository.findManualTransferDuplicateCandidates(scope),
+                        (incomes, manualDuplicates) => [...incomes, ...manualDuplicates]
+                    ),
                 consolidateCandidate: candidate => consolidationRepairExecutorService.consolidateExistingTransferIncomeDuplicate(candidate),
                 getSourceTransactionIds: candidate => [candidate.existingTransferId, candidate.duplicateTransactionId],
                 shouldRepeatAfterSuccessfulPass: true
@@ -252,8 +251,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                         candidate.bridgeOriginTransactionId
                     ]
                 }),
-                manualTransferDuplicateFamily,
-                existingTransferIncomeDuplicateFamily,
+                existingTransferDuplicateFamily,
                 p2pFiatTransferFamily,
                 makeConsolidationFamilyStrategy({
                     findCandidates: scope => consolidationCandidateRepository.findTransferPairCandidates(scope),
@@ -278,7 +276,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                         }),
                     getSourceTransactionIds: getTransferPairSourceTransactionIds
                 }),
-                manualTransferDuplicateFamily,
+                existingTransferDuplicateFamily,
                 makeConsolidationFamilyStrategy({
                     findCandidates: scope => refundPairRepository.findCandidates(scope),
                     consolidateCandidate: candidate => consolidationRepairExecutorService.consolidateRefund(candidate),
@@ -489,7 +487,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                     function* () {
                         const candidates = yield* findExistingTransferIncomeDuplicateRepairCandidates();
 
-                        return yield* existingTransferIncomeDuplicateFamily.processCandidateList(candidates);
+                        return yield* existingTransferDuplicateFamily.processCandidateList(candidates);
                     }
                 ),
                 countBridgeClaimRepairCandidates: Effect.fn('ConsolidationCoordinatorService.countBridgeClaimRepairCandidates')(

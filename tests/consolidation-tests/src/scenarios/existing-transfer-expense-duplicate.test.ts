@@ -1,4 +1,7 @@
 import {
+    AccountEntityTable,
+    AccountTypeEnum,
+    ATM_CASH_WITHDRAWAL_MCC,
     ExternalSourceEnum,
     PRECISION,
     TransactionEntityTable,
@@ -60,6 +63,17 @@ const seedAccounts = () =>
 
         return { ...rows, balances, fromAccount, toAccount };
     });
+
+const seedTransferAndExpenseByIban = Effect.gen(function* () {
+    const { fromAccount, toAccount } = yield* testSeedService.accountPair('AT001', 'AT002');
+    yield* seedTransfer(fromAccount.id, toAccount.id);
+    const expense = yield* testSeedService.bankPairExpense(
+        { externalId: 'out-0', operatedAt: after(4 * SECOND) },
+        { accountId: fromAccount.id, amount: AMOUNT, toIban: 'AT002' }
+    );
+
+    return { expense, fromAccount, toAccount };
+});
 
 const consolidateNewRow = Effect.andThen(rebuildStoredBalances, runConsolidation());
 
@@ -243,6 +257,81 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
         })
     );
 
+    it.effect.each([
+        { name: 'both have a category', uncategorized: [] },
+        { name: 'the first has no category', uncategorized: [0] },
+        { name: 'the second has no category', uncategorized: [1] },
+        { name: 'neither has a category', uncategorized: [0, 1] }
+    ])('keeps a second real income when $name', ({ uncategorized }) =>
+        Effect.gen(function* () {
+            const { balances, expense, income, transfer } = yield* seedAccounts();
+            yield* transfer();
+            yield* expense();
+            const incomes = [yield* income(), yield* income('in-1', 30 * MINUTE)];
+            yield* Effect.forEach(uncategorized, index => setMccCategory(incomes[index].id, null));
+
+            yield* runConsolidation();
+            yield* runConsolidation();
+
+            expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect('keeps an uncategorized income that came from another account', () =>
+        Effect.gen(function* () {
+            const { toAccount } = yield* seedTransferAndExpenseByIban;
+            const other = yield* testSeedService.bankPairIncome(
+                { externalId: 'other', operatedAt: after(5 * SECOND) },
+                { accountId: toAccount.id, amount: AMOUNT, toIban: 'DE999' }
+            );
+
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(other.id)).toBeNull();
+        })
+    );
+
+    it.effect('takes an uncategorized expense that was sent to the target account', () =>
+        Effect.gen(function* () {
+            const { expense } = yield* seedTransferAndExpenseByIban;
+
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(expense.id)).not.toBeNull();
+        })
+    );
+
+    it.effect('takes the replacement of a deleted bank expense', () =>
+        Effect.gen(function* () {
+            const { balances, expense, transfer } = yield* seedAccounts();
+            yield* transfer();
+            const deleted = yield* expense();
+            yield* runConsolidation();
+            yield* testDb.update(TransactionEntityTable).set({ deletedAt: OPERATED_AT }).where(eq(TransactionEntityTable.id, deleted.id));
+            yield* expense('out-1');
+
+            yield* consolidateNewRow;
+
+            expect(yield* balances).toEqual([-AMOUNT, AMOUNT]);
+        })
+    );
+
+    it.effect.each([
+        { type: AccountTypeEnum.CASH, expected: [-AMOUNT, AMOUNT] },
+        { type: AccountTypeEnum.BANK, expected: [-2 * AMOUNT, AMOUNT] }
+    ])('counts a cash withdrawal next to a transfer to a $type account correctly', ({ expected, type }) =>
+        Effect.gen(function* () {
+            const { balances, expense, toAccount, transfer } = yield* seedAccounts();
+            yield* testDb.update(AccountEntityTable).set({ type }).where(eq(AccountEntityTable.id, toAccount.id));
+            yield* transfer();
+            yield* setMccCategory((yield* expense()).id, (yield* testQueryService.findMccByCode(ATM_CASH_WITHDRAWAL_MCC)).id);
+
+            yield* runConsolidation();
+
+            expect(yield* balances).toEqual(expected);
+        })
+    );
+
     it.effect('takes the expense sent to the target account, not one sent to somebody else', () =>
         Effect.gen(function* () {
             const { fromAccount, toAccount } = yield* testSeedService.accountPair('AT001', 'AT002');
@@ -281,12 +370,7 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
 
     it.effect('counts the transfer once when the bank pair matches by IBAN and has no transfer category', () =>
         Effect.gen(function* () {
-            const { fromAccount, toAccount } = yield* testSeedService.accountPair('AT001', 'AT002');
-            yield* seedTransfer(fromAccount.id, toAccount.id);
-            yield* testSeedService.bankPairExpense(
-                { externalId: 'out-0', operatedAt: after(4 * SECOND) },
-                { accountId: fromAccount.id, amount: AMOUNT, toIban: 'AT002' }
-            );
+            const { fromAccount, toAccount } = yield* seedTransferAndExpenseByIban;
             yield* testSeedService.bankPairIncome(
                 { externalId: 'in-0', operatedAt: after(5 * SECOND) },
                 { accountId: toAccount.id, amount: AMOUNT }
@@ -338,7 +422,8 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
 
     it.effect.each([
         { name: 'a card purchase', mcc: '5411' },
-        { name: 'a rent payment', mcc: '6513' }
+        { name: 'a rent payment', mcc: '6513' },
+        { name: 'a broker payment', mcc: '6211' }
     ])('keeps $name of the same amount', ({ mcc }) =>
         Effect.gen(function* () {
             const { balances, expense, transfer } = yield* seedAccounts();

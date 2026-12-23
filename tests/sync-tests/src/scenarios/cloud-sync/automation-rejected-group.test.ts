@@ -1,6 +1,6 @@
 import { makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
 import { UnconsolidationService } from '@budgie/consolidation';
-import { Db, TransactionConsolidationRepository, TransactionConsolidationTypeEnum } from '@budgie/contracts';
+import { Db, ExternalSourceEnum, TransactionConsolidationRepository, TransactionConsolidationTypeEnum } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -154,13 +154,16 @@ const seedNestedPairOnBoth = Effect.gen(function* () {
 
     yield* seedA.bankPairExpense({ externalId: 'expense', operatedAt: OPERATED_AT }, { accountId: from.id, amount: AMOUNT, mccCategoryId });
     yield* seedA.bankPairIncome({ externalId: 'income', operatedAt: secondsLater(1) }, { accountId: to.id, amount: AMOUNT, mccCategoryId });
-    yield* seedA.bankPairIncome(
+    const duplicate = yield* seedA.bankPairIncome(
         { externalId: 'duplicate', operatedAt: secondsLater(2) },
         { accountId: to.id, amount: AMOUNT, mccCategoryId }
     );
+    yield* seedA.updateTransaction(duplicate.id, { externalSource: ExternalSourceEnum.ERSTE });
     yield* pushDevice(testDb, cloud);
     yield* pullDevice(deviceB, cloud, 'device-b');
     yield* reapplyOnBoth(deviceB);
+
+    expect(yield* ledgerTotalOf(testDb, to.syncId)).toBe(AMOUNT);
 
     return { deviceB, cloud, from, to };
 });

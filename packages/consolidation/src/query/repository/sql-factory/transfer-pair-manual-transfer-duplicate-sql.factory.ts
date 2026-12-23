@@ -1,4 +1,6 @@
 import {
+    AccountTypeEnum,
+    ATM_CASH_WITHDRAWAL_MCC,
     buildNotSeparatedFromMembersSql,
     CategorySourceEnum,
     TransactionConsolidationTypeEnum,
@@ -13,7 +15,10 @@ import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
 const MANUAL_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS = 2 * 60 * 60;
-const MERCHANT_MCC_CODES_SQL = ['5811', '6300', '6381', '6399', '6513', '7012', '7032', '7033'].map(code => `'${code}'`).join(', ');
+const CASH_MCC_CODES_SQL = `'6010', '${ATM_CASH_WITHDRAWAL_MCC}'`;
+const MERCHANT_MCC_CODES_SQL = ['5811', '6211', '6300', '6381', '6399', '6513', '6760', '7012', '7032', '7033']
+    .map(code => `'${code}'`)
+    .join(', ');
 
 const buildPrimaryLegSql = (alias: string, transactionAlias: string, type: TransactionEntryTypeEnum): string => `
                     ${alias}.transaction_id = ${transactionAlias}.id
@@ -26,21 +31,24 @@ const buildPrimaryLegSql = (alias: string, transactionAlias: string, type: Trans
 const buildIsFeeSql = (alias: string): string =>
     `(${alias}.type = '${TransactionEntryTypeEnum.FEE}' OR ${alias}.category_source = '${CategorySourceEnum.FEE}')`;
 
-const ACCEPTED_DUPLICATE_TYPE_SQL = `(
-                        SELECT CASE
-                            WHEN SUM(member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL AND member.consolidation_type IS NULL) = 1
-                                AND SUM(member.type = '${TransactionTypeEnum.INCOME}') = COUNT(*) - 1
-                            THEN '${TransactionTypeEnum.EXPENSE}'
-                            WHEN MIN(member.type != '${TransactionTypeEnum.TRANSFER}' AND ${buildIsBankRowSql('member')}) = 1
-                            THEN '${TransactionTypeEnum.TRANSFER}'
-                        END
-                        FROM transactions member
-                        WHERE member.consolidation_parent_transaction_id = existing_transfer.id
-                            OR (member.id = existing_transfer.id AND existing_transfer.consolidation_type IS NULL)
-                    )`;
+const ACCEPTED_DUPLICATE_TYPE_SQL = `CASE
+                        WHEN existing_transfer.consolidation_type IS NULL
+                        THEN CASE WHEN existing_transfer.external_source IS NULL THEN '${TransactionTypeEnum.EXPENSE}' END
+                        ELSE (
+                            SELECT CASE
+                                WHEN SUM(member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL AND member.consolidation_type IS NULL) = 1
+                                    AND SUM(member.type = '${TransactionTypeEnum.INCOME}') = COUNT(*) - 1
+                                THEN '${TransactionTypeEnum.EXPENSE}'
+                                WHEN MIN(member.type != '${TransactionTypeEnum.TRANSFER}' AND ${buildIsBankRowSql('member')}) = 1
+                                THEN '${TransactionTypeEnum.TRANSFER}'
+                            END
+                            FROM transactions member
+                            WHERE member.consolidation_parent_transaction_id = existing_transfer.id AND member.deleted_at IS NULL
+                        )
+                    END`;
 
 export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
-            WITH candidate_rows AS (
+            WITH candidate_rows AS MATERIALIZED (
                 SELECT
                     existing_transfer.id as existingTransferId,
                     existing_transfer.title as existingTransferTitle,
@@ -85,13 +93,13 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND CASE duplicate_tx.type
                         WHEN '${TransactionTypeEnum.EXPENSE}' THEN
                             ${buildIsBankRowSql('duplicate_tx')}
-                            AND COALESCE(NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''), 1)
-                            AND EXISTS (
+                            AND COALESCE(NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''), EXISTS (
                                 SELECT 1 FROM mcc_categories
                                 WHERE mcc_categories.id = duplicate_entry.mcc_category_id
                                     AND mcc_categories.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
                                     AND mcc_categories.mcc NOT IN (${MERCHANT_MCC_CODES_SQL})
-                            )
+                                    AND (mcc_categories.mcc NOT IN (${CASH_MCC_CODES_SQL}) OR target_account.type = '${AccountTypeEnum.CASH}')
+                            ))
                         ELSE duplicate_tx.external_source IS NULL AND duplicate_tx.to_account_id = target_entry.account_id
                     END
                     AND NOT EXISTS (

@@ -1,5 +1,6 @@
 import { makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
 import { AccountBalanceRepository, Db } from '@budgie/contracts';
+import { TransactionService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -8,12 +9,14 @@ import {
     expectBalancesConverged,
     OPERATED_AT,
     pullDevice,
+    pullWithAutomation,
     pushDevice,
     reapplyAutomation,
     reapplyOnBoth,
     refreshAndSettle,
     syncIdsOf,
-    testDb
+    testDb,
+    TestLayer
 } from '../../harness';
 
 import type { DB } from '@budgie/contracts';
@@ -68,32 +71,85 @@ const seedManualTransferOnBoth = Effect.gen(function* () {
     return { cloud, deviceB };
 });
 
+const ARRIVALS = [[['expense', 'income']], [['expense'], ['income']], [['income'], ['expense']]] as const;
+
+const deliverBankRows = (
+    { cloud, deviceB }: Effect.Success<typeof seedManualTransferOnBoth>,
+    arrivals: (typeof ARRIVALS)[number],
+    merging: string
+) =>
+    Effect.gen(function* () {
+        for (const rows of arrivals) {
+            yield* Effect.forEach(rows, row => seedBankRow(testDb, row));
+            yield* pushDevice(testDb, cloud);
+            yield* pullDevice(deviceB, cloud, 'device-b');
+            yield* merging === 'both devices'
+                ? reapplyOnBoth(deviceB)
+                : reapplyAutomation(testDb, yield* syncIdsOf(testDb, 'transactions'));
+            yield* refreshAndSettle(deviceB, cloud);
+        }
+    });
+
+const expectBalancesOnBoth = (deviceB: DB, expected: readonly number[]) =>
+    Effect.gen(function* () {
+        expect(yield* readBalances(testDb)).toEqual(expected);
+        expect(yield* readBalances(deviceB)).toEqual(expected);
+        yield* expectBalancesConverged(deviceB);
+    });
+
 describe('cloud-sync/manual-transfer-duplicate', () => {
-    it.effect.each([
-        { arrivals: [['expense', 'income']], merging: 'one device' },
-        { arrivals: [['expense', 'income']], merging: 'both devices' },
-        { arrivals: [['expense'], ['income']], merging: 'one device' },
-        { arrivals: [['expense'], ['income']], merging: 'both devices' },
-        { arrivals: [['income'], ['expense']], merging: 'one device' },
-        { arrivals: [['income'], ['expense']], merging: 'both devices' }
-    ] as const)('counts a manual transfer once when $arrivals arrive and $merging merge', ({ arrivals, merging }) =>
+    it.effect.each(ARRIVALS.flatMap(arrivals => ['one device', 'both devices'].map(merging => ({ arrivals, merging }))))(
+        'counts a manual transfer once when $arrivals arrive and $merging merge',
+        ({ arrivals, merging }) =>
+            Effect.gen(function* () {
+                const devices = yield* seedManualTransferOnBoth;
+
+                yield* deliverBankRows(devices, arrivals, merging);
+
+                yield* expectBalancesOnBoth(devices.deviceB, [-AMOUNT, AMOUNT]);
+                expect(yield* devices.deviceB.$client.unsafe('SELECT * FROM sync_pending')).toEqual([]);
+            }).pipe(Effect.provide(makeTestDbLayer(null)))
+    );
+
+    it.effect('counts a manual transfer once when each device merges it with another bank row', () =>
         Effect.gen(function* () {
             const { cloud, deviceB } = yield* seedManualTransferOnBoth;
 
-            for (const rows of arrivals) {
-                yield* Effect.forEach(rows, row => seedBankRow(testDb, row));
-                yield* pushDevice(testDb, cloud);
-                yield* pullDevice(deviceB, cloud, 'device-b');
-                yield* merging === 'both devices'
-                    ? reapplyOnBoth(deviceB)
-                    : reapplyAutomation(testDb, yield* syncIdsOf(testDb, 'transactions'));
-                yield* refreshAndSettle(deviceB, cloud);
-            }
+            yield* seedBankRow(testDb, 'income');
+            yield* seedBankRow(deviceB, 'expense');
+            yield* reapplyOnBoth(deviceB);
+            yield* refreshAndSettle(deviceB, cloud);
+            yield* reapplyOnBoth(deviceB);
+            yield* refreshAndSettle(deviceB, cloud);
 
-            expect(yield* readBalances(testDb)).toEqual([-AMOUNT, AMOUNT]);
-            expect(yield* readBalances(deviceB)).toEqual([-AMOUNT, AMOUNT]);
-            expect(yield* deviceB.$client.unsafe('SELECT * FROM sync_pending')).toEqual([]);
-            yield* expectBalancesConverged(deviceB);
+            yield* expectBalancesOnBoth(deviceB, [-AMOUNT, AMOUNT]);
         }).pipe(Effect.provide(makeTestDbLayer(null)))
+    );
+
+    it.effect.each(ARRIVALS.flatMap(arrivals => [1, 2, 100].map(chunkSize => ({ arrivals, chunkSize }))))(
+        'keeps a merge of $arrivals separated when that arrives in batches of $chunkSize',
+        ({ arrivals, chunkSize }) =>
+            Effect.gen(function* () {
+                const devices = yield* seedManualTransferOnBoth;
+                const { cloud, deviceB } = devices;
+
+                yield* deliverBankRows(devices, arrivals, 'one device');
+
+                const [{ id: canonicalId }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
+                    'SELECT id FROM transactions WHERE deleted_at IS NULL AND consolidation_type IS NOT NULL'
+                );
+
+                yield* Effect.flatMap(TransactionService, service => service.revertConsolidationByUser(canonicalId)).pipe(
+                    Effect.provide(TestLayer)
+                );
+                yield* pushDevice(testDb, cloud);
+                yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
+                yield* refreshAndSettle(deviceB, cloud);
+                yield* reapplyOnBoth(deviceB);
+                yield* refreshAndSettle(deviceB, cloud);
+
+                yield* expectBalancesOnBoth(deviceB, [-2 * AMOUNT, 2 * AMOUNT]);
+                expect(yield* deviceB.$client.unsafe('SELECT * FROM sync_pending')).toEqual([]);
+            }).pipe(Effect.provide(makeTestDbLayer(null)))
     );
 });

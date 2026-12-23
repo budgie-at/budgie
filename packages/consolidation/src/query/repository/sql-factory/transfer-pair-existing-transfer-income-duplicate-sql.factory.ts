@@ -20,8 +20,11 @@ const EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS = 2 * 60 * 60;
 const APPROXIMATE_TARGET_AMOUNT_MAX_DELTA = 100_000_000;
 const APPROXIMATE_TARGET_AMOUNT_MAX_DELTA_RATIO = 0.005;
 
+const buildHasMemberSql = (condition: string): string =>
+    `EXISTS (SELECT 1 FROM transactions member WHERE member.consolidation_parent_transaction_id = existing_transfer.id AND member.deleted_at IS NULL AND ${condition})`;
+
 export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
-            WITH candidate_rows AS (
+            WITH candidate_rows AS MATERIALIZED (
                 SELECT
                     'AUTO_EXISTING_TRANSFER_INCOME_DUPLICATE' as confidenceBucket,
                     existing_transfer.id as existingTransferId,
@@ -83,10 +86,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.deleted_at IS NULL
                     AND existing_transfer.consolidation_parent_transaction_id IS NULL
-                    AND (
-                        existing_transfer.consolidation_type IS NULL
-                        OR existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
-                    )
+                    AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
                     AND existing_transfer.from_account_id IS NOT NULL
                     AND existing_transfer.to_account_id IS NOT NULL
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
@@ -94,12 +94,12 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND (
                         income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
                         OR (
-                            income_entry.mcc_category_id IS NULL
-                            AND ${buildIsBankRowSql('income_tx')}
-                            AND existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
-                            AND NOT EXISTS (SELECT 1 FROM transactions member WHERE member.consolidation_parent_transaction_id = existing_transfer.id AND member.type = '${TransactionTypeEnum.INCOME}')
+                            income_entry.mcc_category_id IS NULL AND ${buildIsBankRowSql('income_tx')}
+                            AND COALESCE(NULLIF(income_entry.to_iban, '') = NULLIF(source_account.iban, ''), 1)
+                            AND ${buildHasMemberSql(`member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL`)}
                         )
                     )
+                    AND NOT ${buildHasMemberSql(`existing_transfer.consolidation_type IS NOT NULL AND member.type = '${TransactionTypeEnum.INCOME}' AND ${buildIsBankRowSql('member')} AND member.external_source = income_tx.external_source`)}
                 UNION ALL
                 SELECT
                     'AUTO_EXISTING_TRANSFER_INACTIVE_TARGET_INCOME_DUPLICATE' as confidenceBucket,
