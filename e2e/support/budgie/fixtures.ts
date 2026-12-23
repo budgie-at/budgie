@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 import { drop, exec, mustDrop, mustExec, untar, writeFile, type SimlockApi } from '@mobile-ci/e2e-simlock/exec';
 
@@ -17,72 +18,56 @@ const ANDROID_PERMISSIONS = ['READ_CONTACTS', 'POST_NOTIFICATIONS'];
 export const documentsOf = (container: string): string => (container === ANDROID_CONTAINER ? ANDROID_FILES : `${container}/Documents`);
 
 const APP_TESTS = fileURLToPath(new URL('../../../tests/app-tests/', import.meta.url));
-const MARKER = 'Documents/E2EFixtures/.simlock-staged';
 
-const TAR_BATCH_BYTES = 4 * 1024 * 1024;
-const TAR_BLOCK_BYTES = 512;
-const TAR_END = Buffer.alloc(2 * TAR_BLOCK_BYTES);
-
-function* fixtureTarBatches(tar: Buffer): Generator<Buffer> {
-    let start = 0;
-    let offset = 0;
-    while (offset + TAR_BLOCK_BYTES <= tar.length && tar[offset] !== 0) {
-        const size = Number.parseInt(
-            tar
-                .toString('ascii', offset + 124, offset + 136)
-                .replaceAll('\0', '')
-                .trim(),
-            8
-        );
-        const entryBytes = TAR_BLOCK_BYTES + Math.ceil(size / TAR_BLOCK_BYTES) * TAR_BLOCK_BYTES;
-        if (!Number.isSafeInteger(entryBytes) || entryBytes < TAR_BLOCK_BYTES || offset + entryBytes > tar.length) {
-            throw new Error(`invalid fixture tar entry at byte ${offset}`);
-        }
-        if (entryBytes + TAR_END.length > TAR_BATCH_BYTES) {
-            throw new Error(`fixture tar entry at byte ${offset} exceeds the ${TAR_BATCH_BYTES}-byte upload batch limit`);
-        }
-        if (offset - start + entryBytes + TAR_END.length > TAR_BATCH_BYTES) {
-            yield Buffer.concat([tar.subarray(start, offset), TAR_END]);
-            start = offset;
-        }
-        offset += entryBytes;
-    }
-    if (offset > start) {
-        yield Buffer.concat([tar.subarray(start, offset), TAR_END]);
-    }
+interface StagedFixtures {
+    readonly files: Buffer;
+    readonly databases: ReadonlyMap<string, Buffer>;
 }
 
 /**
  * The app's fixtures, staged on this machine by `setup-ios-e2e-fixtures.sh`: its `APP_DATA_CONTAINER`
  * override points it at a local directory, and every `xcrun` call in it is
- * `|| true`, so on Linux it only builds and normalizes the files. The result
- * is the app container's `Documents/`, packed once per run.
+ * `|| true`, so on Linux it only builds and normalizes the files. The importable
+ * files go to every device as one archive; each database is sent only by the test that seeds it.
  */
-let staged: Promise<Buffer> | undefined;
-function stagedDocuments(): Promise<Buffer> {
-    staged ??= (async () => {
-        const started = Date.now();
-        const container = mkdtempSync(join(tmpdir(), 'budgie-container-'));
-        let tar: Buffer;
-        try {
-            mkdirSync(join(container, 'Documents'), { recursive: true });
-            execFileSync('bash', [join(APP_TESTS, 'scripts/setup-ios-e2e-fixtures.sh'), 'linux-staging', BUNDLE_ID], {
-                env: { ...process.env, APP_DATA_CONTAINER: container },
-                stdio: ['ignore', 'ignore', 'inherit']
-            });
-            tar = execFileSync('tar', ['--format=ustar', '-cf', '-', '-C', container, 'Documents'], { maxBuffer: 512 * 1024 * 1024 });
-        } finally {
-            rmSync(container, { recursive: true, force: true });
-        }
-        console.log(
-            `[fixtures] staged ${(tar.length / 1024 / 1024).toFixed(1)} MB of fixtures in ${((Date.now() - started) / 1000).toFixed(1)}s`
-        );
-        return tar;
-    })();
+let staged: StagedFixtures | undefined;
+function stagedFixtures(): StagedFixtures {
+    if (staged !== undefined) {
+        return staged;
+    }
+    const started = Date.now();
+    const container = mkdtempSync(join(tmpdir(), 'budgie-container-'));
+    try {
+        mkdirSync(join(container, 'Documents'), { recursive: true });
+        execFileSync('bash', [join(APP_TESTS, 'scripts/setup-ios-e2e-fixtures.sh'), 'linux-staging', BUNDLE_ID], {
+            env: { ...process.env, APP_DATA_CONTAINER: container },
+            stdio: ['ignore', 'ignore', 'inherit']
+        });
+        const directory = join(container, 'Documents/E2EFixtures');
+        staged = {
+            files: execFileSync('tar', ['--format=ustar', '--exclude=*.db', '-cf', '-', '-C', container, 'Documents']),
+            databases: new Map(
+                readdirSync(directory)
+                    .filter(name => name.endsWith('.db'))
+                    .map(name => [name, readFileSync(join(directory, name))])
+            )
+        };
+    } finally {
+        rmSync(container, { recursive: true, force: true });
+    }
+    console.log(`[fixtures] staged ${staged.databases.size} databases in ${((Date.now() - started) / 1000).toFixed(1)}s`);
     return staged;
 }
 
-const prepared = new Set<string>();
+function stagedDatabase(name: string): Buffer {
+    const database = stagedFixtures().databases.get(name);
+    if (database === undefined) {
+        throw new Error(`no staged fixture ${name}`);
+    }
+    return database;
+}
+
+const containers = new Map<string, string>();
 
 const androidShell = (api: SimlockApi, leaseId: string, script: string, stdin?: string): Promise<string> =>
     mustExec(api, leaseId, ['shell', script], stdin, 'adb');
@@ -90,54 +75,39 @@ const androidShell = (api: SimlockApi, leaseId: string, script: string, stdin?: 
 const androidOwn = (path: string): string =>
     `chown -R $(stat -c %u:%g ${ANDROID_CONTAINER}) ${path} && chcon -R $(stat -c %C ${ANDROID_CONTAINER}) ${path}`;
 
-async function ensureAndroidFixtures(api: SimlockApi, leaseId: string): Promise<string> {
+async function prepareAndroid(api: SimlockApi, leaseId: string): Promise<string> {
     await mustExec(api, leaseId, ['root'], undefined, 'adb');
     await mustExec(api, leaseId, ['wait-for-device'], undefined, 'adb');
-    const marker = `${ANDROID_FILES}/E2EFixtures/.simlock-staged`;
-    if ((await exec(api, leaseId, ['shell', `test -f ${marker}`], undefined, 'adb')).exitCode !== 0) {
-        const started = Date.now();
-        for (const archive of fixtureTarBatches(await stagedDocuments())) {
-            await androidShell(
-                api,
-                leaseId,
-                `mkdir -p ${ANDROID_FILES} && base64 -d | tar -x -C ${ANDROID_FILES} --strip-components=1`,
-                archive.toString('base64')
-            );
-        }
-        await androidShell(api, leaseId, `touch ${marker} && ${androidOwn(ANDROID_FILES)}`);
-        console.log(`[fixtures] installed into the app files in ${((Date.now() - started) / 1000).toFixed(1)}s`);
-    }
-    if (!prepared.has(leaseId)) {
-        for (const permission of ANDROID_PERMISSIONS) {
-            await exec(api, leaseId, ['shell', `pm grant ${BUNDLE_ID} android.permission.${permission}`], undefined, 'adb');
-        }
-        prepared.add(leaseId);
+    await androidShell(
+        api,
+        leaseId,
+        `mkdir -p ${ANDROID_FILES} && base64 -d | tar -x -C ${ANDROID_FILES} --strip-components=1 && ${androidOwn(ANDROID_FILES)}`,
+        stagedFixtures().files.toString('base64')
+    );
+    for (const permission of ANDROID_PERMISSIONS) {
+        await exec(api, leaseId, ['shell', `pm grant ${BUNDLE_ID} android.permission.${permission}`], undefined, 'adb');
     }
     return ANDROID_CONTAINER;
 }
 
-/** The app's data container on the leased simulator or emulator, with the staged fixtures in it. */
-export async function ensureFixtures(api: SimlockApi, leaseId: string, platform: string): Promise<string> {
-    if (platform === 'android') {
-        return ensureAndroidFixtures(api, leaseId);
-    }
+async function prepareIos(api: SimlockApi, leaseId: string): Promise<string> {
     const container = (await mustExec(api, leaseId, ['get_app_container', BUNDLE_ID, 'data'])).trim();
     if (!container.startsWith('/')) {
         throw new Error(`unexpected app data container for ${BUNDLE_ID}: ${container}`);
     }
-    const present = await drop(api, leaseId, ['test', `${container}/${MARKER}`]);
-    if (present.exitCode !== 0) {
+    await untar(api, leaseId, container, stagedFixtures().files);
+    await prepareSimulator(api, leaseId, container);
+    return container;
+}
+
+/** The app's data container on the leased simulator or emulator, with the staged files in it; the device is prepared once per worker. */
+export async function ensureFixtures(api: SimlockApi, leaseId: string, platform: string): Promise<string> {
+    let container = containers.get(leaseId);
+    if (container === undefined) {
         const started = Date.now();
-        for (const archive of fixtureTarBatches(await stagedDocuments())) {
-            await untar(api, leaseId, container, archive);
-        }
-        // Written only once every file is in place: an untar cut off midway leaves no marker.
-        await writeFile(api, leaseId, `${container}/${MARKER}`, Buffer.alloc(0));
-        console.log(`[fixtures] installed into the app container in ${((Date.now() - started) / 1000).toFixed(1)}s`);
-    }
-    if (!prepared.has(leaseId)) {
-        await prepareSimulator(api, leaseId, container);
-        prepared.add(leaseId);
+        container = await (platform === 'android' ? prepareAndroid(api, leaseId) : prepareIos(api, leaseId));
+        containers.set(leaseId, container);
+        console.log(`[fixtures] device prepared in ${((Date.now() - started) / 1000).toFixed(1)}s`);
     }
     return container;
 }
@@ -185,25 +155,18 @@ async function stopApp(api: SimlockApi, leaseId: string): Promise<void> {
 
 /**
  * `install_database_fixture`: stops the app, resets the keychain, and makes
- * the staged fixture `name` (`25.db`, `31-debt.db`) the live database.
+ * the staged fixture `name` (`25.db`, `31-debt.db`) the live database, sent compressed.
  */
 export async function seedDatabase(api: SimlockApi, leaseId: string, container: string, name: string): Promise<void> {
+    const database = stagedDatabase(name);
     if (container === ANDROID_CONTAINER) {
-        await resetAndroidApp(
-            api,
-            leaseId,
-            `cp ${ANDROID_FILES}/E2EFixtures/${name} ${ANDROID_FILES}/SQLite/budgie.db && ${androidOwn(`${ANDROID_FILES}/SQLite`)}`
-        );
+        await installAndroidDatabase(api, leaseId, database);
         return;
     }
     await stopApp(api, leaseId);
     const sqlite = `${container}/Documents/SQLite`;
-    const source = `${container}/Documents/E2EFixtures/${name}`;
-    if ((await drop(api, leaseId, ['test', source])).exitCode !== 0) {
-        throw new Error(`no staged fixture ${name}`);
-    }
     await mustDrop(api, leaseId, ['rm', sqlite, 'budgie.db']);
-    await mustDrop(api, leaseId, ['cp', source, `${sqlite}/budgie.db`]);
+    await writeFile(api, leaseId, `${sqlite}/budgie.db`, database);
 }
 
 /** No database at all: the app starts as on first launch, fixtures still staged. */
@@ -216,21 +179,21 @@ export async function clearDatabase(api: SimlockApi, leaseId: string, container:
     await mustDrop(api, leaseId, ['rm', `${container}/Documents/SQLite`, 'budgie.db']);
 }
 
-async function resetAndroidApp(api: SimlockApi, leaseId: string, then: string): Promise<void> {
+async function resetAndroidApp(api: SimlockApi, leaseId: string, then: string, stdin?: string): Promise<void> {
     const sqlite = `${ANDROID_FILES}/SQLite`;
     await androidShell(
         api,
         leaseId,
-        `am force-stop ${BUNDLE_ID} && rm -f ${ANDROID_CONTAINER}/shared_prefs/SecureStore*.xml ${sqlite}/budgie.db ${sqlite}/budgie.db-wal ${sqlite}/budgie.db-shm && mkdir -p ${sqlite} && ${then}`
+        `am force-stop ${BUNDLE_ID} && rm -f ${ANDROID_CONTAINER}/shared_prefs/SecureStore*.xml ${sqlite}/budgie.db ${sqlite}/budgie.db-wal ${sqlite}/budgie.db-shm && mkdir -p ${sqlite} && ${then}`,
+        stdin
     );
 }
 
 export async function installAndroidDatabase(api: SimlockApi, leaseId: string, database: Buffer): Promise<void> {
-    await resetAndroidApp(api, leaseId, 'true');
-    await androidShell(
+    await resetAndroidApp(
         api,
         leaseId,
-        `base64 -d > ${ANDROID_FILES}/SQLite/budgie.db && ${androidOwn(`${ANDROID_FILES}/SQLite`)}`,
-        database.toString('base64')
+        `base64 -d | gunzip > ${ANDROID_FILES}/SQLite/budgie.db && ${androidOwn(`${ANDROID_FILES}/SQLite`)}`,
+        gzipSync(database).toString('base64')
     );
 }
