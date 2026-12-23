@@ -48,6 +48,33 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                     FROM json_each(?) ids INNER JOIN transactions t ON t.id = ids.value ORDER BY ids.key`,
                     [JSON.stringify(ids)]
                 ),
+            findMergesOfAccount: (accountLocalId: number) =>
+                Db.unsafeRead<{ readonly id: number }>(
+                    `SELECT id FROM transactions WHERE consolidation_type IS NOT NULL AND deleted_at IS NULL
+                        AND (from_account_id = ?1 OR to_account_id = ?1
+                            OR id IN (SELECT transaction_id FROM transaction_entries WHERE account_id = ?1))`,
+                    [accountLocalId]
+                ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+            deleteBalance: (accountLocalId: number) =>
+                write('account_balances', 'delete', `DELETE FROM account_balances WHERE account_id ${IN_IDS}`, [accountLocalId]),
+            findUploadedOfAccount: (accountLocalId: number) =>
+                Db.unsafeRead<Pick<SyncMergeStateInterface, 'syncZone' | 'syncId'>>(
+                    `SELECT t.sync_zone AS syncZone, t.sync_id AS syncId FROM transactions t
+                    WHERE t.type <> 'TRANSFER' AND (t.from_account_id = ?1 OR t.to_account_id = ?1)
+                        AND (${IS_QUEUED} OR EXISTS (SELECT 1 FROM sync_record r WHERE r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id))`,
+                    [accountLocalId]
+                ),
+            clearCategory: (categoryLocalId: number) =>
+                write('transaction_entries', 'update', `UPDATE transaction_entries SET category_id = NULL WHERE category_id ${IN_IDS}`, [
+                    categoryLocalId
+                ]),
+            removeSavesOfMissing: write(
+                'sync_outbox',
+                'delete',
+                `DELETE FROM sync_outbox WHERE record_type = 'Transaction' AND operation = 'SAVE' AND sync_id NOT IN (SELECT value FROM json_each(?))
+                    AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.sync_zone = sync_outbox.sync_zone AND t.sync_id = sync_outbox.sync_id)`,
+                []
+            ),
             findSourceIds: (mergeIds: readonly number[]) =>
                 Db.unsafeRead<{ readonly id: number; readonly isEdited: number }>(
                     `SELECT t.id, EXISTS (SELECT 1 FROM sync_outbox o WHERE o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id

@@ -1,7 +1,7 @@
 import { TestSeedService } from '@budgie-at/test-kit';
 import { P2pTransferTitleResolver, RefundConsolidationService, UnconsolidationService } from '@budgie/consolidation';
 import { Db, ExternalSourceEnum, PRECISION } from '@budgie/contracts';
-import { LedgerWorkload, TransactionService, TransferConsolidationService } from '@budgie/ledger';
+import { AccountArchiveService, CategoryService, LedgerWorkload, TransactionService, TransferConsolidationService } from '@budgie/ledger';
 import { transferConsolidationBankFlowLayer } from '@budgie/sync';
 import { expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -24,6 +24,10 @@ const LIVE_MERGES = `transactions WHERE consolidation_type IS NOT NULL AND conso
 
 const mergeServices = Layer.mergeAll(
     TransactionService.layer,
+    CategoryService.layer,
+    AccountArchiveService.layer.pipe(
+        Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect })))
+    ),
     TransferConsolidationService.layer.pipe(
         Layer.provide(transferConsolidationBankFlowLayer),
         Layer.provide([
@@ -182,6 +186,16 @@ export const editsOf = (database: DB) => {
                 : Effect.flatMap(idOf(`transactions WHERE external_id = '${externalId}'`), id =>
                       onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))
                   ),
+        archive: (externalId: string) =>
+            Effect.flatMap(accountId(externalId), id => onServices(Effect.flatMap(AccountArchiveService, service => service.archiveById(id)))),
+        restore: (externalId: string) =>
+            Effect.flatMap(accountId(externalId), id => onServices(Effect.flatMap(AccountArchiveService, service => service.restoreById(id)))),
+        deleteAccount: (externalId: string) =>
+            Effect.flatMap(accountId(externalId), id => onServices(Effect.flatMap(AccountArchiveService, service => service.deleteById(id)))),
+        deleteCategory: (title: string) =>
+            Effect.flatMap(idOf(`categories WHERE title = '${title}'`), id =>
+                onServices(Effect.flatMap(CategoryService, service => service.deleteById(id)))
+            ),
         removeNamed: (name: string) =>
             Effect.flatMap(idOf(`transactions WHERE COALESCE(external_id, title) = '${name}'`), id =>
                 onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))

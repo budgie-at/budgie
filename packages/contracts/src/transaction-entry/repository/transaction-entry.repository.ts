@@ -171,8 +171,7 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                             .where(
                                 and(
                                     eq(TransactionEntryEntityTable.transactionId, canonicalTransactionId),
-                                    isNotNull(TransactionEntryEntityTable.originalTransactionId),
-                                    isNull(TransactionEntryEntityTable.deletedAt)
+                                    isNotNull(TransactionEntryEntityTable.originalTransactionId)
                                 )
                             )
                     ),

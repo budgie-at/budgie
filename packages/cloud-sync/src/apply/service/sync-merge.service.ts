@@ -94,7 +94,32 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             return accountIds;
         });
 
+        const endAccountMerges = Effect.fnUntraced(function* (accountLocalId: number) {
+            const family = yield* repository.withOuterMerges(yield* repository.findMergesOfAccount(accountLocalId));
+            const ids = family.map(({ id }) => id);
+            const accountIds = yield* unconsolidationService.collectAffectedAccountIds(ids);
+            const sources = yield* repository.findSourceIds(ids);
+
+            yield* Effect.forEach(ids, id => unconsolidationService.unconsolidateById(id), { discard: true });
+            yield* repository.deleteBalance(accountLocalId);
+
+            for (const { syncZone, syncId } of yield* repository.findUploadedOfAccount(accountLocalId)) {
+                yield* outboxRepository.enqueue({
+                    recordType: SyncRecordTypeEnum.TRANSACTION,
+                    syncZone,
+                    syncId,
+                    operation: SyncOutboxOperationEnum.DELETE,
+                    changedColumns: '[]'
+                });
+            }
+
+            return { accountIds, transactionIds: [...ids, ...sources.map(({ id }) => id)] };
+        });
+
         return {
+            endAccountMerges,
+            clearCategory: (categoryLocalId: number) => repository.clearCategory(categoryLocalId),
+            removeSavesOfMissing: repository.removeSavesOfMissing,
             isGenerated: ({ recordType, rows: [{ values }] }: DecodedSyncRecordInterface): boolean =>
                 recordType === SyncRecordTypeEnum.TRANSACTION &&
                 isDefined(values['consolidationType']) &&

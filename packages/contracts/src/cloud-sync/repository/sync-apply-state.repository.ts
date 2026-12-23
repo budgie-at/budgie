@@ -17,7 +17,9 @@ export class SyncApplyStateRepository extends Context.Service<SyncApplyStateRepo
 
         return {
             withoutTriggers: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-                Db.transaction(setApplying(true).pipe(Effect.andThen(effect), Effect.ensuring(Effect.orDie(setApplying(false)))))
+                Db.transaction(setApplying(true).pipe(Effect.andThen(effect), Effect.ensuring(Effect.orDie(setApplying(false))))),
+            withTriggers: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+                Db.transaction(setApplying(false).pipe(Effect.andThen(effect), Effect.ensuring(Effect.orDie(setApplying(true)))))
         };
     })
 }) {
