@@ -1,11 +1,12 @@
-import { makeTestDbLayer } from '@budgie-at/test-kit';
+import { buildTestDb, makeTestDbLayer } from '@budgie-at/test-kit';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { startWith } from '../../harness/cloud/merge-devices';
+import { openDevice, startWith } from '../../harness/cloud/merge-devices';
 import { AMOUNT } from '../../harness/cloud/merge-edits';
 
 import type { Db } from '@budgie/contracts';
+
 
 type Devices = Effect.Success<ReturnType<typeof startWith>>;
 type Device = Devices['phone'];
@@ -111,7 +112,70 @@ describe('cloud-sync/conflicts that name something deleted here', () => {
                 })
         );
 
-        it.effect('keeps waiting for an account that has not arrived yet', () =>
+        it.effect.each(
+            ['move', 'deletion'].flatMap(uploaded => [false, true].map(isMerged => ({ uploaded, isMerged })))
+        )('the expense (merged $isMerged) moved elsewhere to an account deleted here, no edit here, the $uploaded uploads first', row =>
+            Effect.gen(function* () {
+                const devices = yield* strictly(shapes.pair.start);
+                const { phone, tablet, exchange, exchanged } = devices;
+
+                yield* row.isMerged ? Effect.andThen(phone.consolidate, exchange) : Effect.void;
+                yield* tablet.deleteAccount('mono-new');
+                yield* phone.reissue('mono-from', 'mono-new');
+                yield* phone.comment('tx-expense');
+                yield* row.uploaded === 'move' ? Effect.andThen(phone.push, tablet.push) : Effect.andThen(tablet.push, phone.push);
+                yield* tablet.pull();
+                yield* exchanged();
+                yield* expectBalances(devices, ['mono-from:-10', 'mono-to:10']);
+                yield* phone.expectCount(`transactions WHERE comment = 'lunch'`, 1);
+            })
+        );
+
+        it.effect('stops uploading when two devices deleted the account and hold the old version', () =>
+            Effect.gen(function* () {
+                const devices = yield* strictly(shapes.pair.start);
+                const { phone, tablet, cloud, exchanged } = devices;
+                const laptop = openDevice(yield* Effect.promise(() => buildTestDb()), tablet.database, cloud, 'device-c');
+
+                yield* laptop.pull();
+                yield* tablet.deleteAccount('mono-new');
+                yield* laptop.deleteAccount('mono-new');
+                yield* phone.move('tx-expense', 'mono-new');
+                yield* Effect.all([phone.push, tablet.push, laptop.push, tablet.pull(), laptop.pull()]);
+
+                for (const _round of [1, 2, 3]) {
+                    yield* Effect.all([tablet.push, laptop.push, phone.pull(), tablet.pull(), laptop.pull()]);
+                }
+
+                expect(yield* Effect.all([phone.push, tablet.push, laptop.push])).toEqual([0, 0, 0]);
+                yield* exchanged();
+                yield* laptop.pull();
+                expect(yield* laptop.state).toEqual(yield* phone.state);
+                yield* expectBalances(devices, ['mono-from:-10', 'mono-to:10']);
+            })
+        );
+
+        it.effect('keeps waiting in the household zone', () =>
+            Effect.gen(function* () {
+                const toHousehold = ['accounts', 'transactions', 'transaction_entries'];
+                const { phone, tablet } = yield* strictly(
+                    startWith(device => [
+                        device.openAccount('mono-new'),
+                        device.bank('tx-expense'),
+                        device.run(`UPDATE sync_outbox SET sync_zone = 'household' WHERE record_type IN ('Account', 'Transaction')`),
+                        ...toHousehold.map(table => device.run(`UPDATE ${table} SET sync_zone = 'household'`)),
+                        device.run(`DELETE FROM sync_outbox WHERE sync_zone = 'personal' AND record_type IN ('Account', 'Transaction')`)
+                    ])
+                );
+
+                yield* tablet.deleteAccount('mono-new');
+                yield* phone.move('tx-expense', 'mono-new');
+                yield* Effect.all([phone.push, tablet.push, tablet.pull()]);
+                yield* tablet.expectState({ pending: 1, outbox: [] });
+            })
+        );
+
+        it.effect.each([false, true])('keeps waiting for an account that has not arrived yet (its household record deleted: %s)', isUnshared =>
             Effect.gen(function* () {
                 const devices = yield* strictly(
                     startWith(device => [device.bank('tx-expense', { mcc: '4829' }), device.bank('tx-income', { mcc: '4829', seconds: 5 })])
@@ -122,6 +186,9 @@ describe('cloud-sync/conflicts that name something deleted here', () => {
                 yield* phone.move('tx-expense', 'mono-late');
                 yield* phone.push;
                 yield* tablet.comment('tx-expense');
+                yield* isUnshared
+                    ? tablet.run(`INSERT INTO sync_record (sync_zone, sync_id, record_type) VALUES ('household', 'mono-late', 'Deleted')`)
+                    : Effect.void;
                 yield* tablet.receive('tx-expense');
                 yield* tablet.expectState({ pending: 1 });
                 yield* tablet.pull();

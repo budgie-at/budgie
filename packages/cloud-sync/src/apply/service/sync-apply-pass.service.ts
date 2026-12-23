@@ -279,6 +279,13 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     held.delete(item);
                     yield* keepLocal(item);
                 }
+                yield* outboxRepository.enqueue({
+                    recordType: unit.decoded.recordType,
+                    syncZone: unit.decoded.zone,
+                    syncId: unit.decoded.recordName,
+                    operation: SyncOutboxOperationEnum.SAVE,
+                    changedColumns: '[]'
+                });
 
                 return [];
             }

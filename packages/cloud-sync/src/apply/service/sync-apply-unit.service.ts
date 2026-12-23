@@ -1,6 +1,7 @@
 import {
     Db,
     DbError,
+    PERSONAL_SYNC_ZONE,
     SyncOutboxOperationEnum,
     SyncRecordRepository,
     SyncRecordTypeEnum,
@@ -297,9 +298,12 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                       )
                     : null;
             const isMergeMissing = missing?.column === mergeParentProperty;
+            const isKeepable =
+                isDefined(outbox) ||
+                (missing?.tableName === 'accounts' && decoded.zone === PERSONAL_SYNC_ZONE && !isDefined(decoded.linkId));
             const isDeletedHere =
+                isKeepable &&
                 isDefined(existing) &&
-                isDefined(outbox) &&
                 missing?.kind === SyncReferenceKindEnum.SYNC_ID &&
                 (yield* mergeRepository.isDeletedHere(missing.key, decoded));
             const isMergeLost =

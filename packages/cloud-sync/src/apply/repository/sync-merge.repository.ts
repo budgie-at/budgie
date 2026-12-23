@@ -167,8 +167,8 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
             isDeletedHere: (syncId: string, namedBy: { readonly zone: string; readonly recordName: string }) =>
                 Db.unsafeRead<{ readonly found: number }>(
                     `SELECT 1 AS found WHERE NOT EXISTS (SELECT 1 FROM sync_pending WHERE ${SYNC_ANY_ZONE_SQL} AND sync_id = ?1) AND (
-                        EXISTS (SELECT 1 FROM sync_outbox WHERE ${SYNC_ANY_ZONE_SQL} AND sync_id = ?1 AND operation = 'DELETE')
-                        OR EXISTS (SELECT 1 FROM sync_record WHERE ${SYNC_ANY_ZONE_SQL} AND sync_id = ?1
+                        EXISTS (SELECT 1 FROM sync_outbox WHERE sync_zone = ?2 AND sync_id = ?1 AND operation = 'DELETE')
+                        OR EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = ?2 AND sync_id = ?1
                             AND record_type = '${SYNC_DELETED_RECORD_TYPE}')
                         OR EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = ?2 AND sync_id = ?3 AND instr(payload, '"' || ?1 || '"') > 0))`,
                     [syncId, namedBy.zone, namedBy.recordName]
