@@ -402,6 +402,26 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             );
         });
 
+        const findMovedRows = Effect.fnUntraced(function* (
+            serverRows: readonly SyncRowInterface[],
+            localRows: readonly SyncLocalRowInterface[],
+            { baseRows, isGated }: ChildSyncContextInterface
+        ) {
+            if (!isGated) {
+                return [];
+            }
+
+            const localIdentities = new Set(localRows.map(identityOf));
+            const movedRows = yield* Effect.forEach(
+                serverRows.filter(
+                    row => baseRows.has(getSyncRowKey(row.tableName, row.syncId)) && !localIdentities.has(`${row.syncZone}|${row.syncId}`)
+                ),
+                row => repository.findRow(row.tableName, row.syncZone, row.syncId)
+            );
+
+            return movedRows.filter(isDefined);
+        });
+
         const syncChildTable = Effect.fn('SyncChildApplyService.syncChildTable')(function* (
             unit: SyncApplyUnitInterface,
             tableName: string,
@@ -417,7 +437,8 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             const authorship = SYNC_AUTHORSHIP_COLUMNS[tableName] ?? null;
             const naturalKeys = SYNC_CHILD_NATURAL_KEYS[tableName] ?? [];
             const serverIdentities = new Set(serverRows.map(row => `${row.syncZone}|${row.syncId}`));
-            const localByIdentity = new Map(localRows.map(localRow => [identityOf(localRow), localRow]));
+            const movedRows = yield* findMovedRows(serverRows, localRows, context);
+            const localByIdentity = new Map([...localRows, ...movedRows].map(localRow => [identityOf(localRow), localRow]));
             const matchedLocalIds = new Set<number>();
             const keptColumns: string[] = [];
             let isWritten = false;
