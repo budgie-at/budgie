@@ -297,9 +297,9 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                 yield* applyStateRepository.withoutTriggers(applyBatch(batch, tracker));
 
-                const { accountIds, clearedIds } = yield* mergeService.endMerges(tracker.leftMergeIds);
+                const accountIds = yield* mergeService.endMerges(tracker.leftMergeIds);
                 const settledAccountIds = yield* applyStateRepository.withoutTriggers(
-                    mergeService.settle([...tracker.transactionIds, ...tracker.leftMergeIds], clearedIds)
+                    mergeService.settle([...tracker.transactionIds, ...tracker.leftMergeIds])
                 );
 
                 tracker.addAccountIds([...accountIds, ...settledAccountIds]);

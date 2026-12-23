@@ -7,5 +7,4 @@ export interface SyncMergeStateInterface extends Pick<TransactionEntityInterface
     readonly parentId: number | null;
     readonly deletedAt: number | null;
     readonly sourceCount: number;
-    readonly isRecordUnmerged: number;
 }

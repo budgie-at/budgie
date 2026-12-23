@@ -16,7 +16,6 @@ import { decideMergeParent } from '../utils/decide-merge-parent.util';
 import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncMergeParentContextInterface } from '../interface/sync-merge-parent-context.interface';
-import type { SyncMergeStateInterface } from '../interface/sync-merge-state.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
 import type { SyncResolutionsType } from '../type/sync-resolutions.type';
 
@@ -65,16 +64,21 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                     !isDefined(state.deletedAt) &&
                     (!isPreExistingCanonical(state) || state.sourceCount === 0)
             );
-            const isCleared = (state: SyncMergeStateInterface): boolean => isPreExistingCanonical(state) && state.isRecordUnmerged === 1;
-            const clearedIds = leftStates.filter(isCleared).map(({ id }) => id);
-            const endedIds = leftStates.filter(state => !isCleared(state)).map(({ id }) => id);
+            const endedIds = leftStates.map(({ id }) => id);
 
             if (isEmptyArray(endedIds)) {
-                return { accountIds: [], clearedIds };
+                return [];
             }
 
-            const orderedIds = yield* repository.withOuterMerges(endedIds);
-            const ended = yield* repository.findStates(orderedIds);
+            const family = yield* repository.withOuterMerges(
+                endedIds,
+                leftStates.filter(state => !isPreExistingCanonical(state)).map(({ id }) => id)
+            );
+            const orderedIds = family.map(({ id }) => id);
+            const endingIds = new Set([...endedIds, ...family.filter(row => row.isAroundGenerated === 1).map(({ id }) => id)]);
+            const ended = (yield* repository.findStates(orderedIds)).filter(
+                state => endingIds.has(state.id) || !isPreExistingCanonical(state)
+            );
             const accountIds = yield* unconsolidationService.collectAffectedAccountIds(orderedIds);
             const sources = yield* repository.findSourceIds(ended.map(({ id }) => id));
 
@@ -87,7 +91,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 sources.filter(({ isEdited }) => isEdited === 0)
             );
 
-            return { accountIds, clearedIds };
+            return accountIds;
         });
 
         return {
@@ -162,7 +166,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 };
             }),
             release: Effect.fn('SyncMergeService.release')(function* (id: number) {
-                const outerIds = (yield* repository.withOuterMerges([id])).filter(outerId => outerId !== id);
+                const outerIds = (yield* repository.withOuterMerges([id])).map(row => row.id).filter(outerId => outerId !== id);
                 const sources = yield* repository.findSourceIds([id]);
 
                 yield* repository.forgetChange(parentColumn, sources);
@@ -172,7 +176,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 return { outerIds, sourceIds: sources.map(source => source.id) };
             }),
             endMerges,
-            settle: Effect.fn('SyncMergeService.settle')(function* (touchedIds: readonly number[], clearedIds: readonly number[]) {
+            settle: Effect.fn('SyncMergeService.settle')(function* (touchedIds: readonly number[]) {
                 const ids = yield* repository.expand(touchedIds);
 
                 if (isEmptyArray(ids)) {
@@ -181,7 +185,6 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
 
                 const before = yield* repository.findAccountIds(ids);
 
-                yield* repository.clearTypes(clearedIds);
                 yield* repository.restoreTypes(ids);
                 const danglingIds = yield* repository.clearDanglingParents(ids);
 

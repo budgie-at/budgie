@@ -44,11 +44,8 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                     `SELECT t.id, t.sync_id AS syncId, t.sync_zone AS syncZone, t.consolidation_parent_transaction_id AS parentId,
                         t.consolidation_type AS consolidationType, t.external_id AS externalId, t.external_source AS externalSource,
                         t.deleted_at AS deletedAt,
-                        (SELECT COUNT(*) FROM transactions s WHERE s.consolidation_parent_transaction_id = t.id AND s.deleted_at IS NULL) AS sourceCount,
-                        COALESCE(r.payload IS NOT NULL AND json_extract(r.payload, '$.encryptedFields.consolidationType') IS NULL, 0)
-                            AND NOT ${IS_QUEUED} AS isRecordUnmerged
-                    FROM json_each(?) ids INNER JOIN transactions t ON t.id = ids.value
-                    LEFT JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id ORDER BY ids.key`,
+                        (SELECT COUNT(*) FROM transactions s WHERE s.consolidation_parent_transaction_id = t.id AND s.deleted_at IS NULL) AS sourceCount
+                    FROM json_each(?) ids INNER JOIN transactions t ON t.id = ids.value ORDER BY ids.key`,
                     [JSON.stringify(ids)]
                 ),
             findSourceIds: (mergeIds: readonly number[]) =>
@@ -64,14 +61,16 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                     UNION ALL SELECT rowid AS localRowId, * FROM transaction_entries WHERE original_transaction_id = ?`,
                     [transactionLocalId, transactionLocalId]
                 ),
-            withOuterMerges: (ids: readonly number[]) =>
-                Db.unsafeRead<{ readonly id: number }>(
-                    `WITH RECURSIVE family(id, depth) AS (SELECT value, 0 FROM json_each(?)
-                        UNION SELECT t.consolidation_parent_transaction_id, depth + 1 FROM family INNER JOIN transactions t ON t.id = family.id
+            withOuterMerges: (ids: readonly number[], generatedIds: readonly number[] = []) =>
+                Db.unsafeRead<{ readonly id: number; readonly isAroundGenerated: number }>(
+                    `WITH RECURSIVE family(id, depth, isAroundGenerated) AS (
+                        SELECT value, 0, value IN (SELECT value FROM json_each(?)) FROM json_each(?)
+                        UNION SELECT t.consolidation_parent_transaction_id, depth + 1, isAroundGenerated
+                        FROM family INNER JOIN transactions t ON t.id = family.id
                         WHERE t.consolidation_parent_transaction_id IS NOT NULL AND depth < 20)
-                    SELECT id FROM family GROUP BY id ORDER BY MAX(depth) DESC`,
-                    [JSON.stringify(ids)]
-                ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+                    SELECT id, MAX(isAroundGenerated) AS isAroundGenerated FROM family GROUP BY id ORDER BY MAX(depth) DESC`,
+                    [JSON.stringify(generatedIds), JSON.stringify(ids)]
+                ),
             findWaitingFor: (names: readonly string[]) =>
                 Db.unsafeRead<{ readonly syncId: string }>(
                     `SELECT sync_id AS syncId FROM sync_pending WHERE missing_record_type = 'transactions'
@@ -135,8 +134,6 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                     UNION SELECT account_id FROM transaction_entries WHERE original_transaction_id ${IN_IDS}`,
                     [JSON.stringify(ids), JSON.stringify(ids)]
                 ).pipe(Effect.map(rows => rows.map(({ accountId }) => accountId))),
-            clearTypes: (ids: readonly number[]) =>
-                write('transactions', 'update', `UPDATE transactions SET consolidation_type = NULL WHERE id ${IN_IDS}`, ids),
             restoreTypes: (ids: readonly number[]) =>
                 write(
                     'transactions',
