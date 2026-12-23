@@ -95,6 +95,12 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 getSourceTransactionIds: candidate => [candidate.existingTransferId, candidate.duplicateTransactionId]
             });
 
+            const manualTransferDuplicateFamily = makeConsolidationFamilyStrategy({
+                findCandidates: scope => consolidationCandidateRepository.findManualTransferDuplicateCandidates(scope),
+                consolidateCandidate: candidate => consolidationRepairExecutorService.consolidateExistingTransferIncomeDuplicate(candidate),
+                getSourceTransactionIds: candidate => [candidate.existingTransferId, candidate.duplicateTransactionId]
+            });
+
             const atmCashWithdrawalFamily = makeConsolidationFamilyStrategy({
                 findCandidates: scope => consolidationCandidateRepository.findAutoAtmCashWithdrawalCandidates(scope),
                 consolidateCandidate: candidate =>
@@ -246,6 +252,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                     ]
                 }),
                 existingTransferIncomeDuplicateFamily,
+                manualTransferDuplicateFamily,
                 p2pFiatTransferFamily,
                 makeConsolidationFamilyStrategy({
                     findCandidates: scope => consolidationCandidateRepository.findTransferPairCandidates(scope),
@@ -270,6 +277,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                         }),
                     getSourceTransactionIds: getTransferPairSourceTransactionIds
                 }),
+                manualTransferDuplicateFamily,
                 makeConsolidationFamilyStrategy({
                     findCandidates: scope => refundPairRepository.findCandidates(scope),
                     consolidateCandidate: candidate => consolidationRepairExecutorService.consolidateRefund(candidate),

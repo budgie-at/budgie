@@ -254,6 +254,7 @@ export { TransactionRejectedGroupEntityTable } from './transaction-rejected-grou
 export { TransactionRejectedGroupRepository } from './transaction-rejected-group/repository/transaction-rejected-group.repository';
 export { buildNotRejectedPairCondition } from './transaction-rejected-group/utils/build-not-rejected-pair-condition.util';
 export { buildNotRejectedMembersSql } from './transaction-rejected-group/utils/build-not-rejected-members-sql.util';
+export { buildNotSeparatedFromMembersSql } from './transaction-rejected-group/utils/build-not-separated-from-members-sql.util';
 export { buildNotRejectedGroupSql } from './transaction-rejected-group/utils/build-not-rejected-group-sql.util';
 export { buildBlockingRejectedGroupMemberSql } from './transaction-rejected-group/utils/build-blocking-rejected-group-member-sql.util';
 export { RejectedGroupMemberSyncIdsSchema } from './transaction-rejected-group/constant/rejected-group-member-sync-ids-schema.constant';
