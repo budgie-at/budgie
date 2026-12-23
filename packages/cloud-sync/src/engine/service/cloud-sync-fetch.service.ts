@@ -14,7 +14,6 @@ import { HouseholdEndModeEnum } from '../../household/enum/household-end-mode.en
 import { SyncRestoreReconciliationService } from '../../reconciliation/service/sync-restore-reconciliation.service';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
-import { CloudSyncRestorePhaseEnum } from '../enum/cloud-sync-restore-phase.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
@@ -52,7 +51,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
         const householdService = yield* CloudSyncHouseholdService;
         const scope = ICloudSyncScope.PRIVATE;
         const { locked, lockedBatch, patch } = state;
-        const { drainUnlocked, storeSideRecord } = drainService;
+        const { drainUnlocked, storeSideRecord, triggerSyncNow } = drainService;
         const isFetchingPrivateRef = yield* Ref.make(false);
         const pendingAutomationRef = yield* Ref.make<SyncApplyResultInterface | null>(null);
         const pendingPrivateStateSerializationRef = yield* Ref.make<string | null>(null);
@@ -90,20 +89,12 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
 
         const findPausedLabels = applyService.findPausedZones.pipe(Effect.map(zones => new Set(zones.map(({ syncZone }) => syncZone))));
 
-        const finishHouseholdReconciliation = patch({ isHouseholdReconciling: false }).pipe(
-            Effect.andThen(Ref.get(state.session)),
-            Effect.flatMap(({ isReconciling }) =>
-                isReconciling ? Effect.void : stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE })
-            )
-        );
-
         const completeOwnerReconciliation = Effect.fnUntraced(function* (zoneName: string) {
             if (!(yield* householdService.isHouseholdShareActive(zoneName))) {
                 yield* transport.deleteZone(scope, zoneName).pipe(Effect.catchTags({ CloudSyncTransportError: () => Effect.void }));
                 yield* householdService.endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY);
-                yield* finishHouseholdReconciliation;
             } else if (yield* reconcileZone(HOUSEHOLD_SYNC_ZONE, scope, zoneName)) {
-                yield* finishHouseholdReconciliation;
+                yield* householdService.finishHouseholdReconciliation;
             }
         });
 
@@ -129,14 +120,22 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
 
             const household = state.zones.get(HOUSEHOLD_SYNC_ZONE);
 
-            if (household?.role === SyncZoneRoleEnum.OWNER && pausedLabels.size === 0) {
-                yield* completeOwnerReconciliation(household.zoneName);
-            } else if (!isDefined(household) || !(yield* Ref.get(state.session)).isHouseholdReconciling) {
-                yield* finishHouseholdReconciliation;
+            if (!(yield* Ref.get(state.session)).isHouseholdReconciling) {
+                yield* householdService.finishHouseholdReconciliation;
+            } else if (isDefined(household) && pausedLabels.size === 0) {
+                yield* household.role === SyncZoneRoleEnum.OWNER
+                    ? completeOwnerReconciliation(household.zoneName)
+                    : triggerSyncNow(ICloudSyncScope.SHARED);
             }
         });
 
-        const flushOwnerTransferRetries = Effect.fnUntraced(function* () {
+        const settleHeldRecords = Effect.fnUntraced(function* () {
+            const { isReconciling, isHouseholdReconciling } = yield* Ref.get(state.session);
+
+            if (isReconciling || isHouseholdReconciling) {
+                yield* applyService.resume().pipe(Effect.flatMap(automate));
+            }
+
             if (state.ownerTransferRetries.size === 0) {
                 return;
             }
@@ -152,10 +151,11 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
 
             if (
                 household?.databaseScope === SyncDatabaseScopeEnum.SHARED &&
+                !(yield* Ref.get(state.session)).isReconciling &&
                 (yield* findPausedLabels).size === 0 &&
                 (yield* reconcileZone(HOUSEHOLD_SYNC_ZONE, ICloudSyncScope.SHARED, household.zoneName))
             ) {
-                yield* finishHouseholdReconciliation;
+                yield* householdService.finishHouseholdReconciliation;
             }
         });
 
@@ -253,7 +253,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
 
                 if (event.scope === ICloudSyncScope.SHARED) {
                     if (!isBatchFailed) {
-                        yield* flushOwnerTransferRetries();
+                        yield* settleHeldRecords();
 
                         if ((yield* Ref.get(state.session)).isHouseholdReconciling) {
                             yield* completeSharedReconciliation();
@@ -275,7 +275,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     return;
                 }
 
-                yield* flushOwnerTransferRetries().pipe(Effect.onError(() => patch({ isFetching: false })));
+                yield* settleHeldRecords().pipe(Effect.onError(() => patch({ isFetching: false })));
 
                 if (isDefined(deferredSerialization)) {
                     yield* stateStore.update({ stateSerialization: deferredSerialization });

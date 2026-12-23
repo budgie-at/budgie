@@ -183,7 +183,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 isEngineRunning: true,
                 isAwaitingMeta: decision === CloudSyncLineageDecisionEnum.WRITE_META,
                 isReconciling,
-                isHouseholdReconciling: isReconciling,
+                isHouseholdReconciling: isReconciling && state.zones.has(HOUSEHOLD_SYNC_ZONE),
                 blocked: null,
                 isInitialFetchComplete: isDefined(startedFrom)
             });

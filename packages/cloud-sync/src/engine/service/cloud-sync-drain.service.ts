@@ -346,7 +346,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 }
             }).pipe(Effect.ensuring(Effect.sync(registerAccepted)), Effect.tapError(reportSendFailure));
 
-            if (isPrivateReady) {
+            if (readyZones.includes(PERSONAL_SYNC_ZONE)) {
                 yield* pushHeartbeat().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
             }
 
