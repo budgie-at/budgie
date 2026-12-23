@@ -7,7 +7,7 @@ import { OPERATED_AT } from '../../harness/cloud/cloud-fixtures';
 import { startWith } from '../../harness/cloud/merge-devices';
 import { AMOUNT, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 
-import type { editsOf } from '../../harness/cloud/merge-edits';
+import type { editsOf, readsOf } from '../../harness/cloud/merge-edits';
 
 type Edits = ReturnType<typeof editsOf>;
 type Step = (device: Edits) => Effect.Effect<unknown, unknown>;
@@ -107,7 +107,7 @@ const nestings: readonly NestingCaseInterface[] = [
     }
 ];
 
-const expectNoEmptyMerge = (device: Edits) =>
+const expectNoEmptyMerge = (device: Pick<ReturnType<typeof readsOf>, 'column'>) =>
     Effect.map(
         device.column<string>(
             `SELECT sync_id AS value FROM transactions t WHERE consolidation_type = 'MANUAL_EXPENSE_DUPLICATE' AND deleted_at IS NULL

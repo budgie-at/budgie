@@ -165,7 +165,8 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             }
 
             const server = yield* toEntryCells(serverRows);
-            const base = toContent(yield* toEntryCells(baseEntries));
+            const baseCells = yield* toEntryCells(baseEntries);
+            const base = toContent(baseCells);
             const isLocalSame = Equal.equals(
                 toContent(localRows.map(row => toLocalCells(SYNC_TABLE_DESCRIPTORS[entriesTable], row))),
                 base

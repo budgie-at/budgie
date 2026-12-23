@@ -13,6 +13,7 @@ import { TransactionService } from '@budgie/ledger';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
+import * as Schema from 'effect/Schema';
 
 import {
     testDb,
@@ -100,6 +101,8 @@ const startOwnerLegDeletion = Effect.gen(function* () {
     return { deviceB, clouds, leg };
 });
 
+const decodeEntries = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Array(Schema.Record(Schema.String, Schema.Unknown))));
+
 describe('cloud-sync/share-split-transfer', () => {
     shareDevices('two devices', it => {
         it.effect('keeps another member transfer leg when deletion is requested', () =>
@@ -142,7 +145,7 @@ describe('cloud-sync/share-split-transfer', () => {
                     }
                 });
                 const categorizedLeg = leg.map(record => {
-                    const [first, ...others] = JSON.parse(String(openRecord(record).encryptedFields['entries']));
+                    const [first, ...others] = decodeEntries(openRecord(record).encryptedFields['entries']);
 
                     return editRecord(record, { entries: JSON.stringify([{ ...first, categorySyncId: 'late-child' }, ...others]) });
                 });

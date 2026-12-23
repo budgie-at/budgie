@@ -92,43 +92,49 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
 
             const cloudFor = (zone: string): FakeCloudTransport => (zone === HOUSEHOLD_SYNC_ZONE ? clouds.household : clouds.personal);
 
-            for (const save of batch.saves) {
-                const stored = yield* (yield* SyncRecordRepository).findByKeys(
-                    save.records.map(record => ({ syncZone: record.zone, syncId: record.recordName }))
+            const recordRepository = yield* SyncRecordRepository;
+            const applyService = yield* SyncApplyService;
+            const findConflicts = Effect.fnUntraced(function* (records: (typeof batch.saves)[number]['records']) {
+                const stored = yield* recordRepository.findByKeys(
+                    records.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName }))
                 );
-                const conflicts = save.records
-                    .map(record =>
-                        cloudFor(record.zone).findStale(
-                            record.zone,
-                            record.recordName,
-                            stored.find(row => row.syncZone === record.zone && row.syncId === record.recordName)?.systemFields ?? null
+
+                return records
+                    .map(({ zone, recordName }) =>
+                        cloudFor(zone).findStale(
+                            zone,
+                            recordName,
+                            stored.find(row => row.syncZone === zone && row.syncId === recordName)?.systemFields ?? null
                         )
                     )
                     .filter(isDefined);
+            });
 
-                if (isNotEmptyArray(conflicts)) {
-                    for (const conflict of conflicts) {
-                        yield* (yield* SyncApplyService).resolveConflict(conflict);
-                    }
-
-                    continue;
-                }
-
+            const uploadSave = (save: (typeof batch.saves)[number]) => {
                 const systemFields = save.records.map(record => cloudFor(record.zone).upload([record])[0]);
 
                 for (const target of save.staleTargets) {
                     cloudFor(target.zone).remove('TransactionLeg', target.zone, target.recordName);
                 }
 
-                acknowledgements.push({
+                return {
                     syncZone: save.syncZone,
                     syncId: save.syncId,
                     syncRevision: save.syncRevision,
                     sentRecords: save.records.map((record, index) => ({ record, systemFields: systemFields[index] })),
                     deletedTargets: save.staleTargets
-                });
-            }
+                };
+            };
 
+            for (const save of batch.saves) {
+                const conflicts = yield* findConflicts(save.records);
+
+                if (isNotEmptyArray(conflicts)) {
+                    yield* Effect.forEach(conflicts, conflict => applyService.resolveConflict(conflict), { discard: true });
+                } else {
+                    acknowledgements.push(uploadSave(save));
+                }
+            }
             for (const deletion of batch.deletions) {
                 for (const target of deletion.targets) {
                     cloudFor(target.zone).remove(

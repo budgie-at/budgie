@@ -98,7 +98,8 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
         });
 
         const endAccountMerges = Effect.fnUntraced(function* (accountLocalId: number) {
-            const family = yield* repository.withOuterMerges(yield* repository.findMergesOfAccount(accountLocalId));
+            const mergeIds = yield* repository.findMergesOfAccount(accountLocalId);
+            const family = yield* repository.withOuterMerges(mergeIds);
             const ids = family.map(({ id }) => id);
             const accountIds = yield* unconsolidationService.collectAffectedAccountIds(ids);
             const sources = yield* repository.findSourceIds(ids);

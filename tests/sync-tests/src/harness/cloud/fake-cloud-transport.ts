@@ -18,12 +18,13 @@ const decodeEnvelope = Schema.decodeUnknownSync(EnvelopeSchema);
 const cloneJson = (value: unknown): unknown => structuredClone(value);
 
 export class FakeCloudTransport {
+    isStrict = false;
+
     private readonly changes = new Map<string, StoredChangeInterface>();
     private readonly cursors = new Map<string, number>();
     private readonly zoneAccess = new Map<string, Set<string>>();
     private readonly lostZones = new Map<string, Set<string>>();
     private version = 0;
-    isStrict = false;
 
     upload(records: readonly unknown[]): readonly string[] {
         return records.map(record => {
