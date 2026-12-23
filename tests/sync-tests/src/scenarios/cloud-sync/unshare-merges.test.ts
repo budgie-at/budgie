@@ -1,5 +1,5 @@
 import { TestSeedService } from '@budgie-at/test-kit';
-import { HouseholdShareService } from '@budgie/cloud-sync';
+import { HouseholdShareService, SyncApplyService } from '@budgie/cloud-sync';
 import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -14,11 +14,15 @@ import {
     testDb,
     uploadDevice
 } from '../../harness';
-import { AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
+import { AMOUNT, EDITED_AMOUNT, editsOf, entriesOf, readsOf } from '../../harness/cloud/merge-edits';
+import { editRecord, openRecord } from '../../harness/cloud/merge-records';
 
+import type { SyncIncomingRecordInterface } from '@budgie/cloud-sync';
 import type { Db } from '@budgie/contracts';
 
 type Edits = ReturnType<typeof editsOf>;
+
+const CUSTOM = `category_id = (SELECT id FROM categories WHERE title = 'Custom')`;
 
 const bankPair = (phone: Edits) =>
     Effect.all([
@@ -137,9 +141,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
         );
 
         it.effect.each(
-            rows
-                .filter(({ merge }) => merge !== 'hand-made')
-                .flatMap(row => (row.shared.length === 1 ? ['phone', 'tablet'] : ['phone']).map(undoneOn => ({ ...row, undoneOn })))
+            rows.filter(({ merge }) => merge !== 'hand-made').flatMap(row => ['phone', 'tablet'].map(undoneOn => ({ ...row, undoneOn })))
         )('keeps the money when a merge made before the first upload is undone: %j', ({ merge, shared, zones, delivery, undoneOn }) =>
             Effect.gen(function* () {
                 const { deviceB, phone, tablet, exchange, pullTablet } = yield* startShared('empty', shared, zones, delivery);
@@ -149,6 +151,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
 
                 expect(merged.merges).toHaveLength(1);
                 yield* exchange;
+                expect(yield* tablet.state).toEqual({ ...merged, outbox: [] });
                 yield* editsOf(undoneOn === 'phone' ? testDb : deviceB).undo;
                 yield* exchange;
                 const undone = { ...merged, merges: [], links: [], outbox: [] };
@@ -185,11 +188,85 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                     yield* exchange;
                     yield* unshareOnPhone(accountIds[unshared]);
                     yield* exchange;
+                    expect(yield* tablet.state).toEqual({ ...(yield* phone.state), merges: made });
                     yield* phone.undo;
                     yield* exchange;
-                    yield* phone.expectState({ balances, merges: [], pending: 0, outbox: [], hollow: 0 });
-                    yield* tablet.expectState({ balances, pending: 0, outbox: [], hollow: 0 });
+                    expect(yield* phone.state).toMatchObject({ balances, merges: [], pending: 0, outbox: [], hollow: 0 });
+                    expect(yield* tablet.state).toEqual(yield* phone.state);
                 })
+        );
+
+        it.effect.each(
+            zoneOrders.flatMap(zones =>
+                deliveries.flatMap(delivery => ['mono-from', 'mono-to'].map(shared => ({ zones, delivery, shared })))
+            )
+        )('keeps an edit of a source with accounts in both zones when the merge no longer lists it: %j', ({ zones, delivery, shared }) =>
+            Effect.gen(function* () {
+                const { deviceB, phone, tablet, exchange } = yield* startShared('none', [shared], zones, delivery);
+
+                yield* phone.seed.category('Custom');
+                yield* phone.seed.directTransfer({
+                    exchangeRate: 1,
+                    operatedAt: new Date('2026-10-01T10:00:00Z'),
+                    sourceAccountId: yield* phone.accountId(),
+                    sourceAmount: AMOUNT,
+                    sourceEntryExchangeRate: 1,
+                    targetAccountId: yield* phone.accountId('mono-to'),
+                    targetAmount: AMOUNT,
+                    toIban: null,
+                    title: 'Top up'
+                });
+                yield* phone.run(`UPDATE transactions SET external_id = 'top-up' WHERE title = 'Top up'`);
+                yield* phone.absorb('tx-expense', 'top-up', 'MANUAL_EXPENSE_DUPLICATE');
+                yield* exchange;
+                expect(yield* tablet.state).toEqual(yield* phone.state);
+                yield* phone.edit(`UPDATE transaction_entries SET ${CUSTOM} WHERE ${entriesOf('top-up')}`);
+                yield* editsOf(deviceB).undo;
+                yield* editsOf(deviceB).editAmount('top-up');
+                yield* exchange;
+                yield* phone.expectState({ merges: [], pending: 0, outbox: [], hollow: 0 });
+                expect(yield* tablet.state).toEqual(yield* phone.state);
+                yield* phone.expectAmounts('top-up', [EDITED_AMOUNT, EDITED_AMOUNT]);
+                yield* tablet.expectAmounts('top-up', [EDITED_AMOUNT, EDITED_AMOUNT]);
+                expect(yield* phone.categories('top-up')).toEqual(['Custom USER', 'Custom USER']);
+            })
+        );
+
+        it.effect.each(deliveries)('uploads no empty record of a source that an older version moved without a marker: %j', delivery =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, phone, tablet } = yield* startShared('automatic', [], zoneOrders[0], {});
+                const { balances } = yield* phone.state;
+                const isSource = (record: SyncIncomingRecordInterface) =>
+                    ['tx-expense', 'tx-income'].some(name => openRecord(record).encryptedFields['externalId'] === name);
+                const deliver = (zone: (typeof zoneOrders)[number][0], isUndone: boolean) =>
+                    onShareDevice(
+                        deviceB,
+                        Effect.flatMap(SyncApplyService, service =>
+                            Effect.forEach(clouds[zone].pull('tablet', delivery), ({ records, deletions }) =>
+                                service.apply({
+                                    records: records
+                                        .filter(record => isUndone || !isSource(record))
+                                        .map(record => (isSource(record) ? editRecord(record, { movedFrom: '' }) : record)),
+                                    deletions
+                                })
+                            )
+                        )
+                    );
+
+                yield* Effect.forEach(['mono-from', 'mono-to'], name =>
+                    Effect.flatMap(phone.accountId(name), id => shareAndUpload(testDb, clouds, id))
+                );
+                yield* deliver(HOUSEHOLD_SYNC_ZONE, false);
+                yield* deliver(PERSONAL_SYNC_ZONE, false);
+                yield* phone.undo;
+                yield* uploadDevice(testDb, clouds);
+                yield* deliver(HOUSEHOLD_SYNC_ZONE, true);
+
+                const { saves } = yield* uploadDevice(deviceB, clouds);
+
+                expect(saves.flatMap(({ records }) => records)).toEqual([]);
+                yield* tablet.expectState({ balances, merges: [], outbox: [] });
+            })
         );
     });
 });

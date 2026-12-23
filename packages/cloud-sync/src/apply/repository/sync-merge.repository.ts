@@ -84,17 +84,17 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                             )
                         )
                 ).pipe(Effect.map(isNotEmptyArray)),
-            holdUntilReturned: (accountSyncId: string, ids: readonly number[]) =>
+            holdUntilReturned: (tableName: string, missingSyncId: string, ids: readonly number[]) =>
                 Db.mutation(
                     { type: 'insert', tables: ['sync_pending'] },
                     Db.query(db =>
                         db.$client.unsafe(
                             `INSERT OR IGNORE INTO sync_pending
                                 (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, system_fields, payload)
-                            SELECT r.sync_zone, r.sync_id, r.record_type, 'accounts', ?, r.system_fields, r.payload
+                            SELECT r.sync_zone, r.sync_id, r.record_type, ?, ?, r.system_fields, r.payload
                             FROM transactions t INNER JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id
                             WHERE t.id ${IN_IDS} AND t.sync_zone = '${PERSONAL_SYNC_ZONE}' AND r.payload IS NOT NULL`,
-                            [accountSyncId, JSON.stringify(ids)]
+                            [tableName, missingSyncId, JSON.stringify(ids)]
                         )
                     )
                 ),

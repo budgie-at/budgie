@@ -9,7 +9,6 @@ import {
     YieldKindEnum,
     normalizeYieldFields
 } from '@budgie/contracts';
-import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -207,19 +206,21 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             }
         });
 
-        const absorbStandaloneLegs = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {
+        const absorbStandaloneLegs = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface, homeId: number | null) {
             const accountIds: number[] = [];
-            const legs = isDefined(unit.decoded.linkId)
-                ? Arr.filter(unit.sources, ({ decoded }) => decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG)
-                : [];
+            const isLeg = ({ decoded }: SyncApplyItemInterface) => decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG;
+            const legs = isDefined(unit.decoded.linkId) ? unit.sources.filter(isLeg) : [];
 
             for (const source of legs) {
                 const standalone = yield* repository.findRow('transactions', source.decoded.zone, source.decoded.recordName);
 
                 if (isDefined(standalone)) {
-                    const entryAccountIds = yield* mergeRepository.findAccountIds([standalone.localRowId]);
+                    accountIds.push(...(yield* mergeRepository.findAccountIds([standalone.localRowId])));
 
-                    accountIds.push(...entryAccountIds);
+                    for (const entry of isDefined(homeId) ? yield* mergeRepository.findOwnedEntries(standalone.localRowId) : []) {
+                        yield* repository.updateRow(entriesTable, entry.localRowId, { transaction_id: homeId });
+                    }
+
                     yield* repository.deleteRow('transactions', standalone.localRowId);
                 }
             }
@@ -534,7 +535,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
 
             const localParent = yield* repository.findRow(parentTable, decoded.zone, decoded.recordName);
             const unitIds = new Map<string, number>();
-            const absorbedAccountIds = yield* absorbStandaloneLegs(unit);
+            const absorbedAccountIds = yield* absorbStandaloneLegs(unit, localParent?.localRowId ?? null);
             const applied = { ...unit, decoded };
             const written = isDefined(localParent)
                 ? yield* updateExisting(applied, localParent, unitIds, admission)
