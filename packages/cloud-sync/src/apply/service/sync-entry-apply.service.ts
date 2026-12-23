@@ -169,7 +169,10 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             const base = toContent(baseCells);
             const local = localRows.map(row => toLocalCells(SYNC_TABLE_DESCRIPTORS[entriesTable], row));
 
-            return { isHere: Equal.equals(toContent(local), base), isThere: Equal.equals(toContent(server), base), server };
+            const isLocalSame = Equal.equals(toContent(local), base);
+            const isServerSame = Equal.equals(toContent(server), base);
+
+            return { isHere: isLocalSame && !isServerSame, isThere: isServerSame && !isLocalSame, server };
         });
 
         const carryCategory = Effect.fnUntraced(function* (
@@ -213,7 +216,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     baseRows: new Map((context.baseEntries ?? []).map(row => [getSyncRowKey(entriesTable, row.syncId), row]))
                 });
 
-                if (!isUnsent || !recategorised.isHere || !isSingle) {
+                if (decision !== SyncEntrySetDecisionEnum.SERVER || !isUnsent || !recategorised.isHere || !isSingle) {
                     return result;
                 }
 

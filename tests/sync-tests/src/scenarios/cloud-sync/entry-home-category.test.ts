@@ -47,5 +47,31 @@ describe('cloud-sync/a new amount against a new category', () => {
                 expect(amounts.length === 1 ? titles : titles.length).toEqual(amounts.length === 1 ? categories : categories.length);
             })
         );
+
+        it.effect('keeps the category the user chose over a rule category when the other device also changed the amount', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchanged } = yield* startWith(device => [
+                    device.bank('tx-expense', { mcc: '4829' }),
+                    device.seed.category('Custom'),
+                    device.seed.category('Ruled')
+                ]);
+                const categorise = (title: string, source: string) => `UPDATE transaction_entries SET category_source = '${source}',
+                    category_id = (SELECT id FROM categories WHERE title = '${title}')
+                    WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'tx-expense')`;
+
+                yield* phone.edit(categorise('Ruled', 'RULE'));
+                yield* tablet.edit(categorise('Custom', 'USER'));
+                yield* tablet.editAmount('tx-expense', 77 * PRECISION);
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* exchanged();
+                yield* phone.expectAmounts('tx-expense', [77 * PRECISION]);
+                expect(
+                    yield* phone.column<string>(
+                        `SELECT c.title AS value FROM transaction_entries e INNER JOIN categories c ON c.id = e.category_id`
+                    )
+                ).toEqual(['Custom']);
+            })
+        );
     });
 });
