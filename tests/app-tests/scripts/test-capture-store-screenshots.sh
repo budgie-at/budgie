@@ -69,7 +69,6 @@ cat > "$CONFIG" <<'JSON'
             "appearances": ["dark"]
         }
     ],
-    "capture-mode": "direct",
     "capture-scenes": [
         { "name": "01-home", "deepLink": "budgie://", "readySelector": { "id": "HomePage.TotalBalance" } },
         { "name": "02-transactions", "deepLink": "budgie://transactions", "settleSeconds": 7 },

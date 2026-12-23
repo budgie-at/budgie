@@ -150,14 +150,14 @@ jobs:
 
       - name: Resolve runtime versions
         id: runtime
-        uses: rnw-community/mobile-ci/actions/ota-runtime-version@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+        uses: rnw-community/mobile-ci/actions/ota-runtime-version@2585be596fc9d83dd249453881e0c2a3340ec3b4 # v5.0.1
         with:
           app-dir: packages/app
           platform: all
           eas-profile: production
 
       - name: Publish update
-        uses: rnw-community/mobile-ci/actions/eas-update@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+        uses: rnw-community/mobile-ci/actions/eas-update@2585be596fc9d83dd249453881e0c2a3340ec3b4 # v5.0.1
         with:
           app-dir: packages/app
           channel: production
