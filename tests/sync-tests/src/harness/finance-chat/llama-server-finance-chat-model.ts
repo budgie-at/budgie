@@ -16,6 +16,8 @@ import * as Queue from 'effect/Queue';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
+import { isNotEmptyArray } from '@rnw-community/shared';
+
 import type { Db } from '@budgie/contracts';
 import type { FinanceChatModelError, FinanceChatModelEvent, FinanceChatRequestInterface, FinanceToolExecutor } from '@budgie/finance-chat';
 import type * as Cause from 'effect/Cause';
@@ -95,11 +97,13 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
                         message.content ?? '',
                         request.tools.map(tool => tool.name)
                     ).map(call => ({ id: null, function: { name: call.name, arguments: call.argumentsJson } }));
-                    const toolCalls = (message.tool_calls ?? recoveredCalls).map((call, index): EvalToolCallInterface => ({
-                        id: call.id ?? `call_${round + index}`,
-                        type: 'function',
-                        function: call.function
-                    }));
+                    const toolCalls = (isNotEmptyArray(message.tool_calls) ? message.tool_calls : recoveredCalls).map(
+                        (call, index): EvalToolCallInterface => ({
+                            id: call.id ?? `call_${round + index}`,
+                            type: 'function',
+                            function: call.function
+                        })
+                    );
 
                     if (toolCalls.length > 0 && round < MAX_ROUNDS - 1) {
                         const toolMessages = yield* runFinanceToolCalls(toolCalls, queue, executeTool);

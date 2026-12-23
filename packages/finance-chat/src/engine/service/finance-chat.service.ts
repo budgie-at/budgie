@@ -21,6 +21,7 @@ import { extractFinanceToolCalls } from '../utils/extract-finance-tool-calls.uti
 import { isPendingFinanceToolCallStream } from '../utils/is-pending-finance-tool-call-stream.util';
 import { isRawFinanceToolCallOutput } from '../utils/is-raw-finance-tool-call-output.util';
 import { normalizeFinanceToolArguments } from '../utils/normalize-finance-tool-arguments.util';
+import { normalizeFinanceToolName } from '../utils/normalize-finance-tool-name.util';
 import { stripFinanceChatTagBlock } from '../utils/strip-finance-chat-tag-block.util';
 import { stripFinanceChatThinking } from '../utils/strip-finance-chat-thinking.util';
 
@@ -276,8 +277,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const isUngrounded = (calls: Ref.Ref<number>, text: string) =>
             Ref.get(calls).pipe(Effect.map(callCount => callCount === 0 && digitPattern.test(text)));
 
-        const isToolCallText = (text: string): boolean =>
-            isRawFinanceToolCallOutput(text) || isNotEmptyArray(extractFinanceToolCalls(text, definitionsByName.keys()));
+        const isToolNameStart = (text: string): boolean => {
+            const start = normalizeFinanceToolName(text.split('{')[0]);
+
+            return Array.from(definitionsByName.keys()).some(name => name.startsWith(start));
+        };
 
         const emitAnswer = (
             sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
@@ -286,7 +290,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         ): Stream.Stream<FinanceChatEvent> => {
             const trimmed = text.trim();
 
-            if (!isNotEmptyString(trimmed) || isToolCallText(trimmed)) {
+            if (
+                !isNotEmptyString(trimmed) ||
+                isRawFinanceToolCallOutput(trimmed) ||
+                isNotEmptyArray(extractFinanceToolCalls(trimmed, definitionsByName.keys()))
+            ) {
                 return Stream.succeed(fallbackEvent);
             }
 
@@ -304,11 +312,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             calls: Ref.Ref<number>
         ): Stream.Stream<FinanceChatEvent> => {
             if (event.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
-                if (isPendingFinanceToolCallStream(event.text) || isToolCallText(event.text)) {
+                const text = stripToolMarkup(event.text);
+
+                if (isPendingFinanceToolCallStream(event.text) || isToolNameStart(text)) {
                     return Stream.succeed<FinanceChatEvent>({ ...event, text: '' });
                 }
-
-                const text = stripToolMarkup(event.text);
 
                 return isUngrounded(calls, text).pipe(
                     Effect.map((ungrounded): FinanceChatEvent => ({ ...event, text: ungrounded ? '' : text })),

@@ -236,14 +236,31 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
-    it.effect('hides a bare tool name while streaming and falls back when it is the whole answer', () =>
+    it.effect('hides a tool name while it is being written, with or without markup', () =>
         Effect.gen(function* () {
-            const scripted = makeScriptedModel(() => Stream.make(textSnapshot(RECURRING_TOOL.name), answerDone(RECURRING_TOOL.name)));
+            const snapshots = [
+                'RECURRING',
+                'recurring ch',
+                '<RECURRING_CH',
+                '**RECURRING_CHARGES**',
+                '- RECURRING_CHARGES',
+                'RECURRING_CHARGES({"per'
+            ];
+            const scripted = makeScriptedModel(() => Stream.fromIterable([...snapshots.map(textSnapshot), answerDone('You have none.')]));
 
             expect(yield* runAsk(scripted, [RECURRING_TOOL])).toEqual([
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
-                { type: FinanceChatEventEnum.ANSWER_FALLBACK }
+                ...snapshots.map(() => ({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' })),
+                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'You have none.', sources: [] }
             ]);
+        })
+    );
+
+    it.effect('falls back when the whole answer is a tool name', () =>
+        Effect.gen(function* () {
+            yield* expectFallbackAfterValidCall('SPENDING_SUMMARY');
+            yield* expectFallbackAfterValidCall('SPENDING_SUMMARY()');
+            yield* expectFallbackAfterValidCall('SPENDING_SUMMARY {"period":"THIS_MONTH"}');
+            yield* expectFallbackAfterValidCall('"SPENDING_SUMMARY":');
         })
     );
 

@@ -1,4 +1,4 @@
-import { AccountTypeEnum, CRYPTO_ACCOUNT_TYPES } from '@budgie/contracts';
+import { AccountTypeEnum, CRYPTO_ACCOUNT_TYPES, LIQUID_ACCOUNT_TYPES } from '@budgie/contracts';
 
 import { isPositiveNumber } from '@rnw-community/shared';
 
@@ -9,7 +9,7 @@ const ASSET_GROUPS = [
     { key: 'in_crypto', types: CRYPTO_ACCOUNT_TYPES },
     { key: 'in_stocks', types: [AccountTypeEnum.STOCKS] },
     { key: 'in_savings', types: [AccountTypeEnum.SAVINGS, AccountTypeEnum.DEPOSIT] },
-    { key: 'in_bank_and_cash', types: [AccountTypeEnum.BANK, AccountTypeEnum.BANK_SYNC, AccountTypeEnum.CASH] }
+    { key: 'in_bank_and_cash', types: LIQUID_ACCOUNT_TYPES }
 ];
 
 export const buildAssetTotals = (
@@ -22,5 +22,5 @@ export const buildAssetTotals = (
         const leftOutCount = ownAccounts.filter(account => account.balance !== 0 && !counted.includes(account)).length;
         const total = context.formatAmount(counted.reduce((sum, account) => sum + account.convertedBalance, 0));
 
-        return { key, value: isPositiveNumber(leftOutCount) ? `${total}, not counting ${leftOutCount} more with money` : total };
+        return { key, value: isPositiveNumber(leftOutCount) ? `${total}, not counting ${leftOutCount} more with a balance` : total };
     });

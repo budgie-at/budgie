@@ -30,7 +30,7 @@ describe('ACCOUNT_BALANCES tool', () => {
                 in_crypto: '€0.00',
                 in_stocks: '€0.00',
                 in_savings: '€0.00',
-                in_bank_and_cash: '€120.00, not counting 1 more with money',
+                in_bank_and_cash: '€120.00, not counting 1 more with a balance',
                 accounts: '3'
             });
             expect(result.rows.map(toFieldRecord)).toEqual([
@@ -77,7 +77,7 @@ describe('ACCOUNT_BALANCES tool', () => {
 
             const result = yield* tool.run({});
 
-            expect(toFieldRecord(result.summary)['in_crypto']).toMatch(/0\.00, not counting 1 more with money$/u);
+            expect(toFieldRecord(result.summary)['in_crypto']).toMatch(/0\.00, not counting 1 more with a balance$/u);
         }).pipe(Effect.provide(toolLayer))
     );
 

@@ -104,7 +104,15 @@ describe('extractFinanceToolCalls', () => {
 
         expect(extractFinanceToolCalls('ACCOUNT_BALANCES', ALLOWED_TOOLS)).toEqual(accountBalancesCall);
         expect(extractFinanceToolCalls('<Account Balances>', ALLOWED_TOOLS)).toEqual(accountBalancesCall);
+        expect(extractFinanceToolCalls('ACCOUNT_BALANCES()', ALLOWED_TOOLS)).toEqual(accountBalancesCall);
+        expect(extractFinanceToolCalls('Account balances: €5', ALLOWED_TOOLS)).toEqual([]);
         expect(extractFinanceToolCalls('Use ACCOUNT_BALANCES to see it.', ALLOWED_TOOLS)).toEqual([]);
+    });
+
+    it('reads the arguments written after a tool name', () => {
+        expect(extractFinanceToolCalls('SPENDING_SUMMARY({"period":"THIS_MONTH"})', ALLOWED_TOOLS)).toEqual([
+            { name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: '{"period":"THIS_MONTH"}' }
+        ]);
     });
 
     it('ignores JSON objects inside <think> blocks', () => {
