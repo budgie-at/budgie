@@ -38,6 +38,7 @@ export const CollapsibleChromePinnedBar = ({ anchorY, onHeightChange, pinnedFoot
         opacity: pinnedProgress.get()
     }));
     const pinnedFillAnimatedStyle = useAnimatedStyle(() => ({
+        top: -pinnedTop,
         height: pinnedTop,
         opacity: pinnedProgress.get()
     }));
@@ -48,8 +49,8 @@ export const CollapsibleChromePinnedBar = ({ anchorY, onHeightChange, pinnedFoot
     };
 
     return (
-        <Animated.View className="absolute inset-x-0 top-0 bg-surface px-5xl py-md" style={animatedStyle} onLayout={handleLayout}>
-            <Animated.View className="absolute inset-x-0 bottom-full bg-surface" style={pinnedFillAnimatedStyle} pointerEvents="none" />
+        <Animated.View className="absolute inset-x-0 top-0 z-3 bg-surface px-5xl py-md" style={animatedStyle} onLayout={handleLayout}>
+            <Animated.View className="absolute inset-x-0 bg-surface" style={pinnedFillAnimatedStyle} pointerEvents="none" />
 
             {children}
 

@@ -47,26 +47,28 @@ export const CollapsibleChromeTransactionList = ({ accountIds, children }: Props
 
     return (
         <>
-            <CollapsibleChromeCollapseDistanceContext value={getCollapsibleChromePinDistance(filtersY, top)}>
-                <TransactionListCount filters={activeFilters}>
-                    <TransactionSectionsList
-                        sections={sections}
-                        onEndReached={loadMore}
-                        listEmptyState={
-                            <TransactionListEmptyState
-                                isLoading={isLoading}
-                                hasFiltersSelected={hasFiltersSelected}
-                                onClearFilters={clearFilters}
-                            />
-                        }
-                        accountIds={activeFilters.accountIds}
-                        footerSpacerMultiplier={FAB_FOOTER_SPACER_MULTIPLIER}
-                        listHeader={listHeader}
-                        listComponent={CollapsibleChromeLegendList}
-                        headerOffsets={headerOffsets}
-                    />
-                </TransactionListCount>
-            </CollapsibleChromeCollapseDistanceContext>
+            <View className="flex-1">
+                <CollapsibleChromeCollapseDistanceContext value={getCollapsibleChromePinDistance(filtersY, top)}>
+                    <TransactionListCount filters={activeFilters}>
+                        <TransactionSectionsList
+                            sections={sections}
+                            onEndReached={loadMore}
+                            listEmptyState={
+                                <TransactionListEmptyState
+                                    isLoading={isLoading}
+                                    hasFiltersSelected={hasFiltersSelected}
+                                    onClearFilters={clearFilters}
+                                />
+                            }
+                            accountIds={activeFilters.accountIds}
+                            footerSpacerMultiplier={FAB_FOOTER_SPACER_MULTIPLIER}
+                            listHeader={listHeader}
+                            listComponent={CollapsibleChromeLegendList}
+                            headerOffsets={headerOffsets}
+                        />
+                    </TransactionListCount>
+                </CollapsibleChromeCollapseDistanceContext>
+            </View>
 
             <CollapsibleChromePinnedBar
                 anchorY={filtersY}
