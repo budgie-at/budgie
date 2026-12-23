@@ -5,6 +5,13 @@ import * as Effect from 'effect/Effect';
 import { startWith } from '../../harness/cloud/merge-devices';
 import { AMOUNT } from '../../harness/cloud/merge-edits';
 
+const strictly = (start: ReturnType<typeof startWith>) =>
+    Effect.tap(start, ({ cloud }) =>
+        Effect.sync(() => {
+            cloud.isStrict = true;
+        })
+    );
+
 const pairRows = startWith(device => [device.bank('tx-expense', { mcc: '4829' }), device.bank('tx-income', { mcc: '4829', seconds: 5 })]);
 const captureRows = startWith(device => [device.bank('tx-expense', { mcc: '4829' }), device.capture(60)]);
 
@@ -41,7 +48,7 @@ describe('cloud-sync/cloud deletions that cascade', () => {
             '$merge.name: $account archived by the $archiver, uploaded $isUploaded, restored by the $restorer, chunk $chunkSize',
             row =>
                 Effect.gen(function* () {
-                    const { phone, tablet, exchange, exchanged } = yield* row.merge.start;
+                    const { phone, tablet, exchange, exchanged } = yield* strictly(row.merge.start);
                     const devices = { 'merging device': phone, 'other device': tablet };
                     const delivery = row.chunkSize === undefined ? {} : { chunkSize: row.chunkSize };
 
@@ -60,7 +67,7 @@ describe('cloud-sync/cloud deletions that cascade', () => {
 
         it.effect.each(accountRows)('$account deleted elsewhere while $order', row =>
             Effect.gen(function* () {
-                const { phone, tablet, exchanged } = yield* pairRows;
+                const { phone, tablet, exchanged } = yield* strictly(pairRows);
 
                 yield* phone.consolidate;
                 yield* row.order === 'both know the merge' ? Effect.andThen(phone.push, tablet.pull()) : Effect.void;
@@ -76,7 +83,7 @@ describe('cloud-sync/cloud deletions that cascade', () => {
 
         it.effect.each(['the expense', 'the deletion'])('an expense added on an account deleted elsewhere, %s uploads first', first =>
             Effect.gen(function* () {
-                const { phone, tablet, exchanged } = yield* startWith(() => []);
+                const { phone, tablet, exchanged } = yield* strictly(startWith(() => []));
 
                 yield* phone.bank('tx-expense', { mcc: '4829' });
                 yield* tablet.deleteAccount('mono-from');
@@ -90,11 +97,13 @@ describe('cloud-sync/cloud deletions that cascade', () => {
 
         it.effect.each(categoryRows)('a category deleted elsewhere while assigned (merged $isMerged), $first uploads first', row =>
             Effect.gen(function* () {
-                const { phone, tablet, exchanged } = yield* startWith(device => [
-                    device.bank('tx-expense', { mcc: '4829' }),
-                    device.bank('tx-income', { mcc: '4829', seconds: 5 }),
-                    device.seed.category('Custom')
-                ]);
+                const { phone, tablet, exchanged } = yield* strictly(
+                    startWith(device => [
+                        device.bank('tx-expense', { mcc: '4829' }),
+                        device.bank('tx-income', { mcc: '4829', seconds: 5 }),
+                        device.seed.category('Custom')
+                    ])
+                );
 
                 yield* row.isMerged ? phone.consolidate : Effect.void;
                 yield* phone.edit(

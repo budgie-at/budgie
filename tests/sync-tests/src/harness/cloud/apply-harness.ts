@@ -5,6 +5,8 @@ import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+
 import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-options.interface';
 import type { FakeCloudTransport } from './fake-cloud-transport';
 import type { ShareCloudsInterface } from './share-harness';
@@ -91,6 +93,27 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
             const cloudFor = (zone: string): FakeCloudTransport => (zone === HOUSEHOLD_SYNC_ZONE ? clouds.household : clouds.personal);
 
             for (const save of batch.saves) {
+                const stored = yield* (yield* SyncRecordRepository).findByKeys(
+                    save.records.map(record => ({ syncZone: record.zone, syncId: record.recordName }))
+                );
+                const conflicts = save.records
+                    .map(record =>
+                        cloudFor(record.zone).findStale(
+                            record.zone,
+                            record.recordName,
+                            stored.find(row => row.syncZone === record.zone && row.syncId === record.recordName)?.systemFields ?? null
+                        )
+                    )
+                    .filter(isDefined);
+
+                if (isNotEmptyArray(conflicts)) {
+                    for (const conflict of conflicts) {
+                        yield* (yield* SyncApplyService).resolveConflict(conflict);
+                    }
+
+                    continue;
+                }
+
                 const systemFields = save.records.map(record => cloudFor(record.zone).upload([record])[0]);
 
                 for (const target of save.staleTargets) {

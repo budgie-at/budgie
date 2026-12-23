@@ -23,6 +23,7 @@ export class FakeCloudTransport {
     private readonly zoneAccess = new Map<string, Set<string>>();
     private readonly lostZones = new Map<string, Set<string>>();
     private version = 0;
+    isStrict = false;
 
     upload(records: readonly unknown[]): readonly string[] {
         return records.map(record => {
@@ -101,6 +102,14 @@ export class FakeCloudTransport {
         const change = this.changes.get(`${zone}|${recordName}`);
 
         return change === undefined ? null : this.systemFieldsFor(change.version);
+    }
+
+    findStale(zone: string, recordName: string, systemFields: string | null): SyncIncomingRecordInterface | null {
+        const change = this.changes.get(`${zone}|${recordName}`);
+
+        return !this.isStrict || change === undefined || change.record === null || systemFields === this.systemFieldsFor(change.version)
+            ? null
+            : { record: cloneJson(change.record), systemFields: this.systemFieldsFor(change.version) };
     }
 
     pull(deviceId: string, options: FakeCloudDeliveryOptionsInterface = {}): readonly SyncApplyBatchInterface[] {

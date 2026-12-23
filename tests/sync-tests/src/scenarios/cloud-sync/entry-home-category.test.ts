@@ -16,10 +16,12 @@ describe('cloud-sync/a new amount against a new category', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('entries', it => {
         it.effect.each(rows)('$name, $first uploads first', ({ first, amounts, categories }) =>
             Effect.gen(function* () {
-                const { phone, tablet, exchanged } = yield* startWith(device => [
+                const { phone, tablet, exchanged, cloud } = yield* startWith(device => [
                     device.bank('tx-expense', { mcc: '4829' }),
                     device.seed.category('Custom')
                 ]);
+
+                cloud.isStrict = true;
 
                 yield* phone.split('tx-expense', amounts);
                 yield* tablet.edit(
