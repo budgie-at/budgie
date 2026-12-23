@@ -114,7 +114,9 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             yield* Effect.forEach(ids, id => unconsolidationService.unconsolidateById(id), { discard: true });
             yield* repository.deleteBalance(localId);
 
-            return { accountIds, transactionIds: [...ids, ...sources.map(({ id }) => id)] };
+            const counterpartIds = yield* repository.findCounterpartAccountIds(localId);
+
+            return { accountIds: [...accountIds, ...counterpartIds], transactionIds: [...ids, ...sources.map(({ id }) => id)] };
         });
 
         return {

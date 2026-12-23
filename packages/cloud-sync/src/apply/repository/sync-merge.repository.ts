@@ -55,6 +55,12 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                             OR id IN (SELECT transaction_id FROM transaction_entries WHERE account_id = ?1))`,
                     [accountLocalId]
                 ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+            findCounterpartAccountIds: (accountLocalId: number) =>
+                Db.unsafeRead<{ readonly accountId: number }>(
+                    `SELECT DISTINCT e.account_id AS accountId FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id
+                    WHERE (t.from_account_id = ?1 OR t.to_account_id = ?1) AND e.account_id <> ?1`,
+                    [accountLocalId]
+                ).pipe(Effect.map(rows => rows.map(({ accountId }) => accountId))),
             deleteBalance: (accountLocalId: number) =>
                 write('account_balances', 'delete', `DELETE FROM account_balances WHERE account_id ${IN_IDS}`, [accountLocalId]),
             clearCategory: (categoryLocalId: number) =>

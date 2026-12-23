@@ -145,6 +145,26 @@ describe('cloud-sync/cloud deletions that cascade', () => {
             })
         );
 
+        it.effect.each(['mono-from', 'mono-to'])('a transfer unknown to the device that deletes %s', account =>
+            Effect.gen(function* () {
+                const { phone, tablet } = yield* strictly(startWith(() => []));
+
+                yield* phone.bank('tx-expense', { mcc: '4829' });
+                yield* phone.run(
+                    `INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, amount, exchange_rate)
+                    SELECT 'transfer-debit', sync_zone, 'DEBIT', ?, transaction_id, amount, 1 FROM transaction_entries`,
+                    yield* phone.accountId('mono-to')
+                );
+                yield* phone.edit(`UPDATE transactions SET type = 'TRANSFER', to_account_id = ?`, yield* phone.accountId('mono-to'));
+                yield* phone.expectBalances([-AMOUNT, AMOUNT]);
+                yield* tablet.deleteAccount(account);
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* phone.expectCount('transactions', 0);
+                yield* phone.matchesLedger;
+            })
+        );
+
         it.effect.each(['before', 'after'])('an expense moved off an account deleted elsewhere arrives %s the receiver uploads', arrival =>
             Effect.gen(function* () {
                 const { phone, tablet, cloud } = yield* strictly(startWith(() => []));
