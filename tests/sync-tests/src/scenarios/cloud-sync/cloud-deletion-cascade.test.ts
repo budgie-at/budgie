@@ -1,5 +1,5 @@
 import { buildTestDb, makeTestDbLayer, testDb } from '@budgie-at/test-kit';
-import { describe, it } from '@effect/vitest';
+import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { openDevice, startWith } from '../../harness/cloud/merge-devices';
@@ -40,6 +40,23 @@ const accountRows = ['mono-from', 'mono-to'].flatMap(account =>
     }))
 );
 
+const ORIGINAL_ENTRIES = `SELECT o.sync_id || ':' || a.external_id || ':' || e.amount || ':' || (e.deleted_at IS NOT NULL) || (o.deleted_at IS NOT NULL) AS value
+    FROM transaction_entries e
+    INNER JOIN transactions o ON o.id = COALESCE(e.original_transaction_id, e.transaction_id)
+    INNER JOIN accounts a ON a.id = e.account_id
+    WHERE o.external_id IS NOT NULL OR o.external_source IS NOT NULL ORDER BY 1`;
+
+const softDeletedRows = [
+    { merge: merges[0], target: 'source', where: `external_id = 'tx-income'` },
+    { merge: merges[0], target: 'canonical', where: `consolidation_type = 'TRANSFER_PAIR'` },
+    { merge: merges[1], target: 'source', where: `title = 'Coffee Shop'` },
+    { merge: merges[1], target: 'canonical', where: `external_id = 'tx-expense'` }
+].flatMap(row =>
+    row.merge.accounts.flatMap(account =>
+        (['merging device', 'other device'] as const).map(archiver => ({ ...row, account, archiver }))
+    )
+);
+
 const categoryRows = [false, true].flatMap(isMerged => (['the deletion', 'the assignment'] as const).map(first => ({ isMerged, first })));
 
 describe('cloud-sync/cloud deletions that cascade', () => {
@@ -62,6 +79,34 @@ describe('cloud-sync/cloud deletions that cascade', () => {
                     yield* exchange;
                     yield* devices[row.restorer].consolidate;
                     yield* exchanged({ balances: [...row.merge.balances] }, delivery);
+                })
+        );
+
+        it.effect.each(softDeletedRows)(
+            '$merge.name with a soft deleted $target: $account archived and restored by the $archiver',
+            row =>
+                Effect.gen(function* () {
+                    const { phone, tablet, exchange } = yield* strictly(row.merge.start);
+                    const archiver = row.archiver === 'merging device' ? phone : tablet;
+
+                    yield* phone.consolidate;
+                    yield* phone.push;
+                    yield* tablet.pull();
+                    yield* phone.edit(`UPDATE transactions SET deleted_at = 1000 WHERE ${row.where}`);
+                    yield* exchange;
+                    const before = yield* phone.column<string>(ORIGINAL_ENTRIES);
+
+                    yield* archiver.archive(row.account);
+                    yield* exchange;
+                    yield* archiver.restore(row.account);
+                    yield* exchange;
+
+                    expect(yield* phone.column<string>(ORIGINAL_ENTRIES)).toEqual(before);
+                    expect(yield* tablet.state).toEqual(yield* phone.state);
+                    yield* phone.matchesLedger;
+                    yield* tablet.matchesLedger;
+                    yield* tablet.startAgain();
+                    expect(yield* tablet.column<string>(ORIGINAL_ENTRIES)).toEqual(before);
                 })
         );
 
