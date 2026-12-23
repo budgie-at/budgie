@@ -57,6 +57,9 @@
         "picomatch@^2.3.1": "2.3.2",
         "react": "19.3.0",
         "react-dom": "19.3.0",
+        "react-native-ui-datepicker": {
+            "dayjs": "1.11.19"
+        },
         "stdout-update": "4.0.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
         "ws@^8.12.1": "8.21.0"
