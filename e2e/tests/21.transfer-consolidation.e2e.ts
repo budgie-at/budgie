@@ -6,6 +6,14 @@ import * as t from '../support/budgie/transactions.ts';
 
 const card = (name: string) => `TransactionCard.Label.E2E_Consolidation_${name}`;
 
+const openConsolidationSources = async (ctx: b.Ctx, name: string) => {
+    // Visible is not enough: the top row can sit clipped under the sticky "Today" header, which takes the tap.
+    await b.scrollToCentre(ctx, card(name), 'up');
+    await b.tapId(ctx, card(name));
+    await b.expectId(ctx, 'TransactionInfo.Row.Consolidation', 10_000);
+    await b.tapId(ctx, 'TransactionInfo.Row.Consolidation');
+};
+
 test('21 transfer consolidation', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
@@ -65,11 +73,7 @@ test('21 transfer consolidation', { tags: ['transactions'] }, async ({ budgie })
     });
 
     await b.phase('revert canonical 1', async () => {
-        // Visible is not enough: the top row can sit clipped under the sticky "Today" header, which takes the tap.
-        await b.scrollToCentre(ctx, card('P1_Out'), 'up');
-        await b.tapId(ctx, card('P1_Out'));
-        await b.expectId(ctx, 'TransactionInfo.Row.Consolidation', 10_000);
-        await b.tapId(ctx, 'TransactionInfo.Row.Consolidation');
+        await openConsolidationSources(ctx, 'P1_Out');
         await t.expectConsolidationSource(ctx, 0, 'E2E Consolidation P1 Out', '₴200', 'E2E Consolidation A');
         await t.expectConsolidationSource(ctx, 1, 'E2E Consolidation P1 In', '+₴200', 'E2E Consolidation B');
         await b.expectId(ctx, 'ConsolidationSourceModal.RevertButton');
@@ -97,4 +101,22 @@ test('21 transfer consolidation', { tags: ['transactions'] }, async ({ budgie })
         await b.scrollTo(ctx, 'AccountCard.Balance.E2E_Consolidation_Untouched.0');
         await b.expectId(ctx, 'AccountCard.Balance.E2E_Consolidation_Untouched.0');
     });
+});
+
+test('21 a link opened during the separate confirmation keeps its screen', { tags: ['transactions'] }, async ({ budgie }) => {
+    const ctx = budgie.ctx;
+
+    await budgie.start({ fixture: '21.db' });
+    await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
+    await t.consolidateMatches(ctx);
+    await t.navigateToTransactions(ctx);
+    await openConsolidationSources(ctx, 'P1_Out');
+    await b.tapId(ctx, 'ConsolidationSourceModal.RevertButton');
+    await expect(b.byText(ctx.screen, 'Separate transactions?')).toBeVisible({ timeout: 10_000 });
+    await b.openLink(ctx, 'budgie://transactions');
+    await t.confirmRevertConsolidation(ctx);
+    await b.expectId(ctx, card('P1_In'), 10_000);
+    // The closing sheet navigates after its animation, and a screen that stays put gives nothing to wait on.
+    await b.sleep(1_500);
+    await b.expectId(ctx, 'TransactionsPage.Container', 3_000);
 });
