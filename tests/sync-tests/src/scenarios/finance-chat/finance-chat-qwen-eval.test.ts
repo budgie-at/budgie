@@ -37,6 +37,10 @@ const GOLDEN_QUESTIONS: readonly GoldenQuestionInterface[] = [
         question: 'How long will my money last?',
         expectedTools: [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]
     },
+    {
+        question: 'How much do I have in crypto?',
+        expectedTools: [FinanceChatToolEnum.ACCOUNT_BALANCES, FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]
+    },
     { question: 'What is my net worth?', expectedTools: [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY, FinanceChatToolEnum.ACCOUNT_BALANCES] }
 ];
 

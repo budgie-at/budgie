@@ -136,7 +136,7 @@ layer(TestDbLayer)('FinanceChatService request', it => {
                 withProfile({ historyMaxTurns: 4 }),
                 APPLE_FOUNDATION_FINANCE_CHAT_PROFILE
             ]);
-            expect(scripted.requests.map(request => request.history.length)).toEqual([8, 6]);
+            expect(scripted.requests.map(request => request.question.match(/q\d/gu)?.length)).toEqual([4, 3]);
         })
     );
 });

@@ -52,7 +52,6 @@ const state: {
 
 const REQUEST: FinanceChatRequestInterface = {
     instructions: 'system',
-    history: [],
     question: 'q',
     tools: [],
     profile: APPLE_FOUNDATION_FINANCE_CHAT_PROFILE

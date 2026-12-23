@@ -13,6 +13,7 @@ import type { ExtractedFinanceToolCallInterface } from '../interface/extracted-f
 const decodeJson = Schema.decodeOption(Schema.fromJsonString(Schema.Unknown));
 const encodeJson = Schema.encodeOption(Schema.fromJsonString(Schema.Unknown));
 const NAME_SEPARATOR_PATTERN = /[\s-]+/gu;
+const BARE_NAME_WRAPPER_PATTERN = /^[<[`]+|[>\]`.]+$/gu;
 
 const normalizeToolNameKey = (name: string): string => name.trim().toUpperCase().replaceAll(NAME_SEPARATOR_PATTERN, '_');
 
@@ -77,7 +78,14 @@ export const extractFinanceToolCalls = (text: string, allowedToolNames: Iterable
         canonicalByKey.set(normalizeToolNameKey(toolName), toolName);
     }
 
-    return scanBalancedJsonObjects(stripFinanceChatThinking(text))
+    const stripped = stripFinanceChatThinking(text).trim();
+    const bareName = canonicalByKey.get(normalizeToolNameKey(stripped.replaceAll(BARE_NAME_WRAPPER_PATTERN, '')));
+
+    if (isDefined(bareName)) {
+        return [{ name: bareName, argumentsJson: '{}' }];
+    }
+
+    return scanBalancedJsonObjects(stripped)
         .map(candidate => parseToolCallCandidate(candidate, canonicalByKey))
         .filter(isDefined);
 };

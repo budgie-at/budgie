@@ -99,6 +99,14 @@ describe('extractFinanceToolCalls', () => {
         ]);
     });
 
+    it('treats an answer that is only a tool name as a call to that tool', () => {
+        const accountBalancesCall = [{ name: FinanceChatToolEnum.ACCOUNT_BALANCES, argumentsJson: '{}' }];
+
+        expect(extractFinanceToolCalls('ACCOUNT_BALANCES', ALLOWED_TOOLS)).toEqual(accountBalancesCall);
+        expect(extractFinanceToolCalls('<Account Balances>', ALLOWED_TOOLS)).toEqual(accountBalancesCall);
+        expect(extractFinanceToolCalls('Use ACCOUNT_BALANCES to see it.', ALLOWED_TOOLS)).toEqual([]);
+    });
+
     it('ignores JSON objects inside <think> blocks', () => {
         expect(extractFinanceToolCalls('<think>Maybe {"name": "ACCOUNT_BALANCES"}</think>No tool needed here.', ALLOWED_TOOLS)).toEqual([]);
     });

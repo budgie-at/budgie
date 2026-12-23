@@ -1,8 +1,8 @@
 import {
+    extractFinanceToolCalls,
     FINANCE_CHAT_CHARACTERS_PER_TOKEN,
     FinanceChatEventEnum,
     FinanceChatModel,
-    FinanceChatRoleEnum,
     QWEN_1_7B_FINANCE_CHAT_PROFILE,
     runFinanceToolCalls
 } from '@budgie/finance-chat';
@@ -90,7 +90,11 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
                 Effect.gen(function* () {
                     const round = messages.filter(message => message.role === 'tool').length;
                     const message = yield* complete(request, messages, round);
-                    const toolCalls = (message.tool_calls ?? []).map((call, index): EvalToolCallInterface => ({
+                    const recoveredCalls = extractFinanceToolCalls(
+                        message.content ?? '',
+                        request.tools.map(tool => tool.name)
+                    ).map(call => ({ id: null, function: { name: call.name, arguments: call.argumentsJson } }));
+                    const toolCalls = (message.tool_calls ?? recoveredCalls).map((call, index): EvalToolCallInterface => ({
                         id: call.id ?? `call_${round + index}`,
                         type: 'function',
                         function: call.function
@@ -116,10 +120,6 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
                     Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(queue =>
                         converse(request, executeTool, queue, [
                             { role: 'system', content: request.instructions },
-                            ...request.history.map((turn): EvalMessageInterface => ({
-                                role: turn.role === FinanceChatRoleEnum.USER ? 'user' : 'assistant',
-                                content: turn.content
-                            })),
                             { role: 'user', content: request.question }
                         ]).pipe(Effect.andThen(Queue.end(queue)))
                     )

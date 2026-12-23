@@ -6,7 +6,6 @@ import {
     extractFinanceToolCalls,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
-    FinanceChatRoleEnum,
     FinanceToolArgumentsError,
     isPendingFinanceToolCallStream,
     isRawFinanceToolCallOutput,
@@ -44,10 +43,6 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
     make: Effect.gen(function* () {
         const chatService = yield* ChatService;
         const contextFullPattern = /context is full/iu;
-        const toLlamaRole = {
-            [FinanceChatRoleEnum.USER]: 'user',
-            [FinanceChatRoleEnum.ASSISTANT]: 'assistant'
-        } as const satisfies Record<FinanceChatRoleEnum, string>;
 
         const toToolDefinitions = (tools: readonly FinanceChatToolSpecInterface[]) =>
             tools.map(tool => ({
@@ -57,7 +52,6 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
 
         const buildInitialMessages = (request: FinanceChatRequestInterface): readonly LlamaFinanceMessage[] => [
             { role: 'system', content: `${request.instructions}\n/no_think` },
-            ...request.history.map(message => ({ role: toLlamaRole[message.role], content: message.content })),
             { role: 'user', content: request.question }
         ];
 
