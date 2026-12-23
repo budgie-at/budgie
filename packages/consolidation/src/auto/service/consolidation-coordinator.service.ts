@@ -89,11 +89,27 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 return TransactionConsolidationTypeEnum.TRANSFER_PAIR;
             };
 
+            const findManualDuplicatesWithoutOwnBankPair = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
+                const manualDuplicates = yield* consolidationCandidateRepository.findManualTransferDuplicateCandidates(scope);
+                const bankPairs = isNotEmptyArray(manualDuplicates)
+                    ? yield* consolidationCandidateRepository.findTransferPairCandidates(scope)
+                    : [];
+
+                return manualDuplicates.filter(
+                    candidate =>
+                        !bankPairs.some(
+                            pair =>
+                                pair.expenseTransactionId === candidate.duplicateTransactionId &&
+                                (pair.incomeEntryAccountId !== candidate.targetAccountId || pair.incomeEntryAmount !== candidate.amount)
+                        )
+                );
+            });
+
             const existingTransferDuplicateFamily = makeConsolidationFamilyStrategy({
                 findCandidates: scope =>
                     Effect.zipWith(
                         consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(scope),
-                        consolidationCandidateRepository.findManualTransferDuplicateCandidates(scope),
+                        findManualDuplicatesWithoutOwnBankPair(scope),
                         (incomes, manualDuplicates) =>
                             [...incomes, ...manualDuplicates].sort((left, right) => left.timeDiff - right.timeDiff)
                     ),

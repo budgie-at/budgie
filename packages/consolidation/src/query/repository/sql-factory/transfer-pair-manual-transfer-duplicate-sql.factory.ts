@@ -34,7 +34,11 @@ const buildIsFeeSql = (alias: string): string =>
 
 const ACCEPTED_DUPLICATE_TYPE_SQL = `CASE
                         WHEN existing_transfer.consolidation_type IS NULL
-                        THEN CASE WHEN existing_transfer.external_source IS NULL THEN '${TransactionTypeEnum.EXPENSE}' END
+                        THEN CASE
+                            WHEN existing_transfer.external_source IS NULL
+                                AND (source_account.instrument_id = target_account.instrument_id OR target_account.type != '${AccountTypeEnum.BANK_SYNC}')
+                            THEN '${TransactionTypeEnum.EXPENSE}'
+                        END
                         ELSE (
                             SELECT CASE
                                 WHEN SUM(member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL AND member.consolidation_type IS NULL) = 1
@@ -68,6 +72,8 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 INNER JOIN transaction_entries target_entry INDEXED BY transaction_entries_live_transaction_account_amount_idx ON
                     ${buildPrimaryLegSql('target_entry', 'existing_transfer', TransactionEntryTypeEnum.DEBIT)}
                     AND target_entry.account_id = existing_transfer.to_account_id
+                    AND target_entry.account_id != source_entry.account_id
+                INNER JOIN accounts source_account ON source_account.id = source_entry.account_id
                 INNER JOIN accounts target_account ON target_account.id = target_entry.account_id
                 CROSS JOIN transactions duplicate_tx INDEXED BY transactions_visible_type_operated_idx ON
                     duplicate_tx.type IN ('${TransactionTypeEnum.EXPENSE}', '${TransactionTypeEnum.TRANSFER}')
@@ -84,10 +90,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND existing_transfer.deleted_at IS NULL
                     AND existing_transfer.consolidation_parent_transaction_id IS NULL
                     AND existing_transfer.updated_by IS NULL
-                    AND (
-                        existing_transfer.consolidation_type IS NULL
-                        OR existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
-                    )
+                    AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') IN ('${TransactionConsolidationTypeEnum.TRANSFER_PAIR}', '${TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER}')
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
                     AND duplicate_tx.id != existing_transfer.id
                     AND duplicate_tx.consolidation_type IS NULL
@@ -114,7 +117,6 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                                 duplicate_tx.type = '${TransactionTypeEnum.TRANSFER}'
                                 AND other_entry.type = '${TransactionEntryTypeEnum.DEBIT}'
                                 AND other_entry.account_id = target_entry.account_id
-                                AND other_entry.amount = target_entry.amount
                             )
                     )
                     AND NOT EXISTS (

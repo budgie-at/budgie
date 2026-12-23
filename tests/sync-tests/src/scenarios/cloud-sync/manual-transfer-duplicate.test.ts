@@ -15,8 +15,7 @@ import {
     reapplyOnBoth,
     refreshAndSettle,
     syncIdsOf,
-    testDb,
-    TestLayer
+    testDb
 } from '../../harness';
 
 import type { DB } from '@budgie/contracts';
@@ -73,6 +72,11 @@ const seedManualTransferOnBoth = Effect.gen(function* () {
 
 const ARRIVALS = [[['expense', 'income']], [['expense'], ['income']], [['income'], ['expense']]] as const;
 
+const CROSSED_MERGES = [
+    { mergedFirstOnA: 'income', mergedFirstOnB: 'expense' },
+    { mergedFirstOnA: 'expense', mergedFirstOnB: 'income' }
+] as const;
+
 const deliverBankRows = (
     { cloud, deviceB }: Effect.Success<typeof seedManualTransferOnBoth>,
     arrivals: (typeof ARRIVALS)[number],
@@ -106,13 +110,20 @@ const mergeFirst = (database: DB, row: 'expense' | 'income') =>
         yield* setDeletedAt('NULL');
     });
 
-const separateOnA = Effect.gen(function* () {
-    const [{ id: canonicalId }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
-        'SELECT id FROM transactions WHERE deleted_at IS NULL AND consolidation_type IS NOT NULL'
-    );
+const separateOn = (database: DB) =>
+    Effect.gen(function* () {
+        const [{ id: canonicalId }] = yield* database.$client.unsafe<{ readonly id: number }>(
+            'SELECT consolidation_parent_transaction_id AS id FROM transactions WHERE deleted_at IS NULL AND consolidation_parent_transaction_id IS NOT NULL'
+        );
 
-    yield* Effect.flatMap(TransactionService, service => service.revertConsolidationByUser(canonicalId)).pipe(Effect.provide(TestLayer));
-});
+        yield* Effect.flatMap(TransactionService, service => service.revertConsolidationByUser(canonicalId)).pipe(
+            Effect.provide(TransactionService.layer),
+            Effect.provideService(Db, database)
+        );
+    });
+
+const editMergeOn = (database: DB) =>
+    database.$client.unsafe(`UPDATE transactions SET title = 'Edited' WHERE consolidation_type IS NOT NULL`);
 
 const expectBalancesOnBoth = (deviceB: DB, expected: readonly number[]) =>
     Effect.gen(function* () {
@@ -148,12 +159,13 @@ describe('cloud-sync/manual-transfer-duplicate', () => {
         }).pipe(Effect.provide(makeTestDbLayer(null)))
     );
 
-    it.effect.each([
-        { mergedFirstOnA: 'income', mergedFirstOnB: 'expense' },
-        { mergedFirstOnA: 'expense', mergedFirstOnB: 'income' }
-    ] as const)(
-        'keeps every amount when A merges the $mergedFirstOnA first and B the $mergedFirstOnB',
-        ({ mergedFirstOnA, mergedFirstOnB }) =>
+    it.effect.each(
+        CROSSED_MERGES.flatMap(merges =>
+            (['settles', 'edits its merge', 'separates its merge'] as const).map(action => ({ ...merges, action }))
+        )
+    )(
+        'keeps every amount when A merges the $mergedFirstOnA first, B the $mergedFirstOnB, and B $action next',
+        ({ action, mergedFirstOnA, mergedFirstOnB }) =>
             Effect.gen(function* () {
                 const { cloud, deviceB } = yield* seedManualTransferOnBoth;
 
@@ -164,14 +176,31 @@ describe('cloud-sync/manual-transfer-duplicate', () => {
                 yield* mergeFirst(testDb, mergedFirstOnA);
                 yield* mergeFirst(deviceB, mergedFirstOnB);
                 yield* reapplyOnBoth(deviceB);
+                yield* pushDevice(testDb, cloud);
+                yield* pushDevice(deviceB, cloud);
+                yield* pullWithAutomation(testDb, cloud, 'device-a');
+                yield* pullWithAutomation(deviceB, cloud, 'device-b');
+
+                if (action === 'edits its merge') {
+                    yield* editMergeOn(deviceB);
+                }
+
+                if (action === 'separates its merge') {
+                    yield* separateOn(deviceB);
+                }
+
+                yield* pushDevice(deviceB, cloud);
+                yield* pullWithAutomation(testDb, cloud, 'device-a');
                 yield* refreshAndSettle(deviceB, cloud);
 
-                yield* expectBalancesOnBoth(deviceB, [-AMOUNT, AMOUNT]);
+                if (action !== 'separates its merge') {
+                    yield* expectBalancesOnBoth(deviceB, [-AMOUNT, AMOUNT]);
 
-                yield* deviceB.$client.unsafe(`UPDATE transactions SET title = 'Edited' WHERE consolidation_type IS NOT NULL`);
-                yield* refreshAndSettle(deviceB, cloud);
-                yield* separateOnA;
-                yield* refreshAndSettle(deviceB, cloud);
+                    yield* editMergeOn(deviceB);
+                    yield* refreshAndSettle(deviceB, cloud);
+                    yield* separateOn(testDb);
+                    yield* refreshAndSettle(deviceB, cloud);
+                }
 
                 yield* expectBalancesOnBoth(deviceB, [-2 * AMOUNT, 2 * AMOUNT]);
             }).pipe(Effect.provide(makeTestDbLayer(null)))
@@ -186,7 +215,7 @@ describe('cloud-sync/manual-transfer-duplicate', () => {
 
                 yield* deliverBankRows(devices, arrivals, 'one device');
 
-                yield* separateOnA;
+                yield* separateOn(testDb);
                 yield* pushDevice(testDb, cloud);
                 yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
                 yield* refreshAndSettle(deviceB, cloud);

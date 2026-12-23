@@ -68,6 +68,54 @@ const seedAccounts = () =>
         return { ...rows, balances, fromAccount, toAccount };
     });
 
+const seedBankTransfer = ({ bankExpense, bankIncome, isForeign, typedTarget }: (typeof BANK_AMOUNT_CASES)[number]) =>
+    Effect.gen(function* () {
+        const mccCategoryId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
+        const euro = yield* testSeedService.instrument({ code: 'EUR', name: 'Euro', symbol: '€' });
+        const fromAccount = yield* testSeedService.bankSyncAccount(
+            'Bank •0356',
+            isForeign ? ExternalSourceEnum.MONOBANK : ExternalSourceEnum.PRIVATBANK,
+            'UA11111110356',
+            ...(isForeign ? [euro.id] : [])
+        );
+        const toAccount = yield* testSeedService.bankSyncAccount('Bank •5524', ExternalSourceEnum.PRIVATBANK, 'UA11111115524');
+
+        return {
+            balances: fetchLedgerBalances([fromAccount.id, toAccount.id]).pipe(
+                Effect.map(accounts => accounts.map(([, amount]) => amount))
+            ),
+            expense: Effect.gen(function* () {
+                const { id } = yield* testSeedService.bankPairExpense(
+                    { externalId: 'out-0', operatedAt: after(4 * SECOND) },
+                    {
+                        accountId: fromAccount.id,
+                        amount: bankExpense,
+                        exchangeRate: isForeign ? bankExpense / bankIncome : 1,
+                        mccCategoryId
+                    }
+                );
+                yield* testSeedService.updateTransaction(id, { title: 'На свою картку *5524' });
+            }),
+            income: Effect.gen(function* () {
+                const { id } = yield* testSeedService.bankPairIncome(
+                    { externalId: 'in-0', operatedAt: after(5 * SECOND) },
+                    { accountId: toAccount.id, amount: bankIncome, mccCategoryId }
+                );
+                yield* testSeedService.updateTransaction(id, { title: 'Зі своєї картки *0356' });
+            }),
+            transfer: testSeedService.directTransfer({
+                exchangeRate: bankExpense / typedTarget,
+                operatedAt: OPERATED_AT,
+                sourceAccountId: fromAccount.id,
+                sourceAmount: bankExpense,
+                sourceEntryExchangeRate: bankExpense / typedTarget,
+                targetAccountId: toAccount.id,
+                targetAmount: typedTarget,
+                toIban: null
+            })
+        };
+    });
+
 const seedTransferAndExpenseByIban = Effect.gen(function* () {
     const { fromAccount, toAccount } = yield* testSeedService.accountPair('AT001', 'AT002');
     yield* seedTransfer(fromAccount.id, toAccount.id);
@@ -94,6 +142,23 @@ const ARRIVAL_ORDERS = [
     ['income', 'transfer', 'expense'],
     ['expense', 'income', 'transfer'],
     ['income', 'expense', 'transfer']
+] as const;
+
+const BANK_AMOUNT_CASES = [
+    {
+        name: 'the bank used another exchange rate',
+        bankExpense: 803.14 * PRECISION,
+        bankIncome: 41_000 * PRECISION,
+        isForeign: true,
+        typedTarget: 40_900 * PRECISION
+    },
+    {
+        name: 'the bank kept a fee',
+        bankExpense: 10_300 * PRECISION,
+        bankIncome: 10_000 * PRECISION,
+        isForeign: false,
+        typedTarget: 10_300 * PRECISION
+    }
 ] as const;
 
 layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
@@ -275,9 +340,9 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
             yield* Effect.forEach(uncategorized, index => setMccCategory(incomes[index].id, null));
 
             yield* runConsolidation();
-            yield* runConsolidation();
 
             expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+            yield* expectSecondConsolidationRunStable();
         })
     );
 
@@ -602,6 +667,61 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
             yield* consolidateNewRow;
 
             expect(yield* balances).toEqual([expected, AMOUNT]);
+        })
+    );
+
+    it.effect.each(BANK_AMOUNT_CASES)('keeps the bank amounts of a transfer entered with another amount when $name', bankCase =>
+        Effect.gen(function* () {
+            const { balances, expense, income, transfer } = yield* seedBankTransfer(bankCase);
+            yield* transfer;
+            yield* expense;
+            yield* income;
+
+            yield* consolidateNewRow;
+
+            expect(yield* balances).toEqual([-bankCase.bankExpense, bankCase.bankIncome]);
+            yield* expectSecondConsolidationRunStable();
+        })
+    );
+
+    it.effect.each(ARRIVAL_ORDERS)('keeps the bank amounts of a currency exchange when the rows arrive as %s, %s, %s', order =>
+        Effect.gen(function* () {
+            const [exchange] = BANK_AMOUNT_CASES;
+            const seeded = yield* seedBankTransfer(exchange);
+
+            yield* Effect.forEach(order, row => Effect.andThen(seeded[row], consolidateNewRow));
+
+            expect(yield* seeded.balances).toEqual([-exchange.bankExpense, exchange.bankIncome]);
+        })
+    );
+
+    it.effect('leaves a bank expense to the income of the account it really went to', () =>
+        Effect.gen(function* () {
+            const { balances, expense, income, transfer } = yield* seedAccounts();
+            const otherAccount = yield* testSeedService.bankSyncAccount('Other', ExternalSourceEnum.MONOBANK, null);
+            yield* transfer();
+            const real = [yield* expense(), yield* income()];
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ accountId: otherAccount.id })
+                .where(eq(TransactionEntryEntityTable.transactionId, real[1].id));
+
+            yield* consolidateNewRow;
+
+            expect(yield* balances).toEqual([-2 * AMOUNT, AMOUNT]);
+            expect(new Set(yield* Effect.forEach(real, ({ id }) => fetchParentId(id))).size).toBe(1);
+        })
+    );
+
+    it.effect('keeps an expense next to a transfer from an account to itself', () =>
+        Effect.gen(function* () {
+            const { expense, fromAccount } = yield* seedAccounts();
+            yield* seedTransfer(fromAccount.id, fromAccount.id);
+            const real = yield* expense();
+
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(real.id)).toBeNull();
         })
     );
 });
