@@ -67,8 +67,10 @@ vi.mock('../modules/background-sync', () => ({ BackgroundSyncModule: nativeState
 vi.mock('react-native', () => ({ AppState: nativeState.appState, Platform: nativeState.platform }));
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 
+const initialPendingSyncs: SyncEntityInterface[] = [];
+
 const state = {
-    pendingSyncs: [] as SyncEntityInterface[],
+    pendingSyncs: initialPendingSyncs,
     pendingCloudUploads: 0,
     interruptBackgroundCalls: 0
 };

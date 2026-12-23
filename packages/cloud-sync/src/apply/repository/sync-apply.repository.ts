@@ -20,6 +20,7 @@ import type { SQL } from 'drizzle-orm';
 
 const SAVEPOINT = 'sync_apply_unit';
 const CHUNK_SIZE = 500;
+const NESTED_BATCHES_DEPTH = 2;
 
 const readInChunks = Effect.fnUntraced(function* <T>(
     items: readonly string[],
@@ -247,7 +248,7 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
             isEmptyArray(keys)
                 ? Effect.succeed([])
                 : forEachPendingKeyChunk(keys, condition => Db.query(db => db.select().from(SyncPendingEntityTable).where(condition))).pipe(
-                      Effect.map(batches => batches.flat(2))
+                      Effect.map(batches => batches.flat(NESTED_BATCHES_DEPTH))
                   ),
         findPendingWaitingFor: (missingSyncIds: readonly string[]) =>
             isEmptyArray(missingSyncIds)
