@@ -259,7 +259,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                 if (isDefined(row)) {
                     if (tableName === 'transactions') {
-                        const { accountIds, outerIds, sourceIds } = yield* mergeService.release(row.localRowId, recordName);
+                        const { accountIds, outerIds, sourceIds } = yield* mergeService.release(row.localRowId, recordName, zone);
 
                         tracker.addAccountIds(accountIds);
                         tracker.addLeftMergeIds(outerIds);
@@ -299,8 +299,6 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             for (const deletion of batch.deletions) {
                 yield* applyDeletion(deletion, pausedZones, tracker);
             }
-
-            yield* outboxRepository.removeSavesOfMissing;
         });
 
         const applyOnce = Effect.fn('SyncApplyService.applyOnce')(
@@ -314,6 +312,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     mergeService.settle([...tracker.transactionIds, ...tracker.leftMergeIds])
                 );
 
+                yield* outboxRepository.removeSavesOfLeftovers;
                 tracker.addAccountIds([...accountIds, ...settledAccountIds]);
 
                 if (isNotEmptyArray(tracker.accountIds)) {

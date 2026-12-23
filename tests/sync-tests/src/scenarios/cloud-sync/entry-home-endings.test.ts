@@ -1,4 +1,4 @@
-import { makeTestDbLayer, resetTestDb } from '@budgie-at/test-kit';
+import { makeTestDbLayer } from '@budgie-at/test-kit';
 import { PRECISION } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -18,7 +18,6 @@ import {
 } from '../../harness/cloud/merge-devices';
 import { AMOUNT, byExternalId, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 import { editFirstEntry, editRecord, openRecord } from '../../harness/cloud/merge-records';
-import { testDb } from '../../harness/scenario/test-db';
 
 import type { MergeCaseInterface } from '../../harness/cloud/merge-devices';
 
@@ -340,14 +339,11 @@ describe('cloud-sync/ending merges', () => {
             })
         );
 
-        it.effect('keeps two in-place merges that swapped their sources elsewhere', () =>
-            Effect.gen(function* () {
-                const type = 'MANUAL_EXPENSE_DUPLICATE';
-                const swapped = { links: ['hand-0 > bank-1', 'hand-1 > bank-0'], merges: [type, type] };
-
-                for (const order of permute(['bank-0', 'bank-1', 'hand-0', 'hand-1'])) {
-                    yield* resetTestDb(testDb);
-
+        it.effect.each(permute(['bank-0', 'bank-1', 'hand-0', 'hand-1']).map(order => ({ order })))(
+            'keeps two in-place merges that swapped their sources elsewhere: $order',
+            ({ order }) =>
+                Effect.gen(function* () {
+                    const type = 'MANUAL_EXPENSE_DUPLICATE';
                     const { phone, tablet, exchanged } = yield* startWith(device =>
                         ['bank-0', 'bank-1', 'hand-0', 'hand-1'].map((externalId, index) =>
                             device.bank(externalId, { seconds: (index % 2) * 86_400 })
@@ -364,12 +360,12 @@ describe('cloud-sync/ending merges', () => {
                     yield* tablet.push;
 
                     const { balances } = yield* tablet.state;
+                    const swapped = { balances, links: ['hand-0 > bank-1', 'hand-1 > bank-0'], merges: [type, type] };
 
                     yield* Effect.forEach(order, externalId => phone.receive(externalId));
-                    yield* phone.expectState({ ...swapped, balances });
-                    yield* exchanged({ ...swapped, balances });
-                }
-            })
+                    yield* phone.expectState(swapped);
+                    yield* exchanged(swapped);
+                })
         );
 
         it.effect.each(REMOVALS)('leaves no parent change behind when the merge of an unsent source is deleted: %s', how =>

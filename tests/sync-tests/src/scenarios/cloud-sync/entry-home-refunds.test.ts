@@ -51,9 +51,9 @@ describe('cloud-sync/several sources of one merge', () => {
             it.effect.each(ORDERS)(`${testCase.name} %o`, delivery => runCase(testCase, delivery));
         }
 
-        it.effect(
-            'gives a fresh device a nested merge in all 120 orders of its five records',
-            () =>
+        it.effect.each(permute([0, 1, 2, 3, 4]).map(order => ({ order })))(
+            'gives a fresh device a nested merge from its five records in the order $order',
+            ({ order }) =>
                 Effect.gen(function* () {
                     const { phone, tablet } = yield* startWith(device => [
                         device.bank('tx-expense'),
@@ -66,17 +66,13 @@ describe('cloud-sync/several sources of one merge', () => {
                     yield* phone.insertMerge(OUTER, 'inner', 'income-2');
                     yield* phone.push;
 
-                    const expected = yield* phone.state;
                     const records = yield* phone.records(INNER, OUTER, 'tx-expense', 'tx-income', 'income-2');
 
-                    for (const order of permute([0, 1, 2, 3, 4])) {
-                        yield* tablet.startWithoutTransactions;
-                        yield* Effect.forEach(order, index => tablet.deliver(records[index]));
-                        yield* tablet.matchesLedger;
-                        expect({ order, state: yield* tablet.state }).toEqual({ order, state: expected });
-                    }
-                }),
-            { timeout: 60_000 }
+                    yield* tablet.startWithoutTransactions;
+                    yield* Effect.forEach(order, index => tablet.deliver(records[index]));
+                    yield* tablet.matchesLedger;
+                    expect(yield* tablet.state).toEqual(yield* phone.state);
+                })
         );
     });
 });

@@ -64,12 +64,10 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             );
 
         const findCopies = (rows: readonly SyncRowInterface[], sourceName: string): SyncRowInterface[] => {
-            const sourceNames = new Set([sourceName, deriveTransactionLinkId(sourceName)]);
-
             const copies = rows.filter(
                 row =>
                     row.tableName === entriesTable &&
-                    row.references.some(({ column, key }) => column === originalProperty && sourceNames.has(key))
+                    row.references.some(({ column, key }) => column === originalProperty && key === sourceName)
             );
 
             return Arr.dedupeWith(copies, (left, right) => left.syncId === right.syncId).map(row => ({
@@ -130,7 +128,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         const isHeld = (localRows: readonly SyncLocalRowInterface[]): boolean =>
             localRows.some(row => isDefined(row['original_transaction_id']));
 
-        const forgetUnedited = Effect.fnUntraced(function* (
+        const settleUnlistedSources = Effect.fnUntraced(function* (
             rows: readonly SyncRowInterface[],
             remaining: readonly SyncRowInterface[],
             { recordName: mergeName, zone }: Pick<DecodedSyncRecordInterface, 'recordName' | 'zone'>
@@ -316,7 +314,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             forgetCopiesOf: Effect.fn('SyncEntryApplyService.forgetCopiesOf')(function* (name: string, zone: string) {
                 const rows = yield* loadStoredTransaction(name);
 
-                yield* forgetUnedited(rows, [], { recordName: name, zone });
+                yield* settleUnlistedSources(rows, [], { recordName: name, zone });
             }),
             loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* ({ sources, decoded }: SyncApplyUnitInterface) {
                 const rows = yield* decodeStoredRecords(
@@ -398,7 +396,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 const ownIds = new Set(ownRows);
                 const localRows = yield* mergeRepository.findOwnedEntries(parentLocalId);
                 const isElsewhere = isEmptyArray(ownRows) && isDefined(findMergeName(decoded.rows));
-                yield* forgetUnedited([...context.baseRows.values()], serverRows, decoded);
+                yield* settleUnlistedSources([...context.baseRows.values()], serverRows, decoded);
 
                 const own = isElsewhere
                     ? { isWritten: false, keptColumns: (yield* isUnsent(localRows, context)) ? [entriesTable] : [] }
