@@ -9,8 +9,10 @@ import {
     OPERATED_AT,
     pullDevice,
     pushDevice,
+    reapplyAutomation,
     reapplyOnBoth,
     refreshAndSettle,
+    syncIdsOf,
     testDb
 } from '../../harness';
 
@@ -68,21 +70,29 @@ const seedManualTransferOnBoth = Effect.gen(function* () {
 
 describe('cloud-sync/manual-transfer-duplicate', () => {
     it.effect.each([
-        { name: 'the same device', getIncomeDevice: (_deviceB: DB): DB => testDb },
-        { name: 'the other device', getIncomeDevice: (deviceB: DB): DB => deviceB }
-    ])('counts a manual transfer once on both devices when the income arrives on $name', ({ getIncomeDevice }) =>
+        { arrivals: [['expense', 'income']], merging: 'one device' },
+        { arrivals: [['expense', 'income']], merging: 'both devices' },
+        { arrivals: [['expense'], ['income']], merging: 'one device' },
+        { arrivals: [['expense'], ['income']], merging: 'both devices' },
+        { arrivals: [['income'], ['expense']], merging: 'one device' },
+        { arrivals: [['income'], ['expense']], merging: 'both devices' }
+    ] as const)('counts a manual transfer once when $arrivals arrive and $merging merge', ({ arrivals, merging }) =>
         Effect.gen(function* () {
             const { cloud, deviceB } = yield* seedManualTransferOnBoth;
 
-            yield* seedBankRow(testDb, 'expense');
-            yield* seedBankRow(getIncomeDevice(deviceB), 'income');
-            yield* reapplyOnBoth(deviceB);
-            yield* refreshAndSettle(deviceB, cloud);
-            yield* reapplyOnBoth(deviceB);
-            yield* refreshAndSettle(deviceB, cloud);
+            for (const rows of arrivals) {
+                yield* Effect.forEach(rows, row => seedBankRow(testDb, row));
+                yield* pushDevice(testDb, cloud);
+                yield* pullDevice(deviceB, cloud, 'device-b');
+                yield* merging === 'both devices'
+                    ? reapplyOnBoth(deviceB)
+                    : reapplyAutomation(testDb, yield* syncIdsOf(testDb, 'transactions'));
+                yield* refreshAndSettle(deviceB, cloud);
+            }
 
             expect(yield* readBalances(testDb)).toEqual([-AMOUNT, AMOUNT]);
             expect(yield* readBalances(deviceB)).toEqual([-AMOUNT, AMOUNT]);
+            expect(yield* deviceB.$client.unsafe('SELECT * FROM sync_pending')).toEqual([]);
             yield* expectBalancesConverged(deviceB);
         }).pipe(Effect.provide(makeTestDbLayer(null)))
     );

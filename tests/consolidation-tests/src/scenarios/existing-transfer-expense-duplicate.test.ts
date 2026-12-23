@@ -10,8 +10,6 @@ import { expect, layer } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
-import { isDefined } from '@rnw-community/shared';
-
 import {
     expectSourcesRestored,
     expectSourceStateRestored,
@@ -68,17 +66,8 @@ const consolidateNewRow = Effect.andThen(rebuildStoredBalances, runConsolidation
 const fetchParentId = (transactionId: number) =>
     testQueryService.fetchTransactionById(transactionId).pipe(Effect.map(transaction => transaction.consolidationParentTransactionId));
 
-const fetchRootId = Effect.fnUntraced(function* (transactionId: number) {
-    let rootId = transactionId;
-    let parentId = yield* fetchParentId(rootId);
-
-    while (isDefined(parentId)) {
-        rootId = parentId;
-        parentId = yield* fetchParentId(rootId);
-    }
-
-    return rootId;
-});
+const setMccCategory = (transactionId: number, mccCategoryId: number | null) =>
+    testDb.update(TransactionEntryEntityTable).set({ mccCategoryId }).where(eq(TransactionEntryEntityTable.transactionId, transactionId));
 
 const ARRIVAL_ORDERS = [
     ['transfer', 'expense', 'income'],
@@ -96,10 +85,9 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
             const ids = [(yield* transfer()).id, (yield* expense()).id, (yield* income()).id];
 
             yield* runConsolidation();
-            yield* runConsolidation();
 
             expect(yield* balances).toEqual([-AMOUNT, AMOUNT]);
-            expect(new Set(yield* Effect.forEach(ids, fetchRootId)).size).toBe(1);
+            expect(new Set(yield* Effect.forEach(ids, fetchParentId)).size).toBe(1);
             yield* expectSecondConsolidationRunStable();
         })
     );
@@ -107,10 +95,24 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
     it.effect.each(ARRIVAL_ORDERS)('counts a manual transfer once when the rows arrive as %s, %s, %s', order =>
         Effect.gen(function* () {
             const seeded = yield* seedAccounts();
-            const ids = yield* Effect.forEach(order, row => seeded[row]().pipe(Effect.tap(() => consolidateNewRow)));
+            const ids = yield* Effect.forEach(order, (row, index) =>
+                Effect.gen(function* () {
+                    const seededRow = yield* seeded[row]();
+                    const arrived = new Set<string>(order.slice(0, index + 1));
+                    const hasTransfer = arrived.has('transfer');
 
-            expect(yield* seeded.balances).toEqual([-AMOUNT, AMOUNT]);
-            expect(new Set(yield* Effect.forEach(ids, ({ id }) => fetchRootId(id))).size).toBe(1);
+                    yield* consolidateNewRow;
+
+                    expect(yield* seeded.balances).toEqual([
+                        hasTransfer || arrived.has('expense') ? -AMOUNT : 0,
+                        hasTransfer || arrived.has('income') ? AMOUNT : 0
+                    ]);
+
+                    return seededRow;
+                })
+            );
+
+            expect(new Set(yield* Effect.forEach(ids, ({ id }) => fetchParentId(id))).size).toBe(1);
             yield* expectSecondConsolidationRunStable();
         })
     );
@@ -157,7 +159,7 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
         })
     );
 
-    it.effect.each(ARRIVAL_ORDERS)('restores every row when the user separates a merge of %s, %s, %s', order =>
+    it.effect.each(ARRIVAL_ORDERS)('restores every row when the user separates %s, %s, %s once', order =>
         Effect.gen(function* () {
             const transactionService = yield* TransactionService;
             const seeded = yield* seedAccounts();
@@ -167,14 +169,7 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
             yield* runConsolidation();
             yield* runConsolidation();
 
-            for (const id of ids) {
-                let rootId = yield* fetchRootId(id);
-
-                while (rootId !== id) {
-                    yield* transactionService.revertConsolidationByUser(rootId);
-                    rootId = yield* fetchRootId(id);
-                }
-            }
+            yield* transactionService.revertConsolidationByUser((yield* fetchParentId(ids[0])) ?? 0);
 
             yield* expectSourcesRestored(ids);
             yield* expectSourceStateRestored(snapshots);
@@ -217,6 +212,54 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
 
             expect(yield* balances).toEqual([-2 * AMOUNT, 2 * AMOUNT]);
             yield* expectSecondConsolidationRunStable();
+        })
+    );
+
+    it.effect('counts three identical transfers and expenses as three transfers in one run', () =>
+        Effect.gen(function* () {
+            const { balances, expense, transfer } = yield* seedAccounts();
+            yield* Effect.replicateEffect(transfer(), 3);
+            yield* Effect.forEach(['out-0', 'out-1', 'out-2'], externalId => expense(externalId, 0));
+
+            yield* runConsolidation();
+
+            expect(yield* balances).toEqual([-3 * AMOUNT, 3 * AMOUNT]);
+        })
+    );
+
+    it.effect.each(ARRIVAL_ORDERS)('counts a transfer once when the income has no category and the rows arrive as %s, %s, %s', order =>
+        Effect.gen(function* () {
+            const seeded = yield* seedAccounts();
+
+            yield* Effect.forEach(order, row =>
+                Effect.gen(function* () {
+                    const { id } = yield* seeded[row]();
+                    yield* row === 'income' ? setMccCategory(id, null) : Effect.void;
+                    yield* consolidateNewRow;
+                })
+            );
+
+            expect(yield* seeded.balances).toEqual([-AMOUNT, AMOUNT]);
+        })
+    );
+
+    it.effect('takes the expense sent to the target account, not one sent to somebody else', () =>
+        Effect.gen(function* () {
+            const { fromAccount, toAccount } = yield* testSeedService.accountPair('AT001', 'AT002');
+            const mccCategoryId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
+            const seedExpense = (externalId: string, toIban: string, milliseconds: number) =>
+                testSeedService.bankPairExpense(
+                    { externalId, operatedAt: after(milliseconds) },
+                    { accountId: fromAccount.id, amount: AMOUNT, mccCategoryId, toIban }
+                );
+            yield* seedTransfer(fromAccount.id, toAccount.id);
+            const other = yield* seedExpense('other', 'DE999', MINUTE);
+            const own = yield* seedExpense('own', 'AT002', 5 * MINUTE);
+
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(other.id)).toBeNull();
+            expect(yield* fetchParentId(own.id)).not.toBeNull();
         })
     );
 
@@ -293,15 +336,14 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
         })
     );
 
-    it.effect('keeps a card purchase of the same amount', () =>
+    it.effect.each([
+        { name: 'a card purchase', mcc: '5411' },
+        { name: 'a rent payment', mcc: '6513' }
+    ])('keeps $name of the same amount', ({ mcc }) =>
         Effect.gen(function* () {
             const { balances, expense, transfer } = yield* seedAccounts();
             yield* transfer();
-            const purchase = yield* expense();
-            yield* testDb
-                .update(TransactionEntryEntityTable)
-                .set({ mccCategoryId: (yield* testQueryService.findMccByCode('5411')).id })
-                .where(eq(TransactionEntryEntityTable.transactionId, purchase.id));
+            yield* setMccCategory((yield* expense()).id, (yield* testQueryService.findMccByCode(mcc)).id);
 
             yield* runConsolidation();
 

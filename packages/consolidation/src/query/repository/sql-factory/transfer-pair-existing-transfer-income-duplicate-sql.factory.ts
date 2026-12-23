@@ -10,6 +10,7 @@ import {
 
 import { ARCHIVED_SOURCE_EXPENSE_DUPLICATE_BUCKET } from '../../../shared/constant/archived-source-expense-duplicate-bucket.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
+import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
@@ -90,7 +91,15 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND existing_transfer.to_account_id IS NOT NULL
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
                     AND source_account.id != target_account.id
-                    AND income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
+                    AND (
+                        income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
+                        OR (
+                            income_entry.mcc_category_id IS NULL
+                            AND ${buildIsBankRowSql('income_tx')}
+                            AND existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
+                            AND NOT EXISTS (SELECT 1 FROM transactions member WHERE member.consolidation_parent_transaction_id = existing_transfer.id AND member.type = '${TransactionTypeEnum.INCOME}')
+                        )
+                    )
                 UNION ALL
                 SELECT
                     'AUTO_EXISTING_TRANSFER_INACTIVE_TARGET_INCOME_DUPLICATE' as confidenceBucket,

@@ -15,7 +15,7 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { RemainingFeeRefundPool } from '../../refund/state/remaining-fee-refund-pool';
 import { computeRefundCapacityUsage } from '../../refund/utils/compute-refund-capacity-usage.util';
@@ -55,7 +55,6 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
             const debtEventRepository = yield* DebtEventRepository;
             const transactionReceiptRepository = yield* TransactionReceiptRepository;
             const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
-            const millisecondsInSecond = 1000;
 
             const findById = (transactions: readonly TransactionWithEntriesEntityInterface[] | null | undefined, id: number) =>
                 transactions?.find(transaction => transaction.id === id);
@@ -218,8 +217,7 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                     return false;
                 }
 
-                yield* consolidationMutationService.createMissingTransferFeeEntries(canonical.entries, legs, canonical.id, accountIds);
-                yield* consolidationMutationService.moveSourcesToCanonical(endLegIds, canonical.id);
+                yield* consolidationMutationService.attachToCanonical(canonical, legs, accountIds);
 
                 return true;
             });
@@ -461,27 +459,10 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                             return false;
                         }
 
-                        const { existingTransfer, sourceTransactions: duplicateSources } = eligible;
-
-                        yield* consolidationMutationService.createCanonicalTransferWithFeesAndMove(
-                            {
-                                title: isNotEmptyString(existingTransfer.title)
-                                    ? existingTransfer.title
-                                    : (candidate.duplicateTransactionTitle ?? ''),
-                                operatedAt: Math.floor(existingTransfer.operatedAt.getTime() / millisecondsInSecond),
-                                fromAccountId: candidate.sourceAccountId,
-                                toAccountId: candidate.targetAccountId,
-                                fromAmount: candidate.sourceAmount,
-                                toAmount: candidate.amount,
-                                exchangeRate: candidate.exchangeRate,
-                                consolidationType: TransactionConsolidationTypeEnum.TRANSFER_PAIR,
-                                fromEntryExchangeRate: candidate.exchangeRate,
-                                toEntryExchangeRate: 1,
-                                fromEntryToIban:
-                                    existingTransfer.entries.find(entry => entry.accountId === candidate.sourceAccountId)?.toIban ?? null
-                            },
-                            [candidate.existingTransferId, candidate.duplicateTransactionId],
-                            [existingTransfer, ...duplicateSources]
+                        yield* consolidationMutationService.mergeDuplicatesIntoTransfer(
+                            candidate,
+                            eligible.existingTransfer,
+                            eligible.sourceTransactions
                         );
 
                         return true;
