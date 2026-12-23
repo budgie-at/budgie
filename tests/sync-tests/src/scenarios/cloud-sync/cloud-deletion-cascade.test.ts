@@ -107,6 +107,29 @@ describe('cloud-sync/cloud deletions that cascade', () => {
             })
         );
 
+        it.effect.each(
+            (['the archive', 'the deletion'] as const).flatMap(first =>
+                (['before', 'after'] as const).flatMap(restored => (['soft', 'hard'] as const).map(how => ({ first, restored, how })))
+            )
+        )(
+            'leaves no transaction without entries after a $how deletion on an account archived elsewhere, $first uploads first, restored $restored it arrives',
+            row =>
+                Effect.gen(function* () {
+                    const { phone, tablet, exchange, exchanged } = yield* strictly(pairRows);
+                    const [leading, trailing] = row.first === 'the archive' ? [phone, tablet] : [tablet, phone];
+
+                    yield* phone.archive('mono-from');
+                    yield* tablet.remove('tx-expense', row.how);
+                    yield* tablet.run(`UPDATE transactions SET deleted_at = deleted_at + 60 WHERE external_id = 'tx-expense'`);
+                    yield* row.restored === 'before' ? phone.restore('mono-from') : Effect.void;
+                    yield* leading.push;
+                    yield* trailing.push;
+                    yield* exchange;
+                    yield* row.restored === 'after' ? phone.restore('mono-from') : Effect.void;
+                    yield* exchanged();
+                })
+        );
+
         it.effect.each(accountRows)('$account deleted elsewhere while $order', row =>
             Effect.gen(function* () {
                 const { phone, tablet, exchanged } = yield* strictly(pairRows);
