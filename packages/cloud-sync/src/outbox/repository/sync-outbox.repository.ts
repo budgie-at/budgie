@@ -150,6 +150,29 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                     { discard: true }
                 );
             }),
+            uploadDeletionsOfAccount: (accountLocalId: number) =>
+                Db.mutation(
+                    { type: 'update', tables: ['sync_outbox'] },
+                    Db.query(db =>
+                        db.$client.unsafe(
+                            `UPDATE sync_outbox SET operation = 'DELETE', changed_columns = '[]', sync_revision = sync_revision + 1
+                            WHERE operation = 'SAVE' AND changed_columns LIKE '%"deleted_at"%' AND (sync_zone, sync_id) IN (
+                                SELECT sync_zone, sync_id FROM transactions
+                                WHERE (from_account_id = ?1 OR to_account_id = ?1) AND deleted_at IS NOT NULL)`,
+                            [accountLocalId]
+                        )
+                    )
+                ),
+            removeSavesOfMissing: Db.mutation(
+                { type: 'delete', tables: ['sync_outbox'] },
+                Db.query(db =>
+                    db.$client.unsafe(
+                        `DELETE FROM sync_outbox WHERE operation = 'SAVE' AND CASE record_type
+                            WHEN 'Transaction' THEN NOT EXISTS (SELECT 1 FROM transactions x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id)
+                            WHEN 'DebtEvent' THEN NOT EXISTS (SELECT 1 FROM debt_events x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id) END`
+                    )
+                )
+            ),
             enqueueAll: (syncZone: string) => enqueueRows(syncZone, false),
             enqueueUnrecorded: (syncZone: string) => enqueueRows(syncZone, true),
             countPending: Db.query(db => db.select({ total: count() }).from(SyncOutboxEntityTable)).pipe(Effect.map(([row]) => row.total))

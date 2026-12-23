@@ -1,4 +1,13 @@
-import { Db, SYNC_DELETED_RECORD_TYPE } from '@budgie/contracts';
+import {
+    AccountEntityTable,
+    buildHouseholdOwnershipSql,
+    Db,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    SYNC_DELETED_RECORD_TYPE,
+    SyncRecordTypeEnum
+} from '@budgie/contracts';
+import { and, eq } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -14,7 +23,7 @@ import type { SyncMergeStateInterface } from '../interface/sync-merge-state.inte
 
 const IN_IDS = 'IN (SELECT value FROM json_each(?))';
 const ONLY_ACCOUNT = `SELECT CASE WHEN COUNT(DISTINCT e.account_id) = 1 THEN MIN(e.account_id) END FROM transaction_entries e
-    WHERE COALESCE(e.original_transaction_id, e.transaction_id) = t.id AND e.deleted_at IS NULL`;
+    WHERE (e.original_transaction_id = t.id OR (e.transaction_id = t.id AND e.original_transaction_id IS NULL)) AND e.deleted_at IS NULL`;
 const IS_QUEUED = 'EXISTS (SELECT 1 FROM sync_outbox o WHERE o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id)';
 const IS_LIVE_MERGE = `SELECT 1 FROM transactions p WHERE p.id = s.consolidation_parent_transaction_id
     AND p.deleted_at IS NULL AND (p.consolidation_type IS NOT NULL OR p.type <> 'EXPENSE' OR s.type <> 'INCOME')`;
@@ -62,6 +71,33 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                             OR id IN (SELECT transaction_id FROM transaction_entries WHERE account_id = ?1))`,
                     [accountLocalId]
                 ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+            isOwnShared: (accountLocalId: number) =>
+                Db.query(db =>
+                    db
+                        .select({ id: AccountEntityTable.id })
+                        .from(AccountEntityTable)
+                        .where(
+                            and(
+                                eq(AccountEntityTable.id, accountLocalId),
+                                eq(AccountEntityTable.syncZone, HOUSEHOLD_SYNC_ZONE),
+                                buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)
+                            )
+                        )
+                ).pipe(Effect.map(isNotEmptyArray)),
+            holdUntilReturned: (accountSyncId: string, ids: readonly number[]) =>
+                Db.mutation(
+                    { type: 'insert', tables: ['sync_pending'] },
+                    Db.query(db =>
+                        db.$client.unsafe(
+                            `INSERT OR IGNORE INTO sync_pending
+                                (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, system_fields, payload)
+                            SELECT r.sync_zone, r.sync_id, r.record_type, 'accounts', ?, r.system_fields, r.payload
+                            FROM transactions t INNER JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id
+                            WHERE t.id ${IN_IDS} AND t.sync_zone = '${PERSONAL_SYNC_ZONE}' AND r.payload IS NOT NULL`,
+                            [accountSyncId, JSON.stringify(ids)]
+                        )
+                    )
+                ),
             findCounterpartAccountIds: (accountLocalId: number) =>
                 Db.unsafeRead<{ readonly accountId: number }>(
                     `SELECT DISTINCT e.account_id AS accountId FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id
@@ -75,16 +111,6 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                 write(tableName, 'update', `UPDATE ${tableName} SET ${column} = NULL WHERE ${column} ${IN_IDS}`, [localId]),
             deleteBalance: (accountLocalId: number) =>
                 write('account_balances', 'delete', `DELETE FROM account_balances WHERE account_id ${IN_IDS}`, [accountLocalId]),
-            removeSavesOfMissing: Db.mutation(
-                { type: 'delete', tables: ['sync_outbox'] },
-                Db.query(db =>
-                    db.$client.unsafe(
-                        `DELETE FROM sync_outbox WHERE operation = 'SAVE' AND CASE record_type
-                            WHEN 'Transaction' THEN NOT EXISTS (SELECT 1 FROM transactions x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id)
-                            WHEN 'DebtEvent' THEN NOT EXISTS (SELECT 1 FROM debt_events x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id) END`
-                    )
-                )
-            ),
             findSourceIds: (mergeIds: readonly number[]) =>
                 Db.unsafeRead<{ readonly id: number; readonly isEdited: number }>(
                     `SELECT t.id, EXISTS (SELECT 1 FROM sync_outbox o WHERE o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id
@@ -162,7 +188,9 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                         EXISTS (SELECT 1 FROM sync_outbox WHERE sync_zone = ?2 AND sync_id = ?1 AND operation = 'DELETE')
                         OR EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = ?2 AND sync_id = ?1
                             AND record_type = '${SYNC_DELETED_RECORD_TYPE}')
-                        OR EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = ?2 AND sync_id = ?3 AND instr(payload, '"' || ?1 || '"') > 0))`,
+                        OR EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = ?2 AND sync_id = ?3 AND instr(payload, '"' || ?1 || '"') > 0)
+                            AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_zone <> ?2 AND sync_id = ?1
+                                AND record_type = '${SYNC_DELETED_RECORD_TYPE}'))`,
                     [syncId, namedBy.zone, namedBy.recordName]
                 ).pipe(Effect.map(isNotEmptyArray)),
             expand: (ids: readonly number[]) =>
@@ -208,7 +236,7 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                     `UPDATE transactions AS t SET
                         from_account_id = CASE WHEN from_account_id IS NOT NULL THEN COALESCE((${ONLY_ACCOUNT} AND e.type = 'CREDIT'), from_account_id) END,
                         to_account_id = CASE WHEN to_account_id IS NOT NULL THEN COALESCE((${ONLY_ACCOUNT} AND e.type = 'DEBIT'), to_account_id) END
-                    WHERE t.id ${IN_IDS}`,
+                    WHERE t.id ${IN_IDS} AND t.consolidation_parent_transaction_id IS NULL`,
                     [transactionLocalId]
                 ),
             moveHome: (ids: readonly number[]) =>

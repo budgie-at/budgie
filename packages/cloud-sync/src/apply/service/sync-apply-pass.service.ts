@@ -45,6 +45,9 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const unitService = yield* SyncApplyUnitService;
         const mergeParentProperty = 'consolidationParentTransactionId';
 
+        const isTransaction = ({ decoded: { recordType } }: SyncApplyItemInterface): boolean =>
+            recordType === SyncRecordTypeEnum.TRANSACTION || recordType === SyncRecordTypeEnum.TRANSACTION_LEG;
+
         const linkMissing = (item: SyncApplyItemInterface): SyncRowReferenceInterface => ({
             column: '',
             tableName: 'transactions',
@@ -324,7 +327,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 const held = new SyncHeldQueue();
                 const received = new Set(fresh.flatMap(({ decoded }) => [decoded.recordName, ...decoded.rows.map(row => row.syncId)]));
                 let queue: readonly SyncApplyItemInterface[] = [
-                    ...fresh,
+                    ...[...fresh].sort((left, right) => Number(isTransaction(left)) - Number(isTransaction(right))),
                     ...(yield* loadWaiting(received, new Set(fresh.map(getSyncItemKey)), tracker))
                 ];
 

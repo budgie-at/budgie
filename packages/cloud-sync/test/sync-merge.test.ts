@@ -1,6 +1,6 @@
 import { makeTestDbLayer } from '@budgie-at/test-kit';
 import { UnconsolidationService } from '@budgie/consolidation';
-import { CategoryRepository, Db } from '@budgie/contracts';
+import { CategoryRepository, Db, SyncApplyStateRepository } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -19,6 +19,7 @@ it.effect('undoes an outer merge before its inner merge, whichever was left firs
         Layer.provide([
             CategoryRepository.layer,
             SyncApplyRepository.layer,
+            SyncApplyStateRepository.layer,
             SyncMergeRepository.layer,
             SyncOutboxRepository.layer,
             Layer.mock(UnconsolidationService, {

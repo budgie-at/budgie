@@ -27,6 +27,7 @@ import { SyncAccountBalanceRefresher } from './sync-account-balance-refresher.se
 import { SyncApplyPassService } from './sync-apply-pass.service';
 import { SyncChildApplyService } from './sync-child-apply.service';
 import { SyncDerivedMatcherService } from './sync-derived-matcher.service';
+import { SyncEntryApplyService } from './sync-entry-apply.service';
 import { SyncMergeService } from './sync-merge.service';
 
 import type { SyncRecordDefinitionInterface } from '../../mapping/interface/sync-record-definition.interface';
@@ -48,6 +49,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         const childApplyService = yield* SyncChildApplyService;
         const passService = yield* SyncApplyPassService;
         const mergeService = yield* SyncMergeService;
+        const entryApplyService = yield* SyncEntryApplyService;
 
         const definitionsByRecordType = new Map<string, SyncRecordDefinitionInterface>(
             Object.values(SYNC_RECORD_DEFINITIONS).map(definition => [definition.recordType, definition] as const)
@@ -251,6 +253,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     tracker.ownerTransferRetries.push({ linkId: recordName, zone });
                 }
 
+                if (tableName === 'transactions') {
+                    yield* entryApplyService.forgetCopiesOf(recordName, zone);
+                }
+
                 if (isDefined(row)) {
                     if (tableName === 'transactions') {
                         const { accountIds, outerIds, sourceIds } = yield* mergeService.release(row.localRowId, recordName);
@@ -260,7 +266,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         tracker.addTransactionIds(sourceIds);
                     }
 
-                    const released = yield* applyStateRepository.withTriggers(mergeService.releaseCascades(tableName, row.localRowId));
+                    const released = yield* mergeService.releaseCascades(tableName, row.localRowId, recordName);
 
                     tracker.addAccountIds(released.accountIds);
                     tracker.addTransactionIds(released.transactionIds);
@@ -295,7 +301,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             }
 
             if (isNotEmptyArray(batch.deletions)) {
-                yield* mergeService.removeSavesOfMissing;
+                yield* outboxRepository.removeSavesOfMissing;
             }
         });
 
@@ -419,7 +425,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             SyncDerivedMatcherService.layer,
             SyncChildApplyService.layer,
             SyncApplyPassService.layer,
-            SyncMergeService.layer
+            SyncMergeService.layer,
+            SyncEntryApplyService.layer
         ])
     );
 }

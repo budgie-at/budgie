@@ -2,6 +2,7 @@ import { UnconsolidationService } from '@budgie/consolidation';
 import {
     CategoryRepository,
     isPreExistingCanonical,
+    SyncApplyStateRepository,
     SyncOutboxOperationEnum,
     SyncRecordTypeEnum,
     TransactionConsolidationTypeEnum
@@ -32,6 +33,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
         const categoryRepository = yield* CategoryRepository;
         const outboxRepository = yield* SyncOutboxRepository;
         const unconsolidationService = yield* UnconsolidationService;
+        const applyStateRepository = yield* SyncApplyStateRepository;
 
         const parentColumn = 'consolidation_parent_transaction_id';
         const inPlaceTypes = new Set<unknown>([
@@ -118,7 +120,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             return accountIds;
         });
 
-        const releaseCascades = Effect.fnUntraced(function* (tableName: string, localId: number) {
+        const releaseRows = Effect.fnUntraced(function* (tableName: string, localId: number, syncId: string, isReturning: boolean) {
             if (tableName === 'categories') {
                 yield* repository.clearReference('transaction_entries', 'category_id', localId);
                 yield* categoryRepository.deleteLearnedById(localId);
@@ -132,19 +134,26 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             const ids = (yield* repository.withOuterMerges(mergeIds)).map(({ id }) => id);
             const accountIds = yield* unconsolidationService.collectAffectedAccountIds(ids);
             const sources = yield* repository.findSourceIds(ids);
+            const transactionIds = [...ids, ...sources.map(({ id }) => id)];
 
+            yield* isReturning ? repository.holdUntilReturned(syncId, transactionIds) : Effect.void;
             yield* Effect.forEach(ids, id => unconsolidationService.unconsolidateById(id), { discard: true });
+            yield* outboxRepository.uploadDeletionsOfAccount(localId);
             yield* repository.deleteBalance(localId);
             yield* repository.clearReference('settings', 'default_account_id', localId);
 
             const counterpartIds = yield* repository.findCounterpartAccountIds(localId);
 
-            return { accountIds: [...accountIds, ...counterpartIds], transactionIds: [...ids, ...sources.map(({ id }) => id)] };
+            return { accountIds: [...accountIds, ...counterpartIds], transactionIds: isReturning ? [] : transactionIds };
         });
 
         return {
-            releaseCascades,
-            removeSavesOfMissing: repository.removeSavesOfMissing,
+            releaseCascades: Effect.fn('SyncMergeService.releaseCascades')(function* (tableName: string, localId: number, syncId: string) {
+                const isReturning = tableName === 'accounts' && (yield* repository.isOwnShared(localId));
+                const release = releaseRows(tableName, localId, syncId, isReturning);
+
+                return yield* isReturning ? release : applyStateRepository.withTriggers(release);
+            }),
             isGenerated: ({ recordType, rows: [{ values }] }: DecodedSyncRecordInterface): boolean =>
                 recordType === SyncRecordTypeEnum.TRANSACTION &&
                 isDefined(values['consolidationType']) &&
@@ -260,6 +269,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
         Layer.provide([
             CategoryRepository.layer,
             SyncApplyRepository.layer,
+            SyncApplyStateRepository.layer,
             SyncMergeRepository.layer,
             SyncOutboxRepository.layer,
             UnconsolidationService.layer

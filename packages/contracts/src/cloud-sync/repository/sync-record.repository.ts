@@ -116,7 +116,9 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
             const transactionTypes: string[] = [SyncRecordTypeEnum.TRANSACTION, SyncRecordTypeEnum.TRANSACTION_LEG];
 
             yield* Db.query(db =>
-                db.delete(SyncRecordEntityTable).where(and(isKeyIn(keys), inArray(SyncRecordEntityTable.recordType, transactionTypes)))
+                db
+                    .delete(SyncRecordEntityTable)
+                    .where(and(isKeyIn(keys), inArray(sql`+${SyncRecordEntityTable.recordType}`, transactionTypes)))
             );
             yield* Db.query(db =>
                 db

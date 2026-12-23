@@ -106,6 +106,40 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         const toEntryCells = (rows: readonly SyncRowInterface[]) =>
             Effect.forEach(rows, row => childApplyService.toBaseCells(descriptor, row, new Map()));
 
+        const isUnsent = Effect.fnUntraced(function* (
+            localRows: readonly SyncLocalRowInterface[],
+            { isGated, baseEntries }: Pick<ChildSyncContextInterface, 'isGated' | 'baseEntries'>
+        ) {
+            const local = localRows.map(row => toLocalCells(descriptor, row));
+
+            const base = isDefined(baseEntries) ? yield* toEntryCells(baseEntries) : null;
+
+            return isGated && !(isDefined(base) && isSameEntryContent(local, base));
+        });
+
+        const forgetUnedited = Effect.fnUntraced(function* (
+            rows: readonly SyncRowInterface[],
+            remaining: readonly SyncRowInterface[],
+            zone: string
+        ) {
+            const originalsOf = (each: readonly SyncRowInterface[]) =>
+                new Map(
+                    each.flatMap(row => row.references.filter(({ column }) => column === originalProperty)).map(item => [item.key, item])
+                );
+            const kept = originalsOf(remaining);
+
+            for (const [name, original] of originalsOf(rows)) {
+                const sourceId = kept.has(name) ? null : yield* childApplyService.resolveReference(original, zone, new Map());
+
+                if (isDefined(sourceId)) {
+                    const localRows = yield* mergeRepository.findOwnedEntries(sourceId);
+                    const isEdited = yield* isUnsent(localRows, { isGated: true, baseEntries: findCopies(rows, name) });
+
+                    yield* isEdited ? Effect.void : mergeRepository.forgetChange(entriesTable, [{ id: sourceId }]);
+                }
+            }
+        });
+
         const syncSet = Effect.fnUntraced(function* (
             serverRows: readonly SyncRowInterface[],
             localRows: readonly SyncLocalRowInterface[],
@@ -252,6 +286,11 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
         return {
             findMergeName,
+            forgetCopiesOf: Effect.fn('SyncEntryApplyService.forgetCopiesOf')(function* (name: string, zone: string) {
+                const rows = yield* loadStoredTransaction(name);
+
+                yield* forgetUnedited(rows, [], zone);
+            }),
             loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* ({ sources, decoded }: SyncApplyUnitInterface) {
                 const rows = yield* decodeStoredRecords(
                     sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
@@ -330,11 +369,10 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 const ownIds = new Set(ownRows);
                 const localRows = yield* mergeRepository.findOwnedEntries(parentLocalId);
                 const isElsewhere = isEmptyArray(ownRows) && isDefined(findMergeName(decoded.rows));
-                const base = isDefined(context.baseEntries) ? yield* toEntryCells(context.baseEntries) : null;
-                const local = localRows.map(row => toLocalCells(descriptor, row));
-                const isUnsent = context.isGated && !(isDefined(base) && isSameEntryContent(local, base));
+                yield* forgetUnedited([...context.baseRows.values()], serverRows, decoded.zone);
+
                 const own = isElsewhere
-                    ? { isWritten: false, keptColumns: isUnsent ? [entriesTable] : [] }
+                    ? { isWritten: false, keptColumns: (yield* isUnsent(localRows, context)) ? [entriesTable] : [] }
                     : yield* syncSet(ownRows, localRows, context);
                 const copied = yield* syncCopies(
                     serverRows.filter(row => !ownIds.has(row)),

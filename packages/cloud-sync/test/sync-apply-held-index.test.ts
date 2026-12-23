@@ -17,6 +17,7 @@ import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.servi
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
 import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.service';
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
+import { SyncEntryApplyService } from '../src/apply/service/sync-entry-apply.service';
 import { SyncMergeService } from '../src/apply/service/sync-merge.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../src/mapping/enum/sync-reference-kind.enum';
@@ -168,6 +169,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 derivedMatcherLayer,
                 passLayer,
                 Layer.mock(SyncChildApplyService, {}),
+                Layer.mock(SyncEntryApplyService, { findMergeName: () => null }),
                 Layer.mock(SyncMergeService, {
                     isGenerated: () => false,
                     endMerges: () => Effect.succeed([]),

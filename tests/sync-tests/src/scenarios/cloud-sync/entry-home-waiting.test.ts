@@ -472,12 +472,11 @@ describe('cloud-sync/merges waiting for their sources', () => {
             })
         );
 
-        it.effect.fails('limit 5: an own undo without an edit keeps the old entries when the merge deletion arrives first', () =>
-            undoneByOwnDevice(['merge', 'source'])
-        );
-
-        it.effect('takes the edit of the other device when the record arrives before the merge deletion', () =>
-            undoneByOwnDevice(['source', 'merge'])
+        it.effect.each([
+            ['merge', 'source'],
+            ['source', 'merge']
+        ] as const)('takes the edit of the other device after an own undo without an edit, in any order: %s', order =>
+            undoneByOwnDevice(order)
         );
 
         it.effect('keeps balances agreeing when a v6.208.4 device uploads a null parent for a source it separated itself', () =>
