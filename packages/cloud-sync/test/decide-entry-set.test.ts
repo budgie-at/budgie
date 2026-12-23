@@ -9,7 +9,8 @@ const UNSENT = {
     isUploaded: true,
     isCategoryOnlyLocal: false,
     isSameIds: true,
-    hasBase: true
+    hasBase: true,
+    isOnlyRecategorisedHere: false
 };
 
 const { NOTHING, SERVER, MERGE, LOCAL } = SyncEntrySetDecisionEnum;
@@ -26,7 +27,12 @@ describe('decideEntrySet', () => {
         },
         { row: '4: the same entry ids and a known base', input: {}, expected: MERGE },
         { row: '5: other entry ids', input: { isSameIds: false }, expected: LOCAL },
-        { row: '5: no base', input: { hasBase: false }, expected: LOCAL }
+        { row: '5: no base', input: { hasBase: false }, expected: LOCAL },
+        {
+            row: '6: other entry ids and only the category changed here',
+            input: { isSameIds: false, isOnlyRecategorisedHere: true },
+            expected: SERVER
+        }
     ])('row $row', ({ input, expected }) => {
         expect(decideEntrySet({ ...UNSENT, ...input })).toBe(expected);
     });

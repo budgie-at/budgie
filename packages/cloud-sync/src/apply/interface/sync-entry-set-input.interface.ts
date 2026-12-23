@@ -5,4 +5,5 @@ export interface SyncEntrySetInputInterface {
     readonly isCategoryOnlyLocal: boolean;
     readonly isSameIds: boolean;
     readonly hasBase: boolean;
+    readonly isOnlyRecategorisedHere: boolean;
 }

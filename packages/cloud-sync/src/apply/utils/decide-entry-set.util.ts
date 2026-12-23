@@ -8,7 +8,8 @@ export const decideEntrySet = ({
     isUploaded,
     isCategoryOnlyLocal,
     isSameIds,
-    hasBase
+    hasBase,
+    isOnlyRecategorisedHere
 }: SyncEntrySetInputInterface): SyncEntrySetDecisionEnum => {
     if (isUnsent && isContentEqual) {
         return SyncEntrySetDecisionEnum.NOTHING;
@@ -18,5 +19,9 @@ export const decideEntrySet = ({
         return SyncEntrySetDecisionEnum.SERVER;
     }
 
-    return isSameIds && hasBase ? SyncEntrySetDecisionEnum.MERGE : SyncEntrySetDecisionEnum.LOCAL;
+    if (isSameIds && hasBase) {
+        return SyncEntrySetDecisionEnum.MERGE;
+    }
+
+    return isOnlyRecategorisedHere ? SyncEntrySetDecisionEnum.SERVER : SyncEntrySetDecisionEnum.LOCAL;
 };
