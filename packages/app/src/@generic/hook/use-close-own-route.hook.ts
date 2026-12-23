@@ -1,10 +1,12 @@
-import { Href, router, useNavigation } from 'expo-router';
+import { Href, router, useFocusEffect, useNavigation } from 'expo-router';
 import { StackActions } from 'expo-router/react-navigation';
+import { useRef } from 'react';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 export const useCloseOwnRoute = (fallbackRoute: Href = '/') => {
     const navigation = useNavigation();
+    const deferredCountRef = useRef(0);
 
     const closeFocusedRoute = (count: number) => {
         const state = navigation.getState();
@@ -20,6 +22,13 @@ export const useCloseOwnRoute = (fallbackRoute: Href = '/') => {
         }
     };
 
+    useFocusEffect(() => {
+        if (isPositiveNumber(deferredCountRef.current)) {
+            closeFocusedRoute(deferredCountRef.current);
+            deferredCountRef.current = 0;
+        }
+    });
+
     return (count = 1) => {
         if (navigation.isFocused()) {
             closeFocusedRoute(count);
@@ -27,10 +36,7 @@ export const useCloseOwnRoute = (fallbackRoute: Href = '/') => {
             return true;
         }
 
-        const unsubscribe = navigation.addListener('focus', () => {
-            unsubscribe();
-            closeFocusedRoute(count);
-        });
+        deferredCountRef.current = count;
 
         return false;
     };
