@@ -2,7 +2,7 @@ node_modules/
 packages/app/.expo/
 dist/
 npm-debug.*
-pnpm-debug.log*
+bun-debug.log*
 *.jks
 *.p8
 *.p12
@@ -20,8 +20,6 @@ report
 # Temporary files created by Metro to check the health of the file watcher
 .metro-health-check*
 
-# pnpm
-.pnpm-store/
 
 .idea
 

@@ -1,3 +1,5 @@
+import { beforeEach, vi } from 'bun:test';
+
 import {
     AccountRepository,
     CategoryRepository,
@@ -14,7 +16,6 @@ import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as TestClock from 'effect/testing/TestClock';
-import { beforeEach, vi } from 'vitest';
 
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
 import { BalanceQueryService } from '../src/finance-query/service/balance-query.service';

@@ -95,7 +95,7 @@ Client components receive translations through `LinguiClientProvider` which is m
 </LinguiClientProvider>
 ```
 
-`clientMessages` is the **client subset** of the catalog, not `allMessages`. The full catalog is ~430 KB per locale; serializing it into the RSC payload put it in the HTML of every page. `scripts/i18n-client-catalog.mjs` walks the transitive relative-import closure of every `'use client'` file, keeps only the `.po` entries whose `#:` origins fall inside that closure, and writes `src/i18n/locales/{locale}/client-messages.ts`. It runs as part of `pnpm i18n:compile`, so `pnpm i18n:sync` and `pnpm i18n:check` keep it in step with the source catalogs, and both files are committed.
+`clientMessages` is the **client subset** of the catalog, not `allMessages`. The full catalog is ~430 KB per locale; serializing it into the RSC payload put it in the HTML of every page. `scripts/i18n-client-catalog.mjs` walks the transitive relative-import closure of every `'use client'` file, keeps only the `.po` entries whose `#:` origins fall inside that closure, and writes `src/i18n/locales/{locale}/client-messages.ts`. It runs as part of `bun run i18n:compile`, so `bun run i18n:sync` and `bun run i18n:check` keep it in step with the source catalogs, and both files are committed.
 
 Server rendering still uses the full `allMessages` catalog through `getI18nInstance`. Only the client bundle sees the subset. `MessageDescriptor` objects passed from a server component into a client component (registry `title` / `description` sidecars) resolve on the client, so the closure deliberately follows type-only imports too — being over-inclusive costs bytes, being under-inclusive costs a translation.
 
@@ -126,37 +126,37 @@ The `lingui.config.mjs` `sourceLocale` is `en`. Never hardcode the locale list; 
 
 ## 7. Supported locales
 
-| Code | Language  | Role                                                              |
-| ---- | --------- | ----------------------------------------------------------------- |
-| `en` | English   | **Source locale** (extracted from macros via `pnpm i18n:extract`) |
-| `uk` | Ukrainian | Translation                                                       |
-| `fr` | French    | Translation                                                       |
-| `de` | German    | Translation                                                       |
-| `es` | Spanish   | Translation                                                       |
+| Code | Language  | Role                                                                 |
+| ---- | --------- | -------------------------------------------------------------------- |
+| `en` | English   | **Source locale** (extracted from macros via `bun run i18n:extract`) |
+| `uk` | Ukrainian | Translation                                                          |
+| `fr` | French    | Translation                                                          |
+| `de` | German    | Translation                                                          |
+| `es` | Spanish   | Translation                                                          |
 
 Catalog location: `src/i18n/locales/{locale}/messages.po` + compiled `messages.ts`.
 
 ---
 
-## 8. `pnpm i18n:sync` workflow
+## 8. `bun run i18n:sync` workflow
 
 ```bash
-pnpm i18n:sync        # = pnpm i18n:extract && pnpm i18n:compile
+bun run i18n:sync        # = bun run i18n:extract && bun run i18n:compile
 ```
 
-- `pnpm i18n:extract` — scans `src/` for `<Trans>`, `t\`…\``, `msg\`…\``macros and writes/updates all`.po`files (overwrites; cleans stale entries with`--clean`).
-- `pnpm i18n:compile` — compiles `.po` → `.ts` (TypeScript message maps) for each locale, then regenerates `client-messages.ts` for each locale.
+- `bun run i18n:extract` — scans `src/` for `<Trans>`, `t\`…\``, `msg\`…\``macros and writes/updates all`.po`files (overwrites; cleans stale entries with`--clean`).
+- `bun run i18n:compile` — compiles `.po` → `.ts` (TypeScript message maps) for each locale, then regenerates `client-messages.ts` for each locale.
 
 **Both `.po` and `.ts` files must be committed.** The `.ts` files are required at runtime; omitting them breaks the build.
 
 After adding or changing any user-visible string:
 
-1. Run `pnpm i18n:sync`.
+1. Run `bun run i18n:sync`.
 2. Open each non-`en` `.po` file and fill in empty `msgstr ""` entries.
-3. Run `pnpm i18n:sync` again to recompile.
+3. Run `bun run i18n:sync` again to recompile.
 4. Commit both `.po` and `.ts` changes.
 
-Run `pnpm i18n:compile 2>&1 | tail -5` periodically to validate `.po` syntax after manual edits.
+Run `bun run i18n:compile 2>&1 | tail -5` periodically to validate `.po` syntax after manual edits.
 
 ---
 
@@ -233,7 +233,7 @@ The `.po` files are large (the `en` source is ~900 KB, ~5400 entries). Per-entry
 
     The merge validates everything first and writes nothing on any error. It rejects unknown keys, keys that are already translated, blank translations, and translations whose `{name}` / `{0}` placeholders (count included) or `<0>` tags differ from the source. Translations may reorder placeholders and tags, but tags must stay properly paired and nested. Malformed braces (a lost closing brace) and complex ICU placeholders (`plural`, `select`) are rejected rather than accepted; landing has none, so translate such a message by hand. The file is re-serialized with the same formatter options as `lingui.config.mjs`, so a merge of `{}` leaves the catalog byte-identical.
 
-4. Run `pnpm i18n:compile` afterwards. `--locales-dir <dir>` points both commands at a copy of `src/i18n/locales` for dry runs.
+4. Run `bun run i18n:compile` afterwards. `--locales-dir <dir>` points both commands at a copy of `src/i18n/locales` for dry runs.
 
 For small additions (< 50 strings/locale) per-entry `Edit` is still fine.
 

@@ -1,9 +1,10 @@
+import { vi } from 'bun:test';
+
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as ManagedRuntime from 'effect/ManagedRuntime';
-import { vi } from 'vitest';
 
 import { emptyFn } from '@rnw-community/shared';
 

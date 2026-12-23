@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import {
     CategorySourceEnum,
     ExpenseTransactionCreateInputSchema,
@@ -11,7 +13,6 @@ import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import { createFormControl } from 'react-hook-form';
-import { vi } from 'vitest';
 
 import { useUpdateTransactionForm } from '../src/transaction/hook/use-update-transaction-form.hook';
 

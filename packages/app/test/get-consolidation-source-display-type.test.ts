@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { TransactionConsolidationTypeEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
-import { describe, expect, it } from '@effect/vitest';
 
 import { getConsolidationSourceDisplayType } from '../src/transaction/utils/get-consolidation-source-display-type.util';
 
@@ -14,6 +15,6 @@ describe('getConsolidationSourceDisplayType', () => {
                 { entryType, sourceType: TransactionTypeEnum.EXPENSE },
                 TransactionConsolidationTypeEnum.ATM_CASH_WITHDRAWAL
             )
-        ).toBe(expected);
+        ).toBe<TransactionTypeEnum>(expected);
     });
 });

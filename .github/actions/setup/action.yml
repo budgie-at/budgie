@@ -1,5 +1,5 @@
 name: Setup workspace
-description: pnpm, Node, the package manager cache and a frozen install. Run after actions/checkout.
+description: Node, Bun, the package manager cache and a frozen install. Run after actions/checkout.
 
 inputs:
     node-version:
@@ -23,22 +23,25 @@ outputs:
 runs:
     using: composite
     steps:
-        - name: Setup pnpm
-          uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
         - name: Setup Node
           uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
           with:
               node-version: ${{ inputs.node-version }}
 
+        - name: Setup Bun
+          uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+          with:
+              bun-version-file: package.json
+              no-cache: true
+
         - name: Restore package manager cache
           id: pm-cache
-          uses: rnw-community/mobile-ci/actions/node-pm-cache@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+          uses: rnw-community/mobile-ci/actions/node-pm-cache@8f7ddfa8f1e53b59118844ebd264c08cc2c84c2f # v5.0.0
           with:
-              package-manager: pnpm
+              package-manager: bun
 
         - name: Install dependencies
           shell: bash
           env:
               RNLLAMA_SKIP_POSTINSTALL: ${{ inputs.skip-llama-postinstall == 'true' && '1' || '' }}
-          run: pnpm install --frozen-lockfile
+          run: bun install --frozen-lockfile

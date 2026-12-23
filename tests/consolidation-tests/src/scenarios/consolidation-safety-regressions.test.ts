@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { ConsolidationCandidateRepository, ConsolidationCoordinatorService } from '@budgie/consolidation';
 import {
     AccountEntityTable,
@@ -17,7 +19,6 @@ import { TransferConsolidationService } from '@budgie/ledger';
 import { expect, layer } from '@effect/vitest';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 

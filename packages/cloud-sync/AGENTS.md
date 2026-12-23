@@ -5,12 +5,12 @@ iCloud sync domain logic: record mapping, upload, apply, restore reconciliation,
 ## Commands
 
 ```bash
-pnpm build                    # Build package
-pnpm ts                       # Native TypeScript 7 check
-pnpm lint                     # Oxlint (incl. local `lint-rules/` plugin)
+bun run build                    # Build package
+bun run ts                       # Native TypeScript 7 check
+bun run lint                     # Oxlint (incl. local `lint-rules/` plugin)
 ```
 
-Integration verification lives in `tests/sync-tests/src/scenarios/cloud-sync/` and runs with `pnpm --filter @budgie-at/sync-tests test`.
+Integration verification lives in `tests/sync-tests/src/scenarios/cloud-sync/` and runs with `bun run --filter @budgie-at/sync-tests test`.
 
 ## Structure
 

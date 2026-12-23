@@ -1,3 +1,5 @@
+import { afterEach, beforeEach, vi } from 'bun:test';
+
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { NativeCallError } from '@app/@generic/error/native-call.error';
 import {
@@ -26,7 +28,6 @@ import * as Queue from 'effect/Queue';
 import * as Semaphore from 'effect/Semaphore';
 import * as TestClock from 'effect/testing/TestClock';
 import { Platform } from 'react-native';
-import { afterEach, beforeEach, vi } from 'vitest';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
 

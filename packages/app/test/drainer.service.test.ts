@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { ExchangeRateEntityTable, TransactionEntityTable } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import { getTableName } from 'drizzle-orm';
@@ -12,7 +14,6 @@ import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Semaphore from 'effect/Semaphore';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';

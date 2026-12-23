@@ -10,11 +10,14 @@ module.exports = {
         const commands = [];
 
         if (lintFiles.length > 0) {
-            commands.push(`effect-tsgo --tsrs-lint oxlint --type-aware --deny-warnings --fix ${lintFiles.join(' ')}`);
+            commands.push(`bun lint --no-script --type-aware --deny-warnings --fix ${lintFiles.join(' ')}`);
+            commands.push(
+                `effect-tsgo --tsrs-lint oxlint --config .oxlintrc.effect.json --type-aware --deny-warnings --fix ${lintFiles.join(' ')}`
+            );
         }
 
         if (formatFiles.length > 0) {
-            commands.push(`oxfmt --write ${formatFiles.join(' ')}`);
+            commands.push(`bun fmt --no-script ${formatFiles.join(' ')}`);
         }
 
         return commands;
@@ -22,12 +25,12 @@ module.exports = {
     '*.{md,js,mjs,cjs}': filenames => {
         const files = filenames.filter(file => !isLocaleCatalogFile(file));
 
-        return files.length === 0 ? [] : [`oxfmt --write ${files.join(' ')}`];
+        return files.length === 0 ? [] : [`bun fmt --no-script ${files.join(' ')}`];
     },
     '!(package).json': filenames => {
         const files = filenames.filter(file => !isLocaleCatalogFile(file));
 
-        return files.length === 0 ? [] : [`oxfmt --write ${files.join(' ')}`];
+        return files.length === 0 ? [] : [`bun fmt --no-script ${files.join(' ')}`];
     },
-    'package.json': ['sort-package-json', 'oxfmt --write']
+    'package.json': ['sort-package-json', 'bun fmt --no-script']
 };

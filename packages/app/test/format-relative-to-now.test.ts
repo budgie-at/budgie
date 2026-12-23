@@ -1,4 +1,5 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
+
 import { createIntl } from '@formatjs/intl';
 
 import { formatRelativeToNow } from '../src/i18n/utils/format-relative-to-now.util';

@@ -1,6 +1,7 @@
+import { vi } from 'bun:test';
+
 import { AccountTypeEnum, ExternalSourceEnum, SyncModeEnum, SyncStatusEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
-import { vi } from 'vitest';
 
 import { isInitialSyncIncomplete } from '../../sync/src/core/utils/is-initial-sync-incomplete.util';
 import { selectAnalyticsHistorySyncs } from '../src/sync/utils/select-analytics-history-syncs.util';

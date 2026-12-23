@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { CloudSyncStatusEnum, SyncOutboxRepository } from '@budgie/cloud-sync';
 import { SyncRepository } from '@budgie/contracts';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
@@ -6,7 +8,6 @@ import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 

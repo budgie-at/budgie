@@ -15,12 +15,12 @@
     "types": "./dist/esm/index.d.ts",
     "scripts": {
         "build": "effect-tsgo tsrs -p tsconfig.json",
-        "build:watch": "pnpm build --watch",
+        "build:watch": "bun run build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
-        "eval:categorization": "sh -c 'set -e; if [ \"$1\" = -- ]; then shift; fi; test -f \"$1\"; mkdir -p \"$HOME/.cache\" && BUDGIE_BACKUP_DB=\"$(realpath \"$1\")\" TMPDIR=\"$HOME/.cache\" vitest run test/categorization-eval.test.ts' eval-categorization",
-        "test": "vitest run",
-        "test:watch": "vitest",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-test.json -p tsconfig.test.json"
+        "eval:categorization": "sh -c 'set -e; if [ \"$1\" = -- ]; then shift; fi; test -f \"$1\"; mkdir -p \"$HOME/.cache\" && BUDGIE_BACKUP_DB=\"$(realpath \"$1\")\" TMPDIR=\"$HOME/.cache\" CI=false bun test --timeout=20000 ./test/categorization-eval.test.ts' eval-categorization",
+        "test": "CI=false bun test --parallel=4 --timeout=20000",
+        "test:watch": "bun test --isolate --watch --timeout=20000",
+        "ts": "bun check --no-script -p tsconfig.json && bun check --no-script -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/ai": "workspace:*",
@@ -36,7 +36,6 @@
         "@effect/vitest": "4.2.1",
         "@types/node": "26.6.12",
         "node-llama-cpp": "3.22.2",
-        "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vitest": "5.1.2"
+        "typescript": "npm:@typescript/typescript6@6.0.2"
     }
 }

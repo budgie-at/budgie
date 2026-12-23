@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { CloudSyncService } from '@budgie/cloud-sync';
 import { Db } from '@budgie/contracts';
 import { TransferConsolidationDrainerService } from '@budgie/sync';
@@ -6,7 +8,6 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
-import { vi } from 'vitest';
 
 import { DatabaseLifecycleOperationEnum } from '../src/@generic/drizzle/enum/database-lifecycle-operation.enum';
 import { DatabaseConnectionService } from '../src/@generic/drizzle/service/database-connection.service';

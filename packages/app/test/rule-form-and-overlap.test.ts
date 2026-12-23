@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import {
     PERSONAL_SYNC_ZONE,
     RuleActionTypeEnum,
@@ -6,7 +8,6 @@ import {
     RuleConditionOperatorEnum
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
-import { vi } from 'vitest';
 
 import { getOverlappingRuleIds } from '../src/rule/utils/get-overlapping-rule-ids.util';
 import { getRuleFormIssue } from '../src/rule/utils/get-rule-form-issue.util';

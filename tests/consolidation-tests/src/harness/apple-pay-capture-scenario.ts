@@ -1,6 +1,7 @@
+import { expect } from 'bun:test';
+
 import { CategorySourceEnum, ExternalSourceEnum } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import {
     APPLE_PAY_CAPTURE_BASE_OPERATED_AT,
@@ -75,7 +76,7 @@ export const expectBankRowDetails = Effect.fnUntraced(function* (
         categoryId: expected.categoryId,
         categorySource: expected.categorySource
     });
-    expect(yield* testQueryService.fetchTransactionTagIds(bankTransactionId)).toEqual(expected.tagIds);
+    expect(yield* testQueryService.fetchTransactionTagIds(bankTransactionId)).toEqual<readonly number[]>(expected.tagIds);
     expect((yield* testQueryService.fetchTransactionById(bankTransactionId)).comment).toBe(expected.comment);
 });
 

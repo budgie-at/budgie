@@ -41,7 +41,7 @@ dependencies installed (`npm ci` in `e2e/`):
 
 ```bash
 SIMLOCK_URL=<gateway> SIMLOCK_TOKEN=<agent token> \
-  pnpm --filter @budgie-at/app-tests screenshots:capture --app <path/to/Base.app>
+  bun run --filter @budgie-at/app-tests screenshots:capture --app <path/to/Base.app>
 ```
 
 The runner hands the e2e project's media capture (`e2e/media.config.ts`) the same
@@ -73,7 +73,7 @@ before composing.
 ## Compose
 
 ```bash
-pnpm --filter @budgie-at/app-tests screenshots:compose all all
+bun run --filter @budgie-at/app-tests screenshots:compose all all
 ```
 
 Or directly:
@@ -97,7 +97,7 @@ leave a locale half-published. Composition detail and the design system live in
 
 1. Rebuild and reinstall the E2E app from the current branch.
 2. Refresh date-sensitive fixtures so the seeded data reads as current.
-3. `pnpm --filter @budgie-at/app-tests screenshots:capture --app <.app>` (both devices run by default).
+3. `bun run --filter @budgie-at/app-tests screenshots:capture --app <.app>` (both devices run by default).
 4. `screenshots:compose all all` and review `variants/light` and `variants/dark`.
    `variants/dark` (the deployed variant) and `variants/6.117.0-dark` are committed; `variants/light` is gitignored.
 5. Commit `variants/dark` and any caption edits; `raw/` and other variants are

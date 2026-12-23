@@ -1,9 +1,10 @@
+import { vi } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Atom from 'effect/reactivity/Atom';
 import * as Stream from 'effect/Stream';
-import { vi } from 'vitest';
 
 import { emptyFn } from '@rnw-community/shared';
 

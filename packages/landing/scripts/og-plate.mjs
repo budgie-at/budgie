@@ -20,9 +20,9 @@ const HERO_SCENE_SUFFIX = '-1';
 const listEntries = (directory, isDirectory) =>
     existsSync(directory)
         ? readdirSync(directory, { withFileTypes: true })
-            .filter(entry => (isDirectory ? entry.isDirectory() : entry.isFile() && !entry.name.startsWith('.')))
-            .map(entry => entry.name)
-            .sort()
+              .filter(entry => (isDirectory ? entry.isDirectory() : entry.isFile() && !entry.name.startsWith('.')))
+              .map(entry => entry.name)
+              .sort()
         : [];
 
 const resolveHeroStill = (slug, locale) => {
@@ -65,11 +65,10 @@ const writePlate = ({ still, plate }) => {
 };
 
 const collectPlateFiles = () =>
-    listEntries(PLATE_ROOT, true).flatMap(slug =>
-        listEntries(join(PLATE_ROOT, slug), false).map(name => join(PLATE_ROOT, slug, name))
-    );
+    listEntries(PLATE_ROOT, true).flatMap(slug => listEntries(join(PLATE_ROOT, slug), false).map(name => join(PLATE_ROOT, slug, name)));
 
-const renderFingerprints = plates => `${JSON.stringify(Object.fromEntries(plates.map(({ key, fingerprint }) => [key, fingerprint])), null, 4)}\n`;
+const renderFingerprints = plates =>
+    `${JSON.stringify(Object.fromEntries(plates.map(({ key, fingerprint }) => [key, fingerprint])), null, 4)}\n`;
 
 const plates = collectPlates();
 
@@ -78,15 +77,15 @@ if (process.argv.includes('--check')) {
     const committed = existsSync(FINGERPRINT_PATH) ? readFileSync(FINGERPRINT_PATH, 'utf8') : '';
     const errors = plates
         .filter(({ plate }) => !existsSync(plate))
-        .map(({ plate }) => `${relative(LANDING_ROOT, plate)} is missing, run pnpm media:og`)
+        .map(({ plate }) => `${relative(LANDING_ROOT, plate)} is missing, run bun run media:og`)
         .concat(
             collectPlateFiles()
                 .filter(plate => !expected.has(plate))
-                .map(plate => `${relative(LANDING_ROOT, plate)} has no matching dark capture, run pnpm media:og`)
+                .map(plate => `${relative(LANDING_ROOT, plate)} has no matching dark capture, run bun run media:og`)
         );
 
     if (committed !== renderFingerprints(plates)) {
-        errors.push('public/og-plate/fingerprint.json does not match the current dark captures, run pnpm media:og');
+        errors.push('public/og-plate/fingerprint.json does not match the current dark captures, run bun run media:og');
     }
 
     if (errors.length > 0) {

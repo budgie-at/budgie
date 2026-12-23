@@ -1,8 +1,9 @@
+import { beforeEach, vi } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
-import { beforeEach, vi } from 'vitest';
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { NetworkTypeEnum } from '../src/@generic/enum/network-type.enum';

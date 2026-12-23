@@ -4,24 +4,24 @@
     "private": true,
     "scripts": {
         "android": "expo run:android",
-        "bench:budget-spent": "node --experimental-strip-types scripts/bench-budget-spent.ts",
+        "bench:budget-spent": "bun scripts/bench-budget-spent.ts",
         "bundle:analyze": "EXPO_ATLAS=1 expo export --platform ios --output-dir dist/atlas && expo-atlas .expo/atlas.jsonl",
         "clear": "rimraf dist node_modules/.cache .turbo .expo",
-        "db:generate": "drizzle-kit generate && node --experimental-strip-types scripts/sync-latest-migration.ts",
-        "eas-build-post-install": "cd ../.. && pnpm exec turbo run build --filter='@budgie/*'",
-        "generate:icons": "node --experimental-strip-types scripts/generate-icons-constant.ts",
+        "db:generate": "drizzle-kit generate && bun scripts/sync-latest-migration.ts",
+        "eas-build-post-install": "cd ../.. && bunx --no-install turbo run build --filter='@budgie/*'",
+        "generate:icons": "bun scripts/generate-icons-constant.ts",
         "i18n:compile": "lingui compile --strict --typescript",
         "i18n:extract": "lingui extract --overwrite --clean",
-        "i18n:sync": "pnpm i18n:extract && pnpm i18n:compile",
+        "i18n:sync": "bun run i18n:extract && bun run i18n:compile",
         "ios": "EXPO_PUBLIC_AI_DISABLE=true APP_VARIANT=development expo run:ios",
         "ios:device": "EXPO_PUBLIC_AI_DISABLE=true APP_VARIANT=development expo run:ios --device",
         "prebuild": "expo prebuild --clean",
         "prebuild:dev": "EXPO_PUBLIC_AI_DISABLE=true APP_VARIANT=development expo prebuild --clean",
         "start": "expo start --dev-client",
         "start:clear": "expo start --dev-client -c",
-        "store:notes": "node --experimental-strip-types scripts/generate-store-release-notes.ts",
-        "test": "vitest run",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
+        "store:notes": "bun scripts/generate-store-release-notes.ts",
+        "test": "TZ=America/New_York CI=false bun test --parallel=4",
+        "ts": "bun check --no-script -p tsconfig.json && bun check --no-script -p tsconfig.app.json"
     },
     "dependencies": {
         "@budgie/ai": "workspace:*",
@@ -137,8 +137,7 @@
         "eas-build-cache-provider": "^25.1.1",
         "emojibase-data": "~18.0.0",
         "expo-atlas": "^0.5.0",
-        "tailwindcss": "^4.3.5",
-        "vitest": "5.1.2"
+        "tailwindcss": "^4.3.5"
     },
     "expo": {
         "autolinking": {

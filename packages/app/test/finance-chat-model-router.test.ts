@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { AiLanguageModelEnum, DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
@@ -10,7 +12,6 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
-import { vi } from 'vitest';
 
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
 import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.service';

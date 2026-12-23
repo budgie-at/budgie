@@ -1,10 +1,11 @@
+import { vi } from 'bun:test';
+
 import { RuleApplicationDrainerService } from '@app/rule/service/rule-application-drainer.service';
 import { CategorySourceEnum, DbError, ExternalSourceEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
 import { RuleEngineService } from '@budgie/rules';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
-import { vi } from 'vitest';
 
 import { inWorkload, TestClockLayer, Workload } from '../../harness';
 import { advanceScheduledDrain } from '../../harness/scheduler/advance-scheduled-drain';

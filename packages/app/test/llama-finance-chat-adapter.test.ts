@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
 import { FinanceChatEventEnum, FinanceChatToolEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
@@ -6,7 +8,6 @@ import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
 import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
-import { vi } from 'vitest';
 
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
 import { AiNotReadyError } from '../src/ai/error/ai-not-ready.error';

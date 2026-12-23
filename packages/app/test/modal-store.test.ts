@@ -1,6 +1,7 @@
+import { vi } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 import { ModalStore } from '../src/@generic/store/modal.store';
 

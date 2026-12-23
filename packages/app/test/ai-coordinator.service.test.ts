@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -6,7 +8,6 @@ import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Atom from 'effect/reactivity/Atom';
 import * as Semaphore from 'effect/Semaphore';
-import { vi } from 'vitest';
 
 import { emptyFn } from '@rnw-community/shared';
 

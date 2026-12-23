@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { RefundConsolidationService } from '@budgie/consolidation';
 import {
     AccountBalanceRepository,
@@ -24,7 +26,6 @@ import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
-import { vi } from 'vitest';
 
 import {
     RealDrainerTestClockLayer,

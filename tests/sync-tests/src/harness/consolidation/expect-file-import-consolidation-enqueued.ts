@@ -1,6 +1,7 @@
+import { expect } from 'bun:test';
+
 import { TransferConsolidationDrainerService } from '@budgie/sync';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 export const expectFileImportConsolidationEnqueued = Effect.fnUntraced(function* (transactionId: number | undefined) {
     const transferConsolidationDrainerService = yield* TransferConsolidationDrainerService;

@@ -1,8 +1,9 @@
+import { vi } from 'bun:test';
+
 import { HistoricalExchangeRateRepository } from '@budgie/market';
 import { BinanceSyncService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 import {
     binanceStub,

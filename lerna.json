@@ -1,15 +1,11 @@
 {
-  "packages": [
-    "packages/*"
-  ],
-  "command": {
-    "publish": {
-      "conventionalCommits": true,
-      "allowBranch": [
-        "main"
-      ]
-    }
-  },
-  "npmClient": "pnpm",
-  "version": "6.208.5"
+    "packages": ["packages/*"],
+    "command": {
+        "publish": {
+            "conventionalCommits": true,
+            "allowBranch": ["main"]
+        }
+    },
+    "npmClient": "npm",
+    "version": "6.208.5"
 }

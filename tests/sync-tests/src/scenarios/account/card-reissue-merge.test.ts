@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import {
     AccountEntityTable,
     AccountExternalIdEntityTable,
@@ -18,7 +20,6 @@ import { AccountReissueMergeService, ExternalAccountService, SyncRepairService, 
 import { describe, expect, it } from '@effect/vitest';
 import { eq, isNull } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 import { fetchAccountBalance, seed, testDb, TestLayer } from '../../harness';
 import {

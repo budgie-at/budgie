@@ -1,8 +1,9 @@
+import { beforeEach, vi } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Atom from 'effect/reactivity/Atom';
-import { beforeEach, vi } from 'vitest';
 
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
 import { AiSubsystemStatusEnum } from '../src/ai/enum/ai-subsystem-status.enum';

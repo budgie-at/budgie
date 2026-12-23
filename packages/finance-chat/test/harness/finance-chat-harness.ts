@@ -51,7 +51,7 @@ export const withProfile = (overrides: Partial<FinanceChatProfileInterface>): Fi
 
 export const textSnapshot = (text: string): FinanceChatModelEvent => ({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text });
 
-export const toolStarted = (tool: string): FinanceChatModelEvent => ({ type: FinanceChatEventEnum.TOOL_STARTED, tool });
+const toolStarted = (tool: string): FinanceChatModelEvent => ({ type: FinanceChatEventEnum.TOOL_STARTED, tool });
 
 export const answerDone = (text: string): FinanceChatModelEvent => ({ type: FinanceChatEventEnum.ANSWER_DONE, text });
 

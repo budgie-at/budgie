@@ -1,5 +1,6 @@
+import { vi } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
-import { vi } from 'vitest';
 
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 vi.mock('react-native-reanimated', () => ({ useSharedValue: () => ({ get: () => 0, set: vi.fn() }) }));

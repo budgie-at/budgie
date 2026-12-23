@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { CategorizeInboxSectionEnum } from '@budgie/categorization';
-import { describe, expect, it } from '@effect/vitest';
 
 import { CategorizeInboxFindingKindEnum } from '../src/categorize-inbox/enum/categorize-inbox-finding-kind.enum';
 import { getCategorizeInboxFinding } from '../src/categorize-inbox/utils/get-categorize-inbox-finding.util';

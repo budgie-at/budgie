@@ -8,4 +8,3 @@ export { makeNodeRsaSigner } from './crypto/make-node-rsa-signer';
 export { makeBinanceKline } from './crypto/make-binance-kline';
 export { TestQueryService } from './query/service/test-query.service';
 export { TestSeedService } from './seed/service/test-seed.service';
-export { createTestInlineShimPlugin, createTestVitestConfig } from './vitest/create-test-inline-shim-plugin';

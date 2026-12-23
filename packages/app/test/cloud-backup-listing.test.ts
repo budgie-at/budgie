@@ -1,8 +1,9 @@
+import { vi } from 'bun:test';
+
 import { CloudSyncTransportError, ICloudErrorCode } from '@budgie/cloud-sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import { vi } from 'vitest';
 
 import { cloudBackupListing } from '../src/cloud-backup/constant/cloud-backup-listing-atom.constant';
 import { CloudRestoreService } from '../src/cloud-backup/service/cloud-restore.service';

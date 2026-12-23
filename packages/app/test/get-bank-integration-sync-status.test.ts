@@ -1,5 +1,6 @@
+import { expect, it } from 'bun:test';
+
 import { ExternalSourceEnum, SyncEntityInterface, SyncModeEnum, SyncStatusEnum } from '@budgie/contracts';
-import { expect, it } from '@effect/vitest';
 
 import { BankIntegrationSyncStatusEnum } from '../src/sync/enum/bank-integration-sync-status.enum';
 import { getBankIntegrationSyncStatus } from '../src/sync/utils/get-bank-integration-sync-status.util';

@@ -5,9 +5,9 @@ Shared domain model and type system for Budgie. Contains Drizzle ORM tables, Eff
 ## Commands
 
 ```bash
-pnpm build                    # Build package (required after changes)
-pnpm ts                       # Native TypeScript 7 check
-pnpm lint                     # Oxlint (incl. local `lint-rules/` plugin)
+bun run build                    # Build package (required after changes)
+bun run ts                       # Native TypeScript 7 check
+bun run lint                     # Oxlint (incl. local `lint-rules/` plugin)
 ```
 
 ## Structure
@@ -371,7 +371,7 @@ where: isNull(AccountEntityTable.deletedAt)
 
 ## Testing
 
-Production packages host no unit tests. Cover schemas through the integration suites under `tests/` and `pnpm ts` / `pnpm lint`.
+Production packages host no unit tests. Cover schemas through the integration suites under `tests/` and `bun run ts` / `bun run lint`.
 
 ## Export Rules
 
@@ -401,7 +401,7 @@ export { AccountEntityRelations } from './account/relations/account-entity.relat
 After modifying contracts, rebuild for app to see changes:
 
 ```bash
-pnpm build
+bun run build
 # Then in app:
-cd ../app && pnpm db:generate  # If table structure changed
+cd ../app && bun run db:generate  # If table structure changed
 ```

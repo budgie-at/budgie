@@ -1,3 +1,6 @@
+// jscpd:ignore-start
+import { vi } from 'bun:test';
+
 import { ExternalSourceEnum, SyncRepository } from '@budgie/contracts';
 import { MONOBANK_RATE_LIMIT_MS } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
@@ -7,7 +10,6 @@ import * as Fiber from 'effect/Fiber';
 import * as FiberSet from 'effect/FiberSet';
 import * as TestClock from 'effect/testing/TestClock';
 import { HttpResponse, http } from 'msw';
-import { vi } from 'vitest';
 
 import {
     buildMonobank,
@@ -21,6 +23,7 @@ import {
 import { seedMonobankForwardSyncAccounts } from '../../harness/monobank/seed-monobank-forward-sync-accounts';
 import { mockServer } from '../../harness/scenario/mock-server';
 import { testRuntime } from '../../harness/scenario/test-runtime';
+// jscpd:ignore-end
 
 const statementEndpoint = 'https://api.monobank.ua/personal/statement/:account/:from/:to';
 const statementAccountParam = 'account';

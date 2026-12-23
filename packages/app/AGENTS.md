@@ -5,21 +5,21 @@ Main mobile application built with Expo 58, React 19 + Compiler, Expo Router 58,
 ## Commands
 
 ```bash
-pnpm start                    # Expo dev server
-APP_VARIANT=development EXPO_PUBLIC_AI_DISABLE=true pnpm start --port 8082
+bun run start                    # Expo dev server
+APP_VARIANT=development EXPO_PUBLIC_AI_DISABLE=true bun run start --port 8082
                               # Expo dev server with @budgie/contracts service logs enabled
-pnpm ios                      # Run on iOS simulator
-pnpm android                  # Run on Android emulator
-pnpm web                      # Run on web
+bun run ios                      # Run on iOS simulator
+bun run android                  # Run on Android emulator
+bun run web                      # Run on web
 
-pnpm db:generate              # Generate Drizzle migrations (after schema changes in contracts)
-pnpm i18n:sync                # Extract & compile i18n translations
+bun run db:generate              # Generate Drizzle migrations (after schema changes in contracts)
+bun run i18n:sync                # Extract & compile i18n translations
 
 # IMPORTANT: After modifying any user-facing text:
-pnpm i18n:sync
+bun run i18n:sync
 ```
 
-Before `pnpm ios` against a simulator you booted yourself, slim it: `. ../../tests/app-tests/scripts/mobile-ci-slim-simulator.sh && slim_simulator <udid>`. Every simulator this repo touches runs slim — see root `AGENTS.md`, "Simulator Dev Testing".
+Before `bun run ios` against a simulator you booted yourself, slim it: `. ../../tests/app-tests/scripts/mobile-ci-slim-simulator.sh && slim_simulator <udid>`. Every simulator this repo touches runs slim — see root `AGENTS.md`, "Simulator Dev Testing".
 
 OTA updates only carry assets matching `updates.assetPatternsToBeBundled` in `app.config.js` (`assets/icons/*`). An image required from anywhere else renders blank after an OTA until the next store build, and E2E cannot catch it because its build has updates disabled. Changing that pattern moves the native fingerprint, so put new images in `assets/icons/`.
 
@@ -531,7 +531,7 @@ const FormField = ({ name }: { name: string }) => {
 ### After Changes
 
 ```bash
-pnpm i18n:sync
+bun run i18n:sync
 ```
 
 ## Data Layer
@@ -721,7 +721,7 @@ protected emptySnapshot(): AiSystemSnapshotInterface {
 When starting Metro to watch service logs, always include `APP_VARIANT=development`, for example:
 
 ```bash
-APP_VARIANT=development EXPO_PUBLIC_AI_DISABLE=true pnpm start --port 8082
+APP_VARIANT=development EXPO_PUBLIC_AI_DISABLE=true bun run start --port 8082
 ```
 
 Also verify the foreground bundle is the dev app (`com.vitalyiegorov.budgie.dev` on iOS), not the E2E app. The E2E build (`com.vitalyiegorov.budgie.e2e`) has `EXPO_PUBLIC_LOGGING_DISABLE=true` baked in, so Metro cannot re-enable service logs for that installed binary. If the wrong app is foreground, launch/reinstall the dev build or rebuild the target variant with logging enabled before debugging logs.

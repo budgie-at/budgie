@@ -1,3 +1,5 @@
+import { beforeEach } from 'bun:test';
+
 import {
     AiLanguageModelEnum,
     AiModelUnavailableReasonEnum,
@@ -14,7 +16,6 @@ import * as Layer from 'effect/Layer';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
-import { beforeEach } from 'vitest';
 
 import {
     financeChatLiveTextAtom,

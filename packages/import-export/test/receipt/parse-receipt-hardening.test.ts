@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { convertToMicroUnits, CurrencyEnum } from '@budgie/contracts';
-import { describe, expect, it } from '@effect/vitest';
 
 import { isDefined } from '@rnw-community/shared';
 
