@@ -118,6 +118,14 @@ the same suite with `E2E_PLATFORM=android` against emulators leased from the
 same farm. A missing Android base is built by Gradle on the Linux pool, never on
 a Mac. Tests that drive an iOS-only surface carry `platforms: ['ios']`.
 
+Farm jobs queue so that overlapping runs do not split the farm into runs of one
+or two devices. The concurrency group sits on the whole reusable-workflow call,
+so it is held during the plan too; that is why `pr.yml` has two queues per
+platform and picks one by the parity of the run number (`farm-lane`). At most two
+pull request suites then use the farm: 6 of its 8 Android devices and 12 of its
+20 iOS devices. `media-smoke` and `store-screenshots` share the first iOS queue.
+Recount before adding a queue or raising `e2e-workers`.
+
 `.github/workflows/ios-native-cache.yml` is the warm-up that publishes both bases.
 It runs on a push to `main` touching `packages/app/**`, the lockfile or the
 workspace manifests, and it can be dispatched with `force-base: true` for the two
