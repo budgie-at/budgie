@@ -215,6 +215,7 @@ const finishRestoreAfterRestart = <E>(
 
                 yield* endPause(service);
                 expect(yield* goneTagZones).toEqual(waiting);
+                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.UPDATE_REQUIRED);
                 expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.FETCHING);
 
                 yield* restartEngine(service);
@@ -394,12 +395,9 @@ describe('cloud-sync/household restore', () => {
 
     it.effect.each(ROLE_ZONE_CASES)('reconciles a paused zone after an upgrade, and the household last: %j', zoneCase =>
         finishRestoreAfterRestart(zoneCase, () =>
-            Effect.gen(function* () {
-                expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.UPDATE_REQUIRED);
-                yield* testDb.$client.unsafe(`UPDATE sync_pending SET payload = json_set(payload, '$.schemaVersion', ?)`, [
-                    SYNC_RECORD_SCHEMA_VERSION
-                ]);
-            })
+            testDb.$client
+                .unsafe(`UPDATE sync_pending SET payload = json_set(payload, '$.schemaVersion', ?)`, [SYNC_RECORD_SCHEMA_VERSION])
+                .pipe(Effect.asVoid)
         )
     );
 
@@ -608,6 +606,25 @@ describe('cloud-sync/household restore', () => {
                     })
                 );
             })
+    );
+
+    it.effect('keeps the restore unfinished when both zones are deleted at once', () =>
+        Effect.gen(function* () {
+            const restore = yield* restoreWithPausedZone(SyncZoneRoleEnum.OWNER, 'Personal');
+            const household = deletedHousehold(SyncZoneRoleEnum.OWNER);
+
+            yield* restore.context.run(
+                Effect.gen(function* () {
+                    const service = yield* restore.run;
+
+                    yield* service.handleZoneChange({
+                        ...household,
+                        deleted: [...household.deleted.map(zone => ({ ...zone, zoneName: 'Personal' })), ...household.deleted]
+                    });
+                    expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.FETCHING);
+                })
+            );
+        })
     );
 
     it.effect('uploads personal changes without sharing accounts while the household zone is paused', () =>
