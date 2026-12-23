@@ -17,7 +17,6 @@ import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
-import { extractFinanceToolCalls } from '../utils/extract-finance-tool-calls.util';
 import { isPendingFinanceToolCallStream } from '../utils/is-pending-finance-tool-call-stream.util';
 import { isRawFinanceToolCallOutput } from '../utils/is-raw-finance-tool-call-output.util';
 import { normalizeFinanceToolArguments } from '../utils/normalize-finance-tool-arguments.util';
@@ -61,6 +60,12 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             String.raw`\s*\[(?:${definitions.map(definition => definition.name).join('|')})(?:[\s{(_:][^\]]*)?(?:\]|$)`,
             'giu'
         );
+        const writtenToolPatterns = definitions.map(({ name }) => {
+            const phrase = name.replaceAll('_', String.raw`[\s_-]+`);
+
+            return new RegExp(String.raw`${name}|${phrase}(?:\(|[^\p{L}\p{N}]*\{)|^[^\p{L}\p{N}]*${phrase}[^\p{L}\p{N}]*$`, 'iu');
+        });
+        const lastIdentifierPattern = /\w+_\w*$/u;
         const digitPattern = /\d/u;
         const modelControlTokenPattern = /<ctrl\d+>/gu;
         const markdownListMarkerPattern = /^[ \t]*(?:\*|-(?![ \t]*(?:[\d\p{Sc}]|[A-Z]{3}[ \t]*\d)))[ \t]+/gmu;
@@ -277,13 +282,12 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const isUngrounded = (calls: Ref.Ref<number>, text: string) =>
             Ref.get(calls).pipe(Effect.map(callCount => callCount === 0 && digitPattern.test(text)));
 
-        const mentionsTool = (text: string): boolean => definitions.some(({ name }) => text.toUpperCase().includes(name));
+        const hasWrittenTool = (text: string): boolean => writtenToolPatterns.some(pattern => pattern.test(text));
 
-        const isToolNameStart = (text: string): boolean => {
-            const start = normalizeFinanceToolName(text);
-            const lastWord = /[A-Z_]{3,}$/u.exec(text)?.[0];
+        const isWritingTool = (text: string): boolean => {
+            const start = normalizeFinanceToolName(lastIdentifierPattern.exec(text)?.[0] ?? text);
 
-            return definitions.some(({ name }) => name.startsWith(start) || (isDefined(lastWord) && name.startsWith(lastWord)));
+            return hasWrittenTool(text) || definitions.some(({ name }) => name.startsWith(start));
         };
 
         const emitAnswer = (
@@ -297,8 +301,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 !isNotEmptyString(normalizeFinanceToolName(trimmed)) ||
                 trimmed.startsWith('{') ||
                 isRawFinanceToolCallOutput(trimmed) ||
-                mentionsTool(trimmed) ||
-                isNotEmptyArray(extractFinanceToolCalls(trimmed, definitionsByName.keys()))
+                hasWrittenTool(trimmed)
             ) {
                 return Stream.succeed(fallbackEvent);
             }
@@ -319,7 +322,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             if (event.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
                 const text = stripToolMarkup(event.text);
 
-                if (isPendingFinanceToolCallStream(event.text) || isToolNameStart(text) || mentionsTool(text)) {
+                if (isPendingFinanceToolCallStream(event.text) || isWritingTool(text)) {
                     return Stream.succeed<FinanceChatEvent>({ ...event, text: '' });
                 }
 

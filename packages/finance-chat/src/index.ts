@@ -24,7 +24,7 @@ export { UnsupportedLanguageError } from './engine/error/unsupported-language.er
 export { FinanceToolArgumentsError } from './engine/error/finance-tool-arguments.error';
 
 export { FINANCE_CHAT_CHARACTERS_PER_TOKEN, FINANCE_CHAT_MAX_TOOL_CALLS } from './engine/constant/finance-chat-limit.constant';
-export { APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, QWEN_1_7B_FINANCE_CHAT_PROFILE } from './engine/constant/finance-chat-profile.constant';
+export { APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, BUDGIE_LITE_FINANCE_CHAT_PROFILE } from './engine/constant/finance-chat-profile.constant';
 
 export type { ExtractedFinanceToolCallInterface } from './engine/interface/extracted-finance-tool-call.interface';
 export type { FinanceChatModelError } from './engine/interface/finance-chat-model-error.type';

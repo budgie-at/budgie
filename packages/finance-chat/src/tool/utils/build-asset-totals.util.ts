@@ -18,9 +18,9 @@ export const buildAssetTotals = (
 ) =>
     ASSET_GROUPS.map(({ key, types }) => {
         const ownAccounts = accounts.filter(account => types.includes(account.type) && !account.isSharedByOther);
-        const counted = ownAccounts.filter(account => account.includeInNetWorth && account.isValued);
-        const leftOutCount = ownAccounts.filter(account => account.balance !== 0 && !counted.includes(account)).length;
-        const total = context.formatAmount(counted.reduce((sum, account) => sum + account.convertedBalance, 0));
+        const isCounted = (account: BalanceAccountInterface): boolean => account.includeInNetWorth && account.isValued;
+        const leftOutCount = ownAccounts.filter(account => account.balance !== 0 && !isCounted(account)).length;
+        const total = context.formatAmount(ownAccounts.filter(isCounted).reduce((sum, account) => sum + account.convertedBalance, 0));
 
         return { key, value: isPositiveNumber(leftOutCount) ? `${total}, not counting ${leftOutCount} more with a balance` : total };
     });

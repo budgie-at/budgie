@@ -3,7 +3,7 @@ import {
     FINANCE_CHAT_CHARACTERS_PER_TOKEN,
     FinanceChatEventEnum,
     FinanceChatModel,
-    QWEN_1_7B_FINANCE_CHAT_PROFILE,
+    BUDGIE_LITE_FINANCE_CHAT_PROFILE,
     runFinanceToolCalls
 } from '@budgie/finance-chat';
 import * as Effect from 'effect/Effect';
@@ -119,7 +119,7 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
                 });
 
             return {
-                profile: Effect.succeed(QWEN_1_7B_FINANCE_CHAT_PROFILE),
+                profile: Effect.succeed(BUDGIE_LITE_FINANCE_CHAT_PROFILE),
                 countTokens: text => Effect.succeed(Math.ceil(text.length / FINANCE_CHAT_CHARACTERS_PER_TOKEN)),
                 respond: (request, executeTool) =>
                     Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(queue =>

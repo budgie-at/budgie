@@ -2,7 +2,7 @@ import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Stream from 'effect/Stream';
 
-import { QWEN_1_7B_FINANCE_CHAT_PROFILE } from '../src/engine/constant/finance-chat-profile.constant';
+import { BUDGIE_LITE_FINANCE_CHAT_PROFILE } from '../src/engine/constant/finance-chat-profile.constant';
 
 import { answerDone, ASK_INPUT, makeScriptedModel, makeTurn, runAsk, withProfile } from './harness/finance-chat-harness';
 import { TestDbLayer } from './test-context';
@@ -11,7 +11,7 @@ import type { FinanceChatAskInterface } from '../src/engine/interface/finance-ch
 import type { FinanceChatProfileInterface } from '../src/engine/interface/finance-chat-profile.interface';
 import type { FinanceChatTurnInterface } from '../src/engine/interface/finance-chat-turn.interface';
 
-const promptSentToModel = (input: FinanceChatAskInterface, profile: FinanceChatProfileInterface = QWEN_1_7B_FINANCE_CHAT_PROFILE) =>
+const promptSentToModel = (input: FinanceChatAskInterface, profile: FinanceChatProfileInterface = BUDGIE_LITE_FINANCE_CHAT_PROFILE) =>
     Effect.gen(function* () {
         const scripted = makeScriptedModel(() => Stream.make(answerDone('ok')), profile);
 

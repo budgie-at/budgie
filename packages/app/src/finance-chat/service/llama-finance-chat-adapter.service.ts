@@ -9,7 +9,7 @@ import {
     FinanceToolArgumentsError,
     isPendingFinanceToolCallStream,
     isRawFinanceToolCallOutput,
-    QWEN_1_7B_FINANCE_CHAT_PROFILE,
+    BUDGIE_LITE_FINANCE_CHAT_PROFILE,
     runFinanceToolCalls,
     stripFinanceChatThinking
 } from '@budgie/finance-chat';
@@ -223,7 +223,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             });
 
         return {
-            profile: Effect.succeed(QWEN_1_7B_FINANCE_CHAT_PROFILE),
+            profile: Effect.succeed(BUDGIE_LITE_FINANCE_CHAT_PROFILE),
 
             respond: (request: FinanceChatRequestInterface, executeTool: LlamaConversationInterface['executeTool']) =>
                 Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(queue =>
