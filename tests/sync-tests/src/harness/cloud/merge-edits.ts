@@ -25,9 +25,7 @@ const LIVE_MERGES = `transactions WHERE consolidation_type IS NOT NULL AND conso
 const mergeServices = Layer.mergeAll(
     TransactionService.layer,
     CategoryService.layer,
-    AccountArchiveService.layer.pipe(
-        Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect })))
-    ),
+    AccountArchiveService.layer.pipe(Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect })))),
     TransferConsolidationService.layer.pipe(
         Layer.provide(transferConsolidationBankFlowLayer),
         Layer.provide([
@@ -187,11 +185,17 @@ export const editsOf = (database: DB) => {
                       onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))
                   ),
         archive: (externalId: string) =>
-            Effect.flatMap(accountId(externalId), id => onServices(Effect.flatMap(AccountArchiveService, service => service.archiveById(id)))),
+            Effect.flatMap(accountId(externalId), id =>
+                onServices(Effect.flatMap(AccountArchiveService, service => service.archiveById(id)))
+            ),
         restore: (externalId: string) =>
-            Effect.flatMap(accountId(externalId), id => onServices(Effect.flatMap(AccountArchiveService, service => service.restoreById(id)))),
+            Effect.flatMap(accountId(externalId), id =>
+                onServices(Effect.flatMap(AccountArchiveService, service => service.restoreById(id)))
+            ),
         deleteAccount: (externalId: string) =>
-            Effect.flatMap(accountId(externalId), id => onServices(Effect.flatMap(AccountArchiveService, service => service.deleteById(id)))),
+            Effect.flatMap(accountId(externalId), id =>
+                onServices(Effect.flatMap(AccountArchiveService, service => service.deleteById(id)))
+            ),
         deleteCategory: (title: string) =>
             Effect.flatMap(idOf(`categories WHERE title = '${title}'`), id =>
                 onServices(Effect.flatMap(CategoryService, service => service.deleteById(id)))

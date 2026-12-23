@@ -141,11 +141,11 @@ describe('cloud-sync/share-split-transfer', () => {
                         encryptedFields: { icon: 'Tag', title: recordName, ...(parentSyncId !== undefined && { parentSyncId }) }
                     }
                 });
-                const categorizedLeg = leg.map(record =>
-                    editRecord(record, {
-                        entries: String(openRecord(record).encryptedFields['entries']).replace('{', '{"categorySyncId":"late-child",')
-                    })
-                );
+                const categorizedLeg = leg.map(record => {
+                    const [first, ...others] = JSON.parse(String(openRecord(record).encryptedFields['entries']));
+
+                    return editRecord(record, { entries: JSON.stringify([{ ...first, categorySyncId: 'late-child' }, ...others]) });
+                });
                 const transfers = queryRows(deviceB, "SELECT id FROM transactions WHERE type = 'TRANSFER'");
 
                 yield* resetTestDb(deviceB);

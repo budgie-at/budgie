@@ -5,10 +5,7 @@ import * as Effect from 'effect/Effect';
 import { startWith } from '../../harness/cloud/merge-devices';
 import { AMOUNT } from '../../harness/cloud/merge-edits';
 
-const pairRows = startWith(device => [
-    device.bank('tx-expense', { mcc: '4829' }),
-    device.bank('tx-income', { mcc: '4829', seconds: 5 })
-]);
+const pairRows = startWith(device => [device.bank('tx-expense', { mcc: '4829' }), device.bank('tx-income', { mcc: '4829', seconds: 5 })]);
 const captureRows = startWith(device => [device.bank('tx-expense', { mcc: '4829' }), device.capture(60)]);
 
 const merges = [
@@ -36,9 +33,7 @@ const accountRows = ['mono-from', 'mono-to'].flatMap(account =>
     }))
 );
 
-const categoryRows = [false, true].flatMap(isMerged =>
-    (['the deletion', 'the assignment'] as const).map(first => ({ isMerged, first }))
-);
+const categoryRows = [false, true].flatMap(isMerged => (['the deletion', 'the assignment'] as const).map(first => ({ isMerged, first })));
 
 describe('cloud-sync/cloud deletions that cascade', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('cascades', it => {
