@@ -87,9 +87,10 @@ export default function ConvertToTransferModal() {
         }
 
         resolveConvertToTransfer(true, true);
-        closeOwnRoute(2);
 
-        router.push({ pathname: '/transactions/[id]/transfer', params: { id: String(transactionId) } });
+        if (closeOwnRoute(2)) {
+            router.push({ pathname: '/transactions/[id]/transfer', params: { id: String(transactionId) } });
+        }
     };
 
     const { handleCommit, handleDismissed } = useMorphingSheetResult<boolean>(handleConverted);

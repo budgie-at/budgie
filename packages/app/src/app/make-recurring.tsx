@@ -22,8 +22,9 @@ export default function MakeRecurringScreen() {
 
     const handleResolved = (result: MakeRecurringResultType) => {
         if (result.kind === MakeRecurringResultKindEnum.CREATE) {
-            closeOwnRoute();
-            void router.push({ pathname: '/recurring/create', params: { transactionId: String(parsedTransactionId) } });
+            if (closeOwnRoute()) {
+                void router.push({ pathname: '/recurring/create', params: { transactionId: String(parsedTransactionId) } });
+            }
 
             return;
         }

@@ -103,9 +103,8 @@ test('21 transfer consolidation', { tags: ['transactions'] }, async ({ budgie })
     });
 });
 
-test('21 a link opened during the separate confirmation keeps its screen', { tags: ['transactions'] }, async ({ budgie }) => {
+const separateWithLinkOpened = async (budgie: b.Budgie, link: string) => {
     const ctx = budgie.ctx;
-
     await budgie.start({ fixture: '21.db' });
     await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
     await t.consolidateMatches(ctx);
@@ -113,10 +112,23 @@ test('21 a link opened during the separate confirmation keeps its screen', { tag
     await openConsolidationSources(ctx, 'P1_Out');
     await b.tapId(ctx, 'ConsolidationSourceModal.RevertButton');
     await expect(b.byText(ctx.screen, 'Separate transactions?')).toBeVisible({ timeout: 10_000 });
-    await b.openLink(ctx, 'budgie://transactions');
+    await b.openLink(ctx, link);
     await t.confirmRevertConsolidation(ctx);
+};
+
+test('21 a link opened during the separate confirmation keeps its screen', { tags: ['transactions'] }, async ({ budgie }) => {
+    const ctx = budgie.ctx;
+    await separateWithLinkOpened(budgie, 'budgie://transactions');
     await b.expectId(ctx, card('P1_In'), 10_000);
-    // The closing sheet navigates after its animation, and a screen that stays put gives nothing to wait on.
     await b.sleep(1_500);
     await b.expectId(ctx, 'TransactionsPage.Container', 3_000);
+});
+
+test('21 a screen opened over the separate confirmation stays', { tags: ['transactions'] }, async ({ budgie }) => {
+    const ctx = budgie.ctx;
+    await separateWithLinkOpened(budgie, 'budgie://categorize');
+    await b.sleep(3_000);
+    await b.expectId(ctx, 'CategorizeInboxPage.Container', 3_000);
+    await b.tapId(ctx, 'PageHeader.BackButton');
+    await b.expectId(ctx, card('P1_In'), 10_000);
 });
