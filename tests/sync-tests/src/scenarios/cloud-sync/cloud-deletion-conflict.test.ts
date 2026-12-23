@@ -340,6 +340,21 @@ describe('cloud-sync/conflicts that name something deleted here', () => {
             })
         );
 
+        it.effect('does not delete a transaction archived here that another device moved to a new account', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchange } = yield* strictly(shapes.pair.start);
+
+                yield* phone.archive('mono-from');
+                yield* tablet.reissue('mono-from', 'mono-new');
+                yield* tablet.deleteAccount('mono-from');
+                yield* tablet.push;
+                yield* phone.pull({ order: 'reverse', chunkSize: 1 });
+                yield* exchange;
+                yield* phone.expectCount(LIVE_EXPENSE, 1);
+                yield* tablet.expectCount(LIVE_EXPENSE, 1);
+            })
+        );
+
         it.effect.each(['upload', 'reverse'] as const)('takes an account that comes back in the same batch, %s', order =>
             Effect.gen(function* () {
                 const devices = yield* strictly(shapes.pair.start);
