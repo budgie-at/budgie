@@ -1,7 +1,7 @@
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isNotEmptyString, isString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString, isString } from '@rnw-community/shared';
 
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
 
@@ -77,12 +77,14 @@ export const extractFinanceToolCalls = (text: string, allowedToolNames: Iterable
 
     const stripped = stripFinanceChatThinking(text).trim();
     const jsonObjects = scanBalancedJsonObjects(stripped);
-    const argumentsJson = jsonObjects.at(0) ?? '{}';
-    const leadingName = canonicalByKey.get(normalizeFinanceToolName(stripped.split(argumentsJson)[0]));
+    const jsonCalls = jsonObjects.map(candidate => parseToolCallCandidate(candidate, canonicalByKey)).filter(isDefined);
 
-    if (isDefined(leadingName)) {
-        return [{ name: leadingName, argumentsJson }];
+    if (isNotEmptyArray(jsonCalls)) {
+        return jsonCalls;
     }
 
-    return jsonObjects.map(candidate => parseToolCallCandidate(candidate, canonicalByKey)).filter(isDefined);
+    const argumentsJson = jsonObjects.at(0) ?? '{}';
+    const writtenName = canonicalByKey.get(normalizeFinanceToolName(stripped.replace(argumentsJson, '')));
+
+    return isDefined(writtenName) ? [{ name: writtenName, argumentsJson }] : [];
 };

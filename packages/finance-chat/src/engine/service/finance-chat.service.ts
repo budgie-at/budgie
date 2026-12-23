@@ -17,7 +17,6 @@ import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
-import { extractFinanceToolCalls } from '../utils/extract-finance-tool-calls.util';
 import { isPendingFinanceToolCallStream } from '../utils/is-pending-finance-tool-call-stream.util';
 import { isRawFinanceToolCallOutput } from '../utils/is-raw-finance-tool-call-output.util';
 import { normalizeFinanceToolArguments } from '../utils/normalize-finance-tool-arguments.util';
@@ -277,10 +276,12 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const isUngrounded = (calls: Ref.Ref<number>, text: string) =>
             Ref.get(calls).pipe(Effect.map(callCount => callCount === 0 && digitPattern.test(text)));
 
-        const isToolNameStart = (text: string): boolean => {
-            const start = normalizeFinanceToolName(text.split('{')[0]);
+        const mentionsTool = (text: string): boolean => definitions.some(({ name }) => text.toUpperCase().includes(name));
 
-            return Array.from(definitionsByName.keys()).some(name => name.startsWith(start));
+        const isToolNameStart = (text: string): boolean => {
+            const start = normalizeFinanceToolName(text);
+
+            return definitions.some(({ name }) => name.startsWith(start));
         };
 
         const emitAnswer = (
@@ -291,9 +292,10 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             const trimmed = text.trim();
 
             if (
-                !isNotEmptyString(trimmed) ||
+                !isNotEmptyString(normalizeFinanceToolName(trimmed)) ||
+                trimmed.startsWith('{') ||
                 isRawFinanceToolCallOutput(trimmed) ||
-                isNotEmptyArray(extractFinanceToolCalls(trimmed, definitionsByName.keys()))
+                mentionsTool(trimmed)
             ) {
                 return Stream.succeed(fallbackEvent);
             }
@@ -314,7 +316,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             if (event.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
                 const text = stripToolMarkup(event.text);
 
-                if (isPendingFinanceToolCallStream(event.text) || isToolNameStart(text)) {
+                if (isPendingFinanceToolCallStream(event.text) || isToolNameStart(text) || mentionsTool(text)) {
                     return Stream.succeed<FinanceChatEvent>({ ...event, text: '' });
                 }
 

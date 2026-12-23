@@ -115,6 +115,13 @@ describe('extractFinanceToolCalls', () => {
         ]);
     });
 
+    it('reads a call object written after a tool name and leaves prose with braces alone', () => {
+        expect(
+            extractFinanceToolCalls('SPENDING_SUMMARY {"name":"SPENDING_SUMMARY","arguments":{"period":"THIS_MONTH"}}', ALLOWED_TOOLS)
+        ).toEqual([{ name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: '{"period":"THIS_MONTH"}' }]);
+        expect(extractFinanceToolCalls('Account balances: {Main} has €5.', ALLOWED_TOOLS)).toEqual([]);
+    });
+
     it('ignores JSON objects inside <think> blocks', () => {
         expect(extractFinanceToolCalls('<think>Maybe {"name": "ACCOUNT_BALANCES"}</think>No tool needed here.', ALLOWED_TOOLS)).toEqual([]);
     });

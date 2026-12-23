@@ -244,7 +244,9 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 '<RECURRING_CH',
                 '**RECURRING_CHARGES**',
                 '- RECURRING_CHARGES',
-                'RECURRING_CHARGES({"per'
+                'RECURRING_CHARGES({"per',
+                'Let me check: RECURRING_CHARGES {"per',
+                '<function=RECURRING'
             ];
             const scripted = makeScriptedModel(() => Stream.fromIterable([...snapshots.map(textSnapshot), answerDone('You have none.')]));
 
@@ -255,14 +257,16 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
-    it.effect('falls back when the whole answer is a tool name', () =>
-        Effect.gen(function* () {
-            yield* expectFallbackAfterValidCall('SPENDING_SUMMARY');
-            yield* expectFallbackAfterValidCall('SPENDING_SUMMARY()');
-            yield* expectFallbackAfterValidCall('SPENDING_SUMMARY {"period":"THIS_MONTH"}');
-            yield* expectFallbackAfterValidCall('"SPENDING_SUMMARY":');
-        })
-    );
+    it.effect.each([
+        'SPENDING_SUMMARY',
+        'SPENDING_SUMMARY()',
+        'SPENDING_SUMMARY({"period":"THIS_MONTH"',
+        'SPENDING_SUMMARY(period="THIS_MONTH")',
+        'Let me check: SPENDING_SUMMARY {"period":"THIS_MONTH"}',
+        '<function=SPENDING_SUMMARY>\n<parameter=period>\nTHIS_MONTH\n</parameter>\n</function>\n</tool_call>',
+        '[SPENDING_SUMMARY] {"period":"THIS_MONTH"}',
+        '[SPENDING_SUMMARY]()'
+    ])('falls back instead of showing the written tool call %s', answer => expectFallbackAfterValidCall(answer));
 
     it.effect('preserves bracketed prose like account names in ANSWER_DONE', () =>
         expectAnswerDoneAfterValidCall('[Main] has €170.00.', '[Main] has €170.00.')
