@@ -104,7 +104,7 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                                     WHERE destination.sync_zone IN (${PERSONAL_SYNC_ZONE}, ${HOUSEHOLD_SYNC_ZONE})
                                         AND destination.sync_id = ${table.syncId}
                                         AND marker.value = ${SYNC_MOVED_FROM_MARKER_PREFIX} || ${table.syncZone}
-                                )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR NOT EXISTS (
+                                )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR instr(${table.changedColumns}, ${SYNC_MOVED_FROM_MARKER_PREFIX}) > 0 OR NOT EXISTS (
                                     SELECT 1 FROM sync_pending held
                                     WHERE held.sync_zone = ${table.syncZone} AND held.sync_id = ${table.syncId}
                                         AND json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL
