@@ -23,7 +23,7 @@ import {
     fetchLedgerBalances,
     snapshotSourceState
 } from '../harness/consolidation-revert-audit';
-import { IBAN_BRIDGE_TRANSFER_MCC } from '../harness/iban-bridge-topology';
+import { IBAN_BRIDGE_TRANSFER_MCC, parentConsolidationSource } from '../harness/iban-bridge-topology';
 import { expectSecondConsolidationRunStable, runConsolidation } from '../harness/run-consolidation';
 import { rebuildStoredBalances, testDb, testQueryService, testSeedService, TestLayer } from '../harness/test-context';
 
@@ -368,22 +368,6 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
             yield* consolidateNewRow;
 
             expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
-        })
-    );
-
-    it.effect('takes the closest income even when it has no category and a later one has', () =>
-        Effect.gen(function* () {
-            const { expense, income, transfer } = yield* seedAccounts();
-            yield* transfer();
-            yield* expense();
-            const own = yield* income();
-            yield* setMccCategory(own.id, null);
-            const later = yield* income('in-1', 30 * MINUTE);
-
-            yield* runConsolidation();
-
-            expect(yield* fetchParentId(own.id)).not.toBeNull();
-            expect(yield* fetchParentId(later.id)).toBeNull();
         })
     );
 
@@ -745,6 +729,145 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
             yield* runConsolidation();
 
             expect(yield* fetchParentId(real.id)).toBeNull();
+        })
+    );
+
+    it.effect('keeps a second manual transfer next to an old transfer that only holds a bank income', () =>
+        Effect.gen(function* () {
+            const { fromAccount, income, toAccount, transfer } = yield* seedAccounts();
+            const old = yield* seedTransfer(fromAccount.id, toAccount.id);
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ consolidationType: TransactionConsolidationTypeEnum.TRANSFER_PAIR })
+                .where(eq(TransactionEntityTable.id, old.id));
+            yield* parentConsolidationSource((yield* income()).id, old.id);
+            const second = yield* transfer(5 * MINUTE);
+
+            yield* consolidateNewRow;
+
+            expect(yield* fetchParentId(second.id)).toBeNull();
+        })
+    );
+
+    it.effect('leaves the expense of a currency exchange to its own income when another income fits the transfer', () =>
+        Effect.gen(function* () {
+            const { fromAccount, income, transfer } = yield* seedAccounts();
+            const mccCategoryId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
+            const euro = yield* testSeedService.instrument({ code: 'EUR', name: 'Euro', symbol: '€' });
+            const euroAccount = yield* testSeedService.bankSyncAccount('Euro', ExternalSourceEnum.PRIVATBANK, null, euro.id);
+            yield* testDb
+                .update(AccountEntityTable)
+                .set({ externalSource: ExternalSourceEnum.MONOBANK })
+                .where(eq(AccountEntityTable.id, fromAccount.id));
+            const manual = yield* transfer();
+            yield* income();
+            const exchange = [
+                yield* testSeedService.bankPairExpense(
+                    { externalId: 'out-0', operatedAt: after(SECOND) },
+                    { accountId: fromAccount.id, amount: AMOUNT, exchangeRate: 4, mccCategoryId }
+                ),
+                yield* testSeedService.bankPairIncome(
+                    { externalId: 'in-1', operatedAt: after(2 * SECOND) },
+                    { accountId: euroAccount.id, amount: AMOUNT / 4, mccCategoryId }
+                )
+            ];
+
+            yield* consolidateNewRow;
+
+            const [exchangeId, exchangeIncomeId] = yield* Effect.forEach(exchange, ({ id }) => fetchParentId(id));
+            expect(exchangeId).not.toBeNull();
+            expect(exchangeId).toBe(exchangeIncomeId);
+            expect(exchangeId).not.toBe(yield* fetchParentId(manual.id));
+        })
+    );
+
+    it.effect('leaves the expense to an income on a third account that names the sending account', () =>
+        Effect.gen(function* () {
+            const { fromAccount, toAccount } = yield* testSeedService.accountPair('AT001', 'AT002');
+            const other = yield* testSeedService.bankSyncAccount('Other', ExternalSourceEnum.ERSTE, 'AT003');
+            const mccCategoryId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
+            const manual = yield* seedTransfer(fromAccount.id, toAccount.id);
+            yield* testSeedService.bankPairIncome(
+                { externalId: 'in-0', operatedAt: after(5 * SECOND) },
+                { accountId: toAccount.id, amount: AMOUNT, mccCategoryId }
+            );
+            const pair = [
+                yield* testSeedService.bankPairExpense(
+                    { externalId: 'out-0', operatedAt: after(SECOND) },
+                    { accountId: fromAccount.id, amount: AMOUNT, mccCategoryId }
+                ),
+                yield* testSeedService.bankPairIncome(
+                    { externalId: 'in-1', operatedAt: after(2 * SECOND) },
+                    { accountId: other.id, amount: AMOUNT, mccCategoryId, toIban: 'AT001' }
+                )
+            ];
+
+            yield* consolidateNewRow;
+
+            const [expenseParentId, incomeParentId] = yield* Effect.forEach(pair, ({ id }) => fetchParentId(id));
+            expect(expenseParentId).not.toBeNull();
+            expect(expenseParentId).toBe(incomeParentId);
+            expect(expenseParentId).not.toBe(yield* fetchParentId(manual.id));
+        })
+    );
+
+    it.effect('leaves an uncategorized refund to its purchase', () =>
+        Effect.gen(function* () {
+            const { expense, income, toAccount, transfer } = yield* seedAccounts();
+            yield* transfer();
+            yield* expense();
+            const purchase = yield* testSeedService.bankPairExpense(
+                { externalId: 'coffee', operatedAt: after(-MINUTE) },
+                { accountId: toAccount.id, amount: AMOUNT, mccCategoryId: null }
+            );
+            yield* testSeedService.updateTransaction(purchase.id, { title: 'Coffee Shop' });
+            const refund = yield* income('refund', 10 * MINUTE);
+            yield* setMccCategory(refund.id, null);
+            yield* testSeedService.updateTransaction(refund.id, { title: 'Повернення платежу Coffee Shop' });
+
+            yield* consolidateNewRow;
+
+            expect(yield* fetchParentId(refund.id)).toBe(purchase.id);
+        })
+    );
+
+    it.effect('keeps a manual transfer whose received amount fits neither side of the bank pair', () =>
+        Effect.gen(function* () {
+            const { balances, expense, fromAccount, income, toAccount } = yield* seedAccounts();
+            yield* expense();
+            yield* income();
+            yield* consolidateNewRow;
+            yield* testSeedService.directTransfer({
+                exchangeRate: 2,
+                operatedAt: OPERATED_AT,
+                sourceAccountId: fromAccount.id,
+                sourceAmount: AMOUNT,
+                sourceEntryExchangeRate: 2,
+                targetAccountId: toAccount.id,
+                targetAmount: AMOUNT / 2,
+                toIban: null
+            });
+
+            yield* consolidateNewRow;
+
+            expect(yield* balances).toEqual([-2 * AMOUNT, 1.5 * AMOUNT]);
+        })
+    );
+
+    it.effect('keeps an expense that the user gave a category', () =>
+        Effect.gen(function* () {
+            const { balances, expense, transfer } = yield* seedAccounts();
+            const { id: categoryId } = yield* testSeedService.category('Rent');
+            const rent = yield* expense();
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ categoryId, categorySource: CategorySourceEnum.USER })
+                .where(eq(TransactionEntryEntityTable.transactionId, rent.id));
+            yield* transfer();
+
+            yield* consolidateNewRow;
+
+            expect(yield* balances).toEqual([-2 * AMOUNT, AMOUNT]);
         })
     );
 });

@@ -382,15 +382,7 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                             return false;
                         }
 
-                        yield* consolidationMutationService.createMissingTransferFeeEntries(
-                            survivingCanonical.entries,
-                            [supersededCanonical],
-                            survivingCanonical.id
-                        );
-                        yield* consolidationMutationService.moveSourcesToCanonical(
-                            [candidate.supersededCanonicalTransactionId],
-                            candidate.canonicalTransactionId
-                        );
+                        yield* consolidationMutationService.attachToCanonical(survivingCanonical, [supersededCanonical]);
 
                         return true;
                     },
@@ -413,16 +405,11 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                         const { existingTransfer, sourceTransactions: bridgeSources } = eligible;
 
                         if (hasChainReclaimConsistentLedger(candidate, existingTransfer)) {
-                            yield* consolidationMutationService.createMissingTransferFeeEntries(
-                                existingTransfer.entries,
-                                bridgeSources,
-                                candidate.existingTransferId
-                            );
                             yield* transactionConsolidationRepository.setConsolidationType(
                                 candidate.existingTransferId,
                                 TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER
                             );
-                            yield* consolidationMutationService.moveSourcesToCanonical(bridgeSourceIds, candidate.existingTransferId);
+                            yield* consolidationMutationService.attachToCanonical(existingTransfer, bridgeSources);
 
                             return true;
                         }

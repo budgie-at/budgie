@@ -11,6 +11,7 @@ import { ConsolidationRepairExecutorService } from '../../executor/service/conso
 import { buildIbanBridgeChainCanonicalInput } from '../../executor/utils/build-iban-bridge-chain-canonical-input.util';
 import { ConsolidationCandidateRepository } from '../../query/repository/consolidation-candidate.repository';
 import { RefundPairRepository } from '../../query/repository/refund-pair.repository';
+import { MANUAL_TRANSFER_DUPLICATE_BUCKET } from '../../shared/constant/manual-transfer-duplicate-bucket.constant';
 import { makeConsolidationFamilyStrategy } from '../utils/make-consolidation-family-strategy.util';
 
 import { P2pFiatTransferConsolidationFamilyService } from './p2p-fiat-transfer-consolidation-family.service';
@@ -89,31 +90,31 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 return TransactionConsolidationTypeEnum.TRANSFER_PAIR;
             };
 
-            const findManualDuplicatesWithoutOwnBankPair = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
+            const findExistingTransferDuplicates = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
+                const incomes = yield* consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(scope);
                 const manualDuplicates = yield* consolidationCandidateRepository.findManualTransferDuplicateCandidates(scope);
-                const bankPairs = manualDuplicates.some(({ confidenceBucket }) => confidenceBucket === 'AUTO_MANUAL_TRANSFER_DUPLICATE')
+                const bankPairs = isNotEmptyArray(manualDuplicates)
                     ? yield* consolidationCandidateRepository.findTransferPairCandidates(scope)
                     : [];
+                const transferIdsWithIncome = new Set(incomes.map(({ existingTransferId }) => existingTransferId));
+                const ownDuplicates = manualDuplicates.filter(candidate => {
+                    const isUnconfirmed = candidate.confidenceBucket === MANUAL_TRANSFER_DUPLICATE_BUCKET;
+                    const hasOwnBankPair = bankPairs.some(
+                        pair =>
+                            pair.expenseTransactionId === candidate.duplicateTransactionId &&
+                            (pair.incomeEntryAmount !== candidate.amount ||
+                                (pair.incomeEntryAccountId !== candidate.targetAccountId &&
+                                    (isUnconfirmed || pair.confidenceBucket === TransferPairAutoConfidenceBucketEnum.AUTO_IBAN_AMOUNT)))
+                    );
 
-                return manualDuplicates.filter(
-                    candidate =>
-                        candidate.confidenceBucket !== 'AUTO_MANUAL_TRANSFER_DUPLICATE' ||
-                        !bankPairs.some(
-                            pair =>
-                                pair.expenseTransactionId === candidate.duplicateTransactionId &&
-                                (pair.incomeEntryAccountId !== candidate.targetAccountId || pair.incomeEntryAmount !== candidate.amount)
-                        )
-                );
+                    return !hasOwnBankPair && !(isUnconfirmed && transferIdsWithIncome.has(candidate.existingTransferId));
+                });
+
+                return [...incomes, ...ownDuplicates].sort((left, right) => left.timeDiff - right.timeDiff);
             });
 
             const existingTransferDuplicateFamily = makeConsolidationFamilyStrategy({
-                findCandidates: scope =>
-                    Effect.zipWith(
-                        consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(scope),
-                        findManualDuplicatesWithoutOwnBankPair(scope),
-                        (incomes, manualDuplicates) =>
-                            [...incomes, ...manualDuplicates].sort((left, right) => left.timeDiff - right.timeDiff)
-                    ),
+                findCandidates: findExistingTransferDuplicates,
                 consolidateCandidate: candidate => consolidationRepairExecutorService.consolidateExistingTransferIncomeDuplicate(candidate),
                 getSourceTransactionIds: candidate => [candidate.existingTransferId, candidate.duplicateTransactionId],
                 shouldRepeatAfterSuccessfulPass: true

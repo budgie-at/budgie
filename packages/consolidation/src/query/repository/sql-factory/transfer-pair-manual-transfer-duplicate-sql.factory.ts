@@ -10,6 +10,7 @@ import {
 } from '@budgie/contracts';
 
 import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
+import { MANUAL_TRANSFER_DUPLICATE_BUCKET } from '../../../shared/constant/manual-transfer-duplicate-bucket.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { buildIsUnknownIbanSql } from '../../utils/build-is-unknown-iban-sql.util';
@@ -44,7 +45,7 @@ const ACCEPTED_DUPLICATE_TYPE_SQL = `CASE
                                 WHEN SUM(member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL AND member.consolidation_type IS NULL) = 1
                                     AND SUM(member.type = '${TransactionTypeEnum.INCOME}') = COUNT(*) - 1
                                 THEN '${TransactionTypeEnum.EXPENSE}'
-                                WHEN MIN(member.type != '${TransactionTypeEnum.TRANSFER}' AND ${buildIsBankRowSql('member')}) = 1
+                                WHEN MIN(member.type != '${TransactionTypeEnum.TRANSFER}' AND ${buildIsBankRowSql('member')}) = 1 AND SUM(member.type = '${TransactionTypeEnum.EXPENSE}') = 1
                                 THEN '${TransactionTypeEnum.TRANSFER}'
                             END
                             FROM transactions member
@@ -55,7 +56,7 @@ const ACCEPTED_DUPLICATE_TYPE_SQL = `CASE
 export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
             WITH candidate_rows AS MATERIALIZED (
                 SELECT
-                    CASE WHEN existing_transfer.consolidation_type IS NULL THEN 'AUTO_MANUAL_TRANSFER_DUPLICATE' ELSE 'AUTO_MERGED_TRANSFER_DUPLICATE' END as confidenceBucket,
+                    CASE WHEN existing_transfer.consolidation_type IS NULL THEN '${MANUAL_TRANSFER_DUPLICATE_BUCKET}' ELSE 'AUTO_MERGED_TRANSFER_DUPLICATE' END as confidenceBucket,
                     existing_transfer.id as existingTransferId,
                     existing_transfer.title as existingTransferTitle,
                     duplicate_tx.id as duplicateTransactionId,
@@ -98,7 +99,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND CASE duplicate_tx.type
                         WHEN '${TransactionTypeEnum.EXPENSE}' THEN
                             ${buildIsBankRowSql('duplicate_tx')}
-                            AND COALESCE(NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''), ${buildIsUnknownIbanSql('duplicate_entry.to_iban')} AND EXISTS (
+                            AND COALESCE(NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''), ${buildIsUnknownIbanSql('duplicate_entry.to_iban')} AND (duplicate_entry.category_id IS NULL OR duplicate_entry.category_source != '${CategorySourceEnum.USER}') AND EXISTS (
                                 SELECT 1 FROM mcc_categories
                                 WHERE mcc_categories.id = duplicate_entry.mcc_category_id
                                     AND mcc_categories.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
@@ -118,6 +119,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                                 duplicate_tx.type = '${TransactionTypeEnum.TRANSFER}'
                                 AND other_entry.type = '${TransactionEntryTypeEnum.DEBIT}'
                                 AND other_entry.account_id = target_entry.account_id
+                                AND (other_entry.amount IN (source_entry.amount, target_entry.amount) OR source_account.instrument_id != target_account.instrument_id)
                             )
                     )
                     AND NOT EXISTS (

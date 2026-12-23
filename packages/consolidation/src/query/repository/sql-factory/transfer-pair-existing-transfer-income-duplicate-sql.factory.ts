@@ -3,6 +3,7 @@ import {
     buildNotSeparatedFromMembersSql,
     CategorySourceEnum,
     ExternalSourceEnum,
+    REFUND_TITLE_PREFIXES,
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
@@ -12,6 +13,7 @@ import {
 import { ARCHIVED_SOURCE_EXPENSE_DUPLICATE_BUCKET } from '../../../shared/constant/archived-source-expense-duplicate-bucket.constant';
 import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
+import { buildPrefixLikeSql } from '../../../shared/utils/build-prefix-like-sql.util';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { buildIsUnknownIbanSql } from '../../utils/build-is-unknown-iban-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
@@ -93,6 +95,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND (
                         income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID} OR (
                             income_entry.mcc_category_id IS NULL AND (income_entry.category_id IS NULL OR income_entry.category_source = '${CategorySourceEnum.AI}') AND ${buildIsBankRowSql('income_tx')}
+                            AND NOT ${buildPrefixLikeSql('income_tx.title', [...REFUND_TITLE_PREFIXES.auto, ...REFUND_TITLE_PREFIXES.rejectedPaymentPrincipal, ...REFUND_TITLE_PREFIXES.rejectedPaymentFee])}
                             AND COALESCE(NULLIF(income_entry.to_iban, '') = NULLIF(source_account.iban, ''), ${buildIsUnknownIbanSql('income_entry.to_iban')})
                             AND ${buildHasMemberSql(`member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL AND member.consolidation_type IS NULL`)}
                         )
@@ -167,10 +170,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND existing_transfer.external_source = '${ExternalSourceEnum.MONOBANK}'
                     AND existing_transfer.deleted_at IS NULL
                     AND existing_transfer.consolidation_parent_transaction_id IS NULL
-                    AND (
-                        existing_transfer.consolidation_type IS NULL
-                        OR existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
-                    )
+                    AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
                     AND existing_transfer.from_account_id IS NOT NULL
                     AND existing_transfer.to_account_id IS NOT NULL
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
