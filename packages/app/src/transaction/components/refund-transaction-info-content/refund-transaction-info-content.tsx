@@ -1,6 +1,6 @@
 import { TransactionEntryTypeEnum, UserIconNameEnum, convertFromMicroUnits } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
@@ -33,7 +33,6 @@ interface Props {
 
 export const RefundTransactionInfoContent = ({ transaction, parentTransaction }: Props) => {
     const { t } = useLingui();
-    const router = useRouter();
     const closeOwnRoute = useCloseOwnRoute();
     const removeRefund = useRevertConsolidation(parentTransaction.id, closeOwnRoute, true);
     const formatAmount = useProtectedInstrumentAmountLabel();

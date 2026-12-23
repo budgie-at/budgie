@@ -4,7 +4,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { isDefined } from '@rnw-community/shared';
 
 import { SingleStepMorphingSheet } from '../@generic/component/single-step-morphing-sheet/single-step-morphing-sheet';
-import { useCloseOwnRoute } from '../@generic/hook/use-close-own-route.hook';
 import { BudgetSafeToSpendHeader } from '../budget/components/budget-safe-to-spend-header/budget-safe-to-spend-header';
 import { BudgetSafeToSpendSheet } from '../budget/components/budget-safe-to-spend-sheet/budget-safe-to-spend-sheet';
 import { BudgetSheetState } from '../budget/components/budget-sheet-state/budget-sheet-state';
@@ -17,12 +16,11 @@ export default function BudgetSafeToSpendRoute() {
     const activeBudget = useGetActiveBudgetQuery();
     const eventBudget = useGetEventBudgetQuery(Number(eventId ?? 0));
     const { budget, isLoading, isError } = isDefined(eventId) ? eventBudget : activeBudget;
-    const closeOwnRoute = useCloseOwnRoute();
     const content = isDefined(budget) ? (
         <BudgetSafeToSpendSheet budget={budget} />
     ) : (
         <BudgetSheetState title={t`Safe to spend`} isLoading={isLoading} isError={isError} header={<BudgetSafeToSpendHeader />} />
     );
 
-    return <SingleStepMorphingSheet onDismiss={closeOwnRoute}>{content}</SingleStepMorphingSheet>;
+    return <SingleStepMorphingSheet>{content}</SingleStepMorphingSheet>;
 }

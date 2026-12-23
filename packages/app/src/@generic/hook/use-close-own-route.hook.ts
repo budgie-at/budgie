@@ -18,7 +18,7 @@ export const useCloseOwnRoute = (fallbackRoute: Href = '/') => {
 
         const index = state.routes.findIndex(stackRoute => stackRoute.key === route.key);
 
-        if (index === 0) {
+        if (index === 0 && navigation.isFocused()) {
             router.replace(fallbackRoute);
         } else if (index > 0) {
             navigation.dispatch({ ...StackActions.pop(count), source: route.key, target: state.key });
