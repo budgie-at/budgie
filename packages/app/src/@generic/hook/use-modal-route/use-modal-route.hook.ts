@@ -1,7 +1,5 @@
 import { use, useEffect, useEffectEvent } from 'react';
 
-import { emptyFn } from '@rnw-community/shared';
-
 import { ModalContext } from '../../context/modal.context';
 import { useCloseOwnRoute } from '../use-close-own-route.hook';
 import { useModalParams } from '../use-modal-params/use-modal-params.hook';
@@ -23,8 +21,8 @@ export const useModalRoute = <TRoute extends ModalRoute>(route: TRoute) => {
         []
     );
 
-    const resolve = (result: ModalResult<TRoute> | null, skipBack?: boolean) => {
-        modalStore?.resolve(route, result, skipBack === true ? emptyFn : closeOwnRoute);
+    const resolve = (result: ModalResult<TRoute> | null) => {
+        modalStore?.resolve(route, result, closeOwnRoute);
     };
 
     return { params: useModalParams(route), resolve };

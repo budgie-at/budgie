@@ -45,7 +45,7 @@ const convertTransactionToTransfer = (
 // eslint-disable-next-line max-statements -- Form orchestration component with multiple hooks and handlers
 export default function ConvertToTransferModal() {
     const { t } = useLingui();
-    const { resolve: resolveConvertToTransfer } = useModalRoute('/convert-to-transfer');
+    useModalRoute('/convert-to-transfer');
     const currentParams = useConvertToTransferModalParams();
     useModalRouteState(currentParams);
     const { isLoading, run } = useSingleFlight();
@@ -80,15 +80,7 @@ export default function ConvertToTransferModal() {
     });
 
     const handleConverted = (shouldSkipPostConvertNavigation: boolean) => {
-        if (shouldSkipPostConvertNavigation) {
-            resolveConvertToTransfer(true);
-
-            return;
-        }
-
-        resolveConvertToTransfer(true, true);
-
-        if (closeOwnRoute(2)) {
+        if (closeOwnRoute(shouldSkipPostConvertNavigation ? 1 : 2) && !shouldSkipPostConvertNavigation) {
             router.push({ pathname: '/transactions/[id]/transfer', params: { id: String(transactionId) } });
         }
     };

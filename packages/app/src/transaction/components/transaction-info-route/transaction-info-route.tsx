@@ -42,7 +42,11 @@ export const TransactionInfoRoute = ({ children, transactionType }: Props) => {
 
     if (isDefined(transaction.consolidationParentTransactionId)) {
         return isParentLoading || !isDefined(parentTransaction) ? null : (
-            <TransactionInfoConsolidatedRoute transaction={transaction} parentTransaction={parentTransaction} />
+            <TransactionInfoConsolidatedRoute
+                transaction={transaction}
+                parentTransaction={parentTransaction}
+                onRefundRemoved={closeOwnRoute}
+            />
         );
     }
 
