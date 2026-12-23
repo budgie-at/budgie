@@ -104,6 +104,8 @@ assert_fails 'non-integer --settle fails closed' bash "$TARGET" --config "$CONFI
 assert_fails 'missing config fails closed' bash "$TARGET" --config "$WORK_DIR/absent.json" --dry-run
 jq '."capture-scenes" += [{"name": "x", "flow": "flows/x.flow.yaml"}]' "$CONFIG" > "$WORK_DIR/flow-scene.json"
 assert_fails 'a flow scene fails closed' bash "$TARGET" --config "$WORK_DIR/flow-scene.json" --dry-run
+jq '."capture-manifest"[0].locales = [{"id": "uk"}]' "$CONFIG" > "$WORK_DIR/object-locale.json"
+assert_fails 'an object locale fails closed' bash "$TARGET" --config "$WORK_DIR/object-locale.json" --dry-run
 assert_fails 'no --scenes match fails closed' bash "$TARGET" --config "$CONFIG" --dry-run --scenes nope
 
 # A capture run against a stubbed npx: it records the env the e2e project gets and writes

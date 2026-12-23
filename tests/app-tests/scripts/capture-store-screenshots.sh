@@ -86,6 +86,8 @@ jq -e . "$CONFIG_PATH" >/dev/null 2>&1 || fail "$CONFIG_PATH is not valid JSON"
 
 flow_scenes=$(jq -r '[."capture-scenes"[] | select(has("flow")) | .name] | join(", ")' "$CONFIG_PATH")
 [ -z "$flow_scenes" ] || fail "scenes $flow_scenes declare a flow, which nothing here runs; name their e2e scene with 'test' (e2e/support/media/scenes.ts)"
+jq -e 'all(."capture-manifest"[].locales[]; type == "string")' "$CONFIG_PATH" >/dev/null ||
+    fail "$CONFIG_PATH: every capture-manifest locale must be a string"
 
 if [ -n "$STATUS_BAR_MODE" ]; then
     case "$STATUS_BAR_MODE" in
