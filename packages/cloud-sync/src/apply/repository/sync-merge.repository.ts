@@ -67,12 +67,14 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                 write('transaction_entries', 'update', `UPDATE transaction_entries SET category_id = NULL WHERE category_id ${IN_IDS}`, [
                     categoryLocalId
                 ]),
-            removeSavesOfMissing: write(
-                'sync_outbox',
-                'delete',
-                `DELETE FROM sync_outbox WHERE record_type = 'Transaction' AND operation = 'SAVE' AND sync_id NOT IN (SELECT value FROM json_each(?))
-                    AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.sync_zone = sync_outbox.sync_zone AND t.sync_id = sync_outbox.sync_id)`,
-                []
+            removeSavesOfMissing: Db.mutation(
+                { type: 'delete', tables: ['sync_outbox'] },
+                Db.query(db =>
+                    db.$client.unsafe(
+                        `DELETE FROM sync_outbox WHERE record_type = 'Transaction' AND operation = 'SAVE'
+                            AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.sync_zone = sync_outbox.sync_zone AND t.sync_id = sync_outbox.sync_id)`
+                    )
+                )
             ),
             findSourceIds: (mergeIds: readonly number[]) =>
                 Db.unsafeRead<{ readonly id: number; readonly isEdited: number }>(

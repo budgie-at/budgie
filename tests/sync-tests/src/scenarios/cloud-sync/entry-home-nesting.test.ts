@@ -177,5 +177,23 @@ describe('cloud-sync/nested merges', () => {
                 yield* expectNoEmptyMerge(tablet);
             })
         );
+
+        it.effect.each([
+            { account: 'mono-from', balance: 2 * AMOUNT },
+            { account: 'mono-to', balance: -AMOUNT }
+        ])('ends the outer merge before the inner one when the other device deletes $account', ({ account, balance }) =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchanged } = yield* startWith(device => [bank(device), income('tx-income', 5)(device)]);
+
+                yield* tablet.deleteAccount(account);
+                yield* runAll(phone, [consolidate, income('tx-income-2', 10), consolidate]);
+                yield* phone.expectCount("transactions WHERE consolidation_type = 'TRANSFER_PAIR' AND deleted_at IS NULL", 2);
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* phone.expectBalances([balance]);
+                yield* phone.matchesLedger;
+                yield* exchanged({ balances: [balance], links: [], merges: [] });
+            })
+        );
     });
 });
