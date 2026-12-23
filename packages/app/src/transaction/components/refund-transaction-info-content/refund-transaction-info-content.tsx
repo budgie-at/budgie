@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 import { isDefined } from '@rnw-community/shared';
 
+import { useCloseOwnRoute } from '../../../@generic/hook/use-close-own-route.hook';
 import { useProtectedInstrumentAmountLabel } from '../../hook/use-protected-instrument-amount-label.hook';
 import { useRevertConsolidation } from '../../hook/use-revert-consolidation.hook';
 import { useTransactionInfoHandoff } from '../../hook/use-transaction-info-handoff.hook';
@@ -33,7 +34,8 @@ interface Props {
 export const RefundTransactionInfoContent = ({ transaction, parentTransaction }: Props) => {
     const { t } = useLingui();
     const router = useRouter();
-    const removeRefund = useRevertConsolidation(parentTransaction.id, router.back, true);
+    const closeOwnRoute = useCloseOwnRoute();
+    const removeRefund = useRevertConsolidation(parentTransaction.id, closeOwnRoute, true);
     const formatAmount = useProtectedInstrumentAmountLabel();
     const { minimumHeight, handoff, onAmountLayout, onTitleLayout, onBodyLayout, onContentLayout, scrollRef, handleScrollEnd } =
         useTransactionInfoHandoff();
