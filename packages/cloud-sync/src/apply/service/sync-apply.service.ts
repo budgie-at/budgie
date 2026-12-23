@@ -300,9 +300,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 yield* applyDeletion(deletion, pausedZones, tracker);
             }
 
-            if (isNotEmptyArray(batch.deletions)) {
-                yield* outboxRepository.removeSavesOfMissing;
-            }
+            yield* outboxRepository.removeSavesOfMissing;
         });
 
         const applyOnce = Effect.fn('SyncApplyService.applyOnce')(

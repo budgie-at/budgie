@@ -165,7 +165,7 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
         })
     );
 
-export const uploadDevice = Effect.fnUntraced(function* (database: DB, clouds: ShareCloudsInterface) {
+export const drainOutbox = Effect.fnUntraced(function* (database: DB, clouds: ShareCloudsInterface) {
     const first = yield* uploadBatch(database, clouds);
     const saves = [...first.saves];
     const deletions = [...first.deletions];
@@ -181,7 +181,7 @@ export const uploadDevice = Effect.fnUntraced(function* (database: DB, clouds: S
 });
 
 export const pushDevice = (database: DB, cloud: FakeCloudTransport) =>
-    uploadDevice(database, { personal: cloud, household: cloud }).pipe(Effect.map(batch => batch.saves.length));
+    drainOutbox(database, { personal: cloud, household: cloud }).pipe(Effect.map(batch => batch.saves.length));
 
 export const pullDevice = (database: DB, cloud: FakeCloudTransport, deviceId: string, options: FakeCloudDeliveryOptionsInterface = {}) =>
     onDevice(database, applyPulledBatches(cloud, deviceId, options));

@@ -203,5 +203,31 @@ describe('cloud-sync/an entry replaced by the editor', () => {
                     yield* phone.expectCount(`transactions WHERE external_id = '${edited}' AND comment = 'lunch'`, 1);
                 })
         );
+
+        it.effect.each(
+            shortRows.flatMap(row =>
+                [true, false].flatMap(isSaved => ['', `, category_source = 'USER'`].map(source => ({ ...row, isSaved, source })))
+            )
+        )(
+            'keeps a category chosen in a merge when the other device undoes it and edits the amount: %j',
+            ({ shape, isSaved, source, ...delivery }) =>
+                Effect.gen(function* () {
+                    const { start, merge, edited, amount } = shapes[shape];
+                    const { phone, tablet, exchange, exchanged } = yield* start;
+
+                    yield* phone.seed.category('Custom');
+                    yield* exchange;
+                    yield* merge(phone);
+                    yield* exchange;
+                    yield* phone.edit(`UPDATE transaction_entries SET ${parts.category}${source} WHERE ${entriesOf(edited)}`);
+                    yield* tablet.undo;
+                    yield* isSaved ? tablet.save(edited, { amounts: [amount] }, 60) : tablet.editAmount(edited, amount * 1_000_000);
+                    yield* tablet.push;
+                    yield* phone.pull(delivery);
+                    yield* exchanged({ merges: [] });
+                    yield* phone.expectAmounts(edited, [amount * 1_000_000]);
+                    yield* phone.expectCount(`transaction_entries WHERE ${entriesOf(edited)} AND ${parts.category}`, 1);
+                })
+        );
     });
 });

@@ -405,6 +405,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     baseEntries,
                     isUploaded,
                     isGated: isDefined(outbox) && !isDeletion && changedColumns.includes(tableName),
+                    isMoved: true,
                     isParentTimingUnchanged: localCells['operatedAt'] === serverParentCells['operatedAt']
                 };
                 const childResult =
@@ -466,6 +467,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     baseEntries: null,
                     isUploaded: false,
                     isGated: false,
+                    isMoved: true,
                     isParentTimingUnchanged: false
                 });
 

@@ -127,6 +127,25 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                     .where(isKeyIn(keys))
             );
         }),
+        keepEntriesOf: (transactionLocalId: number, mergeNames: readonly string[]) =>
+            Db.mutation(
+                { type: 'update', tables: ['sync_record'] },
+                Db.query(db =>
+                    db.$client.unsafe<{ readonly kept: number }>(
+                        `UPDATE sync_record AS r SET payload = json_set(r.payload, '$.encryptedFields.entries', base.entries)
+                    FROM (SELECT sync_zone, sync_id, '' || json_group_array(json(entry)) AS entries FROM (
+                        SELECT t.sync_zone, t.sync_id, json_remove(copy.value, '$.originalTransactionSyncId') AS entry
+                        FROM transactions t, sync_record home, json_each(json_extract(home.payload, '$.encryptedFields.entries')) copy
+                        WHERE t.id = ?1 AND home.sync_id IN (SELECT value FROM json_each(?2))
+                            AND json_extract(copy.value, '$.originalTransactionSyncId') = t.sync_id
+                        GROUP BY json_extract(copy.value, '$.syncId'))) base
+                    WHERE r.sync_zone = base.sync_zone AND r.sync_id = base.sync_id
+                        AND json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') IN (SELECT value FROM json_each(?2))
+                    RETURNING 1 AS kept`,
+                        [transactionLocalId, JSON.stringify(mergeNames)]
+                    )
+                )
+            ),
         remove: (syncZone: string, syncId: string) =>
             Db.query(db =>
                 db

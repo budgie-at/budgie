@@ -5,10 +5,10 @@ import * as Effect from 'effect/Effect';
 
 import { testDb } from '../scenario/test-db';
 
-import { refreshAllBalances, uploadDevice } from './apply-harness';
+import { refreshAllBalances } from './apply-harness';
 import { OPERATED_AT } from './cloud-fixtures';
 import { shareAcceptedEvent } from './household-harness';
-import { onShareDevice, pullZones } from './share-harness';
+import { onShareDevice, pullZones, uploadDevice } from './share-harness';
 import { syncService } from './sync-service-harness';
 
 import type { ShareCloudsInterface } from './share-harness';

@@ -133,7 +133,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
     const applyStateLayer = Layer.mock(SyncApplyStateRepository, {
         withoutTriggers: <A, E, R>(effect: Effect.Effect<A, E, R>) => effect
     });
-    const outboxLayer = Layer.mock(SyncOutboxRepository, {});
+    const outboxLayer = Layer.mock(SyncOutboxRepository, { removeSavesOfMissing: Effect.succeed([]) });
     const recordRepoLayer = Layer.mock(SyncRecordRepository, {
         findByKeys: () => Effect.succeed([]),
         upsert: () => Effect.void,
