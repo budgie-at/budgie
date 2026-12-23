@@ -1,4 +1,4 @@
-import { CategorySourceEnum, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordRepository } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordRepository } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -18,18 +18,17 @@ import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { SyncMergeRepository } from '../repository/sync-merge.repository';
 import { decideEntrySet } from '../utils/decide-entry-set.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
+import { isSameEntryContent } from '../utils/is-same-entry-content.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
 
 import { SyncChildApplyService } from './sync-child-apply.service';
 
 import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
-import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
 import type { ChildSyncContextInterface } from '../interface/child-sync-context.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
-import type { SyncCellType } from '../type/sync-cell.type';
 import type { Db, DbError } from '@budgie/contracts';
 
 export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService>()('@budgie/cloud-sync/SyncEntryApplyService', {
@@ -41,9 +40,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         const entriesTable = 'transaction_entries';
         const originalProperty = 'originalTransactionId';
         const mergeParentProperty = 'consolidationParentTransactionId';
-        const userCategorySource: string = CategorySourceEnum.USER;
-        const ignoredProperties = new Set(['syncId', originalProperty, 'baseInstrumentId', 'baseExchangeRate', 'baseAmount']);
-        const isCategoryReference = ({ column }: SyncRowReferenceInterface): boolean => column === 'categoryId';
+        const descriptor = SYNC_TABLE_DESCRIPTORS[entriesTable];
 
         const decodeStoredRecords = Effect.fnUntraced(function* (keys: Parameters<typeof recordRepository.findByKeys>[0]) {
             const stored = yield* recordRepository.findByKeys(keys);
@@ -104,136 +101,48 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             return isNotEmptyArray(copies) ? copies : null;
         });
 
-        const isSameContent = Effect.fnUntraced(function* (localRows: readonly SyncLocalRowInterface[], rows: readonly SyncRowInterface[]) {
-            const descriptor = SYNC_TABLE_DESCRIPTORS[entriesTable];
-            const rowsById = new Map(rows.map(row => [row.syncId, row]));
-
-            if (localRows.length !== rows.length) {
-                return false;
-            }
-
-            for (const localRow of localRows) {
-                const row = rowsById.get(String(localRow['sync_id']));
-                const localCells = toLocalCells(descriptor, localRow);
-                const cells = isDefined(row) ? yield* childApplyService.toBaseCells(descriptor, row, new Map()) : null;
-                const isDifferent =
-                    !isDefined(cells) ||
-                    Object.entries(cells).some(([property, cell]) => !ignoredProperties.has(property) && localCells[property] !== cell);
-
-                if (isDifferent) {
-                    return false;
-                }
-            }
-
-            return true;
-        });
-
-        const hasUnsentContent = Effect.fnUntraced(function* (
-            localRows: readonly SyncLocalRowInterface[],
-            { baseEntries, isGated }: ChildSyncContextInterface
-        ) {
-            return isGated && !(isDefined(baseEntries) && (yield* isSameContent(localRows, baseEntries)));
-        });
-
-        const isCategoryOnlyLocal = (localRows: readonly SyncLocalRowInterface[], serverRows: readonly SyncRowInterface[]): boolean =>
-            localRows.some(row => row['category_source'] === userCategorySource && isDefined(row['category_id'])) &&
-            !serverRows.some(row => row.values['categorySource'] === userCategorySource && row.references.some(isCategoryReference));
-
-        const categoryProperties = new Set(['categoryId', 'categorySource']);
-
-        const toContent = (sets: readonly Readonly<Record<string, SyncCellType>>[]): string[] =>
-            sets
-                .map(cells =>
-                    JSON.stringify(
-                        Object.entries(cells)
-                            .filter(([property]) => !ignoredProperties.has(property) && !categoryProperties.has(property))
-                            .sort(([left], [right]) => left.localeCompare(right))
-                    )
-                )
-                .sort();
-
         const toEntryCells = (rows: readonly SyncRowInterface[]) =>
-            Effect.forEach(rows, row => childApplyService.toBaseCells(SYNC_TABLE_DESCRIPTORS[entriesTable], row, new Map()));
-
-        const findRecategorised = Effect.fnUntraced(function* (
-            serverRows: readonly SyncRowInterface[],
-            localRows: readonly SyncLocalRowInterface[],
-            { baseEntries }: ChildSyncContextInterface
-        ) {
-            if (!isDefined(baseEntries)) {
-                return { isHere: false, isThere: false, server: [] };
-            }
-
-            const server = yield* toEntryCells(serverRows);
-            const baseCells = yield* toEntryCells(baseEntries);
-            const base = toContent(baseCells);
-            const local = localRows.map(row => toLocalCells(SYNC_TABLE_DESCRIPTORS[entriesTable], row));
-
-            const isLocalSame = Equal.equals(toContent(local), base);
-            const isServerSame = Equal.equals(toContent(server), base);
-
-            return { isHere: isLocalSame && !isServerSame, isThere: isServerSame && !isLocalSame, server };
-        });
-
-        const carryCategory = Effect.fnUntraced(function* (
-            zone: unknown,
-            syncId: unknown,
-            { categoryId, categorySource }: Readonly<Record<string, SyncCellType>>
-        ) {
-            const row = yield* repository.findRow(entriesTable, String(zone), String(syncId));
-
-            if (isDefined(row)) {
-                yield* repository.updateRow(entriesTable, row.localRowId, {
-                    category_id: categoryId,
-                    category_source: categorySource
-                });
-            }
-        });
+            Effect.forEach(rows, row => childApplyService.toBaseCells(descriptor, row, new Map()));
 
         const syncSet = Effect.fnUntraced(function* (
             serverRows: readonly SyncRowInterface[],
             localRows: readonly SyncLocalRowInterface[],
             context: ChildSyncContextInterface
         ) {
-            const isUnsent = yield* hasUnsentContent(localRows, context);
             const localIds = new Set(localRows.map(row => `${String(row['sync_zone'])}|${String(row['sync_id'])}`));
-            const recategorised = yield* findRecategorised(serverRows, localRows, context);
-            const isSingle = serverRows.length === 1 && localRows.length === 1;
-            const decision = decideEntrySet({
-                isUnsent,
-                isContentEqual: isUnsent && (yield* isSameContent(localRows, serverRows)),
+            const { decision, category } = decideEntrySet({
+                base: isDefined(context.baseEntries) ? yield* toEntryCells(context.baseEntries) : null,
+                local: localRows.map(row => toLocalCells(descriptor, row)),
+                server: yield* toEntryCells(serverRows),
+                isPending: context.isGated,
                 isUploaded: context.isUploaded,
-                isCategoryOnlyLocal: isCategoryOnlyLocal(localRows, serverRows),
-                isSameIds: serverRows.length === localRows.length && serverRows.every(row => localIds.has(`${row.syncZone}|${row.syncId}`)),
-                hasBase: isDefined(context.baseEntries),
-                isOnlyRecategorisedHere: recategorised.isHere
+                isSameIds: serverRows.length === localRows.length && serverRows.every(row => localIds.has(`${row.syncZone}|${row.syncId}`))
+            });
+            const result =
+                decision === SyncEntrySetDecisionEnum.LOCAL
+                    ? { isWritten: false, keptColumns: [entriesTable] }
+                    : yield* childApplyService.syncRows(entriesTable, serverRows, localRows, {
+                          ...context,
+                          isGated: decision === SyncEntrySetDecisionEnum.MERGE,
+                          baseRows: new Map((context.baseEntries ?? []).map(row => [getSyncRowKey(entriesTable, row.syncId), row]))
+                      });
+
+            const isServerSet = decision === SyncEntrySetDecisionEnum.SERVER;
+            const row =
+                isDefined(category) && isServerSet
+                    ? yield* repository.findRow(entriesTable, serverRows[0].syncZone, serverRows[0].syncId)
+                    : localRows.at(0);
+
+            if (!isDefined(category) || !isDefined(row)) {
+                return result;
+            }
+
+            yield* repository.updateRow(entriesTable, row.localRowId, {
+                category_id: category['categoryId'],
+                category_source: category['categorySource']
             });
 
-            if (decision === SyncEntrySetDecisionEnum.SERVER || decision === SyncEntrySetDecisionEnum.MERGE) {
-                const result = yield* childApplyService.syncRows(entriesTable, serverRows, localRows, {
-                    ...context,
-                    isGated: decision === SyncEntrySetDecisionEnum.MERGE,
-                    baseRows: new Map((context.baseEntries ?? []).map(row => [getSyncRowKey(entriesTable, row.syncId), row]))
-                });
-
-                if (decision !== SyncEntrySetDecisionEnum.SERVER || !isUnsent || !recategorised.isHere || !isSingle) {
-                    return result;
-                }
-
-                const [{ syncZone, syncId }] = serverRows;
-
-                yield* carryCategory(syncZone, syncId, toLocalCells(SYNC_TABLE_DESCRIPTORS[entriesTable], localRows[0]));
-
-                return { isWritten: true, keptColumns: [entriesTable] };
-            }
-
-            if (decision === SyncEntrySetDecisionEnum.LOCAL && recategorised.isThere && isSingle) {
-                yield* carryCategory(localRows[0]['sync_zone'], localRows[0]['sync_id'], recategorised.server[0]);
-
-                return { isWritten: true, keptColumns: [entriesTable] };
-            }
-
-            return { isWritten: false, keptColumns: decision === SyncEntrySetDecisionEnum.LOCAL ? [entriesTable] : [] };
+            return { isWritten: true, keptColumns: isServerSet ? [entriesTable] : result.keptColumns };
         });
 
         const syncCopies = Effect.fnUntraced(function* (
@@ -336,8 +245,11 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 const ownIds = new Set(ownRows);
                 const localRows = yield* mergeRepository.findOwnedEntries(parentLocalId);
                 const isElsewhere = isEmptyArray(ownRows) && isDefined(findMergeName(decoded.rows));
+                const base = isDefined(context.baseEntries) ? yield* toEntryCells(context.baseEntries) : null;
+                const local = localRows.map(row => toLocalCells(descriptor, row));
+                const isUnsent = context.isGated && !(isDefined(base) && isSameEntryContent(local, base));
                 const own = isElsewhere
-                    ? { isWritten: false, keptColumns: (yield* hasUnsentContent(localRows, context)) ? [entriesTable] : [] }
+                    ? { isWritten: false, keptColumns: isUnsent ? [entriesTable] : [] }
                     : yield* syncSet(ownRows, localRows, context);
                 const copied = yield* syncCopies(
                     serverRows.filter(row => !ownIds.has(row)),

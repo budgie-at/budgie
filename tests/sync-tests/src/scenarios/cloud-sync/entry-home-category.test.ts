@@ -73,5 +73,28 @@ describe('cloud-sync/a new amount against a new category', () => {
                 ).toEqual(['Custom']);
             })
         );
+
+        it.effect.each(['the amount', 'the category'])(
+            'keeps the source of a rule category next to an amount changed in place, %s first',
+            first =>
+                Effect.gen(function* () {
+                    const { phone, tablet, exchanged } = yield* startWith(device => [
+                        device.bank('tx-expense'),
+                        device.seed.category('Ruled')
+                    ]);
+                    const [leading, trailing] = first === 'the amount' ? [phone, tablet] : [tablet, phone];
+
+                    yield* phone.edit(`UPDATE transaction_entries SET amount = ${77 * PRECISION}, updated_at = updated_at + 60`);
+                    yield* tablet.edit(
+                        `UPDATE transaction_entries SET category_source = 'RULE', updated_at = updated_at + 120,
+                        category_id = (SELECT id FROM categories WHERE title = 'Ruled')`
+                    );
+                    yield* leading.push;
+                    yield* trailing.pull();
+                    yield* exchanged();
+                    yield* phone.expectAmounts('tx-expense', [77 * PRECISION]);
+                    expect(yield* phone.categories('tx-expense')).toEqual(['Ruled RULE']);
+                })
+        );
     });
 });

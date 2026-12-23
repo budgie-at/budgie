@@ -1,11 +1,13 @@
 import { TestSeedService } from '@budgie-at/test-kit';
 import { P2pTransferTitleResolver, RefundConsolidationService, UnconsolidationService } from '@budgie/consolidation';
-import { Db, ExternalSourceEnum, PRECISION } from '@budgie/contracts';
+import { CategorySourceEnum, convertFromMicroUnits, Db, ExternalSourceEnum, PRECISION, TransactionRepository } from '@budgie/contracts';
 import { AccountArchiveService, CategoryService, LedgerWorkload, TransactionService, TransferConsolidationService } from '@budgie/ledger';
 import { transferConsolidationBankFlowLayer } from '@budgie/sync';
 import { expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { readOutboxRows, refreshAllBalances } from './apply-harness';
 import { reapplyAutomation, syncIdsOf } from './automation-harness';
@@ -19,11 +21,19 @@ export const EDITED_AMOUNT = 7 * PRECISION;
 export const HOLLOW = `transactions t WHERE t.deleted_at IS NULL AND t.consolidation_type IS NULL AND t.consolidation_parent_transaction_id IS NULL
     AND NOT EXISTS (SELECT 1 FROM transaction_entries e WHERE e.transaction_id = t.id)`;
 
+export interface EditorSaveInterface {
+    readonly amounts?: readonly number[];
+    readonly category?: string;
+    readonly source?: CategorySourceEnum;
+    readonly comment?: string;
+}
+
 const LIVE_ENTRIES_OF_DELETED = `transaction_entries e INNER JOIN transactions t ON t.id = e.transaction_id WHERE t.deleted_at IS NOT NULL`;
 const LIVE_MERGES = `transactions WHERE consolidation_type IS NOT NULL AND consolidation_parent_transaction_id IS NULL AND deleted_at IS NULL`;
 
 const mergeServices = Layer.mergeAll(
     TransactionService.layer,
+    TransactionRepository.layer,
     CategoryService.layer,
     AccountArchiveService.layer.pipe(Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect })))),
     TransferConsolidationService.layer.pipe(
@@ -62,6 +72,11 @@ export const readsOf = (database: DB) => {
     return {
         column,
         amounts,
+        categories: (externalId: string) =>
+            column<string | null>(
+                `SELECT c.title || ' ' || e.category_source AS value FROM transaction_entries e LEFT JOIN categories c ON c.id = e.category_id
+                WHERE ${entriesOf(externalId)} AND e.deleted_at IS NULL ORDER BY 1`
+            ),
         state,
         expectBalances: (expected: readonly number[]) => Effect.map(balances, actual => void expect(actual).toEqual(expected)),
         expectAmounts: (externalId: string, expected: readonly number[]) =>
@@ -213,23 +228,64 @@ export const editsOf = (database: DB) => {
         comment: (externalId: string) => run(`UPDATE transactions SET comment = 'lunch' WHERE external_id = ?`, externalId),
         editAmount: (externalId: string, amount = EDITED_AMOUNT) =>
             edit(`UPDATE transaction_entries SET amount = ? WHERE ${entriesOf(externalId)}`, amount),
+        save: (
+            externalId: string,
+            { amounts, category, source = CategorySourceEnum.USER, comment }: EditorSaveInterface,
+            seconds: number
+        ) =>
+            Effect.gen(function* () {
+                const id = yield* idOf(`transactions WHERE external_id = '${externalId}'`);
+                const categoryId = isDefined(category) ? yield* idOf(`categories WHERE title = '${category}'`) : null;
+
+                yield* onServices(
+                    Effect.gen(function* () {
+                        const repository = yield* TransactionRepository;
+                        const service = yield* TransactionService;
+                        const { entries, ...existing } = yield* Effect.fromNullishOr(yield* repository.getByIdWithEntries(id));
+                        const own = entries.filter(entry => !isDefined(entry.originalTransactionId));
+
+                        yield* service.updateById(id, {
+                            ...existing,
+                            comment: comment ?? existing.comment,
+                            tagIds: [],
+                            entries: (amounts ?? own.map(entry => convertFromMicroUnits(entry.amount))).map((amount, index) => ({
+                                ...(own[index] ?? own[0]),
+                                amount,
+                                ...(isDefined(categoryId) && { categoryId, categorySource: source })
+                            }))
+                        });
+                    })
+                );
+                yield* run(
+                    `UPDATE transaction_entries SET created_at = created_at + ${seconds}, updated_at = updated_at + ${seconds}
+                    WHERE transaction_id = ${id} AND original_transaction_id IS NULL`
+                );
+            }),
         split: (externalId: string, amounts: readonly number[]) =>
             Effect.gen(function* () {
-                const [entry] = yield* queryRows<{ readonly accountId: number; readonly categoryId: number | null; readonly type: string }>(
+                const [entry] = yield* queryRows<{
+                    readonly accountId: number;
+                    readonly categoryId: number;
+                    readonly categorySource: string;
+                    readonly type: string;
+                }>(
                     database,
-                    `SELECT account_id AS accountId, category_id AS categoryId, type FROM transaction_entries WHERE ${entriesOf(externalId)}`
+                    `SELECT account_id AS accountId, COALESCE(category_id, 0) AS categoryId,
+                        category_source AS categorySource, type FROM transaction_entries WHERE ${entriesOf(externalId)}`
                 );
 
                 yield* run(`DELETE FROM transaction_entries WHERE ${entriesOf(externalId)}`);
 
                 for (const [index, amount] of amounts.entries()) {
                     yield* run(
-                        `INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, amount, category_id)
-                        SELECT 'split-${externalId}-${amounts.length}-${index}', sync_zone, ?, ?, id, ?, ? FROM transactions WHERE external_id = ?`,
+                        `INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, amount, category_id,
+                            category_source)
+                        SELECT 'split-${externalId}-${amounts.length}-${index}', sync_zone, ?, ?, id, ?, NULLIF(?, 0), ? FROM transactions WHERE external_id = ?`,
                         entry.type,
                         entry.accountId,
                         amount * PRECISION,
-                        entry.categoryId ?? 1,
+                        entry.categoryId,
+                        entry.categorySource,
                         externalId
                     );
                 }
