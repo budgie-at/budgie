@@ -246,6 +246,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 '- RECURRING_CHARGES',
                 'RECURRING_CHARGES({"per',
                 'Let me check: RECURRING_CHARGES {"per',
+                'Let me check: RECURRING_CH',
                 '<function=RECURRING'
             ];
             const scripted = makeScriptedModel(() => Stream.fromIterable([...snapshots.map(textSnapshot), answerDone('You have none.')]));
@@ -265,8 +266,17 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         'Let me check: SPENDING_SUMMARY {"period":"THIS_MONTH"}',
         '<function=SPENDING_SUMMARY>\n<parameter=period>\nTHIS_MONTH\n</parameter>\n</function>\n</tool_call>',
         '[SPENDING_SUMMARY] {"period":"THIS_MONTH"}',
-        '[SPENDING_SUMMARY]()'
+        '[SPENDING_SUMMARY]()',
+        'Spending Summary()',
+        'spending-summary({"period":"THIS_MONTH"})'
     ])('falls back instead of showing the written tool call %s', answer => expectFallbackAfterValidCall(answer));
+
+    it.effect('keeps an answer that only starts like a tool name or ends in a currency code', () =>
+        Effect.gen(function* () {
+            yield* expectAnswerDoneAfterValidCall('Spending summary (May): €170.00.', 'Spending summary (May): €170.00.');
+            yield* expectAnswerDoneAfterValidCall('You spent 170.00 EUR', 'You spent 170.00 EUR');
+        })
+    );
 
     it.effect('preserves bracketed prose like account names in ANSWER_DONE', () =>
         expectAnswerDoneAfterValidCall('[Main] has €170.00.', '[Main] has €170.00.')

@@ -17,6 +17,7 @@ import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
+import { extractFinanceToolCalls } from '../utils/extract-finance-tool-calls.util';
 import { isPendingFinanceToolCallStream } from '../utils/is-pending-finance-tool-call-stream.util';
 import { isRawFinanceToolCallOutput } from '../utils/is-raw-finance-tool-call-output.util';
 import { normalizeFinanceToolArguments } from '../utils/normalize-finance-tool-arguments.util';
@@ -280,8 +281,9 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
         const isToolNameStart = (text: string): boolean => {
             const start = normalizeFinanceToolName(text);
+            const lastWord = /[A-Z_]{3,}$/u.exec(text)?.[0];
 
-            return definitions.some(({ name }) => name.startsWith(start));
+            return definitions.some(({ name }) => name.startsWith(start) || (isDefined(lastWord) && name.startsWith(lastWord)));
         };
 
         const emitAnswer = (
@@ -295,7 +297,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 !isNotEmptyString(normalizeFinanceToolName(trimmed)) ||
                 trimmed.startsWith('{') ||
                 isRawFinanceToolCallOutput(trimmed) ||
-                mentionsTool(trimmed)
+                mentionsTool(trimmed) ||
+                isNotEmptyArray(extractFinanceToolCalls(trimmed, definitionsByName.keys()))
             ) {
                 return Stream.succeed(fallbackEvent);
             }

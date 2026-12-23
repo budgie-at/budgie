@@ -195,7 +195,7 @@ describe('AiModelDownloadService lazy initialization', () => {
     it.effect('removes the previous chat model and never resumes its partial download as the current model', () =>
         Effect.gen(function* () {
             const retiredUri = 'documents/Qwen3-1.7B-Q4_K_M.gguf';
-            const oldResume = '{"resumeData":"old","bytesWritten":900,"totalBytes":1000,"reportedTotalBytes":1000}';
+            const oldResume = '{"resumeData":"old","bytesWritten":900,"totalBytes":1107409472,"reportedTotalBytes":1107409472}';
             const contents = `{"hold":"PAUSED","resumes":{"${AiSubsystemNameEnum.CHAT}":${oldResume}}}`;
             mockState.files.set('documents/ai-model-download.json', { contents, size: contents.length });
             mockState.files.set(retiredUri, { contents: '', size: 1_000 });
@@ -212,9 +212,9 @@ describe('AiModelDownloadService lazy initialization', () => {
         }).pipe(Effect.provide(downloadLayer))
     );
 
-    it.effect('keeps a paused download of a model that has not changed', () =>
+    it.effect('keeps a paused download of another model, whatever size its server reported', () =>
         Effect.gen(function* () {
-            const totalBytes = AI_MODEL_FILES[AiSubsystemNameEnum.STT].estimatedBytes;
+            const totalBytes = 1_000;
             const resume = `{"resumeData":"data","bytesWritten":900,"totalBytes":${totalBytes},"reportedTotalBytes":${totalBytes}}`;
             const contents = `{"hold":"PAUSED","resumes":{"${AiSubsystemNameEnum.STT}":${resume}}}`;
             mockState.files.set('documents/ai-model-download.json', { contents, size: contents.length });

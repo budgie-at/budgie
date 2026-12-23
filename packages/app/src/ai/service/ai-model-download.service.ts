@@ -388,12 +388,12 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
 
         const readState = (): typeof StateSchema.Type => {
             const stateFile = getStateFile();
-            const currentSizes = new Set(Object.values(AI_MODEL_FILES).map(({ estimatedBytes }) => estimatedBytes));
+            const retiredChatModelBytes = 1_107_409_472;
             const saved = stateFile.exists
                 ? Option.getOrElse(Schema.decodeOption(StateSchema)(stateFile.textSync()), () => emptyState)
                 : emptyState;
 
-            return { ...saved, resumes: Rec.filter(saved.resumes, ({ totalBytes }) => currentSizes.has(totalBytes)) };
+            return { ...saved, resumes: Rec.filter(saved.resumes, ({ totalBytes }) => totalBytes !== retiredChatModelBytes) };
         };
 
         const holdStatus: Partial<Record<AiModelDownloadHoldEnum, AiModelDownloadStatusEnum>> = {
