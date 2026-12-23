@@ -68,24 +68,22 @@ const expectEdited = ({ both, exchange }: Effect.Success<typeof pair>) =>
         yield* both(device => device.expectState({ merges: [] }));
     });
 
-const limits: readonly MergeCaseInterface[] = [
-    {
-        name: 'limit 4: an edit inside a merge is lost when the undo arrives first',
-        start: settledPair,
-        steps: (devices, delivery) => {
-            const { phone, tablet } = devices;
+const undoOverEdit: MergeCaseInterface = {
+    name: 'keeps an edit inside a merge when the undo arrives first',
+    start: settledPair,
+    steps: (devices, delivery) => {
+        const { phone, tablet } = devices;
 
-            return [
-                tablet.editAmount('tx-expense'),
-                phone.undo,
-                phone.push,
-                tablet.pull(delivery),
-                tablet.expectAmounts('tx-expense', [EDITED_AMOUNT]),
-                expectEdited(devices)
-            ];
-        }
+        return [
+            tablet.editAmount('tx-expense'),
+            phone.undo,
+            phone.push,
+            tablet.pull(delivery),
+            tablet.expectAmounts('tx-expense', [EDITED_AMOUNT]),
+            expectEdited(devices)
+        ];
     }
-];
+};
 
 const editOverUndo: MergeCaseInterface = {
     name: 'keeps the edit of a merge that arrives over an unsent undo',
@@ -447,15 +445,10 @@ describe('cloud-sync/merges waiting for their sources', () => {
 
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('edits over an undo', it => {
         it.effect.each(ORDERS)(`${editOverUndo.name} %j`, delivery => runCase(editOverUndo, delivery));
+        it.effect.each(ORDERS)(`${undoOverEdit.name} %j`, delivery => runCase(undoOverEdit, delivery));
     });
 
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('known limits', it => {
-        for (const limit of limits) {
-            for (const delivery of ORDERS) {
-                it.effect.fails(`${limit.name} ${JSON.stringify(delivery)}`, () => runCase(limit, delivery));
-            }
-        }
-
         it.effect.fails('limit 4: the copy uploaded with a source beats the edit made inside its merge', () =>
             Effect.gen(function* () {
                 const { phone, tablet, both, exchange, merge, expense } = yield* claimed;

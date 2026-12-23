@@ -96,6 +96,24 @@ const optionalReferences = {
         forget: (device: Device) => Effect.andThen(device.comment('tx-expense'), device.run(`DELETE FROM tags WHERE title = 'Trip'`))
     }
 } as const;
+const endings = [
+    {
+        name: 'removed as a duplicate',
+        end: (device: Device) =>
+            Effect.andThen(
+                device.run(`UPDATE transactions SET deleted_at = unixepoch() WHERE external_id = 'tx-expense'`),
+                device.edit(`UPDATE transaction_entries SET deleted_at = unixepoch() WHERE external_id = 'tx-expense'`)
+            ),
+        from: `transactions WHERE external_id = 'tx-expense'`,
+        count: 1
+    },
+    {
+        name: 'deleted, then its account archived',
+        end: (device: Device) => Effect.andThen(device.remove('tx-expense'), device.archive('mono-from')),
+        from: LIVE_EXPENSE,
+        count: 0
+    }
+] as const;
 const reissueRows = (['pair', 'refund'] as const).flatMap(shape =>
     [
         { isMerged: false, edit: 'comment' },
@@ -353,6 +371,23 @@ describe('cloud-sync/conflicts that name something deleted here', () => {
                 yield* phone.expectCount(LIVE_EXPENSE, 1);
                 yield* tablet.expectCount(LIVE_EXPENSE, 1);
             })
+        );
+
+        it.effect.each(endings.flatMap(ending => ORDERS.map(delivery => ({ ...ending, delivery }))))(
+            'deletes a moved transaction in the cloud only when the user deleted it: $name, $delivery',
+            ({ end, delivery, from, count }) =>
+                Effect.gen(function* () {
+                    const { phone, tablet, exchange } = yield* strictly(shapes.pair.start);
+
+                    yield* end(phone);
+                    yield* tablet.reissue('mono-from', 'mono-new');
+                    yield* tablet.deleteAccount('mono-from');
+                    yield* tablet.push;
+                    yield* phone.pull(delivery);
+                    yield* exchange;
+                    yield* phone.expectCount(from, count);
+                    yield* tablet.expectCount(from, count);
+                })
         );
 
         it.effect.each(['upload', 'reverse'] as const)('takes an account that comes back in the same batch, %s', order =>

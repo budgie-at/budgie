@@ -2,7 +2,7 @@ import { makeTestDbLayer } from '@budgie-at/test-kit';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { ORDERS, pair, PAIRED, refundsOf, SEPARATE, startWith } from '../../harness/cloud/merge-devices';
+import { ORDERS, pair, PAIRED, refundsOf, SEPARATE, separate, startWith } from '../../harness/cloud/merge-devices';
 import { AMOUNT, byExternalId } from '../../harness/cloud/merge-edits';
 import { editRecord, openRecord } from '../../harness/cloud/merge-records';
 
@@ -236,6 +236,23 @@ describe('cloud-sync/entry homes of old data and across zones', () => {
                 yield* tablet.expectState({ ...SEPARATE, pending: 0 });
                 yield* exchanged(SEPARATE);
             })
+        );
+
+        it.effect.each(acrossZones.flatMap(row => (['phone', 'tablet'] as const).map(editor => ({ ...row, editor }))))(
+            'keeps an edit when both devices undo a merge across zones %o',
+            ({ delivery, side, editor }) =>
+                Effect.gen(function* () {
+                    const devices = yield* household(side);
+                    const { phone, tablet, both, exchanged } = devices;
+
+                    yield* tablet.startAgain();
+                    yield* tablet.pull();
+                    yield* both(device => device.undo);
+                    yield* devices[editor].save('tx-expense', { amounts: [6] }, 60);
+                    yield* phone.push;
+                    yield* tablet.pull(delivery);
+                    yield* exchanged(separate([-6_000_000, AMOUNT]));
+                })
         );
 
         it.effect.each([

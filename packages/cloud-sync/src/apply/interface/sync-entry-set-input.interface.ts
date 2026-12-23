@@ -6,6 +6,7 @@ export interface SyncEntrySetInputInterface {
     readonly server: readonly Readonly<Record<string, SyncCellType>>[];
     readonly isPending: boolean;
     readonly isUploaded: boolean;
+    readonly isMoved: boolean;
     readonly isSameIds: boolean;
     readonly isSameCurrency: boolean;
 }

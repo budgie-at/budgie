@@ -159,7 +159,9 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                             WHERE operation = 'SAVE' AND changed_columns LIKE '%"deleted_at"%' AND (sync_zone, sync_id) IN (
                                 SELECT sync_zone, sync_id FROM transactions
                                 WHERE (from_account_id = ?1 OR to_account_id = ?1) AND deleted_at IS NOT NULL
-                                    AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id IN (from_account_id, to_account_id) AND a.deleted_at IS NOT NULL))`,
+                                    AND consolidation_parent_transaction_id IS NULL
+                                    AND NOT EXISTS (SELECT 1 FROM transaction_entries e WHERE e.transaction_id = transactions.id)
+                                    AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id IN (from_account_id, to_account_id) AND a.is_external = 1))`,
                             [accountLocalId]
                         )
                     )

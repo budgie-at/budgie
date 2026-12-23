@@ -155,6 +155,17 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                         )
                     )
                 ),
+            queueEntries: (transactionLocalId: number) =>
+                write(
+                    'sync_outbox',
+                    'update',
+                    `INSERT INTO sync_outbox (record_type, sync_zone, sync_id, operation, changed_columns)
+                    SELECT 'Transaction', sync_zone, sync_id, 'SAVE', '["transaction_entries"]' FROM transactions WHERE id ${IN_IDS}
+                    ON CONFLICT (sync_zone, sync_id) DO UPDATE SET changed_columns = json_insert(changed_columns, '$[#]', 'transaction_entries'),
+                        sync_revision = sync_revision + 1
+                    WHERE operation = 'SAVE' AND changed_columns NOT LIKE '%"transaction_entries"%'`,
+                    [transactionLocalId]
+                ),
             findSource: (transactionLocalId: number, claimedIds: readonly number[]) =>
                 Db.unsafeRead<SyncMergeSourceInterface>(
                     `SELECT t.sync_id AS syncId, t.consolidation_parent_transaction_id AS parentId,
@@ -170,6 +181,7 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                                             SELECT claimed.sync_id FROM transactions claimed
                                             INNER JOIN json_each(?) c ON c.value IN (claimed.id, claimed.consolidation_parent_transaction_id))))) AS isUndone,
                         COALESCE(o.changed_columns LIKE '%"transaction_entries"%', 0) AS isEntriesPending,
+                        COALESCE(o.changed_columns LIKE '%_account_id"%', 0) AS isAccountPending,
                         json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') AS recordParent
                     FROM transactions t
                     LEFT JOIN sync_outbox o ON o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id

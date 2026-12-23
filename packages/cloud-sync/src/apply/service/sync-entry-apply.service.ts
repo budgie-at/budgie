@@ -83,11 +83,21 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         const findOwnEntries = (rows: readonly SyncRowInterface[]): SyncRowInterface[] =>
             rows.filter(row => row.tableName === entriesTable && !row.references.some(({ column }) => column === originalProperty));
 
-        const findMergeName = (rows: readonly SyncRowInterface[]): string | null =>
+        const findMergeReference = (rows: readonly SyncRowInterface[]) =>
             rows
                 .filter(row => row.tableName === 'transactions')
                 .flatMap(row => row.references)
-                .find(({ column }) => column === mergeParentProperty)?.key ?? null;
+                .find(({ column }) => column === mergeParentProperty);
+
+        const findMergeName = (rows: readonly SyncRowInterface[]): string | null => findMergeReference(rows)?.key ?? null;
+
+        const isInMerge = Effect.fnUntraced(function* ({ rows, zone, recordName }: DecodedSyncRecordInterface) {
+            const reference = findMergeReference(rows);
+            const mergeId = isDefined(reference) ? yield* childApplyService.resolveReference(reference, zone, new Map()) : null;
+            const source = yield* repository.findRow('transactions', zone, recordName);
+
+            return isDefined(mergeId) && source?.['consolidation_parent_transaction_id'] === mergeId;
+        });
 
         const findBaseEntries = Effect.fnUntraced(function* (rows: readonly SyncRowInterface[], name: string) {
             const own = findOwnEntries(rows);
@@ -117,6 +127,9 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             return isGated && !(isDefined(base) && isSameEntryContent(local, base));
         });
 
+        const isHeld = (localRows: readonly SyncLocalRowInterface[]): boolean =>
+            localRows.some(row => isDefined(row['original_transaction_id']));
+
         const forgetUnedited = Effect.fnUntraced(function* (
             rows: readonly SyncRowInterface[],
             remaining: readonly SyncRowInterface[],
@@ -136,6 +149,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     const isEdited = yield* isUnsent(localRows, { isGated: true, baseEntries: findCopies(rows, name) });
 
                     yield* isEdited ? Effect.void : mergeRepository.forgetChange(entriesTable, [{ id: sourceId }]);
+                    yield* isEdited && isHeld(localRows) ? mergeRepository.queueEntries(sourceId) : Effect.void;
                 }
             }
         });
@@ -157,6 +171,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 isSameCurrency: yield* mergeRepository.hasSameInstrument([...new Set(accountIds)]),
                 isPending: context.isGated,
                 isUploaded: context.isUploaded,
+                isMoved: context.isMoved !== false,
                 isSameIds: serverRows.length === localRows.length && serverRows.every(row => localIds.has(`${row.syncZone}|${row.syncId}`))
             });
             const result =
@@ -240,6 +255,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             const leftMergeIds: number[] = [];
             const accountIds: number[] = [];
             const baseRows = [...context.baseRows.values()];
+            const keptColumns: string[] = [];
             let isWritten = false;
 
             for (const sourceId of sourceIds) {
@@ -273,15 +289,17 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                             ...context,
                             baseEntries,
                             isUploaded: isNotEmptyArray(storedRows),
+                            isMoved: source.isAccountPending === 1,
                             isGated: source.isEntriesPending === 1 || (context.isGated && isDefined(baseEntries))
                         });
 
                         isWritten ||= result.isWritten;
+                        keptColumns.push(...result.keptColumns);
                     }
                 }
             }
 
-            return { isWritten: isWritten || isNotEmptyArray(accountIds), leftMergeIds, accountIds };
+            return { isWritten: isWritten || isNotEmptyArray(accountIds), leftMergeIds, accountIds, keptColumns };
         });
 
         return {
@@ -315,7 +333,9 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 }
 
                 const waitingRows = yield* findWaitingMerge(mergeName);
-                const rows = isNotEmptyArray(findOwnEntries(decoded.rows))
+                const isComplete =
+                    isNotEmptyArray(findOwnEntries(decoded.rows)) || (!isDefined(waitingRows) && (yield* isInMerge(decoded)));
+                const rows = isComplete
                     ? decoded.rows
                     : [...decoded.rows, ...findCopies(waitingRows ?? (yield* loadStoredTransaction(mergeName)), decoded.recordName)];
                 const isSeparated = isDefined(waitingRows) && isNotEmptyArray(findOwnEntries(rows));
@@ -373,14 +393,21 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
                 const own = isElsewhere
                     ? { isWritten: false, keptColumns: (yield* isUnsent(localRows, context)) ? [entriesTable] : [] }
-                    : yield* syncSet(ownRows, localRows, context);
+                    : yield* syncSet(ownRows, localRows, {
+                          ...context,
+                          isGated: context.isGated || (isDefined(context.baseEntries) && isHeld(localRows))
+                      });
                 const copied = yield* syncCopies(
                     serverRows.filter(row => !ownIds.has(row)),
                     { id: parentLocalId, name: decoded.recordName, isNew },
                     context
                 );
 
-                return { ...copied, isWritten: own.isWritten || copied.isWritten, keptColumns: own.keptColumns };
+                return {
+                    ...copied,
+                    isWritten: own.isWritten || copied.isWritten,
+                    keptColumns: [...own.keptColumns, ...copied.keptColumns]
+                };
             })
         };
     })

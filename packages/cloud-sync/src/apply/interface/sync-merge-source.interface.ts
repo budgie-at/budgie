@@ -4,5 +4,6 @@ export interface SyncMergeSourceInterface {
     readonly isGone: number;
     readonly isUndone: number;
     readonly isEntriesPending: number;
+    readonly isAccountPending: number;
     readonly recordParent: string | null;
 }

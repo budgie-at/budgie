@@ -12,6 +12,7 @@ import type { SyncCellType } from '../type/sync-cell.type';
 
 const { SERVER, MERGE, LOCAL } = SyncEntrySetDecisionEnum;
 const isCategory = (property: string): boolean => property === 'categoryId' || property === 'categorySource';
+const isBankCategory = (property: string): boolean => property === 'mccCategoryId';
 const isAccount = (property: string): boolean => property === 'accountId';
 const isUserCategory = ({ categorySource }: Readonly<Record<string, SyncCellType>>): boolean => categorySource === CategorySourceEnum.USER;
 const isChosen = (cells: Readonly<Record<string, SyncCellType>>): boolean => isUserCategory(cells) && isDefined(cells['categoryId']);
@@ -31,10 +32,10 @@ const decideKnownBase = (
     { local, server, isSameIds, isSameCurrency }: SyncEntrySetInputInterface
 ): SyncEntrySetDecisionInterface => {
     const isSingle = [base, local, server].every(rows => rows.length === 1);
-    const isRest = (property: string): boolean => !isCategory(property) && !(isSingle && isSameCurrency && isAccount(property));
+    const isRest = (property: string): boolean =>
+        !isCategory(property) && !isBankCategory(property) && !(isSingle && isSameCurrency && isAccount(property));
     const isServerSet = isSameEntryContent(local, base, isRest) && !isSameEntryContent(server, base, isRest);
-    const isMovedHere = !isSameEntryContent(local, base, isAccount);
-    const isMovedThere = !isSameEntryContent(server, base, isAccount);
+    const [isMovedHere, isMovedThere] = [local, server].map(rows => !isSameEntryContent(rows, base, isAccount));
     const isMergeable = isSameIds && (isSameCurrency || !(isMovedHere || isMovedThere));
     const changedSet = isServerSet ? SERVER : LOCAL;
     const decision = isMergeable ? MERGE : changedSet;
@@ -44,16 +45,35 @@ const decideKnownBase = (
     }
 
     const isCategoryThere = isServerCategory(base, local, server);
+    const isBankCategoryThere = isSameEntryContent(local, base, isBankCategory);
 
     return {
         decision,
         overlay: {
             ...((isMergeable || isServerSet !== isCategoryThere) &&
                 pick((isCategoryThere ? server : local)[0], ['categoryId', 'categorySource'])),
+            ...(!isMergeable && isServerSet !== isBankCategoryThere && pick((isBankCategoryThere ? server : local)[0], ['mccCategoryId'])),
             ...(isSameCurrency &&
                 !isMergeable &&
                 (isServerSet ? isMovedHere : isMovedThere && !isMovedHere) &&
                 pick((isServerSet ? local : server)[0], ['accountId']))
+        }
+    };
+};
+
+const decideUnknownBase = ({ local, server, isSameCurrency, isMoved }: SyncEntrySetInputInterface): SyncEntrySetDecisionInterface => {
+    const [here, there] = [local, server].map(rows => (rows.length === 1 ? rows[0] : null));
+
+    if (!isDefined(here) || !isDefined(there)) {
+        return { decision: LOCAL, overlay: {} };
+    }
+
+    return {
+        decision: LOCAL,
+        overlay: {
+            ...(!isChosen(here) && isDefined(there['categoryId']) && pick(there, ['categoryId', 'categorySource'])),
+            ...(isDefined(there['mccCategoryId']) && pick(there, ['mccCategoryId'])),
+            ...(isSameCurrency && !isMoved && pick(there, ['accountId']))
         }
     };
 };
@@ -66,5 +86,5 @@ export const decideEntrySet = (input: SyncEntrySetInputInterface): SyncEntrySetD
         return { decision: SERVER, overlay: {} };
     }
 
-    return isDefined(base) ? decideKnownBase(base, input) : { decision: LOCAL, overlay: {} };
+    return isDefined(base) ? decideKnownBase(base, input) : decideUnknownBase(input);
 };

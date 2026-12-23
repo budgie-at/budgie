@@ -19,7 +19,7 @@ const recreated = (amount: number, categoryId: number | null = null, categorySou
     updatedAt: 2,
     baseAmount: 3
 });
-const INPUT = { base: [entry(10)], isPending: true, isUploaded: true, isSameIds: false, isSameCurrency: true };
+const INPUT = { base: [entry(10)], isPending: true, isUploaded: true, isMoved: true, isSameIds: false, isSameCurrency: true };
 
 describe('decideEntrySet', () => {
     it.each([
@@ -78,6 +78,24 @@ describe('decideEntrySet', () => {
             decision: LOCAL
         },
         { row: '6: no base', base: null, isSameIds: true, local: [entry(7)], server: [entry(8)], decision: LOCAL },
+        {
+            row: '6: no base, the account not changed here',
+            base: null,
+            isMoved: false,
+            local: [recreated(7)],
+            server: [{ ...moved(10), categoryId: 2, mccCategoryId: 3 }],
+            decision: LOCAL,
+            category: 2,
+            account: 2,
+            bankCategory: 3
+        },
+        {
+            row: '6: an amount here, a bank category there',
+            local: [recreated(7)],
+            server: [{ ...entry(10), mccCategoryId: 3 }],
+            decision: LOCAL,
+            bankCategory: 3
+        },
         { row: '6: the server changed nothing', local: [recreated(7, 1)], server: [recreated(10)], decision: LOCAL },
         { row: '6: both changed the rest', local: [recreated(7)], server: [entry(8, 2)], decision: LOCAL, category: 2 },
         { row: '6: only the server changed the category', local: [recreated(7)], server: [entry(10, 2)], decision: LOCAL, category: 2 },
@@ -89,13 +107,12 @@ describe('decideEntrySet', () => {
             server: [entry(4, 2), entry(6)],
             decision: LOCAL
         }
-    ])('row $row', ({ row: _row, decision, category = null, account = null, ...input }) => {
+    ])('row $row', ({ row: _row, decision, category = null, account = null, bankCategory = null, ...input }) => {
         const decided = decideEntrySet({ ...INPUT, ...input });
 
-        expect([decided.decision, decided.overlay['categoryId'] ?? null, decided.overlay['accountId'] ?? null]).toEqual([
-            decision,
-            category,
-            account
-        ]);
+        expect([
+            decided.decision,
+            ...['categoryId', 'accountId', 'mccCategoryId'].map(property => decided.overlay[property] ?? null)
+        ]).toEqual([decision, category, account, bankCategory]);
     });
 });
