@@ -169,7 +169,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 Layer.mock(SyncChildApplyService, {}),
                 Layer.mock(SyncMergeService, {
                     isGenerated: () => false,
-                    endMerges: () => Effect.succeed({ accountIds: [], clearedIds: [] }),
+                    endMerges: () => Effect.succeed([]),
                     settle: () => Effect.succeed([])
                 })
             )
