@@ -168,7 +168,6 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 yield* stateStore.update({ stateSerialization: null, restorePhase: CloudSyncRestorePhaseEnum.FETCHING });
             }
 
-            yield* applyService.findPausedZones.pipe(Effect.map(state.trackPausedZones));
             yield* Ref.set(state.isBatchFailed, false);
             const startedFrom = yield* transport.startSync(scope, stateSerialization).pipe(
                 Effect.as(stateSerialization),
@@ -188,6 +187,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 blocked: null,
                 isInitialFetchComplete: isDefined(startedFrom)
             });
+            yield* applyService.findPausedZones.pipe(Effect.flatMap(state.trackPausedZones));
 
             if (decision === CloudSyncLineageDecisionEnum.WRITE_META) {
                 yield* pushSideRecord(CLOUD_SYNC_RECORDS.metaRecordType, CLOUD_SYNC_RECORDS.metaRecordName, {

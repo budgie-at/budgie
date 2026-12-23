@@ -147,9 +147,14 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             failedKeys,
             quotaKeys,
             pausedLabels,
-            trackPausedZones: (pausedZones: readonly SyncPausedZoneInterface[]): void => {
+            trackPausedZones: Effect.fnUntraced(function* (pausedZones: readonly SyncPausedZoneInterface[]) {
                 pausedZones.forEach(({ syncZone }) => pausedLabels.add(syncZone));
-            },
+                yield* Ref.update(session, current => {
+                    const unblocked = current.blocked === CloudSyncStatusEnum.UPDATE_REQUIRED ? null : current.blocked;
+
+                    return { ...current, blocked: pausedLabels.size > 0 ? CloudSyncStatusEnum.UPDATE_REQUIRED : unblocked };
+                });
+            }),
             publish,
             scopeOf: (label: string): ICloudSyncScope =>
                 zones.get(label)?.databaseScope === SyncDatabaseScopeEnum.SHARED ? ICloudSyncScope.SHARED : ICloudSyncScope.PRIVATE,

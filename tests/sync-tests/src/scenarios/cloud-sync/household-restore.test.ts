@@ -21,6 +21,7 @@ import {
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Schema from 'effect/Schema';
 
 import {
@@ -494,7 +495,10 @@ describe('cloud-sync/household restore', () => {
 
                     yield* finishFetch(service);
                     yield* service.handleZoneChange(deletedHousehold(SyncZoneRoleEnum.OWNER));
+                    yield* service.handleFetchedChanges(fetchedEvent());
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom).status).not.toBe(CloudSyncStatusEnum.UPDATE_REQUIRED);
                     yield* service.handleSentChanges(conflictOf(newer, newer.schemaVersion));
+                    expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.UPDATE_REQUIRED);
                     yield* addTag('new-personal', PERSONAL_SYNC_ZONE);
                     yield* service.drain;
                     expect(uploadedNames(restore.context.transport.calls)).not.toContain('new-personal');
@@ -575,6 +579,8 @@ describe('cloud-sync/household restore', () => {
                         ])
                     );
                     expect(yield* countRows(testDb, `sync_pending WHERE sync_id = 'moved-account'`)).toBe(1);
+                    yield* testDb.$client.unsafe(`UPDATE accounts SET title = 'Edited' WHERE sync_id = 'moved-account'`);
+                    expect(yield* countRows(testDb, `sync_outbox WHERE sync_id = 'moved-account'`)).toBe(1);
                     yield* service.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
 
                     expect(uploadedNames(restore.context.transport.calls)).not.toContain('moved-account');
@@ -606,6 +612,30 @@ describe('cloud-sync/household restore', () => {
                     })
                 );
             })
+    );
+
+    it.effect('keeps a paused household on hold when ending it fails', () =>
+        Effect.gen(function* () {
+            const { context, run } = yield* restoreWithPausedZone(SyncZoneRoleEnum.OWNER, HOUSEHOLD_CLOUD_ZONE);
+
+            context.store.holder.state = { ...context.store.holder.state, restorePhase: CloudSyncRestorePhaseEnum.NONE };
+            yield* context.run(
+                Effect.gen(function* () {
+                    const service = yield* run;
+
+                    yield* testDb.$client.unsafe(
+                        `CREATE TRIGGER fail_cleanup BEFORE DELETE ON sync_pending BEGIN SELECT RAISE(ABORT, 'cleanup failed'); END`
+                    );
+                    expect(Exit.isFailure(yield* Effect.exit(service.handleZoneChange(deletedHousehold(SyncZoneRoleEnum.OWNER))))).toBe(
+                        true
+                    );
+                    yield* testDb.$client.unsafe(`DROP TRIGGER fail_cleanup`);
+                    yield* addTag('new-household', HOUSEHOLD_SYNC_ZONE);
+                    yield* service.drain;
+                    expect(uploadedNames(context.transport.calls)).not.toContain('new-household');
+                })
+            );
+        })
     );
 
     it.effect('keeps the restore unfinished when both zones are deleted at once', () =>

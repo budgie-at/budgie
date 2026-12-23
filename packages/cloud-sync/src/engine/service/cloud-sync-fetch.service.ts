@@ -14,7 +14,6 @@ import { HouseholdEndModeEnum } from '../../household/enum/household-end-mode.en
 import { SyncRestoreReconciliationService } from '../../reconciliation/service/sync-restore-reconciliation.service';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
-import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
@@ -207,17 +206,12 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
 
                 const result = yield* applyService.apply({ records, deletions });
 
-                state.trackPausedZones(result.pausedZones);
+                yield* state.trackPausedZones(result.pausedZones);
 
-                yield* Ref.update(state.session, current => {
-                    const unblocked = current.blocked === CloudSyncStatusEnum.UPDATE_REQUIRED ? null : current.blocked;
-
-                    return {
-                        ...current,
-                        fetchedRecordCount: current.fetchedRecordCount + event.records.length,
-                        blocked: state.pausedLabels.size > 0 ? CloudSyncStatusEnum.UPDATE_REQUIRED : unblocked
-                    };
-                });
+                yield* Ref.update(state.session, current => ({
+                    ...current,
+                    fetchedRecordCount: current.fetchedRecordCount + event.records.length
+                }));
 
                 if (event.scope === ICloudSyncScope.PRIVATE && (yield* Ref.get(isFetchingPrivateRef))) {
                     yield* state.trackOwnerTransferRetries(result.ownerTransferRetries);
