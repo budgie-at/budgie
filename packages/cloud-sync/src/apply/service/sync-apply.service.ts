@@ -6,7 +6,7 @@ import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isRecord, isString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isNumber, isRecord, isString } from '@rnw-community/shared';
 
 import { mergeSyncApplyResults } from '../../engine/utils/merge-sync-apply-results.util';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
@@ -253,8 +253,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                 if (isDefined(row)) {
                     if (tableName === 'transactions') {
-                        const entryAccountIds = yield* repository.findEntryAccountIds(row.localRowId);
-                        const { outerIds, sourceIds } = yield* mergeService.release(row.localRowId);
+                        const entryAccountIds = yield* repository.findAccountIds(row.localRowId);
+                        const { outerIds, sourceIds } = yield* mergeService.release(row.localRowId, recordName);
 
                         tracker.addAccountIds(entryAccountIds);
                         tracker.addLeftMergeIds(outerIds);
@@ -265,18 +265,15 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                     tracker.addAccountIds(released.accountIds);
                     tracker.addTransactionIds(released.transactionIds);
+                    tracker.addAccountIds([row['debt_account_id']].filter(isNumber));
                     yield* repository.deleteRow(tableName, row.localRowId);
                     tracker.addDeleted(recordType, recordName);
-
-                    if (tableName === 'accounts') {
-                        yield* mergeService.removeSavesOfMissing;
-                    }
                 }
 
                 yield* repository.removeOutbox(zone, recordName);
             }
 
-            yield* recordRepository.remove(zone, recordName);
+            yield* recordRepository.markDeleted([{ syncZone: zone, syncId: recordName }]);
             yield* repository.removePending(zone, recordName);
         });
 
@@ -296,6 +293,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
             for (const deletion of batch.deletions) {
                 yield* applyDeletion(deletion, pausedZones, tracker);
+            }
+
+            if (isNotEmptyArray(batch.deletions)) {
+                yield* mergeService.removeSavesOfMissing;
             }
         });
 

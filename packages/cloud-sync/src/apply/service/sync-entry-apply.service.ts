@@ -6,7 +6,7 @@ import * as Equal from 'effect/Equal';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-community/shared';
 
 import { decodeSyncRecord } from '../../mapping/utils/decode-sync-record.util';
 import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-link-id.util';
@@ -17,6 +17,7 @@ import { SyncEntrySetDecisionEnum } from '../enum/sync-entry-set-decision.enum';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { SyncMergeRepository } from '../repository/sync-merge.repository';
 import { decideEntrySet } from '../utils/decide-entry-set.util';
+import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
 import { isSameEntryContent } from '../utils/is-same-entry-content.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
@@ -29,6 +30,7 @@ import type { SyncRowInterface } from '../../mapping/interface/sync-row.interfac
 import type { ChildSyncContextInterface } from '../interface/child-sync-context.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
+import type { SyncMergeSourceInterface } from '../interface/sync-merge-source.interface';
 import type { Db, DbError } from '@budgie/contracts';
 
 export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService>()('@budgie/cloud-sync/SyncEntryApplyService', {
@@ -110,10 +112,15 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             context: ChildSyncContextInterface
         ) {
             const localIds = new Set(localRows.map(row => `${String(row['sync_zone'])}|${String(row['sync_id'])}`));
-            const { decision, category } = decideEntrySet({
-                base: isDefined(context.baseEntries) ? yield* toEntryCells(context.baseEntries) : null,
-                local: localRows.map(row => toLocalCells(descriptor, row)),
-                server: yield* toEntryCells(serverRows),
+            const base = isDefined(context.baseEntries) ? yield* toEntryCells(context.baseEntries) : null;
+            const local = localRows.map(row => toLocalCells(descriptor, row));
+            const server = yield* toEntryCells(serverRows);
+            const accountIds = [...(base ?? []), ...local, ...server].map(({ accountId }) => accountId).filter(isNumber);
+            const { decision, overlay } = decideEntrySet({
+                base,
+                local,
+                server,
+                isSameCurrency: yield* mergeRepository.hasSameInstrument([...new Set(accountIds)]),
                 isPending: context.isGated,
                 isUploaded: context.isUploaded,
                 isSameIds: serverRows.length === localRows.length && serverRows.every(row => localIds.has(`${row.syncZone}|${row.syncId}`))
@@ -128,21 +135,68 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                       });
 
             const isServerSet = decision === SyncEntrySetDecisionEnum.SERVER;
+            const overlaid = Object.entries(overlay).map(([property, cell]) => [getSyncColumnName(descriptor, property), cell] as const);
             const row =
-                isDefined(category) && isServerSet
+                isNotEmptyArray(overlaid) && isServerSet
                     ? yield* repository.findRow(entriesTable, serverRows[0].syncZone, serverRows[0].syncId)
                     : localRows.at(0);
 
-            if (!isDefined(category) || !isDefined(row)) {
+            if (isEmptyArray(overlaid) || !isDefined(row)) {
                 return result;
             }
 
-            yield* repository.updateRow(entriesTable, row.localRowId, {
-                category_id: category['categoryId'],
-                category_source: category['categorySource']
-            });
+            yield* repository.updateRow(entriesTable, row.localRowId, Object.fromEntries(overlaid));
 
             return { isWritten: true, keptColumns: isServerSet ? [entriesTable] : result.keptColumns };
+        });
+
+        const returnCopy = Effect.fnUntraced(function* (
+            rows: readonly SyncRowInterface[],
+            sourceId: number,
+            { syncId, isGone }: SyncMergeSourceInterface
+        ) {
+            const storedRows = yield* loadStoredTransaction(syncId);
+
+            if (isGone === 1 || isNotEmptyArray(findOwnEntries(storedRows))) {
+                return [];
+            }
+
+            const copies = findCopies(rows, syncId);
+            const { resolutions } = yield* childApplyService.preResolveRows(copies, new Set());
+
+            const before = yield* repository.findAccountIds(sourceId);
+            const localRows = yield* mergeRepository.findOwnedEntries(sourceId);
+            const baseEntries = yield* findBaseEntries(storedRows, syncId);
+
+            yield* syncSet(copies, localRows, {
+                resolutions,
+                unitIds: new Map(),
+                baseRows: new Map(),
+                baseEntries,
+                isUploaded: true,
+                isGated: true,
+                isParentTimingUnchanged: false
+            });
+
+            yield* mergeRepository.alignAccounts(sourceId);
+
+            return [...before, ...(yield* repository.findAccountIds(sourceId))];
+        });
+
+        const relate = (
+            source: SyncMergeSourceInterface | null,
+            merge: { readonly id: number; readonly name: string; readonly isNew: boolean }
+        ) => {
+            const isLinked = source?.parentId === merge.id;
+            const isNamed = [merge.name, deriveTransactionLinkId(merge.name)].some(name => name === source?.recordParent);
+            const isKept = source?.isUndone === 0 && source.isGone === 0;
+
+            return { isLinked, isNamed, isRelinked: isNamed && !isLinked && isKept && (merge.isNew || !isDefined(source.parentId)) };
+        };
+
+        const relink = Effect.fnUntraced(function* (sourceId: number, mergeId: number) {
+            yield* repository.updateRow('transactions', sourceId, { consolidation_parent_transaction_id: mergeId });
+            yield* mergeRepository.forgetChange('consolidation_parent_transaction_id', [{ id: sourceId }]);
         });
 
         const syncCopies = Effect.fnUntraced(function* (
@@ -151,26 +205,28 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             context: ChildSyncContextInterface
         ) {
             const sourceIds = new Set(rows.map(row => context.resolutions.get(row)?.get(originalProperty)).filter(isDefined));
-            const mergeNames = new Set([merge.name, deriveTransactionLinkId(merge.name)]);
             const leftMergeIds: number[] = [];
+            const accountIds: number[] = [];
             const baseRows = [...context.baseRows.values()];
             let isWritten = false;
 
             for (const sourceId of sourceIds) {
                 const source = yield* mergeRepository.findSource(sourceId, []);
-                const isLinked = source?.parentId === merge.id;
-                const isNamed = isDefined(source?.recordParent) && mergeNames.has(source.recordParent);
-                const isRelinked =
-                    isNamed && !isLinked && source.isUndone === 0 && source.isGone === 0 && (merge.isNew || !isDefined(source.parentId));
+                const { isLinked, isNamed, isRelinked } = relate(source, merge);
 
                 if (isNamed && !isLinked && !isRelinked) {
                     leftMergeIds.push(merge.id);
                 }
 
+                if (isDefined(source) && isNamed && !isLinked && source.isUndone === 1) {
+                    const returned = yield* returnCopy(rows, sourceId, source);
+
+                    accountIds.push(...returned);
+                }
+
                 if (isDefined(source) && (isLinked || isRelinked)) {
                     if (isRelinked) {
-                        yield* repository.updateRow('transactions', sourceId, { consolidation_parent_transaction_id: merge.id });
-                        yield* mergeRepository.forgetChange('consolidation_parent_transaction_id', [{ id: sourceId }]);
+                        yield* relink(sourceId, merge.id);
                         leftMergeIds.push(...[source.parentId].filter(isDefined));
                     }
 
@@ -188,12 +244,14 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                             isGated: source.isEntriesPending === 1 || (context.isGated && isDefined(baseEntries))
                         });
 
+                        yield* mergeRepository.alignAccounts(sourceId);
+
                         isWritten ||= result.isWritten;
                     }
                 }
             }
 
-            return { isWritten, leftMergeIds };
+            return { isWritten: isWritten || isNotEmptyArray(accountIds), leftMergeIds, accountIds };
         });
 
         return {
@@ -234,6 +292,37 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                         : rows
                 };
             }),
+            returnCopies: Effect.fn('SyncEntryApplyService.returnCopies')(function* ({ rows, zone }: DecodedSyncRecordInterface) {
+                const originals = new Map(
+                    rows
+                        .flatMap(row => row.references)
+                        .filter(({ column }) => column === originalProperty)
+                        .map(reference => [reference.key, reference] as const)
+                );
+                const unitKeys = new Set(rows.map(row => getSyncRowKey(row.tableName, row.syncId)));
+                const { missing } = yield* childApplyService.preResolveRows(
+                    rows.filter(row => row.tableName === entriesTable),
+                    unitKeys
+                );
+                const accountIds: number[] = [];
+
+                if (isDefined(missing) && originals.size > 0) {
+                    return { missing, isWritten: false, accountIds };
+                }
+
+                for (const original of originals.values()) {
+                    const sourceId = yield* childApplyService.resolveReference(original, zone, new Map());
+                    const source = isDefined(sourceId) ? yield* mergeRepository.findSource(sourceId, []) : null;
+
+                    if (isDefined(sourceId) && isDefined(source)) {
+                        const returned = yield* returnCopy(rows, sourceId, source);
+
+                        accountIds.push(...returned);
+                    }
+                }
+
+                return { missing: null, isWritten: isNotEmptyArray(accountIds), accountIds };
+            }),
             sync: Effect.fn('SyncEntryApplyService.sync')(function* (
                 { decoded }: SyncApplyUnitInterface,
                 parentLocalId: number,
@@ -257,7 +346,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     context
                 );
 
-                return { isWritten: own.isWritten || copied.isWritten, keptColumns: own.keptColumns, leftMergeIds: copied.leftMergeIds };
+                return { ...copied, isWritten: own.isWritten || copied.isWritten, keptColumns: own.keptColumns };
             })
         };
     })

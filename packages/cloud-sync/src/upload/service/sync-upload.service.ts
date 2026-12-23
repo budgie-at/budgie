@@ -562,7 +562,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                 yield* Db.transaction(
                     Effect.gen(function* () {
                         yield* syncRecordRepository.bulkUpsert(upserts);
-                        yield* syncRecordRepository.bulkRemove(deletes);
+                        yield* syncRecordRepository.markDeleted(deletes);
                         yield* syncOutboxRepository.acknowledgeBatch(sent);
                     })
                 );

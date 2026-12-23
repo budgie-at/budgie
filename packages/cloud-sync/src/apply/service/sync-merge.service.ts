@@ -1,5 +1,11 @@
 import { UnconsolidationService } from '@budgie/consolidation';
-import { isPreExistingCanonical, SyncOutboxOperationEnum, SyncRecordTypeEnum, TransactionConsolidationTypeEnum } from '@budgie/contracts';
+import {
+    CategoryRepository,
+    isPreExistingCanonical,
+    SyncOutboxOperationEnum,
+    SyncRecordTypeEnum,
+    TransactionConsolidationTypeEnum
+} from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -23,6 +29,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
     make: Effect.gen(function* () {
         const repository = yield* SyncMergeRepository;
         const applyRepository = yield* SyncApplyRepository;
+        const categoryRepository = yield* CategoryRepository;
         const outboxRepository = yield* SyncOutboxRepository;
         const unconsolidationService = yield* UnconsolidationService;
 
@@ -55,6 +62,20 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 ? { ...merged, consolidationType: serverType }
                 : merged;
         });
+
+        const enqueueSaves = (transactions: readonly { readonly syncZone: string; readonly syncId: string }[]) =>
+            Effect.forEach(
+                transactions,
+                ({ syncZone, syncId }) =>
+                    outboxRepository.enqueue({
+                        recordType: SyncRecordTypeEnum.TRANSACTION,
+                        syncZone,
+                        syncId,
+                        operation: SyncOutboxOperationEnum.SAVE,
+                        changedColumns: '[]'
+                    }),
+                { discard: true }
+            );
 
         const endMerges = Effect.fnUntraced(function* (leftIds: readonly number[]) {
             const states = yield* repository.findStates(leftIds);
@@ -100,6 +121,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
         const releaseCascades = Effect.fnUntraced(function* (tableName: string, localId: number) {
             if (tableName === 'categories') {
                 yield* repository.clearCategory(localId);
+                yield* categoryRepository.deleteLearnedById(localId);
             }
 
             if (tableName !== 'accounts') {
@@ -113,6 +135,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
 
             yield* Effect.forEach(ids, id => unconsolidationService.unconsolidateById(id), { discard: true });
             yield* repository.deleteBalance(localId);
+            yield* repository.clearDefaultAccount(localId);
 
             const counterpartIds = yield* repository.findCounterpartAccountIds(localId);
 
@@ -192,13 +215,16 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                         .filter(mergeId => mergeId !== parent)
                 };
             }),
-            release: Effect.fn('SyncMergeService.release')(function* (id: number) {
+            release: Effect.fn('SyncMergeService.release')(function* (id: number, name: string) {
                 const outerIds = (yield* repository.withOuterMerges([id])).map(row => row.id).filter(outerId => outerId !== id);
                 const sources = yield* repository.findSourceIds([id]);
 
                 yield* repository.forgetChange(parentColumn, sources);
                 yield* unconsolidationService.returnEntries(id);
                 yield* repository.deleteCopiesOf(id);
+                const naming = yield* repository.findHomesNaming(outerIds, [name, deriveTransactionLinkId(name)]);
+
+                yield* enqueueSaves(naming);
 
                 return { outerIds, sourceIds: sources.map(source => source.id) };
             }),
@@ -222,15 +248,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 const parentIds = (yield* repository.findStates(ids)).map(({ parentId }) => parentId).filter(isDefined);
                 const stale = yield* repository.findStaleHomes([...new Set([...ids, ...parentIds])]);
 
-                for (const { syncZone, syncId } of stale) {
-                    yield* outboxRepository.enqueue({
-                        recordType: SyncRecordTypeEnum.TRANSACTION,
-                        syncZone,
-                        syncId,
-                        operation: SyncOutboxOperationEnum.SAVE,
-                        changedColumns: '[]'
-                    });
-                }
+                yield* enqueueSaves(stale);
 
                 return [...new Set([...before, ...after])];
             })
@@ -238,6 +256,12 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
     })
 }) {
     static readonly layer = Layer.effect(SyncMergeService, SyncMergeService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, SyncMergeRepository.layer, SyncOutboxRepository.layer, UnconsolidationService.layer])
+        Layer.provide([
+            CategoryRepository.layer,
+            SyncApplyRepository.layer,
+            SyncMergeRepository.layer,
+            SyncOutboxRepository.layer,
+            UnconsolidationService.layer
+        ])
     );
 }

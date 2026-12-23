@@ -5,12 +5,13 @@ import { decideEntrySet } from '../src/apply/utils/decide-entry-set.util';
 
 const { SERVER, MERGE, LOCAL } = SyncEntrySetDecisionEnum;
 
-const entry = (amount: number, categoryId: number | null = null, categorySource = 'MCC_DEFAULT') => ({
+const entry = (amount: number, categoryId: number | null = null, categorySource = 'MCC_DEFAULT', accountId = 1) => ({
     amount,
     categoryId,
     categorySource,
-    accountId: 1
+    accountId
 });
+const moved = (amount: number) => entry(amount, null, 'MCC_DEFAULT', 2);
 const recreated = (amount: number, categoryId: number | null = null, categorySource = 'MCC_DEFAULT') => ({
     ...entry(amount, categoryId, categorySource),
     syncId: 'recreated',
@@ -18,7 +19,7 @@ const recreated = (amount: number, categoryId: number | null = null, categorySou
     updatedAt: 2,
     baseAmount: 3
 });
-const INPUT = { base: [entry(10)], isPending: true, isUploaded: true, isSameIds: false };
+const INPUT = { base: [entry(10)], isPending: true, isUploaded: true, isSameIds: false, isSameCurrency: true };
 
 describe('decideEntrySet', () => {
     it.each([
@@ -59,6 +60,23 @@ describe('decideEntrySet', () => {
             server: [entry(4), entry(8)],
             decision: SERVER
         },
+        { row: '5: an account here, an amount there', local: [moved(10)], server: [entry(8)], decision: SERVER, account: 2 },
+        { row: '6: an amount here, an account there', local: [recreated(7)], server: [moved(10)], decision: LOCAL, account: 2 },
+        {
+            row: '6: an account here, an amount there, other currency',
+            isSameCurrency: false,
+            local: [moved(10)],
+            server: [entry(8)],
+            decision: LOCAL
+        },
+        {
+            row: '6: an amount here, an account there, other currency and the same ids',
+            isSameIds: true,
+            isSameCurrency: false,
+            local: [entry(7)],
+            server: [moved(10)],
+            decision: LOCAL
+        },
         { row: '6: no base', base: null, isSameIds: true, local: [entry(7)], server: [entry(8)], decision: LOCAL },
         { row: '6: the server changed nothing', local: [recreated(7, 1)], server: [recreated(10)], decision: LOCAL },
         { row: '6: both changed the rest', local: [recreated(7)], server: [entry(8, 2)], decision: LOCAL, category: 2 },
@@ -71,9 +89,13 @@ describe('decideEntrySet', () => {
             server: [entry(4, 2), entry(6)],
             decision: LOCAL
         }
-    ])('row $row', ({ row: _row, decision, category = null, ...input }) => {
+    ])('row $row', ({ row: _row, decision, category = null, account = null, ...input }) => {
         const decided = decideEntrySet({ ...INPUT, ...input });
 
-        expect([decided.decision, decided.category?.['categoryId'] ?? null]).toEqual([decision, category]);
+        expect([decided.decision, decided.overlay['categoryId'] ?? null, decided.overlay['accountId'] ?? null]).toEqual([
+            decision,
+            category,
+            account
+        ]);
     });
 });

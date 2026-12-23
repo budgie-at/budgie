@@ -3,6 +3,7 @@ import {
     MOVED_TO_TOMBSTONE_PARAMETERS,
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
+    SYNC_DELETED_RECORD_TYPE,
     Db,
     SyncRecordTypeEnum,
     SyncOutboxEntityTable,
@@ -36,7 +37,7 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                     definition => {
                         const { tableName } = definition.parent;
                         const unrecordedCondition = isUnrecordedOnly
-                            ? `AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id)`
+                            ? `AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id AND sync_record.record_type <> '${SYNC_DELETED_RECORD_TYPE}')`
                             : '';
 
                         return Db.query(db =>

@@ -7,4 +7,5 @@ export interface SyncEntrySetInputInterface {
     readonly isPending: boolean;
     readonly isUploaded: boolean;
     readonly isSameIds: boolean;
+    readonly isSameCurrency: boolean;
 }

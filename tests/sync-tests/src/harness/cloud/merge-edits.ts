@@ -26,6 +26,7 @@ export interface EditorSaveInterface {
     readonly category?: string;
     readonly source?: CategorySourceEnum;
     readonly comment?: string;
+    readonly account?: string;
 }
 
 const LIVE_ENTRIES_OF_DELETED = `transaction_entries e INNER JOIN transactions t ON t.id = e.transaction_id WHERE t.deleted_at IS NOT NULL`;
@@ -211,6 +212,21 @@ export const editsOf = (database: DB) => {
             Effect.flatMap(accountId(externalId), id =>
                 onServices(Effect.flatMap(AccountArchiveService, service => service.deleteById(id)))
             ),
+        openAccount: (externalId: string, instrumentCode?: string) =>
+            run(
+                `INSERT INTO accounts (title, type, instrument_id, external_id, icon, is_active, sync_id, sync_zone, nature)
+                SELECT ?1, type, COALESCE((SELECT id FROM instruments WHERE code = ?2), instrument_id), ?1, icon, is_active, ?1, sync_zone, nature FROM accounts WHERE external_id = 'mono-from'`,
+                externalId,
+                instrumentCode ?? ''
+            ),
+        reissue: (from: string, to: string) =>
+            Effect.gen(function* () {
+                const ids = [yield* accountId(to), yield* accountId(from)];
+
+                yield* run('UPDATE transactions SET from_account_id = ?1 WHERE from_account_id = ?2', ...ids);
+                yield* run('UPDATE transactions SET to_account_id = ?1 WHERE to_account_id = ?2', ...ids);
+                yield* edit('UPDATE transaction_entries SET account_id = ?1 WHERE account_id = ?2', ...ids);
+            }),
         deleteCategory: (title: string) =>
             Effect.flatMap(idOf(`categories WHERE title = '${title}'`), id =>
                 onServices(Effect.flatMap(CategoryService, service => service.deleteById(id)))
@@ -230,11 +246,12 @@ export const editsOf = (database: DB) => {
             edit(`UPDATE transaction_entries SET amount = ? WHERE ${entriesOf(externalId)}`, amount),
         save: (
             externalId: string,
-            { amounts, category, source = CategorySourceEnum.USER, comment }: EditorSaveInterface,
+            { amounts, category, source = CategorySourceEnum.USER, comment, account }: EditorSaveInterface,
             seconds: number
         ) =>
             Effect.gen(function* () {
                 const id = yield* idOf(`transactions WHERE external_id = '${externalId}'`);
+                const toAccountId = isDefined(account) ? yield* accountId(account) : null;
                 const categoryId = isDefined(category) ? yield* idOf(`categories WHERE title = '${category}'`) : null;
 
                 yield* onServices(
@@ -247,10 +264,12 @@ export const editsOf = (database: DB) => {
                         yield* service.updateById(id, {
                             ...existing,
                             comment: comment ?? existing.comment,
+                            ...(isDefined(toAccountId) && { fromAccountId: toAccountId }),
                             tagIds: [],
                             entries: (amounts ?? own.map(entry => convertFromMicroUnits(entry.amount))).map((amount, index) => ({
                                 ...(own[index] ?? own[0]),
                                 amount,
+                                ...(isDefined(toAccountId) && { accountId: toAccountId }),
                                 ...(isDefined(categoryId) && { categoryId, categorySource: source })
                             }))
                         });

@@ -29,6 +29,7 @@ import type { SyncPendingCreateEntityInterface } from '@budgie/contracts';
 
 const DONE_OUTCOME: SyncUnitOutcomeInterface = {
     missing: null,
+    isLocalKept: false,
     isWritten: true,
     touchedRows: [],
     accountIds: [],

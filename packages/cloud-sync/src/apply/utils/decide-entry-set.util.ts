@@ -10,41 +10,61 @@ import type { SyncEntrySetDecisionInterface } from '../interface/sync-entry-set-
 import type { SyncEntrySetInputInterface } from '../interface/sync-entry-set-input.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
 
+const { SERVER, MERGE, LOCAL } = SyncEntrySetDecisionEnum;
 const isCategory = (property: string): boolean => property === 'categoryId' || property === 'categorySource';
-const isRest = (property: string): boolean => !isCategory(property);
+const isAccount = (property: string): boolean => property === 'accountId';
 const isUserCategory = ({ categorySource }: Readonly<Record<string, SyncCellType>>): boolean => categorySource === CategorySourceEnum.USER;
 const isChosen = (cells: Readonly<Record<string, SyncCellType>>): boolean => isUserCategory(cells) && isDefined(cells['categoryId']);
+const pick = (cells: Readonly<Record<string, SyncCellType>>, properties: readonly string[]) =>
+    Object.fromEntries(properties.map(property => [property, cells[property] ?? null]));
 
-export const decideEntrySet = ({
-    base,
-    local,
-    server,
-    isPending,
-    isUploaded,
-    isSameIds
-}: SyncEntrySetInputInterface): SyncEntrySetDecisionInterface => {
-    const { SERVER, MERGE, LOCAL } = SyncEntrySetDecisionEnum;
+const isServerCategory = (
+    base: SyncEntrySetInputInterface['local'],
+    local: SyncEntrySetInputInterface['local'],
+    server: SyncEntrySetInputInterface['local']
+): boolean =>
+    isSameEntryContent(local, base, isCategory) ||
+    (!isSameEntryContent(server, base, isCategory) && server.every(isUserCategory) && !local.every(isUserCategory));
+
+const decideKnownBase = (
+    base: SyncEntrySetInputInterface['local'],
+    { local, server, isSameIds, isSameCurrency }: SyncEntrySetInputInterface
+): SyncEntrySetDecisionInterface => {
+    const isSingle = [base, local, server].every(rows => rows.length === 1);
+    const isRest = (property: string): boolean => !isCategory(property) && !(isSingle && isSameCurrency && isAccount(property));
+    const isServerSet = isSameEntryContent(local, base, isRest) && !isSameEntryContent(server, base, isRest);
+    const isMovedHere = !isSameEntryContent(local, base, isAccount);
+    const isMovedThere = !isSameEntryContent(server, base, isAccount);
+    const isMergeable = isSameIds && (isSameCurrency || !(isMovedHere || isMovedThere));
+    const changedSet = isServerSet ? SERVER : LOCAL;
+    const decision = isMergeable ? MERGE : changedSet;
+
+    if (!isSingle) {
+        return { decision, overlay: {} };
+    }
+
+    const isCategoryThere = isServerCategory(base, local, server);
+
+    return {
+        decision,
+        overlay: {
+            ...((isMergeable || isServerSet !== isCategoryThere) &&
+                pick((isCategoryThere ? server : local)[0], ['categoryId', 'categorySource'])),
+            ...(isSameCurrency &&
+                !isMergeable &&
+                (isServerSet ? isMovedHere : isMovedThere && !isMovedHere) &&
+                pick((isServerSet ? local : server)[0], ['accountId']))
+        }
+    };
+};
+
+export const decideEntrySet = (input: SyncEntrySetInputInterface): SyncEntrySetDecisionInterface => {
+    const { base, local, server, isPending, isUploaded } = input;
     const isUnsent = isPending && !(isDefined(base) && isSameEntryContent(local, base)) && !isSameEntryContent(local, server);
 
     if (!isUnsent || (!isUploaded && !(local.some(isChosen) && !server.some(isChosen)))) {
-        return { decision: SERVER, category: null };
+        return { decision: SERVER, overlay: {} };
     }
 
-    if (!isDefined(base)) {
-        return { decision: LOCAL, category: null };
-    }
-
-    const isServerSet = isSameEntryContent(local, base, isRest) && !isSameEntryContent(server, base, isRest);
-    const isServerCategory =
-        isSameEntryContent(local, base, isCategory) ||
-        (!isSameEntryContent(server, base, isCategory) && server.every(isUserCategory) && !local.every(isUserCategory));
-    const isSingle = [base, local, server].every(rows => rows.length === 1);
-
-    const [category] = isServerCategory ? server : local;
-    const changedSet = isServerSet ? SERVER : LOCAL;
-
-    return {
-        decision: isSameIds ? MERGE : changedSet,
-        category: isSingle && (isSameIds || isServerSet !== isServerCategory) ? category : null
-    };
+    return isDefined(base) ? decideKnownBase(base, input) : { decision: LOCAL, overlay: {} };
 };

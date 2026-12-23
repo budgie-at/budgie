@@ -29,6 +29,7 @@ import { diffSyncCells } from '../utils/diff-sync-cells.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
 import { mergeSyncRow } from '../utils/merge-sync-row.util';
+import { normalizeSyncCell } from '../utils/normalize-sync-cell.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
@@ -214,7 +215,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 const standalone = yield* repository.findRow('transactions', source.decoded.zone, source.decoded.recordName);
 
                 if (isDefined(standalone)) {
-                    const entryAccountIds = yield* repository.findEntryAccountIds(standalone.localRowId);
+                    const entryAccountIds = yield* repository.findAccountIds(standalone.localRowId);
 
                     accountIds.push(...entryAccountIds);
                     yield* repository.deleteRow('transactions', standalone.localRowId);
@@ -295,10 +296,16 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                           [existing.localRowId, resolutions.get(parentRow)?.get(mergeParentProperty)].filter(isDefined)
                       )
                     : null;
-            const isMergeLost =
-                missing?.column === mergeParentProperty &&
+            const isMergeMissing = missing?.column === mergeParentProperty;
+            const isDeletedHere =
                 isDefined(existing) &&
-                (source?.isUndone === 1 || (yield* mergeRepository.isDeletionPending(missing.key)));
+                isDefined(outbox) &&
+                missing?.kind === SyncReferenceKindEnum.SYNC_ID &&
+                (yield* mergeRepository.isDeletedHere(missing.key, decoded));
+            const isMergeLost =
+                isMergeMissing &&
+                isDefined(existing) &&
+                (source?.isUndone === 1 || isDeletedHere || (yield* mergeRepository.isDeletionPending(missing.key)));
             const claim =
                 !isDefined(existing) && !isDefined(missing) && mergeService.isGenerated(decoded)
                     ? yield* mergeService.check(decoded, resolutions, heldFor)
@@ -310,6 +317,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 resolutions,
                 source,
                 isMergeLost,
+                isLocalKept: isDeletedHere && !isMergeMissing,
                 isMergeNamed: isDefined(entryApplyService.findMergeName(unit.decoded.rows)),
                 isRefused: claim.isRefused
             };
@@ -340,8 +348,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
 
             unitIds.set(parentKey, parentLocalId);
 
-            const accountIds =
-                decoded.recordType === SyncRecordTypeEnum.TRANSACTION ? yield* repository.findEntryAccountIds(parentLocalId) : [];
+            const accountIds = decoded.recordType === SyncRecordTypeEnum.TRANSACTION ? yield* repository.findAccountIds(parentLocalId) : [];
             const incomingParentCells = toServerCells(parentDescriptor, parentRow, resolutions, unitIds);
             const serverParentCells = yield* keepLocalYieldCells(decoded.recordType, incomingParentCells, localCells, decoded.zone);
             const result = mergeSyncRow({
@@ -395,10 +402,15 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 const childResult =
                     tableName === entriesTable
                         ? yield* entryApplyService.sync(unit, parentLocalId, false, context)
-                        : { ...(yield* childApplyService.syncChildTable(unit, tableName, parentLocalId, context)), leftMergeIds: [] };
+                        : {
+                              ...(yield* childApplyService.syncChildTable(unit, tableName, parentLocalId, context)),
+                              leftMergeIds: [],
+                              accountIds: []
+                          };
 
                 kept.push(...childResult.keptColumns);
                 leftMergeIds.push(...childResult.leftMergeIds);
+                accountIds.push(...childResult.accountIds);
                 isWritten ||= childResult.isWritten;
 
                 if (childResult.isWritten) {
@@ -406,6 +418,10 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                         ...decoded.rows.filter(row => row.tableName === tableName).map(row => [tableName, row.syncId] as const)
                     );
                 }
+            }
+
+            if (isDefined(outbox) && decoded.recordType === SyncRecordTypeEnum.TRANSACTION) {
+                yield* mergeRepository.alignAccounts(parentLocalId);
             }
 
             const keptColumns = resolveKeptColumns(
@@ -416,6 +432,19 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             );
 
             return { isWritten, keptColumns, accountIds, touchedRows, leftMergeIds };
+        });
+
+        const keepComment = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {
+            const [{ tableName, syncZone, syncId, values }] = unit.decoded.rows;
+            const local = yield* repository.findRow(tableName, syncZone, syncId);
+            const { baseRows } = yield* entryApplyService.loadBase(unit);
+            const [comment, baseComment] = [values, baseRows.get(getSyncRowKey(tableName, syncId))?.values].map(cells =>
+                normalizeSyncCell(cells?.['comment'])
+            );
+
+            if (isDefined(local) && isDefined(comment) && comment !== baseComment && (local['comment'] ?? null) === baseComment) {
+                yield* repository.updateRow(tableName, local.localRowId, { comment });
+            }
         });
 
         const insertUnit = Effect.fnUntraced(function* (
@@ -469,6 +498,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const [parentRow] = decoded.rows;
             const done: SyncUnitOutcomeInterface = {
                 missing: null,
+                isLocalKept: false,
                 isWritten: false,
                 touchedRows: [],
                 accountIds: [],
@@ -487,10 +517,16 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const outbox = yield* repository.findOutbox(decoded.zone, decoded.recordName);
 
             if (outbox?.operation === SyncOutboxOperationEnum.DELETE) {
-                return done;
+                return { ...done, ...(yield* entryApplyService.returnCopies(decoded)) };
             }
 
             const admission = yield* admit(unit, decoded, outbox, heldFor);
+
+            if (admission.isLocalKept) {
+                yield* keepComment(unit);
+
+                return { ...done, isLocalKept: true };
+            }
 
             if (isDefined(admission.missing)) {
                 return { ...done, missing: admission.missing };
@@ -515,7 +551,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 accountIds: [
                     ...absorbedAccountIds,
                     ...written.accountIds,
-                    ...(isDefined(localParentId) && isTransaction ? yield* repository.findEntryAccountIds(localParentId) : []),
+                    ...(isDefined(localParentId) && isTransaction ? yield* repository.findAccountIds(localParentId) : []),
                     ...(decoded.recordType === SyncRecordTypeEnum.ACCOUNT ? [localParentId] : []),
                     ...(decoded.recordType === SyncRecordTypeEnum.DEBT_EVENT
                         ? [admission.resolutions.get(parentRow)?.get('debtAccountId')]

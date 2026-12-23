@@ -8,6 +8,8 @@ import * as Layer from 'effect/Layer';
 import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
+import { SYNC_DELETED_RECORD_TYPE } from '../constant/sync-deleted-record-type.constant';
+import { SyncRecordTypeEnum } from '../enum/sync-record-type.enum';
 import { SyncRecordEntityTable } from '../table/sync-record-entity.table';
 
 import type { SyncRecordCreateEntityInterface } from '../entity/sync-record-create-entity.interface';
@@ -15,7 +17,10 @@ import type { SyncRecordEntityInterface } from '../entity/sync-record-entity.int
 
 const KEY_QUERY_CHUNK_SIZE = 300;
 const UPSERT_CHUNK_SIZE = 100;
-const REMOVE_CHUNK_SIZE = 500;
+
+const isKeyIn = (keys: readonly { readonly syncZone: string; readonly syncId: string }[]) =>
+    sql`(${SyncRecordEntityTable.syncZone}, ${SyncRecordEntityTable.syncId}) IN (
+        SELECT json_extract(value, '$.syncZone'), json_extract(value, '$.syncId') FROM json_each(${JSON.stringify(keys)}))`;
 
 export class SyncRecordRepository extends Context.Service<SyncRecordRepository>()('@budgie/contracts/SyncRecordRepository', {
     make: Effect.succeed({
@@ -105,40 +110,27 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                     WHERE updated_at = 0
                     AND NOT EXISTS (SELECT 1 FROM sync_pending WHERE sync_pending.sync_zone = sync_record.sync_zone AND sync_pending.sync_id = sync_record.sync_id)`
         ),
+        markDeleted: Effect.fn('SyncRecordRepository.markDeleted')(function* (
+            keys: readonly { readonly syncZone: string; readonly syncId: string }[]
+        ) {
+            const transactionTypes: string[] = [SyncRecordTypeEnum.TRANSACTION, SyncRecordTypeEnum.TRANSACTION_LEG];
+
+            yield* Db.query(db =>
+                db.delete(SyncRecordEntityTable).where(and(isKeyIn(keys), inArray(SyncRecordEntityTable.recordType, transactionTypes)))
+            );
+            yield* Db.query(db =>
+                db
+                    .update(SyncRecordEntityTable)
+                    .set({ recordType: SYNC_DELETED_RECORD_TYPE, systemFields: null, payload: null })
+                    .where(isKeyIn(keys))
+            );
+        }),
         remove: (syncZone: string, syncId: string) =>
             Db.query(db =>
                 db
                     .delete(SyncRecordEntityTable)
                     .where(and(eq(SyncRecordEntityTable.syncZone, syncZone), eq(SyncRecordEntityTable.syncId, syncId)))
-            ),
-        bulkRemove: Effect.fn('SyncRecordRepository.bulkRemove')(function* (
-            keys: readonly { readonly syncZone: string; readonly syncId: string }[]
-        ) {
-            if (!isNotEmptyArray(keys)) {
-                return;
-            }
-
-            const syncIdsByZone = Arr.groupBy(keys, ({ syncZone }) => syncZone);
-
-            yield* Effect.forEach(
-                Object.entries(syncIdsByZone),
-                ([syncZone, zoneKeys]) =>
-                    Effect.forEach(
-                        Arr.chunksOf(
-                            zoneKeys.map(({ syncId }) => syncId),
-                            REMOVE_CHUNK_SIZE
-                        ),
-                        chunk =>
-                            Db.query(db =>
-                                db
-                                    .delete(SyncRecordEntityTable)
-                                    .where(and(eq(SyncRecordEntityTable.syncZone, syncZone), inArray(SyncRecordEntityTable.syncId, chunk)))
-                            ),
-                        { discard: true }
-                    ),
-                { discard: true }
-            );
-        })
+            )
     })
 }) {
     static readonly layer = Layer.effect(SyncRecordRepository, SyncRecordRepository.make);

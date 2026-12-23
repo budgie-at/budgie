@@ -137,6 +137,23 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             );
         });
 
+        const keepLocal = Effect.fnUntraced(function* ({
+            decoded: { zone, recordName, recordType },
+            systemFields
+        }: SyncApplyItemInterface) {
+            const stored = yield* recordRepository.find(zone, recordName);
+
+            yield* recordRepository.upsert({
+                syncZone: zone,
+                syncId: recordName,
+                recordType,
+                systemFields,
+                payload: stored?.payload ?? null,
+                schemaVersion: SYNC_RECORD_SCHEMA_VERSION
+            });
+            yield* repository.removePending(zone, recordName);
+        });
+
         const loadWaiting = Effect.fnUntraced(function* (
             names: ReadonlySet<string>,
             known: ReadonlySet<string>,
@@ -255,7 +272,16 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             }
 
             const outcome = attempt.success;
-            const { missing } = outcome;
+            const { missing, isLocalKept } = outcome;
+
+            if (isLocalKept) {
+                for (const item of unit.incoming) {
+                    held.delete(item);
+                    yield* keepLocal(item);
+                }
+
+                return [];
+            }
 
             if (isDefined(missing)) {
                 unit.incoming.forEach(item => {

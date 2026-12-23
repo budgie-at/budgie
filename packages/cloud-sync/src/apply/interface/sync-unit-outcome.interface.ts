@@ -2,6 +2,7 @@ import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row
 
 export interface SyncUnitOutcomeInterface {
     readonly missing: SyncRowReferenceInterface | null;
+    readonly isLocalKept: boolean;
     readonly isWritten: boolean;
     readonly touchedRows: ReadonlyArray<readonly [string, string]>;
     readonly accountIds: readonly number[];

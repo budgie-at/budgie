@@ -243,5 +243,112 @@ describe('cloud-sync/cloud deletions that cascade', () => {
                 yield* exchanged({ balances: [-AMOUNT, AMOUNT] });
             })
         );
+
+        it.effect.each(
+            [
+                { table: 'comment_embeddings', values: { comment: 'x' } },
+                { table: 'merchant_embeddings', values: { title: 'x' } },
+                { table: 'default_category_translations', values: { language: 'en', title: 'x' } }
+            ].flatMap(row => (['elsewhere', 'here'] as const).map(deleted => ({ ...row, deleted })))
+        )('a category with learned $table deleted $deleted', ({ table, values, deleted }) =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchanged } = yield* strictly(startWith(device => [device.seed.category('Custom')]));
+                const literals = Object.values(values).map(value => `'${value}'`);
+
+                yield* phone.run(
+                    `INSERT INTO ${table} (category_id, ${Object.keys(values).join(', ')}) SELECT id, ${literals.join(', ')} FROM categories WHERE title = 'Custom'`
+                );
+                yield* (deleted === 'here' ? phone : tablet).deleteCategory('Custom');
+                yield* exchanged();
+                yield* phone.expectCount(`categories WHERE title = 'Custom'`, 0);
+                yield* phone.expectCount(`${table} WHERE category_id NOT IN (SELECT id FROM categories)`, 0);
+            })
+        );
+
+        it.effect('the default account deleted elsewhere, with a later change in the next batch', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchanged } = yield* strictly(pairRows);
+
+                yield* phone.run(`UPDATE settings SET default_account_id = (SELECT id FROM accounts WHERE external_id = 'mono-from')`);
+                yield* tablet.deleteAccount('mono-from');
+                yield* tablet.push;
+                yield* tablet.comment('tx-income');
+                yield* tablet.push;
+                yield* phone.pull({ chunkSize: 1 });
+                yield* phone.expectCount('settings WHERE default_account_id IS NOT NULL', 0);
+                yield* phone.expectCount(`transactions WHERE comment = 'lunch'`, 1);
+                yield* exchanged({ balances: [AMOUNT] });
+            })
+        );
+
+        it.effect.each(
+            (['the expense', 'its account', 'the debt'] as const).flatMap(target =>
+                (['the debt', 'the deletion'] as const).map(first => ({ target, first }))
+            )
+        )('updates the debt balance when $target is deleted elsewhere, $first uploads first', ({ target, first }) =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchange, exchanged } = yield* strictly(
+                    startWith(device => [
+                        device.bank('tx-expense'),
+                        device.openAccount('bob'),
+                        device.run(`UPDATE accounts SET type = 'DEBT' WHERE external_id = 'bob'`)
+                    ])
+                );
+
+                yield* phone.edit(
+                    `INSERT INTO debt_events (sync_id, sync_zone, debt_account_id, transaction_id, transaction_entry_id, direction, source, amount)
+                    SELECT 'debt', sync_zone, (SELECT id FROM accounts WHERE external_id = 'bob'), transaction_id, id, 'OPEN', 'MANUAL', amount FROM transaction_entries`
+                );
+                yield* first === 'the debt' || target === 'the debt' ? exchange : Effect.void;
+                yield* target === 'the expense' ? tablet.remove('tx-expense', 'hard') : Effect.void;
+                yield* target === 'its account' ? tablet.deleteAccount('mono-from') : Effect.void;
+                yield* target === 'the debt' ? tablet.edit('DELETE FROM debt_events') : Effect.void;
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* phone.matchesLedger;
+                yield* exchanged({ balances: target === 'the debt' ? [-AMOUNT] : [] });
+            })
+        );
+
+        it.effect.each(
+            (['no refund', 'the kept refund', 'the lost refund', 'both refunds'] as const).flatMap(known =>
+                (['phone', 'tablet'] as const).map(first => ({ known, first }))
+            )
+        )('an account deletion takes one refund of two while the other device knows $known, the $first uploads first', ({ known, first }) =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchange, exchanged } = yield* strictly(
+                    startWith(device => [
+                        Effect.flatMap(device.accountId(), accountId =>
+                            device.seed.refundedExpense({
+                                accountId,
+                                expenseAmount: 5 * AMOUNT,
+                                refundAmounts: [AMOUNT, 2 * AMOUNT],
+                                title: 'StoreX'
+                            })
+                        ),
+                        Effect.flatMap(device.accountId('mono-to'), id =>
+                            Effect.andThen(
+                                device.run(
+                                    `UPDATE transaction_entries SET account_id = ? WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'rf-refund-1')`,
+                                    id
+                                ),
+                                device.edit(`UPDATE transactions SET to_account_id = ? WHERE external_id = 'rf-refund-1'`, id)
+                            )
+                        )
+                    ])
+                );
+                const refunds = known === 'the lost refund' ? ['rf-refund-1', 'rf-refund-0'] : ['rf-refund-0', 'rf-refund-1'];
+
+                yield* phone.mergeRefund('rf-expense', refunds[0]);
+                yield* known === 'no refund' ? Effect.void : exchange;
+                yield* phone.mergeRefund('rf-expense', refunds[1]);
+                yield* known === 'both refunds' ? exchange : Effect.void;
+                yield* tablet.deleteAccount('mono-to');
+                yield* first === 'phone' ? phone.push : Effect.void;
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* exchanged({ balances: [-4 * AMOUNT] });
+            })
+        );
     });
 });

@@ -3,5 +3,5 @@ import type { SyncCellType } from '../type/sync-cell.type';
 
 export interface SyncEntrySetDecisionInterface {
     readonly decision: SyncEntrySetDecisionEnum;
-    readonly category: Readonly<Record<string, SyncCellType>> | null;
+    readonly overlay: Readonly<Record<string, SyncCellType>>;
 }

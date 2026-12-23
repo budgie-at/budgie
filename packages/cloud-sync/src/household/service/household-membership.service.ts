@@ -2,6 +2,7 @@ import {
     Db,
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
+    SYNC_DELETED_RECORD_TYPE,
     RANDOM_SYNC_ID_SQL,
     SYNC_IDENTITY_TABLES,
     SyncOutboxOperationEnum,
@@ -119,7 +120,7 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                                 `INSERT INTO sync_outbox (record_type, sync_zone, sync_id, operation, changed_columns)
                                 SELECT ?, sync_zone, sync_id, 'SAVE', '[]' FROM ${tableName}
                                 WHERE sync_id IS NOT NULL AND sync_zone = ?
-                                AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id)
+                                AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id AND sync_record.record_type <> '${SYNC_DELETED_RECORD_TYPE}')
                                 ON CONFLICT (sync_zone, sync_id) DO NOTHING`,
                                 [recordType, PERSONAL_SYNC_ZONE]
                             )

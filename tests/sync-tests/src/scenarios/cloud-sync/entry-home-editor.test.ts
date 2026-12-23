@@ -6,6 +6,7 @@ import * as Effect from 'effect/Effect';
 import { isDefined } from '@rnw-community/shared';
 
 import { refundMerged, startWith } from '../../harness/cloud/merge-devices';
+import { entriesOf } from '../../harness/cloud/merge-edits';
 
 import type { EditorSaveInterface } from '../../harness/cloud/merge-edits';
 
@@ -87,6 +88,18 @@ const starts = [
     { state: 'merged', target: 'rf-expense', start: refundMerged.pipe(Effect.tap(({ settle }) => settle)) }
 ];
 
+const accountCases = (['same-currency', 'other-currency'] as const).flatMap(account =>
+    [
+        { name: 'an amount', save: { amounts: [77] } },
+        { name: 'a category', save: CUSTOM },
+        { name: 'a comment', save: COMMENT }
+    ].map(edited => ({ account, edited, isWhole: account === 'other-currency' }))
+);
+
+const ACCOUNTS_OF = (externalId: string) => `SELECT DISTINCT a.external_id || '|' || f.external_id AS value FROM transaction_entries e
+    INNER JOIN transactions t ON t.id = COALESCE(e.original_transaction_id, e.transaction_id)
+    INNER JOIN accounts a ON a.id = e.account_id INNER JOIN accounts f ON f.id = t.from_account_id WHERE ${entriesOf(externalId)}`;
+
 const startCase = ({ start, target }: (typeof starts)[number], before: EditorSaveInterface = {}) =>
     Effect.gen(function* () {
         const devices = yield* start;
@@ -149,6 +162,73 @@ describe('cloud-sync/saves in the editor on both devices', () => {
                     yield* exchanged();
                     yield* phone.expectAmounts(delivery.target, toMicroUnits([88]));
                     expect(yield* phone.categories(delivery.target)).toEqual(['Custom USER']);
+                })
+        );
+
+        it.effect.each(
+            starts.flatMap(start =>
+                accountCases.flatMap(testCase =>
+                    [true, false].flatMap(isMoveOnPhone =>
+                        [true, false].map(isPhoneFirst => ({ ...start, ...testCase, isMoveOnPhone, isPhoneFirst }))
+                    )
+                )
+            )
+        )(
+            'the account changed to $account ($edited.name there), $state, moved on the phone $isMoveOnPhone, phone first $isPhoneFirst',
+            ({ account, edited, isWhole, isMoveOnPhone, isPhoneFirst, ...start }) =>
+                Effect.gen(function* () {
+                    const { target } = start;
+                    const { phone, tablet, cloud, exchange, exchanged } = yield* startCase(start);
+                    const [mover, editor] = isMoveOnPhone ? [phone, tablet] : [tablet, phone];
+                    const [leading, trailing] = isPhoneFirst ? [phone, tablet] : [tablet, phone];
+                    const [amount] = yield* phone.amounts(target);
+                    const kept = isWhole && 'amounts' in edited.save ? trailing : null;
+
+                    cloud.isStrict = true;
+
+                    yield* phone.openAccount('mono-new', account === 'other-currency' ? 'JPY' : undefined);
+                    yield* exchange;
+                    yield* mover.save(target, { account: 'mono-new' }, 120);
+                    yield* editor.save(target, edited.save, 180);
+                    yield* leading.push;
+                    yield* trailing.pull();
+                    yield* exchanged();
+
+                    const isMoved = kept !== editor;
+                    const isEdited = kept !== mover;
+                    const expectedAmount = 'amounts' in edited.save && isEdited ? edited.save.amounts[0] * PRECISION : amount;
+                    const expectedAccount = isMoved ? 'mono-new' : 'mono-from';
+
+                    for (const device of [phone, tablet]) {
+                        yield* device.expectAmounts(target, [expectedAmount]);
+                        expect(yield* device.column(ACCOUNTS_OF(target))).toEqual([`${expectedAccount}|${expectedAccount}`]);
+                    }
+                })
+        );
+
+        it.effect.each([true, false].flatMap(isMoveOnPhone => [true, false].map(isPhoneFirst => ({ isMoveOnPhone, isPhoneFirst }))))(
+            'a split on one account and the account changed elsewhere, moved on the phone $isMoveOnPhone, phone first $isPhoneFirst',
+            ({ isMoveOnPhone, isPhoneFirst }) =>
+                Effect.gen(function* () {
+                    const { phone, tablet, cloud, exchange, exchanged } = yield* startCase(starts[0]);
+                    const [mover, editor] = isMoveOnPhone ? [phone, tablet] : [tablet, phone];
+                    const [leading, trailing] = isPhoneFirst ? [phone, tablet] : [tablet, phone];
+
+                    cloud.isStrict = true;
+
+                    yield* phone.openAccount('mono-new');
+                    yield* exchange;
+                    yield* mover.save('tx-expense', { account: 'mono-new' }, 120);
+                    yield* editor.save('tx-expense', { amounts: [30, 47] }, 180);
+                    yield* leading.push;
+                    yield* trailing.pull();
+                    yield* exchanged();
+
+                    const account = trailing === mover ? 'mono-new' : 'mono-from';
+
+                    for (const device of [phone, tablet]) {
+                        expect(yield* device.column(ACCOUNTS_OF('tx-expense'))).toEqual([`${account}|${account}`]);
+                    }
                 })
         );
     });

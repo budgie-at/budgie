@@ -84,24 +84,25 @@ const limits: readonly MergeCaseInterface[] = [
                 expectEdited(devices)
             ];
         }
-    },
-    {
-        name: 'limit 4: an edited merge is lost when it arrives over an unsent undo',
-        start: settledPair,
-        steps: (devices, delivery) => {
-            const { phone, tablet } = devices;
-
-            return [
-                tablet.editAmount('tx-expense'),
-                tablet.push,
-                phone.undo,
-                phone.pull(delivery),
-                phone.expectAmounts('tx-expense', [EDITED_AMOUNT]),
-                expectEdited(devices)
-            ];
-        }
     }
 ];
+
+const editOverUndo: MergeCaseInterface = {
+    name: 'keeps the edit of a merge that arrives over an unsent undo',
+    start: settledPair,
+    steps: (devices, delivery) => {
+        const { phone, tablet } = devices;
+
+        return [
+            tablet.editAmount('tx-expense'),
+            tablet.push,
+            phone.undo,
+            phone.pull(delivery),
+            phone.expectAmounts('tx-expense', [EDITED_AMOUNT]),
+            expectEdited(devices)
+        ];
+    }
+};
 
 const undoneByOwnDevice = (order: readonly ['merge' | 'source', 'merge' | 'source']) =>
     Effect.gen(function* () {
@@ -442,6 +443,10 @@ describe('cloud-sync/merges waiting for their sources', () => {
                 }),
             { timeout: 120_000 }
         );
+    });
+
+    it.layer(makeTestDbLayer(null), { excludeTestServices: true })('edits over an undo', it => {
+        it.effect.each(ORDERS)(`${editOverUndo.name} %j`, delivery => runCase(editOverUndo, delivery));
     });
 
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('known limits', it => {
