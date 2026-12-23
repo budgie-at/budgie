@@ -35,7 +35,7 @@
         "@effect/sql-sqlite-node": "4.2.1",
         "@effect/vitest": "4.2.1",
         "@types/node": "26.6.12",
-        "node-llama-cpp": "3.22.2",
+        "node-llama-cpp": "3.22.4",
         "typescript": "npm:@typescript/typescript6@6.0.2"
     }
 }
