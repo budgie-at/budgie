@@ -5,7 +5,7 @@ export interface SyncUnitOutcomeInterface {
     readonly isWritten: boolean;
     readonly touchedRows: ReadonlyArray<readonly [string, string]>;
     readonly accountIds: readonly number[];
-    readonly holderIds: readonly number[];
     readonly keptColumns: readonly string[] | null;
-    readonly leftMergeId: number | null;
+    readonly leftMergeIds: readonly number[];
+    readonly changedMergeIds: readonly number[];
 }

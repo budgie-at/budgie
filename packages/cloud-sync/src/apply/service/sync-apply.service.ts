@@ -262,11 +262,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                             tracker.addAccountIds(outcome.accountIds);
                         }
 
-                        tracker.addHolderIds(outcome.holderIds);
-
-                        if (isDefined(outcome.leftMergeId)) {
-                            tracker.addLeftMergeIds([outcome.leftMergeId]);
-                        }
+                        tracker.addLeftMergeIds(outcome.leftMergeIds);
+                        tracker.addChangedMergeIds(outcome.changedMergeIds);
 
                         if (isDefined(outcome.keptColumns)) {
                             tracker.decideOutbox({
@@ -513,7 +510,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 const separatedAccountIds = yield* mergeReleaseService.separate(tracker.leftMergeIds);
 
                 tracker.addAccountIds(separatedAccountIds);
-                yield* mergeReleaseService.enqueueMerges(tracker.holderIds);
+                yield* mergeReleaseService.enqueueMerges(tracker.changedMergeIds);
 
                 const merged = yield* derivedMatcher.mergeRecurringSeries(tracker.touchedSyncIds(SyncRecordTypeEnum.RECURRING_SERIES));
 

@@ -124,6 +124,9 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             merged: Readonly<Record<string, SyncCellType>>
         ): number | null => (isNumber(mergeId) && merged[mergeParentProperty] !== mergeId ? mergeId : null);
 
+        const readMergeId = ({ [mergeParentProperty]: mergeId }: Readonly<Record<string, SyncCellType>>): number | null =>
+            isNumber(mergeId) ? mergeId : null;
+
         const isUnmergedTransaction = (recordType: SyncRecordTypeEnum, cells: Readonly<Record<string, SyncCellType>>): boolean =>
             recordType === SyncRecordTypeEnum.TRANSACTION && !isDefined(cells[mergeParentProperty]);
 
@@ -292,9 +295,9 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 isWritten: false,
                 touchedRows: [],
                 accountIds: [],
-                holderIds: [],
                 keptColumns: null,
-                leftMergeId: null
+                leftMergeIds: [],
+                changedMergeIds: []
             };
             const held = (missing: SyncRowReferenceInterface): SyncUnitOutcomeInterface => ({ ...done, missing });
 
@@ -324,11 +327,11 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const localParent = yield* repository.findRow(parentTable, decoded.zone, decoded.recordName);
             const unitIds = new Map<string, number>();
             const accountIds: number[] = [...(yield* absorbStandaloneLegs(unit))];
-            const holderIds: number[] = [];
+            const leftMergeIds: number[] = [];
+            const changedMergeIds: number[] = [];
             const touchedRows: Array<readonly [string, string]> = [];
             let isWritten = false;
             let keptColumns: string[] | null = null;
-            let leftMergeId: number | null = null;
 
             if (isDefined(localParent)) {
                 const parentLocalId = localParent.localRowId;
@@ -378,7 +381,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     isWritten = true;
                 }
 
-                leftMergeId = findLeftMergeId(localCells, mergedCells);
+                leftMergeIds.push(...[findLeftMergeId(localCells, mergedCells)].filter(isDefined));
                 touchedRows.push([parentTable, parentRow.syncId]);
 
                 for (const tableName of new Set(definition.children.map(child => child.descriptor.tableName))) {
@@ -388,13 +391,14 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                         baseRows,
                         isGated: isDefined(outbox) && changedColumns.includes(tableName),
                         isParentTimingUnchanged: localCells['operatedAt'] === serverParentCells['operatedAt'],
-                        isMergedLocally: isDefined(mergedCells[mergeParentProperty]),
+                        localMergeId: readMergeId(mergedCells),
                         isUnmergedOnServer: isUnmergedTransaction(decoded.recordType, serverParentCells)
                     });
 
                     kept.push(...childResult.keptColumns);
                     accountIds.push(...childResult.accountIds);
-                    holderIds.push(...childResult.holderIds);
+                    leftMergeIds.push(...childResult.leftMergeIds);
+                    changedMergeIds.push(...childResult.changedMergeIds);
                     isWritten ||= childResult.isWritten;
 
                     if (childResult.isWritten) {
@@ -442,9 +446,9 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 isWritten,
                 touchedRows,
                 accountIds,
-                holderIds,
                 keptColumns,
-                leftMergeId
+                leftMergeIds,
+                changedMergeIds
             } satisfies SyncUnitOutcomeInterface;
         });
 
