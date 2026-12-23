@@ -64,7 +64,9 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                         { key: 'net_worth', value: context.formatAmount(netWorth) },
                         ...buildAssetTotals(accounts, context),
                         { key: 'liquid', value: context.formatAmount(computation.liquid) },
-                        ...(hasEnoughHistory ? historyFields : [])
+                        ...(hasEnoughHistory
+                            ? historyFields
+                            : [{ key: 'runway_months', value: 'unknown, there is not enough history yet to calculate it' }])
                     ],
                     rows: [],
                     resolvedPeriod: null,

@@ -7,6 +7,7 @@ import { beforeEach, vi } from 'vitest';
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { NetworkTypeEnum } from '../src/@generic/enum/network-type.enum';
 import { NetworkService } from '../src/@generic/service/network.service';
+import { AI_MODEL_FILES } from '../src/ai/constant/ai-model-files.constant';
 import { aiModelDownloadSnapshotAtom } from '../src/ai/constant/ai-snapshot-atoms.constant';
 import { AiModelDownloadStatusEnum } from '../src/ai/enum/ai-model-download-status.enum';
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
@@ -187,6 +188,26 @@ describe('AiModelDownloadService lazy initialization', () => {
             const callsAfterInit = mockState.networkCurrentCalls;
             yield* service.setWifiOnly(false);
             expect(mockState.networkCurrentCalls).toBe(callsAfterInit);
+        }).pipe(Effect.provide(downloadLayer))
+    );
+
+    it.effect('removes the previous chat model and never resumes its partial download as the current model', () =>
+        Effect.gen(function* () {
+            const retiredUri = 'documents/Qwen3-1.7B-Q4_K_M.gguf';
+            const oldResume = '{"resumeData":"old","bytesWritten":900,"totalBytes":1000,"reportedTotalBytes":1000}';
+            const contents = `{"hold":"PAUSED","resumes":{"${AiSubsystemNameEnum.CHAT}":${oldResume}}}`;
+            mockState.files.set('documents/ai-model-download.json', { contents, size: contents.length });
+            mockState.files.set(retiredUri, { contents: '', size: 1_000 });
+            const service = yield* AiModelDownloadService;
+
+            yield* service.start(new Set([AiSubsystemNameEnum.CHAT]));
+
+            expect(mockState.files.has(retiredUri)).toBe(false);
+            expect(appAtomRegistry.get(aiModelDownloadSnapshotAtom).models[AiSubsystemNameEnum.CHAT]).toEqual({
+                bytesWritten: 0,
+                totalBytes: AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes,
+                isComplete: false
+            });
         }).pipe(Effect.provide(downloadLayer))
     );
 });

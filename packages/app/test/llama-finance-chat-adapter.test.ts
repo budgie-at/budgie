@@ -122,7 +122,7 @@ describe('LlamaFinanceChatAdapter', () => {
                 n_predict: QWEN_1_7B_FINANCE_CHAT_PROFILE.answerReserveTokens
             });
             expect(params.messages?.map(message => message.role)).toEqual(['system', 'user']);
-            expect(params.messages?.[0]).toEqual({ role: 'system', content: `${REQUEST.instructions}\n/no_think` });
+            expect(params.messages?.[0]).toEqual({ role: 'system', content: REQUEST.instructions });
             expect(params.tools).toEqual([
                 {
                     type: 'function',

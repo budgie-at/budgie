@@ -51,7 +51,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             }));
 
         const buildInitialMessages = (request: FinanceChatRequestInterface): readonly LlamaFinanceMessage[] => [
-            { role: 'system', content: `${request.instructions}\n/no_think` },
+            { role: 'system', content: request.instructions },
             { role: 'user', content: request.question }
         ];
 

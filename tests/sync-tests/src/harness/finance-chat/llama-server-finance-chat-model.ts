@@ -73,6 +73,7 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
                         top_k: 20,
                         top_p: 0.8,
                         max_tokens: request.profile.answerReserveTokens,
+                        reasoning_format: 'none',
                         chat_template_kwargs: { enable_thinking: false }
                     }),
                     Effect.flatMap(httpRequest => httpClient.execute(httpRequest)),

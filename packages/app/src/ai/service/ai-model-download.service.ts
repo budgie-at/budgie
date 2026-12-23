@@ -24,6 +24,7 @@ import { deleteIfExists } from '../../@generic/utils/delete-if-exists.util';
 import { isAiEnabled } from '../../@generic/utils/is-ai-enabled.util';
 import { AI_MODEL_DOWNLOAD_ORDER, AI_MODEL_FILES, AI_MODEL_FREE_SPACE_RESERVE_BYTES } from '../constant/ai-model-files.constant';
 import { aiModelDownloadSnapshotAtom } from '../constant/ai-snapshot-atoms.constant';
+import { RETIRED_AI_MODEL_FILENAMES } from '../constant/retired-ai-model-filenames.constant';
 import { WHISPER_MODEL_FILENAME } from '../constant/whisper-model.constant';
 import { AiModelDownloadHoldEnum } from '../enum/ai-model-download-hold.enum';
 import { AiModelDownloadOutcomeEnum } from '../enum/ai-model-download-outcome.enum';
@@ -146,8 +147,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
         });
 
         const forgetResume = (name: AiSubsystemNameEnum) => {
-            const resumes = new Map(Object.entries(state.resumes));
-            resumes.delete(name);
+            const resumes = Object.entries(state.resumes).filter(([filename]) => filename !== AI_MODEL_FILES[name].filename);
 
             return writeState({ ...state, resumes: Object.fromEntries(resumes) });
         };
@@ -163,12 +163,12 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
 
             return yield* writeState({
                 ...state,
-                resumes: { ...state.resumes, [name]: { resumeData, bytesWritten, totalBytes, reportedTotalBytes } }
+                resumes: { ...state.resumes, [AI_MODEL_FILES[name].filename]: { resumeData, bytesWritten, totalBytes, reportedTotalBytes } }
             });
         });
 
         const findResumeData = (name: AiSubsystemNameEnum): string | null => {
-            const saved = state.resumes[name];
+            const saved = state.resumes[AI_MODEL_FILES[name].filename];
             if (isDefined(saved)) {
                 return saved.resumeData;
             }
@@ -367,7 +367,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             if (isModelComplete(name)) {
                 return { bytesWritten: modelFile.size, totalBytes: modelFile.size, isComplete: true };
             }
-            const saved = state.resumes[name];
+            const saved = state.resumes[AI_MODEL_FILES[name].filename];
             if (isDefined(saved)) {
                 if (isPositiveNumber(saved.reportedTotalBytes)) {
                     reportedTotals.set(name, saved.reportedTotalBytes);
@@ -418,6 +418,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                 Effect.try({
                     try: () => {
                         migrateLegacyWhisperModel();
+                        RETIRED_AI_MODEL_FILENAMES.forEach(filename => void deleteIfExists(new File(Paths.document, filename)));
                         state = readState();
                         patchSnapshot({
                             models: {

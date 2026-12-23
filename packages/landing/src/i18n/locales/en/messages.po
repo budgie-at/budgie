@@ -690,8 +690,8 @@ msgid "<0>Quick undo:</0> Linked the wrong transfer? Open the transaction and ta
 msgstr "<0>Quick undo:</0> Linked the wrong transfer? Open the transaction and tap Detach debt anytime."
 
 #: src/app/[lang]/legal/license/page.tsx
-msgid "<0>Qwen3</0> Apache License 2.0 - Pretrained language model used for on-device text tasks"
-msgstr "<0>Qwen3</0> Apache License 2.0 - Pretrained language model used for on-device text tasks"
+msgid "<0>Qwen3.5</0> Apache License 2.0 - Pretrained language model used for on-device text tasks"
+msgstr "<0>Qwen3.5</0> Apache License 2.0 - Pretrained language model used for on-device text tasks"
 
 #: src/app/[lang]/legal/license/page.tsx
 msgid "<0>React Native & Expo</0> MIT License - Cross-platform mobile application framework"

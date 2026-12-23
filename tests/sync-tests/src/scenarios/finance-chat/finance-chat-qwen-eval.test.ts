@@ -47,7 +47,7 @@ const GOLDEN_QUESTIONS: readonly GoldenQuestionInterface[] = [
 const evalUrl = isNotEmptyString(process.env['FINANCE_CHAT_EVAL_URL']) ? process.env['FINANCE_CHAT_EVAL_URL'] : null;
 const TEST_TIMEOUT_MS = 240_000;
 
-describe.skipIf(!isDefined(evalUrl))('Qwen3 1.7B finance tool selection (llama-server)', () => {
+describe.skipIf(!isDefined(evalUrl))('Qwen3.5 2B finance tool selection (llama-server)', () => {
     freezeDateClock(FINANCE_NOW);
 
     for (const golden of GOLDEN_QUESTIONS) {

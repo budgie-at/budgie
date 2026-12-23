@@ -32,7 +32,8 @@ describe('NET_WORTH_AND_RUNWAY tool', () => {
                 in_stocks: '€0.00',
                 in_savings: '€0.00',
                 in_bank_and_cash: '€100.00',
-                liquid: '€100.00'
+                liquid: '€100.00',
+                runway_months: 'unknown, there is not enough history yet to calculate it'
             });
             expect(result.note).toBe('INSUFFICIENT_HISTORY_FOR_RUNWAY');
         }).pipe(Effect.provide(toolLayer))

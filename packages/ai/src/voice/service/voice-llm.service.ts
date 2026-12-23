@@ -5,7 +5,7 @@ import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { ChatInvoker } from '../../chat/service/chat-invoker.service';
 import { ITEM_EXTRACTION_PROMPT, VOICE_EXTRACTION_GENERATION_OPTIONS } from '../constant/voice-prompt.constant';
@@ -325,6 +325,8 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
                 cleaned = codeBlockMatch[1].trim();
             }
 
+            cleaned = cleaned.slice(Math.max(0, cleaned.search(/[[{]/u)));
+
             if (!cleaned.startsWith('[') && cleaned.includes('{')) {
                 cleaned = `[${cleaned}`;
             }
@@ -351,7 +353,8 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             return items
                 .map(item => decodeItem(item))
                 .filter(Option.isSome)
-                .map(item => mapToTransaction(item.value));
+                .map(item => mapToTransaction(item.value))
+                .filter(item => isPositiveNumber(item.amount));
         };
 
         const extractTransactions = Effect.fn('VoiceLlmService.extractTransactions')(function* (text: string) {
