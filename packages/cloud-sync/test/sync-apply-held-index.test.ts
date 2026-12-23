@@ -30,6 +30,7 @@ const DONE_OUTCOME: SyncUnitOutcomeInterface = {
     isWritten: true,
     touchedRows: [],
     accountIds: [],
+    holderIds: [],
     keptColumns: null,
     leftMergeId: null
 };
@@ -159,7 +160,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 balanceRefresherLayer,
                 derivedMatcherLayer,
                 unitServiceLayer,
-                Layer.mock(SyncMergeReleaseService, { separate: () => Effect.succeed([]) })
+                Layer.mock(SyncMergeReleaseService, { enqueueMerges: () => Effect.void, separate: () => Effect.succeed([]) })
             )
         ),
         Layer.provideMerge(dbLayer)

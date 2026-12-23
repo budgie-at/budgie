@@ -9,6 +9,7 @@ import type { SyncRejectedRecordInterface } from '../interface/sync-rejected-rec
 
 export class SyncApplyTracker {
     readonly ownerTransferRetries: SyncOwnerTransferRetryInterface[] = [];
+    readonly holderIds = new Set<number>();
     private readonly touchedByType = new Map<string, Set<string>>();
     private readonly touchedByTable = new Map<string, Set<string>>();
     private readonly deletedByType = new Map<string, Set<string>>();

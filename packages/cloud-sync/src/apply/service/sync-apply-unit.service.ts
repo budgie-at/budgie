@@ -288,6 +288,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 isWritten: false,
                 touchedRows: [],
                 accountIds: [],
+                holderIds: [],
                 keptColumns: null,
                 leftMergeId: null
             };
@@ -319,6 +320,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const localParent = yield* repository.findRow(parentTable, decoded.zone, decoded.recordName);
             const unitIds = new Map<string, number>();
             const accountIds: number[] = [...(yield* absorbStandaloneLegs(unit))];
+            const holderIds: number[] = [];
             const touchedRows: Array<readonly [string, string]> = [];
             let isWritten = false;
             let keptColumns: string[] | null = null;
@@ -386,6 +388,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
 
                     kept.push(...childResult.keptColumns);
                     accountIds.push(...childResult.accountIds);
+                    holderIds.push(...childResult.holderIds);
                     isWritten ||= childResult.isWritten;
 
                     if (childResult.isWritten) {
@@ -403,7 +406,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 );
             } else {
                 for (const row of decoded.rows) {
-                    yield* childApplyService.insertRow(row, resolutions, unitIds);
+                    accountIds.push(...(yield* childApplyService.insertRow(row, resolutions, unitIds)));
                     touchedRows.push([row.tableName, row.syncId]);
                 }
 
@@ -428,7 +431,15 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 accountIds.push(...[resolutions.get(parentRow)?.get('debtAccountId')].filter(isDefined));
             }
 
-            return { missing: null, isWritten, touchedRows, accountIds, keptColumns, leftMergeId } satisfies SyncUnitOutcomeInterface;
+            return {
+                missing: null,
+                isWritten,
+                touchedRows,
+                accountIds,
+                holderIds,
+                keptColumns,
+                leftMergeId
+            } satisfies SyncUnitOutcomeInterface;
         });
 
         return { applyUnit, redirectMovedUnit };

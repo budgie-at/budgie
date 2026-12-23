@@ -7,6 +7,7 @@ import * as Layer from 'effect/Layer';
 
 import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-balance-refresher.service';
 import { SyncMergeReleaseService } from '../src/apply/service/sync-merge-release.service';
+import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
 
 const INNER_ID = 1;
 const OUTER_ID = 2;
@@ -17,6 +18,7 @@ it.effect('undoes an outer merge before its inner merge, whichever was left firs
         Layer.provide([
             TransactionRepository.layer,
             TransactionConsolidationRepository.layer,
+            SyncOutboxRepository.layer,
             Layer.mock(UnconsolidationService, {
                 collectAffectedAccountIds: () => Effect.succeed([]),
                 unconsolidateById: mergeId => Effect.sync(() => void undoneIds.push(mergeId))

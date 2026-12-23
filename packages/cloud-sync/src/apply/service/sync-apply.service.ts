@@ -260,6 +260,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         if (outcome.isWritten) {
                             tracker.addTouched(unit.decoded.recordType, unit.decoded.recordName, outcome.touchedRows);
                             tracker.addAccountIds(outcome.accountIds);
+                            outcome.holderIds.forEach(holderId => tracker.holderIds.add(holderId));
                         }
 
                         if (isDefined(outcome.leftMergeId)) {
@@ -507,6 +508,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                               });
                     }
                 }
+
+                yield* mergeReleaseService.enqueueMerges([...tracker.holderIds]);
 
                 const separatedAccountIds = yield* mergeReleaseService.separate(tracker.leftMergeIds);
 
