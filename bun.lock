@@ -36,7 +36,7 @@
     },
     "packages/ai": {
       "name": "@budgie/ai",
-      "version": "6.208.4",
+      "version": "6.209.0",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@rnw-community/shared": "^3.5.1",
@@ -74,7 +74,7 @@
     },
     "packages/app": {
       "name": "@budgie-at/app",
-      "version": "6.208.5",
+      "version": "6.209.0",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/amount-input": "workspace:*",
@@ -210,7 +210,7 @@
     },
     "packages/categorization": {
       "name": "@budgie/categorization",
-      "version": "6.208.4",
+      "version": "6.209.0",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/contracts": "workspace:^",
@@ -230,7 +230,7 @@
     },
     "packages/cloud-sync": {
       "name": "@budgie/cloud-sync",
-      "version": "6.208.4",
+      "version": "6.209.0",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/categorization": "workspace:*",
@@ -277,7 +277,7 @@
     },
     "packages/finance-chat": {
       "name": "@budgie/finance-chat",
-      "version": "6.208.4",
+      "version": "6.209.0",
       "dependencies": {
         "@budgie/budget": "workspace:*",
         "@budgie/contracts": "workspace:^",
@@ -313,7 +313,7 @@
     },
     "packages/landing": {
       "name": "@budgie-at/landing",
-      "version": "6.208.4",
+      "version": "6.209.0",
       "dependencies": {
         "@lingui/core": "6.13.0",
         "@lingui/react": "6.13.0",
