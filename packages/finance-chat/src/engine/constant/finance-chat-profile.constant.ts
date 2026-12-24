@@ -9,7 +9,7 @@ export const APPLE_FOUNDATION_FINANCE_CHAT_PROFILE: FinanceChatProfileInterface 
     answerReserveTokens: 400
 };
 
-export const QWEN_1_7B_FINANCE_CHAT_PROFILE: FinanceChatProfileInterface = {
+export const BUDGIE_LITE_FINANCE_CHAT_PROFILE: FinanceChatProfileInterface = {
     contextTokens: 4096,
     historyTokens: 1100,
     historyMaxTurns: 4,

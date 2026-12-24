@@ -72,6 +72,11 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 .slice(0, moverLimit);
         };
 
+        const formatChange = (current: number, previous: number, formatAmount: (amount: number) => string): string =>
+            current === previous
+                ? 'same as previous'
+                : `${formatAmount(Math.abs(current - previous))} ${current < previous ? 'less' : 'more'} than previous`;
+
         const resolveToDate = (period: FinancePeriod, now: Date) => {
             const resolved = resolveFinancePeriod(period, now);
             const to = resolved.isToDate ? min([resolved.to, endOfDay(now)]) : resolved.to;
@@ -128,7 +133,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                         { key: 'kind', value: kind.toLowerCase() },
                         { key: 'current', value: context.formatAmount(currentAmount) },
                         { key: 'previous', value: context.formatAmount(previousAmount) },
-                        { key: 'change', value: context.formatAmount(delta) },
+                        { key: 'change', value: formatChange(currentAmount, previousAmount, context.formatAmount) },
                         { key: 'change_percent', value: percentText }
                     ],
                     rows: hasFilter
@@ -137,7 +142,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                               { key: 'category', value: mover.title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY] },
                               { key: 'current', value: context.formatAmount(mover.current) },
                               { key: 'previous', value: context.formatAmount(mover.previous) },
-                              { key: 'change', value: context.formatAmount(mover.current - mover.previous) }
+                              { key: 'change', value: formatChange(mover.current, mover.previous, context.formatAmount) }
                           ]),
                     resolvedPeriod: [current.label, formatFinancePeriodLabel(previousFull.from, previousTo)].join(
                         FINANCE_TOOL_PERIOD_VERSUS

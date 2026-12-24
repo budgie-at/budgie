@@ -29,6 +29,25 @@ layer(TestDbLayer)('VoiceLlmService', it => {
         })
     );
 
+    it.effect('reads the items behind the role prefix the grammar makes the model write', () =>
+        Effect.gen(function* () {
+            const result = yield* extractWith(
+                'assistant\n\n[{"amount":4.5,"currency":"EUR","description":"coffee"}]',
+                'coffee four euros fifty'
+            );
+
+            expect(result).toEqual([{ description: 'coffee', amount: 4.5, currency: CurrencyEnum.EUR }]);
+        })
+    );
+
+    it.effect('drops an item without a positive amount', () =>
+        Effect.gen(function* () {
+            expect(yield* extractWith('[{"amount":0,"currency":null,"description":"shop"}]', 'went to the shop two times today')).toEqual(
+                []
+            );
+        })
+    );
+
     it.effect('keeps every item and its own currency when the phrase lists several', () =>
         Effect.gen(function* () {
             const result = yield* extractWith(

@@ -4,7 +4,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
 
-import { QWEN_1_7B_FINANCE_CHAT_PROFILE } from '../src/engine/constant/finance-chat-profile.constant';
+import { BUDGIE_LITE_FINANCE_CHAT_PROFILE } from '../src/engine/constant/finance-chat-profile.constant';
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatModel } from '../src/engine/service/finance-chat-model.service';
 import { FinanceChatService } from '../src/engine/service/finance-chat.service';
@@ -15,7 +15,7 @@ import { answerDone, ASK_INPUT, makeTurn } from './harness/finance-chat-harness'
 import { TestDbLayer } from './test-context';
 
 const dbBackedModelLayer = Layer.succeed(FinanceChatModel, {
-    profile: Effect.map(Db, () => QWEN_1_7B_FINANCE_CHAT_PROFILE),
+    profile: Effect.map(Db, () => BUDGIE_LITE_FINANCE_CHAT_PROFILE),
     respond: () => Stream.make(answerDone('ok')),
     countTokens: text => Effect.map(Db, () => text.length)
 });

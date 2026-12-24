@@ -14,6 +14,7 @@ import {
     FINANCE_TOOL_FLAG_SEPARATOR,
     FINANCE_TOOL_NOTE
 } from '../constant/finance-tool-text.constant';
+import { buildAssetTotals } from '../utils/build-asset-totals.util';
 
 import { FinanceToolContextService } from './finance-tool-context.service';
 
@@ -73,6 +74,7 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'net_worth', value: context.formatAmount(netWorth) },
+                        ...(isNotEmptyArray(accounts) ? buildAssetTotals(accounts, context) : []),
                         { key: 'accounts', value: String(accounts.length) }
                     ],
                     rows: sortedAccounts.map(account => buildRow(account, context)),

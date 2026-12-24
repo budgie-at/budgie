@@ -236,6 +236,63 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
+    it.effect('hides a tool name while it is being written, with or without markup', () =>
+        Effect.gen(function* () {
+            const snapshots = [
+                'RECURRING',
+                'recurring ch',
+                '<RECURRING_CH',
+                '**RECURRING_CHARGES**',
+                '- RECURRING_CHARGES',
+                'RECURRING_CHARGES({"per',
+                'Let me check: RECURRING_CHARGES {"per',
+                'Let me check: RECURRING_CH',
+                'Let me check: recurring_ch',
+                'RECURRING CHARGES {"p',
+                'Let me check: recurring-charges({"p',
+                '<function=RECURRING'
+            ];
+            const scripted = makeScriptedModel(() => Stream.fromIterable([...snapshots.map(textSnapshot), answerDone('You have none.')]));
+
+            expect(yield* runAsk(scripted, [RECURRING_TOOL])).toEqual([
+                ...snapshots.map(() => ({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' })),
+                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'You have none.', sources: [] }
+            ]);
+        })
+    );
+
+    it.effect.each([
+        'SPENDING_SUMMARY',
+        'SPENDING_SUMMARY()',
+        'SPENDING_SUMMARY({"period":"THIS_MONTH"',
+        'SPENDING_SUMMARY(period="THIS_MONTH")',
+        'Let me check: SPENDING_SUMMARY {"period":"THIS_MONTH"}',
+        '<function=SPENDING_SUMMARY>\n<parameter=period>\nTHIS_MONTH\n</parameter>\n</function>\n</tool_call>',
+        '[SPENDING_SUMMARY] {"period":"THIS_MONTH"}',
+        '[SPENDING_SUMMARY]()',
+        'Spending Summary()',
+        'spending-summary({"period":"THIS_MONTH"})',
+        'Spending Summary(period=THIS_MONTH)',
+        'Let me check: spending-summary({})',
+        'Spending summary: {"period":"THIS_MONTH"}'
+    ])('falls back instead of showing the written tool call %s', answer => expectFallbackAfterValidCall(answer));
+
+    it.effect('keeps an answer that only starts like a tool name or ends in a currency code', () =>
+        Effect.gen(function* () {
+            yield* expectAnswerDoneAfterValidCall('Spending summary (May): €170.00.', 'Spending summary (May): €170.00.');
+            yield* expectAnswerDoneAfterValidCall('You spent 170.00 EUR', 'You spent 170.00 EUR');
+        })
+    );
+
+    it.effect('shows streamed text that ends in capitals or names a tool in plain words', () =>
+        Effect.gen(function* () {
+            const snapshots = ['You hold some REC', 'Your recurring charges (monthly): none', 'Recurring charges: none'];
+            const scripted = makeScriptedModel(() => Stream.fromIterable([...snapshots.map(textSnapshot), answerDone('You have none.')]));
+
+            expect((yield* runAsk(scripted, [RECURRING_TOOL])).slice(0, -1)).toEqual(snapshots.map(textSnapshot));
+        })
+    );
+
     it.effect('preserves bracketed prose like account names in ANSWER_DONE', () =>
         expectAnswerDoneAfterValidCall('[Main] has €170.00.', '[Main] has €170.00.')
     );

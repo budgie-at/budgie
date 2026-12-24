@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.209.0](https://github.com/budgie-at/budgie/compare/v6.208.5...v6.209.0) (2026-12-24)
+
+### Features
+
+* answer Ask Budgie from tools with a stronger on-device model ([#2459](https://github.com/budgie-at/budgie/issues/2459)) ([30e76aa](https://github.com/budgie-at/budgie/commit/30e76aa6368d1bc918cb99a74ccaf17c5dd47056)), closes [#1361](https://github.com/budgie-at/budgie/issues/1361)
+
+
+## [6.208.5](https://github.com/budgie-at/budgie/compare/v6.208.4...v6.208.5) (2026-12-23)
+
+### Bug Fixes
+
+* **app:** keep Android amounts at full size on first open ([#2435](https://github.com/budgie-at/budgie/issues/2435)) ([e271d4b](https://github.com/budgie-at/budgie/commit/e271d4bf8c39bd1b464ee4ddfa57d5e6d096a7de))
+* **app:** keep the pinned filter bar above the header blur ([#2437](https://github.com/budgie-at/budgie/issues/2437)) ([7f72fdd](https://github.com/budgie-at/budgie/commit/7f72fdd8acd1f8df929a8b09edc642d878e9f69c))
+
+
 ## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
 
 ### Bug Fixes

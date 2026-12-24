@@ -1,6 +1,7 @@
 /* oxlint-disable lingui/no-unlocalized-strings -- Model URLs and filenames are not user-facing strings */
-export const CHAT_MODEL_URL = 'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf';
-export const CHAT_MODEL_FILENAME = 'Qwen3-1.7B-Q4_K_M.gguf';
+export const CHAT_MODEL_URL =
+    'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf';
+export const CHAT_MODEL_FILENAME = 'Qwen3.5-2B-Q4_K_M.gguf';
 export const CHAT_CONTEXT_SIZE = 4096;
 export const CHAT_QUANTIZED_KV_CACHE = { cache_type_k: 'q8_0', cache_type_v: 'q8_0', flash_attn_type: 'on' } as const;
 

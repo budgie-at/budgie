@@ -4,7 +4,7 @@ import {
     FinanceChatService,
     FinanceChatToolEnum,
     FinanceToolset,
-    QWEN_1_7B_FINANCE_CHAT_PROFILE,
+    BUDGIE_LITE_FINANCE_CHAT_PROFILE,
     financeToolsetLayer
 } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
@@ -20,7 +20,7 @@ const requests: FinanceChatRequestInterface[] = [];
 const outputs: string[] = [];
 
 const stubModel: FinanceChatModelInterface = {
-    profile: Effect.succeed(QWEN_1_7B_FINANCE_CHAT_PROFILE),
+    profile: Effect.succeed(BUDGIE_LITE_FINANCE_CHAT_PROFILE),
     respond: (request, executeTool) => {
         requests.push(request);
 
