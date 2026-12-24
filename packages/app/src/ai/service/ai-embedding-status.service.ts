@@ -8,7 +8,6 @@ import {
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import { File, Paths } from 'expo-file-system';
 
 import { makeLazyStorage } from '../../@generic/utils/make-lazy-storage.util';
 import { EmbeddingProgressStore } from '../store/embedding-progress.store';
@@ -22,7 +21,6 @@ export class AiEmbeddingStatusService extends Context.Service<AiEmbeddingStatusS
         const transactionEmbeddingRepository = yield* TransactionEmbeddingRepository;
         const embeddingDrainerService = yield* EmbeddingDrainerService;
         const embeddingProgressStore = yield* EmbeddingProgressStore;
-        const legacyEmbeddingModelFilename = 'nomic-embed-text-v2-moe.Q8_0.gguf';
         const embeddingModelStorageKey = 'ai.embeddingModel';
         const embeddingIndexVersion = `${EMBEDDING_MODEL_FILENAME}:${EMBEDDING_DOCUMENT_FORMAT}`;
         const getStorage = yield* makeLazyStorage('ai-embedding.sqlite');
@@ -42,12 +40,6 @@ export class AiEmbeddingStatusService extends Context.Service<AiEmbeddingStatusS
                 }
                 yield* reset;
                 yield* Effect.promise(() => getStorage().setItem(embeddingModelStorageKey, embeddingIndexVersion));
-                yield* Effect.sync(() => {
-                    const legacyModel = new File(Paths.document, legacyEmbeddingModelFilename);
-                    if (legacyModel.exists) {
-                        legacyModel.delete();
-                    }
-                });
             }),
             forgetModel: Effect.promise(() => getStorage().removeItem(embeddingModelStorageKey)),
             rebuild: Effect.fn('AiEmbeddingStatusService.rebuild')(

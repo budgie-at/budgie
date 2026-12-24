@@ -2,6 +2,7 @@ import { encodeJson } from '@budgie-at/test-kit';
 import { SyncAccountBalanceRefresher, SyncApplyService, SyncUploadService, SyncOutboxRepository } from '@budgie/cloud-sync';
 import { PERSONAL_SYNC_ZONE, Db, HOUSEHOLD_SYNC_ZONE, SyncRecordRepository } from '@budgie/contracts';
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
+import { expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -170,8 +171,11 @@ export const drainOutbox = Effect.fnUntraced(function* (database: DB, clouds: Sh
     const saves = [...first.saves];
     const deletions = [...first.deletions];
     let batch = first;
+    let rounds = 0;
 
     while (batch.saves.length + batch.deletions.length > 0) {
+        rounds += 1;
+        expect(rounds, 'the uploads never stop').toBeLessThan(100);
         batch = yield* uploadBatch(database, clouds);
         saves.push(...batch.saves);
         deletions.push(...batch.deletions);

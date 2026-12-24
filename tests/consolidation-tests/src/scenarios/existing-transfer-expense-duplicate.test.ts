@@ -24,15 +24,9 @@ import {
     snapshotSourceState
 } from '../harness/consolidation-revert-audit';
 import { IBAN_BRIDGE_TRANSFER_MCC, parentConsolidationSource } from '../harness/iban-bridge-topology';
+import { AMOUNT, after, MINUTE, OPERATED_AT, SECOND, seedOwnTransferAccounts } from '../harness/own-transfer-fixture';
 import { expectSecondConsolidationRunStable, runConsolidation } from '../harness/run-consolidation';
 import { rebuildStoredBalances, testDb, testQueryService, testSeedService, TestLayer } from '../harness/test-context';
-
-const AMOUNT = 10 * PRECISION;
-const OPERATED_AT = new Date('2026-05-20T10:00:00');
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-
-const after = (milliseconds: number) => new Date(OPERATED_AT.getTime() + milliseconds);
 
 const seedTransfer = (sourceAccountId: number, targetAccountId: number, milliseconds = 0) =>
     testSeedService.directTransfer({
@@ -50,23 +44,12 @@ const seedEntry = (transactionId: number, accountId: number, type: TransactionEn
     testDb.insert(TransactionEntryEntityTable).values({ accountId, amount, transactionId, type });
 
 const seedAccounts = () =>
-    Effect.gen(function* () {
-        const mccCategoryId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
-        const { fromAccount, toAccount } = yield* testSeedService.accountPair();
-        const side = (accountId: number) => ({ accountId, amount: AMOUNT, mccCategoryId });
-        const rows = {
-            expense: (externalId = 'out-0', milliseconds = 4 * SECOND) =>
-                testSeedService.bankPairExpense({ externalId, operatedAt: after(milliseconds) }, side(fromAccount.id)),
-            income: (externalId = 'in-0', milliseconds = 5 * SECOND) =>
-                testSeedService.bankPairIncome({ externalId, operatedAt: after(milliseconds) }, side(toAccount.id)),
-            transfer: (milliseconds = 0) => seedTransfer(fromAccount.id, toAccount.id, milliseconds)
-        };
-        const balances = fetchLedgerBalances([fromAccount.id, toAccount.id]).pipe(
-            Effect.map(accounts => accounts.map(([, amount]) => amount))
-        );
-
-        return { ...rows, balances, fromAccount, toAccount };
-    });
+    seedOwnTransferAccounts.pipe(
+        Effect.map(seeded => ({
+            ...seeded,
+            transfer: (milliseconds = 0) => seedTransfer(seeded.fromAccount.id, seeded.toAccount.id, milliseconds)
+        }))
+    );
 
 const seedBankTransfer = ({ bankExpense, bankIncome, isForeign, typedTarget }: (typeof BANK_AMOUNT_CASES)[number]) =>
     Effect.gen(function* () {

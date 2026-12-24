@@ -1,6 +1,6 @@
 import { makeTestDbLayer } from '@budgie-at/test-kit';
 import { SyncOutboxRepository } from '@budgie/cloud-sync';
-import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncResetRepository } from '@budgie/contracts';
+import { Db, PERSONAL_SYNC_ZONE, SyncResetRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -55,21 +55,18 @@ describe('cloud-sync/the marker of a deleted record', () => {
         );
 
         it.effect.each([
-            { twin: 'archived', archived: `UPDATE transaction_entries SET deleted_at = 1`, saves: 1 },
-            { twin: 'emptied', archived: `DELETE FROM transaction_entries`, saves: 0 }
-        ])('keeps the save of a transaction with a live row in the other zone only when it is not empty: $twin', ({ archived, saves }) =>
+            { row: 'archived', entries: `UPDATE transaction_entries SET deleted_at = 1`, deletedAt: 1, saves: 1 },
+            { row: 'deleted', entries: `DELETE FROM transaction_entries`, deletedAt: 1, saves: 1 },
+            { row: 'emptied', entries: `DELETE FROM transaction_entries`, deletedAt: null, saves: 0 }
+        ])('keeps the save of a transaction unless it is live and empty: $row', ({ entries, deletedAt, saves }) =>
             Effect.gen(function* () {
                 const { phone } = yield* startWith(device => [device.bank('tx-expense'), device.bank('tx-income')]);
                 const id = `(SELECT id FROM transactions WHERE external_id = 'tx-expense')`;
 
-                yield* phone.run(`${archived} WHERE transaction_id = ${id}`);
-                yield* phone.run(`UPDATE transactions SET deleted_at = 1 WHERE id = ${id}`);
+                yield* phone.run(`${entries} WHERE transaction_id = ${id}`);
+                yield* phone.run(`UPDATE transactions SET deleted_at = ${deletedAt} WHERE id = ${id}`);
                 yield* phone.run(
                     `UPDATE account_balances SET amount = 0 WHERE account_id = (SELECT id FROM accounts WHERE external_id = 'mono-from')`
-                );
-                yield* phone.run(
-                    `UPDATE transactions SET sync_zone = '${HOUSEHOLD_SYNC_ZONE}', sync_id = (SELECT sync_id FROM transactions WHERE id = ${id})
-                        WHERE external_id = 'tx-income'`
                 );
                 yield* phone.run('DELETE FROM sync_outbox');
                 yield* phone.run(

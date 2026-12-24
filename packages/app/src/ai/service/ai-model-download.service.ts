@@ -7,6 +7,7 @@ import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 import * as PubSub from 'effect/PubSub';
+import * as Rec from 'effect/Record';
 import * as Ref from 'effect/Ref';
 import * as Schedule from 'effect/Schedule';
 import * as Schema from 'effect/Schema';
@@ -24,6 +25,7 @@ import { deleteIfExists } from '../../@generic/utils/delete-if-exists.util';
 import { isAiEnabled } from '../../@generic/utils/is-ai-enabled.util';
 import { AI_MODEL_DOWNLOAD_ORDER, AI_MODEL_FILES, AI_MODEL_FREE_SPACE_RESERVE_BYTES } from '../constant/ai-model-files.constant';
 import { aiModelDownloadSnapshotAtom } from '../constant/ai-snapshot-atoms.constant';
+import { RETIRED_AI_MODEL_FILENAMES } from '../constant/retired-ai-model-filenames.constant';
 import { WHISPER_MODEL_FILENAME } from '../constant/whisper-model.constant';
 import { AiModelDownloadHoldEnum } from '../enum/ai-model-download-hold.enum';
 import { AiModelDownloadOutcomeEnum } from '../enum/ai-model-download-outcome.enum';
@@ -145,12 +147,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             yield* Effect.sync(() => void stateFile.writeSync(encoded));
         });
 
-        const forgetResume = (name: AiSubsystemNameEnum) => {
-            const resumes = new Map(Object.entries(state.resumes));
-            resumes.delete(name);
-
-            return writeState({ ...state, resumes: Object.fromEntries(resumes) });
-        };
+        const forgetResume = (name: AiSubsystemNameEnum) => writeState({ ...state, resumes: Rec.remove(state.resumes, name) });
 
         const rememberResume = Effect.fnUntraced(function* (name: AiSubsystemNameEnum, resumeData: string | undefined) {
             if (!isNotEmptyString(resumeData)) {
@@ -391,10 +388,12 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
 
         const readState = (): typeof StateSchema.Type => {
             const stateFile = getStateFile();
-
-            return stateFile.exists
+            const retiredChatModelBytes = 1_107_409_472;
+            const saved = stateFile.exists
                 ? Option.getOrElse(Schema.decodeOption(StateSchema)(stateFile.textSync()), () => emptyState)
                 : emptyState;
+
+            return { ...saved, resumes: Rec.filter(saved.resumes, ({ totalBytes }) => totalBytes !== retiredChatModelBytes) };
         };
 
         const holdStatus: Partial<Record<AiModelDownloadHoldEnum, AiModelDownloadStatusEnum>> = {
@@ -427,6 +426,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                             },
                             status: resolveInitialStatus()
                         });
+                        RETIRED_AI_MODEL_FILENAMES.forEach(filename => void deleteIfExists(new File(Paths.document, filename)));
                     },
                     catch: cause => AiModelDownloadError.make({ cause })
                 })

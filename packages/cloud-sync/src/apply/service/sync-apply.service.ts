@@ -295,10 +295,16 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             );
 
             yield* passService.process(fresh, tracker);
+            const waiting = yield* passService.loadWaitingFor(
+                batch.deletions.map(({ recordName }) => recordName),
+                tracker
+            );
 
             for (const deletion of batch.deletions) {
                 yield* applyDeletion(deletion, pausedZones, tracker);
             }
+
+            yield* passService.process(waiting, tracker);
         });
 
         const applyOnce = Effect.fn('SyncApplyService.applyOnce')(

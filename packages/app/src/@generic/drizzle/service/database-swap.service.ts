@@ -36,6 +36,7 @@ export class DatabaseSwapService extends Context.Service<DatabaseSwapService>()(
                 if (swap.isImport) {
                     yield* cloudSyncStateStore.update({
                         stateSerialization: null,
+                        sharedStateSerialization: null,
                         resolvedLineageId: null,
                         restorePhase: CloudSyncRestorePhaseEnum.PENDING
                     });

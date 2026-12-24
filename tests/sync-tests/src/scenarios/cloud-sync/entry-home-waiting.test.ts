@@ -420,6 +420,32 @@ describe('cloud-sync/merges waiting for their sources', () => {
             })
         );
 
+        it.effect('shows every transaction that waited for a category merged away on the other device', () =>
+            Effect.gen(function* () {
+                const { phone, tablet } = yield* startWith(() => []);
+
+                yield* phone.seed.category('Old');
+                yield* phone.seed.category('New');
+                yield* Effect.forEach(Array.from({ length: BEYOND_ONE_TRANSACTION }), (_value, index) => phone.bank(`tx-expense-${index}`));
+                yield* phone.run(`UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE title = 'Old')`);
+                yield* phone.push;
+
+                const [oldCategory] = yield* phone.column<string>(`SELECT sync_id AS value FROM categories WHERE title = 'Old'`);
+
+                yield* tablet.pullWithout(oldCategory);
+                yield* tablet.expectCount('sync_pending', BEYOND_ONE_TRANSACTION);
+                yield* phone.mergeCategory('Old', 'New');
+                yield* phone.push;
+                yield* tablet.pull();
+                yield* tablet.expectCount('sync_pending', 0);
+                yield* tablet.expectCount(
+                    `transaction_entries e INNER JOIN categories c ON c.id = e.category_id WHERE c.title = 'New'`,
+                    BEYOND_ONE_TRANSACTION
+                );
+                yield* tablet.matchesLedger;
+            })
+        );
+
         it.effect(
             'resumes ten thousand waiting merges without too many SQL variables',
             () =>

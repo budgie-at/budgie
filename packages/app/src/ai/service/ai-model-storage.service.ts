@@ -11,6 +11,7 @@ import { NativeCallError } from '../../@generic/error/native-call.error';
 import { isAiEnabled } from '../../@generic/utils/is-ai-enabled.util';
 import { AI_MODEL_FILES } from '../constant/ai-model-files.constant';
 import { chatModelSnapshotAtom, embeddingModelSnapshotAtom, sttSnapshotAtom } from '../constant/ai-snapshot-atoms.constant';
+import { RETIRED_AI_MODEL_FILENAMES } from '../constant/retired-ai-model-filenames.constant';
 import { WHISPER_MODEL_FILENAME } from '../constant/whisper-model.constant';
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
 import { AiSubsystemStatusEnum } from '../enum/ai-subsystem-status.enum';
@@ -35,8 +36,7 @@ export class AiModelStorageService extends Context.Service<AiModelStorageService
                 ];
             }),
             { path: [WHISPER_MODEL_FILENAME], subsystem: AiSubsystemNameEnum.STT },
-            { path: ['nomic-embed-text-v2-moe.Q8_0.gguf'], subsystem: null },
-            { path: ['qwen2.5-1.5b-instruct-q8_0.gguf'], subsystem: null }
+            ...RETIRED_AI_MODEL_FILENAMES.map(filename => ({ path: [filename], subsystem: null }))
         ];
 
         const isUnused = (subsystem: AiSubsystemNameEnum | null, enabled: ReadonlySet<AiSubsystemNameEnum>): boolean => {

@@ -20,12 +20,12 @@ describe('COMPARE_PERIODS tool', () => {
                 kind: 'expense',
                 current: '€170.00',
                 previous: '€200.00',
-                change: '-€30.00',
+                change: '€30.00 less than previous',
                 change_percent: '-15%'
             });
             expect(result.rows.map(toFieldRecord)).toEqual([
-                { category: 'Food', current: '€130.00', previous: '€200.00', change: '-€70.00' },
-                { category: 'Transport', current: '€40.00', previous: '€0.00', change: '€40.00' }
+                { category: 'Food', current: '€130.00', previous: '€200.00', change: '€70.00 less than previous' },
+                { category: 'Transport', current: '€40.00', previous: '€0.00', change: '€40.00 more than previous' }
             ]);
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15');
             expect(result.note).toBe('PREVIOUS_PERIOD_TRUNCATED_TO_MATCH_CURRENT');
@@ -43,14 +43,14 @@ describe('COMPARE_PERIODS tool', () => {
                 kind: 'expense',
                 current: '€260.00',
                 previous: '€0.00',
-                change: '€260.00',
+                change: '€260.00 more than previous',
                 change_percent: 'n/a'
             });
             expect(result.rows.map(toFieldRecord)[0]).toEqual({
                 category: 'Food',
                 current: '€200.00',
                 previous: '€0.00',
-                change: '€200.00'
+                change: '€200.00 more than previous'
             });
             expect(result.note).toBeNull();
         }).pipe(Effect.provide(toolLayer))
@@ -63,7 +63,11 @@ describe('COMPARE_PERIODS tool', () => {
 
             const result = yield* tool.run({ period: 'THIS_MONTH', previousPeriod: 'LAST_MONTH', filter: 'food' });
 
-            expect(toFieldRecord(result.summary)).toMatchObject({ current: '€130.00', previous: '€200.00', change: '-€70.00' });
+            expect(toFieldRecord(result.summary)).toMatchObject({
+                current: '€130.00',
+                previous: '€200.00',
+                change: '€70.00 less than previous'
+            });
             expect(result.rows).toEqual([]);
             expect(result.resolvedNames).toEqual(['Food']);
         }).pipe(Effect.provide(toolLayer))
@@ -93,11 +97,11 @@ describe('COMPARE_PERIODS tool', () => {
                 kind: 'income',
                 current: '€3,000.00',
                 previous: '€3,000.00',
-                change: '€0.00',
+                change: 'same as previous',
                 change_percent: '0%'
             });
             expect(result.rows.map(toFieldRecord)).toEqual([
-                { category: 'Uncategorized', current: '€3,000.00', previous: '€3,000.00', change: '€0.00' }
+                { category: 'Uncategorized', current: '€3,000.00', previous: '€3,000.00', change: 'same as previous' }
             ]);
         }).pipe(Effect.provide(toolLayer))
     );

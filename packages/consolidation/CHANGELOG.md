@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.4](https://github.com/budgie-at/budgie/compare/v6.209.3...v6.209.4) (2026-12-24)
+
+### Bug Fixes
+
+* **consolidation:** keep a second real income next to a merged transfer ([#2434](https://github.com/budgie-at/budgie/issues/2434)) ([d86f115](https://github.com/budgie-at/budgie/commit/d86f1154cb8878142d983b92287d93af506ade35))
+
+
 ## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
 
 ### Bug Fixes

@@ -231,6 +231,12 @@ export const editsOf = (database: DB) => {
             Effect.flatMap(idOf(`categories WHERE title = '${title}'`), id =>
                 onServices(Effect.flatMap(CategoryService, service => service.deleteById(id)))
             ),
+        mergeCategory: (from: string, to: string) =>
+            Effect.gen(function* () {
+                const ids = [yield* idOf(`categories WHERE title = '${from}'`), yield* idOf(`categories WHERE title = '${to}'`)] as const;
+
+                yield* onServices(Effect.flatMap(CategoryService, service => service.mergeInto(...ids)));
+            }),
         move: (externalId: string, to: string) =>
             Effect.flatMap(accountId(to), id =>
                 edit(`UPDATE transaction_entries SET account_id = ? WHERE transaction_id = ${byExternalId(externalId)}`, id).pipe(

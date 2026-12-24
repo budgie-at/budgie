@@ -94,13 +94,11 @@ const resetDevice = (database: DB) =>
         yield* client.unsafe(`UPDATE settings SET household_share_everything = 0`);
     }).pipe(Effect.andThen(resetTestDb(database)));
 
+export const prepareDevice = (database: DB, role: SyncZoneRoleEnum) =>
+    Effect.andThen(resetDevice(database), joinHousehold(database, role, role === SyncZoneRoleEnum.OWNER ? '__defaultOwner__' : 'Bob'));
+
 export const prepareHousehold = (deviceB: DB, memberRole: SyncZoneRoleEnum) =>
-    Effect.gen(function* () {
-        yield* resetDevice(testDb);
-        yield* resetDevice(deviceB);
-        yield* joinHousehold(testDb, SyncZoneRoleEnum.OWNER, '__defaultOwner__');
-        yield* joinHousehold(deviceB, memberRole, memberRole === SyncZoneRoleEnum.OWNER ? '__defaultOwner__' : 'Bob');
-    });
+    Effect.andThen(prepareDevice(testDb, SyncZoneRoleEnum.OWNER), prepareDevice(deviceB, memberRole));
 
 export const reconcileDevice = (database: DB) =>
     onShareDevice(

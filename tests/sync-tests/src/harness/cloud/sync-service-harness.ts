@@ -67,6 +67,7 @@ interface FakeTransportCallsInterface {
     readonly stoppedShares: string[];
     readonly leftShares: string[];
     readonly removedParticipants: string[];
+    readonly syncedScopes: ICloudSyncScope[];
 }
 
 interface FakeTransportBehaviorInterface {
@@ -105,7 +106,8 @@ const makeFakeTransport = () => {
         createdShares: [],
         stoppedShares: [],
         leftShares: [],
-        removedParticipants: []
+        removedParticipants: [],
+        syncedScopes: []
     };
     const behavior: FakeTransportBehaviorInterface = {
         accountStatus: { status: ICloudAccountStatusEnum.AVAILABLE, userRecordName: 'user-a' },
@@ -157,11 +159,14 @@ const makeFakeTransport = () => {
                 }
             }),
         syncNow: (syncScope: ICloudSyncScope) =>
-            Effect.suspend(() =>
-                isDefined(behavior.syncNowError) && (!isDefined(behavior.syncNowErrorScope) || behavior.syncNowErrorScope === syncScope)
+            Effect.suspend(() => {
+                calls.syncedScopes.push(syncScope);
+
+                return isDefined(behavior.syncNowError) &&
+                    (!isDefined(behavior.syncNowErrorScope) || behavior.syncNowErrorScope === syncScope)
                     ? Effect.fail(CloudSyncTransportError.make({ code: behavior.syncNowError, message: 'syncNow failed' }))
-                    : Effect.void
-            ),
+                    : Effect.void;
+            }),
         ensureZone: (_scope: ICloudSyncScope, zoneName: string) =>
             Effect.sync(() => {
                 calls.ensuredZones.push(zoneName);

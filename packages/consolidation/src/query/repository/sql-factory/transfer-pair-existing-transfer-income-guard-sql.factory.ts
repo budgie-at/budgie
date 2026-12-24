@@ -11,21 +11,15 @@ const REFUND_PREFIXES = [
     ...REFUND_TITLE_PREFIXES.rejectedPaymentFee
 ];
 
-const buildHasMemberSql = (condition: string): string => `EXISTS (
+const HAS_MANUAL_TRANSFER_SQL = `EXISTS (
                         SELECT 1
                         FROM transactions member
                         WHERE member.consolidation_parent_transaction_id = existing_transfer.id
                             AND member.deleted_at IS NULL
-                            AND ${condition}
+                            AND member.type = '${TransactionTypeEnum.TRANSFER}'
+                            AND member.external_source IS NULL
+                            AND member.consolidation_type IS NULL
                     )`;
-
-const HAS_MANUAL_TRANSFER_SQL = buildHasMemberSql(
-    `member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL AND member.consolidation_type IS NULL`
-);
-
-const HAS_INCOME_FROM_SAME_BANK_SQL = buildHasMemberSql(
-    `member.type = '${TransactionTypeEnum.INCOME}' AND ${buildIsBankRowSql('member')} AND member.external_source = income_tx.external_source`
-);
 
 export const EXISTING_TRANSFER_INCOME_GUARD_SQL = `(
                         income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
@@ -48,5 +42,4 @@ export const EXISTING_TRANSFER_INCOME_GUARD_SQL = `(
                             AND other_entry.deleted_at IS NULL
                             AND other_entry.id != income_entry.id
                             AND other_entry.type = income_entry.type
-                    )
-                    AND (existing_transfer.consolidation_type IS NULL OR NOT ${HAS_INCOME_FROM_SAME_BANK_SQL})`;
+                    )`;

@@ -64,13 +64,13 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                     FROM json_each(?) ids INNER JOIN transactions t ON t.id = ids.value ORDER BY ids.key`,
                     [JSON.stringify(ids)]
                 ),
-            findMergesOfAccount: (accountLocalId: number) =>
-                Db.unsafeRead<{ readonly id: number }>(
-                    `SELECT id FROM transactions WHERE consolidation_type IS NOT NULL AND deleted_at IS NULL
+            findTransactionsOfAccount: (accountLocalId: number) =>
+                Db.unsafeRead<{ readonly id: number; readonly isMerge: number }>(
+                    `SELECT id, consolidation_type IS NOT NULL AS isMerge FROM transactions WHERE deleted_at IS NULL
                         AND (from_account_id = ?1 OR to_account_id = ?1
                             OR id IN (SELECT transaction_id FROM transaction_entries WHERE account_id = ?1))`,
                     [accountLocalId]
-                ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+                ),
             isOwnShared: (accountLocalId: number) =>
                 Db.query(db =>
                     db

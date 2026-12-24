@@ -124,6 +124,24 @@ const expectRejectedGroupZone = (database: DB, zone: string) =>
 
 describe('cloud-sync/share-accounts', () => {
     shareDevices('two devices', it => {
+        it.effect('uploads an unshared account although its earlier move to the household arrives again', () =>
+            Effect.gen(function* () {
+                const { clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);
+
+                yield* shareAndUpload(testDb, clouds, joint.id);
+                yield* unshareAccount(testDb, joint.id);
+                yield* pullZones(testDb, clouds.personal, OWNER_DEVICE, [PERSONAL_SYNC_ZONE]);
+                expect(yield* countRows(testDb, `sync_pending WHERE record_type = 'Account'`)).toBe(0);
+
+                yield* uploadDevice(testDb, clouds);
+                expect(yield* countRows(testDb, 'sync_outbox')).toBe(0);
+                yield* expectTitleZones(testDb, 'accounts', [
+                    ['Joint', PERSONAL_SYNC_ZONE],
+                    ['Wallet', PERSONAL_SYNC_ZONE]
+                ]);
+            })
+        );
+
         it.effect('moves an account with its history to the household and the member receives only the shared data', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds, joint } = yield* startJointShare(SyncZoneRoleEnum.PARTICIPANT);

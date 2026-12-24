@@ -264,11 +264,16 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                     .orderBy(SyncPendingEntityTable.id)
                     .limit(limit)
             ),
+        findTransactionsOfEntries: (entrySyncIds: readonly string[]) =>
+            Db.unsafeRead<{ readonly syncId: string }>(
+                `SELECT DISTINCT t.sync_id AS syncId FROM json_each(?) ids INNER JOIN transaction_entries e ON e.${SYNC_ANY_ZONE_SQL} AND e.sync_id = ids.value
+                    INNER JOIN transactions t ON t.id IN (e.transaction_id, e.original_transaction_id)`,
+                [JSON.stringify(entrySyncIds)]
+            ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),
         hasSplitLeg: (linkId: string) =>
             Db.unsafeRead<{ readonly found: number }>(
                 `SELECT 1 AS found FROM sync_record WHERE sync_id = ? AND record_type = ?
-                    UNION ALL
-                    SELECT 1 FROM sync_pending WHERE sync_zone IN (?, ?) AND sync_id = ? AND record_type = ?
+                    UNION ALL SELECT 1 FROM sync_pending WHERE sync_zone IN (?, ?) AND sync_id = ? AND record_type = ?
                     LIMIT 1`,
                 [linkId, SyncRecordTypeEnum.TRANSACTION_LEG, ...SYNC_ZONES, linkId, SyncRecordTypeEnum.TRANSACTION_LEG]
             ).pipe(Effect.map(isNotEmptyArray)),

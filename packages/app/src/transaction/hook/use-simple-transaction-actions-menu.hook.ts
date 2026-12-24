@@ -54,13 +54,7 @@ export const useSimpleTransactionActionsMenu = ({
 
     const openKindPicker = useOpenYieldKindPicker(transaction);
 
-    const handleOpenRefundConvert = () => {
-        openConvertToRefund({ refundIncomeTransactionId: transactionId }, canonicalId => {
-            if (isDefined(canonicalId)) {
-                router.replace({ pathname: '/transactions/[id]/expense', params: { id: String(canonicalId) } });
-            }
-        });
-    };
+    const handleOpenRefundConvert = () => void openConvertToRefund({ refundIncomeTransactionId: transactionId });
 
     const handleOpenConvert = () => {
         if (!isDefined(sourceEntry)) {

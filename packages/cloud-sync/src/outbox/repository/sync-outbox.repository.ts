@@ -37,7 +37,8 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                     definition => {
                         const { tableName } = definition.parent;
                         const unrecordedCondition = isUnrecordedOnly
-                            ? `AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id AND sync_record.record_type <> '${SYNC_DELETED_RECORD_TYPE}')`
+                            ? `AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id AND sync_record.record_type <> '${SYNC_DELETED_RECORD_TYPE}')
+                                AND NOT EXISTS (SELECT 1 FROM sync_pending WHERE sync_pending.sync_zone = ${tableName}.sync_zone AND sync_pending.sync_id = ${tableName}.sync_id)`
                             : '';
 
                         return Db.query(db =>
@@ -86,6 +87,18 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                             }
                         })
                 ),
+            enqueueSourcesOf: (mergeId: number) =>
+                Db.mutation(
+                    { type: 'insert', tables: ['sync_outbox'] },
+                    Db.query(db =>
+                        db.$client.unsafe(
+                            `INSERT INTO sync_outbox (record_type, sync_zone, sync_id, operation, changed_columns)
+                            SELECT 'Transaction', sync_zone, sync_id, 'SAVE', '[]' FROM transactions WHERE consolidation_parent_transaction_id = ?
+                            ON CONFLICT (sync_zone, sync_id) DO NOTHING`,
+                            [mergeId]
+                        )
+                    )
+                ),
             replaceChangedColumns: (syncZone: string, syncId: string, changedColumns: string) =>
                 Db.query(db =>
                     db
@@ -104,6 +117,10 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                                     WHERE destination.sync_zone IN (${PERSONAL_SYNC_ZONE}, ${HOUSEHOLD_SYNC_ZONE})
                                         AND destination.sync_id = ${table.syncId}
                                         AND marker.value = ${SYNC_MOVED_FROM_MARKER_PREFIX} || ${table.syncZone}
+                                )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR instr(${table.changedColumns}, ${SYNC_MOVED_FROM_MARKER_PREFIX}) > 0 OR NOT EXISTS (
+                                    SELECT 1 FROM sync_pending held
+                                    WHERE held.sync_zone = ${table.syncZone} AND held.sync_id = ${table.syncId}
+                                        AND json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL
                                 ))`
                         },
                         orderBy: { id: 'asc' },
@@ -172,11 +189,10 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                     db.$client.unsafe(
                         `DELETE FROM sync_outbox WHERE operation = 'SAVE' AND CASE record_type
                             WHEN 'Transaction' THEN NOT EXISTS (SELECT 1 FROM transactions x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id)
-                                OR EXISTS (SELECT 1 FROM transactions x INNER JOIN transactions twin ON twin.sync_id = x.sync_id AND twin.sync_zone <> x.sync_zone
-                                    WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id AND twin.sync_zone IN (?, ?)
-                                        AND twin.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM transaction_entries e WHERE e.transaction_id = x.id))
-                            WHEN 'DebtEvent' THEN NOT EXISTS (SELECT 1 FROM debt_events x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id) END`,
-                        [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
+                                OR EXISTS (SELECT 1 FROM transactions x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id
+                                    AND x.deleted_at IS NULL AND x.consolidation_parent_transaction_id IS NULL
+                                    AND NOT EXISTS (SELECT 1 FROM transaction_entries e WHERE e.transaction_id = x.id OR e.original_transaction_id = x.id))
+                            WHEN 'DebtEvent' THEN NOT EXISTS (SELECT 1 FROM debt_events x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id) END`
                     )
                 )
             ),

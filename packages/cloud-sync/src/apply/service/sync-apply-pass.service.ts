@@ -18,6 +18,7 @@ import { getErrorMessage, isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-
 
 import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
+import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-link-id.util';
 import { joinSplitTransactions } from '../../mapping/utils/join-split-transactions.util';
 import { SYNC_CHANGED_COLUMNS_SCHEMA } from '../../outbox/constant/sync-changed-columns-schema.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
@@ -29,6 +30,7 @@ import { SyncHeldQueue } from '../utils/sync-held-queue.util';
 import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
 import { SyncApplyUnitService } from './sync-apply-unit.service';
+import { SyncZoneMoveService } from './sync-zone-move.service';
 
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
@@ -43,16 +45,17 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const outboxRepository = yield* SyncOutboxRepository;
         const recordRepository = yield* SyncRecordRepository;
         const unitService = yield* SyncApplyUnitService;
+        const zoneMoveService = yield* SyncZoneMoveService;
         const mergeParentProperty = 'consolidationParentTransactionId';
 
         const isTransaction = ({ decoded: { recordType } }: SyncApplyItemInterface): boolean =>
             recordType === SyncRecordTypeEnum.TRANSACTION || recordType === SyncRecordTypeEnum.TRANSACTION_LEG;
 
-        const linkMissing = (item: SyncApplyItemInterface): SyncRowReferenceInterface => ({
+        const linkMissing = (key: string): SyncRowReferenceInterface => ({
             column: '',
             tableName: 'transactions',
             kind: SyncReferenceKindEnum.SYNC_ID,
-            key: item.decoded.linkId ?? item.decoded.recordName
+            key
         });
 
         const decodeStored = (rows: readonly { readonly payload: string | null; readonly systemFields: string | null }[]) =>
@@ -73,6 +76,11 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             return [...incoming, ...counterparts];
         });
 
+        const findLocalHome = (linkId: string, legs: readonly SyncApplyItemInterface[]) =>
+            repository
+                .findTransactionsOfEntries(legs.flatMap(({ decoded }) => decoded.rows.map(({ syncId }) => syncId)))
+                .pipe(Effect.map(names => names.find(name => deriveTransactionLinkId(name) === linkId) ?? null));
+
         const buildUnits = Effect.fnUntraced(function* (items: readonly SyncApplyItemInterface[]) {
             const isSplit = (item: SyncApplyItemInterface): boolean =>
                 item.decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG || isDefined(item.decoded.linkId);
@@ -85,7 +93,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     movedTo: item.movedTo,
                     movedFrom: item.movedFrom
                 }));
-            const incomplete: SyncApplyItemInterface[] = [];
+            const incomplete: { readonly item: SyncApplyItemInterface; readonly missing: SyncRowReferenceInterface }[] = [];
             const linkIds = new Set(
                 items
                     .filter(isSplit)
@@ -97,11 +105,15 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 const incoming = items.filter(({ decoded }) => decoded.linkId === linkId);
                 const family = yield* loadFamilyItems(linkId, incoming);
                 const [home] = joinSplitTransactions(family.map(({ decoded }) => decoded)).joined;
+                const isHomeKnown = family.some(({ decoded }) => decoded.recordType === SyncRecordTypeEnum.TRANSACTION);
+                const awaited = isDefined(home) || isHomeKnown ? linkId : yield* findLocalHome(linkId, incoming);
 
                 if (isDefined(home)) {
-                    units.push({ incoming, sources: family, decoded: home, movedTo: null, movedFrom: null });
-                } else if (family.some(({ decoded }) => decoded.recordType === SyncRecordTypeEnum.TRANSACTION)) {
-                    incomplete.push(...incoming);
+                    const movedFrom = family.find(({ decoded }) => decoded.recordName === home.recordName)?.movedFrom ?? null;
+
+                    units.push({ incoming, sources: family, decoded: home, movedTo: null, movedFrom });
+                } else if (isDefined(awaited)) {
+                    incomplete.push(...incoming.map(item => ({ item, missing: linkMissing(awaited) })));
                 } else {
                     for (const item of incoming) {
                         units.push({
@@ -251,7 +263,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             tracker: SyncApplyTracker,
             isLastPass: boolean
         ) {
-            const unit = yield* unitService.redirectMovedUnit(rawUnit);
+            const unit = yield* zoneMoveService.redirectMovedUnit(rawUnit);
             const attempt = yield* inSavepoint(
                 unitService.applyUnit(
                     unit,
@@ -320,6 +332,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         });
 
         return {
+            loadWaitingFor: (names: readonly string[], tracker: SyncApplyTracker) => loadWaiting(new Set(names), new Set(), tracker),
             process: Effect.fn('SyncApplyPassService.process')(function* (
                 fresh: readonly SyncApplyItemInterface[],
                 tracker: SyncApplyTracker
@@ -339,8 +352,8 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     const independent: SyncApplyUnitInterface[] = [];
                     const arrivals = new Set<string>();
 
-                    incomplete.forEach(item => {
-                        held.set(item, linkMissing(item));
+                    incomplete.forEach(({ item, missing }) => {
+                        held.set(item, missing);
                     });
 
                     for (const unit of units) {
@@ -391,6 +404,12 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
     })
 }) {
     static readonly layer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, SyncOutboxRepository.layer, SyncRecordRepository.layer, SyncApplyUnitService.layer])
+        Layer.provide([
+            SyncApplyRepository.layer,
+            SyncOutboxRepository.layer,
+            SyncRecordRepository.layer,
+            SyncApplyUnitService.layer,
+            SyncZoneMoveService.layer
+        ])
     );
 }
