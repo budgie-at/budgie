@@ -59,7 +59,7 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
     const stateStoreUpdates: Partial<CloudSyncStateInterface>[] = [];
     const callOrder: string[] = [];
     const applyModes: (boolean | undefined)[] = [];
-    const settledZones: (readonly string[])[] = [];
+    const awaitedZones: (readonly string[])[] = [];
     let applyCount = 0;
     let drainCalls = 0;
 
@@ -108,9 +108,9 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
                     ? Effect.die('apply failed')
                     : Effect.sync(() => resultsQueue.shift() ?? makeBatchResult({}));
             }),
-        settle: syncZones =>
+        applyAwaited: syncZones =>
             Effect.sync(() => {
-                settledZones.push(syncZones);
+                awaitedZones.push(syncZones);
 
                 return [];
             }),
@@ -175,7 +175,7 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
     const run = <A, E>(body: (fetchService: Context.Service.Shape<typeof CloudSyncFetchService>) => Effect.Effect<A, E, Db>) =>
         Effect.flatMap(CloudSyncFetchService, body).pipe(Effect.provide(fetchLayer), Effect.as({ afterApplyCalls, drainCalls }));
 
-    return { afterApplyCalls, applyModes, callOrder, settledZones, ownerTransferCalls, publishedStatuses, stateStoreUpdates, run };
+    return { afterApplyCalls, applyModes, callOrder, awaitedZones, ownerTransferCalls, publishedStatuses, stateStoreUpdates, run };
 };
 
 it.effect('coalesces afterApply across multi-batch PRIVATE fetch and merges every result field', () => {
@@ -421,7 +421,7 @@ it.effect('clears isFetching without persisting stateSerialization or stamping c
 
             yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
 
-            expect(context.settledZones).toEqual([]);
+            expect(context.awaitedZones).toEqual([]);
             expect(context.stateStoreUpdates).toEqual([]);
             expect(context.publishedStatuses.at(-1)).toMatchObject({
                 status: CloudSyncStatusEnum.IDLE,
@@ -432,7 +432,7 @@ it.effect('clears isFetching without persisting stateSerialization or stamping c
     );
 });
 
-it.effect('settles held records only after the last batch, for the zones of the finished scope', () => {
+it.effect('applies awaited records only after the last batch, for the zones of the finished scope', () => {
     const context = makeTestContext([]);
 
     return context.run(fetchService =>
@@ -441,12 +441,12 @@ it.effect('settles held records only after the last batch, for the zones of the 
             yield* Effect.replicateEffect(fetchService.handleFetchedChanges(makeFetchedEvent()), 2);
 
             expect(context.applyModes).toEqual([true, true]);
-            expect(context.settledZones).toEqual([]);
+            expect(context.awaitedZones).toEqual([]);
 
             yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.SHARED });
             yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
 
-            expect(context.settledZones).toEqual([[], [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]]);
+            expect(context.awaitedZones).toEqual([[], [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]]);
         })
     );
 });

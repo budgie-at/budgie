@@ -51,11 +51,7 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
             isOptional: (missing: SyncRowReferenceInterface) => boolean,
             isFetching: boolean
         ) => Effect.Effect<
-            SyncPreResolutionInterface & {
-                readonly decoded: DecodedSyncRecordInterface;
-                readonly omittedColumns: readonly string[];
-                readonly isAwaited: boolean;
-            },
+            SyncPreResolutionInterface & { readonly decoded: DecodedSyncRecordInterface; readonly omittedColumns: readonly string[] },
             DbError,
             Db
         > = Effect.fnUntraced(function* (decoded, omittedColumns, isOptional, isFetching) {
@@ -64,11 +60,11 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
             const { missing, resolutions } = yield* childApplyService.preResolveRows(rows, unitKeys);
 
             if (!isDefined(missing) || !isOptional(missing) || !(yield* mergeRepository.isDeletedHere(missing.key, decoded))) {
-                return { missing, resolutions, decoded, omittedColumns, isAwaited: false };
+                return { missing, resolutions, decoded, omittedColumns };
             }
 
             if (isFetching && (yield* mergeRepository.isDeletedInCloud(missing.key, decoded.zone))) {
-                return { missing, resolutions, decoded, omittedColumns, isAwaited: true };
+                return { missing: { ...missing, isAwaited: true }, resolutions, decoded, omittedColumns };
             }
 
             const names = rows

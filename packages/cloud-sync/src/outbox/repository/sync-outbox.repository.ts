@@ -19,6 +19,7 @@ import * as Layer from 'effect/Layer';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
+import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../../apply/constant/sync-awaited.constant';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 
 import type { SyncOutboxCreateEntityInterface } from '@budgie/contracts';
@@ -120,7 +121,8 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                                 )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR instr(${table.changedColumns}, ${SYNC_MOVED_FROM_MARKER_PREFIX}) > 0 OR NOT EXISTS (
                                     SELECT 1 FROM sync_pending held
                                     WHERE held.sync_zone = ${table.syncZone} AND held.sync_id = ${table.syncId}
-                                        AND json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL
+                                        AND (held.missing_record_type = ${SYNC_AWAITED_MISSING_RECORD_TYPE}
+                                            OR json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL)
                                 ))`
                         },
                         orderBy: { id: 'asc' },

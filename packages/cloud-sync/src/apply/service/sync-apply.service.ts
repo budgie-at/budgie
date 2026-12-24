@@ -406,11 +406,11 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             return yield* drainResolvable({ result, isCapped: true }, true);
         });
 
-        const settle = Effect.fn('SyncApplyService.settle')(function* (syncZones: readonly string[]) {
+        const applyAwaited = Effect.fn('SyncApplyService.applyAwaited')(function* (syncZones: readonly string[]) {
             const results: SyncApplyResultInterface[] = [];
             const lastId = yield* repository.findLastPendingId;
             let afterId = 0;
-            let rows = yield* repository.findPendingOnDeleted(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
+            let rows = yield* repository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
 
             while (isNotEmptyArray(rows)) {
                 const applied = yield* applyWaiting(rows, false);
@@ -418,7 +418,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                 results.push(result);
                 afterId = rows[rows.length - 1].id;
-                rows = yield* repository.findPendingOnDeleted(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
+                rows = yield* repository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
             }
 
             return results;
@@ -436,7 +436,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             ),
             apply,
             resume,
-            settle,
+            applyAwaited,
             findPausedZones,
             resolveConflict: (record: SyncIncomingRecordInterface) => apply({ records: [record], deletions: [] })
         };

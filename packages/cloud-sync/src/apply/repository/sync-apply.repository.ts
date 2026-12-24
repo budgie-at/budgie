@@ -8,7 +8,7 @@ import {
     SyncPendingEntityTable,
     SyncRecordTypeEnum
 } from '@budgie/contracts';
-import { and, between, eq, ne, sql } from 'drizzle-orm';
+import { and, between, eq, inArray, ne, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -17,6 +17,7 @@ import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared'
 
 import { SYNC_NATURAL_KEY_PROPERTIES } from '../../mapping/constant/sync-natural-key-properties.constant';
 import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
+import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 
@@ -34,7 +35,10 @@ const IS_FAMILY_TYPE = `record_type IN ('${SyncRecordTypeEnum.TRANSACTION}', '${
 const SYNC_ZONES = [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE];
 const IS_NAMED = `x.${SYNC_ANY_ZONE_SQL} AND x.sync_id = sync_pending.missing_sync_id`;
 const IS_MISSING_ROW_PRESENT = [
-    ...Object.keys(SYNC_TABLE_DESCRIPTORS).map(tableName => [tableName, `SELECT 1 FROM "${tableName}" x WHERE ${IS_NAMED}`]),
+    ...Object.keys(SYNC_TABLE_DESCRIPTORS).flatMap(tableName => [
+        [tableName, `SELECT 1 FROM "${tableName}" x WHERE ${IS_NAMED}`],
+        [tableName, `SELECT 1 FROM sync_record x WHERE ${IS_NAMED} AND x.record_type = '${SYNC_DELETED_RECORD_TYPE}'`]
+    ]),
     ...Object.entries(SYNC_NATURAL_KEY_PROPERTIES).map(([tableName, column]) => [
         tableName,
         `SELECT 1 FROM "${tableName}" x WHERE x."${column}" = sync_pending.missing_sync_id`
@@ -45,10 +49,11 @@ const IS_MISSING_ROW_PRESENT = [
     .map(([tableName, query]) => `(sync_pending.missing_record_type = '${tableName}' AND EXISTS (${query}))`)
     .join(' OR ');
 
-const isMissingRowDeleted = (syncZones: readonly string[]) =>
-    sql`${SyncPendingEntityTable.syncZone} IN (SELECT value FROM json_each(${JSON.stringify(syncZones)}))
-        AND EXISTS (SELECT 1 FROM sync_record x WHERE x.sync_zone = ${SyncPendingEntityTable.syncZone}
-            AND x.sync_id = ${SyncPendingEntityTable.missingSyncId} AND x.record_type = ${SYNC_DELETED_RECORD_TYPE})`;
+const isAwaitedIn = (syncZones: readonly string[]) =>
+    and(
+        eq(SyncPendingEntityTable.missingRecordType, SYNC_AWAITED_MISSING_RECORD_TYPE),
+        inArray(SyncPendingEntityTable.syncZone, syncZones)
+    );
 
 const findPendingPage = (condition: SQL | undefined, limit = Number.MAX_SAFE_INTEGER, afterId = 0, lastId = Number.MAX_SAFE_INTEGER) =>
     Db.query(db =>
@@ -233,20 +238,17 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                         }
                     })
             ),
-        removePending: (syncZone: string, syncId: string) =>
-            removePendingByCondition(and(eq(SyncPendingEntityTable.syncZone, syncZone), eq(SyncPendingEntityTable.syncId, syncId))),
+        removePending: (syncZone: string, syncId: string) => removePendingByCondition(isPendingKey([{ syncZone, syncId }])),
         removePendingBatch: (keys: Parameters<typeof isPendingKey>[0]) => removePendingByCondition(isPendingKey(keys)),
         removePausedDeletion: (syncZone: string, syncId: string) =>
             removePendingByCondition(
                 and(
-                    eq(SyncPendingEntityTable.syncZone, syncZone),
-                    eq(SyncPendingEntityTable.syncId, syncId),
+                    isPendingKey([{ syncZone, syncId }]),
                     eq(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE),
                     sql`json_extract(${SyncPendingEntityTable.payload}, '$.deletion') = 1`
                 )
             ),
-        findPendingByKeys: (keys: Parameters<typeof isPendingKey>[0]) =>
-            Db.query(db => db.select().from(SyncPendingEntityTable).where(isPendingKey(keys))),
+        findPendingByKeys: (keys: Parameters<typeof isPendingKey>[0]) => findPendingPage(isPendingKey(keys)),
         findPendingWaitingFor: (missingSyncIds: readonly string[], limit: number) =>
             findPendingPage(
                 and(
@@ -261,8 +263,8 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
         ),
         findResolvablePending: (afterId: number, lastId: number, limit: number) =>
             findPendingPage(sql.raw(`(${IS_MISSING_ROW_PRESENT})`), limit, afterId, lastId),
-        findPendingOnDeleted: (syncZones: readonly string[], afterId: number, lastId: number, limit: number) =>
-            findPendingPage(isMissingRowDeleted(syncZones), limit, afterId, lastId),
+        findAwaited: (syncZones: readonly string[], afterId: number, lastId: number, limit: number) =>
+            findPendingPage(isAwaitedIn(syncZones), limit, afterId, lastId),
         findTransactionsOfEntries: (entrySyncIds: readonly string[]) =>
             Db.unsafeRead<{ readonly syncId: string }>(
                 `SELECT DISTINCT t.sync_id AS syncId FROM json_each(?) ids INNER JOIN transaction_entries e ON e.${SYNC_ANY_ZONE_SQL} AND e.sync_id = ids.value
@@ -284,8 +286,7 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
             Db.unsafeRead<SyncPausedZoneInterface>(
                 `SELECT sync_zone AS syncZone, MAX(json_extract(payload, '$.schemaVersion')) AS requiredSchemaVersion
                     FROM sync_pending WHERE missing_record_type = ?
-                    GROUP BY sync_zone HAVING MAX(json_extract(payload, '$.schemaVersion')) > ?
-                    ORDER BY sync_zone`,
+                    GROUP BY sync_zone HAVING MAX(json_extract(payload, '$.schemaVersion')) > ? ORDER BY sync_zone`,
                 [SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE, supportedVersion]
             ),
         savepoint: Db.query(db => db.$client.unsafe(`SAVEPOINT ${SAVEPOINT}`)),

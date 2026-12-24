@@ -15,6 +15,7 @@ import * as Layer from 'effect/Layer';
 import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
+import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.constant';
 import { SYNC_WAITING_MERGES_SQL } from '../constant/sync-waiting-merges-sql.constant';
 
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
@@ -136,7 +137,7 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                 ),
             findWaitingFor: (names: readonly string[]) =>
                 Db.unsafeRead<{ readonly syncId: string }>(
-                    `SELECT sync_id AS syncId FROM sync_pending WHERE missing_record_type = 'transactions'
+                    `SELECT sync_id AS syncId FROM sync_pending WHERE missing_record_type IN ('transactions', '${SYNC_AWAITED_MISSING_RECORD_TYPE}')
                         AND missing_sync_id ${IN_IDS}`,
                     [JSON.stringify(names)]
                 ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),

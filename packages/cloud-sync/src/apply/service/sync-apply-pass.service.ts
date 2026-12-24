@@ -22,6 +22,7 @@ import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-
 import { joinSplitTransactions } from '../../mapping/utils/join-split-transactions.util';
 import { SYNC_CHANGED_COLUMNS_SCHEMA } from '../../outbox/constant/sync-changed-columns-schema.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
+import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { getSyncItemKey } from '../utils/get-sync-item-key.util';
@@ -401,7 +402,11 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 }
 
                 for (const { item, missing } of held.values) {
-                    yield* holdPending(item, missing.tableName, missing.key);
+                    yield* holdPending(
+                        item,
+                        missing.isAwaited === true ? SYNC_AWAITED_MISSING_RECORD_TYPE : missing.tableName,
+                        missing.key
+                    );
                 }
             })
         };

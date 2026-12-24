@@ -99,6 +99,10 @@ export const openDevice = (database: DB, other: DB, cloud: FakeCloudTransport, d
         matchesLedger: assertStoredBalancesMatchLedger(database),
         push: pushDevice(database, cloud),
         pull: (delivery: FakeCloudDeliveryOptionsInterface = {}) => pullDevice(database, cloud, deviceId, delivery),
+        pullUnfinished: onDevice(
+            database,
+            Effect.flatMap(SyncApplyService, service => Effect.forEach(cloud.pull(deviceId), batch => service.apply(batch, true)))
+        ),
         sync: (delivery: FakeCloudDeliveryOptionsInterface = {}) =>
             pullWithAutomation(database, cloud, deviceId, delivery, assertStoredBalancesMatchLedger(database)),
         pullOnly: (...labels: readonly string[]) => Effect.suspend(() => pullPicked(labels, true)),

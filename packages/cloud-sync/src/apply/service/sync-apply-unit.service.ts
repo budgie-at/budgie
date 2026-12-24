@@ -191,10 +191,13 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
         });
 
         const isGoneHere = (
-            { column, key }: SyncRowReferenceInterface,
+            { column, key, isAwaited = false }: SyncRowReferenceInterface,
             decoded: SyncApplyUnitInterface['decoded'],
             isArriving: SyncApplyQueueInterface['isArriving']
-        ) => (column !== mergeParentProperty && isArriving(key) ? Effect.succeed(false) : mergeRepository.isDeletedHere(key, decoded));
+        ) =>
+            isAwaited || (column !== mergeParentProperty && isArriving(key))
+                ? Effect.succeed(false)
+                : mergeRepository.isDeletedHere(key, decoded);
 
         const admit = Effect.fnUntraced(function* (
             unit: SyncApplyUnitInterface,
@@ -203,10 +206,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             queue: SyncApplyQueueInterface
         ) {
             const { parent } = SYNC_RECORD_DEFINITIONS[incoming.recordType];
-            const { missing, resolutions, decoded, isDeletion, omittedColumns, isAwaited } = yield* referenceService.resolve(
-                incoming,
-                queue
-            );
+            const { missing, resolutions, decoded, isDeletion, omittedColumns } = yield* referenceService.resolve(incoming, queue);
             const [parentRow] = decoded.rows;
             const existing = yield* repository.findRow(parent.tableName, decoded.zone, decoded.recordName);
             const source =
@@ -224,7 +224,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 isKeepable &&
                 isDefined(existing) &&
                 missing?.kind === SyncReferenceKindEnum.SYNC_ID &&
-                (yield* isGoneHere(missing, decoded, name => isAwaited || queue.isArriving(name)));
+                (yield* isGoneHere(missing, decoded, queue.isArriving));
             const isMergeLost =
                 isMergeMissing &&
                 isDefined(existing) &&
