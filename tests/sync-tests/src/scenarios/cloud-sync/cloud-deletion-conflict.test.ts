@@ -473,9 +473,8 @@ describe('cloud-sync/conflicts that name something deleted here', () => {
                     ])
                 );
 
-                yield* phone.absorb('rf-expense', 'capture', 'MANUAL_EXPENSE_DUPLICATE');
-                yield* phone.run(`UPDATE transactions SET consolidation_type = NULL WHERE external_id = 'rf-expense'`);
                 yield* phone.mergeRefund();
+                yield* phone.absorb('rf-expense', 'capture', 'REFUND');
                 yield* tablet.deleteAccount('mono-to');
                 yield* Effect.all([phone.push, tablet.push, phone.pull()]);
                 yield* exchange;

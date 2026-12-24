@@ -130,7 +130,8 @@ const expectNoEmptyMerge = (device: Pick<ReturnType<typeof readsOf>, 'column'>) 
     );
 
 const acts = {
-    deleted: (tablet: Edits, { leaf }: NestingCaseInterface) => tablet.removeNamed(leaf),
+    deleted: (tablet: Edits, { leaf }: NestingCaseInterface, isInnerShared: boolean) =>
+        leaf === 'capture' && isInnerShared ? tablet.removeMergedSourceWithoutId(leaf) : tablet.removeNamed(leaf),
     undone: (tablet: Edits) => tablet.undo,
     edited: (tablet: Edits, { leaf, name }: NestingCaseInterface) =>
         Effect.andThen(
@@ -160,13 +161,13 @@ describe('cloud-sync/nested merges', () => {
         it.effect.each(rows)('$name: a leaf $act on the other device, $order, inner shared $isInnerShared', row =>
             Effect.gen(function* () {
                 const { nesting, act, order, isInnerShared } = row;
-                const { phone, tablet, exchange, exchanged } = yield* startWith(device => nesting.rows.map(step => step(device)));
+                const { phone, tablet, both, exchange, exchanged } = yield* startWith(device => nesting.rows.map(step => step(device)));
 
                 yield* runAll(phone, nesting.merges.slice(0, -1));
                 yield* isInnerShared ? Effect.andThen(phone.push, tablet.pull()) : Effect.void;
                 yield* runAll(phone, nesting.merges.slice(-1));
                 yield* phone.expectState({ links: [...nesting.links] });
-                yield* acts[act](tablet, nesting);
+                yield* acts[act](tablet, nesting, isInnerShared);
 
                 if (order === 'phone pushes first') {
                     yield* phone.push;
@@ -181,6 +182,7 @@ describe('cloud-sync/nested merges', () => {
                     yield* exchange;
                     yield* phone.expectState({ balances: [...nesting.expected[act]], outbox: [] });
                     yield* tablet.expectState({ balances: [...nesting.expected[act]], outbox: [] });
+                    yield* both(device => device.matchesLedger);
                 } else {
                     yield* exchanged({ balances: [...nesting.expected[act]] });
                 }

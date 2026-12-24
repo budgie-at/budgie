@@ -94,7 +94,7 @@ const staleMergeEditedOnTablet = incomeMergedOnTablet.pipe(
     )
 );
 
-const scanReceipt = ({ accountId, seed, database }: Effect.Success<typeof refund>['phone']) =>
+const scanReceipt = ({ accountId, seed, database, refresh }: Effect.Success<typeof refund>['phone']) =>
     Effect.gen(function* () {
         const { id: transactionId } = yield* seed.manualExpense({
             accountId: yield* accountId(),
@@ -109,6 +109,7 @@ const scanReceipt = ({ accountId, seed, database }: Effect.Success<typeof refund
             Effect.provide(TransactionReceiptRepository.layer),
             Effect.provideService(Db, database)
         );
+        yield* refresh;
     });
 
 const cases: readonly MergeCaseInterface[] = [

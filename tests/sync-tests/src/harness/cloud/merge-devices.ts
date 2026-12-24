@@ -169,7 +169,10 @@ export const startWith = (seedOnPhone: (device: ReturnType<typeof editsOf>) => r
         const { deviceB, cloud } = yield* bootstrapDevices(seed =>
             Effect.andThen(
                 seed.accountPair(),
-                Effect.forEach(seedOnPhone(editsOf(testDb)), step => step)
+                Effect.andThen(
+                    Effect.forEach(seedOnPhone(editsOf(testDb)), step => step),
+                    editsOf(testDb).refresh
+                )
             )
         );
 

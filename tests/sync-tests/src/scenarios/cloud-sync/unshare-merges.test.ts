@@ -45,6 +45,7 @@ const refundPair = (phone: Edits) =>
             refundAmounts: [AMOUNT],
             title: 'StoreX'
         });
+        yield* phone.refresh;
     });
 
 const topUp = (phone: Edits) =>
@@ -61,6 +62,7 @@ const topUp = (phone: Edits) =>
             title: 'Top up'
         });
         yield* phone.run(`UPDATE transactions SET external_id = 'top-up' WHERE title = 'Top up'`);
+        yield* phone.refresh;
     });
 
 const merges: Readonly<Record<string, (phone: Edits) => Effect.Effect<unknown, unknown, Db>>> = {

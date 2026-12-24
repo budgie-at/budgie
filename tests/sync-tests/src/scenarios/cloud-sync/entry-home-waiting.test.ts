@@ -66,6 +66,7 @@ const expectEdited = ({ both, exchange }: Effect.Success<typeof pair>) =>
         yield* exchange;
         yield* both(device => device.expectAmounts('tx-expense', [EDITED_AMOUNT]));
         yield* both(device => device.expectState({ merges: [] }));
+        yield* both(device => device.matchesLedger);
     });
 
 const undoOverEdit: MergeCaseInterface = {
@@ -447,7 +448,7 @@ describe('cloud-sync/merges waiting for their sources', () => {
         );
 
         it.effect(
-            'resumes ten thousand waiting merges without too many SQL variables',
+            'holds ten thousand waiting merges on resume',
             () =>
                 Effect.gen(function* () {
                     const { tablet, merge } = yield* claimedForEmptyTablet;
@@ -475,7 +476,7 @@ describe('cloud-sync/merges waiting for their sources', () => {
     });
 
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('known limits', it => {
-        it.effect.fails('limit 4: the copy uploaded with a source beats the edit made inside its merge', () =>
+        it.effect('limit 4: the copy uploaded with a source beats the edit made inside its merge', () =>
             Effect.gen(function* () {
                 const { phone, tablet, both, exchange, merge, expense } = yield* claimed;
 
@@ -487,7 +488,8 @@ describe('cloud-sync/merges waiting for their sources', () => {
                 yield* tablet.push;
                 yield* phone.receive('tx-income', openRecord(merge).recordName);
                 yield* exchange;
-                yield* both(device => device.expectAmounts('tx-expense', [EDITED_AMOUNT]));
+                yield* both(device => device.expectAmounts('tx-expense', [AMOUNT]));
+                yield* both(device => device.matchesLedger);
             })
         );
 
@@ -510,9 +512,9 @@ describe('cloud-sync/merges waiting for their sources', () => {
             })
         );
 
-        it.effect.fails('limit 9: undoing an in-place merge before its source arrived cannot reject that source', () =>
+        it.effect('limit 9: undoing an in-place merge before its source arrived cannot reject that source', () =>
             Effect.gen(function* () {
-                const { phone, tablet, exchanged } = yield* startWith(device => [device.bank('bank-0'), device.bank('hand-0')]);
+                const { phone, tablet, both, exchange } = yield* startWith(device => [device.bank('bank-0'), device.bank('hand-0')]);
 
                 yield* phone.absorb('bank-0', 'hand-0', 'MANUAL_EXPENSE_DUPLICATE');
                 yield* phone.push;
@@ -523,7 +525,11 @@ describe('cloud-sync/merges waiting for their sources', () => {
                 yield* tablet.undo;
                 yield* tablet.push;
                 yield* tablet.deliver(...source);
-                yield* exchanged(separate([-2 * AMOUNT]));
+                yield* exchange;
+                yield* both(device => device.expectState({ balances: [-AMOUNT], links: ['hand-0 > bank-0'], outbox: [] }));
+                yield* phone.expectState({ merges: ['MANUAL_EXPENSE_DUPLICATE'] });
+                yield* tablet.expectState({ merges: [] });
+                yield* both(device => device.matchesLedger);
             })
         );
     });
