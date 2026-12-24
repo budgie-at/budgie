@@ -5,7 +5,6 @@
         "appId": "com.vitaliiyehorov.budgie.e2e",
         "prebuildCommand": "npx expo prebuild -p android --clean --no-install"
     },
-    "capture-mode": "direct",
     "capture-manifest": [
         {
             "platform": "android",
