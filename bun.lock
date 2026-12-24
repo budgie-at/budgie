@@ -71,7 +71,7 @@
     },
     "packages/app": {
       "name": "@budgie-at/app",
-      "version": "6.209.4",
+      "version": "6.209.5",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/amount-input": "workspace:*",
@@ -227,7 +227,7 @@
     },
     "packages/cloud-sync": {
       "name": "@budgie/cloud-sync",
-      "version": "6.209.4",
+      "version": "6.209.5",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/categorization": "workspace:*",
