@@ -170,6 +170,7 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
                 transactionType: TransactionTypeEnum.TRANSFER,
                 feeEntries: getTransactionFeeEntries(transaction.entries),
                 operation: {
+                    externalId: transaction.externalId,
                     operationInstrumentId: transactionEntry.operationInstrumentId,
                     operationAmount: transactionEntry.operationAmount
                 }

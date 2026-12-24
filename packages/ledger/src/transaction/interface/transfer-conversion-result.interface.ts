@@ -11,5 +11,5 @@ export interface TransferConversionResultInterface {
     readonly toAccountId: number;
     readonly transactionType: TransactionTypeEnum;
     readonly feeEntries: TransactionEntryEntityInterface[];
-    readonly operation: Pick<TransactionEntryEntityInterface, 'operationInstrumentId' | 'operationAmount'>;
+    readonly operation: Pick<TransactionEntryEntityInterface, 'externalId' | 'operationInstrumentId' | 'operationAmount'>;
 }
