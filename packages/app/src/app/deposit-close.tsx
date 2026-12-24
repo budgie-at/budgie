@@ -1,5 +1,3 @@
-import { router } from 'expo-router';
-
 import { isDefined } from '@rnw-community/shared';
 
 import { SingleStepMorphingSheet } from '../@generic/component/single-step-morphing-sheet/single-step-morphing-sheet';
@@ -14,7 +12,7 @@ export default function DepositCloseModal() {
     }
 
     return (
-        <SingleStepMorphingSheet onDismiss={router.back}>
+        <SingleStepMorphingSheet>
             <DepositCloseSheetContent
                 depositAccountId={modalParams.depositAccountId}
                 destinationAccountId={modalParams.destinationAccountId}

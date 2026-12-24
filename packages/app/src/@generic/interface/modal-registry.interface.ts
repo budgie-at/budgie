@@ -79,7 +79,7 @@ export interface ModalRegistryInterface {
             readonly sourceCode: string;
             readonly skipPostConvertNavigation?: boolean;
         };
-        readonly result: boolean;
+        readonly result: null;
     };
     readonly '/currency-selector': {
         readonly params: {
