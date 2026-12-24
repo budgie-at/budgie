@@ -1,10 +1,12 @@
 import { makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
-import { Db, PRECISION, TransactionEntryTypeEnum } from '@budgie/contracts';
+import { Db, PRECISION, RuleActionTypeEnum, TransactionEntryTypeEnum } from '@budgie/contracts';
 import { TransactionService, TransactionTransferService } from '@budgie/ledger';
+import { RuleEngineService } from '@budgie/rules';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { bootstrapDevices, expectSettled, OPERATED_AT, refreshAndSettle, testDb } from '../../harness';
+import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 import type { DB } from '@budgie/contracts';
 
@@ -36,6 +38,17 @@ const convertOnDeviceA = Effect.fnUntraced(function* (id: number, accountExterna
 
     yield* Effect.flatMap(TransactionTransferService, service => service.convertToTransferAccount(id, accountId)).pipe(
         Effect.provide(TransactionTransferService.layer),
+        Effect.provideService(Db, testDb)
+    );
+});
+
+const convertByRuleOnDeviceA = Effect.fnUntraced(function* (id: number, accountExternalId: string) {
+    const accountId = yield* accountIdOf(testDb, accountExternalId);
+    yield* new TestSeedService(testDb).updateTransaction(id, { title: 'To own card' });
+    const rule = yield* seedTitleRule('own card', { type: RuleActionTypeEnum.CONVERT_TO_TRANSFER, categoryId: null, accountId });
+
+    yield* Effect.flatMap(RuleEngineService, service => service.applyRuleToMatchingTransactions(rule.id)).pipe(
+        Effect.provide(RuleEngineService.layer),
         Effect.provideService(Db, testDb)
     );
 });
@@ -95,11 +108,14 @@ describe('cloud-sync/converted-transfer-income', () => {
             })
         );
 
-        it.effect('absorbs the matching income into a converted expense on both devices and keeps the next one', () =>
+        it.effect.each([
+            { name: 'by hand', convert: convertOnDeviceA },
+            { name: 'by a rule', convert: convertByRuleOnDeviceA }
+        ])('absorbs the matching income into an expense converted $name on both devices and keeps the next one', ({ convert }) =>
             Effect.gen(function* () {
                 const { deviceB, cloud } = yield* bootstrapDevices(seed => seed.accountPair('UA-FROM', 'UA-TO'));
                 const converted = yield* seedBankRow(testDb, 'bankPairExpense', 'mono-from', 'converted', 0);
-                yield* convertOnDeviceA(converted.id, 'mono-to');
+                yield* convert(converted.id, 'mono-to');
                 yield* refreshAndSettle(deviceB, cloud);
 
                 yield* seedBankRow(deviceB, 'bankPairIncome', 'mono-to', 'matching', 1);

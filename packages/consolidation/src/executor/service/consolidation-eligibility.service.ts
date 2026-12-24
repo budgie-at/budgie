@@ -1,9 +1,16 @@
-import { TransactionEntryRepository, TransactionRejectedGroupRepository, TransactionRepository } from '@budgie/contracts';
+import {
+    TransactionEntryRepository,
+    TransactionEntryTypeEnum,
+    TransactionRejectedGroupRepository,
+    TransactionRepository,
+    TransactionTypeEnum,
+    TransactionUpdatedByEnum
+} from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import type { TransactionWithEntriesEntityInterface } from '@budgie/contracts';
 
@@ -19,6 +26,21 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                 !isDefined(transaction.consolidationParentTransactionId) &&
                 !isDefined(transaction.deletedAt) &&
                 isNotEmptyArray(transaction.entries);
+
+            const isRuleConvertedExpenseWithOwnIncome = (
+                { entries, externalId, toAccountId, updatedBy }: TransactionWithEntriesEntityInterface,
+                sources: TransactionWithEntriesEntityInterface[]
+            ): boolean => {
+                const bankEntries = entries.filter(entry => entry.externalId === externalId);
+
+                return (
+                    updatedBy === TransactionUpdatedByEnum.RULE &&
+                    isNotEmptyString(externalId) &&
+                    isNotEmptyArray(bankEntries) &&
+                    bankEntries.every(entry => entry.type === TransactionEntryTypeEnum.CREDIT) &&
+                    sources.every(source => source.type === TransactionTypeEnum.INCOME && source.toAccountId === toAccountId)
+                );
+            };
 
             const findEligibleSourceTransactions = Effect.fn('ConsolidationEligibilityService.findEligibleSourceTransactions')(function* (
                 sourceTransactionIds: number[],
@@ -84,7 +106,11 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
 
                 if (
                     !isDefined(existingTransfer) ||
-                    isDefined(existingTransfer.updatedBy) ||
+                    (isDefined(existingTransfer.updatedBy) &&
+                        (!isRuleConvertedExpenseWithOwnIncome(existingTransfer, sourceTransactions) ||
+                            (yield* transactionRejectedGroupRepository.findIdsInRejectedGroups([existingTransferId])).has(
+                                existingTransferId
+                            ))) ||
                     !isEligibleLiveSource(existingTransfer) ||
                     !sourceTransactions.every(isEligibleLiveSource) ||
                     (yield* transactionRejectedGroupRepository.hasRejectedGroup(uniqueIds))

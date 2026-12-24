@@ -1,9 +1,12 @@
 import {
+    AccountEntityTable,
     AccountTypeEnum,
     ExternalSourceEnum,
     PRECISION,
     TransactionConsolidationTypeEnum,
-    TransactionEntryEntityTable
+    TransactionEntityTable,
+    TransactionEntryEntityTable,
+    TransactionUpdatedByEnum
 } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import { and, eq } from 'drizzle-orm';
@@ -136,6 +139,25 @@ layer(TestLayer)('consolidation/existing-transfer-csv-expense-duplicate', it => 
             expect(canonical.toAccountId).toBe(legacyTargetAccount.id);
             yield* expectConsolidationParent(legacyTransfer.id, canonical.id);
             yield* expectConsolidationParent(expense.id, canonical.id);
+        })
+    );
+
+    it.effect('keeps a synced expense next to a CSV expense that a rule converted', () =>
+        Effect.gen(function* () {
+            const { legacySourceAccount, legacyTransfer, syncedCardAccount } = yield* seedLegacyCsvTransfer(1, LEGACY_AMOUNT, true);
+            const expense = yield* seedSyncedExpense(syncedCardAccount.id, LEGACY_AMOUNT, 'приват сина 3');
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ externalId: 'csv-row', updatedBy: TransactionUpdatedByEnum.RULE })
+                .where(eq(TransactionEntityTable.id, legacyTransfer.id));
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ externalId: 'csv-row', deletedAt: null })
+                .where(eq(TransactionEntryEntityTable.accountId, legacySourceAccount.id));
+            yield* testDb.update(AccountEntityTable).set({ isActive: false }).where(eq(AccountEntityTable.id, legacySourceAccount.id));
+
+            expect((yield* runConsolidation()).consolidated).toBe(0);
+            expect((yield* testQueryService.fetchTransactionById(expense.id)).consolidationParentTransactionId).toBeNull();
         })
     );
 
