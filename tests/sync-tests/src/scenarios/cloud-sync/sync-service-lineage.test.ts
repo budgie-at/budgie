@@ -107,9 +107,12 @@ describe('cloud-sync/sync-service lineage', () => {
         )
     );
 
-    it.effect.each([CloudSyncLineageChoiceEnum.USE_ICLOUD_DATA, CloudSyncLineageChoiceEnum.KEEP_THIS_DEVICE])(
-        'registers a family joined while the lineage prompt was up once "%s" resolves it',
-        choice =>
+    it.effect.each([
+        { choice: CloudSyncLineageChoiceEnum.USE_ICLOUD_DATA, sharedStart: null },
+        { choice: CloudSyncLineageChoiceEnum.KEEP_THIS_DEVICE, sharedStart: 'saved-position' }
+    ])(
+        'registers a family joined while the lineage prompt was up once "$choice" resolves it from $sharedStart',
+        ({ choice, sharedStart }) =>
             runSyncService((context, service) =>
                 Effect.gen(function* () {
                     const registry = yield* SyncZoneRegistryRepository;
@@ -118,12 +121,14 @@ describe('cloud-sync/sync-service lineage', () => {
                     context.transport.behavior.zoneMeta = metaWith('another-lineage');
                     yield* service.reconfigure;
                     context.transport.behavior.joinedHousehold = { zoneName: 'Household', ownerName: 'owner-user-record' };
+                    context.store.holder.state = { ...context.store.holder.state, sharedStateSerialization: 'saved-position' };
 
                     expect(yield* registry.findByLabel(HOUSEHOLD_SYNC_ZONE)).toBeUndefined();
 
                     yield* service.resolveLineageConflict(choice);
 
                     expect((yield* registry.findByLabel(HOUSEHOLD_SYNC_ZONE))?.role).toBe(SyncZoneRoleEnum.PARTICIPANT);
+                    expect(context.transport.calls.sharedStarted).toEqual([sharedStart]);
                 })
             )
     );
