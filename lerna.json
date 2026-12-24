@@ -7,9 +7,10 @@
       "conventionalCommits": true,
       "allowBranch": [
         "main"
-      ]
+      ],
+      "npmClient": "npm"
     }
   },
-  "npmClient": "npm",
-  "version": "6.209.6"
+  "npmClient": "pnpm",
+  "version": "6.209.7"
 }
