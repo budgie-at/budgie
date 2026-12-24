@@ -36,7 +36,7 @@ runs:
 
         - name: Restore package manager cache
           id: pm-cache
-          uses: rnw-community/mobile-ci/actions/node-pm-cache@8f7ddfa8f1e53b59118844ebd264c08cc2c84c2f # v5.0.0
+          uses: rnw-community/mobile-ci/actions/node-pm-cache@2585be596fc9d83dd249453881e0c2a3340ec3b4 # v5.0.1
           with:
               package-manager: bun
 

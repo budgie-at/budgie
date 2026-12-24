@@ -59,7 +59,7 @@ cat > "$CONFIG" <<'JSON'
         {
             "platform": "ios",
             "device": "iPhone 17 Pro Max",
-            "locales": ["en", { "id": "uk" }],
+            "locales": ["en", "uk"],
             "appearances": ["light", "dark"]
         },
         {
@@ -69,7 +69,6 @@ cat > "$CONFIG" <<'JSON'
             "appearances": ["dark"]
         }
     ],
-    "capture-mode": "direct",
     "capture-scenes": [
         { "name": "01-home", "deepLink": "budgie://", "readySelector": { "id": "HomePage.TotalBalance" } },
         { "name": "02-transactions", "deepLink": "budgie://transactions", "settleSeconds": 7 },
@@ -86,7 +85,7 @@ PLAN=$(bash "$TARGET" --config "$CONFIG" --output "$OUT" --dry-run)
 assert_contains "$PLAN" 'device: iPhone 17 Pro Max (slug iphone-17-pro-max)' 'iPhone device slug'
 assert_contains "$PLAN" 'device: iPad Pro 13-inch (M4) (slug ipad-pro-13-inch-m4)' 'iPad device slug drops the trailing paren'
 assert_contains "$PLAN" 'app-id: com.vitalyiegorov.budgie.e2e' 'app id read from ios-target'
-assert_contains "$PLAN" 'iphone-17-pro-max/uk/dark/01-home.png <- budgie:// (settle 4s)' 'object-form locales and the default settle'
+assert_contains "$PLAN" 'iphone-17-pro-max/uk/dark/01-home.png <- budgie:// (settle 4s)' 'every locale and the default settle'
 assert_contains "$PLAN" 'iphone-17-pro-max/en/light/02-transactions.png <- budgie://transactions (settle 7s)' 'per-scene settleSeconds'
 assert_contains "$PLAN" 'iphone-17-pro-max/en/light/06-account.png <- test net-worth-tracker-2' 'a test scene is captured under its scene name'
 assert_contains "$PLAN" 'iphone-17-pro-max/en/light/07-settings.png' 'scene appearance filter keeps light'
@@ -103,10 +102,10 @@ assert_fails 'unknown argument fails closed' bash "$TARGET" --config "$CONFIG" -
 assert_fails 'invalid --status-bar fails closed' bash "$TARGET" --config "$CONFIG" --dry-run --status-bar loud
 assert_fails 'non-integer --settle fails closed' bash "$TARGET" --config "$CONFIG" --dry-run --settle later
 assert_fails 'missing config fails closed' bash "$TARGET" --config "$WORK_DIR/absent.json" --dry-run
-jq '."capture-mode" = "flows"' "$CONFIG" > "$WORK_DIR/flows.json"
-assert_fails 'flows capture-mode fails closed' bash "$TARGET" --config "$WORK_DIR/flows.json" --dry-run
 jq '."capture-scenes" += [{"name": "x", "flow": "flows/x.flow.yaml"}]' "$CONFIG" > "$WORK_DIR/flow-scene.json"
 assert_fails 'a flow scene fails closed' bash "$TARGET" --config "$WORK_DIR/flow-scene.json" --dry-run
+jq '."capture-manifest"[0].locales = [{"id": "uk"}]' "$CONFIG" > "$WORK_DIR/object-locale.json"
+assert_fails 'an object locale fails closed' bash "$TARGET" --config "$WORK_DIR/object-locale.json" --dry-run
 assert_fails 'no --scenes match fails closed' bash "$TARGET" --config "$CONFIG" --dry-run --scenes nope
 
 # A capture run against a stubbed npx: it records the env the e2e project gets and writes

@@ -46,7 +46,7 @@ jobs:
             group: ios-simulator-farm
             queue: max
             cancel-in-progress: false
-        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@8f7ddfa8f1e53b59118844ebd264c08cc2c84c2f # v5.0.0
+        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@2585be596fc9d83dd249453881e0c2a3340ec3b4 # v5.0.1
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             # A native build still runs on macOS when this commit's native key has no published base.

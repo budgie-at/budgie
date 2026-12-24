@@ -2,7 +2,7 @@
 # Local store, landing and social screenshot capture through the e2e
 # project's media capture (e2e/media.config.ts), against simulators leased
 # from the simlock farm: the same capture rnw-community/mobile-ci's
-# store-screenshots.yml runs with test-framework: e2e, so a local run and a CI
+# store-screenshots.yml runs, so a local run and a CI
 # run produce byte-comparable raw captures.
 #
 # Scenes, locales, appearances and devices are read from a capture config
@@ -84,11 +84,10 @@ command -v jq >/dev/null 2>&1 || fail "'jq' is required to read $CONFIG_PATH"
 [ -f "$CONFIG_PATH" ] || fail "no capture config at $CONFIG_PATH"
 jq -e . "$CONFIG_PATH" >/dev/null 2>&1 || fail "$CONFIG_PATH is not valid JSON"
 
-if [ "$(jq -r '."capture-mode" // "direct"' "$CONFIG_PATH")" != 'direct' ]; then
-    fail "$CONFIG_PATH is not in capture-mode 'direct'; the e2e capture takes a capture-scenes manifest"
-fi
 flow_scenes=$(jq -r '[."capture-scenes"[] | select(has("flow")) | .name] | join(", ")' "$CONFIG_PATH")
 [ -z "$flow_scenes" ] || fail "scenes $flow_scenes declare a flow, which nothing here runs; name their e2e scene with 'test' (e2e/support/media/scenes.ts)"
+jq -e 'all(."capture-manifest"[].locales[]; type == "string")' "$CONFIG_PATH" >/dev/null ||
+    fail "$CONFIG_PATH: every capture-manifest locale must be a string"
 
 if [ -n "$STATUS_BAR_MODE" ]; then
     case "$STATUS_BAR_MODE" in
@@ -136,13 +135,13 @@ json_list() {
     jq -nc --arg list "$1" '$list | gsub("[,\\s]+"; " ") | split(" ") | map(select(. != ""))'
 }
 
-# plan <device> <slug> - the device's cells, as mobile-ci's capture-ios-e2e job plans them.
+# plan <device> <slug> - the device's cells, as mobile-ci's capture-ios job plans them.
 plan() {
     local device="$1" slug="$2" locales appearances scenes
     if [ -n "$LOCALES_OVERRIDE" ]; then
         locales=$(json_list "$LOCALES_OVERRIDE")
     else
-        locales=$(jq -c --arg device "$device" '[."capture-manifest"[] | select((.platform // "ios") == "ios" and .device == $device) | .locales[] | if type == "string" then . else .id end]' "$CONFIG_PATH")
+        locales=$(jq -c --arg device "$device" '[."capture-manifest"[] | select((.platform // "ios") == "ios" and .device == $device) | .locales[]]' "$CONFIG_PATH")
     fi
     if [ -n "$APPEARANCES_OVERRIDE" ]; then
         appearances=$(json_list "$APPEARANCES_OVERRIDE")

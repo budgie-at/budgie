@@ -7,7 +7,6 @@
         "appId": "com.vitalyiegorov.budgie.e2e",
         "prebuildCommand": "npx expo prebuild -p ios --clean --no-install"
     },
-    "capture-mode": "direct",
     "capture-manifest": [
         {
             "platform": "ios",
@@ -384,12 +383,5 @@
         }
     ],
     "settle-seconds": 6,
-    "status-bar-override": true,
-    "build-env": "APP_VARIANT=e2e\nEXPO_PUBLIC_AI_DISABLE=true\nEXPO_PUBLIC_LOGGING_DISABLE=true\n",
-    "install-command": "bun install --frozen-lockfile",
-    "cache-profile": "ios-e2e-budgie-v2",
-    "rct-use-prebuilt-rncore": true,
-    "rct-use-rn-dep": true,
-    "repack-on-hit": true,
-    "screenshots-download-dir": "fastlane/screenshots/landing-raw"
+    "status-bar-override": true
 }
