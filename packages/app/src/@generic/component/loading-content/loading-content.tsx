@@ -21,7 +21,7 @@ export const LoadingContent = ({
     containerClassName,
     loadingIndicator = DEFAULT_LOADING_INDICATOR
 }: Props) => {
-    const contentPointerEvents = isLoading ? 'none' : 'auto';
+    const contentPointerEvents = isLoading ? 'none' : 'box-none';
     const contentImportantForAccessibility = isLoading ? 'no-hide-descendants' : 'auto';
     const accessibilityState = { busy: isLoading };
 
