@@ -292,6 +292,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                         const baseEntries = yield* findBaseEntries(storedRows, source.syncId);
                         const localRows = yield* mergeRepository.findOwnedEntries(sourceId);
                         const copies = rows.filter(row => context.resolutions.get(row)?.get(originalProperty) === sourceId);
+                        const before = yield* mergeRepository.findAccountIds([sourceId]);
                         const result = yield* syncSet(copies, localRows, {
                             ...context,
                             baseEntries,
@@ -301,6 +302,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                         });
 
                         isWritten ||= result.isWritten;
+                        accountIds.push(...(result.isWritten ? before : []));
                         keptColumns.push(...result.keptColumns);
                     }
                 }

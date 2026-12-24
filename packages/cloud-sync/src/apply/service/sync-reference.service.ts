@@ -18,6 +18,7 @@ import { SyncEntryApplyService } from './sync-entry-apply.service';
 import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
+import type { SyncApplyQueueInterface } from '../interface/sync-apply-queue.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncPreResolutionInterface } from '../interface/sync-pre-resolution.interface';
 import type { Db, DbError } from '@budgie/contracts';
@@ -69,7 +70,10 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
         });
 
         return {
-            resolve: Effect.fn('SyncReferenceService.resolve')(function* (decoded: DecodedSyncRecordInterface) {
+            resolve: Effect.fn('SyncReferenceService.resolve')(function* (
+                decoded: DecodedSyncRecordInterface,
+                isArriving: SyncApplyQueueInterface['isArriving']
+            ) {
                 const [parentRow] = decoded.rows;
                 const isDeletion =
                     parentRow.tableName === 'transactions' &&
@@ -80,6 +84,7 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
                     [],
                     missing =>
                         missing.kind === SyncReferenceKindEnum.SYNC_ID &&
+                        !isArriving(missing.key) &&
                         missing.column !== 'consolidationParentTransactionId' &&
                         (isDeletion || !ledgerAccountProperties.has(missing.column)) &&
                         (isNullable(parentRow.tableName, missing.column) || !isNaming(parentRow, missing))
