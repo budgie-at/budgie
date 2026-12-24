@@ -256,6 +256,47 @@ describe('cloud-sync/conflicts that name something deleted here', () => {
             })
         );
 
+        it.effect('uploads an edit after the download when the record waits for a category deleted here', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, exchanged } = yield* strictly(startWith(device => [device.bank('tx-expense')]));
+
+                yield* phone.seed.category('Sushi');
+                yield* phone.push;
+                yield* tablet.pull();
+                yield* tablet.deleteCategory('Sushi');
+                yield* tablet.push;
+                yield* phone.save('tx-expense', { category: 'Sushi', source: CategorySourceEnum.USER }, 60);
+                yield* phone.push;
+                yield* tablet.comment('tx-expense');
+                yield* tablet.pullUnfinished;
+                yield* tablet.expectCount('sync_pending', 1);
+                yield* tablet.push;
+                yield* tablet.expectCount('sync_outbox', 1);
+                yield* exchanged();
+                yield* phone.expectCount(`transactions WHERE comment = 'lunch'`, 1);
+                yield* phone.expectCount('transaction_entries WHERE category_id IS NOT NULL', 0);
+            })
+        );
+
+        it.effect('leaves a transaction waiting for an account deleted here alone on an idle download', () =>
+            Effect.gen(function* () {
+                const { phone, tablet } = yield* startWith(device => [device.openAccount('mono-new')]);
+                const waiting = tablet.column<number>('SELECT id AS value FROM sync_pending');
+
+                yield* tablet.deleteAccount('mono-new');
+                yield* tablet.push;
+                yield* phone.bank('tx-expense');
+                yield* phone.move('tx-expense', 'mono-new');
+                yield* phone.push;
+                yield* tablet.pull();
+                const held = yield* waiting;
+
+                expect(held).toHaveLength(1);
+                yield* tablet.pull();
+                expect(yield* waiting).toEqual(held);
+            })
+        );
+
         it.effect.each(firsts.flatMap(first => ['remove', 'amount'].map(edit => ({ first, edit }))))(
             'keeps an edit of a dividend elsewhere ($edit) when its source account is deleted here, $first uploads first',
             ({ first, edit }) =>

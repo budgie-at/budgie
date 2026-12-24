@@ -1,5 +1,6 @@
 import { assertStoredBalancesMatchLedger, resetTestDb } from '@budgie-at/test-kit';
 import { SyncApplyService } from '@budgie/cloud-sync';
+import { PERSONAL_SYNC_ZONE } from '@budgie/contracts';
 import { expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -68,7 +69,7 @@ export const openDevice = (database: DB, other: DB, cloud: FakeCloudTransport, d
         onDevice(
             database,
             Effect.flatMap(SyncApplyService, service => service.apply(structuredClone(batch)))
-        );
+        ).pipe(Effect.tap(assertStoredBalancesMatchLedger(database)));
     const pick = ({ records, deletions }: SyncApplyBatchInterface, labels: readonly string[], isPicked = true) =>
         Effect.map(Effect.forEach(labels, syncIdOf), names => ({
             records: [...records]
@@ -99,6 +100,15 @@ export const openDevice = (database: DB, other: DB, cloud: FakeCloudTransport, d
         matchesLedger: assertStoredBalancesMatchLedger(database),
         push: pushDevice(database, cloud),
         pull: (delivery: FakeCloudDeliveryOptionsInterface = {}) => pullDevice(database, cloud, deviceId, delivery),
+        pullUnfinished: onDevice(
+            database,
+            Effect.flatMap(SyncApplyService, service => Effect.forEach(cloud.pull(deviceId), batch => service.apply(batch, true)))
+        ),
+        finishPull: (onPage: Effect.Effect<void, unknown, Db>) =>
+            onDevice(
+                database,
+                Effect.flatMap(SyncApplyService, service => service.applyAwaited([PERSONAL_SYNC_ZONE], () => onPage))
+            ),
         sync: (delivery: FakeCloudDeliveryOptionsInterface = {}) =>
             pullWithAutomation(database, cloud, deviceId, delivery, assertStoredBalancesMatchLedger(database)),
         pullOnly: (...labels: readonly string[]) => Effect.suspend(() => pullPicked(labels, true)),

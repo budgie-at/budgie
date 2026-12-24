@@ -4,7 +4,7 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { countRows, expectLedgers, pullHousehold, readOutboxRows, shareAccount, startHousehold, testDb, uploadDevice } from '../../harness';
-import { PAIRED } from '../../harness/cloud/merge-devices';
+import { PAIRED, startWith } from '../../harness/cloud/merge-devices';
 import { editsOf, readsOf } from '../../harness/cloud/merge-edits';
 
 const seedMergedTransfer = Effect.gen(function* () {
@@ -43,6 +43,27 @@ describe('cloud-sync/moving a merged transaction between zones', () => {
                 yield* readsOf(testDb).expectState(PAIRED);
                 expect(yield* countRows(testDb, 'transactions WHERE sync_zone = ?', [HOUSEHOLD_SYNC_ZONE])).toBeGreaterThan(0);
                 yield* expectLedgers(testDb, deviceB);
+            })
+        );
+
+        it.effect('recalculates the old account when a merge that arrives late moves its transaction to another account', () =>
+            Effect.gen(function* () {
+                const { phone, tablet } = yield* startWith(device => [
+                    device.openAccount('mono-old'),
+                    device.bank('tx-expense', { mcc: '4829' }),
+                    device.reissue('mono-from', 'mono-old'),
+                    device.bank('tx-income', { mcc: '4829', seconds: 5 })
+                ]);
+
+                yield* phone.merge;
+                yield* phone.push;
+                yield* tablet.startWithoutTransactions;
+                yield* tablet.receive('tx-expense', 'TRANSFER_PAIR');
+                yield* phone.reissue('mono-old', 'mono-from');
+                yield* phone.push;
+                yield* tablet.receive('tx-income', 'TRANSFER_PAIR');
+                yield* tablet.receive('tx-expense');
+                yield* tablet.expectState(PAIRED);
             })
         );
     });

@@ -18,6 +18,7 @@ import { SyncEntryApplyService } from './sync-entry-apply.service';
 import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
+import type { SyncApplyQueueInterface } from '../interface/sync-apply-queue.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncPreResolutionInterface } from '../interface/sync-pre-resolution.interface';
 import type { Db, DbError } from '@budgie/contracts';
@@ -47,12 +48,13 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
         const omitDeleted: (
             decoded: DecodedSyncRecordInterface,
             omittedColumns: readonly string[],
-            isOptional: (missing: SyncRowReferenceInterface) => boolean
+            isOptional: (missing: SyncRowReferenceInterface) => boolean,
+            isFetching: boolean
         ) => Effect.Effect<
             SyncPreResolutionInterface & { readonly decoded: DecodedSyncRecordInterface; readonly omittedColumns: readonly string[] },
             DbError,
             Db
-        > = Effect.fnUntraced(function* (decoded, omittedColumns, isOptional) {
+        > = Effect.fnUntraced(function* (decoded, omittedColumns, isOptional, isFetching) {
             const { rows } = decoded;
             const unitKeys = new Set(rows.map(row => getSyncRowKey(row.tableName, row.syncId)));
             const { missing, resolutions } = yield* childApplyService.preResolveRows(rows, unitKeys);
@@ -61,15 +63,22 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
                 return { missing, resolutions, decoded, omittedColumns };
             }
 
+            if (isFetching && (yield* mergeRepository.isDeletedInCloud(missing.key, decoded.zone))) {
+                return { missing: { ...missing, isAwaited: true }, resolutions, decoded, omittedColumns };
+            }
+
             const names = rows
                 .filter(row => isNaming(row, missing))
                 .map(row => (row === rows[0] ? getSyncColumnName(SYNC_TABLE_DESCRIPTORS[row.tableName], missing.column) : row.tableName));
 
-            return yield* omitDeleted({ ...decoded, rows: omit(rows, missing) }, [...omittedColumns, ...names], isOptional);
+            return yield* omitDeleted({ ...decoded, rows: omit(rows, missing) }, [...omittedColumns, ...names], isOptional, isFetching);
         });
 
         return {
-            resolve: Effect.fn('SyncReferenceService.resolve')(function* (decoded: DecodedSyncRecordInterface) {
+            resolve: Effect.fn('SyncReferenceService.resolve')(function* (
+                decoded: DecodedSyncRecordInterface,
+                { isArriving, isFetching }: SyncApplyQueueInterface
+            ) {
                 const [parentRow] = decoded.rows;
                 const isDeletion =
                     parentRow.tableName === 'transactions' &&
@@ -80,9 +89,11 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
                     [],
                     missing =>
                         missing.kind === SyncReferenceKindEnum.SYNC_ID &&
+                        !isArriving(missing.key) &&
                         missing.column !== 'consolidationParentTransactionId' &&
                         (isDeletion || !ledgerAccountProperties.has(missing.column)) &&
-                        (isNullable(parentRow.tableName, missing.column) || !isNaming(parentRow, missing))
+                        (isNullable(parentRow.tableName, missing.column) || !isNaming(parentRow, missing)),
+                    isFetching
                 );
 
                 return { ...resolved, isDeletion };

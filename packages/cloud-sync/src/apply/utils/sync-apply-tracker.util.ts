@@ -24,6 +24,8 @@ export class SyncApplyTracker {
     private readonly rejectedRecords: SyncRejectedRecordInterface[] = [];
     private skippedCount = 0;
 
+    constructor(readonly isFetching: boolean) {}
+
     get accountIds(): readonly number[] {
         return [...this.accountIdSet];
     }
