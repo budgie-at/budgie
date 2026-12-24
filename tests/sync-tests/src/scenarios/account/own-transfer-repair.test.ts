@@ -13,7 +13,7 @@ import {
     TransactionTypeEnum,
     TransactionUpdatedByEnum
 } from '@budgie/contracts';
-import { AccountBalanceIncrementalService, TransactionService } from '@budgie/ledger';
+import { AccountBalanceIncrementalService, TransactionService, TransferConsolidationService } from '@budgie/ledger';
 import { EnableBankingSyncService, OwnTransferRepairService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import { and, eq } from 'drizzle-orm';
@@ -524,6 +524,36 @@ describe('account/own-transfer-repair', () => {
             expect(yield* repair.repair()).toBe(1);
             yield* expectUntrackedTransfer(expense.id, source.id);
             expect(yield* repair.repair()).toBe(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps a second real income next to a pair whose income was an untracked transfer first', () =>
+        Effect.gen(function* () {
+            const repair = yield* OwnTransferRepairService;
+            const consolidation = yield* TransferConsolidationService;
+            const mccCategoryId = (yield* testQueryService.findMccByCode('4829')).id;
+            yield* seed.bankIntegration({ provider: ExternalSourceEnum.MONOBANK, label: 'Коваленко Олена' });
+            const source = yield* seed.account();
+            const target = yield* seed.account();
+            const side = (accountId: number) => ({ accountId, amount: 50_000_000, mccCategoryId });
+            const first = yield* seed.bankPairIncome({ operatedAt, externalId: 'first' }, side(target.id));
+            yield* seed.updateTransaction(first.id, { title: 'Коваленко Олена', externalSource: ExternalSourceEnum.MONOBANK });
+            expect(yield* repair.repair()).toBe(1);
+            yield* expectUntrackedTransfer(first.id, target.id);
+            const expense = yield* seed.bankPairExpense({ operatedAt, externalId: 'outgoing' }, side(source.id));
+            yield* seed.updateTransaction(expense.id, { title: 'Коваленко Олена', externalSource: ExternalSourceEnum.MONOBANK });
+            expect(yield* repair.repair()).toBe(1);
+            yield* expectPair(expense.id, first.id, source.id, target.id);
+
+            const second = yield* seed.bankPairIncome(
+                { operatedAt: new Date(operatedAt.getTime() + 60_000), externalId: 'second' },
+                side(target.id)
+            );
+            yield* seed.updateTransaction(second.id, { externalSource: ExternalSourceEnum.MONOBANK });
+            yield* (yield* AccountBalanceIncrementalService).updateAllBalances(false);
+            yield* consolidation.consolidate(null);
+
+            expect((yield* testQueryService.findTransactionById(second.id)).consolidationParentTransactionId).toBeNull();
         }).pipe(Effect.provide(TestLayer))
     );
 

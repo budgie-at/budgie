@@ -71,7 +71,7 @@
     },
     "packages/app": {
       "name": "@budgie-at/app",
-      "version": "6.209.3",
+      "version": "6.209.4",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/amount-input": "workspace:*",
@@ -207,7 +207,7 @@
     },
     "packages/categorization": {
       "name": "@budgie/categorization",
-      "version": "6.209.0",
+      "version": "6.209.4",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/contracts": "workspace:^",
@@ -227,7 +227,7 @@
     },
     "packages/cloud-sync": {
       "name": "@budgie/cloud-sync",
-      "version": "6.209.2",
+      "version": "6.209.4",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/categorization": "workspace:*",
@@ -251,7 +251,7 @@
     },
     "packages/consolidation": {
       "name": "@budgie/consolidation",
-      "version": "6.208.4",
+      "version": "6.209.4",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@rnw-community/shared": "^3.5.1",
@@ -292,7 +292,7 @@
     },
     "packages/import-export": {
       "name": "@budgie/import-export",
-      "version": "6.208.4",
+      "version": "6.209.4",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@budgie/ledger": "workspace:*",
@@ -341,7 +341,7 @@
     },
     "packages/ledger": {
       "name": "@budgie/ledger",
-      "version": "6.208.4",
+      "version": "6.209.4",
       "dependencies": {
         "@budgie/consolidation": "workspace:*",
         "@budgie/contracts": "workspace:^",
@@ -394,7 +394,7 @@
     },
     "packages/rules": {
       "name": "@budgie/rules",
-      "version": "6.208.4",
+      "version": "6.209.4",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@budgie/ledger": "workspace:*",
@@ -412,7 +412,7 @@
     },
     "packages/sync": {
       "name": "@budgie/sync",
-      "version": "6.208.4",
+      "version": "6.209.4",
       "dependencies": {
         "@budgie/consolidation": "workspace:*",
         "@budgie/contracts": "workspace:^",
