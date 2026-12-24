@@ -1,10 +1,11 @@
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isNotEmptyString, isString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString, isString } from '@rnw-community/shared';
 
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
 
+import { normalizeFinanceToolName } from './normalize-finance-tool-name.util';
 import { scanBalancedJsonObjects } from './scan-balanced-json-objects.util';
 import { stripFinanceChatThinking } from './strip-finance-chat-thinking.util';
 
@@ -12,9 +13,6 @@ import type { ExtractedFinanceToolCallInterface } from '../interface/extracted-f
 
 const decodeJson = Schema.decodeOption(Schema.fromJsonString(Schema.Unknown));
 const encodeJson = Schema.encodeOption(Schema.fromJsonString(Schema.Unknown));
-const NAME_SEPARATOR_PATTERN = /[\s-]+/gu;
-
-const normalizeToolNameKey = (name: string): string => name.trim().toUpperCase().replaceAll(NAME_SEPARATOR_PATTERN, '_');
 
 const formatArgumentsJson = (value: unknown): string => {
     if (!isDefined(value)) {
@@ -56,7 +54,7 @@ const parseToolCallCandidate = (
         return null;
     }
 
-    const canonicalName = canonicalByKey.get(normalizeToolNameKey(record['name']));
+    const canonicalName = canonicalByKey.get(normalizeFinanceToolName(record['name']));
 
     if (!isDefined(canonicalName)) {
         return null;
@@ -74,10 +72,19 @@ export const extractFinanceToolCalls = (text: string, allowedToolNames: Iterable
     const canonicalByKey = new Map<string, string>();
 
     for (const toolName of allowedToolNames) {
-        canonicalByKey.set(normalizeToolNameKey(toolName), toolName);
+        canonicalByKey.set(normalizeFinanceToolName(toolName), toolName);
     }
 
-    return scanBalancedJsonObjects(stripFinanceChatThinking(text))
-        .map(candidate => parseToolCallCandidate(candidate, canonicalByKey))
-        .filter(isDefined);
+    const stripped = stripFinanceChatThinking(text).trim();
+    const jsonObjects = scanBalancedJsonObjects(stripped);
+    const jsonCalls = jsonObjects.map(candidate => parseToolCallCandidate(candidate, canonicalByKey)).filter(isDefined);
+
+    if (isNotEmptyArray(jsonCalls)) {
+        return jsonCalls;
+    }
+
+    const argumentsJson = jsonObjects.at(0) ?? '{}';
+    const writtenName = canonicalByKey.get(normalizeFinanceToolName(stripped.replace(argumentsJson, '')));
+
+    return isDefined(writtenName) ? [{ name: writtenName, argumentsJson }] : [];
 };

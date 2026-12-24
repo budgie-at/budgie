@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { exec, mustDrop, mustExec, writeFile } from '@mobile-ci/e2e-simlock/exec';
+import { exec, mustExec, writeFile } from '@mobile-ci/e2e-simlock/exec';
 import { expect } from 'e2e';
 
 import * as b from '../budgie/core.ts';
-import { BUNDLE_ID, installAndroidDatabase } from '../budgie/fixtures.ts';
+import { BUNDLE_ID, installDatabase } from '../budgie/fixtures.ts';
 
 import { SCENES } from './scenes.ts';
 import { workerShell } from './steps.ts';
@@ -267,19 +267,8 @@ export class Media extends b.Budgie {
         }
     }
 
-    /** The app stopped, its keychain reset, and `database` its live database. */
     async installDatabase(database: Buffer): Promise<void> {
-        const lease = await this.lease();
-        if (!b.isIos(this.ctx)) {
-            await installAndroidDatabase(this.api, lease, database);
-            return;
-        }
-        const sqlite = `${await this.container()}/Documents/SQLite`;
-        await exec(this.api, lease, ['terminate', BUNDLE_ID]);
-        await mustExec(this.api, lease, ['keychain', 'reset']);
-        await mustDrop(this.api, lease, ['mkdir', sqlite]);
-        await mustDrop(this.api, lease, ['rm', sqlite, 'budgie.db']);
-        await writeFile(this.api, lease, `${sqlite}/budgie.db`, database);
+        await installDatabase(this.api, await this.lease(), await this.container(), database);
     }
 }
 

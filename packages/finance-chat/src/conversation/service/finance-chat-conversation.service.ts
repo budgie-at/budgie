@@ -135,7 +135,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         !message.isPartial &&
                         isDefined(previous) &&
                         previous.kind === FinanceChatMessageKindEnum.USER
-                        ? [{ question: previous.text, answer: message.text, sources: message.sources }]
+                        ? [{ question: previous.text, answer: message.text }]
                         : [];
                 });
 

@@ -691,8 +691,8 @@ msgid "<0>Quick undo:</0> Linked the wrong transfer? Open the transaction and ta
 msgstr "<0>Schnell rückgängig machen:</0> Falsche Umbuchung verknüpft? Öffne die Transaktion und tippe jederzeit auf „Schuld lösen“."
 
 #: src/app/[lang]/legal/license/page.tsx
-msgid "<0>Qwen3</0> Apache License 2.0 - Pretrained language model used for on-device text tasks"
-msgstr "<0>Qwen3</0> Apache-Lizenz 2.0 – Vortrainiertes Sprachmodell für Textaufgaben auf dem Gerät"
+msgid "<0>Qwen3.5</0> Apache License 2.0 - Pretrained language model used for on-device text tasks"
+msgstr "<0>Qwen3.5</0> Apache-Lizenz 2.0 – Vortrainiertes Sprachmodell für Textaufgaben auf dem Gerät"
 
 #: src/app/[lang]/legal/license/page.tsx
 msgid "<0>React Native & Expo</0> MIT License - Cross-platform mobile application framework"

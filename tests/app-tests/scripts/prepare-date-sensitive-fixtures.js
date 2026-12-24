@@ -25,7 +25,7 @@ const sqlite3 = (() => {
     }
 })();
 
-const runSqlite = (databasePath, sql) => execFileSync(sqlite3, [databasePath, sql], { stdio: 'inherit' });
+const runSqlite = (databasePath, sql) => execFileSync(sqlite3, [databasePath, `PRAGMA synchronous = OFF;\n${sql}`], { stdio: 'inherit' });
 
 const querySqlite = (databasePath, sql) => execFileSync(sqlite3, [databasePath, sql], { encoding: 'utf8' }).trim();
 

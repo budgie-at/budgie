@@ -266,7 +266,7 @@ export default async function LicensePage(props: PageLangParam) {
             </p>
             <p>
                 <Trans>
-                    <strong>Qwen3</strong> Apache License 2.0 - Pretrained language model used for on-device text tasks
+                    <strong>Qwen3.5</strong> Apache License 2.0 - Pretrained language model used for on-device text tasks
                 </Trans>
             </p>
             <p>
