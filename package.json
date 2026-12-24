@@ -33,7 +33,7 @@
         "test:lint": "bun test ./lint-rules/rules",
         "ts": "turbo run ts",
         "verify:backup": "sh -c 'set -e; test -f \"$1\"; mkdir -p \"$HOME/.cache\" && export BUDGIE_BACKUP_DB=\"$(realpath \"$1\")\" TMPDIR=\"$HOME/.cache\"; cd tests/sync-tests; CI=false bun test --isolate --timeout=20000 ./src/scenarios/database/backup-replay.test.ts' verify-backup",
-        "version": "bun install --lockfile-only --ignore-scripts && git add bun.lock"
+        "version": "bun install --lockfile-only --ignore-scripts --registry https://registry.npmjs.org && git add bun.lock"
     },
     "overrides": {
         "@lingui/core": "6.13.0",
