@@ -495,14 +495,14 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
         })
     );
 
-    it.effect('takes the replacement of a deleted bank expense', () =>
+    it.effect.each(['expense', 'income'] as const)('takes the replacement of a deleted bank %s', row =>
         Effect.gen(function* () {
-            const { balances, expense, transfer } = yield* seedAccounts();
+            const { balances, transfer, ...rows } = yield* seedAccounts();
             yield* transfer();
-            const deleted = yield* expense();
+            const deleted = yield* rows[row]();
             yield* runConsolidation();
             yield* testDb.update(TransactionEntityTable).set({ deletedAt: OPERATED_AT }).where(eq(TransactionEntityTable.id, deleted.id));
-            yield* expense('out-1');
+            yield* rows[row]('replacement');
 
             yield* consolidateNewRow;
 

@@ -44,21 +44,19 @@ const income =
     (externalId: string, seconds: number): Step =>
     device =>
         device.bank(externalId, { mcc: '4829', seconds });
+const importedIncome: Step = device =>
+    Effect.andThen(
+        income('tx-income-2', 10)(device),
+        device.run(`UPDATE transactions SET external_source = '${ExternalSourceEnum.CSV}' WHERE external_id = 'tx-income-2'`)
+    );
 const consolidate: Step = device => device.consolidate;
 const runAll = (device: Edits, steps: readonly Step[]) => Effect.forEach(steps, step => step(device), { discard: true });
-const setMergeOrigin =
-    (origin: string): Step =>
-    device =>
-        device.run(
-            `UPDATE transactions SET external_source = ${origin}, external_id = ${origin} WHERE deleted_at IS NULL AND consolidation_type = 'TRANSFER_PAIR'`
-        );
 const nestInNewMerge: Step = device =>
     runAll(device, [
-        income('tx-income-2', 10),
-        () => device.run(`UPDATE transactions SET external_source = '${ExternalSourceEnum.ERSTE}' WHERE external_id = 'tx-income-2'`),
-        setMergeOrigin(`'${ExternalSourceEnum.MONOBANK}'`),
+        () =>
+            device.run(`UPDATE transactions SET external_id = 'legacy' WHERE deleted_at IS NULL AND consolidation_type = 'TRANSFER_PAIR'`),
         consolidate,
-        setMergeOrigin('NULL')
+        () => device.run(`UPDATE transactions SET external_id = NULL WHERE external_id = 'legacy'`)
     ]);
 const pair: Step = device => device.insertMerge('pair', 'tx-expense', 'tx-income');
 
@@ -95,7 +93,7 @@ const nestings: readonly NestingCaseInterface[] = [
         name: 'three levels, in-place inside two generated ones',
         isLeafKeptByDeletion: true,
         rows: [capture('capture-1'), bank],
-        merges: [consolidate, income('tx-income', 5), pair, nestInNewMerge],
+        merges: [consolidate, income('tx-income', 5), pair, importedIncome, nestInNewMerge],
         links: [
             'capture-1 > tx-expense',
             'merged > TRANSFER_PAIR',
@@ -110,7 +108,7 @@ const nestings: readonly NestingCaseInterface[] = [
         name: 'a generated merge in a generated one',
         isLeafKeptByDeletion: true,
         rows: [bank, income('tx-income', 5)],
-        merges: [consolidate, nestInNewMerge],
+        merges: [consolidate, importedIncome, nestInNewMerge],
         links: [
             'EXPENSE tx-expense > TRANSFER_PAIR',
             'tx-expense > TRANSFER_PAIR',
@@ -199,7 +197,7 @@ describe('cloud-sync/nested merges', () => {
                 const { phone, tablet, exchanged } = yield* startWith(device => [bank(device), income('tx-income', 5)(device)]);
 
                 yield* tablet.deleteAccount(account);
-                yield* runAll(phone, [consolidate, nestInNewMerge]);
+                yield* runAll(phone, [consolidate, importedIncome, nestInNewMerge]);
                 yield* phone.expectCount("transactions WHERE consolidation_type = 'TRANSFER_PAIR' AND deleted_at IS NULL", 2);
                 yield* tablet.push;
                 yield* phone.pull();
